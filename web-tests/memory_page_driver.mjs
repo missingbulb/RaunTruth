@@ -1,85 +1,71 @@
-// Drives the page (web/) in headless Chromium with a stand-in worker that answers from ANSWERS, a folder
-// of real results written by tests/test_memory.py, and checks that opening IMAGE and finding over and over leaves the page holding no more JavaScript heap, array buffers, DOM nodes or
-// event listeners. Prints what it measured; exits 1 on growth, 2 when it cannot run.
-// THROTTLE=n slows its CPU n times over, as a slow test machine is.
-//   node tests/memory_page_driver.mjs ANSWERS IMAGE
-import { EARLY } from "../../../web-tests/early_messages.mjs";
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS (what TestStudy's
+// own Python answers, written by test_study_runs.py), and checks that using it over and over leaves the page holding no more
+// JavaScript heap, array buffers, DOM nodes or event listeners: an image opened from Drive and run on, by turns two of them;
+// and the study left for the Image Viewer and come back to, so what the shell loads of a study goes with it.
+// Prints what it measured; exits 1 on growth, 2 when it cannot run. THROTTLE=n slows its CPU n times over.
+//   node web-tests/memory_page_driver.mjs ANSWERS IMAGE.png STUDIES
+import { EARLY } from "./early_messages.mjs";
 import fs from "node:fs";
-import path from "node:path";
-import { ENGINE } from "../../../web-tests/engine.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { pw, launch } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
-import { serveSite } from "../../../web-tests/site_server.mjs";
+import { ENGINE } from "./engine.mjs";
+import { openFromDrive } from "./drive_open.mjs";
+import { fromScratch } from "./annotating.mjs";
+import { pw, launch } from "./harness.mjs";
+import { world } from "./world.mjs";
+import { serveSite } from "./site_server.mjs";
 import { detached, grown } from "./detached_nodes.mjs";
 
-const [answers, image] = process.argv.slice(2);
+const [answers, image, studies] = process.argv.slice(2);
 
-// answers every request the way web/worker.js does, from the folder served at answers/
+// answers every request the way web/worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
-const A = await (await fetch("answers/answers.json")).json();
-const bin = async (n) => new Uint8Array(await (await fetch("answers/" + n)).arrayBuffer());
-let finder;
-postMessage({ type: "ready", info: {}, secs: 0 });
-onmessage = async ({ data: m }) => {
-  if (m.type === "open") {
-    postMessage({ type: "held", secs: 0 });
-  } else if (m.type === "call" && m.action === "run") {
-    finder = m.args.algorithm; const seg = await bin("seg_" + finder + ".bin");
-    postMessage({ type: "result", action: "run", meta: A.detected[finder], bytes: seg, secs: 0 }, [seg.buffer]);
-  } else if (m.type === "call") {
-    // the page asks Python for nothing but a run (req/nor/find/nors-only)
-    postMessage({ type: "error", text: "the page asked Python for " + m.action + ", not a run" });
-  }
+const A = await (await fetch("answers.json")).json();
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const first = new URL(location.href).searchParams.get("study");
+if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first] });
+onmessage = ({ data: m }) => {
+  if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id] });
+  else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
 };`;
 
-const { origin, server } = await serveSite({ "/web/worker.js": EARLY + STAND_IN, "/web/answers/": { dir: answers } });
+const { origin, server } = await serveSite({
+  "/web/worker.js": EARLY + STAND_IN,
+  // the build's list of vendored wheels, which TestStudy needs none of
+  "/web/vendor/wheels.json": "[]",
+  "/web/answers.json": { file: answers },
+  "/web/studies.json": { file: studies },
+});
 
 // Chromium running its bytecode alone, and keeping it: its compilers, and its flushing of bytecode left idle, add and
 // drop tens of kilobytes over the first hundred rounds, which would hide the few a round keeps
 const browser = await launch(pw, ENGINE === "chromium" ? { args: ["--js-flags=--no-sparkplug --no-maglev --no-turbofan --no-flush-bytecode"] } : {});
 const fail = async (why) => { console.error(why); await browser.close(); server.close(); process.exit(1); };
-// a device whose welcome popup is not answered yet
 const w = world(browser, origin);
 // the deploy with a Google key, the page offering no sign-in
 w.site.withoutGoogleClient();
-const device = w.device().welcomed(null), ctx = await device.context();
-// each worker the page makes is told as it is made, so its first answer is heard however soon it comes
-await ctx.addInitScript(() => {
-  const Made = window.Worker;
-  window.Worker = class extends Made { constructor(...args) { super(...args); window.dispatchEvent(new CustomEvent("worker-made", { detail: this })); } };
-});
+const device = w.device().welcomed(null).keepsItsLog(), ctx = await device.context();
 const page = await ctx.newPage();
 page.on("pageerror", (e) => fail("page error: " + e.message));
 const cdp = await ctx.newCDPSession(page);
 await cdp.send("Performance.enable");
 if (process.env.THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rate: +process.env.THROTTLE });
 
-// resolves with the worker's next message of this type, or answer to this action (the page's own handler still gets it)
-// the worker's next answer to an action, Python starting with the first (req/shell/python/on-run)
-const next = (action) => page.evaluate((action) => new Promise((ok) => {
-  const hook = (w) => {
-    const h = (e) => { if (e.data.type === "result" && e.data.action === action) { w.removeEventListener("message", h); ok(); } };
-    w.addEventListener("message", h);
-  };
-  if (st.worker) hook(st.worker); else window.addEventListener("worker-made", (e) => hook(e.detail), { once: true });
-}), action);
-const settled = () => page.waitForFunction(() => !window.nor?.state.running && $("#busy").hidden);
-
+const at = (title) => page.waitForFunction((t) => document.title === t && document.querySelector("#busy").hidden, title);
 let opened = 0;
-const slide = fs.readFileSync(image);
-async function open() {
-  // two images by turns, each the same file on Drive every time, so the image selector lists the same two
-  const name = `corner ${(++opened % 2) + 1}.tif`;
-  await openFromDrive(page, { name, mimeType: "image/tiff", buffer: slide });
-  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && !nor.state.running && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
+const picture = fs.readFileSync(image);
+// an image opened, by turns two, each the same file on Drive every time, so the image selector lists the same two; then run on
+async function use() {
+  const name = `squares ${(++opened % 2) + 1}.png`;
+  await openFromDrive(page, { name, mimeType: "image/png", buffer: picture });
+  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
+  await fromScratch(page, "#run", { edit: false });
 }
-// finding, twice over
-async function find() {
-  for (let k = 0; k < 2; k++) {
-    const done = next("run");
-    await page.evaluate(() => $("#run").click());
-    await done; await settled();
+// the study left for the Image Viewer from the header's switcher, then come back to the same way
+async function swap() {
+  for (const [id, title] of [["viewer", "Image Viewer"], ["teststudy", "TestStudy"]]) {
+    await page.click("#study-menu summary");
+    await page.click(`#study-list a[data-id="${id}"]`);
+    await at(title);
   }
 }
 
@@ -147,13 +133,13 @@ const LIMITS = { heap: 24 * KB, buffers: 64 * KB, nodes: 0, listeners: 0 };
 const EVERY = 2, SLOPED = ["heap", "buffers", "listeners"];
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 
-await device.opens("nor");
-await open(); await find();
+await device.opens("teststudy");
+await use(); await swap();
 // a reading first, kept by none: the first one's own reads make what the page holds for them from then on (the DOM's
 // interfaces, the shapes of what they return), which would otherwise be in the first base
 await measure();
 const problems = [];
-for (const [name, act] of Object.entries({ open, find })) {
+for (const [name, act] of Object.entries({ use, swap })) {
   // the heap climbs by steps over the first eight or so opens, as the page's caches and compiled code fill, then holds
   for (let r = 0; r < 10; r++) await act();
   // what holds the nodes outside the document, read before the base so its own reading is in it

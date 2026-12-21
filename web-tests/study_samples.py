@@ -1,5 +1,5 @@
 """A small drawn sample of each kind of file a study may accept, for the tests that open every study's formats the way a
-visitor does (test_study_conformance_page.py). draw(folder, ext) writes sample<ext> into folder, with whatever else the
+visitor does (test_every_format_page.py). draw(folder, ext) writes sample<ext> into folder, with whatever else the
 format keeps beside it, and returns what the page must show once it opens it: {'name', 'W', 'H', 'Z'}. UNDRAWN names an
 extension no drawer can write yet, with why; an extension a study accepts must be in one or the other."""
 import os

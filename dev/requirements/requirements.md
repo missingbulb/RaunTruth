@@ -2942,7 +2942,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  .
+  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
+  study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
 
 - `req/shell/offline/default` Offline by default: a page opened once online opens again with no connection, and runs whatever is already on this device.
@@ -3215,6 +3217,15 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
   action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
   version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page.
+  </details>
+
+- `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
+  <details>
+
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
+  algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
+  TestStudy's. Test: `web-tests/test_study_imports.py`.
   </details>
 
 - `req/shell/rendering/no-rebuild` The page draws again only what changed: a part of the page it would put back as it was is left in place, so nothing on show blinks when the page learns something that leaves it the same.

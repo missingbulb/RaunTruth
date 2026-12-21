@@ -1,7 +1,7 @@
 """req/shell/waiting/slow-computers: the page is kind to slow computers. Buttons whose action takes a while are held, with a spinner,
 until it is done, and a low-memory popup asks the user to close other tabs. Drives web/ in headless Chromium
 with the stand-in worker of the memory test, answering late (slow_machine_page_driver.mjs)."""
-from test_memory import crop, page_answers, run  # noqa: F401  (fixtures)
+from page_answers import crop, page_answers, run  # noqa: F401  (fixtures)
 import pytest
 
 pytestmark = pytest.mark.full

@@ -21,7 +21,8 @@ const HANDLERS = () => (handlers ??= [...new Set(Object.getOwnPropertyNames(HTML
 const owners = [];
 /** @param {(el: Element, what: string | Element) => boolean} keep the attributes and children it claims on an element */
 export function owning(keep) { owners.push(keep); }
-const owned = (/** @type {Element} */ el, /** @type {string | Element} */ what) => owners.some((k) => k(el, what));
+/** whether a part of the page claimed what on el with owning() */
+export const owned = (/** @type {Element} */ el, /** @type {string | Element} */ what) => owners.some((k) => k(el, what));
 
 /** @param {Node} n */
 const kindOf = (n) => (n instanceof Element ? `${n.namespaceURI} ${n.nodeName}` : n.nodeName);

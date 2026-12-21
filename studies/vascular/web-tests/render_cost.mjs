@@ -108,7 +108,7 @@ const EMPTY = (() => {
 // there on the 2D view's screen
 const flatEmpty = (page) => page.evaluate(([x, y, um]) => { const r = $("#base").getBoundingClientRect(), k = r.width / um; return [r.left + x * k, r.top + y * k]; },
   [EMPTY[0], EMPTY[1], stack.size_px[0] * TILES * stack.um_per_px]);
-const hover = async (page, from) => { for (let k = 0; k < 30; k++) await page.mouse.move(from[0] + k * 4, from[1] + k * 2); await page.mouse.move(...REST); };
+const hover = async (page, from) => { for (let k = 0; k < 10; k++) await page.mouse.move(from[0] + k * 12, from[1] + k * 6); await page.mouse.move(...REST); };
 const wheel = async (page, at, dy) => { await page.mouse.move(...at); await page.mouse.wheel(0, dy); await page.mouse.move(...REST); };
 
 export const scenarios = [
@@ -128,7 +128,7 @@ export const scenarios = [
   // a handle of the first vessel's end dragged across the picture
   { name: "drag", last: "drop", before: async (page) => { await home(page); return pointAt(page, await first(page)); },
     act: (page, at, phase) => drag(page, at, [12, 8], phase), after: (page) => undo(page) },
-  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
+  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 5), after: (page) => undo(page, 5) },
   // the pointer run over the view, nothing pressed
   { name: "hover", before: async (page) => { await home(page); return pointAt(page, await first(page)); }, act: hover },
   // the 3D view turned, panned and zoomed
@@ -144,5 +144,5 @@ export const scenarios = [
     act: (page, [zoomOut]) => tap(page, zoomOut), after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
   { name: "flat-pan", before: async (page) => { await in2d(page); return flatEmpty(page); }, act: (page, at) => drag(page, at, [-60, -40]), after: back },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];

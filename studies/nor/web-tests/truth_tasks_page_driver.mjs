@@ -1,5 +1,5 @@
 // Drives the page (web/) in headless Chromium with the stand-in worker of the layout test, answering from
-// real results (ANSWERS, written by tests/test_memory.py), and checks the ground-truth tasks: in a GT study
+// real results (ANSWERS, written by page_answers.py), and checks the ground-truth tasks: in a GT study
 // Ground Truth Tasks takes Summary's place and the image is the only view (req/nor/truth/tasks,
 // req/shell/views/second); the tasks are one walk through the image's areas, with Back and Skip
 // (req/nor/truth/order); the image marks what is reviewed, under a task-named Show menu (req/nor/truth/marks,

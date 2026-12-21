@@ -33,7 +33,7 @@ web/services/reading.js           the page's engines: the services the run asks 
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
 data/README.md           where the owner's photos are on Drive; `python3 lab/fetch.py shelves` fetches those ground truth is on
-algorithm-tests/         finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py (full)
+algorithm-tests/         finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py
 web-tests/               test_shelves_page.py, test_gt_actions.py, test_fields_page.py and the page's drivers (full)
 docs/fields/             the two designs behind the fields (#899): the tagger's panel, and the routes to reading them
 docs/literature/         what spine detection, dense-shelf detection and library science already know (start at its README)

@@ -1,9 +1,5 @@
 {
-"studies/bbb/algorithm-tests/test_bbb_finder.py::test_a_volume_is_missing_with_its_flag_while_the_z_step_is_unknown": 0.5,
 "studies/bbb/algorithm-tests/test_bbb_finder.py::test_every_vessel_and_the_speck_is_a_fragment_the_speck_noted_as_small[v1]": 0.3,
-"studies/bbb/algorithm-tests/test_bbb_finder.py::test_every_vessel_and_the_speck_is_a_fragment_the_speck_noted_as_small[v2]": 0.5,
-"studies/bbb/algorithm-tests/test_bbb_finder.py::test_the_maps_and_the_model_travel[v1]": 0.4,
-"studies/bbb/web-tests/test_bbb_gt_actions.py::test_gt_actions": 0.5,
 "studies/bbb/web-tests/test_bbb_render_cost_page.py::test_bbb_render_counts": 25.1,
 "studies/bbb/web-tests/test_bbb_truth_tasks_page.py::test_truth_tasks_page": 11.9
 }

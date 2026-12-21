@@ -1,7 +1,8 @@
-"""An element carrying hidden draws nothing, on either page, whatever a stylesheet says of its kind:
-each study fresh and with its model on screen, Study Setup on each tab, every dialog, menu and popover open, in each
-theme, motion and width (style_sweep_driver.mjs). With STYLE_SNAPSHOT set, each view's computed styles and DOM are
-written under it, the recording dev/tools/build/style_diff.py compares, each view in a folder named for it."""
+"""With STYLE_SNAPSHOT set, each view's computed styles and DOM written under it, the recording
+dev/tools/build/style_diff.py compares, each view in a folder named for it: each study fresh and with its model on screen,
+Study Setup on each tab, every dialog, menu and popover open, in each theme, motion and width (style_sweep_driver.mjs),
+every element carrying hidden there held to draw nothing as well. Without it the sweep does not run: that an element
+carrying hidden draws nothing is the cascade's, test_hidden_rule.py's."""
 import importlib.util
 import json
 import os
@@ -67,19 +68,21 @@ def test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ(tmp
 
 
 # past the quick loop's bound: some thirty pages each reached by a person's steps and read at rest in some ten ways, as
-# the check is of every view a stylesheet draws, which a smaller sweep would leave unread
-@pytest.mark.parametrize('shard', range(SHARDS))
-def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
-    root = tmp_path / 'drive'
-    (root / 'sub').mkdir(parents=True)
-    y, x = np.mgrid[0:60, 0:80]
-    tifffile.imwrite(root / 'one.tif', np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
-    shutil.copy(png, root / 'two.png')
-    z, y, x = np.mgrid[0:6, 0:40, 0:50]
-    stack = root / 'stack.tif'
-    tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
-    said = own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json')
-    a = json.loads((tmp_path / 'answers.json').read_text())
-    a['sweep'] = swept(tmp_path / 'sweep')
-    (tmp_path / 'answers.json').write_text(json.dumps(a))
-    run('style_sweep_driver.mjs', said, answers[1], str(root), f'{shard}/{SHARDS}', *([OUT] if OUT else []))
+# the check is of every view a stylesheet draws, which a smaller sweep would leave unread. A recording, collected only
+# when one is asked for: the hidden check itself is the cascade's (test_hidden_rule.py)
+if OUT:
+    @pytest.mark.parametrize('shard', range(SHARDS))
+    def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
+        root = tmp_path / 'drive'
+        (root / 'sub').mkdir(parents=True)
+        y, x = np.mgrid[0:60, 0:80]
+        tifffile.imwrite(root / 'one.tif', np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
+        shutil.copy(png, root / 'two.png')
+        z, y, x = np.mgrid[0:6, 0:40, 0:50]
+        stack = root / 'stack.tif'
+        tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
+        said = own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json')
+        a = json.loads((tmp_path / 'answers.json').read_text())
+        a['sweep'] = swept(tmp_path / 'sweep')
+        (tmp_path / 'answers.json').write_text(json.dumps(a))
+        run('style_sweep_driver.mjs', said, answers[1], str(root), f'{shard}/{SHARDS}', *([OUT] if OUT else []))

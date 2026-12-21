@@ -56,7 +56,7 @@ Consider a JS port only once a finder is frozen and load time or speed is a real
 [`MEMORY.md`](MEMORY.md): where the page's memory goes, stage by stage (`mem_live.mjs` in
 Chromium, `mem_breakdown.mjs` in Node), and the options to reduce it with identical output.
 
-Growth with use (repeated image loads, finder runs, filter changes) is a test,
-[`studies/nor/web-tests/test_memory.py`](../../web-tests/test_memory.py), which checks the Python session, the worker's
-bridge and the page each on its own in about 12 seconds. `node mem_growth_live.mjs` drives the whole
+Growth with use is the shell's test,
+[`web-tests/test_memory_page.py`](../../../../web-tests/test_memory_page.py), which checks the worker's bridge and the
+page on a stand-in study. `node mem_growth_live.mjs` drives the whole
 page instead, Pyodide and all five finders, in about 2.5 minutes.
