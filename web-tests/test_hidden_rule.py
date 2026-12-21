@@ -5,7 +5,6 @@ element itself, which neither page writes, or a stylesheet declaring a layer bef
 every view at rest (test_style_sweep_page.py) is a recording for style_diff.py, run with STYLE_SNAPSHOT set."""
 import os
 import re
-import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -43,8 +42,14 @@ def first_sheet(html):
 
 def page_code():
     """The pages' own markup and script, the marketing site's left out."""
-    files = subprocess.run(['git', 'ls-files', 'web', ':(glob)studies/*/web/**'], cwd=REPO, capture_output=True, text=True, check=True).stdout.split()
-    return [f for f in files if not f.startswith('web/www/') and f.endswith(('.html', '.js', '.mjs'))]
+    studies = os.path.join(REPO, 'studies')
+    roots = [os.path.join(REPO, 'web')] + [os.path.join(studies, s, 'web') for s in sorted(os.listdir(studies))]
+    files = []
+    for root in roots:
+        for d, dirs, names in os.walk(root):
+            dirs[:] = [x for x in dirs if x != 'node_modules' and os.path.join(d, x) != os.path.join(REPO, 'web', 'www')]
+            files += [os.path.relpath(os.path.join(d, n), REPO) for n in names if n.endswith(('.html', '.js', '.mjs'))]
+    return files
 
 
 def test_the_reset_layer_comes_first_and_holds_hidden_to_display_none():
