@@ -213,20 +213,23 @@ async function serve(flags) {
     next: () => new Promise((ok) => { give = ok; isReady(); }),
     async around(go) {
       const frames = [];
-      let first;
-      const got = new Promise((ok) => { first = ok; });
+      let t0 = Infinity;
       const onFrame = (f) => {
-        frames.push({ data: f.data, at: f.metadata.timestamp * 1000 });
-        first();
+        const at = f.metadata.timestamp * 1000;
+        if (at >= t0) frames.push({ data: f.data, at });
         cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch((e) => console.error("frame not acknowledged: " + e.message));
       };
       cdp.on("Page.screencastFrame", onFrame);
       const was = await motions();
+      // the screen before the action: a still page sends the cast no frame until it changes
+      const size = page.viewportSize() || { width: 760, height: 520 };
+      const scale = Math.min(1, 760 / size.width, 520 / size.height);
+      await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 70, clip: { x: 0, y: 0, ...size, scale } })
+        .then((b) => frames.push({ data: b.data, at: Date.now() }), (e) => console.error("no frame before: " + e.message));
       let cast = true;
       await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 2 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
-      // the frame before the action, which the browser sends once the cast starts
-      if (cast) await Promise.race([got, new Promise((ok) => setTimeout(ok, 1000))]); // bounds a hang: a browser that sends no first frame
-      const t0 = Date.now(), shown = filePicker(page.context()).shown;
+      t0 = Date.now();
+      const shown = filePicker(page.context()).shown;
       const settled = await go();
       for (let k = shown; k < filePicker(page.context()).shown; k++) chosen.push(SAMPLES[current?.action.file || "png"]);
       const took = Date.now() - t0;
