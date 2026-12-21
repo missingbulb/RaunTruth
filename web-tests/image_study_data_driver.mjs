@@ -110,7 +110,7 @@ async function lasso(page, x0, y0, x1, y1, settled = true) {
     return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
   }, [x0, y0, x1, y1]);
   await page.mouse.move(...pts[0]); await page.mouse.down();
-  for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
+  for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p);
   await page.mouse.up();
   if (settled) await idle(page);
 }
@@ -206,15 +206,6 @@ check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the s
 await tick(page, "damaged", true);
 b = await box(page);
 check(b.drawn.damaged === 1 && b.drawn.interest === 0, "its eye open again, Damaged areas are drawn again", b.drawn);
-// beta.png has none: its rows say so, the eyes greyed
-await opened(page, "beta.png");
-b = await box(page);
-check(b.damaged.count === "(0)" && b.interest.count === "(0)" && b.damaged.greyed && b.interest.greyed && !b.damaged.clear, "an image with no areas counts (0), each eye greyed, no bin", b);
-// acme.png again, the area of interest hidden before: each image opens with both shown (tentative)
-await opened(page, "acme.png");
-b = await box(page);
-check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds shown and drawn, whatever was hidden before", b);
-
 let w0 = studyWrites();
 await page.fill("#file-tags-add", "Batch 2");
 await page.click("#file-tags-go");
@@ -226,8 +217,6 @@ check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-ty
 b = await box(page);
 check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in the tag field", b);
 
-// the tip to load recent files, under Load study images, lies over the tag row: closed, as a person would
-await page.click('.tip-bubble[data-tip="recent-files"] .x');
 const untag = (t) => page.click(`#areas .tag-chip:has-text("${t}") .untag`);
 w0 = studyWrites();
 let asked = await answered(page, false, () => untag("slide-one"));
@@ -238,6 +227,32 @@ asked = await answered(page, true, () => untag("slide-one"));
 check(JSON.stringify(record().tags) === JSON.stringify(["batch-2"]) && JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type"]),
   "the answer yes takes the tag off the study file's tags and the index entry", { record: record(), entry: entry() });
 check(!(await box(page)).tags.some((t) => t.tag === "slide-one"), "and off the Image box", (await box(page)).tags);
+
+// beta.png has none: its rows say so, the eyes greyed
+await opened(page, "beta.png");
+b = await box(page);
+check(b.damaged.count === "(0)" && b.interest.count === "(0)" && b.damaged.greyed && b.interest.greyed && !b.damaged.clear, "an image with no areas counts (0), each eye greyed, no bin", b);
+// beta.png has no areas file: the owner's first area makes it, beside the image, and nothing else is written
+w0 = studyWrites();
+await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
+b = await box(page);
+let marked = areasFile("beta.png")?.damaged;
+check(marked?.length === 1 && marked[0].by === EMAIL && writes.filter(([k, n]) => k === "create" && n === areasName("beta.png")).length === 1 && studyWrites() === w0,
+  "a first area on an image with none makes its areas file beside it, holding that area and who marked it", { areas: areasFile("beta.png"), study: studyWrites() - w0 });
+check(b.damaged.count === "(1)" && b.drawn.damaged === 1 && !/damaged|interest/.test(JSON.stringify([record(BETA), entry(BETA)])),
+  "and shows at once, the image's tags record and index entry gaining nothing", { count: b.damaged.count, record: record(BETA), entry: entry(BETA) });
+// gamma.png shares its name with gamma.tif once the extensions are dropped, so that it can have no areas file of its own
+await opened(page, "gamma.png");
+b = await box(page);
+check(b.damaged.mark && !b.damaged.markable && !b.interest.markable
+  && b.damaged.markHelp === "Another image in this folder has this name. Rename one in Drive so each can have its own areas." && b.interest.markHelp === b.damaged.markHelp,
+  "an image whose name another in its folder shares shows Add Area disabled, its help saying to rename one", b);
+await opened(page, "acme.png");
+// the tip to load recent files, under Load study images, lies over the Image box: closed, as a person would
+await page.click('.tip-bubble[data-tip="recent-files"] .x');
+// acme.png again, the area of interest hidden before: each image opens with both shown (tentative)
+b = await box(page);
+check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds shown and drawn, whatever was hidden before", b);
 
 w0 = studyWrites();
 asked = await answered(page, false, () => page.click("#areas-damaged-clear"));
@@ -257,7 +272,7 @@ w0 = studyWrites();
 let a0 = areasWrites("acme.png");
 await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
 b = await box(page);
-let marked = areasFile("acme.png").damaged;
+marked = areasFile("acme.png").damaged;
 check(marked.length === 1 && marked[0].by === EMAIL && ISO.test(marked[0].at) && areasWrites("acme.png") - a0 === 1 && studyWrites() === w0,
   "a damaged area lassoed goes into the image's areas file, with who marked it and when, in one write, the study's files not written", { areas: areasFile("acme.png"), study: studyWrites() - w0 });
 check(b.damaged.count === "(1)" && b.drawn.damaged === 1 && b.damaged.clear, "and shows at once, drawn and counted", b);
@@ -273,23 +288,6 @@ check(areasFile("acme.png")?.interest.length === 0 && areasFile("acme.png").dama
   "yes empties it in the areas file", { areas: areasFile("acme.png"), b });
 check(!/damaged|interest/.test(JSON.stringify([record(), entry()])), "and neither acme.png's tags record nor its index entry holds an area", { record: record(), entry: entry() });
 
-// beta.png has no areas file: the owner's first area makes it, beside the image, and nothing else is written
-await opened(page, "beta.png");
-w0 = studyWrites();
-await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
-b = await box(page);
-marked = areasFile("beta.png")?.damaged;
-check(marked?.length === 1 && marked[0].by === EMAIL && writes.filter(([k, n]) => k === "create" && n === areasName("beta.png")).length === 1 && studyWrites() === w0,
-  "a first area on an image with none makes its areas file beside it, holding that area and who marked it", { areas: areasFile("beta.png"), study: studyWrites() - w0 });
-check(b.damaged.count === "(1)" && b.drawn.damaged === 1 && !/damaged|interest/.test(JSON.stringify([record(BETA), entry(BETA)])),
-  "and shows at once, the image's tags record and index entry gaining nothing", { count: b.damaged.count, record: record(BETA), entry: entry(BETA) });
-// gamma.png shares its name with gamma.tif once the extensions are dropped, so that it can have no areas file of its own
-await opened(page, "gamma.png");
-b = await box(page);
-check(b.damaged.mark && !b.damaged.markable && !b.interest.markable
-  && b.damaged.markHelp === "Another image in this folder has this name. Rename one in Drive so each can have its own areas." && b.interest.markHelp === b.damaged.markHelp,
-  "an image whose name another in its folder shares shows Add Area disabled, its help saying to rename one", b);
-await opened(page, "acme.png");
 // req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
 // taken off the image again
 const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
