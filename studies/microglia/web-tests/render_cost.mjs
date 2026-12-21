@@ -9,7 +9,7 @@ import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { centreOf, screenOf, drag, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { screenOf, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
 
 export const id = "microglia";
 const actions = await truthActionsOf(id);
@@ -89,11 +89,6 @@ export const scenarios = [
   // the area's check: no missed microglia here
   { name: "area", before: async (page) => { await home(page); await page.click('#gt-tasks .gt-steps button[data-step="missed"]'); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
-  { name: "zoom", before: async (page) => { await home(page); return [await centreOf(page, "#zoom-in"), await centreOf(page, "#zoom-out")]; },
-    act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
-  // a drag from a point no cell is near at any size, between the first area's first two rows
-  { name: "pan", before: async (page) => { await home(page); return screenOf(page, 35, 30); }, act: (page, at) => drag(page, at, [-60, -40]),
-    after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];

@@ -1,11 +1,9 @@
-"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes;
-and the sizes played side by side."""
+"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes."""
 import copy
 import json
 import os
-import threading
 
-from render_cost import REPO, at_once, baseline, baseline_of, flat, judged, kind, merged
+from render_cost import REPO, baseline, baseline_of, flat, judged, kind, merged
 
 COUNTS = {'draws': {}, 'items': {}, 'mutations': {'layer': 2, 'tasks': 5}, 'canvas2d': {'calls': 40, 'frames': 1},
           'webgl': {'draws': 0, 'uploads': 0, 'frames': 0}, 'layouts': 3, 'recalcs': 6, 'nodes': 0, 'listeners': 0}
@@ -18,7 +16,7 @@ def base(**scales):
     ten['mutations']['tasks'] = 50
     return {'scenarios': {'verdict': {'scales': scales.get('verdict', False), '1x': copy.deepcopy(COUNTS), '10x': ten},
                           'idle': {'scales': False, '1x': copy.deepcopy(QUIET), '10x': copy.deepcopy(QUIET)},
-                          'leak': {'scales': False, '1x': copy.deepcopy(QUIET), '10x': copy.deepcopy(QUIET)}}}
+                          'leak': {'scales': False, '1x': copy.deepcopy(QUIET)}}}
 
 
 def now(edit=None):
@@ -73,12 +71,12 @@ def test_the_summarys_mutations_may_differ_between_sizes_held_to_each_sizes_own_
 def test_standing_idle_and_an_undone_edit_leaving_nodes_fail_unless_the_baseline_says_why():
     def busy(s):
         s['idle']['1x']['recalcs'] = 1
-        s['leak']['10x']['listeners'] = 2
+        s['leak']['1x']['listeners'] = 2
     b = base()
     b['scenarios']['idle']['1x'] = {**QUIET, 'recalcs': 1}
-    b['scenarios']['leak']['10x'] = {**QUIET, 'listeners': 2}
+    b['scenarios']['leak']['1x'] = {**QUIET, 'listeners': 2}
     fails, _ = judged(now(busy), b)
-    assert fails == ["idle 1x: standing idle counted {'recalcs': 1}", "leak 10x: edits undone left {'listeners': 2}"]
+    assert fails == ["idle 1x: standing idle counted {'recalcs': 1}", "leak 1x: edits undone left {'listeners': 2}"]
     for name in ('idle', 'leak'):
         b['scenarios'][name]['why'] = 'a test'
     assert judged(now(busy), b)[0] == []
@@ -115,17 +113,14 @@ def test_an_unsteady_kind_is_recorded_and_never_compared_and_stays_unsteady():
     assert again['unsteady'] == ['layouts', 'recalcs']
 
 
-def test_the_sizes_play_side_by_side_their_results_in_order():
-    # each size's play waits for the other's to start: played one after the other, the first waits its whole bound
-    started = {t: threading.Event() for t in (1, 10)}
-
-    def play(t):
-        started[t].set()
-        other = started[10 if t == 1 else 1]
-        return f'{t}x', other.wait(timeout=5)
-
-    assert at_once(play, (1, 10)) == [('1x', True), ('10x', True)]
-
+def test_a_scenario_played_at_one_size_is_held_at_that_size_and_one_at_a_size_it_left_fails():
+    # the leak scenario is played on the usual size alone
+    assert judged(now(), base())[0] == []
+    def ten(s):
+        s['leak']['10x'] = copy.deepcopy(QUIET)
+    fails = judged(now(ten), base())[0]
+    assert len(fails) == len(flat(QUIET))
+    assert all(f.startswith('leak 10x ') and f.endswith('a count the baseline does not hold') for f in fails)
 
 
 def test_each_baseline_counts_nodes_and_listeners_in_its_leak_scenario_alone():
