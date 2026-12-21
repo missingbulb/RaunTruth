@@ -305,7 +305,8 @@ owner's decisions on the stacks and the vessel model, are
   beats beyond noise on those labels (`lab.RETIRED`, each with its reason); the lab still runs it. Both ship with the
   page part, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
   the first Execute (owner, 2026-11-07). Test:
-  `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python importing in Pyodide) and
+  `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python
+  importing in Pyodide) and
   `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
 
   Changed by the owner on 2026-11-30 (`req/shell/analysis/start`): Start makes the study's empty model, the stack with
