@@ -2605,8 +2605,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
   or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
   catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip
-  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, a keyboard, being
-  signed out), and shows only where that holds. A tip about a feature retires on its own the first time the feature is
+  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, images opened
+  there lately, a keyboard, being signed out), and shows only where that holds. A tip about a feature retires on its own the first time the feature is
   used (a key, a control), which, unlike a tip closed by its button, waits for the user's next save of their settings
   (`req/shell/account/sign-in`), so another device may still show it (unsupported, issue 1693:
   `web-tests/test_tip_closed_by_use_page.py`). The tip on show when the page opens stays while it still fits as the
@@ -4141,11 +4141,11 @@ nobody has decided: what the page does there is not a requirement yet.
   at a time.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
+- `req/shell/study/request-form` The switcher ends with Add my Study, which opens the Add my Study dialog: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
-  studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
+  studies, apart from the search, Add my Study opens the Add my Study dialog in place, on the study page and on
   Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
   from the start, each named once, then its mark, then its field, running to the form's edge: no
@@ -4566,7 +4566,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
 ## `req/setup` Study Setup, the study owner's page
 
-- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher, opening the walk Submit New Study Request opens.
+- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher, opening the walk the switcher's Add my Study opens.
   <details>
 
   Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of

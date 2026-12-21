@@ -13,7 +13,7 @@ import { html, setHTML } from "./dom.js";
 //   needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
 //   use closes it for good; show: the control "Show me" rings; demo: the picture its card draws; link: the words of the
 //   text that link, and where
-/** @typedef {"model" | "areas" | "annotating" | "store" | "keyboard" | "signed-out"} TipNeed */
+/** @typedef {"model" | "areas" | "annotating" | "store" | "recents" | "keyboard" | "signed-out"} TipNeed */
 /**
  * @typedef {{ n: number, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
  *   show?: string, demo?: "alone" | "markings" | "blink" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"

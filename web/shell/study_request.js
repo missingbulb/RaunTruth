@@ -1,5 +1,5 @@
 // Add my Study (req/shell/study/request-form, req/setup/add-study): the form a person asks for a new study by, on both pages, opened by
-// the switcher's Submit New Study Request and, on Study Setup, by Add my Study beside it. Its lines, each opening once those above it
+// the switcher's Add my Study and, on Study Setup, by Add my Study beside it. Its lines, each opening once those above it
 // pass: its name; its root folder in the remote store, checked as it is typed and drawn as the root, its Data and Literature folders
 // and its summary document, each row passing or saying what is wrong, the root offered a share by its link where it is closed to it;
 // then the root's study file written where it has none, and an email asking for the study. What it needs of the page: the store, the

@@ -1,5 +1,5 @@
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
-// Study Setup's Add my Study beside the switcher and the switcher's Submit New Study Request on the study page open the one form; its
+// Study Setup's Add my Study beside the switcher and the switcher's Add my Study on the study page open the one form; its
 // lines all in sight, each opening once the lines above it pass, a passed line greyed out but still editable; the root, its Data and
 // Literature folders and its summary document drawn as a tree, each row pending, passing with a green check, or failing with the words
 // that say what is wrong; the root checked as it is typed, the store's logo spinning while it is, listed once and asked whether it opens
@@ -261,13 +261,13 @@ await check(m && [link(ours), link(data), link(literature), "Widget census summa
 await check(!(await page.$eval("#request-dlg", (d) => d.open)), "and the dialog closes");
 await page.context().close();
 
-// ---- the study page: the switcher's Submit New Study Request, to a root that already has its study file ----
+// ---- the study page: the switcher's Add my Study, to a root that already has its study file ----
 page = await open(true, { prepare: mailbox });
 await idle(page);
 await check(!(await page.$("#add-study")), "the study page has no Add my Study button");
 await page.click("#study-menu summary");
 await page.click("#study-request");
-await check(await page.$eval("#request-dlg", (d) => d.open) && !(await page.$eval("#study-menu", (d) => d.open)), "Submit New Study Request opens the walk in place, the switcher closing");
+await check(await page.$eval("#request-dlg", (d) => d.open) && !(await page.$eval("#study-menu", (d) => d.open)), "Add my Study opens the walk in place, the switcher closing");
 const kept = ours.studyFile().bytes.toString(), writes = drive.writes.length;
 await walk(page, { name: "Widget census again", root: ours, summary: oursSummary });
 await page.click("#request-send");
