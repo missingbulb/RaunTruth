@@ -6,6 +6,7 @@
    "web-tests/test_popups_page.py",
    "web-tests/test_left_bar_page.py",
    "web-tests/test_fold_motion_page.py",
+   "web-tests/test_store_census.py",
    "web-tests/explore/*"
   ]
  },
@@ -26,7 +27,11 @@
    "web-tests/test_image_layers_page.py",
    "web-tests/test_image_scaling_page.py",
    "web-tests/test_viewer3d_page.py",
-   "web-tests/test_ruler_page.py"
+   "web-tests/test_ruler_page.py",
+   "web-tests/test_offline_page.py",
+   "web-tests/test_setup_images_page.py",
+   "web-tests/test_setup_sharing_page.py",
+   "web-tests/test_welcome_page.py"
   ]
  },
  {
@@ -38,7 +43,8 @@
    "web-tests/test_model_lock_page.py",
    "web-tests/test_model_lock_stale_page.py",
    "web-tests/test_algorithm_choice_page.py",
-   "web-tests/test_batch_run_page.py"
+   "web-tests/test_batch_run_page.py",
+   "web-tests/test_study_imports.py"
   ]
  },
  {
@@ -49,14 +55,12 @@
    "web-tests/test_hidden_tags_page.py",
    "web-tests/test_image_cards_page.py",
    "web-tests/test_storage_page.py",
-   "web-tests/test_offline_page.py",
    "web-tests/test_offline_progress_page.py",
    "web-tests/test_account_page.py",
    "web-tests/test_settings_two_devices_page.py",
    "web-tests/test_settings_sync_page.py",
    "web-tests/test_stage_*_page.py",
    "web-tests/test_study_*_page.py",
-   "web-tests/test_welcome_page.py",
    "web-tests/test_data_mode_page.py",
    "web-tests/test_world_page.py",
    "web-tests/test_problem_report_page.py",

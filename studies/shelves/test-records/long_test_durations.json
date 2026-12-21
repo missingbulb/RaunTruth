@@ -9,11 +9,9 @@
 "studies/shelves/algorithm-tests/test_score.py::test_the_order_of_the_books_changes_nothing[drawn]": 0.3,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[False]": 0.6,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[True]": 1.2,
-"studies/shelves/algorithm-tests/test_spelling.py::test_the_site_s_names_list_holds_authors_and_publishers_in_hebrew": 0.3,
 "studies/shelves/web-tests/test_gt_actions.py::test_every_file_written_is_a_model_of_the_schema_and_nothing_else": 0.3,
 "studies/shelves/web-tests/test_gt_actions.py::test_gt_actions[test_gt_actions.mjs]": 0.5,
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[1]": 49.3,
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[2]": 60.9,
-"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 46.9,
-"studies/shelves/web-tests/test_straighten.py::test_the_page_straightens_as_the_finder_does[False]": 0.4
+"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 46.9
 }
