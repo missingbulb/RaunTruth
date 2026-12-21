@@ -377,8 +377,9 @@ export const keptContext = async (pw, options, world = {}) => {
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
 // failed load, the words each engine's fetch() rejects with, and the page's own for a Drive request it gave up as the
-// network went, which the page's own warnings repeat.
-export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed|Offline: no internet/;
+// network went, which the page's own warnings repeat. Firefox names a request the network did not carry a blocked
+// cross-origin one, and a module it could not fetch as one whose loading failed.
+export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed|Offline: no internet|CORS request did not succeed|Loading failed for the module/;
 
 // the contexts open now
 const live = new Set();
