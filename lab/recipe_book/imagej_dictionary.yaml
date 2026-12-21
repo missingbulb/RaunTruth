@@ -861,10 +861,15 @@
   gotchas:
     - The visible FFT window is a scaled 8-bit power spectrum for display; the complex data is hidden behind it. Do not measure intensities
       on it.
-    - Non-power-of-two images are padded.
-  java_ref: ij/plugin/FFT.java
+    - 'Padding: any image that is not already a power-of-2 square is placed top-left in a power-of-2 square (side = next power of 2
+      >= the longer side) filled with the image MEAN, not zero; an RGB image is transformed on its brightness.'
+    - 'Display scaling (FHT.getPowerSpectrum): power p = (H(k)^2 + H(-k)^2)/2 from the Hartley transform; with lo = max(ln pmin, ln pmax
+      - 50), pixel = byte(1 + max(0, (ln p - lo) * 253.999/(ln pmax - lo))). Values run 1..254, never 0; the range is capped at e^50 in
+      power; quadrants are swapped so zero frequency sits at the centre. `getRawPowerSpectrum()` is the unscaled float form. Read from
+      the Java, not run.'
+  java_ref: ij/plugin/FFT.java; ij/process/FHT.java (getPowerSpectrum, fht2ps)
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Add Specified Noise...
   kind: run
   plugin: core
