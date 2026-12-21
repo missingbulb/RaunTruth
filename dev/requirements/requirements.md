@@ -5815,7 +5815,8 @@ nobody has decided: what the page does there is not a requirement yet.
   under that study's folder. `dev/tools/build/shell_states.py` computes the paths and elements of each study walking
   paths of its own apart from the shell's, which hold the shell's paths alone, on TestStudy. The gaps are still
   judged over them all together. The browser test walks the studies' paths together, in shards of their own
-  beside the shell's (set on 2026-12-21, in place of a case a study: one browser walks several studies' paths).
+  beside the shell's (set on 2026-12-21, in place of a case a study: one browser walks several studies' paths),
+  each study's paths whole in one shard, so a run two of its paths ask for is made once.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
