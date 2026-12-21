@@ -1,12 +1,16 @@
 {
-"studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 4.1,
+"studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 8.6,
 "studies/shelves/algorithm-tests/test_books.py::test_the_finder_runs_on_only_the_packages_the_page_installs": 0.6,
-"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[lines]": 3.6,
+"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[lines]": 8.2,
 "studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[tesseract]": 1.9,
+"studies/shelves/algorithm-tests/test_score.py::test_every_single_fix_of_a_bad_answer_raises_the_score": 0.8,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[False]": 0.6,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[True]": 1.2,
+"studies/shelves/algorithm-tests/test_spelling.py::test_the_site_s_names_list_holds_authors_and_publishers_in_hebrew": 0.6,
 "studies/shelves/web-tests/test_gt_actions.py::test_every_file_written_is_a_model_of_the_schema_and_nothing_else": 0.3,
 "studies/shelves/web-tests/test_gt_actions.py::test_gt_actions[test_gt_actions.mjs]": 0.5,
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page": 50.7,
-"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 46.9
+"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 16.5,
+"studies/shelves/web-tests/test_straighten.py::test_the_page_straightens_as_the_finder_does[False]": 0.3,
+"studies/shelves/web-tests/test_straighten.py::test_the_page_straightens_as_the_finder_does[True]": 0.3
 }
