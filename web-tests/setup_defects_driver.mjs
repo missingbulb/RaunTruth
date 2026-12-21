@@ -45,16 +45,20 @@ const watching = () => {
   const tick = () => {
     const el = document.querySelector("#images-chips");
     if (el && el.checkVisibility({ visibilityProperty: true })) window.listTops.push(Math.round(el.getBoundingClientRect().top));
-    requestAnimationFrame(tick);
+    if (!window.listSettled) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 };
+// the place the chips stood at, each frame till now, the watching ended
+const settledTops = (p) => p.evaluate(() => { window.listSettled = true; return [...new Set(window.listTops)]; });
 
+// each PNG's thumbnail its own picture, for the tall image below
+drive.ownThumbs = true;
 const page = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
 await listed(page);
 await idle(page);
 await frames(page);
-const tops = await page.evaluate(() => [...new Set(window.listTops)]);
+const tops = await settledTops(page);
 await check(tops.length === 1, "nothing moves once the list is shown: the chips stand at one place from their first frame to the last", tops);
 
 // a folder of the rail chosen stays no pressed item: the rail marks Images & Models, where the list is
@@ -102,14 +106,10 @@ const withModel = await copyLinks(page);
 await check(withModel.length === 2 && /\+model$/.test(withModel[1]), "and both addresses to copy, its own and the one with its model", withModel);
 
 // a tall image selected shows whole in the detail pane: its picture inside the box, its shape kept
-drive.ownThumbs = true;
-const tall = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
-await listed(tall);
-await idle(tall);
-await tall.click(`${card("b1.png")} .label .name`);
-await idle(tall);
-await tall.waitForFunction(() => document.querySelector("#detail-pane .detail.one .detail-pic img")?.complete);
-const whole = await tall.evaluate(() => {
+await page.click(`${card("b1.png")} .label .name`);
+await idle(page);
+await page.waitForFunction(() => document.querySelector("#detail-pane .detail.one .detail-pic img")?.complete);
+const whole = await page.evaluate(() => {
   const box = document.querySelector("#detail-pane .detail-pic").getBoundingClientRect(), img = document.querySelector("#detail-pane .detail-pic img");
   const r = img.getBoundingClientRect(), k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
   // the painted picture: object-fit contain draws it at k, centred in the element
@@ -117,7 +117,9 @@ const whole = await tall.evaluate(() => {
   return { inside: left >= box.left - 1 && top >= box.top - 1 && left + w <= box.right + 1 && top + h <= box.bottom + 1, shape: [w / h, img.naturalWidth / img.naturalHeight], painted: [left, top, w, h], box: [box.left, box.top, box.width, box.height] };
 });
 await check(whole.inside && Math.abs(whole.shape[0] - whole.shape[1]) < 0.02, "a tall image selected shows whole in the detail pane, its shape kept", whole);
-await tall.context().close();
+// the image with a model selected again, as the phone below meets it
+await page.click(`${card(names[0])} .label .name`);
+await idle(page);
 
 // a phone: every control of Images & Models inside the window, the cards' names cut short and never gone, the folder heading's parts apart
 await page.setViewportSize({ width: 390, height: 844 });
@@ -159,6 +161,7 @@ const heads = await page.evaluate(() => [...document.querySelectorAll("#images-r
   return hits;
 }));
 await check(heads.every((h) => !h.length), "at 390 px no part of a folder's heading overlaps another", heads);
+await page.context().close();
 
 // the index not written (an image added since, and the store refusing the write): the error said, the tags pane drawn from the tags kept, the list standing still
 B.holds(image.png("b2.png", { width: 80, height: 60, seed: 41 }));
@@ -171,11 +174,13 @@ await expecting(/Failed to load resource/, async () => {
   await frames(quiet);
 });
 const band = await quiet.evaluate(() => { const line = document.querySelector("#data-index"), m = getComputedStyle(line);
+  window.listSettled = true;
   return { tops: [...new Set(window.listTops)], rule: !!document.querySelector('#tags-list .tag-row[data-tag="damaged"]'), index: line.checkVisibility() ? line.textContent : null,
     line: Math.round(line.getBoundingClientRect().height + parseFloat(m.marginTop) + parseFloat(m.marginBottom)) }; });
 // the error's line, shown only once the write fails, is the one thing that moves the list, by its own height
 const moved = band.tops.length === 1 || (band.tops.length === 2 && Math.abs(band.tops[1] - band.tops[0] - band.line) <= 1);
 await check(moved && band.rule && /not written/.test(band.index || ""), "with the index not written its error shows, the tags pane lists the tag the study keeps, and the list moves only by the error's line", band);
+await quiet.context().close();
 // a study with no tag: the list still stands still
 drive.outage = null;
 root.holdsIndex(null, { images: {}, folders: {} });
@@ -183,6 +188,7 @@ const plain = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ct
 await listed(plain, names.length + 2);
 await idle(plain);
 await frames(plain);
-const strip = await plain.evaluate(() => ({ tops: [...new Set(window.listTops)], rules: document.querySelectorAll("#tags-list .tag-row[data-tag]").length }));
+const strip = await plain.evaluate(() => { window.listSettled = true; return { tops: [...new Set(window.listTops)], rules: document.querySelectorAll("#tags-list .tag-row[data-tag]").length }; });
 await check(strip.tops.length === 1 && !strip.rules, "with no tag the tags pane lists none, and the list stands still", strip);
+await plain.context().close();
 await done(0);
