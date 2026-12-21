@@ -17,7 +17,7 @@ import { html, setHTML } from "./dom.js";
 /**
  * @typedef {{ n: number, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
  *   show?: string, demo?: "alone" | "markings" | "blink" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
- *   | "leftbar" | "stack" | "whole" | "turn3d", link?: { words: string, href: string } }} Tip
+ *   | "leftbar" | "stack" | "whole" | "turn3d" | "scroll3d", link?: { words: string, href: string } }} Tip
  */
 /** @type {Tip[]} */
 const added = [];

@@ -114,6 +114,21 @@
 .tp-top { animation: tp-top 6s infinite; }
 .tp-shift { animation: tp-shift 6s infinite; }
 .tp-r { animation: tp-r 6s infinite; }
+/* scrolling in 3D: the wheel rolled up and down zooms the block, rocked sideways rolls it; still, both ways shown */
+.tp-mouse { fill: var(--panel); stroke: var(--dim); stroke-width: 1.2; }
+.tp-mouse-line { stroke: var(--line); stroke-width: 1; }
+.tp-wheel { fill: var(--dim); }
+.tp-wheel-stripes { stroke: var(--panel); stroke-width: .8; }
+.tp-wheel-way path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tp-zoomroll { transform-box: fill-box; transform-origin: center; animation: tp-zoomroll 6s infinite; }
+.tp-ud { animation: tp-ud 6s infinite; } .tp-sideways { animation: tp-sideways 6s infinite; }
+.tp-wheel-stripes { animation: tp-stripes 6s infinite; }
+@keyframes tp-zoomroll { 0% { transform: none; } 15% { transform: scale(1.3); } 30% { transform: scale(.8); } 45%, 52% { transform: none; }
+  70% { transform: rotate(35deg); } 85% { transform: rotate(-20deg); } 100% { transform: none; } }
+@keyframes tp-ud { 0%, 48% { opacity: 1; } 52%, 96% { opacity: .2; } 100% { opacity: 1; } }
+@keyframes tp-sideways { 0%, 48% { opacity: .2; } 52%, 96% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes tp-stripes { 0% { transform: none; } 15% { transform: translateY(-2px); } 30% { transform: translateY(2px); } 45%, 52% { transform: none; }
+  70% { transform: translateX(-2px); } 85% { transform: translateX(2px); } 100% { transform: none; } }
 /* the pointer drags in both: across the stack to turn it, then the same drag with Shift held slides it */
 .tp-drag3d { transform: translate(78px, 46px); animation: tp-drag3d 6s infinite; }
 @keyframes tp-drag3d { 0% { transform: translate(70px, 50px); opacity: 1; } 30% { transform: translate(92px, 50px); opacity: 1; } 33% { transform: translate(70px, 50px); } 60% { transform: translate(92px, 50px); opacity: 1; } 63%, 100% { opacity: 0; } }

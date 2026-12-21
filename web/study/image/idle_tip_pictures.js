@@ -110,6 +110,14 @@ ${arrow(116, 18, 150, 18, 0)}</svg>`,
 <g class="tp-pan"><g class="tp-turn">${BLOCK}</g></g>
 <g class="tp-top"><rect class="tp-image" x="36" y="12" width="48" height="48"/>${cells(36, 12, 0.4)}<rect class="tp-edge3d" x="36" y="12" width="48" height="48"/></g>
 <path class="tp-pointer tp-drag3d" d="${POINTER}"/></svg><span class="tp-keys"><kbd class="tp-key tp-shift">Shift</kbd><kbd class="tp-key tp-r">R</kbd></span>`,
+
+  // the 3D view scrolled: the wheel rolled up and down zooms, rocked sideways rolls the stack about the line of sight
+  scroll3d: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 160 96" aria-hidden="true"><rect class="tp-page" width="160" height="96"/>
+<g transform="translate(0 8)"><g class="tp-zoomroll">${BLOCK}</g></g>
+<g transform="translate(116 20)"><rect class="tp-mouse" width="32" height="54" rx="16"/><path class="tp-mouse-line" d="M16 0 V22 M0 22 H32"/>
+<rect class="tp-wheel" x="13" y="6" width="6" height="12" rx="3"/><path class="tp-wheel-stripes" d="M14 9 H18 M14 12 H18 M14 15 H18"/>
+<g class="tp-wheel-way tp-ud" data-way="up-down"><path d="M27 6 V18 M24.5 8.5 L27 6 L29.5 8.5 M24.5 15.5 L27 18 L29.5 15.5"/></g>
+<g class="tp-wheel-way tp-sideways" data-way="sideways"><path d="M10 -6 H22 M12.5 -8.5 L10 -6 L12.5 -3.5 M19.5 -8.5 L22 -6 L19.5 -3.5"/></g></g></svg>`,
 };
 
 const ARROW_UP = html`<svg class="tp-arrow tp-up" viewBox="0 0 12 22" aria-hidden="true"><path d="M6 21 V3"/><path class="tp-head" d="M6 0 L10.5 7 L1.5 7 Z"/></svg>`;

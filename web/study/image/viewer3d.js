@@ -1030,4 +1030,5 @@ export function viewer3d(shell, flat) {
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
   { n: 6, title: "Turning in 3D", text: "In the 3D view, drag to turn it; hold [Shift] as you drag to slide it instead, and press [R] to look from the top again.", needs: ["keyboard"], retires: { keys: ["v3-pan", "v3-reset-key"] }, demo: "turn3d" },
+  { n: 34, title: "Scrolling in 3D", text: "Scroll up and down to zoom; sideways to roll.", demo: "scroll3d" },
 ]);

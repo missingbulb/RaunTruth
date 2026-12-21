@@ -69,11 +69,14 @@ for (const n of tips) {
   pictures.push(await page.evaluate(() => {
     const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
     return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
-      arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null };
+      arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
+      wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
   }));
 }
 const p16 = pictures.find((p) => p.n === "16");
 check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows the address bar, the open study in it, with an arrow to the study and one to the image", p16);
+const p34 = pictures.find((p) => p.n === "34");
+check(p34?.shown && p34.wheel.join() === "up-down,sideways", "tip 34 shows the mouse wheel scrolled up and down, then sideways, in the 3D view", p34);
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
