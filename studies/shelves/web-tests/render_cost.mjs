@@ -113,7 +113,8 @@ async function dragRead(page, [x, y], phase) {
 export const scenarios = [
   // the open book approved, the walk moving on
   { name: "verdict", before: async (page) => { await home(page); return right(page); }, act: (page, at) => tap(page, at), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await tap(page, await right(page)); await idle(page); return centreOf(page, "#gt-undo"); }, act: (page, at) => tap(page, at) },
+  { name: "undo", follows: "verdict", prep: (page) => centreOf(page, "#gt-undo"),
+    before: async (page) => { await home(page); await tap(page, await right(page)); await idle(page); return centreOf(page, "#gt-undo"); }, act: (page, at) => tap(page, at) },
   // another book picked on the photo, which opens its card
   { name: "select", before: async (page) => { await home(page); return bookAt(page, 2); }, act: (page, at) => tap(page, at) },
   // the open book's corner dragged, its card open
@@ -125,8 +126,6 @@ export const scenarios = [
   // on to the next book
   { name: "next", before: home, act: (page) => page.keyboard.press("Alt+ArrowRight") },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  // one round before the five counted: the page holds 65 nodes and 16 listeners more after a verdict and its undo
-  // than after a zoom, once, which a count from a zoom would take for left behind
-  { name: "leak", before: async (page) => { await home(page); const at = await right(page); await round(page, at); return at; },
+  { name: "leak", before: async (page) => { await home(page); return right(page); },
     act: async (page, at) => { for (let k = 0; k < 5; k++) await round(page, at); } },
 ];
