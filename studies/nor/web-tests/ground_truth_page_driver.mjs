@@ -1,5 +1,5 @@
 // Drives the page (web/) in headless Chromium with a stand-in worker that answers from ANSWERS (written by
-// tests/test_memory.py) and checks the ground-truth workflow: a local image warns that its ground truth cannot
+// page_answers.py) and checks the ground-truth workflow: a local image warns that its ground truth cannot
 // be sent; a right click adds a NoR, with measuring lines to correct on its task's card, glowing on the image
 // until the user decides; the measuring ends drag freely and keep the NoR on one axis; the
 // Ground truth button's colour follows the verdicts (red while an added NoR waits for one) and opens a popup that

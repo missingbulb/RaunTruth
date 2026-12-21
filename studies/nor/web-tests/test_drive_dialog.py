@@ -2,7 +2,7 @@
 ready-made thumbnail or the one saved when an image was opened, never reading Drive for one
 (drive_dialog_driver.mjs). The study ships no ready-made thumbnails, so the test serves stand-ins."""
 import json, os
-from test_memory import run
+from page_answers import run
 from synthetic_nor import nor_image
 import numpy as np
 import pytest

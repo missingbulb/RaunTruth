@@ -88,8 +88,17 @@
 "studies/vascular/web/ground-truth-tasks/tasks.html",
 "studies/vascular/web/summary-box/summary.html"
 ],
-"79aafed5": [
-"studies/vascular/algorithm-tests/test_extract_bridge.py"
+"7f62bcb8": [
+"studies/vascular/algorithm/evidence.py",
+"studies/vascular/algorithm/point_widths.py",
+"studies/vascular/algorithm/v2_scored_repair.py",
+"studies/vascular/algorithm/v3_geodesic_bridges.py",
+"studies/vascular/algorithm/v4_line_evidence.py",
+"studies/vascular/algorithm/v5_no_short_islands.py",
+"studies/vascular/algorithm/v6_close_small_gaps.py",
+"studies/vascular/algorithm/v7_vessel_slab.py",
+"studies/vascular/algorithm/vessel_model.py",
+"studies/vascular/docs/literature/"
 ],
 "82c67941": [
 "dev/tools/test-image/by_study.py",
@@ -103,9 +112,16 @@
 "845d06ae": [
 "studies/vascular/web-tests/style_sweep.json"
 ],
-"8460f72e": [
+"899948a7": [
+"studies/vascular/web-tests/test_model_js.py"
+],
+"8e8d658c": [
+"studies/vascular/web/model/model.js"
+],
+"8f2791a5": [
 "studies/vascular/",
 "studies/vascular/algorithm-tests/",
+"studies/vascular/algorithm-tests/conftest.py",
 "studies/vascular/algorithm-tests/test_crop_hooks.py",
 "studies/vascular/algorithm-tests/test_extraction_score.py",
 "studies/vascular/algorithm-tests/test_hints_subset.py",
@@ -116,6 +132,7 @@
 "studies/vascular/algorithm-tests/test_vessel_model_cleanup.py",
 "studies/vascular/algorithm-tests/test_vessel_model_curve.py",
 "studies/vascular/algorithm-tests/test_vessel_slab.py",
+"studies/vascular/algorithm/",
 "studies/vascular/data/",
 "studies/vascular/docs/",
 "studies/vascular/docs/gt-redesign/",
@@ -133,12 +150,6 @@
 "studies/vascular/web-tests/test_stack_page.py",
 "studies/vascular/web-tests/test_vascular_processing_box.py"
 ],
-"899948a7": [
-"studies/vascular/web-tests/test_model_js.py"
-],
-"8e8d658c": [
-"studies/vascular/web/model/model.js"
-],
 "919175e8": [
 "studies/vascular/web/model-edit-layer/edit.js",
 "studies/vascular/web/model-view-layer/coverage.js",
@@ -153,10 +164,6 @@
 ],
 "969162db": [
 "studies/vascular/algorithm/vascular.py"
-],
-"9ab0fca9": [
-"studies/vascular/algorithm-tests/conftest.py",
-"studies/vascular/algorithm/"
 ],
 "9fff711d": [
 "studies/vascular/web-tests/popups.json"
@@ -187,7 +194,7 @@
 "aec7e739": [
 "studies/vascular/states.json"
 ],
-"ba97a1c9": [
+"b9d871cf": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "studies/",
@@ -197,6 +204,7 @@
 "web-tests/drive_open.mjs",
 "web-tests/early_messages.mjs",
 "web-tests/engine.mjs",
+"web-tests/fakes/cdn.mjs",
 "web-tests/fakes/file_picker.mjs",
 "web-tests/fakes/github_issues.mjs",
 "web-tests/fakes/github_repo.mjs",
@@ -218,6 +226,7 @@
 "web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
+"web-tests/repo_file.mjs",
 "web-tests/site_headers.mjs",
 "web-tests/site_server.mjs",
 "web-tests/studies/",
@@ -296,6 +305,8 @@
 "web/storage/kept_images.js",
 "web/storage/previews.js",
 "web/storage/storage.js",
+"web/storage/study_layout.js",
+"web/storage/study_layout.json",
 "web/storage/study_root.js",
 "web/study/actions.js",
 "web/study/analysis/algorithm_choice.js",
@@ -321,6 +332,7 @@
 "web/study/image/viewer3d.js",
 "web/study/offline.js",
 "web/study/page_state.js",
+"web/study/python_files.js",
 "web/study/screen_layers.js",
 "web/study/settings_dialog.js",
 "web/study/shell.js",
@@ -337,17 +349,6 @@
 "studies/vascular/web/summary-box/networks.js",
 "studies/vascular/web/summary-box/summary.js"
 ],
-"d40cb1d1": [
-"studies/vascular/algorithm/evidence.py",
-"studies/vascular/algorithm/point_widths.py",
-"studies/vascular/algorithm/v2_scored_repair.py",
-"studies/vascular/algorithm/v3_geodesic_bridges.py",
-"studies/vascular/algorithm/v4_line_evidence.py",
-"studies/vascular/algorithm/v5_no_short_islands.py",
-"studies/vascular/algorithm/v6_close_small_gaps.py",
-"studies/vascular/algorithm/v7_vessel_slab.py",
-"studies/vascular/algorithm/vessel_model.py"
-],
 "d4797bd7": [
 "studies/vascular/web-tests/vessel_keys_driver.mjs"
 ],
@@ -359,13 +360,6 @@
 ],
 "de9d3300": [
 "studies/vascular/web/vascular_window.d.ts"
-],
-"e5b4c044": [
-"web-tests/fakes/cdn.mjs",
-"web-tests/repo_file.mjs",
-"web/storage/study_layout.js",
-"web/storage/study_layout.json",
-"web/study/python_files.js"
 ],
 "eb5e0f90": [
 "dev/tools/build/drivers.py",
@@ -389,35 +383,16 @@
 "f414cb90": [
 "studies/vascular/web-tests/test_vessel_steps_page.py"
 ],
-"f441620a": [
-"studies/vascular/docs/literature/"
-],
 "f9ae9fde": [
 "studies/vascular/web-tests/test_vessel_gt_actions_page.py"
 ],
 "fe2ee378": [
 "studies/vascular/web-tests/fixtures/format-v2-sample.vessels.json"
-],
-"ffc63fca": [
-"studies/vascular/algorithm-tests/extract_bridge_driver.mjs",
-"web-tests/cdn_from_node_modules.mjs",
-"web/study/bridge.js"
 ]
 },
 "tests": {
 "lab/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
 "5a86e283"
-],
-"studies/vascular/algorithm-tests/test_extract_bridge.py::test_the_page_runs_the_extraction": [
-"0fc22149",
-"5826609e",
-"79aafed5",
-"969162db",
-"9ab0fca9",
-"d40cb1d1",
-"e5b4c044",
-"eb5e0f90",
-"ffc63fca"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[0]": [
 "899948a7",
@@ -492,11 +467,10 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8"
@@ -511,11 +485,10 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8"
@@ -528,11 +501,10 @@
 "919175e8",
 "93d36024",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8",
@@ -547,11 +519,10 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8"
@@ -564,12 +535,11 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "d4797bd7",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8"
@@ -582,11 +552,10 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f00d9a79",
@@ -600,11 +569,10 @@
 "919175e8",
 "a01347e5",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8",
@@ -619,11 +587,10 @@
 "8e8d658c",
 "919175e8",
 "a467ac5d",
-"ba97a1c9",
+"b9d871cf",
 "baf5065b",
 "dd44f42d",
 "de3b4d67",
-"e5b4c044",
 "eb5e0f90",
 "eefc00e7",
 "f31487c8"
@@ -678,7 +645,6 @@
 "47b3fa0d",
 "5826609e",
 "74315ac8",
-"79aafed5",
 "919175e8",
 "969162db",
 "ab319997",
@@ -695,7 +661,6 @@
 "47b3fa0d",
 "5826609e",
 "74315ac8",
-"79aafed5",
 "919175e8",
 "969162db",
 "ab319997",
@@ -937,15 +902,14 @@
 "45d38edc",
 "5826609e",
 "74315ac8",
+"7f62bcb8",
 "8e8d658c",
 "919175e8",
 "969162db",
 "a467ac5d",
 "baf5065b",
-"d40cb1d1",
 "dd44f42d",
-"f31487c8",
-"f441620a"
+"f31487c8"
 ],
 "web-tests/test_offline_page.py::test_the_site_runs_offline": [
 "0fc22149",
@@ -953,15 +917,14 @@
 "45d38edc",
 "5826609e",
 "74315ac8",
+"7f62bcb8",
 "8e8d658c",
 "919175e8",
 "969162db",
 "a467ac5d",
 "baf5065b",
-"d40cb1d1",
 "dd44f42d",
-"f31487c8",
-"f441620a"
+"f31487c8"
 ],
 "web-tests/test_offline_progress_page.py::test_offline_download_progress": [
 "5826609e"
@@ -972,15 +935,14 @@
 "45d38edc",
 "5826609e",
 "74315ac8",
+"7f62bcb8",
 "8e8d658c",
 "919175e8",
 "969162db",
 "a467ac5d",
 "baf5065b",
-"d40cb1d1",
 "dd44f42d",
-"f31487c8",
-"f441620a"
+"f31487c8"
 ],
 "web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [
 "27e7030b",
@@ -993,17 +955,14 @@
 "6dc34aee",
 "71aa481b",
 "74315ac8",
-"79aafed5",
-"8460f72e",
+"7f62bcb8",
 "899948a7",
+"8f2791a5",
 "919175e8",
 "969162db",
-"9ab0fca9",
 "aec7e739",
-"d40cb1d1",
 "de3b4d67",
 "f414cb90",
-"f441620a",
 "f9ae9fde"
 ],
 "web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [
@@ -1240,34 +1199,6 @@
 ],
 "web-tests/test_storage_page.py::test_manage_storage": [
 "5826609e"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[bbb]": [
-"5826609e",
-"dd44f42d"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[microglia]": [
-"5826609e",
-"dd44f42d"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[nor]": [
-"5826609e",
-"dd44f42d"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[shelves]": [
-"5826609e",
-"dd44f42d"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[vascular]": [
-"0fc22149",
-"2bc112a4",
-"5826609e",
-"74315ac8",
-"8e8d658c",
-"919175e8",
-"a467ac5d",
-"baf5065b",
-"dd44f42d",
-"f31487c8"
 ],
 "web-tests/test_study_directory_page.py::test_the_study_directory_is_read_by_the_page_and_kept_on_the_device": [
 "5826609e"

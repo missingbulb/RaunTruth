@@ -1,22 +1,19 @@
 // Drives web/study/bridge.js in Pyodide under Node, with the study's Python replaced by a stand-in whose
 // answers carry a few megabytes each, and checks that opening, finding and filtering over and over
 // leaves Python holding nothing more and no uploaded file behind. Prints what it measured; exits 1
-// on growth. Run by tests/test_memory.py.
-//   node tests/memory_bridge_driver.mjs
+// on growth. Run by web-tests/test_memory_page.py.
+//   node web-tests/memory_bridge_driver.mjs
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-// pyodide at the version the page loads, installed here or beside the browser tools
+// pyodide at the version the page loads, installed beside the tests
 let entry;
-for (const base of [here, path.join(here, "..", "..", "..", "web-tests"), path.join(here, "..", "lab", "browser")]) {
-  try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [base] }); break; } catch {}
-}
-if (!entry) { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
+try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(here, "..", "..", "..", "web", "study", "bridge.js")).href);
+const { bridge } = await import(pathToFileURL(path.join(here, "..", "web", "study", "bridge.js")).href);
 
 const STAND_IN = `
 import json
@@ -30,8 +27,8 @@ STAGES = {'refilter': lambda image, answer, spec: {'fails': [], 'alone': {'count
 
 const py = await loadPyodide();
 py.FS.mkdirTree("/py");
-py.FS.writeFile("/py/nor_finder.py", STAND_IN);
-py.runPython("import sys; sys.path.insert(0, '/py'); import nor_finder as study, json");
+py.FS.writeFile("/py/stand_in_study.py", STAND_IN);
+py.runPython("import sys; sys.path.insert(0, '/py'); import stand_in_study as study, json");
 // what Python holds after a collection: bytes in use by malloc, and live objects the collector tracks
 py.runPython(`
 import ctypes, gc

@@ -878,31 +878,6 @@
 "e06f7628",
 "e32fc40d"
 ],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[bbb]": [
-"16d2c9b2",
-"c8e488a5",
-"d009c086",
-"d04b14fb",
-"d23ce37e",
-"e06f7628",
-"e32fc40d"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[microglia]": [
-"d009c086",
-"e06f7628"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[nor]": [
-"d009c086",
-"e06f7628"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[shelves]": [
-"d009c086",
-"e06f7628"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[vascular]": [
-"d009c086",
-"e06f7628"
-],
 "web-tests/test_study_directory_page.py::test_the_study_directory_is_read_by_the_page_and_kept_on_the_device": [
 "16d2c9b2",
 "c8e488a5",

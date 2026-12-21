@@ -2939,7 +2939,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  .
+  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
+  study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
 
 - `req/shell/offline/default` Offline by default: a page opened once online opens again with no connection, and runs whatever is already on this device.
