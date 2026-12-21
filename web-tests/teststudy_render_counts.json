@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "claude/beautiful-thompson-xr3trv 80979b5a",
+ "recorded": "worktree-agent-a205ae629670da2e2 f0e5baf8",
  "scenarios": {
   "drag": {
    "10x": {
@@ -256,35 +256,35 @@
      "frames": 0
     },
     "draws": {
-     "ground-truth-tasks/counts": 10,
+     "ground-truth-tasks/counts": 4,
      "ground-truth-tasks/open": 0,
      "ground-truth-tasks/tile-done": 0,
      "ground-truth-tasks/tiles": 0,
-     "model-edit-layer/ring": 10,
-     "model-edit-layer/tools": 10,
+     "model-edit-layer/ring": 4,
+     "model-edit-layer/tools": 4,
      "model-view-layer/counted": 0,
-     "model-view-layer/marks": 10,
+     "model-view-layer/marks": 4,
      "page/count-step": 0,
      "summary-box/counts": 0
     },
     "items": {
      "model-view-layer/marks": {
-      "enter": 5,
-      "exit": 5,
+      "enter": 2,
+      "exit": 2,
       "update": 0
      }
     },
-    "layouts": 25,
+    "layouts": 10,
     "listeners": 0,
     "loops": 0,
     "mutations": {
-     "layer": 35,
+     "layer": 14,
      "menu": 0,
      "summary": 0,
-     "tasks": 165
+     "tasks": 66
     },
     "nodes": 0,
-    "recalcs": 64,
+    "recalcs": 25,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -462,33 +462,33 @@
      "frames": 0
     },
     "draws": {
-     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/counts": 5,
      "ground-truth-tasks/open": 0,
      "ground-truth-tasks/tile-done": 0,
      "ground-truth-tasks/tiles": 0,
-     "model-edit-layer/ring": 39,
-     "model-edit-layer/tools": 39,
+     "model-edit-layer/ring": 9,
+     "model-edit-layer/tools": 9,
      "model-view-layer/counted": 0,
-     "model-view-layer/marks": 20,
+     "model-view-layer/marks": 5,
      "page/count-step": 0,
      "summary-box/counts": 0
     },
     "items": {
      "model-view-layer/marks": {
       "enter": 0,
-      "exit": 20,
+      "exit": 5,
       "update": 0
      }
     },
-    "layouts": 40,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
-     "layer": 116,
+     "layer": 26,
      "menu": 0,
      "summary": 0,
-     "tasks": 341
+     "tasks": 86
     },
-    "recalcs": 215,
+    "recalcs": 50,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -501,33 +501,33 @@
      "frames": 0
     },
     "draws": {
-     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/counts": 5,
      "ground-truth-tasks/open": 0,
      "ground-truth-tasks/tile-done": 0,
      "ground-truth-tasks/tiles": 0,
-     "model-edit-layer/ring": 39,
-     "model-edit-layer/tools": 39,
+     "model-edit-layer/ring": 9,
+     "model-edit-layer/tools": 9,
      "model-view-layer/counted": 0,
-     "model-view-layer/marks": 20,
+     "model-view-layer/marks": 5,
      "page/count-step": 0,
      "summary-box/counts": 0
     },
     "items": {
      "model-view-layer/marks": {
       "enter": 0,
-      "exit": 20,
+      "exit": 5,
       "update": 0
      }
     },
-    "layouts": 40,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
-     "layer": 116,
+     "layer": 26,
      "menu": 0,
      "summary": 0,
-     "tasks": 341
+     "tasks": 86
     },
-    "recalcs": 215,
+    "recalcs": 50,
     "webgl": {
      "draws": 0,
      "frames": 0,
