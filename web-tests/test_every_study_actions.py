@@ -14,6 +14,7 @@ from drivers import run_driver
 from every_study import SHELL_KEYS, STUDIES, answered, study, unsaid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+pytestmark = pytest.mark.full
 each_study = pytest.mark.parametrize('i', STUDIES)
 
 
