@@ -45,7 +45,7 @@
 "web-tests/test_image_dialog_page.py"
 ],
 "0e468412": [
-"web-tests/page_counts.mjs",
+"web-tests/instruments/page_counts.mjs",
 "web-tests/world.mjs"
 ],
 "0f232919": [
@@ -604,7 +604,7 @@
 "web-tests/page_errors.mjs"
 ],
 "6150f30b": [
-"web-tests/page_reads.mjs"
+"web-tests/instruments/page_reads.mjs"
 ],
 "61832ab1": [
 "web-tests/renamed_storage_driver.mjs"
@@ -796,7 +796,7 @@
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/site_headers.mjs",
@@ -968,7 +968,7 @@
 "web-tests/image_scaling_driver.mjs"
 ],
 "c1a86721": [
-"web-tests/drive_log.mjs",
+"web-tests/instruments/drive_log.mjs",
 "web-tests/own_write_reads_allowed.json"
 ],
 "c1f10195": [
@@ -1103,8 +1103,8 @@
 "web/models/truth_actions.js"
 ],
 "d73cb6a0": [
-"web-tests/page_snapshot.mjs",
-"web-tests/page_styles.mjs"
+"web-tests/instruments/page_snapshot.mjs",
+"web-tests/instruments/page_styles.mjs"
 ],
 "d78b7c42": [
 "lab/recipe_book/recipes/",
