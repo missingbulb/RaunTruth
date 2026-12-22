@@ -86,6 +86,13 @@
 //   bounded(what, () => call, { page, timeout })        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
 //     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
+//   root.indexes(folderImages(w.driveFiles(), data.id, "Data"))   the study index of the images a folder holds
+//     (folder_index.mjs)
+//   filePickerOf(page).picks("a.png", bytes)            the browser's own file picker on that page's device
+//     (fakes/file_picker.mjs)
+//   await choosesFile(page, () => page.click("#load"), file)   the file chosen in the file chooser an act opens
+//   await recordsKept(page, "rauntruth-file-handles-v1", "files")   how many records a store of the page's IndexedDB
+//     holds
 import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -120,6 +127,7 @@ export { kit } from "./gt_history_kit.mjs";
 // Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
 export { aspect, stageAct, stageNow, aspectOf } from "./setup_page.mjs";
 export { personFile } from "./old_extractions.mjs";
+export { folderImages, holdImages } from "./folder_index.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { until as untilShown } from "./page_until.mjs";
 import { settle, settled } from "./page_acts.mjs";
@@ -447,6 +455,21 @@ export const openTask = (page) => page.evaluate(() => window.shellForTests.tasks
 // a file of TestStudy's, by its path in the study, as the repo holds it
 export const testStudyFile = (file) => fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy", file), "utf8");
 
+export async function choosesFile(page, acting, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await acting();
+  await (await chooser).setFiles(file);
+}
+
+export const recordsKept = (page, name, store) => page.evaluate(([name, store]) => new Promise((ok, no) => {
+  const q = indexedDB.open(name);
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => {
+    const count = q.result.transaction(store).objectStore(store).count();
+    count.onsuccess = () => { q.result.close(); ok(count.result); };
+  };
+}), [name, store]);
+
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
 // study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
@@ -623,7 +646,7 @@ export function world(browser, origin) {
       const cached = [], served = [], databases = [], hearing = [], logs = [], testStudyFiles = [], texts = [];
       const answering = [];
       let requests = null;
-      let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
+      let widerFont = false, traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
@@ -672,6 +695,8 @@ export function world(browser, origin) {
         // an engine that moves no display, as Firefox: what the stylesheet asks to keep on show through a transition
         // goes at once
         withoutDisplayMotion() { displayMotion = false; return device; },
+        // a font that sets buttons' text wider, as some machines' does
+        withWiderFont() { widerFont = true; return device; },
         kept() { profile = true; return device; },
         // a device of this much memory, in gigabytes, as navigator.deviceMemory says it (fakes/device_traits.mjs)
         withMemory(gb) { traits = { ...traits, memory: gb }; return device; },
@@ -730,6 +755,11 @@ export function world(browser, origin) {
           if (!displayMotion) await ctx.addInitScript(() => {
             const sheet = new CSSStyleSheet();
             sheet.replaceSync("*, *::before, *::after { transition-behavior: normal !important; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
+          if (widerFont) await ctx.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync("button { letter-spacing: 0.5px; }");
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (python) cdnServesPython(ctx);

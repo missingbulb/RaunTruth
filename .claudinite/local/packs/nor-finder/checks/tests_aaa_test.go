@@ -207,3 +207,28 @@ func TestANodeUnitTestIsPlainUntilItTimesOrScans(t *testing.T) {
 		t.Fatalf("got %q", js)
 	}
 }
+
+func TestAnAnswerHeldThroughTheWorldIsReleasedAsAnIntent(t *testing.T) {
+	found := aaaRun(t, map[string]string{
+		"web-tests/world.mjs": aaaWorldFixture + "export { held } from \"./held.mjs\";\n",
+		"web-tests/held.mjs": "export function held() {\n  let go;\n  const free = new Promise((ok) => { go = ok; });\n" +
+			"  return { hold() { return free; }, release() { go(); } };\n}\n",
+		"web-tests/held_driver.mjs": "import { testWorld, held } from \"./world.mjs\";\nconst w = await testWorld();\n" +
+			"const page = await w.device().opens(\"teststudy\");\nconst h = held();\nawait page.click(\"#run\");\nh.release();\n",
+	})
+	if got := aaaAbout(found, "web-tests/held_driver.mjs"); len(got) != 0 {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestAnImageDrawnThroughTheWorldIsAnIntent(t *testing.T) {
+	found := aaaRun(t, map[string]string{
+		"web-tests/world.mjs":  aaaWorldFixture + "export { image } from \"./images.mjs\";\n",
+		"web-tests/images.mjs": "export const image = {\n  png: (name, { width = 8 } = {}) => ({ name, width }),\n};\n",
+		"web-tests/drawn_driver.mjs": "import { testWorld, image } from \"./world.mjs\";\nconst w = await testWorld();\n" +
+			"const page = await w.device().opens(\"teststudy\");\nawait page.setInputFiles(\"#file\", image.png(\"a.png\"));\n",
+	})
+	if got := aaaAbout(found, "web-tests/drawn_driver.mjs"); len(got) != 0 {
+		t.Fatalf("got %q", got)
+	}
+}

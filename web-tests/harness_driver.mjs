@@ -7,6 +7,10 @@
 // decides the exit. Several cases run one after the other, each in a world and on a page of its own, after a line
 // naming it; a browser is launched only for a case that has a page.
 //   node web-tests/harness_driver.mjs CASE...
+// How it works: the harness is the subject, so each case works it from below: a page of the test's own makes the
+// warnings, failures, requests and waits a case names, the fakes are built and held by hand, the page's work is set in
+// it directly, and the harness's own verdict, its exit and stderr, is what test_harness.py reads, cases expected to
+// fail among them. Several cases share one run, so one launch serves them all.
 import path from "node:path";
 import { pw, launch, expecting, siteOf, worldOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";

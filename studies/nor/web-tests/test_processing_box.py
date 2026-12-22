@@ -15,6 +15,6 @@ pytestmark = pytest.mark.full
 
 
 def test_the_processing_box_explains_each_algorithm(tmp_path):
-    ready = tmp_path / 'ready.json'
-    ready.write_text('{}')
-    run_driver(os.path.join(HERE, 'processing_box_driver.mjs'), str(ready))
+    answers = tmp_path / 'answers.json'
+    answers.write_text('{"ready": {"nor": {}}}')
+    run_driver(os.path.join(HERE, 'processing_box_driver.mjs'), str(answers))

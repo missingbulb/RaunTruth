@@ -6,6 +6,11 @@
 // Once the host answers again, the next HEIC and cellSens pair opened decode; and a decoder the service worker kept past
 // its age opens a HEIC while the host is down. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/host_cells_driver.mjs HEIC PAIR      PAIR: a cellSens pair, as the page keeps one (a stored zip)
+// How it works: each case is a claim on a cell of the host matrix, made through the host cells instrument, which sets
+// the change to the jsDelivr fake's reach, runs the load and proves the cell from the fake's answers and what the page
+// shows. Around the claims the driver works the fakes by hand (the host's answers held, the service worker served with
+// the host's scope header, a decoder kept past its age by a dated cache entry) and reads the page's own state and
+// console, since what fails is a load the page makes on its own, not a person's act.
 import fs from "node:fs";
 import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";

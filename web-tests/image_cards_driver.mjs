@@ -3,12 +3,12 @@
 // silent, the focus kept), the filter hiding cards and emptied groups in place, the model's icon and the Wanted strip, heads
 // that fold or stand, and the list one tab stop. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_cards_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+// How it works: the page's image cards module is imported into a blank page of the site's, with its stylesheets, and
+// driven there as its two hosts drive it (listings set, filtered, marked, clicked, focused); the test reads back the
+// nodes, their order and computed colours. The cards are the subject, so no page of the site's runs and no world is set up.
+import { testWorld, check } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": '<!doctype html><meta charset=utf-8><title>blank</title><link rel="stylesheet" href="base/tokens.css"><link rel="stylesheet" href="base/base.css"><link rel="stylesheet" href="shell/image_cards.css">' });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": '<!doctype html><meta charset=utf-8><title>blank</title><link rel="stylesheet" href="base/tokens.css"><link rel="stylesheet" href="base/base.css"><link rel="stylesheet" href="shell/image_cards.css">' } });
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
 try {
@@ -108,6 +108,5 @@ try {
   check(same(got.roving, { tabs: [-1, -1, 0], focused: true }), "the card focused is the list's tab stop", got.roving);
   check(same(got.slotKept, { same: true, heads: 1, tags: "new", standing: 2, headOpen: 3 }), "listed again a slot's control is the same node and a head is not added to twice; standing heads never fold", got.slotKept);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

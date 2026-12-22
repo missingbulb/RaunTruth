@@ -4,33 +4,13 @@
 // them, the Escape reaches nothing else on the page, and letting go afterwards does nothing.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drag_escape_driver.mjs ANSWERS IMAGE.png STUDIES
-import { EARLY } from "./early_messages.mjs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-
-import { pw, launch, mustHold } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+// How it works: past a person's presses and drags, the test counts every Escape the page itself hears, by a listener it
+// adds before the page's own scripts run, after the drag's own wrapper has had its say: that an Escape cancelling a
+// drag reaches nothing else has no other sign on the page.
+import { testWorld, mustHold, look, act } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-};`;
-const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
-  "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
-  "/web/studies.json": { file: studies },
-});
-
-const browser = await launch(pw), w = world(browser, origin);
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
 
 w.studies.fromThisComputer("teststudy");
 const device = w.device();
@@ -45,7 +25,7 @@ await mustHold(await page.textContent("#status") === "Image loaded.", "the image
 
 // a press at `from` dragged to `to`, Escape while it is held, then a little more motion and the release
 // and, while it is held, the label at the page's bottom center that says Escape cancels it (req/shell/drag/hint)
-const hint = () => page.evaluate(() => {
+const hint = () => look(page, () => {
   const el = [...document.querySelectorAll("body *")].find((n) => n.textContent.trim() === "Hit 'esc' to cancel" && !n.children.length);
   if (!el || !el.checkVisibility()) return null;
   const b = el.getBoundingClientRect(), bar = $("#statusbar").getBoundingClientRect();
@@ -65,13 +45,15 @@ async function escaped(from, to, during, { view = false } = {}) {
   await page.mouse.up();
   return mid;
 }
-const scroll = () => page.evaluate(() => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
+const scroll = () => look(page, () => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
 const middleOf = async (sel) => { const b = await page.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-const heard = () => page.evaluate(() => heardEscape);
+const heard = () => look(page, () => heardEscape);
 
-// in far enough that the image is larger than the view, with room to pan every way
-await page.evaluate(() => { const sc = $("#scroller"); shellForTests.viewer.setZoom(Math.max(4, 3 * sc.clientWidth / st.W, 3 * sc.clientHeight / st.H)); });
-const home = () => page.evaluate(() => { const sc = $("#scroller"); sc.scrollTo((sc.scrollWidth - sc.clientWidth) / 2, (sc.scrollHeight - sc.clientHeight) / 2); });
+// in far enough (or as far as the viewer goes, 16 times) that the image is larger than the view, with room to pan every way
+const zoomedIn = () => look(page, () => { const sc = $("#scroller"); return st.zoom >= Math.min(16, Math.max(4, 3 * sc.clientWidth / st.W, 3 * sc.clientHeight / st.H)); });
+for (let k = 0; k < 40 && !await zoomedIn(); k++) await page.click("#zoom-in");
+await mustHold(await zoomedIn(), "Zoom in takes the image far larger than the view");
+const home = () => act(page, () => { const sc = $("#scroller"); sc.scrollTo((sc.scrollWidth - sc.clientWidth) / 2, (sc.scrollHeight - sc.clientHeight) / 2); });
 await home();
 
 // the image's pan
@@ -87,8 +69,8 @@ await home();
 {
   await page.click("#ruler-btn");
   const before = await scroll(), at = await middleOf("#scroller");
-  const mid = await escaped(at, [at[0] + 90, at[1] + 60], () => page.evaluate(() => document.querySelectorAll("#ruler path").length));
-  const r = await page.evaluate(() => ({ pressed: $("#ruler-btn").getAttribute("aria-pressed"), paths: document.querySelectorAll("#ruler path").length }));
+  const mid = await escaped(at, [at[0] + 90, at[1] + 60], () => look(page, () => document.querySelectorAll("#ruler path").length));
+  const r = await look(page, () => ({ pressed: $("#ruler-btn").getAttribute("aria-pressed"), paths: document.querySelectorAll("#ruler path").length }));
   await mustHold(mid > 0, "dragging the ruler draws it");
   await mustHold(r.paths === 0 && r.pressed === "true", "Escape mid-measure leaves no ruler, the ruler still armed", r);
   await mustHold((await scroll()).join() === before.join(), "and the release after it pans nothing");
@@ -97,8 +79,8 @@ await home();
 
 // the left bar's width
 {
-  const width = () => page.evaluate(() => Math.round($("#left").getBoundingClientRect().width));
-  const stored = () => page.evaluate(() => localStorage.length && JSON.stringify(Object.fromEntries(Object.entries(localStorage))));
+  const width = () => look(page, () => Math.round($("#left").getBoundingClientRect().width));
+  const stored = () => look(page, () => localStorage.length && JSON.stringify(Object.fromEntries(Object.entries(localStorage))));
   const before = await width(), kept = await stored(), at = await middleOf("#gutter-left");
   const mid = await escaped(at, [at[0] + 120, at[1]], width);
   await page.waitForFunction(() => !document.getAnimations().some((a) => a.transitionProperty === "grid-template-columns"));
@@ -125,4 +107,4 @@ await mustHold(await heard() === 0, "no Escape that cancelled a drag reached the
 // with nothing dragged, Escape is the page's again
 await page.keyboard.press("Escape");
 await mustHold(await heard() === 1, "an Escape with no drag reaches the page as before", await heard());
-await done(0);
+await w.end();

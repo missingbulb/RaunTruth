@@ -5,28 +5,10 @@
 // teaches, used, closes that tip; and the card is gone once an image is open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_tips_driver.mjs ANSWERS IMAGE.png STUDIES
-import { EARLY } from "./early_messages.mjs";
-import { pw, launch, check } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
-import { idle, until } from "./page_until.mjs";
+import { testWorld, check, idle, until, look } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-};`;
-const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
-  "/web/answers.json": { file: answers },
-  "/web/studies.json": { file: studies },
-});
-const browser = await launch(pw), w = world(browser, origin);
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+const w = await testWorld({ answers, studies });
 
 // TestStudy, with a model and annotating and no areas, opening from this computer and Drive, and one tip of its own
 w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] },
@@ -44,31 +26,30 @@ const ready = (page) => until(page, () => document.querySelector("#status")?.tex
 const allTips = async (page) => {
   const seen = [];
   for (let k = 0; k < 60; k++) {
-    const n = await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip);
+    const n = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
     if (seen.includes(n)) break;
     seen.push(n);
     await page.click("#idle-tip-next");
   }
   return seen.map(Number);
 };
-const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+const stored = (page, key) => look(page, (k) => localStorage.getItem(k), key);
 
 // the card: one tip, numbered, of the page's and the study's own, only those that fit
 const first = someone();
-let page = await w.device().signedInAs(first).opens("teststudy");
+// a wider font, as some machines have, so the foot of a tip with Show me wraps where the others' do not
+let device = w.device().signedInAs(first).withWiderFont(), page = await device.opens("teststudy");
 await ready(page);
-const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-tip").checkVisibility(),
+const card = await look(page, () => ({ shown: document.querySelector("#idle-tip").checkVisibility(),
   n: document.querySelector("#idle-tip-n").textContent, head: document.querySelector("#idle-tip .tip-head").textContent }));
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
 const tips = await allTips(page);
-// a wider font, as some machines have, so the foot of a tip with Show me wraps where the others' do not
-await page.addStyleTag({ content: "#idle-tip .tip-foot button { letter-spacing: 0.5px; }" });
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
 for (const n of tips) {
-  while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
-  pictures.push(await page.evaluate(() => {
+  while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
+  pictures.push(await look(page, () => {
     const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
     return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
       next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
@@ -89,17 +70,17 @@ check(tips.includes(1) && tips.includes(5) && !tips.includes(4) && !tips.include
 check(!tips.includes(24), "a tip for the signed-out is not shown to someone signed in", tips);
 check(!tips.includes(14), "the tip on recent images waits for there to be some", tips);
 check(tips.includes(30) && tips.includes(31) && !tips.includes(32) && !tips.includes(33), "the words for the project are two tips like any other", tips);
-while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
-check(await page.evaluate(() => document.querySelector("#idle-tip-text a")?.href) === "https://github.com/missingbulb/RaunTruth",
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
+check(await look(page, () => document.querySelector("#idle-tip-text a")?.href) === "https://github.com/missingbulb/RaunTruth",
   "the tip about starring RaunTruth links to the project on GitHub");
 await page.click("#idle-tip-next");
-const after = await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip);
+const after = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-prev");
-check(await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== after, "‹ goes back the way Next tip came");
-const kbd = await page.evaluate(() => { const t = document.querySelector("#idle-tip"); return [...t.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent); });
+check(await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== after, "‹ goes back the way Next tip came");
+const kbd = await look(page, () => { const t = document.querySelector("#idle-tip"); return [...t.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent); });
 // the study's tip, reached again, draws [K] as a key
-while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "101") await page.click("#idle-tip-next");
-check(JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent))) === '["K"]',
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "101") await page.click("#idle-tip-next");
+check(JSON.stringify(await look(page, () => [...document.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent))) === '["K"]',
   "a tip's [Key] is drawn as a key cap", kbd);
 
 // Don't show this again: the tip on show is stored as closed and leaves the card
@@ -109,17 +90,18 @@ check(!(await allTips(page)).includes(101), "the closed tip leaves the card at o
 await idle(page);
 check(JSON.parse(first.settingsSaved()?.[CLOSED] ?? "[]").includes("tip-teststudy-101"), "... and saves it to the user's settings file, to follow them",
   first.settingsSaved());
-await page.context().close();
-page = await w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(["tip-teststudy-101", "tip-1"]) }).opens("teststudy");
+await device.close();
+device = w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(["tip-teststudy-101", "tip-1"]) });
+page = await device.opens("teststudy");
 await ready(page);
 const left = await allTips(page);
 check(!left.includes(101) && !left.includes(1), "a device holding closed tips never shows them", left);
 
 // Show me: the control the tip points at is rung, the page left as it is
-while (!(await page.evaluate(() => !document.querySelector("#idle-tip-show").hidden))) await page.click("#idle-tip-next");
-const target = await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip);
+while (!(await look(page, () => !document.querySelector("#idle-tip-show").hidden))) await page.click("#idle-tip-next");
+const target = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-show");
-check(await page.evaluate(() => !!document.querySelector(".tip-ringed")?.checkVisibility()), "Show me rings the control the tip points at", target);
+check(await look(page, () => !!document.querySelector(".tip-ringed")?.checkVisibility()), "Show me rings the control the tip points at", target);
 
 // a control a tip teaches, used, closes its tip: the theme switch, tip 21
 await page.click("#theme");
@@ -128,30 +110,33 @@ check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-21"), "using 
 // Turn tips off: stored, and the card gone, nothing in its place
 await page.click("#idle-tip-off");
 check(await stored(page, OFF) === "true", "Turn tips off stores that tips are off");
-check(await page.evaluate(() => !document.querySelector("#idle-tip").checkVisibility() && !document.querySelector("#empty").innerText.trim()),
+check(await look(page, () => !document.querySelector("#idle-tip").checkVisibility() && !document.querySelector("#empty").innerText.trim()),
   "with tips off, the card goes and the empty viewer holds nothing");
 await idle(page);
-await page.context().close();
-page = await w.device().signedInAs(someone()).keeps({ [OFF]: "true" }).opens("teststudy");
+await device.close();
+device = w.device().signedInAs(someone()).keeps({ [OFF]: "true" });
+page = await device.opens("teststudy");
 await ready(page);
-const plain = await page.evaluate(() => ({ card: document.querySelector("#idle-tip").checkVisibility(), middle: document.querySelector("#empty").innerText.trim() }));
+const plain = await look(page, () => ({ card: document.querySelector("#idle-tip").checkVisibility(), middle: document.querySelector("#empty").innerText.trim() }));
 check(!plain.card && !plain.middle, "a device holding tips off shows no card and nothing in its place", plain);
 await idle(page);
-await page.context().close();
+await device.close();
 
 // with an image opened here lately, the tip on recent images shows
-page = await w.device().signedInAs(someone()).openedLately("teststudy", [{ id: "lately1", name: "lately.png" }, Date.now() - 60000]).opens("teststudy");
+device = w.device().signedInAs(someone()).openedLately("teststudy", [{ id: "lately1", name: "lately.png" }, new Date().getTime() - 60000]);
+page = await device.opens("teststudy");
 await ready(page);
 check((await allTips(page)).includes(14), "with an image opened lately, the tip on recent images shows");
-await page.context().close();
+await device.close();
 
 // a key a tip teaches, used, closes its tip: the study's K, its tip 102; and with an image open the card is gone
-page = await w.device().signedInAs(someone()).opens("teststudy");
+device = w.device().signedInAs(someone());
+page = await device.opens("teststudy");
 await ready(page);
 await page.keyboard.press("KeyK");
 check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-teststudy-102"), "using the key a tip teaches closes that tip");
 await page.setInputFiles("#file", image);
 await until(page, () => document.querySelector("#status").textContent === "Image loaded.");
-check(await page.evaluate(() => !document.querySelector("#idle-tip").checkVisibility()), "with an image open, no tip shows");
+check(await look(page, () => !document.querySelector("#idle-tip").checkVisibility()), "with an image open, no tip shows");
 
-await done(0);
+await w.end();
