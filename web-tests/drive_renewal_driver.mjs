@@ -54,11 +54,15 @@ async function session(left, { clock = left < 0 } = {}) {
     addEventListener("DOMContentLoaded", () => {
       const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
       b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
-      b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
+      // the module in before any click: the page does not count its loading as work, so a click would end with nothing read
+      const drive = import(location.origin + "/web/storage/drive.js");
+      drive.then(() => { b.dataset.ready = ""; });
+      b.onclick = () => drive.then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
       document.body.append(b);
     });
   }, PRIVATE);
   const page = await device.opens("viewer", { until: "title" });
+  await page.waitForSelector("#test-read[data-ready]");
   if (left < 0) await page.clock.fastForward(OPENED - left);
   page.asked = asked;
   return { device, ctx, page, reads, listings };
@@ -103,10 +107,10 @@ async function click(page) {
   check(!(await ran(page, slid, [{ name: "max-width" }])).missing, "having slid open");
   check(await page.evaluate(() => { const b = $("#why-flicker"); return b.previousElementSibling.id === "sb-report" && b.nextElementSibling.id === "sb-version"; }),
     "between the report icon and the version");
-  const shutFrom = await played(page);
   await page.clock.runFor(3100);
   check(!(await flickerOpen(page)), "and shut three seconds later");
-  check(!(await ran(page, shutFrom, [{ name: "max-width" }])).missing, "sliding shut");
+  // counted from the click, the slide open among them: a slow machine takes the three seconds to get here, and it is sliding shut already
+  check(!!(await page.waitForFunction((n) => window.cssMotions.slice(n).filter((m) => m.name === "max-width" && m.ended).length > 1, slid).catch(() => null)), "sliding shut");
   check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
   await ctx.close();
 }
@@ -183,8 +187,10 @@ async function click(page) {
   await until(page, () => !!document.querySelector("#sb-disk .v")?.textContent);
   await device.goesOffline(page);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  await page.clock.fastForward(OPENED + 3600e3);
-  const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
+  const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, async () => {
+    await page.clock.fastForward(OPENED + 3600e3);
+    return click(page);
+  }, { maybe: true });
   check(asked.length === 0 && /^error: Offline/.test(got), "offline, with the token run out, a click that reads Drive opens no Google window and fails saying the page is offline", { got, asked });
   await device.backOnline(page);
   await ctx.close();
