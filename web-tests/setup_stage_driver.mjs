@@ -4,24 +4,22 @@
 // session begun before the freeze still writes the extraction, labelled as not counted.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_stage_driver.mjs ANSWERS STUDIES ROOT
+import { standIn, pressDrive, until, untilModeled, idle, fromScratch, look, act } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { pressDrive } from "./drive_open.mjs";
-import { until, idle } from "./page_until.mjs";
-import { fromScratch } from "./annotating.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { WHAT, NEXT, move } from "../web/shell/stages.js";
 import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, root, ROOT, studyFile, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const Y = "y@lab.example";
 
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 // the model the lock is on, saved beside the image as the main app saves it
-FILES.push({ id: "stagemodel0000000001", name: "img1_model.json", parent: ROOT, folder: false, bytes: Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: "img1.png" }, model: { labels: [], marks: [], checked: false, size: [80, 60] }, history: [], snapshots: {} })), mine: true, props: {}, modified: "2026-11-02T10:00:00Z" });
+root.holds({ name: "img1_model.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: "img1.png" }, model: { labels: [], marks: [], checked: false, size: [80, 60] }, history: [], snapshots: {} })) },
+  { id: "stagemodel0000000001", bySite: true });
 const LOCKED = "stagemodel0000000001";
 studyFile({ stage: "Develop", marks: { [shaOf("img1.png")]: { locked: { file: LOCKED, by: Y } } } });
 const study = () => root.study();
@@ -29,13 +27,13 @@ const study = () => root.study();
 // an image of the study opened the way a person does, from the study's own list in the Drive dialog
 const openFromStudy = async (page, file) => {
   await pressDrive(page);
-  await page.dblclick(`#remote-list .item[data-id="${FILES.find((f) => f.parent === ROOT && f.name === path.basename(file)).id}"]`);
+  await page.dblclick(`#remote-list .item[data-id="${w.driveFiles().find((f) => f.parent === ROOT && f.name === path.basename(file)).id}"]`);
 };
 
-const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
-const visible = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
+const text = (page, sel) => look(page, (s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
+const visible = (page, sel) => look(page, (s) => !!document.querySelector(s)?.checkVisibility(), sel);
 const settledStage = (page, stage) => page.waitForFunction((s) => document.querySelector("#stage-steps > li[aria-current]")?.dataset.stage === s && !document.querySelector("#stage-box").classList.contains("busy"), stage);
-const checks = (page) => page.evaluate(() => +document.querySelector("#sharing-box").dataset.checks);
+const checks = (page) => look(page, () => +document.querySelector("#sharing-box").dataset.checks);
 
 let page = await open(true, { setup: true });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
@@ -43,7 +41,7 @@ await settledStage(page, "Develop");
 await check(await visible(page, "#stage-box"), "Study Setup has a stage box, whatever the stage");
 await check(await text(page, "#stage-up") === "Promote to Finalize & Analyze…" && await text(page, "#stage-back") === "Move back to Initialize…", "it offers the next stage and the one before", { up: await text(page, "#stage-up"), back: await text(page, "#stage-back") });
 // the strip carries the stages' names alone, each its help on hover; the changes are a cogwheel's menu at its left (owner, 2026-12-09)
-const strip = await page.evaluate(() => {
+const strip = await look(page, () => {
   const cog = document.querySelector("#stage-menu > summary"), steps = document.querySelector("#stage-steps");
   return { blocks: [...steps.children].map((li) => [li.textContent.trim(), li.dataset.help, li.dataset.stage]), under: [...document.querySelectorAll("#stage-box p")].filter((p) => p.checkVisibility() && p.textContent.trim()).map((p) => p.textContent),
     cogLeft: !!cog && cog.getBoundingClientRect().right <= steps.getBoundingClientRect().left, inMenu: ["#stage-up", "#stage-back"].every((s) => document.querySelector(s)?.closest("#stage-menu")),
@@ -60,7 +58,7 @@ await check(strip.cogLeft && strip.inMenu && strip.shut, "promoting and moving b
 // a stage's help opens below its block, lined up with it, covering nothing of the strip (owner, 2026-12-09)
 await page.hover('#stage-steps > li[data-stage="Develop"]');
 await page.waitForFunction(() => document.querySelector("#tip").checkVisibility() && document.querySelector("#tip").textContent === document.querySelector('#stage-steps > li[data-stage="Develop"]').dataset.help);
-const under = await page.evaluate(() => {
+const under = await look(page, () => {
   const t = document.querySelector("#tip").getBoundingClientRect(), lis = [...document.querySelectorAll("#stage-steps > li")], li = lis.find((l) => l.dataset.stage === "Develop").getBoundingClientRect();
   const covers = lis.filter((l) => { const r = l.getBoundingClientRect(); return l.dataset.stage !== "Develop" && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top; }).map((l) => l.dataset.stage);
   return { below: t.top >= li.bottom - 0.5, lined: Math.abs(t.left - li.left) <= 1, covers, tip: [t.left, t.top, t.right, t.bottom], block: [li.left, li.top, li.right, li.bottom] };
@@ -69,9 +67,9 @@ await check(under.below && under.lined && under.covers.length === 0, "a stage's 
 await page.mouse.move(2, 2);
 await page.keyboard.press("Escape");
 // at 900 px wide no stage's name is cut off or overlaps another, and a stage's help still shows whole (the owner, 2026-12-09)
-const wide = page.viewportSize();
+const wide = await look(page, () => ({ width: innerWidth, height: innerHeight }));
 await page.setViewportSize({ width: 900, height: wide.height });
-const narrow = await page.evaluate(() => {
+const narrow = await look(page, () => {
   const names = [...document.querySelectorAll("#stage-steps .stage-name")].map((n) => n.getBoundingClientRect());
   return { overlap: names.some((r, k) => k && r.left < names[k - 1].right), inside: [...document.querySelectorAll("#stage-steps > li")].every((li) => {
     const r = li.getBoundingClientRect(), n = li.querySelector(".stage-name").getBoundingClientRect(); return n.left >= r.left && n.right <= r.right; }),
@@ -84,18 +82,18 @@ await check(narrow.cut.length === 0, "and no stage's name is cut off", narrow);
 await check(narrow.fits && narrow.end <= 900, "and the strip ends inside the window, the page not widened by the names", narrow);
 await page.hover('#stage-steps > li[data-stage="Analyze"]');
 await page.waitForFunction(() => document.querySelector("#tip").checkVisibility() && document.querySelector("#tip").textContent === document.querySelector('#stage-steps > li[data-stage="Analyze"]').dataset.help);
-const whole = await page.evaluate(() => { const t = document.querySelector("#tip"), r = t.getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1, r: [r.left, r.right] }; });
+const whole = await look(page, () => { const t = document.querySelector("#tip"), r = t.getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1, r: [r.left, r.right] }; });
 await check(whole.fits, "and its help shows whole, inside the window", whole);
 await page.mouse.move(2, 2);
 await page.setViewportSize(wide);
 
 // promote to Analyze: the stage is written into the study file, its other keys kept, and the sharing is checked again
 const was = await checks(page);
-const wrote = drive.writes.length;
+const wrote = w.driveWrites().length;
 // every stage change asks first (the owner, 2026-11-25): what the stage is and what the change opens and closes; Cancel writes nothing
 const asking = (page) => page.waitForFunction(() => document.querySelector("#stage-change-dlg").open);
 // what the stage dialog shows: its meaning line, and the items of its Gained and Lost lists, null for a list whose heading is hidden
-const shows = (page) => page.evaluate(() => {
+const shows = (page) => look(page, () => {
   const list = (id) => { const sec = document.querySelector(id); return sec.checkVisibility() ? [...sec.querySelectorAll("li")].map((li) => li.textContent.trim()) : null; };
   return { means: document.querySelector("#stage-change-means").textContent.trim(), gains: list("#stage-change-gains"), loses: list("#stage-change-loses") };
 });
@@ -110,21 +108,21 @@ await check(JSON.stringify(await shows(page)) === JSON.stringify({ means: told.m
 await page.click("#stage-change-cancel");
 await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);
 await idle(page);
-await check(study().stage === "Develop" && drive.writes.length === wrote, "Cancel writes nothing", { stage: study().stage, writes: drive.writes.slice(wrote) });
+await check(study().stage === "Develop" && w.driveWrites().length === wrote, "Cancel writes nothing", { stage: study().stage, writes: w.driveWrites().slice(wrote) });
 await stageAct(page, "#stage-up");
 await asking(page);
-const promoting = drive.calls.length;
+const promoting = w.driveCalls().length;
 await page.click("#stage-change-go");
 await settledStage(page, "Analyze");
 await check(await text(page, "#status") === "Moved the study to Finalize & Analyze.", "the status line says the study was moved", await text(page, "#status"));
 await idle(page);
-const kept = await page.evaluate(() => ({ on: document.activeElement?.className || document.activeElement?.localName, text: document.activeElement?.textContent.trim() }));
-await check(kept.on === "summary" && await page.evaluate(() => document.activeElement.closest("#stage-menu") && !document.querySelector("#stage-menu").open), "the keyboard is back on the cogwheel, its menu shut", kept);
+const kept = await look(page, () => ({ on: document.activeElement?.className || document.activeElement?.localName, text: document.activeElement?.textContent.trim() }));
+await check(kept.on === "summary" && await look(page, () => document.activeElement.closest("#stage-menu") && !document.querySelector("#stage-menu").open), "the keyboard is back on the cogwheel, its menu shut", kept);
 await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === LOCKED, "promoting writes the stage into the study file and keeps the rest of it", study());
 await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Finalize & Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
-await check(drive.writes.slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", drive.writes.slice(wrote));
+await check(w.driveWrites().slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", w.driveWrites().slice(wrote));
 await idle(page);
-const reread = readsAfterOwnWrite(drive, drive.calls.slice(promoting), allowedIn("stage save"));
+const reread = readsAfterOwnWrite({ get: w.driveFile }, w.driveCalls().slice(promoting), allowedIn("stage save"));
 await check(!reread.length, "and reads nothing of what it wrote, but what own_write_reads_allowed.json says why it does", reread);
 
 // promote to Review: the same dialog, its Lost list naming what freezes; Cancel writes nothing
@@ -155,9 +153,9 @@ await aspect(page, "images");
 await page.click("#setup-rail [data-folder]");
 await page.click('#images-rows .img-row:has(.name:text-is("img1.png")) .name');
 await idle(page);
-await check(await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].some((c) => c.querySelector(".name").textContent === "img1.png" && c.querySelector(".model")?.dataset.state === "locked")), "after the freeze the locked model's image still shows its lock");
-await check(await page.evaluate(() => document.querySelector("#set-areas").disabled && document.querySelector("#set-ring").disabled && document.querySelector("#set-areas-by").disabled) && !(await visible(page, ".folder-head .update-previews")), "and the data controls are gone");
-await check(await page.evaluate(() => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
+await check(await look(page, () => [...document.querySelectorAll("#images-rows .img-row")].some((c) => c.querySelector(".name").textContent === "img1.png" && c.querySelector(".model")?.dataset.state === "locked")), "after the freeze the locked model's image still shows its lock");
+await check(await look(page, () => document.querySelector("#set-areas").disabled && document.querySelector("#set-ring").disabled && document.querySelector("#set-areas-by").disabled) && !(await visible(page, ".folder-head .update-previews")), "and the data controls are gone");
+await check(await look(page, () => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
 
 // moving back reopens them
 await stageAct(page, "#stage-back");
@@ -170,26 +168,26 @@ await page.click("#stage-change-go");
 await settledStage(page, "Analyze");
 await check(study().stage === "Analyze", "Move back writes the earlier stage", study().stage);
 await idle(page);
-const after = await page.evaluate(() => !!document.activeElement?.matches("#stage-menu > summary"));
+const after = await look(page, () => !!document.activeElement?.matches("#stage-menu > summary"));
 await check(after, "and the keyboard is on the cogwheel again", after);
 await page.waitForFunction(() => !document.querySelector("#set-areas").disabled);
-await check(await page.evaluate(() => !document.querySelector("#set-ring").disabled && !document.querySelector("#set-areas-by").disabled), "and data is open again");
-await page.context().close();
+await check(await look(page, () => !document.querySelector("#set-ring").disabled && !document.querySelector("#set-areas-by").disabled), "and data is open again");
+await deviceOf(page).close();
 
 // the main app: a session begun before the freeze saves after it; the save is made and says it is not counted
 page = await open(true);
 await openFromStudy(page, path.join(rootDir, "img3.png"));
 await page.waitForFunction(() => st.fileName === "img3.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent));
 await fromScratch(page, "#run");
-await until(page, () => !!window.teststudy.model());
+await untilModeled(page, "teststudy");
 await page.click("#fx-add");
 studyFile({ stage: "Review" });
-const before = drive.writes.length;
-await page.evaluate(() => $("#gt-submit").click());
+const before = w.driveWrites().length;
+await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
 const said = await text(page, "#gt-msg");
 await check(/after the freeze, not counted/.test(said), "the main app's Save still works after the freeze and says it is after the freeze, not counted", said);
-await check(drive.writes.slice(before).some((w) => w[0] === "create" && /_model\.json$/.test(w[1])), "and the extraction is written", drive.writes.slice(before));
+await check(w.driveWrites().slice(before).some((w) => w[0] === "create" && /_model\.json$/.test(w[1])), "and the extraction is written", w.driveWrites().slice(before));
 await done(0);

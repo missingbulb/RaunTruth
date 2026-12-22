@@ -6,30 +6,30 @@
 // force, and a viewer's copy is handed the study without it) and req/shell/storage/manage (a draft listed and deleted).
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/gt_history_driver.mjs ANSWERS STUDIES ROOT
-import { loadStored, fromScratch } from "./annotating.mjs";
+// How it works: besides a person's acts, it patches the page from the test: the worker's postMessage wrapped to record
+// what the page asks the study (a draft's replay asking nothing again), IndexedDB made to refuse the drafts' store (a
+// failed write said), and a field of its own added to type in (keys there do not undo); the rest arranges, acts and
+// reads.
+import { loadStored, fromScratch, standIn, kit, until, idle, expecting, look, act } from "./world.mjs";
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { until, idle } from "./page_until.mjs";
-import { kit } from "./gt_history_kit.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
-import { expecting } from "./harness.mjs";
 import { readHistory } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { STEP, LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
-const { FILES, ROOT, root, open, dataManagement, check, done } = drive;
+const { w, ROOT, root, open, deviceOf, dataManagement, check, done } = drive;
 // the study index says which folder each image is in, which is where its model is saved
-root.indexes(folderImages(FILES, ROOT));
-const png = FILES.find((f) => /\.png$/.test(f.name));
+root.indexes(folderImages(w.driveFiles(), ROOT));
+const png = w.driveFiles().find((f) => /\.png$/.test(f.name));
 const sub = `${png.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(png.bytes).digest("hex").slice(0, 8)}`;
 
 const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
-const unloadAsks = (page) => page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
+const unloadAsks = (page) => look(page, () => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
 const submit = async (page) => {
-  await page.evaluate(() => $("#gt-submit").click());
+  await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
   await page.waitForFunction(() => /Uploaded|not uploaded/.test($("#gt-msg").textContent));
@@ -42,7 +42,7 @@ const submit = async (page) => {
 // pressed
 let page = await open(true);
 await tagger(page);
-await check(await page.evaluate(() => !document.querySelector("#gt-continue, .gt-clear-slot, .gt-clear, #gt-save-draft, #gt-unsaved, #gt-load-draft")),
+await check(await look(page, () => !document.querySelector("#gt-continue, .gt-clear-slot, .gt-clear, #gt-save-draft, #gt-unsaved, #gt-load-draft")),
   "a study with GT actions has no Continue GT tagging, no Clear progress, no Save Draft, no count of unsaved actions and no Load draft");
 await counted(page);
 await moved(page, "m1", 20, 14); await moved(page, "m2", -16, 10);
@@ -62,17 +62,17 @@ const savedAt = recs[0].saved;
 
 // Continue, on a page opened with that record kept: nothing loaded unasked, then the model back with the two moves, and no
 // step of the study run again
-await page.context().close();
+await deviceOf(page).close();
 page = await openKept({ drafts: recs, start: false });
 await until(page, () => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local")?.checkVisibility());
 await check((await model(page)) === null, "nothing of the draft is loaded unasked: the image carries no model");
-await page.evaluate(() => { window.posted = []; const p = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...r) { posted.push(m.type + ":" + (m.action || "")); return p.call(this, m, ...r); }; });
+await look(page, () => { window.posted = []; const p = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...r) { posted.push(m.type + ":" + (m.action || "")); return p.call(this, m, ...r); }; });
 await page.click("#annotate-local");
 await until(page, (e) => JSON.stringify(window.teststudy?.model()?.marks ?? null) === e, edited2);
 await until(page, () => /verified/.test($("#status").textContent));
-await check(!(await page.evaluate(() => posted.some((p) => p.startsWith("call:")))), "Continue brings the model back with the two moves, its replay verified, the study running nothing again",
-  { status: await page.textContent("#status"), posted: await page.evaluate(() => posted) });
-await check((await page.textContent("#fx-result")).includes("pixels") && await page.evaluate(() => !document.querySelector("#fx-mask")), "the count is back, with no mask: no Count ran this visit");
+await check(!(await look(page, () => posted.some((p) => p.startsWith("call:")))), "Continue brings the model back with the two moves, its replay verified, the study running nothing again",
+  { status: await page.textContent("#status"), posted: await look(page, () => posted) });
+await check((await page.textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector("#fx-mask")), "the count is back, with no mask: no Count ran this visit");
 
 // Undo and Redo, by button and by key
 const m2 = await marks(page);
@@ -81,7 +81,7 @@ const m1 = await marks(page);
 await check(m1 !== m2 && JSON.parse(m1)[1].x !== JSON.parse(m2)[1].x, "Undo takes back the last move", { m1, m2 });
 await page.click("#gt-redo");
 await check((await marks(page)) === m2, "Redo puts it back");
-const keys = await page.evaluate(() => ({ undo: $("#gt-undo kbd.key-on")?.textContent, redo: $("#gt-redo kbd.key-on")?.textContent, tip: $("#gt-undo").dataset.help }));
+const keys = await look(page, () => ({ undo: $("#gt-undo kbd.key-on")?.textContent, redo: $("#gt-redo kbd.key-on")?.textContent, tip: $("#gt-undo").dataset.help }));
 await check(/Z/.test(keys.undo) && /Y/.test(keys.redo) && /^Undo: Moved mark m2/.test(keys.tip), "each button carries its key, and Undo says what it undoes", keys);
 await page.keyboard.press("Control+KeyZ");
 await check((await marks(page)) === m1, "Ctrl+Z undoes");
@@ -90,11 +90,11 @@ await check((await marks(page)) === m2, "Ctrl+Shift+Z redoes");
 await page.keyboard.press("Control+KeyZ"); await page.keyboard.press("Control+KeyY");
 await check((await marks(page)) === m2, "Ctrl+Z then Ctrl+Y leaves it as it was");
 // a field of the test's own: TestStudy keeps none beside the image
-await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
+await look(page, () => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
 await page.focus("#test-field");
 await page.keyboard.press("Control+KeyZ");
 await check((await marks(page)) === m2, "typed in a field, Ctrl+Z is the browser's own, not the log's");
-await page.evaluate(() => { document.activeElement.blur(); document.querySelector("#test-field").remove(); });
+await act(page, () => { document.activeElement.blur(); document.querySelector("#test-field").remove(); });
 // a drag: Escape puts the mark back and records nothing; Ctrl+Z mid-drag does nothing; a drop is one action
 await dragMark(page, "m1", 30, 20, { hold: true });
 await page.keyboard.press("Control+KeyZ");
@@ -112,7 +112,7 @@ await check((await marks(page)) === dropped, "and Redo puts it back");
 // Start over on an image the device holds a draft of: the draft is replaced once the new work rests
 await idle(page);
 recs = await records(page);
-await page.context().close();
+await deviceOf(page).close();
 page = await openKept({ drafts: recs });
 await counted(page);
 await moved(page, "m1", 12, 12);
@@ -126,7 +126,7 @@ await page.click("#gt-undo");
 const draftBefore = recs[0].saved;
 const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-const file = FILES.find((f) => f.parent === ROOT && f.name === modelName(png.name));
+const file = w.driveFiles().find((f) => f.parent === ROOT && f.name === modelName(png.name));
 const written = JSON.parse(file.bytes.toString()), doc = parseModel(file.bytes.toString());
 await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "teststudy/1"
   && Array.isArray(written.model.labels) && !("history" in written.model) && !("tagger" in written) && !("created" in written)
@@ -146,16 +146,16 @@ await check(recs.length === 1, "the device keeps the one draft of the image", re
 await moved(page, "m1", 12, 12);
 await idle(page);
 // with the model on the image there is no run to make after the draft was saved
-await check(await page.evaluate(() => !$("#run").checkVisibility()), "with the model on the image there is no Run algorithm");
+await check(await look(page, () => !$("#run").checkVisibility()), "with the model on the image there is no Run algorithm");
 await until(page, () => !document.activeViewTransition);
 // choosing another study, or unloading the image, straight after an edit asks nothing: the edit is kept as the draft first
 let dialogs = 0;
 const dismissed = (d) => { dialogs++; d.dismiss(); };
 page.on("dialog", dismissed);
-const first = await page.evaluate(() => window.teststudy.model().marks[0].id);
+const first = await look(page, () => window.teststudy.model().marks[0].id);
 await moved(page, first, 9, 9);
 const kept1 = await marks(page);
-await page.evaluate(() => $("#unload").click());
+await act(page, () => $("#unload").click());
 await page.waitForFunction(() => !st.img);
 await idle(page);
 await check(dialogs === 0 && JSON.stringify((await records(page))[0]?.model.marks) === kept1, "Unload straight after an edit asks nothing and keeps the edit as the image's draft",
@@ -172,18 +172,18 @@ await check(/ground-truth draft/.test(listed), "Manage storage lists the draft a
 await ask(page, true, () => page.click(entry + " .del"));
 await page.waitForFunction((e) => !document.querySelector(e), entry);
 await check((await records(page)).length === 0, "deleting it removes the record from this device");
-await page.context().close();
+await deviceOf(page).close();
 
 // a viewer loading that file is handed the study's document, without the history
 page = await open(false);
 await page.click("#load-remote");
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
+await check(await look(page, (n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
 await loadStored(page);
 await until(page, () => !!window.teststudy.truth());
-const shown = await page.evaluate(() => Object.keys(window.teststudy.truth()));
+const shown = await look(page, () => Object.keys(window.teststudy.truth()));
 await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
-await page.context().close();
+await deviceOf(page).close();
 
 // the browser's Back and Forward cannot be cancelled: the study is swapped with an action unsaved, and nothing is asked
 page = await open(true);
@@ -204,7 +204,7 @@ await moved(page, "m1", 12, 12);
 await page.goForward();
 await page.waitForFunction(() => document.title === "Image Viewer");
 await check(dialogs === 0, "Forward swapped the study straight after an edit while tagging, without a question and without an error", dialogs);
-await page.context().close();
+await deviceOf(page).close();
 // a write that fails is said, and leaving the page still asks; the page warns of each refusal
 await expecting(/storage refused/, async () => {
   page = await open(true, { prepare: (ctx) => ctx.addInitScript(() => {
@@ -219,6 +219,6 @@ await expecting(/storage refused/, async () => {
   await moved(page, "m1", 12, 12);
   await idle(page, { timeout: LOAD });
   await check(/could not be saved/.test(await page.textContent("#notice")) && await unloadAsks(page), "a draft that cannot be written is said, and leaving the page still asks", await page.textContent("#notice"));
-  await page.context().close();
+  await deviceOf(page).close();
 });
 await done(0);
