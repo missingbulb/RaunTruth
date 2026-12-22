@@ -29,7 +29,7 @@ import { world } from "./world.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { cdnHolds } from "./fakes/cdn.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { STEP, BOOT } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
@@ -262,6 +262,19 @@ try {
   // a study's own path opens it fresh
   await device.visits("/web/teststudy", { in: page, until: "none" });
   if (!(await orMissed(page.waitForFunction(() => document.title === "TestStudy")))) problems.push("TestStudy's path does not open TestStudy");
+  // the network gone, a study chosen in the switcher cannot come in: the page stays the study it was, at its address, and says so
+  await page.waitForFunction(() => /^Ready/.test(document.querySelector("#status").textContent)); await idle(page);
+  await expecting(new RegExp(NETWORK_GONE.source + "|Failed to fetch"), async () => {
+    await ctx.setOffline(true);
+    await page.click("#study-menu summary");
+    await page.click("#study-list a >> text=Image Viewer");
+    await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
+    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
+    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    console.log("a study chosen offline: " + JSON.stringify(failed));
+    if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
+  });
+  await ctx.setOffline(false);
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
   if (new URL(page.url()).pathname !== "/web/") problems.push("index.html was not rewritten to the bare address: " + page.url());
@@ -292,19 +305,6 @@ try {
   if (chosen.errors.length) problems.push("a study chosen while another was coming in made the page say: " + chosen.errors.join(" | "));
   await elsewhere.close();
 
-  // the network gone, a study chosen in the switcher cannot come in: the page stays the study it was, at its address, and says so
-  await device.visits("/web/teststudy", { in: page });
-  await expecting(new RegExp(NETWORK_GONE.source + "|Failed to fetch"), async () => {
-    await ctx.setOffline(true);
-    await page.click("#study-menu summary");
-    await page.click("#study-list a >> text=Image Viewer");
-    await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
-    console.log("a study chosen offline: " + JSON.stringify(failed));
-    if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
-  });
-  await ctx.setOffline(false);
   delete slow[MODULE]; delete slow[CHOSEN];
 
   // the real worker: TestStudy's own Python in Pyodide, answering the page

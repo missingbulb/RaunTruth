@@ -69,12 +69,6 @@ function newDevice({ drafts = [], keys = {} } = {}) {
   return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown().withStudy("nor", { groundTruth: { ring: RING, areas: 10 } });
 }
 const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
-// Find Nodes pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
-async function find(page) {
-  await unfold(page, "#analysis-box");
-  if (await page.isVisible("#run")) await page.click("#run"); else await page.evaluate(() => $("#run").click());
-  await page.waitForFunction(() => window.nor?.state.passes && $("#busy").hidden && !document.querySelector("button.working"));
-}
 // the log as Edit History words it, newest first, the actions not yet saved, and what the page reads of the model
 const rows = (page) => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
 // how many GT actions of the user's the log holds, as Edit History counts them
@@ -116,9 +110,15 @@ const continueDraft = async (page) => { await page.click("#annotate-local"); mus
 const settle = (page) => page.waitForFunction(() => !document.activeViewTransition && !document.querySelector("button.working"));
 
 try {
-  let dev = newDevice();
+  // the device keeping what the page kept in the browser before GT actions: deleted as the study opens, and nothing of it
+  // offered after Find Nodes
+  const OLD = { "nor-marks-v1:old.tif|ridge": JSON.stringify({ "10,20": "in" }), "nor-edits-v1:old.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
+    "nor-added-v1:old.tif": "[]", "nor-missing-v1:old.tif": "[]", "nor-areas-v1:old.tif": "[3]", "nor-filter-settings-v1": JSON.stringify({ values: {}, off: [] }) };
+  let dev = newDevice({ keys: OLD });
   let page = await open(dev);
-  await find(page);
+  const left = await page.evaluate((ks) => ks.filter((k) => localStorage.getItem(k) !== null), Object.keys(OLD));
+  mustHold(!left.length && !(await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)))),
+    "the older keys are gone and nothing of them is offered", left);
   await unfold(page, "#analysis-box");
   await settle(page);
   const total = await page.evaluate(() => nor.state.order.length);
@@ -275,26 +275,25 @@ try {
     votes: [...nor.state.forced.keys()].every((i) => [...nor.model().nodes, ...nor.model().deleted].some((c) => c.i === i && Math.round(c.x) === Math.round(nor.state.spots[i].cx) && Math.round(c.y) === Math.round(nor.state.spots[i].cy))) }));
   mustHold(JSON.stringify(taken.places) === JSON.stringify(saved.places) && taken.finder === saved.finder && taken.votes && JSON.stringify((await read(page)).forced) === JSON.stringify(kept.forced),
     "Continue then shows the draft's nodes, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
-  await dev.close();
 
   // req/nor/truth/menu: in edit mode a node's verdicts and its area's check from the right-click menu, each the GT
-  // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all
-  // the device keeping what the page kept in the browser before GT actions: deleted as the study opens, and nothing of it
-  // offered after Find Nodes
-  const OLD = { "nor-marks-v1:old.tif|ridge": JSON.stringify({ "10,20": "in" }), "nor-edits-v1:old.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
-    "nor-added-v1:old.tif": "[]", "nor-missing-v1:old.tif": "[]", "nor-areas-v1:old.tif": "[3]", "nor-filter-settings-v1": JSON.stringify({ values: {}, off: [] }) };
-  const dev4 = newDevice({ keys: OLD });
-  page = await open(dev4, false);
-  await fromScratch(page, "#run", { edit: false });
-  await page.waitForFunction(() => window.nor?.state.passes && $("#busy").hidden && window.shellForTests.page.get("analysis") === "view");
-  const left = await page.evaluate((ks) => ks.filter((k) => localStorage.getItem(k) !== null), Object.keys(OLD));
-  mustHold(!left.length && !(await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)))),
-    "the older keys are gone and nothing of them is offered", left);
+  // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all; on the same
+  // page, its log's last action an area checked, so that the menu's first verdict starts a row of its own, then view mode
+  await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.key.startsWith("a:") && !nor.state.areas.has(x.a)).key));
+  await settle(page);
+  await page.click("#area-ok");
+  await settle(page);
+  mustHold(/^No missed NoRs in tile \d+$/.test((await rows(page))[0]), "the log's last action is an area checked", await rows(page));
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.shellForTests.page.get("analysis") === "view");
+  await settle(page);
   // a finalist of the finder's whose own mark is what the pointer meets at its middle, on the screen
   const spot = () => page.evaluate(() => {
     for (const g of document.querySelectorAll("#overlay g[data-i]:not(.added)")) {
       const r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      if (r.width && document.elementFromPoint(x, y)?.closest("g[data-i]") === g && !nor.result(+g.dataset.i)) return { i: +g.dataset.i, at: [x, y] };
+      // in an area the draft has not checked, where the menu offers the check
+      const area = nor.walk().find((s) => s.key === "c:" + g.dataset.i)?.a;
+      if (r.width && document.elementFromPoint(x, y)?.closest("g[data-i]") === g && !nor.result(+g.dataset.i) && area !== undefined && !nor.state.areas.has(area)) return { i: +g.dataset.i, at: [x, y] };
     }
     return null;
   });
@@ -352,7 +351,9 @@ try {
   // an analysis file of this computer, its NoRs ringed read-only, then Enter Edit Mode: the rings let go, the file's verdicts
   // the session's; that it changes the mode in place is the shell's, test_annotate_mode_page.py's and test_shelves_page.py's
   const fileDoc = await page.evaluate(() => { nor.decide(nor.state.order.find((c) => !nor.state.forced.has(c.i)).i, "approve"); return nor.document(); });
-  const approvedThen = await page.evaluate(() => nor.model().nodes.filter((c) => c.approved).length);
+  // the NoRs approved: the finder's and those added by hand
+  const approvedNow = () => page.evaluate(() => [...nor.model().nodes, ...(nor.model().added ?? [])].filter((c) => c.approved).length);
+  const approvedThen = await approvedNow();
   // the file a person downloads, which holds the history that says what they approved; the model alone says none of it
   await page.click("#analysis-dl");
   const [savedFile] = await Promise.all([page.waitForEvent("download"), page.click(`#analysis-dl-menu [data-key="analysis"]`)]);
@@ -366,12 +367,12 @@ try {
   await page.setInputFiles("#annotate-file-input", filePath);
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   const ringed = await page.$$eval("#overlay .truth-marks circle", (c) => c.length);
-  mustHold(ringed === approvedThen && ringed > 0 && ringed < fileDoc.nodes.length, "the NoRs the file's history says a person approved are ringed read-only", ringed);
+  mustHold(ringed === approvedThen && ringed > 0 && ringed < fileDoc.nodes.length, "the NoRs the file's history says a person approved are ringed read-only", { ringed, approvedThen, nodes: fileDoc.nodes.length });
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!nor.model());
   await settle(page);
-  const entered = await page.evaluate(() => ({ rings: document.querySelectorAll("#overlay .truth-marks").length, approved: nor.model().nodes.filter((c) => c.approved).length }));
+  const entered = { rings: await page.evaluate(() => document.querySelectorAll("#overlay .truth-marks").length), approved: await approvedNow() };
   mustHold(!entered.rings && entered.approved === approvedThen, "Enter Edit Mode on it lets the read-only rings go, the file's verdicts in the session", entered);
-  await dev4.close();
+  await dev.close();
   await done(0);
 } catch (e) { console.error(e); await done(1); }

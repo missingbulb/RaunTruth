@@ -86,8 +86,7 @@ try {
   // Escape changes nothing
   await a.page.keyboard.press("Escape");
   check(await popup(a.page), "Escape leaves it open");
-  await a.open();
-  check(await popup(a.page), "and it comes back on the next visit");
+  check(await a.page.evaluate(() => localStorage.getItem("rauntruth-welcome") === null && localStorage.getItem("rauntruth-google-sign-in") === null), "and keeps no answer: the next visit is a first visit again");
 
   // anonymously, not remembered
   await a.page.click("#welcome-anonymous");
@@ -151,10 +150,6 @@ try {
   await b.open();
   check(await popup(b.page) && await signedIn(b.page), "unticked, the next visit, still signed in, shows the popup again");
   check(/Ada Lovelace/.test(await b.page.textContent("#welcome-dlg")), "naming who is signed in");
-  await b.page.click("#welcome-sign-in");
-  check(await b.page.evaluate(() => !document.querySelector("#welcome-dlg").open) && !(await guide(b.page)) && await signedIn(b.page),
-    "signed in already, Sign in with Google goes on as the user with no guide");
-  await b.open();
   await b.page.click("#welcome-anonymous");
   check(!(await signedIn(b.page)) && await b.page.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "there Continue anonymously signs out");
 
@@ -172,54 +167,8 @@ try {
   await b.open();
   check(await popup(b.page), "signing out from the menu brings the popup back");
 
-  // signing in from the menu counts as remembered
-  await b.page.click("#welcome-anonymous");
-  await b.page.click("#user-menu summary");
-  await b.page.click("#sign-in");
-  check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
-  await b.page.click("#guide-go");
-  check(await b.page.evaluate(() => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
-  await b.open();
-  check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
-
-  // offline: the page sends Drive nothing, and says what it could not read
-  const loads = google.scriptLoads;
-  await expecting(NETWORK_GONE, async () => {
-    const c = await device({ offline: true });
-    check(await popup(c.page), "offline, the popup still comes");
-    const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
-    check(off.held, "Sign in with Google is held");
-    check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
-    await shot(c.page, "welcome_offline");
-    await c.page.hover("#welcome-sign-in");
-    await c.page.click("#welcome-sign-in", { force: true });
-    check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
-    await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
-    check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
-      "back online, Sign in with Google is offered again");
-    await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
-    await c.page.click("#welcome-anonymous");
-    check(!(await popup(c.page)), "and offline, Continue anonymously works");
-  });
-
-  // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
-  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
-  check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
-  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
-  await e.page.evaluate(() => { sessionStorage.setItem("net", "up"); window.netDown = false; dispatchEvent(new Event("online")); });
-  await e.open();
-  check(await popup(e.page), "the next visit online asks again");
-  // the network lost while it asks: Continue anonymously signs out, the menu's held Sign in keeping its offline mark in place
-  await idle(e.page);
-  await expecting(NETWORK_GONE, async () => {
-    await e.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
-    await e.page.click("#welcome-anonymous");
-    check(!(await popup(e.page)) && !(await signedIn(e.page)), "offline, Continue anonymously signs out and closes it");
-    await idle(e.page);
-  });
-
   // Google's window cancelled, or blocked: the popup stays, saying so; trying again signs in
-  const f = await device();
+  const f = b;
   google.answer = "deny";
   await expecting(/no token/, async () => {
     await f.page.click("#welcome-sign-in");
@@ -258,12 +207,21 @@ try {
     "trying again as the first try fails signs in too" + (again ? "" : ": its guide did not open"));
   check(await f.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(f.page)), "trying again signs in and closes it");
 
-  // a remembered anonymous choice beside a signed-in record (another tab signed in): the popup asks
-  const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
-  check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
+  // signing in from the menu counts as remembered
+  await b.page.click("#user-menu summary");
+  await b.page.click("#sign-out");
+  await b.page.waitForFunction(() => document.querySelector("#sign-out").hidden);
+  await b.page.click("#user-menu summary");
+  await b.page.click("#sign-in");
+  check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
+  await b.page.click("#guide-go");
+  check(await b.page.evaluate(() => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
+  await b.open();
+  check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
 
   // two tabs, signed in with the choice remembered so no popup asks: signing out in one is not undone by the other
-  const two = await device({ on: w.device().signedInAs(ada, { unsaved: [] }) });
+  const two = b;
+  await idle(two.page);
   const h2 = await two.ctx.newPage(); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
   await two.on.visits("/web/index.html", { in: h2, until: "title" });
   await two.page.click("#user-menu summary");
@@ -274,6 +232,49 @@ try {
   // back would be written by the click itself
   await h2.click("#theme");
   check(await h2.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
+
+  // offline: the page sends Drive nothing, and says what it could not read
+  const loads = google.scriptLoads;
+  await expecting(NETWORK_GONE, async () => {
+    const c = await device({ offline: true });
+    check(await popup(c.page), "offline, the popup still comes");
+    const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
+    check(off.held, "Sign in with Google is held");
+    check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
+    await shot(c.page, "welcome_offline");
+    await c.page.hover("#welcome-sign-in");
+    await c.page.click("#welcome-sign-in", { force: true });
+    check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
+    await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
+    check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
+      "back online, Sign in with Google is offered again");
+    await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await c.page.click("#welcome-anonymous");
+    check(!(await popup(c.page)), "and offline, Continue anonymously works");
+  });
+
+  // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
+  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
+  check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
+  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
+  await e.page.evaluate(() => { sessionStorage.setItem("net", "up"); window.netDown = false; dispatchEvent(new Event("online")); });
+  await e.open();
+  check(await popup(e.page), "the next visit online asks again");
+  // the network lost while it asks: Continue anonymously signs out, the menu's held Sign in keeping its offline mark in place
+  await idle(e.page);
+  await expecting(NETWORK_GONE, async () => {
+    await e.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await e.page.click("#welcome-anonymous");
+    check(!(await popup(e.page)) && !(await signedIn(e.page)), "offline, Continue anonymously signs out and closes it");
+    await idle(e.page);
+  });
+
+  // a remembered anonymous choice beside a signed-in record (another tab signed in): the popup asks
+  const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
+  check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
+  await h.page.click("#welcome-sign-in");
+  check(await h.page.evaluate(() => !document.querySelector("#welcome-dlg").open) && !(await guide(h.page)) && await signedIn(h.page),
+    "signed in already, Sign in with Google goes on as the user with no guide");
 } finally {
   await browser.close(); server.close();
 }

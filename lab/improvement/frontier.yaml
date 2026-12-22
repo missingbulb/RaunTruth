@@ -83,7 +83,7 @@
   state: to-try
   added: '2026-12-09'
   why: 67 dictionary rows rest on docs alone.
-  next: 'Continue by recipe count: FFT (10) and Macro... (8) are next (Threshold... done 2026-12-13); Bin... is done
+  next: 'Continue by recipe count: Macro... (8) is next (FFT done 2026-12-20; Threshold... done 2026-12-13); Bin... is done
     (2026-12-09); add oracle cases where a plugin jar is reachable.'
 - id: weekly-process-review
   kind: process

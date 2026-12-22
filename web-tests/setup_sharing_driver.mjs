@@ -69,6 +69,7 @@ const reseeded = async (page, seeds, tweak = () => {}) => { await idle(page); se
 
 // a Develop root shared by link: one correction, naming the root; the pictures and the link to its sharing dialog with it
 let page = await opened({ root: "link" });
+await check(await page.locator("#people-list .people-link").count() === 1, "anyone with the link is said once, beside the table");
 let s = await shown(page);
 await check(s.corrections.length === 1 && /root/i.test(s.corrections[0].item) && s.corrections[0].change === "Make it shared with named people only",
   "a Develop root shared by link: one correction, naming the root, Make it shared with named people only", s);
@@ -115,11 +116,9 @@ await reseeded(page, {});
 s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "everything right: Sharing is as this stage needs, and no correction", s);
 
-// Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models
-seed({ members: [EMAIL, Z, Y], writers: [Y, Z], writersMore: [Y] });
-page = await open(true, { setup: true });
-await aspect(page, "permissions");
-await checked(page);
+// Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models;
+// read after Check again, which reads the settings file and its folders afresh
+await reseeded(page, { members: [EMAIL, Z, Y], writers: [Y, Z], writersMore: [Y] });
 const table = await page.evaluate(() => ({
   heads: [...document.querySelectorAll("#people-list table thead th")].map((th) => th.textContent.trim()),
   rows: Object.fromEntries([...document.querySelectorAll("#people-list table tbody tr")].map((tr) => [tr.dataset.email,
@@ -134,14 +133,7 @@ await check(table.links.includes(link(ROOT)) && table.links.includes(link(DATA))
 await check(table.corner === "TD", "the table's corner, over the people, is no heading", table.corner);
 await clean(page, "the table of people");
 await check(table.anyone === 0, "nobody is said to read the root by link where the root is named people only", table.anyone);
-await page.context().close();
-page = await opened({ root: "link", writers: [Y] });
-await check(await page.locator("#people-list .people-link").count() === 1, "anyone with the link is said once, beside the table");
-await page.context().close();
-seed({ members: [EMAIL, Y], writers: [Y] });
-page = await open(true, { setup: true });
-await aspect(page, "permissions");
-await checked(page);
+await reseeded(page, { members: [EMAIL, Y], writers: [Y] });
 await idle(page);
 
 // the promotion to Review with the root still members-only: the correction appears; the share seeded and Check again pressed, it clears
@@ -156,7 +148,6 @@ s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "the root shared and Check again pressed: it clears", s);
 await check(permissionWrites().length === 0 && drive.shared.filter((x) => x[0] !== "RaunTruth-images.json").length === 0 && drive.unshared.length === 0, "through every case so far the log holds no change of sharing");
 await check(drive.calls.some((c) => /\/permissions/.test(c.url)) && drive.calls.filter((c) => /\/permissions/.test(c.url) && c.method !== "GET").length === drive.shared.filter((x) => x[0] === "RaunTruth-images.json").length, "only permission reads, bar the index file's own share", drive.calls.filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
-await page.context().close();
 
 // Fix, then Cancel: nothing is written. Drive's refusal, below, runs on this page too, seeded and checked again
 page = await opened({ stage: "Review" });
@@ -202,12 +193,9 @@ s = await shown(page);
 await check(JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", drive.unshared);
 await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
 dataFolder.public();
-await page.context().close();
 
 // a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
-seed({ root: "link" }); study.sharedAsItsFolder();
-page = await open(true, { setup: true });
-await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page);
+await reseeded(page, { root: "link" }, () => study.sharedAsItsFolder());
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 const foretold = await page.textContent("#sharing-corrections .sharing-confirm p");

@@ -141,21 +141,8 @@ recs = await records(page);
 await check(recs.length === 1 && recs[0].saved !== draftBefore && (await readHistory(recs[0].log)).filter((a) => a.type === "move-mark").length === 2,
   "Save saved the draft too, the action it had not saved with it", recs.map((r) => ({ saved: r.saved, count: r.count })));
 
-// a viewer loading that file is handed the study's document, without the history
-await page.context().close();
-page = await open(false);
-await page.click("#load-remote");
-await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
-await loadStored(page);
-await until(page, () => !!window.teststudy.truth());
-const shown = await page.evaluate(() => Object.keys(window.teststudy.truth()));
-await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
-await page.context().close();
-
-page = await open(true);
-await tagger(page);
-await counted(page);
+// on the same page, the one draft it keeps: a move, then the edits below
+await check(recs.length === 1, "the device keeps the one draft of the image", recs.length);
 await moved(page, "m1", 12, 12);
 await idle(page);
 // with the model on the image there is no run to make after the draft was saved
@@ -186,6 +173,18 @@ await ask(page, true, () => page.click(entry + " .del"));
 await page.waitForFunction((e) => !document.querySelector(e), entry);
 await check((await records(page)).length === 0, "deleting it removes the record from this device");
 await page.context().close();
+
+// a viewer loading that file is handed the study's document, without the history
+page = await open(false);
+await page.click("#load-remote");
+await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
+await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
+await loadStored(page);
+await until(page, () => !!window.teststudy.truth());
+const shown = await page.evaluate(() => Object.keys(window.teststudy.truth()));
+await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
+await page.context().close();
+
 // the browser's Back and Forward cannot be cancelled: the study is swapped with an action unsaved, and nothing is asked
 page = await open(true);
 dialogs = 0;

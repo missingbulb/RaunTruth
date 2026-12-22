@@ -17,9 +17,8 @@ import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { snapshot, differ } from "./page_snapshot.mjs";
 import { styles, still } from "./page_styles.mjs";
-import { frames } from "./page_frames.mjs";
 import { fallsTo } from "./shards.mjs";
-import { idle, orMissed } from "./page_until.mjs";
+import { idle } from "./page_until.mjs";
 import { STEP, RUN } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
 import { unsettled } from "./page_acts.mjs";
@@ -60,13 +59,22 @@ const settled = async (page) => {
   await page.mouse.move(0, 0);
   // nothing of the page's own work under way: its store's and Python's calls, its folders' listing
   await idle(page);
-  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")
-    && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"));
-  // and the disk's count, which the page makes once it is ready and the Storage item waits for; one that never comes
-  // is reported as the item not showing
-  await orMissed(page.waitForFunction(() => document.querySelector("#sb-disk .v")?.textContent !== "", null, { timeout: STEP }));
-  // and the frame after them drawn
-  await frames(page);
+  // then, in one call into the page, as it draws: its drawers and fades over; the disk's count, which the page makes once
+  // it is ready and the Storage item waits for, one that never comes reported as the item not showing; and the frame
+  // after them drawn
+  const missed = await page.evaluate(({ step, bound }) => new Promise((ok, no) => {
+    const begun = performance.now();
+    const still = () => !document.documentElement.hasAttribute("data-drawers")
+      && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine");
+    let missed = null;
+    const drawn = (n) => (n ? requestAnimationFrame(() => drawn(n - 1)) : ok(missed));
+    const counted = (from) => document.querySelector("#sb-disk .v")?.textContent !== "" ? drawn(2)
+      : performance.now() - from > step ? (missed = `the disk's count, in ${step} ms`, drawn(2)) : requestAnimationFrame(() => counted(from));
+    const quiet = () => still() ? counted(performance.now())
+      : performance.now() - begun > bound ? no(new Error(`drawers or fades still going after ${bound} ms`)) : requestAnimationFrame(quiet);
+    quiet();
+  }), { step: STEP, bound: 30000 });
+  if (missed) console.error("not seen: " + missed);
 };
 // an image open, nothing working on it, and the button of the study's first step ready for it
 const opened = (button) => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden
