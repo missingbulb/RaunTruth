@@ -113,10 +113,21 @@
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }
 /* a mask of the viewer's own, warned of on top of the summary (req/shell/data/area-of-interest) */
 #mask-warning { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--warn); font-size: var(--fs-6); color: var(--text); }
-/* the Analysis box's ways to an analysis, Resume, Start New, Load Common Model and Load from File, icons with a
-   word each in one line, each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
-#annotate-choices { display: flex; gap: 6px; }
-#annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--fs-8); }
+/* the Analysis box's ways to an analysis, Resume, Start New and Load, icons with a word each in one line, each named in
+   its tooltip; Load and its menu one button (req/shell/annotate/choice, req/shell/analysis/from-file) */
+#annotate-choices { display: flex; gap: 4px; }
+#annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--fs-8); }
+#annotate-load { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#annotate-load[data-loads=common] .load-file, #annotate-load[data-loads=file] .load-common { display: none; }
+#annotate-load-menu > summary { height: 32px; display: inline-flex; align-items: center; padding: 0 4px; margin-left: -5px;
+  border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--dim); }
+#annotate-load-menu > summary::after { content: none; }
+#annotate-load-menu > summary svg { fill: currentColor; }
+#annotate-load.primary + #annotate-load-menu > summary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#annotate-load-menu .pop { min-width: 0; padding: 4px; gap: 0; }
+#annotate-load-menu .pop button { border: 0; background: transparent; text-align: start; white-space: nowrap; padding: 6px 10px; }
+#annotate-load-menu .pop button:not(:disabled):hover { background: var(--bg); }
+#annotate-load-menu .pop button:disabled { opacity: .45; }
 /* the common model's mark, GT or Official, a chip on its corner */
 #annotate-load .badge { position: absolute; top: -6px; right: -8px; padding: 0 4px; border-radius: var(--r-chip); font-size: var(--fs-1); font-weight: 700; line-height: 14px; color: var(--bg); background: var(--yes); pointer-events: none; }
 #annotate-say { margin: 8px 0 0; }

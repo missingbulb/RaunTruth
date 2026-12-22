@@ -75,7 +75,7 @@ await opened(page, second);
 let at = await where(page);
 await check(at.path === STUDY && at.hash === H2 && at.entries === base.entries + 1 && at.marker === "same page",
   "choosing an image in Load study images makes the address #<its number> and one more history entry, with no navigation", { base, at });
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 await modelOn(page);
 at = await where(page);
 await check(at.hash === H2 + "+model" && at.entries === base.entries + 2 && at.marker === "same page" && at.analysis === "view",
@@ -117,7 +117,7 @@ await page.context().close();
 // ---- Enter Edit Mode on the model loaded keeps the address, and Back unloads the model as Unload analysis does
 page = await open(true, { email: OTHER, prepare: recording });
 await opened(page, second);
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 await modelOn(page);
 const viewed = await where(page);
 page.once("dialog", (d) => d.accept());
@@ -276,7 +276,7 @@ at = await where(page);
 await check(at.image === path.basename(image) && at.analysis === "none" && at.hash === H1, "opening /teststudy#1 loads image 1 and leaves the address", at);
 const named = drive.calls.slice(asked).filter((c) => c.kind === "details" && c.id === first.id);
 await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 w.removeFile(other);
 await expecting(/not found|404|Failed to load/i, async () => {
   await page.evaluate((h) => { location.hash = h; }, H2);

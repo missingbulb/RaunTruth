@@ -52,7 +52,7 @@ const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && 
 const opened = async (page, file) => { await openFromDrive(page, file, { in: DATA }); await loaded(page, path.basename(file)); };
 // Load Common Model pressed, and the model it loads on view
 const loadCommon = async (page) => {
-  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common" && !$("#annotate-load").disabled);
   await page.click("#annotate-load");
   await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
 };
@@ -83,9 +83,9 @@ const bodyOf = (f) => parseModel(f.bytes.toString());
 // image's model, the files of before left alone; then the model is offered
 let page = await open(true, { email: ME });
 await opened(page, image);
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-file").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
 await idle(page);
-await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
+await check(await page.evaluate(() => $("#annotate-load").dataset.loads === "file" && $("#annotate-load-common").disabled), "with files of before and no model, Load Common Model is not offered: Load opens a file");
 // req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other
 // folder; Open Image's batched search for its rows' models apart
 const asks = drive.calls.filter((c) => c.kind === "list" && !c.batched && c.names?.includes(modelOf(image)));
@@ -102,7 +102,7 @@ await check(!!model() && (await ta.lastBy(bodyOf(model()).history)).by === ME,
 await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", modelOf(image)]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
   && JSON.parse(mine.bytes.toString()).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
-await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, not locked: a GT or official mark of before locks nothing");
 await page.context().close();
 

@@ -196,7 +196,8 @@ nobody has decided: what the page does there is not a requirement yet.
   toolbar while an area is framed, now that no study's button takes their place.
   </details>
 
-- `req/shell/analysis/from-file` Load from File, beside Start New and Load Common Model, draws an analysis file of the image open from this computer in view mode.
+- `req/shell/analysis/from-file` Load from File, the Load menu's From File... (the Load button itself where the store
+  holds no model), draws an analysis file of the image open from this computer in view mode.
   <details>
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
@@ -327,9 +328,19 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 - `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line,
-  Resume where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store
-  holds the image's model, and Load from File (File).
+  Resume where the device keeps a draft of the image, Start New (New), and Load, a button with a menu of Common Model
+  and From File...: the button loads the common model, and reads Load File..., opening a file, where the store holds
+  none.
   <details>
+
+  Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
+  File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the button
+  will load the common model, and so would clicking the dropdown's "Common Model", and clicking "From File..." would open
+  the file selection. The Dropdown button's face would always read "Load", and would always default to load the common
+  model (even if the last time the user clicked on "File"). Only if a common model doesn't exist - change the button face
+  to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at the left bar's
+  default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load File... never leads.
+  Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen
   reader, which had said Local and Resume work. Resuming says "Your work is back: 3 edits."; a model loaded from a file
