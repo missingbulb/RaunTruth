@@ -116,7 +116,7 @@ await deviceOf(page).close();
 studyFile({ stage: "Develop" });
 w.github.down();
 page = await open(true, { setup: true });
-await expecting(/503|GitHub|Failed to load/, async () => { await chosen(page); });
+await expecting(/503|GitHub|Failed to load/, async () => { await idle(page); await chosen(page); });
 const down = await sections(page);
 await check(/GitHub did not answer/.test(down.github.rows.format ?? "") && /\.png/.test(down.store.rows.accepted ?? "") && "root" in down.store.rows,
   "with GitHub down the model format's place says GitHub did not answer, and the Drive section stands", down);
