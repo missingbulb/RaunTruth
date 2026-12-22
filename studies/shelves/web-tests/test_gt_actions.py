@@ -48,7 +48,9 @@ def test_a_run_s_file_is_the_algorithm_s_model_of_its_answer(written):
     assert by_id(doc) == by_id(model)
 
 
-def test_the_scorer_takes_only_the_checked_books_of_a_file_of_before(written):
+def test_the_scorer_takes_every_book_of_a_model_as_the_truth(written):
+    # a model holds no book a person did not decide; only a file of before, its books checked or not, holds one undecided
     doc = bare(written['doc'])
+    assert scorer.score(doc, doc)['truth'] == len(doc['books']) == 3
     before = dict(doc, format='shelves-model/1', books=[dict(b, checked=i == 0) for i, b in enumerate(doc['books'])])
     assert scorer.score(doc, before)['truth'] == 1
