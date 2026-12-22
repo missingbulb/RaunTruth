@@ -220,3 +220,15 @@ func TestAnAnswerHeldThroughTheWorldIsReleasedAsAnIntent(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestAnImageDrawnThroughTheWorldIsAnIntent(t *testing.T) {
+	found := aaaRun(t, map[string]string{
+		"web-tests/world.mjs":  aaaWorldFixture + "export { image } from \"./images.mjs\";\n",
+		"web-tests/images.mjs": "export const image = {\n  png: (name, { width = 8 } = {}) => ({ name, width }),\n};\n",
+		"web-tests/drawn_driver.mjs": "import { testWorld, image } from \"./world.mjs\";\nconst w = await testWorld();\n" +
+			"const page = await w.device().opens(\"teststudy\");\nawait page.setInputFiles(\"#file\", image.png(\"a.png\"));\n",
+	})
+	if got := aaaAbout(found, "web-tests/drawn_driver.mjs"); len(got) != 0 {
+		t.Fatalf("got %q", got)
+	}
+}
