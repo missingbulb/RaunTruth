@@ -423,7 +423,8 @@ function entry(name, what, size, within) {
 $("#sb-memory").onclick = () => usage("memory");
 
 // the disk: what the site keeps on this device, as Manage storage counts it
-async function diskBar() {
+function diskBar() { return work.during(diskBarNow(), "the disk counted"); }
+async function diskBarNow() {
   let got;
   // what the site keeps can change while it is counted (a cache entry deleted between listing and reading it):
   // the bar keeps its last count until the next one
