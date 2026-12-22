@@ -10,7 +10,6 @@
 //   node tests/truth_tasks_page_driver.mjs ANSWERS IMAGE
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { world } from "../../../web-tests/world.mjs";
@@ -23,7 +22,6 @@ import { idle } from "../../../web-tests/page_until.mjs";
 import { record, scripted, animated } from "../../../web-tests/page_motions.mjs";
 
 const [answers, image] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 const STAND_IN = `
 const A = await (await fetch("answers/answers.json")).json();
