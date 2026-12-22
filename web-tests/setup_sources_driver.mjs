@@ -3,18 +3,11 @@
 // lists where the study's things live in two sections, Google Drive and GitHub, each with one Open link, its rows plain text, and the
 // study's folders added to the study and taken out of it there. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_sources_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import path from "node:path";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle, until } from "./page_until.mjs";
-import { expecting } from "./harness.mjs";
-import { aspect, stageAct } from "./setup_page.mjs";
-import { held } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
+import { standIn, idle, until, expecting, aspect, stageAct, held, unsettled, look, shot } from "./world.mjs";
 import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
-const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
-const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
+const { w, root, ROOT, studyFile, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir });
 w.github.serves("teststudy", { schema: { title: "Fake model format", description: "The format, version 4 of it." } });
 
 // the Data folder holds the study's folders; two are listed, and one lies elsewhere
@@ -23,7 +16,7 @@ const elsewhere = w.folder("Elsewhere", { in: "someone" }).public();
 const literature = root.folder("Literature");
 studyFile({ data: data.id, folders: [alpha.id, beta.id] });
 const saved = () => root.study().folders;
-const sections = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] .set-part[data-section]')].map((s) => [s.dataset.section, {
+const sections = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] .set-part[data-section]')].map((s) => [s.dataset.section, {
   head: s.querySelector("h4")?.textContent.trim(),
   links: [...s.querySelectorAll("a")].map((a) => ({ text: a.textContent.trim(), href: a.href, target: a.target })),
   rows: Object.fromEntries([...s.querySelectorAll("li[data-row]")].map((li) => [li.dataset.row + (li.dataset.id ? ":" + li.dataset.id : ""), li.textContent.replace(/\s+/g, " ").trim()])),
@@ -33,14 +26,14 @@ const chosen = async (page) => { await aspect(page, "sources"); await until(page
 let page = await open(true, { setup: true });
 await idle(page);
 const reads = w.github.calls.length;
-let from = drive.calls.length;
+let from = w.driveCalls().length;
 await chosen(page);
 // what the store was asked since `from`: the names asked for, and how; the listings of the Data folder
-const since = () => { const c = drive.calls.slice(from); return { batches: c.filter((x) => x.kind === "batch").length, names: c.filter((x) => x.fields === "name").map((x) => x.id).sort(),
+const since = () => { const c = w.driveCalls().slice(from); return { batches: c.filter((x) => x.kind === "batch").length, names: c.filter((x) => x.fields === "name").map((x) => x.id).sort(),
   alone: c.filter((x) => x.fields === "name" && !x.batched).length, listings: c.filter((x) => x.kind === "list" && x.parent === data.id).length }; };
 const first = since();
 const s = await sections(page);
-await shot(page, "sources");
+await shot(page, shots, "sources");
 
 // 6. two sections, each with exactly one link with its arrow, rows of plain text
 await check(Object.keys(s).join() === "store,github" && s.store.head === "Google Drive" && s.github.head === "GitHub", "Sources has two sections, Google Drive and GitHub", s);
@@ -63,19 +56,19 @@ await check(first.listings === 1, "and the Data folder is listed once, for its f
 await check(/Literature/.test(s.store.rows.literature ?? "") && !/—/.test(s.store.rows.root ?? "—"), "the root's row and the Literature folder's carry their names", s.store.rows);
 
 // 7. adding a folder to the study and taking one out, from Sources
-const folderRows = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')].map((li) => li.querySelector(".name").textContent.trim()));
-const unlisted = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="sources"] [data-row="unlisted"] .name')].map((n) => n.textContent.trim()));
+const folderRows = () => look(page, () => [...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')].map((li) => li.querySelector(".name").textContent.trim()));
+const unlisted = () => look(page, () => [...document.querySelectorAll('[data-panel="sources"] [data-row="unlisted"] .name')].map((n) => n.textContent.trim()));
 await check(JSON.stringify(await unlisted()) === JSON.stringify(["Gamma"]), "the Data folder's own folders that no listed folder is are offered, each to add", await unlisted());
-from = drive.calls.length;
+from = w.driveCalls().length;
 await page.click('[data-panel="sources"] [data-row="unlisted"] button:has-text("Add to study")');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 3);
 await idle(page);
 await check(JSON.stringify(saved()) === JSON.stringify([alpha.id, beta.id, gamma.id]) && JSON.stringify(await folderRows()) === JSON.stringify(["Alpha", "Beta", "Gamma"]) && !(await unlisted()).length,
   "Add to study writes the folder into the study file and lists it in the section", { saved: saved(), shown: await folderRows() });
 await check(!since().names.length, "with no name asked for again: the listing named the folder, and the rest were known", since());
-const railFolders = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((b) => b.querySelector(".name").textContent.trim()));
+const railFolders = () => look(page, () => [...document.querySelectorAll("#setup-rail [data-folder]")].map((b) => b.querySelector(".name").textContent.trim()));
 await check(JSON.stringify(await railFolders()) === JSON.stringify(["Alpha", "Beta", "Gamma"]), "and Images & Models lists the folder added, in the rail", await railFolders());
-const cross = await page.evaluate((id) => getComputedStyle(document.querySelector(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"] path`)).stroke, beta.id);
+const cross = await look(page, (id) => getComputedStyle(document.querySelector(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"] path`)).stroke, beta.id);
 await check(cross !== "none", "Remove from study shows its cross: the icon's lines are drawn", cross);
 await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
@@ -91,15 +84,15 @@ await check(saved().includes(elsewhere.id), "a pasted folder link adds that fold
 await page.fill('[data-panel="sources"] input[type=url]', "not a link");
 await page.click('[data-panel="sources"] button:has-text("Add folder")');
 await check(/Paste the link of a folder/.test(await page.textContent('[data-panel="sources"] [role=status]')), "a pasted text that is no folder link is refused in words");
-await page.context().close();
+await deviceOf(page).close();
 
 // the stage no longer lets the study's data change: nothing is added or taken out
 studyFile({ stage: "Review" });
 page = await open(true, { setup: true });
 await idle(page);
-from = drive.calls.length;
+from = w.driveCalls().length;
 await chosen(page);
-await check(!(await page.evaluate(() => !!document.querySelector('[data-panel="sources"] button, [data-panel="sources"] input'))), "in a stage that freezes the study's data, Sources has no control to add or take out a folder");
+await check(!(await look(page, () => !!document.querySelector('[data-panel="sources"] button, [data-panel="sources"] input'))), "in a stage that freezes the study's data, Sources has no control to add or take out a folder");
 await check(since().listings === 0 && since().batches === 1, "and the Data folder is not listed, there being nobody to offer its folders to", since());
 // the stage moved back to one that lets the data change: the folders to add are listed then
 await stageAct(page, "#stage-back");
@@ -108,16 +101,16 @@ await page.click("#stage-change-go");
 await until(page, () => document.querySelector('[data-panel="sources"] [data-row="unlisted"] button'));
 await idle(page);
 await check(since().listings === 1, "once the stage lets the study's data change again, the Data folder is listed, once, and its folders offered", since());
-await page.context().close();
+await deviceOf(page).close();
 
 // the study's top Data folder is not one to take out: only the folders added under it offer Remove from study
 studyFile({ stage: "Develop", folders: [data.id, alpha.id] });
 page = await open(true, { setup: true });
 await chosen(page);
-const removable = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')]
+const removable = await look(page, () => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')]
   .map((li) => [li.dataset.id, !!li.querySelector('button[aria-label="Remove from study"]')])));
 await check(removable[data.id] === false && removable[alpha.id] === true, "the study's top Data folder offers no Remove from study, a folder added under it does", removable);
-await page.context().close();
+await deviceOf(page).close();
 
 // GitHub not answering: the model format's place says so, and the Drive section stands
 studyFile({ stage: "Develop" });
@@ -137,12 +130,12 @@ const status = () => page.textContent('[data-panel="sources"] [role=status]');
 // the calls that match held from act() on, the network cut once the first is asked, and shown() awaited; returns what lets them go
 const cutUnder = async (match, act, shown) => {
   const h = held();
-  drive.hold = (c) => (match(c) ? h.hold() : null);
+  w.driveHolds((c) => (match(c) ? h.hold() : null));
   await act();
   await h.asked;
-  await page.context().setOffline(true, { cutting: true });
+  await deviceOf(page).goesOffline(page, { cutting: true });
   await shown();
-  return async () => { drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+  return async () => { w.driveHolds(null); h.release(); await deviceOf(page).backOnline(page); await idle(page); };
 };
 let back;
 // the section's first read, its names and the Data folder's listing, met by the network going
@@ -182,7 +175,7 @@ await covering(page, "sources.folders", "copy", "renamed", async () => {
   await check(/renamed or moved/.test(await status()) && JSON.parse(settingsFile.bytes.toString()).folders.includes(alpha.id), "the settings file renamed elsewhere: Remove from study writes nothing and says why", await status());
 });
 w.renameFile(settingsFile, "rauntruth-study.json");
-await page.context().close();
+await deviceOf(page).close();
 // the Data folder's listing alone met by the network going, on a page of its own: the section reads once a visit
 page = await open(true, { setup: true });
 await idle(page);
@@ -194,18 +187,18 @@ await expecting(/not read|not listed|not synced|offline|disconnected/i, async ()
 await expecting(/signed out|not saved|webmanifest|401/i, async () => {
   await covering(page, "sources.folders", "copy", "signed-out", async () => {
     const h = held();
-    drive.hold = (c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null);
+    w.driveHolds((c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null));
     await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
     await h.asked;
     await w.device().signedOutElsewhere(page, { cutting: true });
-    drive.hold = () => null; h.release();
+    w.driveHolds(null); h.release();
     await until(page, () => /^Not saved/.test($("#status").textContent));
     await idle(page);
     const said = await page.textContent("#status");
     await check(/signed out/i.test(said) && saved().includes(alpha.id), "signed out elsewhere as a folder is taken out: the status line says why, and the study file is as it was", { said, saved: saved() });
   });
 });
-await page.context().close();
+await deviceOf(page).close();
 // the Data folder deleted elsewhere: its listing finds nothing, and no folder is offered to add
 w.removeFile(data.record);
 page = await open(true, { setup: true });
@@ -220,11 +213,11 @@ await expecting(/not listed|404/i, async () => {
 // last, as it bins the settings file: binned elsewhere as the save is under way, the save lands in the bin, and says it did not save
 await covering(page, "sources.folders", "copy", "trashed", async () => {
   const h = held();
-  drive.hold = (c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null);
+  w.driveHolds((c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null));
   await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
   await h.asked;
   w.trashFile(settingsFile);
-  drive.hold = () => null; h.release();
+  w.driveHolds(null); h.release();
   await until(page, () => document.querySelector('[data-panel="sources"] [role=status]').classList.contains("err"));
   await idle(page);
   await check(/bin/i.test(await status()), "the settings file binned under the save: the section says it is in the bin", await status());

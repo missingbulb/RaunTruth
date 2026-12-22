@@ -33,8 +33,10 @@ function headFirstTiff(W, H, planes, desc, value) {
   return out;
 }
 
+const zero = () => 0;
+
 export const image = {
-  png: (name, { width = 200, height = width, seed = 1 } = {}) => ({ name, mimeType: "image/png", bytes: noisePng(width, height, seed) }),
+  png(name, { width = 200, height = width, seed = 1 } = {}) { return { name, mimeType: "image/png", bytes: noisePng(width, height, seed) }; },
   greyPng: (name, { width, height = width, value }) => ({ name, mimeType: "image/png", bytes: greyPng(width, height, typeof value === "function" ? value : () => value) }),
   tiff(name, { width, height = width, planes = 1, value = black, description, bps = 2, resolution: [xres, yres] = [], headFirst = false }) {
     if (headFirst) return { name, mimeType: "image/tiff", bytes: headFirstTiff(width, height, planes, description, value) };
@@ -42,5 +44,5 @@ export const image = {
     const all = Array.from({ length: planes }, (_, k) => Arr.from({ length: width * height }, (_, i) => value(k, i % width, Math.floor(i / width))));
     return { name, mimeType: "image/tiff", bytes: Buffer.from(writeTiff({ w: width, h: height, bps, planes: all.map((p) => new Uint8Array(p.buffer)), xres, yres, description })) };
   },
-  bytes: (name, n, mimeType = typeOf(name)) => ({ name, mimeType, bytes: Buffer.alloc(n) }),
+  bytes(name, n, mimeType) { return { name, mimeType: mimeType ?? typeOf(name), bytes: Buffer.alloc(n) }; },
 };

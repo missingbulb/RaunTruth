@@ -86,7 +86,7 @@
 //   bounded(what, () => call, { page, timeout })        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
 //     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
-import { driveIn } from "./fakes/google_drive.mjs";
+import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -115,6 +115,11 @@ export { fromScratch } from "./annotating.mjs";
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
   answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
+// TestStudy annotated on the stand-in Drive: its image opened, counted, its marks dragged (gt_history_kit.mjs)
+export { kit } from "./gt_history_kit.mjs";
+// Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
+export { aspect, stageAct, stageNow, aspectOf } from "./setup_page.mjs";
+export { personFile } from "./old_extractions.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { until as untilShown } from "./page_until.mjs";
 import { settle, settled } from "./page_acts.mjs";
@@ -172,6 +177,8 @@ export function foldersOn(drive) {
       editableAgain() { drive.viewOnly.delete(record.id); return f; },
       writableBy(...users) { drive.writableBy(record, ...users.map((u) => u.email ?? u)); return f; },
       writableByAnyone() { drive.writableByAnyone(record); return f; },
+      // anyone with its link may edit it, not only read it
+      linkEditable() { drive.linkEdit.add(record.id); return f; },
       // these users alone may add to it, whoever could before
       writableOnlyBy(...users) { drive.writers.set(record.id, new Set(users.map((u) => u.email ?? u))); return f; },
       // its owner stops sharing it with these users: they neither read it nor add to it any more
@@ -353,6 +360,26 @@ export async function downloadsDuring(page, acting) {
   return saved;
 }
 
+// the tab an act opens (a link to a new tab), once loaded, its acts ending as a device's pages' do
+export async function newTab(page, acting) {
+  const opening = page.waitForEvent("popup");
+  await acting();
+  const tab = await opening;
+  await tab.waitForLoadState();
+  return settle(tab);
+}
+// each text a part of the page showed, shown, since the page opened, once each, on a device that recordsTexts it
+export const textsSaid = (page, selector) => page.evaluate((s) => [...new Set(window.textsSaid?.[s] ?? [])], selector);
+// what the site serves at an address, read as JSON as the page fetches it
+export const served = (page, address) => page.evaluate(async (a) => (await fetch(a)).json(), address);
+// the addresses the page asked the network for while acting
+export async function requestsDuring(page, acting) {
+  const seen = [], hear = (r) => seen.push(r.url());
+  page.on("request", hear);
+  try { await acting(); } finally { page.off("request", hear); }
+  return seen;
+}
+
 // an error thrown in the page, uncaught, as a fault of the page's own code throws one, in a task of its own
 export const errsInPage = (page, message) => page.evaluate((m) => {
   const c = new MessageChannel();
@@ -414,6 +441,11 @@ export async function dateIs(page, when) {
   await page.context().clock.setSystemTime(when);
   await settled(page);
 }
+
+// the annotating task open and its item ({task, item}), as the shell holds them, or null
+export const openTask = (page) => page.evaluate(() => window.shellForTests.tasks.current());
+// a file of TestStudy's, by its path in the study, as the repo holds it
+export const testStudyFile = (file) => fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy", file), "utf8");
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
@@ -500,6 +532,15 @@ export function world(browser, origin) {
     // the next call to Drive matching match(call), once it is answered; the ids of the studies whose own folders Drive holds
     nextDriveCall: (match) => drive.next(match),
     studiesOnDrive: () => [...drive.studies],
+    // Drive refusing every change of an item's sharing, as it refuses a sign-in whose scope does not reach the item, until
+    // told it no longer does
+    driveRefusesSharing(on = true) { drive.refuseSharing = on; return w; },
+    // the sharing the page gave and took off ([name, what] each)
+    driveShared: () => [...drive.shared],
+    driveUnshared: () => [...drive.unshared],
+    // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
+    // Study Directory (req/shell/study/directory)
+    studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
     // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
@@ -579,7 +620,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [], hearing = [], logs = [];
+      const cached = [], served = [], databases = [], hearing = [], logs = [], testStudyFiles = [], texts = [];
       const answering = [];
       let requests = null;
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
@@ -650,6 +691,10 @@ export function world(browser, origin) {
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
+        // each text the parts the selectors name show, while shown, kept from the page's first script (textsSaid())
+        recordsTexts(...selectors) { texts.push(...selectors); return device; },
+        // a file of TestStudy's, by its path in the study, served to this device as body (a script)
+        servesTestStudyFile(file, body) { testStudyFiles.push([file, body]); return device; },
         // study id's study.json as this device alone is served it, with these keys; what a real study's owner sets (its
         // stage, article, channels and ground truth's areas and ring) is its settings file's, said there instead
         withStudy(id, keys) {
@@ -699,6 +744,13 @@ export function world(browser, origin) {
           if (dated) await ctx.clock.install({ time: dated });
           if (keepsLog) await logKeptInTheBrowser(ctx);
           if (counted) await ctx.addInitScript(installCounts);
+          if (texts.length) await ctx.addInitScript((sels) => {
+            window.textsSaid = {};
+            new MutationObserver(() => {
+              for (const s of sels) { const n = document.querySelector(s); if (n && !n.hidden) (window.textsSaid[s] ??= []).push(n.textContent); }
+            }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+          }, texts);
+          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
