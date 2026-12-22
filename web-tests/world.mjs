@@ -67,7 +67,8 @@
 //   await download(page, () => page.click("#save"))     what the act made the browser save, {name, text}
 //   await errsInPage(page, "acme-thrown")               an error thrown in the page, uncaught, as its own code's
 //   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
-//   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
+//   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is;
+//     its tab's later visits too
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
 //   w.device().hears((url) => ...) / hearsConsole(({ type, text }) => ...)   each request its pages send, each message
 //     they log, as it goes
@@ -77,6 +78,8 @@
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.nextDriveCall((call) => bool) / w.studiesOnDrive()   Drive's next such call, answered; the studies it holds folders of
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
+//   w.googleAnswers("deny") / w.googleScriptLoads()     what Google's window answers next; how often its script loaded
+//   bounded(what, () => call, { page, timeout })        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
 //     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
 import { driveIn } from "./fakes/google_drive.mjs";
@@ -92,9 +95,10 @@ import { serveSite } from "./site_server.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
-export { check, mustHold, expecting, atRest } from "./harness.mjs";
+export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
 export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
+export { bounded } from "./page_bound.mjs";
 export { held } from "./held.mjs";
 export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
@@ -337,7 +341,12 @@ export async function shot(page, dir, name, { of } = {}) {
 }
 
 export async function seemsOnline(page, on = true) {
-  await page.evaluate((on) => { window.deviceTraits = { ...window.deviceTraits, online: on }; dispatchEvent(new Event(on ? "online" : "offline")); }, on);
+  // the tab's later visits told the same, as a browser's tab stays offline over a reload
+  await page.evaluate((on) => {
+    window.deviceTraits = { ...window.deviceTraits, online: on };
+    sessionStorage.setItem("world-traits", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"), online: on }));
+    dispatchEvent(new Event(on ? "online" : "offline"));
+  }, on);
   await settled(page);
 }
 
@@ -437,6 +446,10 @@ export function world(browser, origin) {
     // Google's answers to the page's reads of the app folder held back until the promise each read ({find, token}: find, the
     // lookup of the settings file by its name, else the file's own body) is given settles; null for none, as the
     // hold given may return
+    // what Google's window answers next: "grant", "deny" (the user cancels it), "blocked" (the browser blocks it), "closed"
+    googleAnswers(answer) { google.answer = answer; return w; },
+    // how often the page has loaded Google's sign-in script
+    googleScriptLoads: () => google.scriptLoads,
     googleHoldsReads(hold) { google.holdRead = hold ?? (() => null); return w; },
     // the page's calls to Google's APIs so far ("METHOD url"), and a promise of its next one
     googleCalls: () => [...google.calls],
@@ -592,7 +605,11 @@ export function world(browser, origin) {
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (python) cdnServesPython(ctx);
-          if (traits) await ctx.addInitScript((t) => { window.deviceTraits = t; }, traits);
+          await ctx.addInitScript((t) => {
+            let told = {};
+            try { told = JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"); } catch { /* a page with no storage of its own keeps the device's */ }
+            window.deviceTraits = { ...t, ...told };
+          }, traits ?? {});
           if (motions) await recordMotions(ctx);
           if (opensTabs) await ctx.addInitScript(() => { window.opensTabs = true; });
           if (clipboard && CLIPBOARD.length) await ctx.grantPermissions(CLIPBOARD);
