@@ -94,7 +94,8 @@ export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
-export { fromScratch, defaultIs, startAgain, loadStored, leaveAnnotating, annotateIfAsked } from "./annotating.mjs";
+export { fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, startAgain, loadStored, leaveAnnotating, annotateIfAsked }
+  from "./annotating.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu, answerTagDialog, tagFolder, tagRow,
   tagTool, flipKind } from "./setup_images_page.mjs";
 export { orMissed } from "./page_until.mjs";
@@ -356,6 +357,15 @@ export const untilModeled = (page, study, said = () => true, o) =>
   waitUntil(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return !!m && (${said})(m); })()`, undefined, o);
 // the instant of h:m:s on the device's clock, days before today
 export const localTime = (days, h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m, s, 0); return d.toISOString(); };
+// how long each of the page's waits may take from here on, where a case's steps are known to take longer than one step
+export const waitsUpTo = (page, ms) => page.setDefaultTimeout(ms);
+// the element holding the keyboard now; kept() then says whether that same element is still on the page and holds the
+// keyboard, with its classes and its text
+export async function focusedNow(page) {
+  const held = await page.evaluateHandle(() => document.activeElement);
+  return { kept: () => held.evaluate((e) => ({ same: e.isConnected && document.activeElement === e, classes: [...e.classList], text: e.textContent,
+    active: document.activeElement?.outerHTML.slice(0, 80) })) };
+}
 // Google's picker as the device of a page meets it: closes() or picks() its next showings, shown what each offered
 // (fakes/google_picker.mjs)
 export const pickerOf = (page) => googlePicker(page.context());

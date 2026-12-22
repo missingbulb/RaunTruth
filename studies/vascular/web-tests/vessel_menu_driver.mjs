@@ -6,14 +6,10 @@
 // one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_menu_driver.mjs STUDIES
-import { fromScratch } from "../../../web-tests/annotating.mjs";
+import { fromScratch, openFromDrive, viewDrawn, check, look, act } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
+import { vascularWorld, vascularModel, vascularTasks, untilTasks, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { viewDrawn } from "../../../web-tests/page_frames.mjs";
-import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
 
 const [studies] = process.argv.slice(2);
 // the field the stack's own size at 1 µm a pixel, walked in 2 × 2 areas: area 1, the top-left 60 µm square, holds
@@ -33,31 +29,32 @@ const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [
   // a low-confidence vessel, its curve point for Keep and Reject
   { id: 4, a: 5, b: 6, via: [{ x: 15, y: 42, z: 0, r: 2 }], doubt: true, confidence: 0.3 },
 ] });
-const site = await serve(studies, model);
-
-const browser = await launch(pw), w = world(browser, site.origin);
-atStage(browser, "Develop");
+const w = await vascularWorld({ studies, model: model, stage: "Develop" });
 let failed = false, page;
 const ANSWERS = ["Keep", "Reject", "Junction", "Can't tell", "Take back the verdict", "Agree with this width", "Can't tell this width", "Nothing else missing", "Tile done"];
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
-const tasks = () => page.evaluate(() => window.vascular.tasks());
-const doc = () => page.evaluate(() => window.vascular.model().model);
+const tasks = () => vascularTasks(page);
+const doc = async () => (await vascularModel(page)).model;
 // the panels floating over the view as it was last read, in the canvas's own pixels: a point under one is not clickable
 let covers = [];
-const shown = () => page.evaluate(() => {
-  const c = $("#mcv").getBoundingClientRect();
-  return { ...window.vascular.model(), covers: [...document.querySelectorAll("#image-view > .dock > div > *")].filter((e) => e.checkVisibility())
-    .map((e) => e.getBoundingClientRect()).map((r) => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]) };
-}).then((m) => { covers = m.covers; return m; });
+const shown = async () => {
+  const m = await vascularModel(page);
+  covers = await look(page, () => {
+    const c = $("#mcv").getBoundingClientRect();
+    return [...document.querySelectorAll("#image-view > .dock > div > *")].filter((e) => e.checkVisibility())
+      .map((e) => e.getBoundingClientRect()).map((r) => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]);
+  });
+  return { ...m, covers };
+};
 // how many actions of the user's the log holds, as Edit History counts them
-const actions = () => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
+const actions = () => look(page, () => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 // Edit History's newest row, which folds actions of one kind in a row together
-const latest = () => page.evaluate(() => document.querySelector("#eh-list .what")?.textContent.trim());
-const menu = () => page.evaluate(() => (document.querySelector("#point-menu").hidden ? [] : [...document.querySelectorAll("#point-menu .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help }))));
-// the view from straight above, drawn, and where its canvas sits on the page
-const flat = async () => { await page.evaluate(() => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(0, 0); }); await viewDrawn(page); };
-const canvas = () => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+const latest = () => look(page, () => document.querySelector("#eh-list .what")?.textContent.trim());
+const menu = () => look(page, () => (document.querySelector("#point-menu").hidden ? [] : [...document.querySelectorAll("#point-menu .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help }))));
+// the view, from straight above as it opens and as an area frames it, drawn; and where its canvas sits on the page
+const flat = () => viewDrawn(page);
+const canvas = () => look(page, () => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
 // the menu at a point of the model, as the view last drew it
 async function menuAt(id) {
   const [cx, cy] = await canvas(), [x, y] = (await shown()).points[id];
@@ -77,7 +74,7 @@ try {
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
-  await page.evaluate(() => { $("#notice").hidden = true; });
+  if (await page.isVisible("#notice")) await page.click("#notice-ok");
 
   // view mode: the model Start drew, none of the tasks' answers on its menu
   await fromScratch(page, "#run", { edit: false });
@@ -102,12 +99,12 @@ try {
   await page.mouse.move(vx + (p0[0] + p1[0]) / 2, vy + (p0[1] + p1[1]) / 2, { steps: 4 }); await page.mouse.move(vx + p1[0], vy + p1[1], { steps: 4 });
   await page.mouse.up({ button: "right" });
   await page.keyboard.press("Escape");
-  check(JSON.stringify(await doc()) === before0 && !(await page.evaluate(() => $("#eh-count").textContent)), "in view mode neither A on a faded vessel nor a right-drag between points edits the model");
+  check(JSON.stringify(await doc()) === before0 && !(await look(page, () => $("#eh-count").textContent)), "in view mode neither A on a faded vessel nor a right-drag between points edits the model");
 
   // edit mode, the stack in four areas, the first open
   await page.click("#edit-mode");
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden
-    && window.vascular.tasks().area === 0 && window.vascular.tasks().focused);
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden);
+  await untilTasks(page, (t) => t.area === 0 && t.focused);
   await page.selectOption("#gt-areas", "2");
   await flat();
   const inArea = (n, margin = 10) => n.x > margin && n.x < W / 2 - margin && n.y > margin && n.y < H / 2 - margin;
@@ -148,8 +145,8 @@ try {
   m = await menuAt(j);
   check(item(m, "Tile done").off && !!item(m, "Tile done").why, `Area done is greyed while a step of the area is open: ${JSON.stringify(item(m, "Tile done"))}`);
   await page.keyboard.press("Escape");
-  await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
-  await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
+  for (let k = 0; k < 200 && (await vascularTasks(page)).step === "doubts"; k++) await page.click("#task-card .verdict .no");
+  for (let k = 0; k < 200 && (await vascularTasks(page)).step === "junctions"; k++) await page.click("#task-card .verdict .yes");
 
   // the Missed step's Nothing else missing: one answer, offered at once, its button's action, the walk on to the vessels
   check((await tasks()).step === "missed", `the walk is on the Missed step: ${(await tasks()).step}`);
@@ -178,7 +175,7 @@ try {
       await flat(); s = await shown();
       const e = edgeOf(s.model, key), p = e && insideOf(e);
       if (p != null) return { key, p, e };
-      await page.evaluate(() => document.querySelector("#task-card .verdict .yes").click());
+      await act(page, () => document.querySelector("#task-card .verdict .yes").click());
     }
     return null;
   };
@@ -198,7 +195,7 @@ try {
   await choose(insideOf(otherEdge), "Can't tell this width");
   check(saidOn((await doc()).edges.find((x) => JSON.stringify(x.segment_ids) === JSON.stringify(otherEdge.segment_ids))).every((w) => w?.how === "unclear") && await actions() === n1 + 1 && (await tasks()).key === asked.key,
     `Can't tell this width on another vessel sets that vessel's width, the card still on its own: ${(await tasks()).key}`);
-  const said = await page.evaluate(() => JSON.parse($("#w-um").dataset.um));
+  const said = await look(page, () => JSON.parse($("#w-um").dataset.um));
   n1 = await actions();
   await choose(asked.p, "Agree with this width");
   const got = edgeOf(await doc(), asked.key);
@@ -212,8 +209,8 @@ try {
   const width = saidOn(edgeOf(await doc(), asked.key));
   check(width.length > 0 && width.every((w) => w?.how === "unclear") && await actions() === n1 + 1 && /^(Said can't tell of a width|Set \d+ widths)$/.test(await latest()) && (await tasks()).key !== asked.key,
     `Can't tell this width is the card's Can't tell: one GT action, the walk on: ${JSON.stringify(width)}, ${await latest()}`);
-  await page.evaluate(() => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
-  check(!(await page.evaluate(() => $("#area-ok").disabled || $("#area-ok").hidden)), "every step of the area done by its cards");
+  for (let k = 0; k < 400 && (await vascularTasks(page)).key; k++) await page.click("#task-card .verdict .yes");
+  check(!(await look(page, () => $("#area-ok").disabled || $("#area-ok").hidden)), "every step of the area done by its cards");
   await flat();
   s = await shown();
   const inside = ids.find((k) => s.points[k] && onScreen(s.points[k]) && s.at[k] && inArea(s.at[k]));
@@ -225,5 +222,5 @@ try {
 } catch (e) {
   failed = true; console.error(e);
 }
-await browser.close(); site.close();
+await w.end();
 process.exit(failed ? 1 : 0);
