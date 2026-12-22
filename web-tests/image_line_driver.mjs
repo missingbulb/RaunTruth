@@ -10,6 +10,9 @@
 // reads the index again when opened online. Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/image_line_driver.mjs ANSWERS STUDIES [SHOTS]
+// How it works: what an engine cannot do (keep a file's reference, read its own blobs offline) is read from engine.mjs,
+// whose module also holds the browser's launch settings, read from the run's environment, and the case it rules out
+// is said as not checked there; nothing is measured, and it costs no more than the page.
 import fs from "node:fs";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { testWorld, check, until, orMissed, idle, look, image, shot, filePickerOf, choosesFile, cachedIn, recordsKept } from "./world.mjs";

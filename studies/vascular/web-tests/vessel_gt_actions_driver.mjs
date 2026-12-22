@@ -4,6 +4,9 @@
 // Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are deleted,
 // nothing of them offered. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
+// How it works: its device draws the 3D view at engine.mjs's SOFTWARE_3D scale, whose module also holds the browser's
+// launch settings, read from the run's environment; and the drafts the page kept are read whole, straight from the
+// page's IndexedDB (device_storage.mjs), to seed a fresh device with them. Nothing is measured beyond the page's own work.
 import { fromScratch, idle, openFromDrive, viewDrawn, check, look, download } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { vascularWorld, vascularModel, drawnStack, STACK_PX } from "./stand_in.mjs";

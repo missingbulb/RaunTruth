@@ -6,6 +6,8 @@
 // one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_menu_driver.mjs STUDIES
+// How it works: its device draws the 3D view at engine.mjs's SOFTWARE_3D scale, whose module also holds the browser's
+// launch settings, read from the run's environment; nothing is measured, and it costs no more than the page.
 import { fromScratch, openFromDrive, viewDrawn, check, look, act } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { vascularWorld, vascularModel, vascularTasks, untilTasks, drawnStack, STACK_PX } from "./stand_in.mjs";

@@ -9,6 +9,9 @@
 // taggers do, and never its tags; and gamma.png, whose name gamma.tif shares, takes no area. Exits 1 on a failed check, 2 when
 // it cannot run.
 //   node web-tests/image_study_data_driver.mjs ANSWERS STUDIES ROOT
+// How it works: whether the engine reads its own blobs offline is read from engine.mjs, whose module also holds the
+// browser's launch settings, read from the run's environment, and the case it rules out is said as not checked there;
+// and the store cells it claims are proven by the store_cells instrument, which says how it measures them.
 import { createHash } from "node:crypto";
 import { standIn, unfoldTo, unfold, idle, check, asksWhereToSave, filePickerOf, expecting, NETWORK_GONE, held, unsettled, look,
   answersDialog, download, downloadsDuring, keptOn, cachedIn, cachedOn, countedAt } from "./world.mjs";
