@@ -60,7 +60,7 @@
 //   look(page, fn, arg)                                  what the page shows, read by fn in the page, which only reads
 //   act(page, fn, arg)                                   a person's act made in the page where no verb of Playwright's makes
 //     it (a scroll, an event a control listens for), ending once the page's work ends
-//   check, mustHold, expecting, atRest; until, idle; unsettled; held; image; frames, viewDrawn; the motions' readers
+//   check, mustHold, expecting, atRest; until, idle, orMissed, untilHeard; unsettled; held; image; frames, viewDrawn; the motions' readers
 //     (begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, stillAt, hasten) of a device that recordsMotions(); standIn
 //   copied(page)                                         the texts the page copied, oldest first (fakes/clipboard.mjs)
 //   opened(page)                                         the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
@@ -70,12 +70,22 @@
 //     given a directory for them
 //   await clockOf(page)                                  the time the page's clock says
 //   await cachedIn(page, cache) / cacheEmptied(page, cache)   what a cache of the page's holds; it emptied, as a browser may
-//   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
 //   await dateIs(page, when)                             its date set, back or ahead, firing no timer
+//   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is;
+//     its tab's later visits too
+//   w.device().hears((url) => ...) / hearsConsole(({ type, text }) => ...)   each request its pages send, each message
+//     they log, as it goes
+//   await keptOn(page) / cachedOn(page, cache, url) / storedOn(page, db, store, key)   what the device keeps: its keys, caches
+//     and databases' names; a cache's entry; a database's record
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
+//   w.nextDriveCall((call) => bool) / w.studiesOnDrive()   Drive's next such call, answered; the studies it holds folders of
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
+//   w.googleAnswers("deny") / w.googleScriptLoads()     what Google's window answers next; how often its script loaded
+//   bounded(what, () => call, { page, timeout })        a call to the browser bounded, a hang naming it (page_bound.mjs)
+//   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
+//     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
 import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -92,8 +102,9 @@ import { CLIPBOARD } from "./engine.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
 import { googlePicker } from "./fakes/google_picker.mjs";
 export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
-export { until, idle, orMissed } from "./page_until.mjs";
+export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
+export { bounded } from "./page_bound.mjs";
 export { held } from "./held.mjs";
 export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
@@ -354,7 +365,12 @@ export async function shot(page, dir, name, of) {
 }
 
 export async function seemsOnline(page, on = true) {
-  await page.evaluate((on) => { window.deviceTraits = { ...window.deviceTraits, online: on }; dispatchEvent(new Event(on ? "online" : "offline")); }, on);
+  // the tab's later visits told the same, as a browser's tab stays offline over a reload
+  await page.evaluate((on) => {
+    window.deviceTraits = { ...window.deviceTraits, online: on };
+    sessionStorage.setItem("world-traits", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"), online: on }));
+    dispatchEvent(new Event(on ? "online" : "offline"));
+  }, on);
   await settled(page);
 }
 
@@ -387,9 +403,10 @@ export const clockOf = (page) => page.evaluate(() => Date.now());
 export const cachedIn = (page, cache) => page.evaluate(async (c) => (await (await caches.open(c)).keys()).map((q) => q.url), cache);
 export const cacheEmptied = (page, cache) => page.evaluate(async (c) => { const k = await caches.open(c); for (const q of await k.keys()) await k.delete(q); }, cache);
 
-export async function timePasses(page, ms) {
+// cutting: under work the test holds back (held.mjs), which then meets the time passed, the page not let come to rest
+export async function timePasses(page, ms, { cutting = false } = {}) {
   await page.context().clock.fastForward(ms);
-  await settled(page);
+  if (!cutting) await settled(page);
 }
 // the date on a device dated() set to when, back or ahead, its clock running on from there: no timer fires for the
 // time skipped
@@ -401,8 +418,9 @@ export async function dateIs(page, when) {
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
 // study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
-// ANSWERS' count and mask; an image handed it is kept as self.lastOpen.
-export const standInWorker = ({ runs = {} } = {}) => EARLY + `
+// ANSWERS' count and mask; an image handed it is kept as self.lastOpen. opensImages: it answers an image handed it as
+// opened, with ANSWERS' opened and its planes, rather than holding it for a call of the study's Python
+export const standInWorker = ({ runs = {}, opensImages = false } = {}) => EARLY + `
 const A = await (await fetch("answers.json")).json();
 const RUNS = ${JSON.stringify(runs)};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -412,7 +430,8 @@ onmessage = async ({ data: m }) => {
   if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
   else if (m.type === "open") {
     self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
-    postMessage({ type: "held" });
+    if (${opensImages}) { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
+    else postMessage({ type: "held" });
   }
   else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
   else if (m.type === "call" && A.live?.includes(id)) try {
@@ -427,10 +446,11 @@ onmessage = async ({ data: m }) => {
 
 // The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
 // a worker that never answers; studies: the list of studies the site serves, a file of the test's; runs: the stand-in's
-// answers to a run, by study; serves: more addresses the test answers itself, as serveSite takes them
-export async function testWorld({ answers, studies, runs, serves = {} } = {}) {
+// answers to a run, by study; opensImages: the stand-in's, as standInWorker takes it; serves: more addresses the test answers
+// itself, as serveSite takes them
+export async function testWorld({ answers, studies, runs, opensImages, serves = {} } = {}) {
   const asked = [], served = {
-    "/web/worker.js": answers ? standInWorker({ runs }) : "",
+    "/web/worker.js": answers ? standInWorker({ runs, opensImages }) : "",
     ...(answers ? { "/web/answers.json": { file: answers } } : {}),
     ...(studies ? { "/web/studies.json": { file: studies } } : {}),
     ...serves,
@@ -477,6 +497,9 @@ export function world(browser, origin) {
     driveWrites: () => [...drive.writes],
     driveFile: (id) => drive.get(id),
     driveFiles: () => [...drive.files],
+    // the next call to Drive matching match(call), once it is answered; the ids of the studies whose own folders Drive holds
+    nextDriveCall: (match) => drive.next(match),
+    studiesOnDrive: () => [...drive.studies],
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
     // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
@@ -493,10 +516,19 @@ export function world(browser, origin) {
     driveBusy: () => drive.inflight,
     // what the page asked Google's sign-in for, oldest first
     googleAsked: () => [...google.asked],
-    // the studies whose own folders Drive holds, by id
-    studiesOnDrive: () => [...drive.studies],
     // Google taking the tokens it gave again, after a device's googleRefusesTokens()
     googleHonoursTokens() { for (const t of google.tokens.values()) t.revoked = false; return w; },
+    // Google's answers to the page's reads of the app folder held back until the promise each read ({find, token}: find, the
+    // lookup of the settings file by its name, else the file's own body) is given settles; null for none, as the
+    // hold given may return
+    // what Google's window answers next: "grant", "deny" (the user cancels it), "blocked" (the browser blocks it), "closed"
+    googleAnswers(answer) { google.answer = answer; return w; },
+    // how often the page has loaded Google's sign-in script
+    googleScriptLoads: () => google.scriptLoads,
+    googleHoldsReads(hold) { google.holdRead = hold ?? (() => null); return w; },
+    // the page's calls to Google's APIs so far ("METHOD url"), and a promise of its next one
+    googleCalls: () => [...google.calls],
+    nextGoogleCall: () => google.next(),
 
     // a Google account, the one Google's window signs in next
     user(email) {
@@ -515,6 +547,8 @@ export function world(browser, origin) {
         savedSettings(record) { google.savedSettings(email, record); return user; },
         // the settings file on their Drive now, as the page last saved it, or null for none
         settingsSaved() { const f = google.settings.find((x) => x.owner === email); return f ? JSON.parse(f.body) : null; },
+        // every settings file on their Drive, each {id, said}: what the page saved in it
+        settingsFiles: () => google.settings.filter((x) => x.owner === email).map((x) => ({ id: x.id, said: JSON.parse(x.body) })),
         // Drive's sharing lets them add to the study's listed data folders (its study file's folders), which lets them save its
         // ground truth (req/shell/data/roles); a study that lists none is given a data folder of its own, outside its root and
         // read by anyone with the link, which its study file then lists; with no study named, every study's
@@ -545,7 +579,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [];
+      const cached = [], served = [], databases = [], hearing = [], logs = [];
       const answering = [];
       let requests = null;
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
@@ -654,7 +688,11 @@ export function world(browser, origin) {
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (python) cdnServesPython(ctx);
-          if (traits) await ctx.addInitScript((t) => { window.deviceTraits = t; }, traits);
+          await ctx.addInitScript((t) => {
+            let told = {};
+            try { told = JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"); } catch { /* a page with no storage of its own keeps the device's */ }
+            window.deviceTraits = { ...t, ...told };
+          }, traits ?? {});
           if (motions) await recordMotions(ctx);
           if (opensTabs) await ctx.addInitScript(() => { window.opensTabs = true; });
           if (clipboard && CLIPBOARD.length) await ctx.grantPermissions(CLIPBOARD);
@@ -666,6 +704,8 @@ export function world(browser, origin) {
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           if (requests) ctx.on("request", (q) => requests.push(q.url()));
           for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
+          for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));
+          for (const fn of logs) ctx.on("console", (m) => fn({ type: m.type(), text: m.text() }));
           const seed = { ...kept };
           if (directory) {
             let list = [];
@@ -758,6 +798,10 @@ export function world(browser, origin) {
           // done once this page has heard it: a refusal of Drive's reaching the page first would ask for sign-in again
           await page.waitForFunction(() => document.querySelector("#sign-out")?.hidden);
         },
+        // each request its pages send, its address handed to fn as it goes, from the device's first
+        hears(fn) { hearing.push(fn); return device; },
+        // each message its pages log, {type, text} handed to fn as it comes, from the device's first
+        hearsConsole(fn) { logs.push(fn); return device; },
         close: () => ctx?.close(),
       };
       return device;
@@ -765,3 +809,22 @@ export function world(browser, origin) {
   };
   return w;
 }
+
+// what the device keeps, read on a page of the site's it has open: its browser keys, the names of its caches and its
+// databases
+export const keptOn = (page) => page.evaluate(async () => ({ local: { ...localStorage }, caches: await caches.keys(),
+  databases: (await indexedDB.databases()).map((d) => d.name) }));
+// an entry a cache of the device's holds for an address, {bytes, headers}, or null: as keepsCached() says one
+export const cachedOn = (page, cache, url) => page.evaluate(async ([cache, url]) => {
+  const hit = (await caches.keys()).includes(cache) && await (await caches.open(cache)).match(url);
+  return hit ? { bytes: [...new Uint8Array(await hit.arrayBuffer())], headers: Object.fromEntries(hit.headers) } : null;
+}, [cache, url]);
+// a record a database of the device's holds under a key, or undefined: as keepsDatabase() says one
+export const storedOn = (page, name, store, key) => page.evaluate(async ([name, store, key]) => !(await indexedDB.databases()).some((d) => d.name === name) ? undefined : new Promise((ok) => {
+  const q = indexedDB.open(name);
+  q.onsuccess = () => {
+    if (!q.result.objectStoreNames.contains(store)) { q.result.close(); ok(undefined); return; }
+    const g = q.result.transaction(store).objectStore(store).get(key);
+    g.onsuccess = () => { q.result.close(); ok(g.result); };
+  };
+}), [name, store, key]);

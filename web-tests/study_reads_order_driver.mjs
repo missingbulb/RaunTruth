@@ -5,20 +5,19 @@
 // model looked for beside that download; and the load asks Drive for the same requests as before, none removed, the image's
 // areas file looked up and downloaded the only ones added (req/shell/data/areas-file).
 // Signed out, a study whose root is for its members alone draws nothing from it. Exits 1 on a failed check.
+// How it works: the Drive fake holds every answer, each named by what it reads; the test releases them by name round
+// by round, so the order of reads is one it sets, and asserts what each round asks for. Signed out, a script of
+// its own run before the page's samples every frame for the root's title, since a title drawn and taken away again is
+// a moment no state shows.
 //   node web-tests/study_reads_order_driver.mjs
 import { createHash } from "node:crypto";
-import { idle, untilHeard, orMissed } from "./page_until.mjs";
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world, modelBytes } from "./world.mjs";
-import { image } from "./images.mjs";
+import { testWorld, check, expecting, modelBytes, image, idle, untilHeard, orMissed } from "./world.mjs";
 import { STEP, BOOT } from "./deadlines.mjs";
 import { frames } from "./page_frames.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
 const TITLE = "Root's own title";
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
+const w = await testWorld(), drive = w.drive;
 try {
   w.site.withGoogle();
   const ada = w.user("ada@acme.example").named("Ada");
@@ -122,6 +121,5 @@ try {
   });
   await ctx.close();
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }
