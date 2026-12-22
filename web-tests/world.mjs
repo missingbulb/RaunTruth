@@ -93,10 +93,7 @@ import { CLIPBOARD } from "./engine.mjs";
 export { check, mustHold, expecting, atRest } from "./harness.mjs";
 export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
-import { held as holding } from "./held.mjs";
-// an answer a fake holds until the test lets it go (held.mjs): asked, once the page asks; hold(), the fake's side;
-// release(), the test's
-export const held = () => { const h = holding(); return { asked: h.asked, hold: () => h.hold(), release: () => h.release() }; };
+export { held } from "./held.mjs";
 export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
@@ -341,9 +338,10 @@ export async function seemsOnline(page, on = true) {
   await settled(page);
 }
 
-export async function timePasses(page, ms) {
+// cutting: under work the test holds back (held.mjs), which then meets the time passed, the page not let come to rest
+export async function timePasses(page, ms, { cutting = false } = {}) {
   await page.context().clock.fastForward(ms);
-  await settled(page);
+  if (!cutting) await settled(page);
 }
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it

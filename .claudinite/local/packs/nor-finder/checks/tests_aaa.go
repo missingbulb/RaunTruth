@@ -118,7 +118,7 @@ var aaaNotIntents = aaaSet(`context on newPage newContext evaluate evaluateHandl
 exposeFunction exposeBinding waitForTimeout newCDPSession`)
 
 // the kits world.mjs hands on whole: a world set up for a kind of test, whose every name is an intent
-var aaaKits = aaaSet(`web-tests/stand_in_drive.mjs`)
+var aaaKits = aaaSet(`web-tests/stand_in_drive.mjs web-tests/held.mjs web-tests/images.mjs`)
 
 var aaaNodeModules = aaaSet(`path url fs crypto assert assert/strict buffer util zlib`)
 
