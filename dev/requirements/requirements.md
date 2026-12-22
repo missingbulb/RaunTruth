@@ -514,7 +514,7 @@ nobody has decided: what the page does there is not a requirement yet.
   icon (`req/shell/report/bug`) is a warning sign in the warning colour instead of a bug, named Unsupported browser, its
   tooltip saying why and that clicking it reports a problem; the report it opens is titled "Unsupported browser: ". The site's landing page (`req/shell/site/landing`) lists the
   same browsers, written in by the build from `web/browsers.json`. Test: `web-tests/test_problem_report_page.py`,
-  `web-tests/test_published_site.py`.
+  `web-tests/test_published_site.py`; a phone-sized window, `web-tests/test_phone_width_page.py`.
   </details>
 
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
@@ -4555,7 +4555,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and apps, with tips (tab groups, the shortcut that reopens closed tabs, Memory Saver) and "Don't
   show this again". The page running out of memory shows it whatever was chosen, saying so. An
   image chosen while the study's own code is still coming in opens once the study is in, as loaded,
-  the study's first step the one to do.
+  the study's first step the one to do. Test: `web-tests/test_slow_computer_page.py`.
   </details>
 
 - `req/shell/waiting/visible` Visible waiting: a spinner and the elapsed time, and a sweeping light while the study works.

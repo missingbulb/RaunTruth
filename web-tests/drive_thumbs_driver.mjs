@@ -36,8 +36,10 @@ w.studies.edit("teststudy", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...
 // TestStudy's own folder, which its dialog lists, and a device remembering its link
 const teststudy = w.studyFolder("teststudy");
 const device = w.visitorWithLink(teststudy), ctx = await device.context();
-// the Drive fake's folder: N images whose bytes are never read here, in the study's index
+// the Drive fake's folder: N images whose bytes are never read here, in the study's index, and one listed last that no ready-made
+// thumbnail was made of
 for (let k = 0; k < N; k++) IMAGES.push(teststudy.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
+const stranger = teststudy.holds(image.bytes("not ready-made.tif", 1000), { createdTime: "2026-10-01T10:00:00Z" });
 teststudy.indexes(folderImages(w.drive.files, teststudy.id, "TestStudy"));
 // each thumbnail's request, in order, each one answered, in order, and how many are still unanswered (answered or
 // aborted by the page leaves them)
@@ -106,8 +108,8 @@ const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
   // the thumbnails held, the page is left working: the click does not wait for it
   await pressDrive(unsettled(page));
-  await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N, { timeout: STEP }));
-  check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N), "the dialog lists every image");
+  await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N + 1, { timeout: STEP }));
+  check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N + 1), "the dialog lists every image");
 };
 
 try {
@@ -155,6 +157,9 @@ try {
   check(last.length > 0 && last.every((k) => first.includes(k) || asked.includes(k)), `and fetches the ${last.length} rows it stops on`);
   pics = await shown();
   check(last.every((k) => pics[k] === k + 1), `which land in their own rows: ${last.map((k) => pics[k])}`);
+
+  check(pics.length === N + 1 && pics[N] === null && !w.drive.calls.some((c) => c.kind === "download" && c.id === stranger.id),
+    "an image with no ready-made thumbnail shows none, and its file is not read for one", pics[N]);
 
   // closing midway stops the fetches; reopening shows what was fetched at once and fetches the rest in view
   await page.evaluate(() => { $("#remote-list").scrollTop = 0; });

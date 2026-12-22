@@ -365,7 +365,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
   own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
   the study hears no key itself, `studies/nor/web-tests/test_truth_tasks_page.py`; each key does what its button
-  does, `web-tests/test_every_study_page.py`; the layout, the held key, a field and a menu, `web-tests/test_keys_page.py`.
+  does, `web-tests/test_every_study_page.py`; the layout, a held key, a field, a menu, `web-tests/test_keys_page.py`.
   </details>
 
 - `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.
