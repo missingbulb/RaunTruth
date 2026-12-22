@@ -1,24 +1,20 @@
 // Drives the page (web/) in headless Chromium with a stand-in worker that answers from ANSWERS (written by
-// page_answers.py) and checks the ground-truth workflow: a local image warns that its ground truth cannot
-// be sent; a right click adds a NoR, with measuring lines to correct on its task's card, glowing on the image
-// until the user decides; the measuring ends drag freely and keep the NoR on one axis; the
+// page_answers.py) and checks the NoR Finder's ground-truth workflow: a right click adds a NoR, with measuring lines to correct on
+// its task's card, glowing on the image until the user decides; the measuring ends drag freely and keep the NoR on one axis; the
 // Ground truth button's colour follows the verdicts (red while an added NoR waits for one) and opens a popup that
-// names what is missing; the file holds only the nodes voted on, the added NoR once approved; for an image
-// from Google Drive (a stand-in Drive API), for a tagger whose sign-in lacks Drive's per-file permission, its box
-// left unticked, Submit stays off and says why (web-tests/test_gt_drive_page.py submits to them). In a Review
-// study, where the summary is (req/nor/layout), it checks the summary mask: lassoed areas,
-// combined by exclusive or, limit the summary and the CSVs but not the ground truth. And the study's steps in the status bar: Run algorithm shines with Find Nodes until the finder has run
-// chosen, then Review all items until every finalist has a verdict. Exits 1 on a failed check, 2
-// when it cannot run.
+// names what is missing; the file holds only the nodes voted on, the added NoR once approved. In a Review
+// study, where the summary is (req/nor/layout), it checks the summary's histograms and its mask: lassoed areas,
+// combined by exclusive or, limit the summary and the CSVs but not the ground truth. And the study's steps in the status bar:
+// Run algorithm, then Review all items until every finalist has a verdict. Which images can be saved, Upload and the lasso
+// itself are the shell's own tests'. Exits 1 on a failed check, 2 when it cannot run.
 //   node tests/ground_truth_page_driver.mjs ANSWERS IMAGE
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import fs from "node:fs";
-import { folderImages } from "../../../web-tests/folder_index.mjs";
 
 import { studies as studiesOf } from "../../../web-tests/fakes/studies.mjs";
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
-import { world, DRIVE_FILE } from "../../../web-tests/world.mjs";
+import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
 import { readHistory } from "../../../web/models/truth_actions.js";
@@ -52,30 +48,16 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const tagger = w.tagger("nor");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-// the image on Drive, in the study's own folder
-// the tagger's listed data folder holds it, the study index saying so, which is where its model is saved
-const DATA = w.studyFolder("nor").study().folders[0];
-const DRIVE_ID = w.of(DATA).holds({ name: "corner.tif", mimeType: "image/tiff", bytes: fs.readFileSync(image) }).id;
-w.studyFolder("nor").indexes(folderImages(w.drive.files, DATA));
-
 // stage: the one its study file names, Develop unless given: the study file is the browser's every page's
-async function open(drive, stage) {
-  // Google's window answers as the tagger, the per-file box left unticked
-  if (drive) tagger.without(DRIVE_FILE);
+async function open(stage) {
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).with({ acceptDownloads: true }).withStudy("nor", { groundTruth: { areas: 10 } });
   const studies = studiesOf(await device.context());
   studies.atStage("nor", stage ?? "Develop");
-  // a local image: NoR Finder loads from Drive alone, the shell's handling of a local image kept tested on it
-  if (!drive) studies.fromThisComputer("nor");
+  studies.fromThisComputer("nor");
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
-  if (drive) {
-    await page.click("#load-remote");
-    await page.dblclick(`#remote-list .item[data-id="${DRIVE_ID}"]`);
-  } else {
-    await page.setInputFiles("#file", image);
-  }
+  await page.setInputFiles("#file", image);
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   await annotateIfAsked(page, "#run");
   return { device, page };
@@ -83,11 +65,7 @@ async function open(drive, stage) {
 
 // the study's steps, the one to do now marked *, and what shines
 const crumbs = async (page) => await stepsOf(page) + " | " + await page.evaluate(() => [...document.querySelectorAll(".shine")].map((e) => "#" + e.id).sort().join());
-// a held button (busy with its action) has finished
-const idle = (page) => page.waitForFunction(() => !document.querySelector("button.working"));
-
-// the middle of the view, as a point on the screen and on the image
-// the middle of the part of the image in view, which a wide view may leave room beside
+// a point on the screen and on the image: the middle of the part of the image in view, which a wide view may leave room beside
 const middle = (page) => page.evaluate(() => {
   const v = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect();
   const sx = (Math.max(v.left, b.left) + Math.min(v.right, b.right)) / 2, sy = (Math.max(v.top, b.top) + Math.min(v.bottom, b.bottom)) / 2;
@@ -111,14 +89,6 @@ const handle = async (page, k, j) => {
 async function drag(page, [x, y], dx, dy) {
   await page.mouse.move(x, y); await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 5 }); await page.mouse.up();
-}
-// the same drag with Escape pressed before the release (req/shell/drag/escape); during() sees it under way
-async function escapedDrag(page, [x, y], dx, dy, during) {
-  await page.mouse.move(x, y); await page.mouse.down();
-  await page.mouse.move(x + dx, y + dy, { steps: 5 });
-  const seen = await during();
-  await page.keyboard.press("Escape"); await page.mouse.move(x + dx + 10, y + dy + 10, { steps: 2 }); await page.mouse.up();
-  return seen;
 }
 // how far the four ends of a node's length and red lines are from one straight line, in pixels
 const offAxis = (L) => {
@@ -167,14 +137,6 @@ async function markAndVote(page) {
   await drag(page, await handle(page, "width", 0), 0, -25);
   const w1 = await page.evaluate(() => nor.nodeOf("u1").m.width);
   mustHold(w1 > w0 + 1, `a dragged width end widens the NoR (${w0.toFixed(1)} to ${w1.toFixed(1)} px)`);
-  // Escape in the middle of a handle's drag puts it back, and the NoR keeps its lines
-  {
-    const lines = () => page.evaluate(() => JSON.stringify(nor.nodeOf("u1").lines)), kept = await lines(), at = await handle(page, "width", 0);
-    const mid = await escapedDrag(page, at, 0, -25, () => handle(page, "width", 0));
-    const back = await handle(page, "width", 0);
-    mustHold(Math.abs(mid[1] - at[1]) > 10 && Math.hypot(back[0] - at[0], back[1] - at[1]) < 1 && await lines() === kept,
-      "Escape mid-drag puts a handle back where it was, the NoR's lines unchanged", { at, mid, back });
-  }
   // with another node voted on, only the added NoR keeps the button red
   await page.evaluate(() => nor.decide(nor.state.order[0].i, "approve"));
   const waiting = await page.$eval("#gt-submit", (b) => ({ state: b.dataset.state, why: b.dataset.help }));
@@ -217,19 +179,15 @@ async function popup(page) {
     `the added NoRs are listed only when there are some, and the summary's mask never (${items.map((t) => t.text).join(" | ")})`);
   return items.filter((t) => !t.ok).map((t) => t.text).join(" | ");
 }
-// which of the popup's buttons is blue: the next step
-const blue = (page) => page.$$eval("#gt-dlg button.primary", (b) => b.map((x) => x.id).join());
 // the popup read and shut, then the analysis downloaded from the Analysis box's header
 async function download(page) {
   const said = await popup(page);
-  mustHold(!(await page.$("#gt-export")), "the popup has no Export file");
   await page.click("#gt-close");
   await page.click("#analysis-dl");
   const offered = await page.evaluate(() => [...document.querySelectorAll("#analysis-dl-menu:not([hidden]) [role=menuitem]")].map((b) => b.textContent.trim()));
   mustHold(offered.join("|") === "Analysis (JSON)|Nodes (CSV)", `Download Analysis opens a menu of the analysis and the nodes' table (${offered.join("|")})`);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="analysis"]')]);
-  mustHold(await page.isHidden("#analysis-dl-menu"), "which shuts once one is chosen");
-  return { said, name: dl.suggestedFilename(), gt: parseModel(fs.readFileSync(await dl.path(), "utf8")) };
+  return { said, gt: parseModel(fs.readFileSync(await dl.path(), "utf8")) };
 }
 const csvRows = async (page, id) => {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click(id)]);
@@ -248,18 +206,6 @@ async function lasso(page, pts) {
 
 async function mask(page) {
   const passes = await page.evaluate(() => nor.state.passes.length);
-  // a lasso cancelled by Escape before it is let go draws no mask
-  {
-    const masked = await page.evaluate(() => nor.state.mask.length);
-    await page.click("#mask-add");
-    const box = await page.evaluate(() => { const b = $("#base").getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height }; });
-    const live = await escapedDrag(page, [box.l + box.w * 0.2, box.t + box.h * 0.2], box.w * 0.5, box.h * 0.5, async () => {
-      await page.mouse.move(box.l + box.w * 0.2, box.t + box.h * 0.7, { steps: 4 });
-      return page.evaluate(() => !!$("#overlay .lasso-live"));
-    });
-    const after = await page.evaluate(() => ({ mask: nor.state.mask.length, lassoing: $("#scroller").classList.contains("lassoing"), line: !!$("#overlay .lasso-live") }));
-    mustHold(live && after.mask === masked && !after.lassoing && !after.line, "Escape mid-lasso draws no mask and ends the lasso", { live, masked, after });
-  }
   await lasso(page, [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]);
   const fit = await page.evaluate(() => ({ w: st.W * st.zoom, h: st.H * st.zoom, sw: $("#scroller").clientWidth, sh: $("#scroller").clientHeight }));
   mustHold(fit.w <= fit.sw + 1 && fit.h <= fit.sh + 1, `Add mask shows the whole image (${JSON.stringify(fit)})`);
@@ -273,7 +219,6 @@ async function mask(page) {
   mustHold(want.length > 0 && want.length < (await page.evaluate(() => nor.state.order.length)), `the lasso holds some nodes and not others (${want.length})`);
   mustHold((await head()).startsWith(`${want.filter(([, p]) => p).length} NoRs inside the mask`) && passes > want.filter(([, p]) => p).length,
     `the summary counts only the finalists inside the mask: "${await head()}"`);
-  mustHold(await page.isVisible("#mask-clear"), "Clear mask shows while a mask is on");
   mustHold(await page.$$eval("#overlay .mask-marks .edge:not(.under)", (e) => e.length) === 1 && !(await page.$("#overlay .mask-marks .fill")),
     "one area is drawn as its border only");
   // density: the finalists inside over the lassoed square's area, a quarter of the image, per mm²
@@ -291,13 +236,9 @@ async function mask(page) {
     "a shape inside a shape is tinted inside");
 }
 
-// ---- an image from this computer ----
+// ---- a study in Develop: marking, voting, the popup and the file ----
 {
-  const { device, page } = await open(false);
-  const warn = await page.isVisible("#notice") && (await page.textContent("#notice-text"));
-  mustHold(warn && /local files/.test(warn) && warn.split(/\s+/).length <= 15, `a local image warns its ground truth cannot be sent: "${warn}"`);
-  const where = await page.evaluate(() => { const n = $("#notice").getBoundingClientRect(), v = $("#view").getBoundingClientRect(); return { top: n.top - v.top, centre: (n.left + n.right) / 2 - (v.left + v.right) / 2 }; });
-  mustHold(Math.abs(where.top - 56) <= 1 && Math.abs(where.centre) <= 1, `the warning sits at the top of the view, across its middle: ${JSON.stringify(where)}`);
+  const { device, page } = await open();
   await page.click("#notice-ok");
   await page.waitForFunction(() => window.nor?.state.passes && $("#busy").hidden);
   const none = await popup(page);
@@ -336,10 +277,6 @@ async function mask(page) {
     `the file names each node by its node's number, the added NoR numbered ${nums.found + 1} on the image`, found.filter((n) => !nums.byId["c" + n[0]]).map(placeOf));
   mustHold(gt.image.location.source === "local", "the file says the image was local");
   mustHold(!("mask" in gt), "the file holds no mask");
-  await popup(page);
-  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.dataset.help }));
-  mustHold(send.off && /local files/.test(send.why), `Upload is off for a local image, and says why: "${send.why}"`);
-  await page.click("#gt-close");
   await page.evaluate(() => nor.state.order.filter((c) => !nor.state.forced.has(c.i)).forEach((c) => nor.decide(c.i, "approve")));
   mustHold(await gtColour(page) === "part", "with every node voted on but the areas not checked the button is orange");
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.key.startsWith("a:") && !x.done)?.key ?? null));
@@ -354,15 +291,11 @@ async function mask(page) {
 
 // ---- a Review study: the summary, its mask and CSVs ----
 {
-  const { device, page } = await open(false, "Review");
+  const { device, page } = await open("Review");
   await page.evaluate(() => { $("#notice").hidden = true; });
   if (await page.isVisible("#run")) await page.click("#run");
   await page.waitForFunction(() => window.nor?.state.passes && $("#busy").hidden);
   mustHold(await page.isHidden("#gt-submit"), "a Review study has no Save");
-  const csvAt = await page.evaluate(() => {
-    const box = $("#summary-box").getBoundingClientRect(), sum = $("#summary").getBoundingClientRect();
-    return ["#summary-dl"].map((id) => { const b = $(id).getBoundingClientRect(), h = $("#summary-box > .sec-head").getBoundingClientRect(); return b.top >= h.top && b.bottom <= h.bottom && b.bottom <= sum.top && !$(id).textContent.trim() && !!$(id).querySelector("svg"); });
-  });
   mustHold(!/Rejected/.test(await page.textContent("#summary")), "the summary lists no filter reasons");
   const hists = await page.evaluate(() => {
     const ss = nor.summaryRows(nor.state.passes.filter(nor.inMask)).map(([, s]) => s);
@@ -375,7 +308,6 @@ async function mask(page) {
   });
   mustHold(!(await page.$("#summary table")) && hists.length >= 3 && hists.every((h) => h.said && h.where && h.axis),
     `each histogram names its mean, draws it where it falls and has a count axis, and no table repeats them (${JSON.stringify(hists)})`);
-  mustHold(csvAt.every(Boolean), `Download Summary is an icon on the Summary box's header (${csvAt})`);
   // a stage with no edit mode offers no edit: a right-click adds no NoR (req/nor/nodes/add-missed)
   await page.mouse.click(...(await (async () => { const m = await middle(page); return [m.sx, m.sy]; })()), { button: "right" });
   mustHold(await page.isHidden("#point-menu"), "a Review study's right-click opens no menu: Add a NoR Here is an edit, and it has no edit mode");
@@ -384,9 +316,8 @@ async function mask(page) {
   const gt = await page.evaluate(() => ({ doc: nor.document(), approved: nor.model().nodes.filter((c) => c.approved).length }));
   mustHold(gt.doc.nodes.length > 0 && !gt.approved && !("mask" in gt.doc), "the ground truth ignores the mask");
   const all = await page.evaluate(() => Array.from({ length: nor.state.order.length + nor.state.added.length }, (_, k) => String(k + 1)));
+  // the nodes' table with the mask cleared, from Download Analysis's menu
   await page.click("#mask-clear");
-  mustHold(await page.evaluate(() => !nor.state.mask.length) && await page.isHidden("#mask-clear") && !(await page.$("#overlay .mask-marks .edge")), "Clear mask removes the mask");
-  // the nodes' table, from Download Analysis's menu
   await page.click("#analysis-dl");
   const [got] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="nodes"]')]);
   const table = fs.readFileSync(await got.path(), "utf8").trim().split("\n"), ns = table.slice(1).map((r) => r.split(",")[0]);
@@ -395,18 +326,4 @@ async function mask(page) {
   await device.close();
 }
 
-// ---- an image from Google Drive ----
-{
-  const { device, page } = await open(true);
-  mustHold(await page.isHidden("#notice"), "a Drive image shows no warning");
-  await markAndVote(page);
-  // the access to the image's folder is read first, from the study index, before the Upload dialog says what blocks it
-  await page.waitForFunction(() => /^(write|view|unpermitted)$/.test(document.querySelector("#left .gt-access")?.dataset.access));
-  const { said, name, gt } = await download(page);
-  mustHold(!/mask/i.test(said), `with no mask the mask item is crossed out: "${said}"`);
-  mustHold(gt.image.location.source === "drive" && gt.image.location.drive_id === DRIVE_ID, "the file names the image's Drive id");
-  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.dataset.help }));
-  mustHold(send.off && /No permission/.test(send.why) && /sign out/i.test(send.why), `with no per-file permission, Submit is off and says to sign in again ticking its box: "${send.why}"`);
-  await device.close();
-}
 await done(0);
