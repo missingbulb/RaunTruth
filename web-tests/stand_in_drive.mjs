@@ -134,17 +134,19 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
   // popup not yet answered, as on a first visit; directory: the study list's settings files read before (world.mjs's
 // keepsStudyDirectory), true for none known; setup: the study's Study Setup page, not the study; at: an address
-  // opened in place of the study's own, its caller waiting for what it shows
+  // opened in place of the study's own, its caller waiting for what it shows; device(d): what else the device the page is
+  // opened on holds, said through world.mjs's device
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
   async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
-    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory } = {}) {
+    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory, device: on } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
     for (const { cache, ...entry } of cached) device.keepsCached(cache, [entry]);
     if (editHistory) device.withEditHistoryShown();
     if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
+    if (on) on(device);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
     if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
@@ -184,5 +186,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // the device a page of open()'s was opened on, for the world's changes made on it (world.mjs)
   const deviceOf = (page) => devices.get(page);
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  // the studies' own Python holding each answer back until the promise hold() gives settles (held.mjs), or none held: null
+  const pythonHolds = (hold) => { python.hold = hold ?? (() => null); };
+
+  return { w, root, drive, google, python, pythonHolds, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }

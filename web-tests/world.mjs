@@ -72,7 +72,7 @@
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
-import { driveIn } from "./fakes/google_drive.mjs";
+import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -97,6 +97,11 @@ export { standIn } from "./stand_in_drive.mjs";
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
   answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
+// TestStudy annotated on the stand-in Drive: its image opened, counted, its marks dragged (gt_history_kit.mjs)
+export { kit } from "./gt_history_kit.mjs";
+// Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
+export { aspect, stageAct, stageNow, aspectOf } from "./setup_page.mjs";
+export { personFile } from "./old_extractions.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
@@ -321,6 +326,14 @@ export async function download(page, acting) {
   return { name: file.suggestedFilename(), text: fs.readFileSync(at, "utf8") };
 }
 
+// the addresses the page asked the network for while acting
+export async function requestsDuring(page, acting) {
+  const seen = [], hear = (r) => seen.push(r.url());
+  page.on("request", hear);
+  try { await acting(); } finally { page.off("request", hear); }
+  return seen;
+}
+
 // an error thrown in the page, uncaught, as a fault of the page's own code throws one, in a task of its own
 export const errsInPage = (page, message) => page.evaluate((m) => {
   const c = new MessageChannel();
@@ -341,6 +354,11 @@ export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
   await settled(page);
 }
+
+// the annotating task open and its item ({task, item}), as the shell holds them, or null
+export const openTask = (page) => page.evaluate(() => window.shellForTests.tasks.current());
+// a file of TestStudy's, by its path in the study, as the repo holds it
+export const testStudyFile = (file) => fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy", file), "utf8");
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
@@ -421,6 +439,9 @@ export function world(browser, origin) {
     driveWrites: () => [...drive.writes],
     driveFile: (id) => drive.get(id),
     driveFiles: () => [...drive.files],
+    // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
+    // Study Directory (req/shell/study/directory)
+    studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
 
@@ -471,7 +492,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [];
+      const cached = [], served = [], databases = [], testStudyFiles = [];
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -540,6 +561,8 @@ export function world(browser, origin) {
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
+        // a file of TestStudy's, by its path in the study, served to this device as body (a script)
+        servesTestStudyFile(file, body) { testStudyFiles.push([file, body]); return device; },
         // study id's study.json as this device alone is served it, with these keys; what a real study's owner sets (its
         // stage, article, channels and ground truth's areas and ring) is its settings file's, said there instead
         withStudy(id, keys) {
@@ -579,6 +602,7 @@ export function world(browser, origin) {
           if (dated) await ctx.clock.install({ time: dated });
           if (keepsLog) await logKeptInTheBrowser(ctx);
           if (counted) await ctx.addInitScript(installCounts);
+          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
