@@ -25,7 +25,6 @@ func init() {
 		ID:     "tests-aaa-or-explained",
 		Tags:   []string{"world"},
 		OnFail: "block",
-		Since:  "2026-12-22",
 		Why:    "a test that only arranges a world, acts as a person would and reads what shows needs no explaining, and one that does more hides how it works unless it says so where a reader opens it",
 		Run:    testsAAAOrExplained,
 	})
