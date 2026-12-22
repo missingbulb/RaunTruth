@@ -1145,7 +1145,8 @@ nobody has decided: what the page does there is not a requirement yet.
   back to where they were when the press began. That Escape does nothing else, no dialog closes on it,
   and letting go afterwards is no click and no drop.
   Every drag goes through one wrapper, so a new one cancels the same way. Test:
-  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`.
+  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`; the mask's lasso,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/drag/hint` While something is dragged that is not a plain change of view, a label at the bottom center of the page says "Hit 'esc' to cancel".
@@ -4429,7 +4430,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
-  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`.
+  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
