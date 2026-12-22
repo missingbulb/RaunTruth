@@ -1,8 +1,5 @@
 """A record the test tools keep holds the shell's part at its own path and each study's part in that study's
-test-records/ folder, by the same file name, so a study leaves with its records (req/checks/study-records).
-
-How it works: it globs the studies' folders for each study's own copy of a shared test file.
-"""
+test-records/ folder, by the same file name, so a study leaves with its records (req/checks/study-records)."""
 import glob
 import json
 import os

@@ -1,8 +1,5 @@
 """Where a study keeps the files found by name (req/shell/study/layout): its study.json names none of them, and its id is
-its folder's name. The names are web/storage/study_layout.json's, which the page reads too (web/storage/study_layout.js).
-
-How it works: it globs a study's folder for the files its standard layout names.
-"""
+its folder's name. The names are web/storage/study_layout.json's, which the page reads too (web/storage/study_layout.js)."""
 import glob
 import json
 import os

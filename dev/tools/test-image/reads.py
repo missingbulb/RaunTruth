@@ -10,9 +10,6 @@ Node run_driver starts. fold() turns a recording into the map, test_reads.GENERA
 What a recording cannot see: a module a test imports that an earlier test of its worker already imported opens nothing,
 so each test also takes its file's static imports, by module name, wherever in the repo a file of that name is; and a
 Python started with an environment of the test's own making records nothing.
-
-How it works: a test run's file reads are recorded through Python's audit hooks (open, listdir, a process started) and
-kept as a map; what is tracked comes from git, run in a process.
 """
 import ast
 import hashlib

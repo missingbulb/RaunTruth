@@ -12,9 +12,6 @@ the map was recorded (reads.py). Run from the repo root:
 
 The change is what differs from where the branch left main, committed or not, and the files not yet tracked. What
 follows a run's own options goes to pytest: quick.py -- -x.
-
-How it works: it asks git in a process what changed since main, picks the tests that read it, and runs them with
-pytest in a process; the picking is plain code, which its tests call on drawn maps.
 """
 import datetime
 import json

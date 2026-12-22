@@ -3,10 +3,7 @@ image's own files, the Python packages, the libraries the page pins, and what ea
 services. A hash of what it takes in names the image, so a change to any of it builds a new one, and a change to the
 page's code or a study's other settings builds none.
   python3 dev/tools/test-image/inputs.py --tag            print the image's tag
-  python3 dev/tools/test-image/inputs.py --context DIR    copy them into DIR, laid out as the repo is, to build the image from
-
-How it works: it lists what git tracks in a process, globs the studies, and copies the image's inputs into a folder.
-"""
+  python3 dev/tools/test-image/inputs.py --context DIR    copy them into DIR, laid out as the repo is, to build the image from"""
 import fnmatch
 import glob
 import hashlib

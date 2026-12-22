@@ -4,9 +4,6 @@ most titles first. Authors, book titles and publishers are articles' titles; the
 Bookshelf Reader's reading data, made here once from a dated dump rather than by its algorithm.
 
     python3 studies/shelves/names.py
-
-How it works: it fetches a title's records from an online catalogue over HTTP; matching the names is plain code, which
-its tests call on drawn records.
 """
 import collections
 import gzip

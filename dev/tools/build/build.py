@@ -16,10 +16,6 @@ file and keeping what they say on the device (req/shell/study/directory); publis
 page (req/shell/site/landing, which lists no study); links, in the head of each page of the app, every module its script imports (preloads.py, req/shell/site/preload); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
 loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google.
-
-How it works: it finds the studies and the files to publish by globbing the repo and asking git for what is tracked,
-copies them into the site's folder, and at a build downloads the wheels with pip in a process; its tests call its
-parts on a drawn tree, or a site assembled once into a temporary folder.
 """
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 from html import escape

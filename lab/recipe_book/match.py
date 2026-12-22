@@ -5,8 +5,6 @@ own pseudocode with the ops they have that it lacks, every recipe using an op, a
   python3 lab/recipe_book/match.py --pseudocode studies/<id>/lab/pseudocode.yaml [--class C] [--top 20]
   python3 lab/recipe_book/match.py --op frangi-vesselness
   python3 lab/recipe_book/match.py --census
-
-How it works: it globs the recipe book's YAML files and matches a study's needs against them in plain code.
 """
 import argparse
 import collections

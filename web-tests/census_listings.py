@@ -1,9 +1,5 @@
 """A census's listing of a drawn tree's sites, made once a run whichever worker asks for it first, by a hash of all
-the listing reads: the lister and the tree's page files.
-
-How it works: the tree's page files are walked to hash them, and the listing kept once a run through once_a_run's file
-lock.
-"""
+the listing reads: the lister and the tree's page files."""
 import hashlib
 import os
 

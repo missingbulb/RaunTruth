@@ -4,9 +4,6 @@ mark has ignored where they fail, and every case the owner declared unsupported,
 (req/checks/unsupported). Prints the line to say them by.
 
     python3 dev/tools/build/test_census.py
-
-How it works: it lists the tests by running each group's selector in a shell and pytest's collection in a process, and
-asks other_engines whether the other engines' run passed.
 """
 import json
 import os

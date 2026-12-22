@@ -16,8 +16,6 @@ What it needs of the study's module beyond the contract (lab/README.md), SEEDED_
   seeds(image) -> what the study computes over the whole image (a statistic, a normalised plane), optional
   SEEDED_BY -> the module constants ('module.NAME') seeds depends on, so a variant changing none reuses them
   boxes(truth, image) -> the boxes a ground-truth file marks, optional; random cores where it marks none
-
-How it works: it scores many variants at once in a pool of forked processes, each on cached stages and seeded crops.
 """
 import argparse
 import contextlib

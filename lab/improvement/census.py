@@ -1,9 +1,6 @@
 """Counts what the algorithm-improvement process has built: the trick pool, the recipe book, the ImageJ
 dictionary and its oracle, and the live list. A weekly run logs these to see what it gained. What is one study's -
-its part of the live list, what each trick did on it - lives in that study's lab/ folder.
-
-How it works: it lists the studies' and the lab's folders to count what each holds.
-"""
+its part of the live list, what each trick did on it - lives in that study's lab/ folder."""
 import collections, json, os, sys
 
 import yaml

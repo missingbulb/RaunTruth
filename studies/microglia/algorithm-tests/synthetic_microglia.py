@@ -4,11 +4,7 @@ drawn cells, each a round Iba1 soma with a DAPI nucleus at its centre, a few thi
 puncta in its soma, over a haze and camera noise; and CD68 puncta between the cells. It
 stands in for a section's shapes, not its numbers: nothing measured on it says anything about the finder's quality.
 
-Everything is drawn in µm, so the same cells can be drawn at any pixel size.
-
-How it works: the cells are drawn with numpy as Gaussians over haze and noise, at a seeded random spacing, and written
-as a cellSens pair through cellsens_fixture, which packs the format's bytes by hand.
-"""
+Everything is drawn in µm, so the same cells can be drawn at any pixel size."""
 import os
 import sys
 
