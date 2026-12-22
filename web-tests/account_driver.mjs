@@ -97,6 +97,9 @@ try {
   check(drive.calls.length === reads.length && reads.length === 1 && reads[0].kind === "list" && reads[0].parent === w.studyFolder("teststudy").id && reads[0].key,
     "and the one read it makes is the study's root listed by the site's key, for the study file's stage", drive.calls.map((c) => [c.kind, c.parent, c.id, !!c.key, !!c.token]));
   check(await a.page.textContent("#who-where") === "On this device, not signed in" && await a.page.isHidden("#sign-out"), "not signed in, the menu says so");
+  // the empty viewer's tip on signing in: its Show me points at where signing in starts
+  for (let i = 0; i < 60 && await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24"; i++) await a.page.click("#idle-tip-next");
+  check(await a.page.isVisible("#idle-tip-show"), "signed out, the tip on signing in offers Show me", await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip));
   await a.page.click("#user-menu summary");
   await a.page.waitForFunction(() => window.tokenClient);
   check(await a.page.isVisible("#sign-in") && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign in with Google beside Manage storage");
@@ -121,6 +124,7 @@ try {
   await a.page.click("#sign-in");
   await throughGuide(a.page);
   await a.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
+  check(await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24", "signed in, the tip on signing in leaves the card");
   if (ENGINE === "chromium") {
     const at = Object.fromEntries((opens[0]?.windowFeatures || []).map((f) => f.split("=")).map(([k, v]) => [k, Number(v)]));
     const s = await a.page.evaluate(() => ({ width: screen.width, height: screen.height }));

@@ -256,12 +256,14 @@ const awayAndBack = async (page, p, opened) => {
   await page.waitForFunction((h) => location.href === h, home);
   await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
-  const back = await snapshot(page);
+  const back = await snapshot(page), bubbles = await page.evaluate(() => [...document.querySelectorAll(".tip-bubble")].map((b) => b.dataset.tip));
   // the fresh loads start from the storage the switched page left, not the path's seed
   const kept = await page.evaluate(() => ({ ...localStorage }));
   await page.close();
   const fresh = await open(p.signedIn, { ...opened, seed: kept, at: home, keepSettings: true });
   await ready(fresh); await settled(fresh);
+  // the presses that switched put a tip's bubble away for the visit (req/shell/account/welcome); a fresh load is a new visit
+  await fresh.evaluate((kept) => document.querySelectorAll(".tip-bubble").forEach((b) => { if (!kept.includes(b.dataset.tip)) b.remove(); }), bubbles);
   // where the keyboard is belongs to the press that switched, not to the state: it is on the study menu's button after the choice
   for (const d of differ(back, await snapshot(fresh)).filter((d) => !/: focus /.test(d))) differences.push(`${where}, back from ${other}, not as a fresh load: ${d}`);
   await fresh.context().close();

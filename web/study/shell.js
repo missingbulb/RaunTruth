@@ -222,6 +222,8 @@ const signIn = account({
     if (!signIn.signedIn()) forgetReadSignedIn();
     if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
     showAccess(); selector.readMembers().then(selector.draw);
+    // a tip for the signed-out, or for those signed in, follows who is
+    idle.redraw();
   }),
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
@@ -910,7 +912,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -1487,7 +1489,8 @@ function drawEdges() {
   /** @type {{ [box: string]: { [colour: string]: string } }} */
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
-    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
+    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: annotating ? "The model is not final yet: finish the Analysis Tasks to make it final."
+      : "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
       red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
     "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
   for (const b of boxes()) {
@@ -1992,6 +1995,7 @@ const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,
   store: () => !!manifest && remote.study(manifest).opens,
+  recents: () => !!manifest && remote.study(manifest).opens && recentAll().length > 0,
   keyboard: () => matchMedia("(any-pointer: fine)").matches,
   "signed-out": () => !signIn.signedIn(),
 } });
@@ -2052,7 +2056,7 @@ addTips([
   { n: 4, title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
   { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
   { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
-  { n: 9, title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and straight back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 9, title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
 ]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)

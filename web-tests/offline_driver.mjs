@@ -263,7 +263,7 @@ try {
     check(await page.evaluate(() => document.querySelector("#usage-dlg").open && document.querySelector("#usage-dlg").dataset.tab === "network"), "clicking it still opens the Network tab");
     check(/offline/i.test(await page.textContent("#net-total")), "whose total says the page is offline: " + (await page.textContent("#net-total")));
     await page.keyboard.press("Escape");
-    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Submit New Study Request is held, its tooltip saying why");
+    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Add my Study is held, its tooltip saying why");
     // the avatar's menu: a held action struck through in red beside the offline icon, not dimmed
     await page.click("#user-menu summary");
     const held = await page.$eval("#report-problem", (b) => { const c = getComputedStyle(b), m = b.querySelector(".offline-mark");
@@ -280,7 +280,7 @@ try {
     await page.evaluate(() => document.querySelector("#study-request").click());
     await idle(page);
     page.off("popup", heard);
-    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Submit New Study Request opens nothing");
+    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Add my Study opens nothing");
     await shot(page, "offline-page");
 
     // the addresses the site redirects online lead where it would: the app's with no slash, a study's with one
@@ -332,7 +332,7 @@ try {
   await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: NETWORK }));
   check(!(await page.isVisible("#sb-online .off")), "back online, the online icon shows online again");
   check(!/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "and the network's tooltip is its own again");
-  check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Submit New Study Request is offered again");
+  check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Add my Study is offered again");
   check(await page.$eval("#report-problem", (b) => getComputedStyle(b).textDecorationLine === "none" && !b.querySelector(".offline-mark")), "and the menu's held action is plain again");
 
   // the network goes mid-session while the browser still says it is online (a dead Wi-Fi), the Drive dialog open on

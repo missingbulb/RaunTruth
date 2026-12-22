@@ -120,6 +120,19 @@ await check(shown.desc === described && JSON.stringify(shown.tags) === JSON.stri
 await close();
 root.indexes(three);
 
+// two images of one name, in two folders: each row says its folder, what tells them apart; a name of its own says none
+{
+  const d1 = data.holds(image.bytes("same.tif", 104)), d7 = data.holds(image.bytes("same.tif", 105));
+  root.indexes([...three, entry(d1, [], { path: ["Data", "Day 1"] }), entry(d7, [], { path: ["Data", "Day 7"] })]);
+  await opened();
+  await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].filter((e) => e.textContent === "same.tif").length === 2, null, { timeout: STEP }));
+  const said = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => [r.querySelector(".name")?.textContent, r.querySelector(".desc")?.textContent ?? ""]));
+  await check(JSON.stringify(said.filter(([n]) => n === "same.tif").map(([, d]) => d).sort()) === '["Data / Day 1","Data / Day 7"]' && said.find(([n]) => n === "a.tif")?.[1] === "",
+    "two images of one name each say their folder; an image whose name is its own says none", said);
+  await close();
+  root.indexes(three);
+}
+
 // an image indexed since the dialog last opened is listed on the next open, read by one request for the index file
 const d = data.holds(image.bytes("d.tif", 100));
 root.indexes([...three, entry(d, ["group:sick"])]);

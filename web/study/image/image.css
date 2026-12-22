@@ -87,7 +87,8 @@
 /* the cursor a study declares (req/shell/image/cursor) wins over the viewer's and over its own marks', whose rules sit in
    the later studies layer: important is how an earlier layer's declaration wins there */
 #scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
-#empty { place-self: center; max-width: 34em; padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
+/* the tip card stands on its foot, so Next tip stays put whatever a tip holds */
+#empty { place-self: end center; margin-bottom: 12vh; max-width: 34em; padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 /* the tip card of the empty viewer (req/shell/image/tips) */
 #idle-tip { width: min(30em, 100%); padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
   box-shadow: var(--shadow); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
@@ -96,7 +97,8 @@
 .tip-card h3 { margin: 4px 0 6px; font-size: var(--fs-10); }
 .tip-card p { margin: 0; line-height: 1.5; text-wrap: pretty; }
 .tip-card p a { color: var(--accent); }
-#idle-tip .tip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* Next tip keeps its place on the bottom line, whatever wraps above it */
+#idle-tip .tip-foot { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 #idle-tip .tip-nav, #idle-tip .tip-acts { display: flex; gap: 10px; align-items: center; }
 /* a tip's card over the version history (req/shell/version-history) */
 #tip-dlg .tip-card { margin-bottom: 12px; }

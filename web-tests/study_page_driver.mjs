@@ -227,7 +227,7 @@ try {
     const b = document.querySelector("#study-request");
     return b && { text: b.textContent.trim(), tag: b.localName, last: document.querySelector("#study-menu .pop").lastElementChild === b };
   });
-  if (!request || request.text !== "Submit New Study Request" || !request.last || request.tag !== "button") problems.push("no Submit New Study Request button at the end of the switcher: " + JSON.stringify(request));
+  if (!request || request.text !== "Add my Study" || !request.last || request.tag !== "button") problems.push("no Add my Study button at the end of the switcher: " + JSON.stringify(request));
   const viewerMenu = await menu();
   if (viewerMenu.items.join() !== titles.map((t) => (t === "Image Viewer" ? t + "*" : t)).join()) problems.push("the switcher does not mark the study on show: " + viewerMenu.items);
   await headIcon("/studies/viewer/web/icon.svg");

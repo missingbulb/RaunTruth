@@ -83,6 +83,8 @@ let page = await open(true, { ...SHARP });
 await held(page, "no image");
 // the empty viewer's tip with a link in its words, reached by Next tip
 for (let i = 0; i < 80 && !(await page.evaluate(() => !!document.querySelector("#idle-tip p a[href]"))); i++) await page.click("#idle-tip-next");
+// the pointer off Next tip, which a hover underlines
+await page.mouse.move(0, 0);
 await held(page, "no image, a tip with a link");
 await page.click("#load-remote");
 await orMissed(page.waitForFunction(() => document.querySelector("#remote-list").childElementCount > 0, null, { timeout: STEP }));

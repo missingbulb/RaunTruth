@@ -62,6 +62,8 @@ const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-t
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
 const tips = await allTips(page);
+// a wider font, as some machines have, so the foot of a tip with Show me wraps where the others' do not
+await page.addStyleTag({ content: "#idle-tip .tip-foot button { letter-spacing: 0.5px; }" });
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
 for (const n of tips) {
@@ -69,6 +71,7 @@ for (const n of tips) {
   pictures.push(await page.evaluate(() => {
     const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
     return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
+      next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
       arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
       wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
   }));
@@ -77,11 +80,14 @@ const p16 = pictures.find((p) => p.n === "16");
 check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows the address bar, the open study in it, with an arrow to the study and one to the image", p16);
 const p34 = pictures.find((p) => p.n === "34");
 check(p34?.shown && p34.wheel.join() === "up-down,sideways", "tip 34 shows the mouse wheel scrolled up and down, then sideways, in the 3D view", p34);
+const nexts = [...new Set(pictures.map((p) => p.next))];
+check(nexts.length === 1, "Next tip stays where it is from tip to tip, whatever each tip holds", pictures.map((p) => [p.n, p.next]));
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
 check(tips.includes(1) && tips.includes(5) && !tips.includes(4) && !tips.includes(13), "a tip shows where the study has what it needs (a model, annotating), and not where it lacks it (areas)", tips);
 check(!tips.includes(24), "a tip for the signed-out is not shown to someone signed in", tips);
+check(!tips.includes(14), "the tip on recent images waits for there to be some", tips);
 check(tips.includes(30) && tips.includes(31) && !tips.includes(32) && !tips.includes(33), "the words for the project are two tips like any other", tips);
 while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
 check(await page.evaluate(() => document.querySelector("#idle-tip-text a")?.href) === "https://github.com/missingbulb/RaunTruth",
@@ -131,6 +137,12 @@ await ready(page);
 const plain = await page.evaluate(() => ({ card: document.querySelector("#idle-tip").checkVisibility(), middle: document.querySelector("#empty").innerText.trim() }));
 check(!plain.card && !plain.middle, "a device holding tips off shows no card and nothing in its place", plain);
 await idle(page);
+await page.context().close();
+
+// with an image opened here lately, the tip on recent images shows
+page = await w.device().signedInAs(someone()).openedLately("teststudy", [{ id: "lately1", name: "lately.png" }, Date.now() - 60000]).opens("teststudy");
+await ready(page);
+check((await allTips(page)).includes(14), "with an image opened lately, the tip on recent images shows");
 await page.context().close();
 
 // a key a tip teaches, used, closes its tip: the study's K, its tip 102; and with an image open the card is gone
