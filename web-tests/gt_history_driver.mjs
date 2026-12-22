@@ -69,8 +69,8 @@ await check((await model(page)) === null, "nothing of the draft is loaded unaske
 await page.evaluate(() => { window.posted = []; const p = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...r) { posted.push(m.type + ":" + (m.action || "")); return p.call(this, m, ...r); }; });
 await page.click("#annotate-local");
 await until(page, (e) => JSON.stringify(window.teststudy?.model()?.marks ?? null) === e, edited2);
-await until(page, () => /verified/.test($("#status").textContent));
-await check(!(await page.evaluate(() => posted.some((p) => p.startsWith("call:")))), "Continue brings the model back with the two moves, its replay verified, the study running nothing again",
+await until(page, () => /^Your work is back: \d+ edits?\.$/.test($("#status").textContent));
+await check(!(await page.evaluate(() => posted.some((p) => p.startsWith("call:")))), "Continue brings the model back with the two moves, the status saying the work is back, the study running nothing again",
   { status: await page.textContent("#status"), posted: await page.evaluate(() => posted) });
 await check((await page.textContent("#fx-result")).includes("pixels") && await page.evaluate(() => !document.querySelector("#fx-mask")), "the count is back, with no mask: no Count ran this visit");
 

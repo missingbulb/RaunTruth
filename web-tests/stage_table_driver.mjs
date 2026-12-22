@@ -77,7 +77,7 @@ for (const [k, stage] of TABLE.stages.entries()) {
   }
   // where annotating is open, the image's common model found on Drive and an annotation started and run beside it
   if (want("annotate")) {
-    await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && !document.querySelector("#annotate-load").disabled);
+    await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && document.querySelector("#annotate-load").dataset.loads === "common" && !document.querySelector("#annotate-load").disabled);
     await fromScratch(page);
   }
   for (const [action, a] of where("main").filter(([, x]) => x.control.after === "an annotation starts beside the common model")) {

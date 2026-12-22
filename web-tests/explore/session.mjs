@@ -38,6 +38,8 @@ const VERDICTS = ["yes", "partly", "no"];
 const SAMPLES = { png: "a small grey picture", tif: "a two-channel microscope image", stack: "a z-stack", photo: "a photo", large: "a large scan", broken: "a file cut short" };
 // the most frames of one action a contact sheet shows
 const SHEET = 12;
+// how long a cast is given to send its first frame, in ms
+const CAST = 5000;
 // a session nobody ends closes itself after this long without a command
 const IDLE = 30 * 60e3;
 
@@ -214,28 +216,39 @@ async function serve(flags) {
     next: () => new Promise((ok) => { give = ok; isReady(); }),
     async around(go) {
       const frames = [];
-      let t0 = Infinity;
+      let t0 = Infinity, first = null;
       const onFrame = (f) => {
         const at = f.metadata.timestamp * 1000;
-        if (at >= t0) frames.push({ data: f.data, at });
+        if (first) { first(f.data); first = null; } else if (at >= t0) frames.push({ data: f.data, at });
         cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch((e) => console.error("frame not acknowledged: " + e.message));
       };
       cdp.on("Page.screencastFrame", onFrame);
+      // a cast sends the screen as it stands first, whether or not it changes, and the same screen as the same bytes; null where none came
+      const cast = async () => {
+        let timer;
+        const came = new Promise((ok) => { first = ok; timer = setTimeout(() => ok(null), CAST); }); // bounds a hang: a page that draws nothing sends no frame
+        const data = await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 1 }).then(() => came, (e) => { console.error("no frames: " + e.message); return null; });
+        clearTimeout(timer);
+        first = null;
+        return data;
+      };
+      const stopCast = () => cdp.send("Page.stopScreencast").catch((e) => console.error("frames not stopped: " + e.message));
       const was = await motions();
-      // the screen before the action: a still page sends the cast no frame until it changes
-      const size = page.viewportSize() || { width: 760, height: 520 };
-      const scale = Math.min(1, 760 / size.width, 520 / size.height);
-      await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 70, clip: { x: 0, y: 0, ...size, scale } })
-        .then((b) => frames.push({ data: b.data, at: Date.now() }), (e) => console.error("no frame before: " + e.message));
-      let cast = true;
-      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 2 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
+      const before = await cast();
       t0 = Date.now();
+      if (before) frames.push({ data: before, at: t0 });
+      else console.error("no frame before the action");
       const shown = filePicker(page.context()).shown;
       const settled = await go();
       for (let k = shown; k < filePicker(page.context()).shown; k++) chosen.push(SAMPLES[current?.action.file || "png"]);
       const took = Date.now() - t0;
-      if (cast) await cdp.send("Page.stopScreencast").catch((e) => console.error("frames not stopped: " + e.message));
+      // the browser drops frames while earlier ones wait to be acknowledged, the last one too: a new cast says how the screen ended
+      await stopCast();
+      const after = await cast();
+      await stopCast();
       cdp.off("Page.screencastFrame", onFrame);
+      if (!after) console.error("no frame after the action");
+      else if (after !== frames.at(-1)?.data) frames.push({ data: after, at: t0 + took });
       const now = await motions();
       current.happened = { took, frames: frames.map((f) => ({ data: f.data, ms: Math.max(0, Math.round(f.at - t0)) })), css: [...since(now.css, was.css), ...since(now.scripted, was.scripted)],
         views: now.views >= was.views ? now.views - was.views : now.views };
