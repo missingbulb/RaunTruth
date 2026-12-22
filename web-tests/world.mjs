@@ -443,6 +443,8 @@ export function world(browser, origin) {
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
     // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does
     driveThrottles(on = true) { drive.outage = on ? "throttled" : null; return w; },
+    // Drive failing the page's writes alone, until told it no longer does
+    driveRefusesWrites(on = true) { drive.outage = on ? "writes" : null; return w; },
     // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
     driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
     // Drive's answers held back until the promise each call is given settles (held.mjs), or none held: null

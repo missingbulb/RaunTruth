@@ -5,22 +5,21 @@
 // Escape and a click beside it close nothing; a refused Google window leaves it up with a line saying so; background work waits
 // with no overlay and goes on once signed in; Study Setup asks the same and goes on with its checks. Exits 1 on a failed check,
 // 2 when it cannot run.
+// How it works: Google's sign-in window is played by the stand-in's own knobs (what it answers, what it was asked), every
+// dialog the page shows is recorded by an init script wrapping showModal, background work is a test button the init script
+// adds that lists a folder through the page's own Drive module, and the page's clock is installed and run past the token's
+// hour. The rest arranges, acts and reads through the world.
 //   node web-tests/sign_in_again_driver.mjs ANSWERS STUDIES ROOT IMAGE SECOND
+import { standIn, idle, modelBytes, played, ran, expecting, frames, look } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
 import { holdImages, folderImages } from "./folder_index.mjs";
-import { modelBytes } from "./world.mjs";
 import { modelName } from "../web/formats/image_names.js";
-import { record, played, ran } from "./page_motions.mjs";
-import { expecting } from "./harness.mjs";
-import { frames } from "./page_frames.mjs";
 import { LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
-const { w, drive, google, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, drive, google, ROOT, root, studyFile, origin, open, check, done, deviceOf } = await standIn({ answers, studies, rootDir, rooted: true });
 const OTHER = "someone@example.com", OWNER = "owner@acme.example";
 const STUDY = "/web/teststudy";
 const SHOTS = process.env.SIGN_IN_SHOTS || "";
@@ -30,15 +29,15 @@ const DATA = w.of(ROOT).folder("Data").public().id;
 w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
 holdImages(w.of(DATA), [image, second]);
 studyFile({ folders: [DATA] });
-root.indexes(folderImages(drive.files, DATA));
+root.indexes(folderImages(w.driveFiles(), DATA));
 const bytes = fs.readFileSync(second), sha = createHash("sha256").update(bytes).digest("hex");
 const H2 = "#" + sha.slice(0, 7);
 w.of(DATA).holds({ name: modelName(path.basename(second)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
   image: { name: path.basename(second), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }) }, { bySite: true });
 
-// every dialog the page shows, by its id, and the page's motions
+// every dialog the page shows, by its id; the page's motions are recorded by its device
+const motions = (d) => d.recordsMotions();
 const watching = async (ctx) => {
-  await record(ctx);
   await ctx.addInitScript(() => {
     window.shownDialogs = [];
     const show = HTMLDialogElement.prototype.showModal;
@@ -46,7 +45,7 @@ const watching = async (ctx) => {
   });
 };
 const OVERLAY = "#sign-in-again-dlg";
-const overlay = (page) => page.evaluate((sel) => {
+const overlay = (page) => look(page, (sel) => {
   const d = document.querySelector(sel);
   if (!d) return null;
   return { open: d.open, modal: d.matches(":modal"), title: d.querySelector("h2")?.textContent.trim(), button: d.querySelector("#sign-in-again")?.textContent.trim(),
@@ -61,28 +60,28 @@ const imageAndModel = async (page) => {
     path.basename(second), { timeout: LOAD });
   await idle(page);
 };
-const visit = (hash, more = {}) => open(true, { email: OTHER, prepare: watching, at: `${origin}${STUDY}${hash}`, ...more });
-const RUN_OUT = Date.now() - 60e3;
+const visit = (hash, more = {}) => open(true, { email: OTHER, prepare: watching, device: motions, at: `${origin}${STUDY}${hash}`, ...more });
+const RUN_OUT = -60e3;
 
 // ---- the address of an image and its model, with a live token: what Drive is asked, for the same load once the sign-in is renewed
-let n = drive.calls.length;
+let n = w.driveCalls().length;
 let page = await visit(H2 + "+model");
 await imageAndModel(page);
-const live = drive.calls.slice(n).map((c) => c.kind).sort();
-await page.context().close();
+const live = w.driveCalls().slice(n).map((c) => c.kind).sort();
+await deviceOf(page).close();
 
 // ---- (a) the same address, the token run out: the overlay, over a blurred page, and no Open Image dialog
-n = drive.calls.length;
+n = w.driveCalls().length;
 const asks = google.asked.length;
-page = await visit(H2 + "+model", { scale: 2, until: RUN_OUT });
+page = await visit(H2 + "+model", { scale: 2, tokenLeft: RUN_OUT });
 await overlayShown(page);
 await idle(page);
 let o = await overlay(page);
 await check(o?.open && o.modal && o.title === "Sign-in expired" && o.button === "Click in to sign back in" && o.logo && o.out === "Log Out" && !o.close && !o.lines.length,
   "opening an image's address with the sign-in run out shows the overlay: Sign-in expired, one button with Google's logo, Log Out, nothing else", o);
 await check(/blur/.test(o.blur), "the page behind it is blurred", o.blur);
-await check(await page.evaluate(() => !shownDialogs.includes("remote-dlg") && !$("#remote-dlg").open && !st.fileName), "and not the Open Image dialog, nor an image yet",
-  await page.evaluate(() => shownDialogs));
+await check(await look(page, () => !shownDialogs.includes("remote-dlg") && !$("#remote-dlg").open && !st.fileName), "and not the Open Image dialog, nor an image yet",
+  await look(page, () => shownDialogs));
 // the page's own first motions, since it opened
 await check((await ran(page, 0, [{ name: "sign-in-again-in" }])).missing !== true, "the overlay comes in by its motion, which ends");
 await shot(page, "1-page-start-expired.png");
@@ -102,7 +101,7 @@ await expecting(/sign-in window/, async () => {
 });
 google.answer = "grant";
 o = await overlay(page);
-await check(o.open && !!o.failed && await page.evaluate(() => !st.fileName), "Google's window closed leaves the overlay up, a line under the button saying what went wrong", o);
+await check(o.open && !!o.failed && await look(page, () => !st.fileName), "Google's window closed leaves the overlay up, a line under the button saying what went wrong", o);
 await shot(page, "2-google-window-closed.png");
 
 // ---- (b) its button renews the sign-in: the overlay goes, and the image and its model open, as with a live token
@@ -112,23 +111,23 @@ await imageAndModel(page);
 o = await overlay(page);
 await check(!o.open, "the button's click closes the overlay", o);
 await check((await ran(page, closing, [{ name: "opacity" }])).missing !== true, "by its motion, which ends");
-const renewed = drive.calls.slice(n).map((c) => c.kind).sort();
+const renewed = w.driveCalls().slice(n).map((c) => c.kind).sort();
 await check(JSON.stringify(renewed) === JSON.stringify(live), "the image and its model open, Drive asked what a live token's load asks", { live, renewed });
-await check(await page.evaluate(() => !shownDialogs.includes("remote-dlg") && location.hash.endsWith("+model")), "with no Open Image dialog between", await page.evaluate(() => shownDialogs));
+await check(await look(page, () => !shownDialogs.includes("remote-dlg") && location.hash.endsWith("+model")), "with no Open Image dialog between", await look(page, () => shownDialogs));
 await check(google.asked.length - asks === 2 && google.asked.slice(asks).every((a) => a.prompt === "" && a.login_hint === "someone@example.com"),
   "Google is asked once a click, silently, for the same user", google.asked.slice(asks));
 await shot(page, "3-signed-back-in.png");
-await page.context().close();
+await deviceOf(page).close();
 
 // ---- (c) Log Out signs out and reloads the page
-page = await visit("", { scale: 2, until: RUN_OUT });
+page = await visit("", { scale: 2, tokenLeft: RUN_OUT });
 await overlayShown(page);
 await Promise.all([page.waitForEvent("load"), page.click("#sign-in-again-out")]);
 await page.waitForFunction(() => window.shellForTests && $("#status").textContent.startsWith("Ready"));
-const after = await page.evaluate(() => ({ kept: localStorage.getItem("rauntruth-google-sign-in"), open: !!document.querySelector("#sign-in-again-dlg")?.open, who: $("#who-where").textContent }));
+const after = await look(page, () => ({ kept: localStorage.getItem("rauntruth-google-sign-in"), open: !!document.querySelector("#sign-in-again-dlg")?.open, who: $("#who-where").textContent }));
 await check(after.kept === null && !after.open && /not signed in/.test(after.who), "Log Out signs out and reloads the page, signed out", after);
 await shot(page, "5-logged-out.png");
-await page.context().close();
+await deviceOf(page).close();
 
 // ---- (d) a setting changed after Google stopped taking the token, its save waiting for the user to sign back in, then Log Out:
 // the save ends quietly, the setting kept on the device (#1713)
@@ -138,15 +137,15 @@ await w.device().googleRefusesTokens();
 let theme;
 await expecting(/401/, async () => {
   await page.click("#theme");
-  theme = await page.evaluate(() => localStorage.getItem("rauntruth-theme"));
+  theme = await look(page, () => localStorage.getItem("rauntruth-theme"));
   await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="store"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
     null, { timeout: LOAD });
   await page.click("#user-menu > summary");
   await page.click("#sign-out");
   await idle(page);
 });
-await check(await page.evaluate(() => localStorage.getItem("rauntruth-theme")) === theme, "a setting whose save Log Out cut short stays on the device, with no warning");
-await page.context().close();
+await check(await look(page, () => localStorage.getItem("rauntruth-theme")) === theme, "a setting whose save Log Out cut short stays on the device, with no warning");
+await deviceOf(page).close();
 
 // ---- (e) background work with the token run out shows no overlay: Study Setup's checks when the network comes back wait, the status
 // bar saying so, and go on once the person signs back in by a click that reads Drive: a control of the test's own, reading Drive the
@@ -157,35 +156,35 @@ const reader = (ctx) => ctx.addInitScript((folder) => addEventListener("DOMConte
   b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
   document.body.append(b);
 }), DATA);
-page = await open(true, { setup: true, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
+page = await open(true, { setup: true, device: motions, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await page.clock.fastForward("01:05:00");
-await page.context().setOffline(true);
+await deviceOf(page).goesOffline(page);
 await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-n = drive.calls.length;
-await page.context().setOffline(false);
+n = w.driveCalls().length;
+await deviceOf(page).backOnline(page);
 await page.waitForFunction(() => /sign back in/.test($("#sb-calls").textContent));
 await idle(page);
-await check(!(await overlay(page)).open && !drive.calls.slice(n).some((c) => c.kind === "batch"),
-  "background work with the token run out shows no overlay, asks Drive nothing, and the status bar says it waits", await page.evaluate(() => $("#sb-calls").textContent));
+await check(!(await overlay(page)).open && !w.driveCalls().slice(n).some((c) => c.kind === "batch"),
+  "background work with the token run out shows no overlay, asks Drive nothing, and the status bar says it waits", await look(page, () => $("#sb-calls").textContent));
 await page.click("#test-read");
 await page.waitForFunction(() => $("#test-read").dataset.got && !/sign back in/.test($("#sb-calls").textContent));
 await idle(page);
-await check(drive.calls.slice(n).some((c) => c.kind === "batch") && !(await overlay(page)).open, "a click that reads Drive signs back in, and the work that waited goes on",
-  drive.calls.slice(n).map((c) => c.kind));
-await page.context().close();
+await check(w.driveCalls().slice(n).some((c) => c.kind === "batch") && !(await overlay(page)).open, "a click that reads Drive signs back in, and the work that waited goes on",
+  w.driveCalls().slice(n).map((c) => c.kind));
+await deviceOf(page).close();
 
 // ---- (f) Study Setup, the token run out: the overlay, and its checks go on once signed back in
-page = await open(true, { setup: true, scale: 2, until: RUN_OUT, prepare: watching });
+page = await open(true, { setup: true, scale: 2, tokenLeft: RUN_OUT, prepare: watching, device: motions });
 await overlayShown(page);
 await idle(page);
-await check((await overlay(page)).open && await page.evaluate(() => !document.querySelector("#setup-note button")), "Study Setup with the sign-in run out shows the overlay, and no button of its own", await overlay(page));
+await check((await overlay(page)).open && await look(page, () => !document.querySelector("#setup-note button")), "Study Setup with the sign-in run out shows the overlay, and no button of its own", await overlay(page));
 await shot(page, "4-study-setup.png");
 await page.click("#sign-in-again");
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1 && $("#setup-note").hidden, null, { timeout: LOAD })
-  .catch(async () => check(false, "signed back in, Study Setup's checks go on and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
+  .catch(async () => check(false, "signed back in, Study Setup's checks go on and the folders show", await look(page, () => $("#setup-note").textContent)));
 await check(!(await overlay(page)).open, "and the overlay is gone");
-await page.context().close();
+await deviceOf(page).close();
 
 await done(0);
