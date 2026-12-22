@@ -4,14 +4,10 @@
 // selected card; and where the selected card and Save sit, with no right bar. Prints what it
 // measured; exits 1 on a skewed image or a misplaced part, 2 when it cannot run.
 //   node tests/page_layout_driver.mjs ANSWERS IMAGE
-import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
+// How it works: in a GT study it sends the walk to a finalists' row through the study's own goTo(), and it measures every
+// drawn canvas and image's shown proportions against its pixels'; the rest arranges, acts and reads through the world.
+import { testWorld, annotateIfAsked, openFromDrive, mustHold, idle, look, act, shot } from "../../../web-tests/world.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
-
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
-import { serveSite } from "../../../web-tests/site_server.mjs";
-import { idle } from "../../../web-tests/page_until.mjs";
 
 const [answers, image] = process.argv.slice(2);
 
@@ -32,12 +28,7 @@ onmessage = async ({ data: m }) => {
   }
 };`;
 
-const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
-  "/web/answers/": { dir: answers },
-});
-
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/worker.js": EARLY + STAND_IN, "/web/answers/": { dir: answers } } });
 const tagger = w.tagger("nor");
 // a tagger's device in a window that wide, the side bars at their narrowest, the study at that stage, its image opened
 // from Drive and found on
@@ -45,7 +36,6 @@ async function found(width, stage) {
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage, groundTruth: { areas: 10 } })
     .keeps({ "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
-  const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
@@ -57,9 +47,9 @@ async function found(width, stage) {
   await idle(page);
   return { device, page };
 }
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+const done = async (code) => { await w.end(); process.exit(code); };
 // every drawn canvas and image: how far its shown width / height strays from its pixels' own
-const measure = (page) => page.evaluate(() => [...document.querySelectorAll("canvas, img")].filter((c) => c.offsetWidth && c.offsetHeight).map((c) => {
+const measure = (page) => look(page, () => [...document.querySelectorAll("canvas, img")].filter((c) => c.offsetWidth && c.offsetHeight).map((c) => {
   const r = c.getBoundingClientRect(), w = c.naturalWidth || c.width, h = c.naturalHeight || c.height;
   return { where: c.closest("[id]").id, skew: Math.abs(r.width / r.height / (w / h) - 1) };
 }));
@@ -76,7 +66,7 @@ for (const width of [1000, 1600]) {
   await page.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2);
   await page.mouse.wheel(200, 0); // a sideways swipe steps to the first node
   await page.waitForSelector("#selected-box", { state: "visible" });
-  const layout = await page.evaluate(() => {
+  const layout = await look(page, () => {
     const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
     const tools = [...document.querySelector(".toolbar").children].filter((e) => e.offsetParent && e.tagName !== "SLOT-HERE");
     return { sel: box("#selected-box"), view: box("#image-view"), mm: box("#minimap"), crop: box("#selected .crop-wrap canvas, #selected .crop-wrap img"),
@@ -93,7 +83,7 @@ for (const width of [1000, 1600]) {
   if (!layout.stepIn || layout.prev.b > layout.crop.b + 1 || layout.prev.t < layout.crop.t || layout.next.l < layout.prev.r - 1) mustHold(false, "previous and next do not hover side by side over the bottom of the selected crop", layout);
   if (layout.gt !== "Update Common Model" || layout.gtShown) mustHold(false, "Update Model shows in the image view", layout);
   if (layout.right) mustHold(false, "the right bar is still there", layout);
-  if (process.env.SHOTS) { await page.evaluate(() => { $("#notice").hidden = true; }); await page.mouse.move(5, 5); await page.screenshot({ path: `${process.env.SHOTS}/${width}_image.png` }); }
+  if (process.env.SHOTS) { if (await page.isVisible("#notice")) await page.click("#notice-ok"); await page.mouse.move(5, 5); await shot(page, process.env.SHOTS, `${width}_image`); }
   {
     await page.waitForFunction(() => !document.querySelector("button.working"));
     const got = await measure(page), view = "image";
@@ -109,12 +99,12 @@ for (const width of [1000, 1600]) {
 for (const width of [1000, 1600]) {
   const { device, page } = await found(width, "Develop");
   // the walk may open on an area's check; the finalists' row goes to a node
-  await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
-  if (!(await page.evaluate(() => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
+  await act(page, () => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
+  if (!(await look(page, () => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
   const got = await measure(page), task = got.filter((g) => g.where === "task-card").length;
   console.log(`${width}px GT: ${got.length} images, ${task} task card`);
   if (task !== 1) { console.error("no task card drawn in the left bar"); await done(1); }
-  if (process.env.SHOTS) { await page.evaluate(() => { $("#notice").hidden = true; }); await page.screenshot({ path: `${process.env.SHOTS}/${width}_gt.png` }); }
+  if (process.env.SHOTS) { if (await page.isVisible("#notice")) await page.click("#notice-ok"); await shot(page, process.env.SHOTS, `${width}_gt`); }
   seen += got.length;
   for (const g of got) if (g.skew > worst.skew) worst = { ...g, width, view: "GT" };
   await device.close();
