@@ -273,8 +273,10 @@ tests['the model is final once every book is right and none was missed (req/shel
   assert.equal(S.final(m), true, 'every book right or taken out, and none missed');
   assert.equal(S.progress(m), 1);
   assert.equal(S.final(S.run(m, act(UNDONE))), false, 'not until none is missed');
-  assert.equal(S.final(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 }))), false, 'a photo with no book is never final');
-  assert.equal(S.progress(S.run(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 })), act(NONE))), 0.5, 'and none missed on it is half its tasks');
+  assert.equal(S.final(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 }))), false, 'a photo with no book is not final before it was looked over');
+  assert.equal(S.progress(S.run(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 })), act(NONE))), 1, 'and none missed on it is all its tasks');
+  const none = [1, 2, 3].reduce((o, book) => S.run(o, act({ type: 'delete', book })), S.run(start(), act(NONE)));
+  assert.equal(S.final(none), true, 'every book proposed taken out, it holds none and is final');
 };
 
 let n = 0;

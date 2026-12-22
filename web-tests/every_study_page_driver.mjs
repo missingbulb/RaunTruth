@@ -68,7 +68,7 @@ const read = () => page.evaluate(() => {
   const sorted = (v) => v instanceof Map ? sorted(Object.fromEntries(v)) : v instanceof Set ? [...v].map(sorted) : Array.isArray(v) ? v.map(sorted)
     : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
   return { file: JSON.stringify(sorted({ doc: G.document(m), work: G.work(m) })), at: JSON.stringify(shellForTests.tasks.current()),
-    summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m),
+    summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m), save: document.querySelector("#gt-submit").dataset.state,
     undone: [...document.querySelectorAll('#gt-tasks > li:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
 });
 const buttons = async () => (await look(page)).controls.filter((c) => c.ids.includes("tasks-box") && c.tag === "button" && !c.disabled && c.reachable && !/^#gt-(submit|undo|redo)$/.test(c.key));
@@ -245,6 +245,8 @@ const CASES = {
     const start = await begin();
     // the walk: an answer changes the file and brings the ground truth nearer to whole or moves the walk on; what
     // changes the file and does neither is a tool, taken back
+    const saves = async (now) => { if (!["todo", "part"].includes(now.save) || now.final) await check(now.final && now.save === "done", `Save says how finished the ground truth is, at ${now.at}`, { save: now.save, final: now.final }); };
+    await saves(start);
     const left = new Set(), answered = [], STEPS = 150;
     let now = await read();
     for (let n = 0; !now.final; n++) {
@@ -267,6 +269,7 @@ const CASES = {
       if (!took && on) { left.add(now.at + on.key); await press(on.key); took = await read(); }
       if (!took) { await check(false, "a control of each step's task answers it or leaves it", now.at); break; }
       now = took;
+      await saves(now);
     }
     await rest(); const whole = await read();
     await check(whole.final && whole.progress === 1 && !whole.undone.length, `the ${answered.length} answers of its walk make the ground truth whole, every task done`, { progress: whole.progress, undone: whole.undone });
