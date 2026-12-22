@@ -1,5 +1,6 @@
 """req/checks/ci-sets: the PR's Chromium run split across runners by what the tests cover, each runner a named group
 (groups.json), every test run once, on one of them."""
+import fnmatch
 import glob
 import json
 import os
@@ -155,3 +156,14 @@ def test_the_longest_tests_start_first_and_the_rest_keep_their_order():
 def test_a_run_starts_two_workers_a_core_since_the_browser_tests_mostly_wait(monkeypatch):
     monkeypatch.setattr(os, 'cpu_count', lambda: 4)
     assert shard.workers() == 8
+
+
+def test_every_path_a_group_names_is_a_file_of_the_tree_and_every_pattern_matches_one():
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
+    files = [os.path.relpath(f, root) for d in shard.SET for f in glob.glob(os.path.join(root, d, '**', '*'), recursive=True)]
+    named = [p for g in shard.groups() for key in ('first', 'files') for p in g.get(key, [])]
+    assert len(named) > 50
+    literal = [p for p in named if not glob.has_magic(p)]
+    assert len(literal) > 40
+    assert [p for p in literal if not os.path.isfile(os.path.join(root, p))] == []
+    assert [p for p in named if glob.has_magic(p) and not fnmatch.filter(files, p)] == []

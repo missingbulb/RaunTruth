@@ -3,6 +3,7 @@
 // layer's, with the operation that made the answer, the outcomes it handles, what it holds, and where each handler's
 // text is; and every call outside the layer's own modules that reaches an answer some other way.
 //   node dev/tools/build/store_sites.mjs [--root DIR]     prints {sites: [...], escapes: [...]}
+//   node dev/tools/build/store_sites.mjs --keep           keeps it for the test drivers, printing nothing
 // a site: {site, literal, file, line, op, chain, kinds, inline, holds, handlers: {kind: [start, end]}, readsWhy: {kind: bool}}
 //   op: the store method nearest the settle that made the answer, or what a `// op:` line above the statement names, or null;
 //   holds: what a `// holds:` line above it names, or null; handlers: each inline arrow function's offsets in its file;
@@ -148,5 +149,6 @@ export async function keptStoreSites(root = REPO) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const at = process.argv.indexOf("--root");
-  console.log(JSON.stringify(await storeSites(at > 0 ? path.resolve(process.argv[at + 1]) : REPO), null, 1));
+  if (process.argv.includes("--keep")) await keptStoreSites();
+  else console.log(JSON.stringify(await storeSites(at > 0 ? path.resolve(process.argv[at + 1]) : REPO), null, 1));
 }

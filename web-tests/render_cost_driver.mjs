@@ -5,7 +5,9 @@
 // `before` sets it up, the page comes to rest, the counts are zeroed, `act` plays it, and the counts are read once the
 // page has drawn. A scenario's act may close a phase of it (`phase("moving")`), counted apart from the rest
 // (`last` names the rest); the leak scenario is played on the usual size alone. `after` puts the page back as `before`
-// found it, so every scenario starts from the same page.
+// found it, so every scenario starts from the same page. A scenario that `follows` the one played just before it starts
+// where that one's act left the page: in count mode the first's `handOff`, if it has one, stands in for its `after`, and
+// the second's `prep`, if it has one, for its `before`; played alone, or timed, each keeps its own.
 // In record mode each scenario is played 15 times, and the median of its script, layout and style time, the heap
 // after a collection and the time of a fixed loop in the same page are printed instead: a trend, never a gate.
 // With RENDER_BASELINE (the study's baseline file) and RENDER_TRACES (a folder), each scenario is counted under a
@@ -55,8 +57,10 @@ const shape = (c, m0, m1) => ({
   ...("nodes" in m1 ? { nodes: m1.nodes - m0.nodes, listeners: m1.listeners - m0.listeners } : {}),
 });
 
-async function counted(s) {
-  const ctx = s.before ? await s.before(page) : undefined;
+const chained = (a, b) => !!a && b?.follows === a.name;
+
+async function counted(s, prev, next) {
+  const ctx = chained(prev, s) ? await s.prep?.(page) : await s.before?.(page);
   await settled();
   if (base) await browser.startTracing(page, { categories: TRACED });
   await resetCounts(page);
@@ -82,7 +86,8 @@ async function counted(s) {
       traces.push({ scenario: s.name, times, over, file, bytes: trace.length });
     }
   }
-  if (s.after) await s.after(page, ctx);
+  if (chained(s, next)) await s.handOff?.(page, ctx);
+  else if (s.after) await s.after(page, ctx);
   await settled();
   return got;
 }
@@ -125,12 +130,12 @@ for (times of sizes) {
   traces = [];
   const out = { study: study.id, times, items: study.items(times), scenarios: {} };
   if (record) out.loopMs = await yardstick();
-  for (const s of study.scenarios) {
-    if (s.name === "leak" && times !== 1) continue;
+  const played = study.scenarios.filter((s) => s.name !== "leak" || times === 1);
+  for (const [k, s] of played.entries()) {
     if (record) {
       const t = await timed(s);
       out.scenarios[s.name] = { ms: +t.ms.toFixed(2), ratio: +(t.ms / out.loopMs).toFixed(3), heapKB: t.heapKB };
-    } else out.scenarios[s.name] = await counted(s);
+    } else out.scenarios[s.name] = await counted(s, played[k - 1], played[k + 1]);
   }
   if (base) out.traces = traces;
   console.log("render-cost: " + JSON.stringify(out));

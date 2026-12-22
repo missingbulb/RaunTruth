@@ -18,7 +18,7 @@
    "web-tests/test_every_format_page.py",
    "web-tests/test_image_address_page.py",
    "web-tests/test_image_study_data_page.py",
-   "web-tests/test_image_host_cells_page.py",
+   "web-tests/test_host_cells_page.py",
    "web-tests/test_image_line_page.py",
    "web-tests/test_image_dialog_page.py",
    "web-tests/test_image_box_page.py",

@@ -38,13 +38,13 @@ const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).i
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
   images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, saved_by: Y, edits: 1, reviewed: true, final: null, progress: null }])) })) }, { bySite: true });
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
-studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, areas_by: "owner", marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
+studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, channels: TWO, areas_by: "owner", marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 
 root.namesSummary(DATA, summary);
 // what the study's code says of it, which stands in only where the settings file says nothing
 w.studies.edit("teststudy", (m) => ({ ...m, description: "From the code" }));
 
-let page, before, n;
+let page, before, n, limits;
 // each part runs on its own, a part that cannot go on said to have failed and the next one run
 const section = async (name, run) => { try { await run(); } catch (e) { check(false, `${name}: could not go on`, String(e.message).split("\n")[0]); await page?.context().close().catch(() => {}); } };
 const study = () => root.study();
@@ -60,10 +60,22 @@ const settingsOpen = async (options = {}) => {
   await idle(page);
   return page;
 };
+// a page several parts share, each part a section of its own: a part that fails closes it, and the next part opens it again
+const shared = () => { let p; return async () => (page = p && !p.isClosed() ? p : (p = await settingsOpen())); };
+const onMain = shared(), onCells = shared();
+// each looks section's rows: label, colour, width, whether its reset shows; and whether the section and its rail entry show
+const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging", "areas-looks"].map((id) => {
+  const s = document.getElementById(id);
+  return [id, { hidden: s.hidden, rail: !document.querySelector(`#setup-rail a[data-section="${id}"]`).hidden,
+    rows: [...s.querySelectorAll(".look-row")].map((r) => [r.querySelector("label").textContent, r.querySelector("input[type=color]")?.value ?? null,
+      r.querySelector("input[type=text]")?.value ?? null, !r.querySelector(".look-reset").hidden]) }];
+})));
+
+// one page, in Develop, for the parts down to the promotion meeting a sign-out
 
 // ---------- About and Article: name, description, the article's link ----------
 await section("About and Article", async () => {
-  page = await settingsOpen();
+  await onMain();
   await aspect(page, "about");
   const placed = await page.evaluate(() => ["name", "description", "article"].map((k) => [document.querySelector(`label[for="set-${k}"]`)?.textContent.trim(), document.querySelector(`#set-${k}`)?.closest(".set-card")?.id]));
   await check(JSON.stringify(placed) === JSON.stringify([["Name", "about"], ["Description", "about"], ["Article", "article"]]),
@@ -104,24 +116,11 @@ await section("About and Article", async () => {
   await page.uncheck("#set-show-article"); await idle(page);
   await check(writes() === n + 2 && study().show_article === false && await page.evaluate(() => document.querySelector("#article-link").hidden),
     "unticked, it is written and the pill goes", study().show_article);
-  await page.context().close();
-
-  studyFile({ stage: "Review" });
-  page = await settingsOpen();
-  await aspect(page, "about");
-  await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
-    "in Review the fields show their values and cannot be changed");
-  await check(await page.evaluate(() => document.querySelector("#set-show-article").disabled), "and Show the article now cannot be changed either");
-  await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
 });
-await page.context().close();
-
-studyFile({ stage: "Develop" });
 
 // ---------- Image View Defaults ----------
 await section("Image View Defaults", async () => {
-  studyFile({ channels: TWO });
-  page = await settingsOpen();
+  await onMain();
   await aspect(page, "view_defaults");
   const rows = await page.evaluate(() => document.querySelectorAll("[data-panel=view_defaults] .channel").length);
   await check(rows === 2, "Image View Defaults holds one row per channel the study names", rows);
@@ -154,7 +153,7 @@ await section("Image View Defaults", async () => {
     return out;
   });
   await check(!clash.first && clash.second, "two mounts on one page do not clash: a label click toggles its own mount's box", clash);
-  const limits = await page.evaluate(() => ({ host: document.querySelector("[data-panel=view_defaults] .channel").parentElement.getBoundingClientRect().width,
+  limits = await page.evaluate(() => ({ host: document.querySelector("[data-panel=view_defaults] .channel").parentElement.getBoundingClientRect().width,
     column: document.querySelector("[data-panel=view_defaults]").getBoundingClientRect().width }));
   await idle(page);
   const named = await page.evaluate(() => [...document.querySelectorAll("[data-panel=view_defaults] *")].filter((e) => ["View", "Black point", "White point"].includes(e.textContent.trim()) && !e.children.length).length);
@@ -219,22 +218,54 @@ await section("Image View Defaults", async () => {
   await check(study().spacing?.um === 1.5 && writes() === n + 1 && await text(page, "#view-msg") === "A z-step is a number of µm above 0.", "a value not above 0 is refused, saying why", await text(page, "#view-msg"));
   await page.fill("#view-zstep", ""); await page.press("#view-zstep", "Enter"); await idle(page);
   await check(!study().spacing, "emptied, the study states none", study().spacing);
-  await page.context().close();
+});
 
-  // a fresh device with that Drive: the study page starts the channel at that point, its left bar the width the rows keep within
-  page = await open(true);
-  await openFromDrive(page, path.join(rootDir, "img1.png"), { in: DATA });
-  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent));
-  const start = await page.evaluate(() => document.querySelector("#channels .channel input.white")?.value);
-  await check(start === "251", "the study page opened afterwards starts the channel at that white point", start);
-  const bar = await page.evaluate(() => document.querySelector("#left").getBoundingClientRect().width);
-  await check(limits.host <= bar && limits.host < limits.column, "its width is at most the study page's left bar's control width, not the column's", { ...limits, bar });
-  await page.context().close();
+// ---------- the study's looks (req/setup/settings/looks), before Tagging settings promotes the study ----------
+await section("Looks", async () => {
+  await onMain();
+  await aspect(page, "model-view");
+  await idle(page);
+  const theme = await page.evaluate(() => (matchMedia("(prefers-color-scheme: light)").matches && !document.documentElement.dataset.theme ? "light" : document.documentElement.dataset.theme || "dark"));
+  const mark = theme === "light" ? "#445566" : "#112233";
+  n = writes();
+  let got = await looks();
+  await check(JSON.stringify(got) === JSON.stringify({
+    "model-view": { hidden: false, rail: true, rows: [["Marks", mark, "1.5", false]] },
+    "model-edit": { hidden: false, rail: true, rows: [["Pen", "#ff00ff", null, false]] },
+    tagging: { hidden: false, rail: true, rows: [["Card outline", "#0000ff", null, false]] },
+    "areas-looks": { hidden: false, rail: true, rows: [["Area of interest", "#ffffff", "1.5", false], ["Damaged areas", "#ffffff", "1.5", false], ["Area being drawn", "#ffffff", "1.5", false]] },
+  }) && writes() === n, "each look is a row in its part's section, the shell's areas in every study's, showing its default in the theme on show, none written", got);
+  // each of the part's pictures beside the rows of the looks it draws, and drawn in a colour as it is chosen, before any write
+  const figure = () => page.evaluate(() => { const f = document.querySelector("#model-view .look-figure"), c = f?.querySelector(".look-picture svg circle");
+    return f && { rows: [...f.querySelectorAll(".look-figure-rows .look-row")].map((r) => r.dataset.look), stroke: c && getComputedStyle(c).stroke }; });
+  const pictured = await figure();
+  await check(pictured?.rows.join() === "fx-mark" && pictured.stroke === (mark === "#445566" ? "rgb(68, 85, 102)" : "rgb(17, 34, 51)"), "the part's picture stands beside its own rows, drawn in their colours", pictured);
+  await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#00ff00"; c.dispatchEvent(new Event("input", { bubbles: true })); });
+  await check((await figure())?.stroke === "rgb(0, 255, 0)" && writes() === n, "a colour being chosen redraws the picture at once, nothing written", await figure());
+  // a look another part's picture draws around its own (data-context) is drawn there in the colour being chosen too
+  const around = () => page.evaluate(() => { const c = document.querySelector("#model-edit .look-picture svg circle[data-context]"); return c && getComputedStyle(c).stroke; });
+  await check((await around()) === "rgb(0, 255, 0)", "a colour being chosen redraws every picture drawing that look, another part's too", await around());
+  before = study();
+  await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#abcdef"; c.dispatchEvent(new Event("change", { bubbles: true })); });
+  await idle(page);
+  await check(writes() === n + 1 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef" } }) && JSON.stringify(without(study(), "looks")) === JSON.stringify(without(before, "looks")),
+    "a colour changed makes one write of the looks changed alone, every other key kept", study().looks);
+  await check((await around()) === "rgb(171, 205, 239)", "a colour changed is drawn in every picture drawing that look, another part's too", await around());
+  await check(/^Saved the Marks colour to the study\./.test(await status(page)) && (await looks())["model-view"].rows[0][3], "the status line says it, and the row offers its reset", [await status(page), (await looks())["model-view"]]);
+  await page.fill("#look-fx-mark-w", "3"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
+  await check(writes() === n + 2 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef", width: 3 } }), "a width changed is kept beside the colour", study().looks);
+  await page.fill("#look-fx-mark-w", "20"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
+  const refused = await page.evaluate(() => [document.querySelector("#model-view .looks-msg").textContent, document.querySelector("#look-fx-mark-w").getAttribute("aria-invalid")]);
+  await check(writes() === n + 2 && refused[0] === "A width is 0.25 to 8." && refused[1] === "true", "a width out of bounds is refused beside the field and not written", refused);
+  await page.click("#model-view .look-reset"); await idle(page);
+  got = await looks();
+  await check(writes() === n + 3 && JSON.stringify(study().looks) === JSON.stringify({}) && JSON.stringify(got["model-view"].rows) === JSON.stringify([["Marks", mark, "1.5", false]]),
+    "the reset writes the look back to its default, and the row shows it", { file: study().looks, rows: got["model-view"].rows });
 });
 
 // ---------- Tagging settings ----------
 await section("Tagging settings", async () => {
-  page = await settingsOpen();
+  await onMain();
   await aspect(page, "tagging");
   await page.waitForFunction(() => document.querySelector("#set-areas").selectedIndex >= 0 || !document.querySelector("#set-areas").disabled);
   await idle(page);
@@ -291,12 +322,79 @@ await section("Tagging settings", async () => {
     await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
     await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
   }
-  await page.context().close();
+});
 
-  // who marks the areas: where the file says none, the box shows unticked and nothing is written; ticked and unticked, each one write
-  studyFile({ areas_by: undefined });
-  n = writes();
+// last on the page, as it signs the page out: signed out in another tab as a promotion is written, the write held for it
+await section("A promotion meeting a sign-out", async () => {
+  await onMain();
+  const stageWas = study().stage;
+  const h = held(), id = root.studyFile().id;
+  drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    // the promotion sent and the sign-out made before the case, which lets the write go
+    await stageAct(page, "#stage-up");
+    await unsettled(page).click("#stage-change-go");
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    await covering(page, "setup.stage", "copy", "signed-out", async () => {
+      drive.hold = () => null; h.release();
+      await until(page, () => $("#stage-msg").classList.contains("err"));
+      await idle(page);
+      const said = await page.evaluate(() => $("#stage-msg").textContent);
+      await check(/signed out/i.test(said) && study().stage === stageWas, "signed out elsewhere as a promotion is written: the stage says why it did not move", said);
+    });
+  });
+  await page.context().close();
+});
+
+// ---------- the study in Review, as it comes in again ----------
+await section("In Review", async () => {
+  studyFile({ stage: "Review" });
   page = await settingsOpen();
+  await aspect(page, "about");
+  await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
+    "in Review the fields show their values and cannot be changed");
+  await check(await page.evaluate(() => document.querySelector("#set-show-article").disabled), "and Show the article now cannot be changed either");
+  await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
+  await page.context().close();
+});
+
+studyFile({ stage: "Develop" });
+await section("A fresh device", async () => {
+  // a fresh device with that Drive: the study page starts the channel at that point, its left bar the width the rows keep within
+  page = await open(true);
+  await openFromDrive(page, path.join(rootDir, "img1.png"), { in: DATA });
+  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent));
+  const start = await page.evaluate(() => document.querySelector("#channels .channel input.white")?.value);
+  await check(start === "251", "the study page opened afterwards starts the channel at that white point", start);
+  const bar = await page.evaluate(() => document.querySelector("#left").getBoundingClientRect().width);
+  await check(limits.host <= bar && limits.host < limits.column, "its width is at most the study page's left bar's control width, not the column's", { ...limits, bar });
+  await page.context().close();
+});
+
+await section("A study without some looks", async () => {
+  // a study that declares no looks of a part: that section and its rail entry are not shown; Tagging settings stays. It takes no ground
+  // truth either (no Python, as the Image Viewer), so it has no picture of an item ringed: Tagging settings asks for none
+  w.studies.edit("teststudy", (m) => ({ ...m, looks: m.looks.filter((l) => l.part === "view") }));
+  const asked = [];
+  page = await settingsOpen({ study: { python: undefined }, prepare: (ctx) => ctx.on("request", (r) => asked.push(r.url())) });
+  await aspect(page, "tagging");
+  await idle(page);
+  const got = await looks();
+  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length && !got["areas-looks"].hidden,
+    "a part the study declares no looks for has no section and no rail entry; the shell's areas stay", got);
+  const ring = asked.filter((u) => u.includes("/looks/ring.svg"));
+  await check(!ring.length, "a study without ground truth: Tagging settings asks for no picture of an item ringed", ring);
+  await page.context().close();
+});
+
+// ---------- who marks the areas, and the store matrix's cells, on one page ----------
+// who marks the areas: where the file says none, the box shows unticked and nothing is written; first on a page whose open writes
+// nothing, as the first open of the study writes the file with who marks them
+await section("Who marks the areas", async () => {
+  studyFile({ stage: "Develop", areas_by: undefined });
+  n = writes();
+  await onCells();
   await aspect(page, "tagging");
   await page.waitForFunction(() => !document.querySelector("#set-areas-by").disabled);
   await idle(page);
@@ -309,80 +407,12 @@ await section("Tagging settings", async () => {
   await check(/^Saved who marks the areas to the study\./.test(await status(page)), "and the status line says it was saved", await status(page));
   await page.click("#set-areas-by"); await idle(page);
   await check(writes() === n + 2 && study().areas_by === "owner" && !(await box()), "unticked, it writes that the owner marks them", study().areas_by);
-  await page.context().close();
-});
-
-// ---------- the study's looks (req/setup/settings/looks) ----------
-await section("Looks", async () => {
-  studyFile({ stage: "Develop", looks: undefined });
-  page = await settingsOpen();
-  await aspect(page, "model-view");
-  await idle(page);
-  // each section's rows: label, colour, width, whether its reset shows; and whether the section and its rail entry show
-  const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging", "areas-looks"].map((id) => {
-    const s = document.getElementById(id);
-    return [id, { hidden: s.hidden, rail: !document.querySelector(`#setup-rail a[data-section="${id}"]`).hidden,
-      rows: [...s.querySelectorAll(".look-row")].map((r) => [r.querySelector("label").textContent, r.querySelector("input[type=color]")?.value ?? null,
-        r.querySelector("input[type=text]")?.value ?? null, !r.querySelector(".look-reset").hidden]) }];
-  })));
-  const theme = await page.evaluate(() => (matchMedia("(prefers-color-scheme: light)").matches && !document.documentElement.dataset.theme ? "light" : document.documentElement.dataset.theme || "dark"));
-  const mark = theme === "light" ? "#445566" : "#112233";
-  n = writes();
-  let got = await looks();
-  await check(JSON.stringify(got) === JSON.stringify({
-    "model-view": { hidden: false, rail: true, rows: [["Marks", mark, "1.5", false]] },
-    "model-edit": { hidden: false, rail: true, rows: [["Pen", "#ff00ff", null, false]] },
-    tagging: { hidden: false, rail: true, rows: [["Card outline", "#0000ff", null, false]] },
-    "areas-looks": { hidden: false, rail: true, rows: [["Area of interest", "#ffffff", "1.5", false], ["Damaged areas", "#ffffff", "1.5", false], ["Area being drawn", "#ffffff", "1.5", false]] },
-  }) && writes() === n, "each look is a row in its part's section, the shell's areas in every study's, showing its default in the theme on show, none written", got);
-  // each of the part's pictures beside the rows of the looks it draws, and drawn in a colour as it is chosen, before any write
-  const figure = () => page.evaluate(() => { const f = document.querySelector("#model-view .look-figure"), c = f?.querySelector(".look-picture svg circle");
-    return f && { rows: [...f.querySelectorAll(".look-figure-rows .look-row")].map((r) => r.dataset.look), stroke: c && getComputedStyle(c).stroke }; });
-  const pictured = await figure();
-  await check(pictured?.rows.join() === "fx-mark" && pictured.stroke === (mark === "#445566" ? "rgb(68, 85, 102)" : "rgb(17, 34, 51)"), "the part's picture stands beside its own rows, drawn in their colours", pictured);
-  await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#00ff00"; c.dispatchEvent(new Event("input", { bubbles: true })); });
-  await check((await figure())?.stroke === "rgb(0, 255, 0)" && writes() === n, "a colour being chosen redraws the picture at once, nothing written", await figure());
-  // a look another part's picture draws around its own (data-context) is drawn there in the colour being chosen too
-  const around = () => page.evaluate(() => { const c = document.querySelector("#model-edit .look-picture svg circle[data-context]"); return c && getComputedStyle(c).stroke; });
-  await check((await around()) === "rgb(0, 255, 0)", "a colour being chosen redraws every picture drawing that look, another part's too", await around());
-  before = study();
-  await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#abcdef"; c.dispatchEvent(new Event("change", { bubbles: true })); });
-  await idle(page);
-  await check(writes() === n + 1 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef" } }) && JSON.stringify(without(study(), "looks")) === JSON.stringify(without(before, "looks")),
-    "a colour changed makes one write of the looks changed alone, every other key kept", study().looks);
-  await check((await around()) === "rgb(171, 205, 239)", "a colour changed is drawn in every picture drawing that look, another part's too", await around());
-  await check(/^Saved the Marks colour to the study\./.test(await status(page)) && (await looks())["model-view"].rows[0][3], "the status line says it, and the row offers its reset", [await status(page), (await looks())["model-view"]]);
-  await page.fill("#look-fx-mark-w", "3"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
-  await check(writes() === n + 2 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef", width: 3 } }), "a width changed is kept beside the colour", study().looks);
-  await page.fill("#look-fx-mark-w", "20"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
-  const refused = await page.evaluate(() => [document.querySelector("#model-view .looks-msg").textContent, document.querySelector("#look-fx-mark-w").getAttribute("aria-invalid")]);
-  await check(writes() === n + 2 && refused[0] === "A width is 0.25 to 8." && refused[1] === "true", "a width out of bounds is refused beside the field and not written", refused);
-  await page.click("#model-view .look-reset"); await idle(page);
-  got = await looks();
-  await check(writes() === n + 3 && JSON.stringify(study().looks) === JSON.stringify({}) && JSON.stringify(got["model-view"].rows) === JSON.stringify([["Marks", mark, "1.5", false]]),
-    "the reset writes the look back to its default, and the row shows it", { file: study().looks, rows: got["model-view"].rows });
-  await page.context().close();
-
-  // a study that declares no looks of a part: that section and its rail entry are not shown; Tagging settings stays. It takes no ground
-  // truth either (no Python, as the Image Viewer), so it has no picture of an item ringed: Tagging settings asks for none
-  w.studies.edit("teststudy", (m) => ({ ...m, looks: m.looks.filter((l) => l.part === "view") }));
-  const asked = [];
-  page = await settingsOpen({ study: { python: undefined }, prepare: (ctx) => ctx.on("request", (r) => asked.push(r.url())) });
-  await aspect(page, "tagging");
-  await idle(page);
-  got = await looks();
-  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length && !got["areas-looks"].hidden,
-    "a part the study declares no looks for has no section and no rail entry; the shell's areas stay", got);
-  const ring = asked.filter((u) => u.includes("/looks/ring.svg"));
-  await check(!ring.length, "a study without ground truth: Tagging settings asks for no picture of an item ringed", ring);
-  await page.context().close();
 });
 
 // ---------- the store matrix's cells of a settings row's save and the stage's (req/checks/store-matrix) ----------
 // each change made behind the page while it rests, or under the save's write held for it
 await section("Saves meeting a change", async () => {
-  studyFile({ stage: "Develop" });
-  page = await settingsOpen();
+  await onCells();
   await aspect(page, "about");
   const file = () => root.studyFile();
   const stageSaid = () => page.evaluate(() => ({ text: $("#stage-msg").textContent, err: $("#stage-msg").classList.contains("err") }));
@@ -467,29 +497,6 @@ await section("Saves meeting a change", async () => {
       drive.hold = () => null; h.release();
       await idle(page);
       await check(/signed out/i.test(await status(page)) && study().title === "Gadgets", "signed out elsewhere as a name is written: the status line says it was not saved, and why", await status(page));
-    });
-  });
-  await page.context().close();
-});
-
-// a page of its own, as it ends signed out: signed out in another tab as a promotion is written, the write held for it
-await section("A promotion meeting a sign-out", async () => {
-  studyFile({ stage: "Develop" });
-  page = await settingsOpen();
-  const h = held(), id = root.studyFile().id;
-  drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
-  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
-    // the promotion sent and the sign-out made before the case, which lets the write go
-    await stageAct(page, "#stage-up");
-    await unsettled(page).click("#stage-change-go");
-    await h.asked;
-    await w.device().signedOutElsewhere(page, { cutting: true });
-    await covering(page, "setup.stage", "copy", "signed-out", async () => {
-      drive.hold = () => null; h.release();
-      await until(page, () => $("#stage-msg").classList.contains("err"));
-      await idle(page);
-      const said = await page.evaluate(() => $("#stage-msg").textContent);
-      await check(/signed out/i.test(said) && study().stage === "Develop", "signed out elsewhere as a promotion is written: the stage says why it did not move", said);
     });
   });
   await page.context().close();
