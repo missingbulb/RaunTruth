@@ -69,6 +69,7 @@
 //   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
+//   w.device().hears((url) => ...)                      each request the device's pages send, as it goes
 //   await keptOn(page) / cachedOn(page, cache, url) / storedOn(page, db, store, key)   what the device keeps: its keys, caches
 //     and databases' names; a cache's entry; a database's record
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
@@ -483,7 +484,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [];
+      const cached = [], served = [], databases = [], hearing = [];
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -594,6 +595,7 @@ export function world(browser, origin) {
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
+          for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));
           const seed = { ...kept };
           if (directory) {
             let list = [];
@@ -686,6 +688,8 @@ export function world(browser, origin) {
           // done once this page has heard it: a refusal of Drive's reaching the page first would ask for sign-in again
           await page.waitForFunction(() => document.querySelector("#sign-out")?.hidden);
         },
+        // each request its pages send, its address handed to fn as it goes, from the device's first
+        hears(fn) { hearing.push(fn); return device; },
         close: () => ctx?.close(),
       };
       return device;
