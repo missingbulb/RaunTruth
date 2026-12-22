@@ -237,7 +237,7 @@ read for a title matcher; matching the titles is not part of it.
   GT action and the reading after it another. The picture is the dragged book's own, so it follows rather than
   settling on drop. A reading of another book that lands while a corner is dragged waits for the drop, or for the drag
   let go, so the drag goes on as it was. Test: `studies/shelves/web-tests/test_shelves_page.py`,
-  `studies/shelves/web-tests/test_shelves_render_cost_page.py` (its `drag` scenario).
+  `web-tests/test_every_study_render_cost_page.py` (its `drag` scenario).
   </details>
 
 - `req/shelves/truth/fields` A book's text is set field by field: Title and Author always, Publisher, Volume and Library mark when used.

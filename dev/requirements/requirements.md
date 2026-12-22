@@ -551,7 +551,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is named for its colour. A study may leave a channel's colour to the file (set by the owner on
   2026-12-09). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
-  `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
+  `web-tests/test_image_box_page.py`, `web-tests/test_image_channels.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
   `study.json`'s `view.hide`, for images in a camera's colours with nothing to unmix.
   </details>
@@ -2741,7 +2741,7 @@ nobody has decided: what the page does there is not a requirement yet.
   colours included), leaving what the file does not say to `req/shell/channels/rows`; the image box says what the file
   states, its scale only when the file gives one in µm. A side bar it leaves empty gives its room to the image, and it
   has no ground truth, so a local image earns no notice about sending one. A TIFF opens uncompressed or
-  compressed with LZW, Deflate or PackBits. Test: `studies/viewer/web-tests/test_viewer.py`,
+  compressed with LZW, Deflate or PackBits. Test: `web-tests/test_image_channels.py`,
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
@@ -5635,10 +5635,17 @@ nobody has decided: what the page does there is not a requirement yet.
   changes nothing, or whose element is gone, is skipped with a reason; every action is undone and redone step by step,
   changes nothing in place, and says in words what it did and where; the history replays to the file; and the model is
   final once every element has its verdict and the image was looked over.
+  Of its Processing box: each version it offers has a name, an icon and its steps as an outline, and the default's note
+  shows them as a list and, in bold, the precision and recall measured on it, or none where none was.
   In Pyodide: every module imports, and the default version finds what the lab's Python finds.
   Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
   uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
   image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
+  Every button of the task on show, every kind of item in the menu over the image and every key the study declares is
+  taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
+  made again they are as the gesture left them, a key does what its control does, and
+  in view mode none of these changes anything. And the walk, each step answered
+  as its own buttons offer, ends with the ground truth final and every task done, and undone is the run's again.
   Test: `web-tests/test_every_study_algorithm.py`, `web-tests/test_every_study_scorer.py`,
   `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
   `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
@@ -5794,8 +5801,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
   Time and memory are
   measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
-  rows a week of changes should have added). Test: each
-  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
+  rows a week of changes should have added). Test:
+  `web-tests/test_every_study_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
