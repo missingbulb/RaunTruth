@@ -2,7 +2,11 @@
 under Node with only the packages its study.json names, as the worker picks them (study_imports_driver.mjs), each study a
 case of its own, known by its id alone (every_study.py). Every module of it imports, and its default version, run on its
 sample image through the shell's bridge, finds the elements the lab's own Python finds. What a service the version asks
-for answered in the lab's run answers it here."""
+for answered in the lab's run answers it here.
+
+How it works: one case per study, by its id (every_study.py); study_imports_driver.mjs imports each study's modules and
+runs its default version in Pyodide under Node.
+"""
 import base64
 import json
 import os

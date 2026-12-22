@@ -1,6 +1,10 @@
 """req/shell/image/tips: each key the page or a study declares is named by a tip that retires on it, so a key added
 later comes with its tip; and the tips' numbers are unique, the page's under 101 and each study's from 101 up. The
-page's tips are read from the addTips([...]) beside each feature, a literal array each."""
+page's tips are read from the addTips([...]) beside each feature, a literal array each.
+
+How it works: the page's tips are read by a Node script (an inline script run through run_driver(None,
+node_args=...)); the keys are read from the page's and the studies' scripts, globbed, as text.
+"""
 import glob
 import json
 import os

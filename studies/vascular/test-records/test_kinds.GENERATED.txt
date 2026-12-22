@@ -1,0 +1,23 @@
+# each test file: playwright-aaa, playwright-other (with its devices and page loads by call site), node-pyodide, process, repo-scan, node-unit or python-unit (tests-aaa-or-explained)
+studies/vascular/algorithm-tests/test_crop_hooks.py: python-unit
+studies/vascular/algorithm-tests/test_extraction_score.py: python-unit
+studies/vascular/algorithm-tests/test_hints_subset.py: python-unit
+studies/vascular/algorithm-tests/test_scoring.py: python-unit
+studies/vascular/algorithm-tests/test_small_gaps.py: python-unit
+studies/vascular/algorithm-tests/test_vascular_damaged.py: python-unit
+studies/vascular/algorithm-tests/test_vascular_ready.py: process
+studies/vascular/algorithm-tests/test_vessel_model_cleanup.py: python-unit
+studies/vascular/algorithm-tests/test_vessel_model_curve.py: node-unit
+studies/vascular/algorithm-tests/test_vessel_slab.py: python-unit
+studies/vascular/web-tests/test_model_file.py: node-unit
+studies/vascular/web-tests/test_model_js.py: node-unit
+studies/vascular/web-tests/test_model_page.py: playwright-other, 1 devices, 1 page loads
+studies/vascular/web-tests/test_overlay_look_page.py: playwright-other, 1 devices, 1 page loads
+studies/vascular/web-tests/test_stack_page.py: node-unit
+studies/vascular/web-tests/test_vascular_processing_box.py: python-unit
+studies/vascular/web-tests/test_vessel_gt_actions_page.py: playwright-other, 4 devices, 4 page loads
+studies/vascular/web-tests/test_vessel_hints_page.py: playwright-other, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_keys_page.py: playwright-other, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_menu_page.py: playwright-other, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_steps_page.py: playwright-aaa, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_tasks_page.py: playwright-other, 1 devices, 1 page loads

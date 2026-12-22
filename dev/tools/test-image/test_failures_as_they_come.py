@@ -1,6 +1,11 @@
 """A failing test is told, with its traceback, the moment it fails (pytest_ci.py), not in the summary after the last
 test: the run's own output names it while later tests still run, with pytest-xdist's workers as without them, and
-written to a file as to a terminal."""
+written to a file as to a terminal.
+
+How it works: it writes a file of passing and failing tests, starts pytest on it in a process with the plugin, with
+and without workers, and reads the output as it grows, polling it against a deadline, to see a failure told before the
+run ends.
+"""
 import os
 import subprocess
 import sys

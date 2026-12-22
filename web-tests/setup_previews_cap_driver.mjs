@@ -1,3 +1,8 @@
+// How it works: counts what the page has in flight, which no read of the page shows. Every folder listing and previews
+// download is held in the Drive fake and the held ones released together each time the page has gone quiet (frames);
+// an init script wraps the page's fetch to keep the most of those requests under way at once, as the browser itself
+// sends no more than six to one host and would hide a page asking for more. That peak is held to six, and each previews
+// file's downloads to one.
 // Drives req/setup/folder-walk's cap in headless Chromium on TestStudy against the stand-in Google of stand_in_drive.mjs: a
 // returning manager opens Study Setup on a study of 20 data folders, each holding an image and its previews file, half of
 // those named in the settings file with their SHA-256 (read beside the walk) and half found by the folders' listings (read

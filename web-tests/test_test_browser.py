@@ -1,4 +1,9 @@
-"""req/checks/test-browser: the page tests' browser keeps what it writes in memory."""
+"""req/checks/test-browser: the page tests' browser keeps what it writes in memory.
+
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) opens the tests' browser
+and reads where it keeps what it writes; another case reads /proc/mounts for the temporary folder's file system and runs
+a script written there, in a process.
+"""
 import json
 import os
 import subprocess

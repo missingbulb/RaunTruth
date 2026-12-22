@@ -5,6 +5,9 @@
 // for them, each [service, value, bytes in base64]. Prints each study's seconds and the ids its answer names, `ids: [...]`.
 // Exits 1 on a module that does not import or a run that fails, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
 //   node web-tests/study_imports_driver.mjs TIFFFILE_DIR STUDY RUN
+// How it works: no browser. Pyodide is booted under Node from web-tests/node_modules, and its packages fetched
+// from there too (cdn_from_node_modules.mjs answers jsDelivr's addresses from disk), with only those the study's
+// study.json names; a Pyodide boot and its package loads are most of the time.
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";

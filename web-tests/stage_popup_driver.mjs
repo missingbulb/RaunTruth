@@ -4,11 +4,10 @@
 // 3 images still need it", someone the store lets save nothing is not, and a stage that closes annotating drops the line.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/stage_popup_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
+import { standIn, idle, look } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, ROOT, EMAIL, studyFile, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, ROOT, EMAIL, studyFile, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const OTHER = "someone@example.com";
 // the images are in a data folder the study lists, which Drive lets the owner and OTHER write, as it does not the root
 const DATA = w.of(ROOT).folder("Data").public().id;
@@ -24,7 +23,7 @@ const hover = async (page) => {
   await page.hover('#study-list a[data-id="teststudy"] .stage-tag');
   await page.waitForFunction(() => document.querySelector("#stage-pop").matches(":popover-open") && document.querySelector("#stage-actions li"));
   await idle(page);
-  return page.evaluate(() => ({
+  return look(page, () => ({
     stages: [...document.querySelectorAll("#stage-list .name")].map((n) => n.textContent),
     now: [...document.querySelectorAll("#stage-list li.now .name")].map((n) => n.textContent),
     gates: [...document.querySelectorAll("#stage-gates li")].map((n) => n.textContent.trim()),
@@ -42,20 +41,20 @@ await check(pop.lines.includes("Analyse: 3 images still need it"), "an annotator
 await check(pop.gates.some((g) => /0 of 3 images have a locked model/.test(g)), "and the gate's condition is measured: 0 of 3 images have a locked model", pop.gates);
 await check(pop.lines.some((l) => /own images/i.test(l)), "the own-images line is there for them", pop.lines);
 await check(!pop.lines.some((l) => /batch run/i.test(l)), "the popup names no batch run, though they may run one (the owner, 2026-12-08)", pop.lines);
-await page.context().close();
+await deviceOf(page).close();
 
 // someone the store lets save nothing: no Analyse line
-viewOnly.add(DATA);
+w.of(DATA).viewableOnly();
 page = await open(true, { email: OTHER });
 pop = await hover(page);
 await check(!pop.lines.some((l) => /^Analyse/.test(l)) && pop.lines.some((l) => /own images/i.test(l)), "someone who may not save has no Analyse line, and keeps the lines every visitor has", pop.lines);
-await page.context().close();
-viewOnly.delete(DATA);
+await deviceOf(page).close();
+w.of(DATA).editableAgain();
 
 // Review closes annotating: the line goes for the annotator too
 studyFile({ stage: "Review", index });
 page = await open(true, { email: OTHER });
 pop = await hover(page);
 await check(pop.now.join() === "Submitted" && !pop.lines.some((l) => /^Analyse/.test(l)), "in Review the popup marks Review and has no Analyse line", pop);
-await page.context().close();
+await deviceOf(page).close();
 await done(0);

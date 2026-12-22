@@ -1,3 +1,6 @@
+// How it works: reads the Drive fake's own log of calls, each with when it arrived and was answered on the fake's tick,
+// and under Node holds every answer, releasing them a round at a time, so the rounds and what was in flight are exact
+// counts compared with a recorded table, never timings.
 // What a scenario asked of the Drive fake (fakes/google_drive.mjs), read off its request log: how many requests, of which
 // kinds, how long the chain of requests each waiting on another's answer is, how many it had in flight at once, which it
 // asked twice, and which reads ask again for what the same scenario had just written.
@@ -100,5 +103,5 @@ export function readsAfterOwnWrite(drive, calls, allow = []) {
 }
 
 // the entries of allow for a case of a page test, as own_write_reads_allowed.json lists them
-const ALLOWED = JSON.parse(fs.readFileSync(new URL("./own_write_reads_allowed.json", import.meta.url), "utf8"));
+const ALLOWED = JSON.parse(fs.readFileSync(new URL("../own_write_reads_allowed.json", import.meta.url), "utf8"));
 export const allowedIn = (name) => ALLOWED[name] ?? [];

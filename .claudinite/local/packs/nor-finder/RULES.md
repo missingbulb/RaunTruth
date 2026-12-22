@@ -62,13 +62,22 @@ every repo gets it.
 - **Faking something in the tests** - fake a system the page reaches beyond its own code (an API, a
   CDN, a sign-in, the deploy, a process) once, in `web-tests/fakes/`, active in every test, at the
   seam nearest that system, replacing only its own part, with knobs a test sets; fake the repo's own
-  code rarely, and put each new fake to the owner as its own approval question first.
-  (fakes-for-outside-systems)
+  code rarely (a new fake asked first, `world-api-approved`). (fakes-for-outside-systems)
+
+- **Planning a new fake or a new world API** (a module in `web-tests/fakes/`, an export of
+  `web-tests/world.mjs`, a method of its world or device) - put each to the owner as its own
+  approval question before building it, never folded into an approved plan. (world-api-approved)
+
+- **Writing a page test or a driver** - arrange, act and read through `web-tests/world.mjs` alone
+  (its intents, verbs, readers and inspectors); a Playwright driver that cannot, by its own code or
+  a helper's it imports (an instrument, a raw page call, a process), opens its header with a
+  `How it works:` block. Every other test only has its category in the census, never this demand;
+  `tests-aaa-or-explained` holds both. (tests-aaa-or-explained)
 
 - **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
   studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing
-  intent there or on its fake, never by reaching into a fake's state or writing the page's records
-  by hand. (world-set-up)
+  intent there or on its fake once approved, never by reaching into a fake's state or writing the
+  page's records by hand. (world-set-up)
 
 - **A test case that makes the page warn or err** - declare it around that case with the harness's
   `expecting()`, by a loose pattern of a word or two, never the whole message; any other one fails
@@ -149,6 +158,14 @@ every repo gets it.
 
   ```
   python3 dev/tools/test-image/quick.py affected
+  ```
+
+- **Fixing one failure of a test of many cases** - keep the cases together where that shortens the
+  run, and rerun the tests that failed last to reach the failure the first one hid, never the whole
+  set: (failed-first-rerun)
+
+  ```
+  python3 dev/tools/test-image/quick.py failed
   ```
 
 - **Writing or changing a test that takes over a second** - shorten it until it takes under three

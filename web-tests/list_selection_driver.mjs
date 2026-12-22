@@ -1,11 +1,7 @@
 // Runs the selection of a list (web/base/list_selection.js) under Node, case by case, and prints each case's outcome as one
 // JSON object for test_list_selection.py to judge.
 //   node web-tests/list_selection_driver.mjs
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { listSelection } = await import(path.join(repo, "web", "base", "list_selection.js"));
+import { listSelection } from "../web/base/list_selection.js";
 
 // a selection over a list whose order a case may change, counting each time it says it changed
 const made = (ids = ["a", "b", "c", "d", "e", "f"]) => {

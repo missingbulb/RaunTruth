@@ -1,3 +1,7 @@
+// How it works: the test of the world itself, so it reaches past it on purpose: each intent is set up and then read
+// back both from the page (a key, a cache entry, a database record, Drive's permissions fetched as the site's key does)
+// and from the fakes' own records (Google's tokens, Drive's files and writers), the two compared. Plain tests trust what
+// this one proves, so it cannot read only through the intents it is testing.
 // The world a test sets up (world.mjs), as the page meets it: a device keeps the keys it was given, and opens on them;
 // a user signed in on it is who the page names, its token may do only the scopes it was signed in with, what the page learned for them is kept with it, and the
 // settings another device of theirs left on Drive are the ones it takes; a device with no one signed in is the

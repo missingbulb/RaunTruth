@@ -8,7 +8,7 @@ import { image } from "../../../web-tests/images.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { atRest } from "../../../web-tests/page_motions.mjs";
-import { idleAndLeak, centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/page_counts.mjs";
+import { idleAndLeak, centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
 import { studyTag } from "../../../web/models/model_file.js";
 import { createHash } from "node:crypto";
 

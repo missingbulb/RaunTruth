@@ -11,18 +11,18 @@
 // test_every_study_page.py's, and the real engines' readings are test_reading.py's.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES
-import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
+// How it works: it wraps the page's Worker in an init script to count and hold the study's Python calls (started, ended,
+// released), observes the page's looks and scrolls in the page, and reads the canvas's pixels; the rest arranges, acts
+// and reads through the world.
+import { fromScratch, defaultIs, world, frames as framesOf, until, orMissed, idle, expecting, check, unsettled, look, act } from "../../../web-tests/world.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
 import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-import { world } from "../../../web-tests/world.mjs";
 import { keepStudyKeyListeners, studyTakes } from "../../../web-tests/keys_legend.mjs";
 import { prepare, seed } from "./reader_stand_in.mjs";
-import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
-import { until, orMissed, idle } from "../../../web-tests/page_until.mjs";
-import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
+import { pw, launch } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
@@ -30,7 +30,6 @@ import { readHistory as readLines, writeHistory, canonical } from "../../../web/
 import { COLUMNS } from "../web/model/gt_actions.js";
 const readHistory = (h) => readLines(h, { columns: COLUMNS });
 import { parseModel } from "../../../web/models/model_file.js";
-import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies] = process.argv.slice(2);
 const W = 400, H = 300;
@@ -97,7 +96,7 @@ const PNG = noisePng(W, H);
 async function load(page, name = "shelf.png", png = PNG) {
   await page.setInputFiles("#file", { name, mimeType: "image/png", buffer: png });
   await page.waitForFunction(() => $("#run")?.disabled === false);
-  await page.evaluate(() => { $("#notice").hidden = true; });
+  await look(page, () => { $("#notice").hidden = true; });
 }
 // the tagger's device, annotating, or only viewing what the finder finds: the study as a published one shows it, which
 // has no annotating to start; seed: browser keys and drafts: the ground-truth drafts it keeps before the page opens
@@ -133,15 +132,15 @@ const KEPT = seed;
 
 try {
   let page;
-  const found = () => page.evaluate(() => $("#status").textContent);
+  const found = () => look(page, () => $("#status").textContent);
   const rowsOf = (page) => page.$$eval("#gt-tasks > li:not([data-task=edits]) .t", (h) => h.map((x) => x.textContent.trim()));
   // the GT actions made, newest first, as Edit History words them, and how many of them are not yet saved
   const history = (page) => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
   // how many GT actions of the user's the log holds, as Edit History counts them
-  const unsaved = (page) => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
-  const toScreenOf = (page, x, y) => page.evaluate(([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
+  const unsaved = (page) => look(page, () => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
+  const toScreenOf = (page, x, y) => look(page, ([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
   // a key pressed where the page has the focus, and whether the page took it
-  const press = (spec) => page.evaluate((spec) => {
+  const press = (spec) => act(page, (spec) => {
     const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...spec });
     (document.activeElement || document.body).dispatchEvent(e);
     return e.defaultPrevented;
@@ -149,26 +148,26 @@ try {
   {
     // a viewer: the books found and read, and the file for the matcher
     page = await open("viewer", KEPT);
-    check(await page.evaluate(() => !$("#bs-reader") && !$("#bs-read")), "the page offers no reader to choose and no Read titles: the runner is the shell's (req/shell/processing/runner)");
+    check(await look(page, () => !$("#bs-reader") && !$("#bs-read")), "the page offers no reader to choose and no Read titles: the runner is the shell's (req/shell/processing/runner)");
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     const lines = await page.$eval('#overlay g.bs-book .over', (p) => { const s = getComputedStyle(p); return { effect: s.vectorEffect, width: parseFloat(s.strokeWidth) }; });
     check(lines.effect === "non-scaling-stroke" && lines.width >= 2, "a book's outline keeps its screen width at any zoom, thick enough to see", lines);
     const drawn = await books(page);
     check(drawn.length === 3 && drawn.filter((c) => c.includes("cover")).length === 1, "Find books draws each book on the photo, the cover marked as one", drawn);
-    check(await page.evaluate(() => window.textRuns) === 1 && !/without the text finder/.test(await found()) && / text-guided: 3 books found/.test(await found()),
-      "Find books runs the study's default finder, the text-guided one: the text finder over Python's view of the photo, its map handed to the finder", [await page.evaluate(() => window.textRuns), await found()]);
-    check(await page.evaluate(() => tess.reads) === 6, "and reads every book's title in the same run, at both turns its shape allows", await page.evaluate(() => tess.reads));
+    check(await look(page, () => window.textRuns) === 1 && !/without the text finder/.test(await found()) && / text-guided: 3 books found/.test(await found()),
+      "Find books runs the study's default finder, the text-guided one: the text finder over Python's view of the photo, its map handed to the finder", [await look(page, () => window.textRuns), await found()]);
+    check(await look(page, () => tess.reads) === 6, "and reads every book's title in the same run, at both turns its shape allows", await look(page, () => tess.reads));
     const titles = await page.$$eval("#bs-list li", (l) => l.map((x) => x.textContent));
     // a tall spine reads across once turned a quarter, so its crop is read as its height by its width
     check(titles.join() === "Title 240x35,Title 260x40,Title 180x180", "each book is read at the turn that reads across, listed in the order found", titles);
     const helps = await page.$$eval("#bs-list li", (l) => l.map((x) => x.dataset.help));
     check(helps.join() === "spine,spine,cover", "a viewer's row says the book's view, not how sure its reading is", helps);
-    check(await page.evaluate(() => $("#tasks-box").hidden && !$("#summary-box").hidden), "a viewer has no ground-truth box: Summary lists the titles");
-    check(await page.evaluate(() => ["#ruler-btn"].every((s) => getComputedStyle($(s)).display === "none") && getComputedStyle($("#zoom-in")).display !== "none"),
+    check(await look(page, () => $("#tasks-box").hidden && !$("#summary-box").hidden), "a viewer has no ground-truth box: Summary lists the titles");
+    check(await look(page, () => ["#ruler-btn"].every((s) => getComputedStyle($(s)).display === "none") && getComputedStyle($("#zoom-in")).display !== "none"),
       "a photo has no ruler in the toolbar, its zoom kept (req/shell/image/toolbar)");
-    check(await page.evaluate(() => $("#channels").children.length === 0), "a photo shows no channel rows (req/shell/channels/rows)");
+    check(await look(page, () => $("#channels").children.length === 0), "a photo shows no channel rows (req/shell/channels/rows)");
     const m = await saved(page, "#bs-export", JSON.parse);
-    const asked = await page.evaluate(() => pyCalls);
+    const asked = await look(page, () => pyCalls);
     check(asked.join() === "run", "Run algorithm asks Python for the study's one run", asked);
     const [m1, m2, m3] = m.doc.books;
     check(m.name === "shelf_books.json" && m.doc.books.length === 3 && m1.id === 1 && m1.text === "Title 240x35" && m1.confidence === 0.9 && m1.reader === "lines"
@@ -185,11 +184,11 @@ try {
     check((await count()) === "3 books: 2 spines, 1 covers." && summaryRows[0][3] === "Books" && summaryRows[0][5] === "3" && summaryRows.length === 6
       && summaryRows[3][3] === "Book 1 (spine)" && summaryRows[3][5] === "Title 240x35", "Summary counts the books and the CSV lists each one's text", [await count(), summaryRows]);
     // req/shelves/summary: the study takes no area of interest (owner, 2026-11-29): Summary offers none, and counts every book
-    check(await page.evaluate(() => !$("#mask-row").checkVisibility() && !$("#mask-add").checkVisibility()), "Summary offers no Define Area of Interest");
+    check(await look(page, () => !$("#mask-row").checkVisibility() && !$("#mask-add").checkVisibility()), "Summary offers no Define Area of Interest");
 
     // req/shelves/books/versions: the page runs the study's default finder, the text-guided one, and offers no other; how it
     // works, how well and how a book is scored are in the popup of the (?) beside Run algorithm
-    const fold = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, inBox: !!$("#processing-box #algorithm-help"),
+    const fold = await look(page, () => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, inBox: !!$("#processing-box #algorithm-help"),
       bold: $("#algorithm-note strong")?.textContent || "", scoring: !$("#scoring-part").hidden && $("#scoring-note").textContent }));
     check(!fold.lists && fold.inBox && /^It shows precision of 0\.\d\d and recall of 0\.\d\d /.test(fold.bold), "no finder is offered to choose; the (?) says how the default one did", fold);
     check(/A book/.test(fold.scoring) && /title/.test(fold.scoring), "and after it how a book's box and its title are scored", fold.scoring);
@@ -198,8 +197,8 @@ try {
     // the edge-only finder, where the study's list marks it default, finds without the text finder
     page = await open("viewer", KEPT, {}, [], (ctx) => defaultIs(ctx, "shelves", "r5"));
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && $("#bs-list").children.length === 2);
-    check((await books(page)).length === 2 && !(await page.evaluate(() => window.textRuns)) && / edge-only: 2 books found;/.test(await found()),
-      "the edge-only finder runs without the text finder, and the status names it", [await page.evaluate(() => window.textRuns), await found()]);
+    check((await books(page)).length === 2 && !(await look(page, () => window.textRuns)) && / edge-only: 2 books found;/.test(await found()),
+      "the edge-only finder runs without the text finder, and the status names it", [await look(page, () => window.textRuns), await found()]);
     await page.context().close();
 
     // the text finder out of reach: the books are found without it, and Find says so
@@ -207,11 +206,11 @@ try {
       page = await open("viewer", KEPT, { textFinder: false });
       await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     });
-    const without = await page.evaluate(() => $("#status").textContent);
+    const without = await look(page, () => $("#status").textContent);
     check((await books(page)).length === 3 && /without the text finder/.test(without), "with the text finder out of reach, Find books finds without it and says so", without);
     await page.context().close();
 
-    const valueOf = (page) => page.evaluate(() => $(".bs-item input")?.value);
+    const valueOf = (page) => look(page, () => $(".bs-item input")?.value);
 
     // a tagger taking books off the photo: Not a book and Delete this book leave nothing behind on it
     page = await open("tagger", KEPT);
@@ -239,7 +238,7 @@ try {
     const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
     const heard = await studyTakes(page, KEYS);
     check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
-    const confirm = () => page.evaluate(() => { const p = $(".bs-item .bs-confirm"); return p && !p.hidden ? p.textContent : ""; });
+    const confirm = () => look(page, () => { const p = $(".bs-item .bs-confirm"); return p && !p.hidden ? p.textContent : ""; });
     check(await press({ ...ENTER, isComposing: true }) === false && (await rowsOf(page))[0] === "0/3 Books" && await confirm() === "",
       "an Enter ending a word being composed approves nothing", await rowsOf(page));
     await page.keyboard.press("Enter");
@@ -298,7 +297,7 @@ try {
     const fieldsShown = () => page.$$eval(".bs-item input[data-field]", (l) => l.map((x) => `${x.dataset.field}=${x.value}`));
     const adds = () => page.$$eval(".bs-item .bs-add a", (l) => l.map((x) => x.textContent));
     const chips = () => page.$$eval(".bs-item .bs-chip", (l) => l.map((x) => x.textContent));
-    const focusedField = () => page.evaluate(() => document.activeElement?.dataset?.field ?? null);
+    const focusedField = () => look(page, () => document.activeElement?.dataset?.field ?? null);
     const fHistory = (n = 1) => history(page).then((h) => h.slice(0, n).join());
     check((await fieldsShown()).join() === "title=Title 260x40,author=" && (await chips()).join() === "T,A"
       && (await adds()).join() === "+ Publisher,+ Volume,+ Library mark",
@@ -317,7 +316,7 @@ try {
     check((await fieldsShown()).join() === "title=Title 260x40,author=Herbert", "⇅ swaps them back", await fieldsShown());
     // part of the title selected and sent down to the author
     await page.fill('.bs-item input[data-field="title"]', "Dune Frank");
-    await page.evaluate(() => { const t = $('.bs-item input[data-field="title"]'); t.focus(); t.setSelectionRange(5, 10); });
+    await act(page, () => { const t = $('.bs-item input[data-field="title"]'); t.focus(); t.setSelectionRange(5, 10); });
     await page.keyboard.press("Alt+ArrowDown");
     await page.waitForFunction(() => document.activeElement?.dataset?.field === "author");
     check((await fieldsShown()).join() === "title=Dune,author=Frank Herbert", "Alt+↓ with text selected moves only that text to the field below", await fieldsShown());
@@ -334,7 +333,7 @@ try {
     await page.keyboard.press("Tab");
     await page.click('.bs-verdicts [data-do="right"]');
     check((await fieldsShown()).some((f) => f === "library="), "once a book on the photo has a library mark, every book shows its box open", await fieldsShown());
-    check(await page.evaluate(() => $(".bs-item .bs-field input[data-field=title]").style.borderLeftColor || getComputedStyle($(".bs-item .bs-field input[data-field=title]")).borderLeftColor) === "rgb(41, 121, 255)",
+    check(await look(page, () => $(".bs-item .bs-field input[data-field=title]").style.borderLeftColor || getComputedStyle($(".bs-item .bs-field input[data-field=title]")).borderLeftColor) === "rgb(41, 121, 255)",
       "each field's box carries its colour", null);
     await page.context().close();
   }
@@ -343,30 +342,30 @@ try {
     page = await open("tagger", KEPT);
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     const rows = () => rowsOf(page);
-    check((await rows()).join() === "0/3 Books" && await page.evaluate(() => !$("#summary-box").hidden && !$("#tasks-box").hidden),
+    check((await rows()).join() === "0/3 Books" && await look(page, () => !$("#summary-box").hidden && !$("#tasks-box").hidden),
       "Ground Truth Tasks has one task, Books, found and missed alike, and Summary shows beside it", await rows());
-    check(await page.evaluate(() => !/finder found/.test($("#tasks-box").textContent)), "the tasks box carries no instructions of its own");
-    const value = () => page.evaluate(() => $(".bs-item input")?.value);
+    check(await look(page, () => !/finder found/.test($("#tasks-box").textContent)), "the tasks box carries no instructions of its own");
+    const value = () => look(page, () => $(".bs-item input")?.value);
     const isSelected = () => { const t = $(".bs-item input"); return document.activeElement === t && t.selectionStart === 0 && t.selectionEnd === t.value.length && t.value.length > 0; };
-    const selected = () => page.evaluate(isSelected);
+    const selected = () => look(page, isSelected);
     // a few frames' grace for the box to take focus, bounded so a miss fails at once rather than hanging
     const settledSelected = () => orMissed(page.waitForFunction(isSelected, null, { timeout: STEP }));
-    const titleState = () => page.evaluate(() => [document.activeElement?.tagName, $(".bs-item input")?.selectionStart, $(".bs-item input")?.selectionEnd]);
+    const titleState = () => look(page, () => [document.activeElement?.tagName, $(".bs-item input")?.selectionStart, $(".bs-item input")?.selectionEnd]);
     check(await value() === "Title 260x40" && await page.$$eval(".bs-item canvas", (c) => c[0].width) === 260,
       "the walk starts at the leftmost book, not the finder's first, upright with what the reader read", await value());
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     check(await selected(), "the open book's title is focused with all its text selected, ready to retype");
-    check(await page.evaluate(() => !document.querySelector(".bs-item [data-view], .bs-item [data-lang], .bs-item [data-do='turn']")),
+    check(await look(page, () => !document.querySelector(".bs-item [data-view], .bs-item [data-lang], .bs-item [data-do='turn']")),
       "the task asks no spine or cover, no language and no quarter turn: Flip alone");
     // the stand-in worker's crops are flat grey: a picture with the photo's noise in it is drawn by the page itself
     check(await page.$eval(".bs-item canvas", (c) => { const d = testCopy(c).getImageData(0, 0, c.width, c.height).data; return new Set(Array.from(d.filter((_, i) => i % 4 === 0))).size > 10; }),
       "the book's picture is drawn by the page from the photo it shows, not by Python");
     // flipped upside down: drawn so, and read again at that turn alone, in both languages
-    const reads = await page.evaluate(() => tess.reads);
+    const reads = await look(page, () => tess.reads);
     await page.click('.bs-item [data-do="flip"]');
-    check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", reads), "the book flipped is read again");
-    check(await page.evaluate((n) => tess.reads - n, reads) === 1 && await page.evaluate(() => tess.langs.every((l) => l === "heb+eng")),
-      "Flip turns the book upside down and reads it again at that turn alone, in Hebrew and English", await page.evaluate(() => tess.langs));
+    check(await look(page, (n) => tess.reads > n && $("#status").textContent === "Book read again.", reads), "the book flipped is read again");
+    check(await look(page, (n) => tess.reads - n, reads) === 1 && await look(page, () => tess.langs.every((l) => l === "heb+eng")),
+      "Flip turns the book upside down and reads it again at that turn alone, in Hebrew and English", await look(page, () => tess.langs));
     await page.fill(".bs-item input", "הארי פוטר");
     // nothing is blacked out of the photo: an approved book stays as the photo shows it, its text on its backing enough
     // (owner, 2026-11-29)
@@ -387,8 +386,8 @@ try {
     check(await value() === "הארי פוטר", "Next goes to the next book along the shelves, round to the first", await value());
     check(!(await selected()), "an approved book's title is not selected for retyping");
     // the cover picked on the photo, and a book already approved picked there too
-    const toScreen = (x, y) => page.evaluate(([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
-    const viewOf = () => page.evaluate(() => [st.zoom, $("#scroller").scrollLeft, $("#scroller").scrollTop]);
+    const toScreen = (x, y) => look(page, ([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
+    const viewOf = () => look(page, () => [st.zoom, $("#scroller").scrollLeft, $("#scroller").scrollTop]);
     // the page's next n frames drawn, by when a smooth scroll begun has moved the view
     const frames = (n) => framesOf(page, n);
     // the view still for a frame, a smooth scroll that framed the last book over
@@ -403,14 +402,14 @@ try {
     await settled();
     for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-in");
     await idle(page);
-    await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 130 * st.zoom - sc.clientWidth + 40; sc.scrollTop = 190 * st.zoom - sc.clientHeight / 2; });
+    await act(page, () => { const sc = $("#scroller"); sc.scrollLeft = 130 * st.zoom - sc.clientWidth + 40; sc.scrollTop = 190 * st.zoom - sc.clientHeight / 2; });
     await settled(); await frames(1);
     const viewBefore = await viewOf();
-    await page.evaluate(() => { window.scrolls = 0; $("#scroller").addEventListener("scroll", () => window.scrolls++); });
+    await look(page, () => { window.scrolls = 0; $("#scroller").addEventListener("scroll", () => window.scrolls++); });
     await page.mouse.click(...(await toScreen(125, 190)));
     check(await value() === "Title 180x180", "clicking a book on the photo opens it in the task", await value());
     await frames(3);
-    check(await page.evaluate(() => window.scrolls) === 0, "a book clicked on the photo, partly in view, starts no scroll", await page.evaluate(() => window.scrolls));
+    check(await look(page, () => window.scrolls) === 0, "a book clicked on the photo, partly in view, starts no scroll", await look(page, () => window.scrolls));
     check(JSON.stringify(await viewOf()) === JSON.stringify(viewBefore), "a book clicked on the photo, partly in view, leaves the view where it was", [viewBefore, await viewOf()]);
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     check(await selected(), "a book picked on the photo, not yet approved, has its title selected to retype");
@@ -425,14 +424,14 @@ try {
     // bar, on whole pixels: only Chromium's Playwright carries one past the window's edge, or between two pixels.
     for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-in");
     await idle(page);
-    await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 50 * st.zoom; sc.scrollTop = 100 * st.zoom - sc.clientHeight / 2; });
-    const scrolled = () => page.evaluate(() => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
+    await act(page, () => { const sc = $("#scroller"); sc.scrollLeft = 50 * st.zoom; sc.scrollTop = 100 * st.zoom - sc.clientHeight / 2; });
+    const scrolled = () => look(page, () => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
     const before = await scrolled();
     const knob = await page.$$eval("#overlay .bs-corner", (cs) => { const r = cs[0].getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
-    const zoom = await page.evaluate(() => st.zoom);
+    const zoom = await look(page, () => st.zoom);
     // Escape in the middle of a corner's drag puts the corner back, the book read as it was (req/shell/drag/escape)
     {
-      const corners = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll("#overlay .bs-corner")].map((c) => [c.getAttribute("cx"), c.getAttribute("cy")])));
+      const corners = () => look(page, () => JSON.stringify([...document.querySelectorAll("#overlay .bs-corner")].map((c) => [c.getAttribute("cx"), c.getAttribute("cy")])));
       const kept = await corners(), read = await page.$eval(".bs-item input", (i) => i.value), logged = await history(page);
       await page.mouse.move(...knob); await page.mouse.down(); await page.mouse.move(Math.round(knob[0] - 60 * zoom), knob[1], { steps: 6 });
       const mid = await corners();
@@ -440,7 +439,7 @@ try {
       check(mid !== kept && await corners() === kept && await page.$eval(".bs-item input", (i) => i.value) === read && (await history(page)).join() === logged.join(),
         "Escape mid-drag puts a corner back where it was, the book unchanged and no GT action made", { kept, mid, after: await corners() });
     }
-    await page.evaluate(() => { window.covered = !$("#busy").hidden; new MutationObserver(() => { if (!$("#busy").hidden) covered = true; }).observe($("#busy"), { attributes: true }); });
+    await look(page, () => { window.covered = !$("#busy").hidden; new MutationObserver(() => { if (!$("#busy").hidden) covered = true; }).observe($("#busy"), { attributes: true }); });
     await page.mouse.move(...knob); await page.mouse.down(); await page.mouse.move(Math.round(knob[0] - 140 * zoom), knob[1], { steps: 6 });
     // the picture is painted in the frame after the corner moves
     await framesOf(page);
@@ -453,36 +452,36 @@ try {
     const after = await scrolled();
     check(before[0] > 0 && after.join() === before.join(), "dragging a corner moves the corner alone, never the photo under it", { before, after });
     // the box as dropped, straightened to the means of its opposite sides
-    check(await page.evaluate(() => $(".bs-item input")?.value === "Title 250x204"), "the box dropped is read again, straightened");
+    check(await look(page, () => $(".bs-item input")?.value === "Title 250x204"), "the box dropped is read again, straightened");
     check((await history(page)).slice(0, 2).join() === "Read a title again,Moved a book's corner",
       "a corner dropped is one GT action, and the reading that follows it is another, carrying its answer", await history(page));
-    check(!(await page.evaluate(() => covered)), "a corner dragged on the photo re-straightens and re-reads the book, the photo never covered");
+    check(!(await look(page, () => covered)), "a corner dragged on the photo re-straightens and re-reads the book, the photo never covered");
     // a row of Edit History hovered rings its book on the photo, in a colour the book's own outline and corners are not drawn in
     await page.hover("#eh-list li.go");
     await page.waitForFunction(() => !!document.querySelector('#overlay g[data-layer="ring"]')?.dataset.box);
-    const ringed = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'); return { box: g.dataset.box, colour: getComputedStyle(g.querySelector("ellipse")).stroke }; });
+    const ringed = await look(page, () => { const g = document.querySelector('#overlay g[data-layer="ring"]'); return { box: g.dataset.box, colour: getComputedStyle(g.querySelector("ellipse")).stroke }; });
     check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the colour its settings name, round the corners as dragged", ringed);
     await page.mouse.move(5, 5);
     for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-out");
     await idle(page);
     await page.click('.bs-verdicts [data-do="right"]');
-    check((await rows())[0] === "3/3 Books" && await page.evaluate(() => $("#gt-submit").disabled && !!document.querySelector('[data-do="none"]')),
+    check((await rows())[0] === "3/3 Books" && await look(page, () => $("#gt-submit").disabled && !!document.querySelector('[data-do="none"]')),
       "every book decided, the task asks for the missed ones before Submit", await rows());
     // right-click on the photo: a book added where no box is, sized as the books found, and one deleted from inside it
     // Edit History floats over the photo's right side, where the next clicks are: it is switched off
-    await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
+    await act(page, () => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
     // and painted gone: WebKit sends a click to what its last painted frame showed there
     await framesOf(page);
     await page.mouse.click(...(await toScreen(390, 250)), { button: "right" });
     check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here", "right-click off every book offers only Add a book");
     await page.click('#point-menu .item:text-is("Add a book here")');
-    check(await page.evaluate(() => $(".bs-item input")?.value === "Title 240x40"), "the book added is read");
+    check(await look(page, () => $(".bs-item input")?.value === "Title 240x40"), "the book added is read");
     check((await books(page)).length === 4 && (await rows())[0] === "3/4 Books", "Add a book here boxes a book at the click, sized as the books found, and reads it as one more book", await rows());
     check(await settledSelected(), "a book added here opens with its title focused and all its text selected, to retype", await titleState());
     await page.mouse.click(...(await toScreen(390, 250)), { button: "right" });
     await page.click('#point-menu .item:text-is("Delete this book")');
     check((await books(page)).length === 3 && (await rows())[0] === "3/3 Books", "Delete this book takes an added book away", await rows());
-    const tagged = await page.evaluate(() => pyCalls);
+    const tagged = await look(page, () => pyCalls);
     check(tagged.length && tagged.every((x) => x === "run"), "a book flipped, dragged or added is straightened and labelled in the page, asking Python for nothing but Find books' run", tagged);
     // a book can be added over a box already drawn: a box the finder drew over two books hides one of them
     await page.mouse.click(...(await toScreen(30, 150)), { button: "right" });
@@ -490,12 +489,12 @@ try {
     await page.keyboard.press("Escape");
     await page.click('[data-do="draw"]');
     for (const [x, y] of [[330, 60], [380, 60], [380, 280], [330, 280]]) await page.mouse.click(...(await toScreen(x, y)));
-    check(await page.evaluate(() => $(".bs-item input")?.value === "Title 220x50"), "the book drawn is read");
+    check(await look(page, () => $(".bs-item input")?.value === "Title 220x50"), "the book drawn is read");
     check((await rows())[0] === "3/4 Books", "Draw a book takes four corners on the photo, and the book drawn is one more book to review", await rows());
     check(await settledSelected(), "a book drawn opens with its title focused and all its text selected, to retype", await titleState());
     await page.click('.bs-verdicts [data-do="right"]');
     await page.click('[data-do="none"]');
-    check((await rows()).join() === "4/4 Books" && !(await page.evaluate(() => $("#gt-submit").disabled)), "None missed ends the task, and Submit opens", await rows());
+    check((await rows()).join() === "4/4 Books" && !(await look(page, () => $("#gt-submit").disabled)), "None missed ends the task, and Submit opens", await rows());
     const gt = await saved(page, "#analysis-dl");
     const [b1, b2, b3, b4] = gt.doc.books;
     check(gt.name === "shelf_analysis.json" && canonical(gt.doc.image.size) === canonical([W, H]) && gt.doc.books.length === 4 && b2.text === "הארי פוטר"
@@ -521,7 +520,7 @@ try {
     gt.doc.history.lines.filter((l) => typeof l[0] === "number" && l[1] !== "run" && l[1] !== "read"));
     const typedOnce = logged.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
     check(typedOnce.length === 1 && typedOnce[0].type === "approve", "the Hebrew title filled in and marked right is one GT action, whatever the keys it took", typedOnce);
-    check(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
+    check(await look(page, () => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
     await idle(page);
     const drafts = await storedDrafts(page);
     await page.context().close();
@@ -553,7 +552,7 @@ try {
     await page.click("#annotate-local");
     await until(page, () => shellForTests.page.get("analysis") === "edit");
     await idle(page);
-    const stepped = await page.evaluate(() => shellForTests.steps.filter((p) => p.key === "find" || p.key === "read").map((p) => p.done));
+    const stepped = await look(page, () => shellForTests.steps.filter((p) => p.key === "find" || p.key === "read").map((p) => p.done));
     check((await books(page)).length === 0 && stepped.join() === "true,true",
       "a draft of a photo with no book and none missed, continued, has Find books and Read titles done", [await books(page), stepped]);
     await page.context().close();
@@ -567,7 +566,7 @@ try {
     // while it is, so each step after waits for what it draws
     for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-out");
     await idle(page);
-    await page.evaluate(() => { tess.hold = true; });
+    await look(page, () => { tess.hold = true; });
     await page.mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
     await unsettled(page).click('#point-menu .item:text-is("Add a book here")');
     await page.waitForFunction(() => tess.held.length > 0);
@@ -576,18 +575,18 @@ try {
     const handles = () => page.$$eval("#overlay .bs-corner", (cs) => cs.map((c) => [+c.getAttribute("cx"), +c.getAttribute("cy")]).join(" "));
     const outline = () => page.$eval("#overlay g.bs-book.current .over", (p) => p.getAttribute("points"));
     // the book added, listed last in the Summary
-    const added = () => page.evaluate(() => [...document.querySelectorAll("#bs-list li")].at(-1)?.textContent);
+    const added = () => look(page, () => [...document.querySelectorAll("#bs-list li")].at(-1)?.textContent);
     const [resting, shape] = [await handles(), await outline()];
     const grip = await page.$eval("#overlay .bs-corner", (c) => { const r = c.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
-    await page.evaluate(() => { window.summed = 0; new MutationObserver((r) => { summed += r.length; }).observe($("#summary-box"), { subtree: true, childList: true, attributes: true, characterData: true }); });
+    await look(page, () => { window.summed = 0; new MutationObserver((r) => { summed += r.length; }).observe($("#summary-box"), { subtree: true, childList: true, attributes: true, characterData: true }); });
     const held = unsettled(page);
     await held.mouse.move(...grip); await held.mouse.down(); await held.mouse.move(grip[0] - 30, grip[1] - 20, { steps: 4 });
     await framesOf(page);
     const [moving, moved] = [await handles(), await outline()];
-    check(moving !== resting && moved !== shape && await page.evaluate(() => summed) === 0,
-      "a corner dragged moves the book's handles and outline, the Summary as it was", { resting, moving, shape, moved, summed: await page.evaluate(() => summed) });
+    check(moving !== resting && moved !== shape && await look(page, () => summed) === 0,
+      "a corner dragged moves the book's handles and outline, the Summary as it was", { resting, moving, shape, moved, summed: await look(page, () => summed) });
     // the stand-in answers at once, every read of the book's lines after: their answer is read into fields within the frame
-    await page.evaluate(() => { tess.hold = false; tess.release(); });
+    await look(page, () => { tess.hold = false; tess.release(); });
     await framesOf(page, 5);
     check(await handles() === moving && await added() === "", "a reading that lands mid-drag waits, the drag going on as it was", [await handles(), await added()]);
     await held.mouse.up();
@@ -618,7 +617,7 @@ try {
     check((await labels(page)).every((l) => !l.shown) && await outlined(), "Book text off: each book's outline alone, no text over it", await labels(page));
     await bookText();
     check((await labels(page)).every((l) => l.shown), "and on again, the text is back");
-    const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
+    const editor = (page) => look(page, () => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
     // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
     const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);
     await page.mouse.dblclick(...(await at(r3)));
@@ -626,15 +625,15 @@ try {
     await page.click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!$(".bs-item"));
     await idle(page);
-    await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
+    await act(page, () => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
     await framesOf(page);
     drawnText = await labels(page);
     check(drawnText.length === 3 && drawnText.every((l) => l.shown), "in edit mode the text is drawn too", drawnText);
     // req/shelves/truth/menu: a book's edits from the right-click menu, each its GT action, one row of Edit History
     const menuItems = () => page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join());
     const choose = async (p, label) => { await page.mouse.click(...(await at(p)), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); };
-    const latest = async () => { await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") !== "true") $("#history-btn").click(); }); const h = await history(page);
-      await page.evaluate(() => $("#history-btn").click()); await framesOf(page); return h[0]; };
+    const latest = async () => { await act(page, () => { if ($("#history-btn").getAttribute("aria-pressed") !== "true") $("#history-btn").click(); }); const h = await history(page);
+      await act(page, () => $("#history-btn").click()); await framesOf(page); return h[0]; };
     await page.mouse.click(...(await at(r1)), { button: "right" });
     check(await menuItems() === "Add a book here,Edit text,Approve this book,Swap title and author,Flip upside down,Delete this book", "in edit mode a right-click on a book offers its edits", await menuItems());
     await page.keyboard.press("Escape");
@@ -646,9 +645,9 @@ try {
     await choose(r1, "Swap title and author");
     check(await unsaved(page) === 2 && /^Swapped/.test(await latest()) && (await labels(page))[0].lines[0] === "Title 240x35", "Swap title and author swaps them: one GT action", await unsaved(page));
     await choose(r3, "Edit text");
-    check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Title 180x180"]) && await page.evaluate(() => document.activeElement?.closest(".bs-text-edit") !== null),
+    check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Title 180x180"]) && await look(page, () => document.activeElement?.closest(".bs-text-edit") !== null),
       "Edit text opens the book's text in place on the photo, its title focused", await editor(page));
-    const placed = await page.evaluate(() => { const r = document.querySelector(".bs-text-edit").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const placed = await look(page, () => { const r = document.querySelector(".bs-text-edit").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     const corner = await toScreenOf(page, 120, 100), far = await toScreenOf(page, 300, 280);
     check(placed[0] > corner[0] && placed[0] < far[0] && placed[1] > corner[1] && placed[1] < far[1], "over the book", { placed, corner, far });
     await page.fill(".bs-text-edit input", "Dune");
@@ -656,7 +655,7 @@ try {
     check(await editor(page) === null && await unsaved(page) === 3 && /Dune$/.test(await latest()) && (await labels(page))[2].lines[0] === "Dune",
       "Enter commits it, the same set-fields GT action the task makes, and the photo shows it", [await unsaved(page), await labels(page)]);
     // what is selected on the photo is the task's book (req/shell/ground-truth/selection): a click opens the first, a double-click the cover
-    const opened = () => page.evaluate(() => ({ item: shellForTests.tasks.current()?.item ?? null,
+    const opened = () => look(page, () => ({ item: shellForTests.tasks.current()?.item ?? null,
       current: [...document.querySelectorAll('#overlay g[data-layer="bs"] g.bs-book')].map((g, k) => (g.classList.contains("current") ? k : -1)).filter((k) => k >= 0) }));
     await page.mouse.click(...(await at(r1)));
     const first = await opened();

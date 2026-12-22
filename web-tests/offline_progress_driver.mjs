@@ -4,40 +4,28 @@
 // line below the list counts the files and says the speed and the time left, and each image in is marked kept in its row.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/offline_progress_driver.mjs [SHOTS]
-import path from "node:path";
-import { held } from "./held.mjs";
-import { orMissed } from "./page_until.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { image } from "./images.mjs";
+import { testWorld, check, expecting, held, orMissed, untilHeard, unsettled, idle, image, shot, timePasses, look } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
-import { idle } from "./page_until.mjs";
-import { expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [shots] = process.argv.slice(2);
-const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
+const w = await testWorld();
 w.site.withGoogle();
 // TestStudy listed, its Python Pyodide's own alone, and its own folder holding three images
-w.studies.editList((list) => [...list, { id: "teststudy", title: "TestStudy", stage: "Develop", icon: "web/icon.svg", root: drive.rootOf("teststudy").id }]);
 const NAMES = ["one.png", "two.png", "three.png"];
 const folder = w.studyFolder("teststudy");
+w.studies.editList((list) => [...list, { id: "teststudy", title: "TestStudy", stage: "Develop", icon: "web/icon.svg", root: folder.id }]);
 const ids = NAMES.map((name, i) => folder.holds(image.png(name, { width: 200, height: 200, seed: i + 1 })).id);
 // each image's download kept back until the test lets it go
 const holds = new Map(ids.map((id) => [id, held()]));
-drive.hold = (call) => (call.kind === "download" && holds.has(call.id) ? holds.get(call.id).hold() : null);
+w.driveHolds((call) => (call.kind === "download" && holds.has(call.id) ? holds.get(call.id).hold() : null));
 
 // the page's clock, which runs as the real one does, so the test can make a download take long enough to time its speed
-const device = w.device(), ctx = await device.context();
-await ctx.clock.install();
+const device = w.device().dated();
 const page = await device.opens("teststudy", { until: "title" });
 // the store's chip in the status bar, the popup's rows by name and the line below its list
-const chip = () => page.evaluate(() => document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent.trim() || "");
-const rows = () => page.$$eval("#offline-files .file-row", (rs) => Object.fromEntries(rs.map((r) => [r.querySelector(".name").textContent,
+const chip = () => look(page, () => document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent.trim() || "");
+const rows = () => look(page, () => Object.fromEntries([...document.querySelectorAll("#offline-files .file-row")].map((r) => [r.querySelector(".name").textContent,
   { state: r.dataset.state || "", size: r.querySelector(".size").textContent, kept: !!r.querySelector(".size .offline-mark") }])));
 const line = () => page.textContent("#offline-msg");
 
@@ -58,10 +46,10 @@ try {
   check(r["one.png"].state === "downloading" && r["two.png"].state === "waiting" && r["three.png"].state === "waiting",
     "its row says it is downloading, the rows after it wait: " + JSON.stringify(r));
   check(/^Downloading 1 of 3 · /.test(await line()), "the line below the list counts the files: " + JSON.stringify(await line()));
-  await shot(page, "offline-progress");
+  await shot(page, shots, "offline-progress");
 
   // one.png in two seconds on, two.png held: one.png kept in its row, the speed and time left said
-  await ctx.clock.fastForward(2000);
+  await timePasses(page, 2000, { cutting: true });
   holds.get(ids[0]).release();
   await holds.get(ids[1]).asked;
   await page.waitForFunction(() => document.querySelector("#offline-files .file-row[data-state=done]"));
@@ -87,11 +75,16 @@ try {
   await page.click("#user-menu summary");
   await page.click("#manage-storage");
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
-  const asked = (gate) => Promise.race([gate.asked, new Promise((_, no) => setTimeout(() => no(new Error("the request held was never asked: " + JSON.stringify(drive.calls.slice(-6).map((c) => [c.kind, c.id, c.parent])))), STEP))]); // bounds a hang: a held request never asked fails the case with what was asked instead
+  // a held request never asked fails the case with what was asked instead
+  const asked = async (gate) => {
+    let was = false;
+    gate.asked.then(() => { was = true; });
+    if (!(await untilHeard(() => was, () => gate.asked, { timeout: STEP }))) throw new Error("the request held was never asked: " + JSON.stringify(w.driveCalls().slice(-6).map((c) => [c.kind, c.id, c.parent])));
+  };
   // the popup opened again, held as its first request of the kind and folder or file asked comes
   const reopened = async (gate, ask) => {
-    if (await page.evaluate(() => document.querySelector("#offline-dlg").open)) await page.click("#offline-close");
-    drive.hold = (call) => (ask(call) ? gate.hold() : null);
+    if (await look(page, () => document.querySelector("#offline-dlg").open)) await page.click("#offline-close");
+    w.driveHolds((call) => (ask(call) ? gate.hold() : null));
     await unsettled(page).click('#storage-list .group[data-group="study:teststudy"] .make-offline');
     await asked(gate);
   };
@@ -108,35 +101,35 @@ try {
   await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
     await covering(page, "offline.listing", "listing", "offline", async () => {
       await reopened(gate, (c) => c.kind === "list" && c.parent === folder.id);
-      await ctx.setOffline(true, { cutting: true });
+      await device.goesOffline(page, { cutting: true });
       await idle(page);
     });
-    drive.hold = () => null; gate.release();
+    w.driveHolds(null); gate.release();
   }, { maybe: true });
   // the popup's own word on the network gone may replace the failure's, as the page learns it is offline
   check(/folder could not be read|once you are online/.test(await files()), "the network gone as the popup reads the folder: it says the folder could not be read now: " + JSON.stringify(await files()));
-  await ctx.setOffline(false);
+  await device.backOnline(page);
   // an image deleted as it is about to download, then the network gone under another's download
   await page.click("#offline-close");
-  drive.hold = () => null;
+  w.driveHolds(null);
   await page.click('#storage-list .group[data-group="study:teststudy"] .make-offline');
   await page.waitForFunction(() => document.querySelectorAll("#offline-files input.file:not(:disabled)").length === 2 && !document.querySelector("#offline-go").disabled);
   gate = held();
-  drive.hold = (call) => (call.kind === "download" && call.id === four.id ? gate.hold() : null);
+  w.driveHolds((call) => (call.kind === "download" && call.id === four.id ? gate.hold() : null));
   await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
     await covering(page, "offline.download", "id", "offline", async () => {
       await unsettled(page).click("#offline-go");
       await asked(gate);
-      await ctx.setOffline(true, { cutting: true });
+      await device.goesOffline(page, { cutting: true });
       await idle(page);
     });
-    drive.hold = () => null; gate.release();
+    w.driveHolds(null); gate.release();
   }, { maybe: true });
   check(/^Could not finish/.test(await line()), "the network gone under a download ends it, saying it could not finish: " + JSON.stringify(await line()));
-  await ctx.setOffline(false);
+  await device.backOnline(page);
   await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   gate = held();
-  drive.hold = (call) => (call.kind === "download" && call.id === five.id ? gate.hold() : null);
+  w.driveHolds((call) => (call.kind === "download" && call.id === five.id ? gate.hold() : null));
   await expecting(/404/, () => covering(page, "offline.download", "id", "deleted", async () => {
     await unsettled(page).click("#offline-go");
     await asked(gate);
@@ -144,8 +137,7 @@ try {
     await idle(page);
   }));
   check(/^Could not finish/.test(await line()), "an image deleted as it downloads ends the download, saying it could not finish: " + JSON.stringify(await line()));
-  drive.hold = () => null;
+  w.driveHolds(null);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

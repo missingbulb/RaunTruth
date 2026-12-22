@@ -1,3 +1,6 @@
+// How it works: sets a change behind the page, runs the body that makes a place ask, then proves the cell from the
+// Drive fake's answers and from V8's precise-coverage count of the place's own handler (Chromium launched for it); each
+// cell's engine CPU seconds are held to store_matrix_budget.json, and the census reads the claims off the calls.
 // req/checks/store-matrix: a test's claim on one cell of the store matrix, proven as it is made. A cell is a place the page
 // settles a store answer and one outcome past ok it handles there; a test claims it by driving the chain, something held,
 // a change behind the page, the place's request, inside covering(), which then shows that the Drive fake answered as
@@ -15,16 +18,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import v8 from "node:v8";
-import { check } from "./checks.mjs";
-import { countsCalls } from "./harness.mjs";
-import { keptStoreSites } from "../dev/tools/build/store_sites.mjs";
+import { check } from "../checks.mjs";
+import { countsCalls } from "../harness.mjs";
+import { keptStoreSites } from "../../dev/tools/build/store_sites.mjs";
 
 // the engines' counts of a function's calls from its first, the browser's and this process's own
 countsCalls();
 v8.setFlagsFromString("--no-lazy-feedback-allocation");
 
 // STORE_MATRIX_ROOT: another tree's page, table and budget, for the test of this file on a drawn one
-const REPO = process.env.STORE_MATRIX_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = process.env.STORE_MATRIX_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (name) => JSON.parse(fs.readFileSync(path.join(REPO, "web-tests", name), "utf8"));
 export const MATRIX = read("store_matrix.json");
 const BUDGET = read("store_matrix_budget.json");
@@ -125,8 +128,8 @@ export async function covering(subject, site, held, change, body) {
   if (!op || !holds.includes(held) || !(change in MATRIX.changes)) throw new Error(`store cell ${cell}: the site (op ${s.op}) holds ${holds.join(", ") || "nothing the table names"}; the census says what is wrong`);
   const kind = met(held, change, op);
   if (!KINDS.includes(kind) || !s.kinds.includes(kind)) throw new Error(`store cell ${cell}: Table 1 gives it ${kind}, no outcome "${site}" handles past ok`);
-  const drive = subject.underNode ? subject.drive : (await import("./fakes/google_drive.mjs")).googleDrive(subject.context());
-  const google = subject.underNode ? subject.google : (await import("./fakes/google_sign_in.mjs")).signIn(subject.context());
+  const drive = subject.underNode ? subject.drive : (await import("../fakes/google_drive.mjs")).googleDrive(subject.context());
+  const google = subject.underNode ? subject.google : (await import("../fakes/google_sign_in.mjs")).signIn(subject.context());
   // the case's calls: those it makes, and those under way as it begins, a call held for it among them
   const under = drive.calls.filter((c) => c.answered === undefined), from = drive.calls.length;
   const theCase = () => [...under, ...drive.calls.slice(from)];

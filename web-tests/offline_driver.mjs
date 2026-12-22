@@ -17,6 +17,10 @@
 // TIFF: a small z-stack the study it walks can open. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/offline_driver.mjs SITE TIFF [SHOTS]
+// How it works: SITE is the release's own build (assembled by the test), served with Cloudflare's headers, and the
+// page runs it with the real worker, the real service worker and real Pyodide, as a stand-in could not show what the
+// worker really keeps. Online it downloads a study for offline, then the network is cut (the browser offline and the
+// server refusing) and the page is opened and used again; Chromium is asked over DevTools whether the site installs.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +33,7 @@ import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
-import { keptSizesWrong } from "./kept_sizes.mjs";
+import { keptSizesWrong } from "./instruments/kept_sizes.mjs";
 import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);

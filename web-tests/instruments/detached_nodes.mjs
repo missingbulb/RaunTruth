@@ -1,3 +1,6 @@
+// How it works: takes a heap snapshot over DevTools (Chromium alone) and walks it for the nodes no document holds,
+// grouped by the top of each detached tree and the chain that keeps it; a snapshot is slow, so a test takes one only
+// after a count has already failed.
 // The DOM nodes detached from the document that the heap still holds, from a heap snapshot: how many of each, by the top
 // of its detached tree and the chain of what holds it. What a node count outside the document is made of.
 export async function detached(cdp, { depth = 6 } = {}) {

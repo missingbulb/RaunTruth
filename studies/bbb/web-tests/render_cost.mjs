@@ -8,7 +8,7 @@ import { image } from "../../../web-tests/images.mjs";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { idleAndLeak, screenOf, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { idleAndLeak, screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 import { finderWorker } from "./finder_stand_in.mjs";
 
 export const id = "bbb";

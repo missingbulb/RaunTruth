@@ -5,6 +5,9 @@ The curve is written twice, in algorithm/vessel_model.py (which fits it) and web
 them to agree, so neither can drift from the other. Needs node on the PATH.
 
 Run: python3 tests/test_vessel_model_curve.py
+
+How it works: the curve is fitted by the Python and evaluated by model.js under Node, in a process (an inline script),
+on the same points, and the two are compared.
 """
 import json
 import os

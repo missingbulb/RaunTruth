@@ -2,6 +2,9 @@
 // per-account share lets each account read, the batch endpoint answering each part as its single call would, the
 // revisions a replace keeps, and the permissions it lists and changes. Exits 1 on a failed check.
 //   node web-tests/fake_drive_driver.mjs
+// How it works: the fake is the subject, so it is built under Node by its own constructor, not through the world, and its
+// state (folders, readers) is written directly; each case asks it over HTTP as the page would, as several signed-in
+// accounts or the site's key, and checks the status and body that come back.
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { SCOPES } from "./fakes/google_sign_in.mjs";
 import { check } from "./checks.mjs";

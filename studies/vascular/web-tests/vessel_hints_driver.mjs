@@ -5,18 +5,13 @@
 // its history or without, is read with no snapshot inflated, its viewer handed no probability and no work, and is final
 // by its areas checked. Exits 1 on a failed check.
 //   node studies/vascular/web-tests/vessel_hints_driver.mjs STUDIES
-import { fromScratch } from "../../../web-tests/annotating.mjs";
-import { idle } from "../../../web-tests/page_until.mjs";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+// How it works: it wraps the page's DecompressionStream in an init script to count the snapshots a history inflates,
+// compares two pages' model canvases by a hash of their pixels, and gives the walk its verdicts and its area done
+// through the study's own act(); the rest arranges, acts and reads through the world and the study's kit (stand_in.mjs).
+import { fromScratch, idle, openFromDrive, viewDrawn, check, mustHold, look, download } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { viewDrawn } from "../../../web-tests/page_frames.mjs";
+import { vascularWorld, vascularModel, untilTasks, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
-import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
 import { vesselModel } from "./drawn_models.mjs";
 
 const [studies] = process.argv.slice(2);
@@ -35,10 +30,8 @@ const moved = (p) => (p + 1 / 3) % 1;
 const asRan = run((e, p) => p), inside = model.edges.filter((e) => pointsOf(e).every(IN)), outside = model.edges.filter((e) => pointsOf(e).every(OUT));
 mustHold(inside.length > 0 && outside.length > 0, "the first area holds vessels of its own, and others lie outside it", { inside: inside.length, outside: outside.length });
 
-const site = await serve(studies, asRan);
-const browser = await launch(pw), w = world(browser, site.origin);
-atStage(browser, "Develop");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vascular-hints-"));
+const w = await vascularWorld({ studies, model: asRan, stage: "Develop" });
+const devices = new Map();
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 // a page of a device of its own, on the stack; every snapshot a history holds inflated on it counted in window.inflated
 async function opened() {
@@ -49,16 +42,17 @@ async function opened() {
     window.DecompressionStream = class extends Native { constructor(...a) { super(...a); window.inflated++; } };
   });
   const page = await device.opens("vascular");
+  devices.set(page, device);
   await openFromDrive(page, stack);
   await page.waitForFunction(() => !$("#run").disabled);
-  await page.evaluate(() => { $("#notice").hidden = true; });
+  if (await page.isVisible("#notice")) await page.click("#notice-ok");
   return page;
 }
 // the model's canvas as drawn once the page is idle, by its pixels: Firefox writes a chunk of its own, different on each
 // device, into a canvas's PNG, so two devices' files differ where their pixels do not
 const drawn = async (page) => {
   await idle(page); await viewDrawn(page);
-  return page.evaluate(async () => {
+  return look(page, async () => {
     const c = $("#mcv"), px = testCopy(c).getImageData(0, 0, c.width, c.height).data;
     return [c.width, c.height, ...new Uint8Array(await crypto.subtle.digest("SHA-256", px))].join();
   });
@@ -67,67 +61,67 @@ const drawn = async (page) => {
 async function editing() {
   const page = await opened();
   await fromScratch(page, "#run");
-  await page.waitForFunction(() => !$("#vm-review").hidden && window.vascular.tasks().area === 0 && window.vascular.tasks().focused);
+  await page.waitForFunction(() => !$("#vm-review").hidden);
+  await untilTasks(page, (t) => t.area === 0 && t.focused);
   await page.click("#area-key");
-  await page.waitForFunction(() => !window.vascular.tasks().focused);
+  await untilTasks(page, (t) => !t.focused);
   return page;
 }
 // the segments of the vessels drawn wholly in the first area
-const insideSegments = (page) => page.evaluate(({ IN_W, IN_H }) => {
-  const m = window.vascular.model().model, at = new Map(m.nodes.map((n) => [n.id, n]));
+const insideSegments = async (page) => {
+  const m = (await vascularModel(page)).model, at = new Map(m.nodes.map((n) => [n.id, n])), [IN_W, IN_H] = [W / 4 - 5, H / 4 - 5];
   return m.edges.filter((e) => [at.get(e.a), ...e.via, at.get(e.b)].every((p) => p.x < IN_W && p.y < IN_H)).flatMap((e) => e.segment_ids);
-}, { IN_W: W / 4 - 5, IN_H: H / 4 - 5 });
+};
 
 try {
   const ran = await editing();
   const asRanDrawn = await drawn(ran);
-  check(await ran.evaluate(() => { const es = window.vascular.model().model.edges; return es.some((e) => e.probability != null) && es.every((e) => e.verdict == null); }),
+  const es = (await vascularModel(ran)).model.edges;
+  check(es.some((e) => e.probability != null) && es.every((e) => e.verdict == null),
     "in Edit Mode the run's vessels wait for a verdict, each with its probability");
 
-  site.answering(run((e, p) => (pointsOf(e).every(OUT) ? moved(p) : p)));
+  w.answering(run((e, p) => (pointsOf(e).every(OUT) ? moved(p) : p)));
   const elsewhere = await editing();
   check(await drawn(elsewhere) === asRanDrawn, "the probabilities of the vessels outside the open area moved, not a pixel of the model's canvas changes");
-  await elsewhere.context().close();
+  await devices.get(elsewhere).close();
 
-  site.answering(run((e, p) => (pointsOf(e).every(IN) ? moved(p) : p)));
+  w.answering(run((e, p) => (pointsOf(e).every(IN) ? moved(p) : p)));
   const within = await editing();
   const withinDrawn = await drawn(within);
   check(withinDrawn !== asRanDrawn, "the probabilities of the vessels waiting in the open area moved, their dashes change");
   // a verdict on each of them, the same on both pages: their probability no longer shows
   for (const page of [ran, within]) {
     const segments = await insideSegments(page);
-    await page.evaluate((segments) => window.vascular.act({ type: "decide", segments, verdict: "accepted" }), segments);
+    await look(page, (segments) => window.vascular.act({ type: "decide", segments, verdict: "accepted" }), segments);
   }
   check(await drawn(within) === await drawn(ran), "once they are accepted, the vessels whose probabilities moved are drawn as the others are");
-  await within.context().close();
+  await devices.get(within).close();
 
   // the field done whole, and the analysis downloaded with its history
-  await ran.evaluate(({ W, H, Z }) => window.vascular.act({ type: "area-done", area: 0, box: { x0: 0, y0: 0, x1: W, y1: H }, slices: [0, Z - 1] }), { W, H, Z: model.slices });
+  await look(ran, ({ W, H, Z }) => window.vascular.act({ type: "area-done", area: 0, box: { x0: 0, y0: 0, x1: W, y1: H }, slices: [0, Z - 1] }), { W, H, Z: model.slices });
   check((await edgeColours(ran))[1] === "green", "in Edit Mode, every area done, the model is final: Analysis's edge green", await edgeColours(ran));
-  const [dl] = await Promise.all([ran.waitForEvent("download"), ran.click("#analysis-dl")]);
-  const file = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  const file = JSON.parse((await download(ran, () => ran.click("#analysis-dl"))).text);
   mustHold(Array.isArray(file.history) && Object.keys(file.snapshots ?? {}).length > 0, "the analysis file holds its history, the run's snapshot in it");
   const { history: _h, snapshots: _s, ...bare } = file;
-  fs.writeFileSync(path.join(dir, "with_history.json"), JSON.stringify(file));
-  fs.writeFileSync(path.join(dir, "without_history.json"), JSON.stringify(bare));
+  const asFile = (name, value) => ({ name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)) });
 
   // the file opened read-only on another device
   const viewer = await opened();
-  await viewer.setInputFiles("#annotate-file-input", path.join(dir, "with_history.json"));
+  await viewer.setInputFiles("#annotate-file-input", asFile("with_history.json", file));
   await viewer.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   const withHistory = await drawn(viewer);
-  check(await viewer.evaluate(() => window.inflated) === 0, "a stored file opened in view mode inflates none of its history's snapshots, so replays nothing",
-    await viewer.evaluate(() => window.inflated));
-  check(await viewer.evaluate(() => window.vascular.model().model.edges.every((e) => e.probability == null && e.verdict == null)),
+  check(await look(viewer, () => window.inflated) === 0, "a stored file opened in view mode inflates none of its history's snapshots, so replays nothing",
+    await look(viewer, () => window.inflated));
+  check((await vascularModel(viewer)).model.edges.every((e) => e.probability == null && e.verdict == null),
     "the viewer is handed the file's model alone: no probability and no verdict on its vessels");
   check((await edgeColours(viewer))[1] === "green", "a file whose history checked every area is final, shown read-only: Analysis's edge green", await edgeColours(viewer));
   await viewer.click("#annotate-clear");
   await viewer.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
-  await viewer.setInputFiles("#annotate-file-input", path.join(dir, "without_history.json"));
+  await viewer.setInputFiles("#annotate-file-input", asFile("without_history.json", bare));
   await viewer.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   check(await drawn(viewer) === withHistory, "the same file with no history is drawn to the pixel as the one with it");
   check((await edgeColours(viewer))[1] === "orange", "with no history, no area is told checked, and the model is not final", await edgeColours(viewer));
 } catch (e) {
   check(false, "the run went on", String(e?.stack ?? e));
 }
-await browser.close(); site.close();
+await w.end();

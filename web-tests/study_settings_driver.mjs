@@ -4,19 +4,14 @@
 // page shows of it, and the Study Directory the site deploys decides what the switcher lists. Exits 1 on a failed check, 2 when
 // it cannot run.
 //   node web-tests/study_settings_driver.mjs ANSWERS ROOT IMAGE.png
-import { standIn } from "./stand_in_drive.mjs";
-import { idle, until } from "./page_until.mjs";
-import { expecting } from "./harness.mjs";
+import { standIn, idle, until, expecting, stageAct, indexLine, openFromDrive, look, act, served } from "./world.mjs";
 import { NAME } from "../web/shell/stages.js";
-import { stageAct } from "./setup_page.mjs";
-import { indexLine } from "./setup_images_page.mjs";
-import { openFromDrive } from "./drive_open.mjs";
 
 const [answers, rootDir, image] = process.argv.slice(2);
-const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, rootDir });
+const { w, root, ROOT, studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
 const SETTINGS = "rauntruth-study.json";
-const read = (page, sel, attr) => page.evaluate(([s, a]) => { const e = document.querySelector(s); return !e ? null : a ? e.getAttribute(a) : e.textContent.trim(); }, [sel, attr]);
-const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
+const read = (page, sel, attr) => look(page, ([s, a]) => { const e = document.querySelector(s); return !e ? null : a ? e.getAttribute(a) : e.textContent.trim(); }, [sel, attr]);
+const writesOfSettings = () => w.driveWrites().filter((x) => x[1] === SETTINGS);
 
 // the study's settings file, as its owner left it: every setting the page shows is the file's, not study.json's
 {
@@ -29,7 +24,7 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   await openFromDrive(page, image);
   await page.waitForSelector("#channels .channel", { state: "attached" });
   await idle(page);
-  const got = await page.evaluate(() => ({
+  const got = await look(page, () => ({
     title: document.querySelector("#title").textContent.trim(), tab: document.title, article: document.querySelector("#article-link").href,
     articleShown: !document.querySelector("#article-link").hidden,
     channel: [document.querySelector("#channels .channel .ch-name label")?.textContent, document.querySelector("#channels .channel")?.dataset.colour],
@@ -41,15 +36,15 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   await check(got.channel[0] === "Dim" && got.channel[1] === "#00ff00", "the first channel row's name and colour are the settings file's", got);
   await check(got.ring === "#ff00ff" && got.areasShown && got.areas === "6", "the ground truth's ring colour and the Areas menu's count are the settings file's", got);
   // what the page read is kept with the sign-in, for the study opened offline
-  const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).learned);
+  const learned = await look(page, () => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).learned);
   await check(learned?.["settings:teststudy"]?.title === "Renamed", "the page keeps the study's settings with the sign-in", learned);
-  await page.context().close();
+  await deviceOf(page).close();
 
   // offline on a device that read the study before: the settings it last read
-  const off = await open(true, { until: Date.now() - 1, learned });
+  const off = await open(true, { tokenLeft: -1, learned });
   await idle(off);
   await check(await read(off, "#title") === "Renamed", "a device that read the study before, its token run out, shows the file's name", await read(off, "#title"));
-  await off.context().close();
+  await deviceOf(off).close();
 }
 
 // the article's link (req/shell/study/article): before Public only where the settings file says to show it, and from Public always
@@ -62,20 +57,20 @@ for (const [settings, shown, why] of [
   studyFile({ article: "https://example.org/a", ...settings });
   const page = await open(true);
   await idle(page);
-  const got = await page.evaluate(() => { const a = document.querySelector("#article-link"); return { shown: a.getClientRects().length > 0, href: a.getAttribute("href"), target: a.target, rel: a.rel, text: a.textContent.trim() }; });
+  const got = await look(page, () => { const a = document.querySelector("#article-link"); return { shown: a.getClientRects().length > 0, href: a.getAttribute("href"), target: a.target, rel: a.rel, text: a.textContent.trim() }; });
   await check(got.shown === shown && got.href === (shown ? "https://example.org/a" : null) && got.target === "_blank" && /noopener/.test(got.rel) && got.text === "Article", why, { settings, got });
-  await page.context().close();
+  await deviceOf(page).close();
 }
 studyFile({ show_article: null });
 
 // the file lacks a key: study.json's stands in, and nothing is written for it; the next ordinary write carries it
 {
   studyFile({ title: null, description: null, article: null, channels: null, truth: null, stage: "Develop" });
-  const before = writesOfSettings().length, every = drive.writes.length;
+  const before = writesOfSettings().length, every = w.driveWrites().length;
   const page = await open(true);
   await idle(page);
-  await check(await read(page, "#title") === "TestStudy" && drive.writes.length === every, "a study whose file lacks a title shows study.json's, and opening the study page as its owner writes nothing to the store", [await read(page, "#title"), drive.writes.slice(every)]);
-  await page.context().close();
+  await check(await read(page, "#title") === "TestStudy" && w.driveWrites().length === every, "a study whose file lacks a title shows study.json's, and opening the study page as its owner writes nothing to the store", [await read(page, "#title"), w.driveWrites().slice(every)]);
+  await deviceOf(page).close();
   const setup = await open(true, { setup: true });
   await idle(setup);
   // what Study Setup writes of its own accord on opening (the study's images indexed) is an ordinary write, carrying the fallbacks
@@ -89,16 +84,16 @@ studyFile({ show_article: null });
   const wrote = writesOfSettings().slice(opened), doc = root.study();
   await check(wrote.length === 1 && doc.stage === "Analyze" && doc.title === "TestStudy" && Array.isArray(doc.channels) && doc.channels[0]?.name === "Grey",
     "the owner changing a setting makes one write, which holds the title and the other fallbacks beside the change", { wrote, doc });
-  await setup.context().close();
+  await deviceOf(setup).close();
   // the images indexed already, the file lacking a title again: opening Study Setup fills nothing in
   studyFile({ title: null });
-  const quiet = drive.writes.length;
+  const quiet = w.driveWrites().length;
   const again = await open(true, { setup: true });
   await again.waitForFunction(() => /up to date|written now/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
   await idle(again);
-  await check(drive.writes.length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
-    "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [drive.writes.slice(quiet), await indexLine(again)]);
-  await again.context().close();
+  await check(w.driveWrites().length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
+    "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [w.driveWrites().slice(quiet), await indexLine(again)]);
+  await deviceOf(again).close();
   studyFile({ stage: "Develop" });
 }
 
@@ -106,29 +101,29 @@ studyFile({ show_article: null });
 // own file, whatever the directory says
 {
   // a study of the repo's own besides TestStudy
-  const other = w.drive.studies.find((id) => id !== "teststudy");
+  const other = w.studiesOnDrive().find((id) => id !== "teststudy");
   w.studies.listed("teststudy", { title: "TestStudy", stage: "Develop" });
   w.studies.listed(other, { title: "Listed name", stage: "Analyze" });
   studyFile({ stage: "Analyze" });
   const members = (calls) => calls.filter((c) => c.kind === "batch" && calls[calls.indexOf(c) + 1]?.batched && calls[calls.indexOf(c) + 1].fields === "id");
-  let n = drive.calls.length;
+  let n = w.driveCalls().length;
   const page = await open(true, { directory: true });
   await idle(page);
-  const row = await page.evaluate((id) => { const a = document.querySelector(`#study-list a[data-id="${id}"]`); return a && [a.querySelector(".name").textContent, a.querySelector(".stage-tag").textContent]; }, other);
+  const row = await look(page, (id) => { const a = document.querySelector(`#study-list a[data-id="${id}"]`); return a && [a.querySelector(".name").textContent, a.querySelector(".stage-tag").textContent]; }, other);
   await check(row?.[0] === "Listed name" && row?.[1] === NAME.Analyze, "the switcher's row is the directory's name and stage", row);
-  const got = await page.evaluate(() => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
+  const got = await look(page, () => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
   await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
-  const calls = drive.calls.slice(n);
-  const rootsListed = await page.evaluate(async () => (await (await fetch("studies.json")).json()).map((m) => m.root).filter(Boolean)).catch(() => []);
+  const calls = w.driveCalls().slice(n);
+  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root).filter(Boolean);
   await check(members(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && rootsListed.includes(c.id)),
     "signed in, the switcher makes one Drive request, the members' batch, and none for a study's name", calls.map((c) => [c.kind, c.id, c.batched]));
-  await page.context().close();
-  n = drive.calls.length;
+  await deviceOf(page).close();
+  n = w.driveCalls().length;
   const out = await open(false, { directory: true });
   await idle(out);
-  const none = drive.calls.slice(n).filter((c) => c.kind === "batch" || rootsListed.includes(c.id));
+  const none = w.driveCalls().slice(n).filter((c) => c.kind === "batch" || rootsListed.includes(c.id));
   await check(none.length === 0, "signed out, the switcher asks Drive nothing", none.map((c) => [c.kind, c.id]));
-  await out.context().close();
+  await deviceOf(out).close();
   studyFile({ stage: "Develop" });
 }
 
@@ -145,25 +140,25 @@ studyFile({ show_article: null });
   let batches = 0, together;
   const bothAsked = new Promise((ok) => { together = ok; });
   const arrived = [];
-  drive.hold = async (c) => {
+  w.driveHolds(async (c) => {
     arrived.push(c);
     if (arrived.some((a) => a.id === indexId && a.kind === "download") && arrived.filter((a) => a.kind === "batch").length >= 2) together();
     if (letting && (rootListing(c) || (c.id === settingsId && c.kind === "download") || (c.batched && c.fields === "id") || (c.kind === "batch" && ++batches === 1))) return;
     await gate;
-  };
-  const n = drive.calls.length;
+  });
+  const n = w.driveCalls().length;
   const opening = open(true, { directory: true });
   await bothAsked;
-  const pending = drive.calls.slice(n).filter((c) => !c.answered);
+  const pending = w.driveCalls().slice(n).filter((c) => !c.answered);
   const named = (c) => c.kind === "download" && c.id === indexId;
   const roles = pending.filter((c) => c.kind === "batch");
   await check(pending.some(named) && roles.length >= 1, "with every answer held, the index file and the roles batch are both asked before either is answered",
-    drive.calls.slice(n).map((c) => [c.kind, c.id === indexId ? "index" : c.id === settingsId ? "settings" : c.id, c.fields, !!c.batched, !!c.answered]));
+    w.driveCalls().slice(n).map((c) => [c.kind, c.id === indexId ? "index" : c.id === settingsId ? "settings" : c.id, c.fields, !!c.batched, !!c.answered]));
   letting = false; free();
-  drive.hold = () => null;
+  w.driveHolds(null);
   const page = await opening;
   await idle(page);
-  await page.context().close();
+  await deviceOf(page).close();
 }
 
 // a previews file the settings file names and Drive holds no longer: the folder has no previews, and nothing is warned of
@@ -171,18 +166,18 @@ studyFile({ show_article: null });
   w.of(ROOT).indexes([{ id: "I-kept", name: "a.png", folder: ROOT, path: ["Study"], size: 1, sha: "x", modified: null }]).namesPreviews(ROOT, "gone-from-drive");
   let asked;
   const gone = new Promise((ok) => { asked = ok; });
-  drive.hold = (c) => { if (c.id === "gone-from-drive") asked(); return null; };
+  w.driveHolds((c) => { if (c.id === "gone-from-drive") asked(); return null; });
   const page = await open(true);
   await idle(page);
   // the browser's own line for the answer, the only one: the page says nothing of its own
   await expecting(/404/, async () => {
-    await page.evaluate(() => document.querySelector("#load-remote").click());
+    await act(page, () => document.querySelector("#load-remote").click());
     await gone;
     await idle(page);
   });
-  drive.hold = () => null;
-  await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && !document.querySelector("#remote-list .pic img")), "a named previews file gone from Drive: the dialog lists the image with no preview, quietly");
-  await page.context().close();
+  w.driveHolds(null);
+  await check(await look(page, () => document.querySelector("#remote-dlg").open && !document.querySelector("#remote-list .pic img")), "a named previews file gone from Drive: the dialog lists the image with no preview, quietly");
+  await deviceOf(page).close();
 }
 
 await done(0);

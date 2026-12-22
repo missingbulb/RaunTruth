@@ -9,17 +9,22 @@
 //           made again, the analysis started again, the image opened again, another study and back
 //   node web-tests/every_study_page_driver.mjs CASE STUDY ANSWERS STUDIES ROOT FILE
 // Exits 1 on what does not hold, 2 when it cannot run.
+// How it works: it knows nothing of the study but its id, so it reads the study's controls off the page itself (the
+// explorer's page_look), and its state through the page's test surfaces: the study's own actions module, imported in
+// the page from where the page loaded it, gives the file and the work a gesture leaves, and the shell's watched state
+// keeps and restores the walk's place. A part is seen drawn by a screenshot of its box with its markings on and off; an
+// edit undone is compared by a snapshot of the page's words (page_snapshot); a held Ctrl+Z is a loop of clicks a frame
+// apart in the page; and a leak is read from the browser's own counts of nodes and listeners over CDP (page_counts,
+// detached_nodes). What the study's states.json names stands in for what its page reaches off the site. The rest
+// opens and acts through the world.
 import fs from "node:fs";
 import path from "node:path";
-import { standIn } from "./stand_in_drive.mjs";
-import { fromScratch, startAgain } from "./annotating.mjs";
+import { standIn, fromScratch, startAgain, idle, frames } from "./world.mjs";
 import { SOFTWARE_3D } from "./engine.mjs";
-import { idle } from "./page_until.mjs";
-import { frames } from "./page_frames.mjs";
 import { look } from "./explore/page_look.mjs";
-import { snapshot, differ } from "./page_snapshot.mjs";
-import { cdpOf, metrics, REST } from "./page_counts.mjs";
-import { detached, grown } from "./detached_nodes.mjs";
+import { snapshot, differ } from "./instruments/page_snapshot.mjs";
+import { cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
+import { detached, grown } from "./instruments/detached_nodes.mjs";
 import { studyDir } from "./repo_file.mjs";
 
 const [CASE, study, answers, studies, rootDir, file] = process.argv.slice(2);

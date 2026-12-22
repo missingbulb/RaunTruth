@@ -12,10 +12,14 @@
 //   node web-tests/style_sweep_driver.mjs forced OUT     the forced states' looks of a page of its own, written under OUT
 // Each view a person reaches (not the theme, motion and width it is read again in) is read too with its elements under
 // forced states and its controls disabled (page_styles.mjs forced), each a view of its own named for the state.
+// How it works: a walk of every view a stylesheet decides, in each theme, motion and width, the views falling to its
+// shard (SHARD=i/n); at rest every element carrying hidden is read as computing display none. Its looks
+// (instruments/page_styles.mjs, page_snapshot.mjs) are only written where OUT is given, for style_diff.py: a recording,
+// never compared here.
 import fs from "node:fs";
 import path from "node:path";
-import { styles, still, forced } from "./page_styles.mjs";
-import { snapshot } from "./page_snapshot.mjs";
+import { styles, still, forced } from "./instruments/page_styles.mjs";
+import { snapshot } from "./instruments/page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";

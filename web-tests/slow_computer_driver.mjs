@@ -5,18 +5,15 @@
 // out of view is paused; and an image chosen while the study's own code is still coming in opens once the study is in.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/slow_computer_driver.mjs ANSWERS IMAGE.png STUDIES
+// How it works: the site it serves answers late on purpose, each answer held until the test lets it go: the stand-in
+// worker's run, the page's own reading of an image (its module wrapped to wait on a request the test holds), and, by a
+// route, the study's own code; a shining element planted far down the left bar shows an animation scrolled out of view
+// paused. The rest arranges, acts and reads through the world.
 import { EARLY } from "./early_messages.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { openFromDrive } from "./drive_open.mjs";
-import { fromScratch } from "./annotating.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { idle } from "./page_until.mjs";
+import { testWorld, check, expecting, openFromDrive, fromScratch, unsettled, idle, held, look, act } from "./world.mjs";
 import { stepsOf } from "./page_steps.mjs";
-import { held } from "./held.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const A = JSON.parse(fs.readFileSync(answers, "utf8"));
@@ -34,7 +31,7 @@ onmessage = async ({ data: m }) => {
   if (r.error) return postMessage({ type: "error", text: r.error });
   const b = bytes(r.mask); postMessage({ type: "result", action: m.action, meta: r.count, bytes: b, echo: m.echo }, [b.buffer]);
 };`;
-const { origin, server } = await serveSite({
+const w = await testWorld({ studies, serves: {
   "/web/worker.js": EARLY + STAND_IN,
   "/web/run-answer.json": async () => { await run.hold(); return JSON.stringify(failure ? { error: failure } : { count: A.count, mask: A.mask }); },
   // the page's own reading of an image, slow as on a slow computer: it waits for the test
@@ -43,20 +40,17 @@ export const openImage = async (...a) => { await fetch("/web/reading.json"); ret
   "/web/formats/image_open.real.js": { file: path.join(import.meta.dirname, "..", "web", "formats", "image_open.js") },
   "/web/reading.json": async () => { await read.hold(); return "{}"; },
   "/web/vendor/wheels.json": "[]",
-  "/web/studies.json": { file: studies },
-});
-const browser = await launch(pw), w = world(browser, origin);
+} });
 w.site.withoutGoogleClient();
 w.studyFolder("teststudy").holds({ name: "squares.png", mimeType: "image/png", bytes: fs.readFileSync(image) });
 
 // a computer reporting gb of memory, keeping the browser keys given, TestStudy open on it
 async function open(gb, keys = {}) {
-  const device = w.device().welcomed("anonymous").keeps(keys);
-  await (await device.context()).addInitScript((gb) => { Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => gb, configurable: true }); }, gb);
+  const device = w.device().welcomed("anonymous").keeps(keys).withMemory(gb);
   return { device, page: await device.opens("teststudy") };
 }
-const popup = (page) => page.evaluate(() => ($("#memory-dlg").open ? { why: $("#memory-why").textContent, optOut: !$("#memory-never").hidden } : null));
-const button = (page, id) => page.evaluate((id) => { const b = $(id); return b.disabled && b.classList.contains("working") ? "held" : b.disabled ? "off" : "free"; }, id);
+const popup = (page) => look(page, () => ($("#memory-dlg").open ? { why: $("#memory-why").textContent, optOut: !$("#memory-never").hidden } : null));
+const button = (page, id) => look(page, (id) => { const b = $(id); return b.disabled && b.classList.contains("working") ? "held" : b.disabled ? "off" : "free"; }, id);
 
 // ---- plenty of memory: no popup; slow buttons are held until their work is done ----
 {
@@ -78,11 +72,11 @@ const button = (page, id) => page.evaluate((id) => { const b = $(id); return b.d
   await idle(page);
   check(running === "held" && await button(page, "#run") === "free", "Run algorithm is held, with its spinner, until its answer is in", [running, await button(page, "#run")]);
 
-  const playing = () => page.evaluate(() => $("#far").getAnimations({ subtree: true })[0].playState);
-  await page.evaluate(() => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
+  const playing = () => look(page, () => $("#far").getAnimations({ subtree: true })[0].playState);
+  await act(page, () => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
   await page.waitForFunction(() => $("#far").classList.contains("offscreen"));
   const away = await playing();
-  await page.evaluate(() => $("#far").scrollIntoView());
+  await act(page, () => $("#far").scrollIntoView());
   await page.waitForFunction(() => !$("#far").classList.contains("offscreen"));
   check(away === "paused" && await playing() === "running", "an animation scrolled out of view is paused, and runs again once in view", [away, await playing()]);
   await device.close();
@@ -94,7 +88,7 @@ const button = (page, id) => page.evaluate((id) => { const b = $(id); return b.d
   const said = await popup(page);
   check(said?.optOut && /4 GB/.test(said.why) && /close other tabs/.test(said.why), "a computer with 4 GB gets the popup", said);
   await page.check("#memory-off"); await page.click("#memory-dlg button.primary");
-  const kept = await page.evaluate(() => localStorage.getItem("rauntruth-memory-tip-off"));
+  const kept = await look(page, () => localStorage.getItem("rauntruth-memory-tip-off"));
   check(kept === "true" && !(await popup(page)), "Don't show this again is kept", kept);
   await device.close();
 }
@@ -123,7 +117,7 @@ const button = (page, id) => page.evaluate((id) => { const b = $(id); return b.d
   code.release();
   await idle(page);
   const steps = await stepsOf(page);
-  check(steps === "Load image › Count*" && await page.evaluate(() => !!st.img), "an image chosen as the study came in is loaded, its first step the one to do", steps);
+  check(steps === "Load image › Count*" && await look(page, () => !!st.img), "an image chosen as the study came in is loaded, its first step the one to do", steps);
   await device.close();
 }
-await browser.close(); server.close();
+await w.end();

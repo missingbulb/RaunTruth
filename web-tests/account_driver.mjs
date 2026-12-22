@@ -11,6 +11,11 @@
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/account_driver.mjs [SHOTS]
+// How it works: besides a person's acts, the test listens to the browser: every request leaving for an address outside
+// the site's (so that the page reaches no other), a count of the page's calls to Google's APIs made by a script it adds
+// before the page's own, the page's uncaught errors, and, in Chromium, DevTools' report of where Google's window opens.
+// Google's sign-in and Drive's fakes are read raw (their calls, the settings file) and waited on as requests reach them,
+// and a click past the browser's 5 s user activation is set off by a timer in the page.
 import { ENGINE } from "./engine.mjs";
 import { isDeepStrictEqual as same } from "node:util";
 import { unsettled } from "./page_acts.mjs";
@@ -18,10 +23,9 @@ import { held as heldBack } from "./held.mjs";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
-import { pw, launch, check, expecting } from "./harness.mjs";
+import { check, expecting } from "./harness.mjs";
 import { CLIENT_ID as CLIENT } from "./fakes/site_settings.mjs";
-import { world, realWorldClock } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
+import { testWorld, realWorldClock } from "./world.mjs";
 import { orMissed, untilHeard, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { frames } from "./page_frames.mjs";
@@ -29,9 +33,7 @@ import { frames } from "./page_frames.mjs";
 const [shots] = process.argv.slice(2);
 
 const GSI = "https://accounts.google.com/gsi/client";
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld(), { origin } = w;
 w.site.withGoogle();
 // the user Google's window signs in; settings(): their settings file in their Drive's app folder, which savedSettings
 // changes to play another device; seen(): every request the page made to Google
@@ -216,7 +218,7 @@ try {
     gates.shift()();
     await until(() => file()?.["rauntruth-theme"] === "dark");
     // opened from the page, as a user opens another tab, which starts from this one's session
-    const [tab] = await Promise.all([a.ctx.waitForEvent("page"), a.page.evaluate(() => { window.open(location.href); })]);
+    const [tab] = await Promise.all([a.ctx.waitForEvent("page"), a.page.evaluate(() => { window.openForReal(location.href); })]);
     await tab.waitForFunction(() => document.querySelector("#sign-out")?.hidden === false);
     // its sync done: Drive's copy taken, or this device's change kept and saved
     await orMissed(Promise.race([tab.waitForFunction(() => document.documentElement.dataset.theme === "dark"), untilHeard(() => writes() > before + 2, () => google.next())]));
@@ -350,7 +352,7 @@ try {
     const files = () => google.settings.filter((f) => f.owner === "bea@acme.example");
     const gates = [], writes = [];
     google.hold = ({ method }) => { writes.push(method); return new Promise((ok) => gates.push(ok)); };
-    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(bea));
+    const d = await device(w.device().keepsStudyDirectory().signedInAs(bea));
     await until(() => gates.length > 0);
     await unsettled(d.page).click("#theme");
     await realWorldClock(d.page).past();
@@ -396,7 +398,7 @@ try {
     const cy = w.user("cy@acme.example").named("Cy").savedSettings({ "rauntruth-theme": "dark" });
     const files = () => google.settings.filter((f) => f.owner === "cy@acme.example");
     w.driveAnswersInPages(1);
-    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(cy));
+    const d = await device(w.device().keepsStudyDirectory().signedInAs(cy));
     check(await shows(d.page, () => document.documentElement.dataset.theme === "dark"), "with Drive answering in pages, a page signed in takes the settings file past the first page");
     await idle(d.page);
     check(files().length === 1, "and makes no second file", files().map((f) => f.id));
@@ -434,5 +436,5 @@ try {
   check(seen().filter((s) => /drive\/v3\/files(\?|$)/.test(s) && s.startsWith("GET")).every((s) => /spaces=appDataFolder/.test(s) || new RegExp(`'${ROOT}'[+ ]in[+ ]parents`).test(decodeURIComponent(s)) || /in[+ ]parents[+ ]and[+ ]\(name[+ ]=[+ ]'rauntruth-study\.json'\)/.test(decodeURIComponent(s))),
     "every Drive listing it made looked only in the app's own folder, the study's root for the roles, or a listed study's root for its settings file alone (req/shell/study/directory)");
 } finally {
-  await browser.close(); server.close();
+  await w.end();
 }
