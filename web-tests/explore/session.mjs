@@ -223,7 +223,7 @@ async function serve(flags) {
       cdp.on("Page.screencastFrame", onFrame);
       const was = await motions();
       let cast = true;
-      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 2 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
+      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 1 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
       // the frame before the action, which the browser sends once the cast starts
       if (cast) await Promise.race([got, new Promise((ok) => setTimeout(ok, 1000))]); // bounds a hang: a browser that sends no first frame
       const t0 = Date.now(), shown = filePicker(page.context()).shown;
