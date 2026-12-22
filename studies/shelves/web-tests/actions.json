@@ -1,0 +1,28 @@
+{
+ "image": {"name":"shelf.png","sha256":"abababababababababababababababababababababababababababababababab","width":400,"height":300,"um_per_px":null},
+ "output": {
+  "image": "shelf.png",
+  "W": 400,
+  "H": 300,
+  "reader": "tesseract",
+  "books": [
+   {"corners":[[60,40],[95,40],[95,280],[60,280]],"view":"spine","turn":3,"text":"Title 1","confidence":0.9},
+   {"corners":[[10,20],[50,20],[50,280],[10,280]],"view":"spine","turn":3,"text":"Title 2","confidence":0.8},
+   {"corners":[[120,100],[300,100],[300,280],[120,280]],"view":"cover","turn":0,"text":"Title 3","confidence":0.7}
+  ]
+ },
+ "actions": [
+  {"type":"move-corners","book":1,"corners":[[58,40],[95,40],[95,281],[58,281]]},
+  {"type":"flip","book":1},
+  {"type":"set-text","book":1,"text":"Dune"},
+  {"type":"set-fields","book":1,"fields":{"author":"Herbert"}},
+  {"type":"swap-fields","book":1,"a":"title","b":"author"},
+  {"type":"approve","book":1},
+  {"type":"read","book":2,"text":"Re","confidence":0.4,"reader":"lines","turn":1},
+  {"type":"add","book":4,"corners":[[330,60],[380,60],[380,280],[330,280]]},
+  {"type":"delete","book":3},
+  {"type":"approve","book":4,"fields":{"title":"Emma"}},
+  {"type":"checked","kind":"missed","box":[0,0,400,300]},
+  {"type":"unchecked","kind":"missed","box":[0,0,400,300]}
+ ]
+}

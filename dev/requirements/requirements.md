@@ -533,7 +533,7 @@ nobody has decided: what the page does there is not a requirement yet.
   icon (`req/shell/report/bug`) is a warning sign in the warning colour instead of a bug, named Unsupported browser, its
   tooltip saying why and that clicking it reports a problem; the report it opens is titled "Unsupported browser: ". The site's landing page (`req/shell/site/landing`) lists the
   same browsers, written in by the build from `web/browsers.json`. Test: `web-tests/test_problem_report_page.py`,
-  `web-tests/test_published_site.py`.
+  `web-tests/test_published_site.py`; a phone-sized window, `web-tests/test_phone_width_page.py`.
   </details>
 
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
@@ -570,7 +570,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is named for its colour. A study may leave a channel's colour to the file (set by the owner on
   2026-12-09). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
-  `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
+  `web-tests/test_image_box_page.py`, `web-tests/test_image_channels.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
   `study.json`'s `view.hide`, for images in a camera's colours with nothing to unmix.
   </details>
@@ -1164,7 +1164,8 @@ nobody has decided: what the page does there is not a requirement yet.
   back to where they were when the press began. That Escape does nothing else, no dialog closes on it,
   and letting go afterwards is no click and no drop.
   Every drag goes through one wrapper, so a new one cancels the same way. Test:
-  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`.
+  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`; the mask's lasso,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/drag/hint` While something is dragged that is not a plain change of view, a label at the bottom center of the page says "Hit 'esc' to cancel".
@@ -1974,7 +1975,7 @@ nobody has decided: what the page does there is not a requirement yet.
   image is dropped, its model unused, and the status line says "The algorithm's answer was not used: this image already
   has a model." A stored history of before this, holding a later run, replays that run from its output alone; where that
   is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
-  `web-tests/test_truth_actions.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
@@ -2762,7 +2763,7 @@ nobody has decided: what the page does there is not a requirement yet.
   colours included), leaving what the file does not say to `req/shell/channels/rows`; the image box says what the file
   states, its scale only when the file gives one in µm. A side bar it leaves empty gives its room to the image, and it
   has no ground truth, so a local image earns no notice about sending one. A TIFF opens uncompressed or
-  compressed with LZW, Deflate or PackBits. Test: `studies/viewer/web-tests/test_viewer.py`,
+  compressed with LZW, Deflate or PackBits. Test: `web-tests/test_image_channels.py`,
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
@@ -4450,7 +4451,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
-  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`.
+  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
@@ -4574,7 +4576,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and apps, with tips (tab groups, the shortcut that reopens closed tabs, Memory Saver) and "Don't
   show this again". The page running out of memory shows it whatever was chosen, saying so. An
   image chosen while the study's own code is still coming in opens once the study is in, as loaded,
-  the study's first step the one to do.
+  the study's first step the one to do. Test: `web-tests/test_slow_computer_page.py`.
   </details>
 
 - `req/shell/waiting/visible` Visible waiting: a spinner and the elapsed time, and a sweeping light while the study works.
@@ -4584,7 +4586,7 @@ nobody has decided: what the page does there is not a requirement yet.
   action runs (a finder, say), a photocopier's light sweeps back and forth over the image, with
   what it is doing and the elapsed time below. Set by the owner on 2026-11-10, the light is the shell's: a
   study says only that it works and what it is doing, and over an image the shell sweeps it, in every study
-  alike. Test: `web-tests/test_status_bar_page.py`.
+  alike. Test: `web-tests/test_status_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page
@@ -5562,7 +5564,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
   the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
-  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  of one area named for what it covers (named areas set by the owner on 2026-12-01, every study's own tests an area of
+  their own on 2026-12-22; `dev/tools/test-image/groups.json`,
   read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
   groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
   seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
@@ -5629,6 +5632,44 @@ nobody has decided: what the page does there is not a requirement yet.
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and
   turns away every other request leaving the machine; the run fails when a test's own route answers what a fake does.
   Test: `web-tests/test_harness.py`.
+  </details>
+
+- `req/checks/every-study` What must hold of any study is tested once, on every study by its id alone, and a study's
+  own tests hold only what is its own.
+  <details>
+
+  Set by the owner on 2026-12-22: "These are all generic tests that just need to take the name of the plugin, that is
+  the study, and execute it on them." Each study that runs Python is found in the tree and opened on the sample its
+  `states.json` names, so a study added is held to all of it with no test of its own.
+  Of its algorithm: the page lists the versions Python runs, and shows the numbers the lab wrote of these versions and
+  this scorer; its Python imports only what the page installs. Each version finds something in the sample, its answer
+  a model holding only what the schema names, each element named once, the same when run again, the image left as it
+  was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
+  lies in either half when that half is damaged, or marks the area in the model.
+  Its scorer is the study's own to test: no test here says how an answer is to be scored (the owner, 2026-12-22).
+  A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
+  image was checked (`req/lab/gt-tasks-done`).
+  Of its ground-truth actions, on that answer and on the study's own actions, kept as data in its
+  `web-tests/actions.json`: the file the page saves is the model Python made; after every action it is a model of the
+  schema and reads back with the work done on it; a verdict is the history's and never the file's; an action that
+  changes nothing, or whose element is gone, is skipped with a reason; every action is undone and redone step by step,
+  changes nothing in place, and says in words what it did and where; the history replays to the file; and the model is
+  final once every element has its verdict and the image was looked over.
+  Of its Processing box: each version it offers has a name, an icon and its steps as an outline, and the default's note
+  shows them as a list and, in bold, the precision and recall measured on it, or none where none was.
+  In Pyodide: every module imports, and the default version finds what the lab's Python finds.
+  Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
+  uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
+  image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
+  Every button of the task on show, every kind of item in the menu over the image and every key the study declares is
+  taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
+  made again they are as the gesture left them, a key does what its control does, and
+  in view mode none of these changes anything. And the walk, each step answered
+  as its own buttons offer, ends with the ground truth final, every task done and Save saying so, as it says
+  before that it is not, and undone is the run's again.
+  Test: `web-tests/test_every_study_algorithm.py`,
+  `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
+  `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
   </details>
 
 - `req/checks/fixed-chance` The page draws every random value from one source, which a page test seeds with a fixed value, so the page under test never acts by chance; the explorer's own walks still choose their seeds at random.
@@ -5781,8 +5822,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
   Time and memory are
   measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
-  rows a week of changes should have added). Test: each
-  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
+  rows a week of changes should have added). Test:
+  `web-tests/test_every_study_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 

@@ -57,6 +57,7 @@ for (const [settings, shown, why] of [
   [{ stage: "Develop", show_article: true }, true, "before Public, the owner having ticked Show the article now, the Article pill is the settings file's"],
   [{ stage: "Public", show_article: false }, true, "in Public the Article pill shows whatever the tick says"],
   [{ stage: "Review", show_article: false }, false, "in Review, unticked, no Article pill"],
+  [{ stage: "Public", article: null }, false, "a study naming no article has no Article pill, in Public either"],
 ]) {
   studyFile({ article: "https://example.org/a", ...settings });
   const page = await open(true);

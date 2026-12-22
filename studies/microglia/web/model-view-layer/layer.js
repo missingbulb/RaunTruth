@@ -84,10 +84,14 @@ export function mount(shell) {
   // the walk's cell, or the one picked: its outline in magenta, else a ring
   /** @type {SVGGElement | SVGCircleElement | null} */
   let ring = null;
-  w.watch("ring", (s) => ({ c: cell(s.shown, s.ui.selected), zoom: s.ui.zoom }), ({ c, zoom }) => {
-    if (!c) { ring?.remove(); ring = null; return; }
-    const next = c.mask ? el("g", { class: "mg-ring mg-ring-outline" }) : el("circle", { class: "mg-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
-    if (c.mask) next.append(/** @type {SVGImageElement} */ (outlineImage(el, decode(c.mask), shell.ring(), { edge: 1, fill: 0.18 })));
+  w.watch("ring", (s) => {
+    // its place and outline alone: a verdict on the cell leaves its ring as it is
+    const c = cell(s.shown, s.ui.selected);
+    return { x: c?.x ?? 0, y: c?.y ?? 0, r: c && radius(c), mask: c?.mask, zoom: s.ui.zoom };
+  }, ({ x, y, r, mask, zoom }) => {
+    if (r == null) { ring?.remove(); ring = null; return; }
+    const next = mask ? el("g", { class: "mg-ring mg-ring-outline" }) : el("circle", { class: "mg-ring", cx: x, cy: y, r: r + 4 / zoom });
+    if (mask) next.append(/** @type {SVGImageElement} */ (outlineImage(el, decode(mask), shell.ring(), { edge: 1, fill: 0.18 })));
     if (ring?.isConnected) ring.replaceWith(next); else if (into?.isConnected) into.after(next); else drawing().append(next);
     ring = next;
   }, { same: w.shallow });

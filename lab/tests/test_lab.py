@@ -543,27 +543,24 @@ def test_a_locked_model_is_scored_whatever_its_tagging_tasks_and_a_lab_truth_fil
     assert 'acme-task undone' in capsys.readouterr().err
 
 
-def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_history(acme, monkeypatch, capsys):
-    """req/lab/gt-tasks-done: a model's file holds no verdict and no check, so a study that asks for it (its
-    undone(doc, work)) is handed what the file's history says a person did, and the model as the scorer reads it."""
+def test_a_lab_truth_file_s_tasks_are_read_from_its_history(acme, monkeypatch, capsys):
+    """req/lab/gt-tasks-done: a model's file holds no verdict and no check, so those a study awaits (its
+    `awaits(model)`, given the model as the scorer reads it) are looked for in the file's history."""
     s, drive = acme
-    seen = []
-
-    def undone(doc, work=()):
-        seen.append((doc['labels'][0]['count'], work))
-        return None if any(a['type'] == 'checked' for a in work) else 'acme-check undone'
-    monkeypatch.setattr(s.module, 'undone', undone, raising=False)
+    monkeypatch.setattr(s.module, 'awaits', lambda model: [7, 9] if model['labels'][0]['count'] == 30 else [7, 8], raising=False)
     said = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'approve', 7], [1, 'approve', [8, 9], {'why': 'x'}], [1, 'unapprove', 8], [2, 'flip', 3]]
-    checked = [[3, 'checked', 'missed', 0, 0, 40, 30, {'area': 0}], [1, 'unchecked', 'missed', 0, 0, 4, 3]]
+    checked = [[1, 'unchecked', 'missed', 0, 0, 4, 3], [3, 'checked', 'missed', 0, 0, 40, 30, {'area': 0}]]
     os.makedirs(os.path.join(s.dir, 'lab', 'truth'))
     for n, (count, lines) in enumerate(((10, said), (30, said + checked))):
         with open(os.path.join(s.dir, 'lab', 'truth', f'acme-{n}.json'), 'w') as f:
-            json.dump(enveloped(TWENTY, count, lines), f)
+            doc = enveloped(TWENTY, count, lines)
+            json.dump(dict(doc, image=dict(doc['image'], width=40, height=30)), f)
     pairs = run.corpus(s, drive, which='lab')
     assert [t['doc']['labels'][0]['count'] for _, t in pairs] == [30], 'the model is read out of its envelope'
-    assert 'acme-check undone' in capsys.readouterr().err
+    assert '8 has no verdict' in capsys.readouterr().err
     approvals = [dict(type='approve', id=7), dict(type='approve', id=[8, 9]), dict(type='unapprove', id=8)]
-    assert seen == [(10, approvals), (30, approvals + [dict(type='checked', kind='missed', box=[0, 0, 40, 30]), dict(type='unchecked', kind='missed', box=[0, 0, 4, 3])])]
+    assert model_file.work(enveloped(TWENTY, 10, said)) == approvals
+    assert model_file.work(enveloped(TWENTY, 30, said + checked)) == (approvals + [dict(type='unchecked', kind='missed', box=[0, 0, 4, 3]), dict(type='checked', kind='missed', box=[0, 0, 40, 30])])
     # a base starts the work anew, with what its model was handed with
     held = base64.b64encode(zlib.compress(json.dumps(dict(labels=[], work=dict(approved=[4], checked=[dict(kind='missed', box=[0, 0, 1, 1])]))).encode())).decode()
     based = enveloped(TWENTY, 10, said + [[5, 'base', 'aa11bb22', {'from': {}}], [1, 'approve', 5]], {'aa11bb22': held})

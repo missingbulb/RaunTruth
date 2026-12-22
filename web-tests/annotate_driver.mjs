@@ -15,6 +15,7 @@ import { until, idle, orMissed } from "./page_until.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
 import { personFile } from "./old_extractions.mjs";
@@ -334,6 +335,24 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 await page.evaluate(() => $("#fx-add").click());
 await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
   "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
+// a mark made while the algorithm is still at work: its answer, come after, is dropped
+await page.click("#annotate-clear");
+await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none" && $("#annotate-scratch").checkVisibility());
+await page.click("#annotate-scratch");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
+await page.evaluate(() => {
+  const send = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (m, ...rest) { if (m?.type !== "call") return send.call(this, m, ...rest); window.sendCall = () => send.call(this, m, ...rest); };
+});
+await unsettled(page).click("#run");
+await page.waitForFunction(() => !!window.sendCall && !document.querySelector("#busy").hidden);
+await check(await page.evaluate(() => $("#busy").classList.contains("scan")), "while the algorithm works, the shell sweeps its light over the image, the study not asking (req/shell/waiting/visible)");
+await page.evaluate(() => $("#fx-add").click());
+await page.evaluate(() => window.sendCall());
+await page.waitForFunction(() => /^The algorithm's answer was not used/.test($("#status").textContent));
+await check((await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent))).some((t) => /^Algorithm ran/.test(t)),
+  "an answer that comes once something is marked is dropped: the mark stays alone, and no run joins the history (req/shell/ground-truth/run-first)", await model(page));
+await idle(page);
 // the page asked whether to be left while the study it showed has gone and the next is not yet in (a reload, a tab closed, in
 // the swap): nothing is unsaved then, and nothing throws
 await page.evaluate(() => {

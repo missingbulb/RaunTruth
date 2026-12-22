@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 _spec = importlib.util.spec_from_file_location('shelves_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
 scorer = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(scorer)
-from scorer import BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part
+BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part = (getattr(scorer, k) for k in ('BOX', 'SCORING', 'SLIP', 'TITLE', 'TITLE_MATCH', 'UNDECIDED', 'part'))
 from shelves import model
 
 

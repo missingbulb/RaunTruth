@@ -89,7 +89,8 @@ read for a title matcher; matching the titles is not part of it.
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
   than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
   (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
-  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`; key 2,
+  `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/shelves/books/text-toggle` The Model menu's Book text, on as the study opens, turns the books' text over the photo off and on; off, each book shows as its outline alone.
@@ -129,7 +130,7 @@ read for a title matcher; matching the titles is not part of it.
   ground-truth file from before the fields reads its text as the title, its one box having held the whole spine, so
   text read in any field counts against it. Every version is measured again under
   this score. Test:
-  `studies/shelves/algorithm-tests/test_versions.py`, `studies/shelves/algorithm-tests/test_score.py`,
+  `web-tests/test_every_study_algorithm.py`, `studies/shelves/algorithm-tests/test_score.py`,
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
@@ -237,7 +238,7 @@ read for a title matcher; matching the titles is not part of it.
   GT action and the reading after it another. The picture is the dragged book's own, so it follows rather than
   settling on drop. A reading of another book that lands while a corner is dragged waits for the drop, or for the drag
   let go, so the drag goes on as it was. Test: `studies/shelves/web-tests/test_shelves_page.py`,
-  `studies/shelves/web-tests/test_shelves_render_cost_page.py` (its `drag` scenario).
+  `web-tests/test_every_study_render_cost_page.py` (its `drag` scenario).
   </details>
 
 - `req/shelves/truth/fields` A book's text is set field by field: Title and Author always, Publisher, Volume and Library mark when used.
@@ -259,13 +260,14 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/truth/final` A model is Final once it holds at least one book, every book right and none missed.
+- `req/shelves/truth/final` A model is Final once every book it holds is right and none was missed.
   <details>
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
-  §4), the study's rule for `req/shell/ground-truth/final`: at least one book, every book right (a wrong one is taken
-  out), and None missed. Test: `studies/shelves/web-tests/test_gt_actions.py`.
+  §4), the study's rule for `req/shell/ground-truth/final`: every book right (a wrong one is taken
+  out), and None missed; a photo that holds no book is final too once None missed is said (the owner,
+  2026-12-22). Test: `studies/shelves/web-tests/test_gt_actions.py`.
   </details>
 
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.
@@ -283,7 +285,9 @@ read for a title matcher; matching the titles is not part of it.
   bottom left while a book is open, the study listening to no key itself. Set by the owner on 2026-11-19 (#899),
   with the book's fields (`req/shelves/truth/fields`): Alt+↓ and Alt+↑ in a field swap it with the field below or
   above, or move only the text selected in it there; Tab moves between the fields; and the second Enter is asked
-  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`; each
+  key doing what its button does, `web-tests/test_every_study_page.py`; a key held or off, and its hint on the button,
+  `web-tests/test_keys_page.py`.
   </details>
 
 - `req/shelves/truth/menu` In edit mode, right-clicking a book offers its edits, each the GT action its task's control makes: Edit text, Approve this book, Swap title and author, Flip upside down, Delete this book.
@@ -397,11 +401,12 @@ read for a title matcher; matching the titles is not part of it.
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
-  Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  Test: `studies/shelves/web-tests/test_shelves_page.py`; Undo and Redo, and the walk to its end,
+  `web-tests/test_every_study_page.py`; the draft kept and continued, `web-tests/test_gt_history_page.py`.
 
   Set by the owner on 2026-11-29 (`req/shell/analysis/modes`): an analysis Start began counts as a model on view from
   Start on, so its photo can be edited before Find books answers; a press of Enter Edit Mode or Back to View Mode asks
-  Python nothing and keeps the study as it is. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  Python nothing and keeps the study as it is. Test: `web-tests/test_annotate_mode_page.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),

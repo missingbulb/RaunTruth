@@ -154,7 +154,7 @@ def _rates(c):
 def document(study, results, pairs):
     """The study's metrics file: the numbers the page shows, what they were measured on, and how they were scored."""
     people = sum(1 for _, t in pairs if not t['subfolder'].startswith('lab/'))
-    measured = f'on {len(pairs)} image{"s" if len(pairs) != 1 else ""} with ground truth' + \
+    measured = 'on no ground truth yet: precision and recall are unknown' if not pairs else f'on {len(pairs)} image{"s" if len(pairs) != 1 else ""} with ground truth' + \
                (f', {len(pairs) - people} of them marked in the lab, not by people' if people < len(pairs) else '')
     notes = getattr(study.module, 'NOTES', {})
     versions = {}

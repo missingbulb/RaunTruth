@@ -4,6 +4,7 @@
 // (ground-truth-tasks/) and what the model adds up to (summary-box/), each from the shell's watched state; this module
 // runs the algorithm, keeps the study's steps and declares the view state the parts share.
 import { modelOf } from "./model/seen.js";
+import { final, progress } from "./model/gt_actions.js";
 import { fresh, onOf, openList } from "./model/walk.js";
 import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
@@ -78,7 +79,7 @@ export function mount(shell) {
   shell.algorithm.on(() => steps());
   w.watch("steps", (s) => ({ m: modelOf(s), tagging: s.ui.tagging, areas: s.ui.areas }), (_, __, s) => steps(s), { same: w.shallow });
   // the tasks are ready while there is a model to walk, told again as it changes; none forgets which algorithm drew the last
-  w.watch("ready", (s) => modelOf(s), (m) => { shell.tasks.ready(!!m); if (!m) ran = null; });
+  w.watch("ready", (s) => modelOf(s), (m) => { shell.tasks.ready(!!m, m ? (final(m) ? "done" : progress(m) > 0 ? "part" : "todo") : undefined); if (!m) ran = null; });
   // the curated ground truth shown read-only gives way to whatever the log hands over next
   shell.gt.on((m, why) => { if (m && why !== "act" && w.get().study.truth) w.set({ truth: null }); }, shell.signal);
 

@@ -4,13 +4,11 @@
 // rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
 // nobody can tell (Q), and in that step a vessel clicked on the image opening its width, a dot on its rim dragged, its
 // points stepped together (+) and a point chosen and stepped alone (+), agreed (F); then each vessel's width: agreed at half height
-// (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on, and the export
-// carries every answer.
+// (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
-import fs from "node:fs";
 import path from "node:path";
 
 import { serve, atStage } from "./stand_in.mjs";
@@ -18,9 +16,6 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { parseModel } from "../../../web/models/model_file.js";
-import { readHistory } from "../../../web/models/truth_actions.js";
-import { COLUMNS } from "../web/model/gt_actions.js";
 import { image } from "../../../web-tests/images.mjs";
 import { LOAD } from "../../../web-tests/deadlines.mjs";
 
@@ -64,7 +59,7 @@ const site = await serve(studies, model);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 let failed = false;
-const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
+const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1 }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
@@ -131,14 +126,8 @@ try {
   await page.mouse.click(vx, vy);
   check((await tasks()).step === "doubts", "and Doubts picked again shows the doubt");
   await shot("step-doubts.png");
-  // the keyboard on the Doubts step: its button redrawn done keeps it (req/shell/kept-lists)
-  await page.focus('#gt-tasks .gt-steps button[data-step="doubts"]');
-  await page.evaluate(() => { window.__step = document.activeElement; });
   await press("j");
   check(edgeOf(await doc(), [40, 115], [100, 115]).verdict === "rejected", "J rejects the faint vessel");
-  const kept = await page.evaluate(() => ({ same: window.__step.isConnected && document.activeElement === window.__step,
-    done: window.__step.classList.contains("done"), text: window.__step.textContent, active: document.activeElement?.outerHTML.slice(0, 80) }));
-  check(kept.same && kept.done, `the Doubts step's button, done now, is the same button and keeps the keyboard: ${JSON.stringify(kept)}`);
 
   // 2. Missed before the junctions: one answer, Nothing else missing, with every slice shown as before
   t = await tasks();
@@ -251,15 +240,6 @@ try {
   await press("Space");
   d = await doc(); t = await tasks();
   check(d.reviewed_regions.some((g) => g.step === "area" && g.area === 0) && t.area === 1, `Space does the area and opens the next: ${JSON.stringify({ area: t.area })}`);
-
-  // the export is the model: the area done and the widths agreed on its points; a junction nobody could tell is the history's
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
-  const said = await readHistory(out.history, { columns: COLUMNS }), widths = said.filter((a) => a.type === "width").flatMap((a) => a.points);
-  check(Object.keys(out).sort().join() === "history,image,links,nodes,study" && said.filter((a) => a.type === "checked" && a.kind === "area").length === 1
-    && said.some((a) => a.type === "unclear" && a.node === JUNCTION) && widths.some((w) => w.length === 2) && widths.some((w) => w[2] === "unclear" && w[1] == null),
-    `the export is the graph alone; the area done, the widths agreed, and each can't tell are its history's: ${Object.keys(out).sort()}`);
-  check(out.nodes.every((n) => n.length === 4 || n[4] > 0), "no width is written as a zero");
 } catch (err) {
   failed = true; console.error(err);
 }

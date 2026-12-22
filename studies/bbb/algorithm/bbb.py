@@ -7,7 +7,7 @@ vascular compartment reconstructed in 3D, and IgG measured inside and outside it
   model(answer)                 an answer as its run's output, {model, hints}: the model the page saves of it
                                 (model.schema.json) and the small fragments' hints
   ids(model)                    the ids a run's hints name the model's elements by: its fragments'
-  undone(doc, work)             the tagging a ground-truth file left undone, or None
+  awaits(model)                 the ids of the elements a person is to give a verdict
 
 An answer is {format, um, z_step, planes, levels, fragments, metrics, seconds} and, for the page, four [Y, X] uint8
 maps counting the planes where each column is in E, in V, IgG-positive inside V, and IgG-positive outside it. Each
@@ -148,41 +148,7 @@ def ids(model):
     return [f['id'] for f in model.get('fragments') or ()]
 
 
-def _covered(boxes, W, H):
-    """Whether the boxes [x0, y0, x1, y1] (x1, y1 not included) cover every pixel of a W x H image."""
-    xs = sorted({0, W, *(min(max(v, 0), W) for b in boxes for v in (b[0], b[2]))})
-    ys = sorted({0, H, *(min(max(v, 0), H) for b in boxes for v in (b[1], b[3]))})
-    return all(any(b[0] <= xa and xb <= b[2] and b[1] <= ya and yb <= b[3] for b in boxes)
-               for xa, xb in zip(xs, xs[1:]) for ya, yb in zip(ys, ys[1:]))
-
-
-def _take_out(boxes, b):
-    """The boxes with box b's pixels taken out of them."""
-    out = []
-    for x0, y0, x1, y1 in boxes:
-        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
-            out.append([x0, y0, x1, y1])
-            continue
-        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
-        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
-    return out
-
-
-def undone(doc, work=()):
-    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each fragment has a
-    verdict, and the whole image is checked for missed vessels. The file holds a no (`vessel` false) but not a yes:
-    `work` is what its history says a person did, in order, each {'type': 'approve' | 'unapprove', 'id'} or
-    {'type': 'checked' | 'unchecked', 'kind', 'box'}."""
-    approved, boxes = set(), []
-    for a in work or ():
-        if a['type'] in ('approve', 'unapprove'):
-            (approved.add if a['type'] == 'approve' else approved.discard)(a['id'])
-        elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
-            boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
-    if any(f.get('vessel') is not False and f.get('id') not in approved for f in doc.get('fragments') or ()):
-        return 'a fragment has no verdict'
-    image = doc.get('image') or {}
-    W, H = image.get('width'), image.get('height')
-    if not (W and H):
-        return 'the image has no size to check it against'
-    return None if _covered(boxes, W, H) else 'part of the image is not checked for missed vessels'
+def awaits(model):
+    """The ids of the elements a person is to give a verdict: the fragments not said to be no vessel, which is a verdict
+    the model itself holds. A vessel a person added is their own."""
+    return [f['id'] for f in model.get('fragments') or () if f.get('vessel') is not False]

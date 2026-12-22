@@ -190,10 +190,6 @@
 "309dd852": [
 "web-tests/test_model_lock_stale_page.py"
 ],
-"31e25b04": [
-"dev/tools/test-image/by_study.py",
-"web-tests/render_cost.py"
-],
 "3400f4ce": [
 "web-tests/cellsens_drive_driver.mjs"
 ],
@@ -275,9 +271,6 @@
 "3f205f90": [
 "web-tests/test_drive_cache_page.py"
 ],
-"3f9fca87": [
-"web-tests/test_watched_page.py"
-],
 "4005f60e": [
 "web/study-management/sharing-link.svg"
 ],
@@ -311,9 +304,6 @@
 ],
 "43e90b3c": [
 "web-tests/old_extractions.mjs"
-],
-"43fe372c": [
-"web-tests/test_teststudy_render_cost_page.py"
 ],
 "44357a36": [
 "web/base/list_selection.js",
@@ -520,6 +510,11 @@
 "web-tests/page_load_counts.json",
 "web-tests/page_load_driver.mjs"
 ],
+"57defe3b": [
+"dev/tools/test-image/by_study.py",
+"web-tests/render_cost.py",
+"web-tests/test_watched_page.py"
+],
 "58309578": [
 "web-tests/world_driver.mjs"
 ],
@@ -595,10 +590,6 @@
 ],
 "5f635f69": [
 "web-tests/studies/teststudy/web/icon.svg"
-],
-"5ffe7ff1": [
-"web-tests/render_cost_driver.mjs",
-"web-tests/teststudy_render_counts.json"
 ],
 "60da36b6": [
 "web-tests/page_errors.mjs"
@@ -4499,7 +4490,6 @@
 "2e748c71",
 "2f45e76c",
 "309dd852",
-"31e25b04",
 "3402dd90",
 "348e9534",
 "35b6c208",
@@ -4507,14 +4497,12 @@
 "3cb4dd42",
 "3e0669a0",
 "3f205f90",
-"3f9fca87",
 "40321344",
 "404c00b2",
 "40e0fc87",
 "412fa83e",
 "425e5446",
 "437f619b",
-"43fe372c",
 "44dc3bbe",
 "4521fe89",
 "456fd43d",
@@ -4526,6 +4514,7 @@
 "53ed74e0",
 "540e818e",
 "547f0c2a",
+"57defe3b",
 "5ce78706",
 "5eee7b14",
 "62b80f53",
@@ -7579,46 +7568,6 @@
 "f61b5221",
 "f942e47a"
 ],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
-"02057d1b",
-"0e468412",
-"2a8a5eb1",
-"2d6f03d6",
-"31e25b04",
-"36c198db",
-"3c03f509",
-"3e0669a0",
-"40321344",
-"43fe372c",
-"4d0e76ab",
-"51cdda58",
-"599ce3a9",
-"5c3aae28",
-"5c6c26a4",
-"5dc880d0",
-"5f635f69",
-"5ffe7ff1",
-"68de0c84",
-"6ceec83f",
-"7dc1230a",
-"81ef36e9",
-"897c6625",
-"8e6a97d1",
-"92126d06",
-"982e2295",
-"b58c9c26",
-"bf7cbbc7",
-"cb7ed1e4",
-"d70608d7",
-"dfe3c585",
-"ea0d9581",
-"f05be415",
-"f378dc43",
-"f473a9f8",
-"f4f22edc",
-"f61b5221",
-"f942e47a"
-],
 "web-tests/test_types.py::test_the_page_type_checks_under_strict[page]": [
 "40321344",
 "b44f9c75",
@@ -7733,15 +7682,14 @@
 "260290bf",
 "2a8a5eb1",
 "2d6f03d6",
-"31e25b04",
 "36c198db",
 "3c03f509",
 "3e0669a0",
-"3f9fca87",
 "40321344",
 "42bcf2c8",
 "4d0e76ab",
 "51cdda58",
+"57defe3b",
 "599ce3a9",
 "59cc4257",
 "5c3aae28",

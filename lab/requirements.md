@@ -65,13 +65,14 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Changed on 2026-12-08 (the model's file, phase 3): a model holds no verdict and no check, so the tasks done are read
   from the file's history. The lab reads the history's `approve`, `unapprove`, `checked` and `unchecked` lines, from the
-  last base on (`lab/model_file.py`, `work`), and hands them to a study whose module asks for them (`undone(doc, work)`)
-  beside the model alone; the scorer never sees them. A file with no history has no task done.
+  last base on (`lab/model_file.py`, `work`); the scorer never sees them. A file with no history has no task done. A
+  study whose elements a person gives verdicts names those that await one (its module's `awaits(model)`), and the lab
+  alone says what was left undone (`undone`): one with no approval, or part of the image not checked for missed ones.
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
-  file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone`); the lab leaves such a file out and prints the task. Test:
-  `lab/tests/test_lab.py`.
+  file whose tagging is not finished is not ground truth yet. A task only a study knows of, its
+  module's `undone(model)` words; the lab leaves such a file out and prints the task. Tests:
+  `lab/tests/test_lab.py`, `web-tests/test_every_study_algorithm.py`.
   </details>
 
 - `req/lab/null-mutants` A mutation sweep runs, in every slot, at least as many null mutants as the slot has real mutants and never fewer than 20, and flags a mutant only above the most its slot's nulls reached.

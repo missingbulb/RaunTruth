@@ -78,12 +78,12 @@ const tests = {
     assert.deepEqual(B.changedFields(b, frozen({ title: 'Title 1', author: 'Someone' })), { author: 'Someone' });
     assert.equal(B.changedFields(b, frozen({ title: 'Title 1' })), null);
   },
-  'how far the task has come: the books decided of all, and whether the model is final'() {
+  'how far the task has come: the books decided of all, whether the model is final, and what Save says'() {
     const m = model();
-    assert.deepEqual(B.progress(m), { decided: 0, total: 3, whole: false });
+    assert.deepEqual(B.progress(m), { decided: 0, total: 3, whole: false, state: 'todo' });
     const all = frozen(run(approved(m, 1, 2, 3), { type: 'checked', kind: 'missed', box: [0, 0, 400, 300] }));
-    assert.deepEqual(B.progress(all), { decided: 3, total: 3, whole: true });
-    assert.deepEqual(B.progress(null), { decided: 0, total: 0, whole: false });
+    assert.deepEqual(B.progress(all), { decided: 3, total: 3, whole: true, state: 'done' });
+    assert.deepEqual(B.progress(null), { decided: 0, total: 0, whole: false, state: 'todo' });
   },
   'the books, spines and covers counted'() {
     assert.deepEqual(B.tally(model().books), { books: 3, spines: 2, covers: 1 });

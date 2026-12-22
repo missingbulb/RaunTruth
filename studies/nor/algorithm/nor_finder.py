@@ -198,5 +198,5 @@ def ids(model):
 refused_items = truth.refused_items
 
 
-undone = truth.undone
+awaits, undone = truth.awaits, truth.undone
 

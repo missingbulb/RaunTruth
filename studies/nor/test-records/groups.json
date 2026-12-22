@@ -1,8 +1,0 @@
-[
- {
-  "name": "Ground truth",
-  "files": [
-   "studies/nor/web-tests/test_*_page.py"
-  ]
- }
-]

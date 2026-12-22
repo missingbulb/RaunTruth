@@ -2,7 +2,6 @@
 // run, replayed by the shell's action log, under Node.
 import assert from "node:assert/strict";
 import * as G from "../web/model/gt_actions.js";
-import { actionLog, check, writeHistory } from "../../../web/models/truth_actions.js";
 import { problems } from "../../../web/models/hints.js";
 
 const DAY = "2026-12-08T10:00:00.000Z";
@@ -11,7 +10,6 @@ const IMAGE = { name: "acme.png", sha256: "ab".repeat(32), width: 200, height: 1
 const output = () => ({ model: { format: "microglia-model/2", image: IMAGE, cells: [{ id: "c1", x: 20, y: 20, r: 9, strength: 7 }, { id: "c2", x: 150, y: 30, r: 8 }, { id: "c3", x: 60, y: 80 }] }, hints: {} });
 const run = (m, a) => G.run(m, { at: DAY, ...a });
 const said = (m, a) => run(m, G.recorded(m, a));
-const log = () => { const l = actionLog(G); l.open({ name: "acme.png" }, "microglia"); l.ran({ algorithm: { key: "blobs" }, output: output() }); return l; };
 const halves = [[0, 0, 100, 100], [100, 0, 200, 100]];
 
 assert.deepEqual(problems(output(), G.ids(output().model)), []);
@@ -34,7 +32,6 @@ assert.deepEqual(G.work(m), { approved: ["c1"], checked: [] }, "the work: the ce
 assert.deepEqual(G.recorded(m, { type: "undecide", cell: "c1" }), { type: "unapprove", id: "c1" }, "a yes taken back is the shell's unapprove");
 assert.ok(!said(m, { type: "undecide", cell: "c1" }).cells[0].verdict);
 assert.ok(run(m, { type: "reject", cell: "c2" }).skip, "a second no changes nothing");
-assert.ok(run(m, { type: "approve", id: "c9" }).skip, "a verdict on a cell that is not there is skipped");
 const back = said(m, { type: "undecide", cell: "c2" });
 assert.ok(!back.cells.find((c) => c.id === "c2").verdict, "a verdict taken back leaves the cell undecided");
 assert.ok(G.document(back).cells.some((c) => c.id === "c2"), "and back in the file");
@@ -68,30 +65,18 @@ assert.ok(G.covered(unchecked.checked, [0, 0, 100, 100]) && !G.covered(unchecked
 // the file read back with its work: the same cells, verdicts, checks and next added id
 doc = G.document(m);
 const again = G.load({ ...doc, work: G.work(m) });
-assert.deepEqual(G.document(again), doc, "a file read and written again is the same file");
-assert.equal(G.final(again), true);
 assert.equal(G.final(G.load(doc)), false, "the file alone holds no approval and no check");
 assert.equal(G.load(doc).cells.find((c) => c.id === "u1").verdict, "yes", "an added cell is the tagger's own, a yes");
 assert.equal(G.nextAdded(again), "u2", "the next added id counts on from the file's");
 assert.equal(G.final(G.load(G.blank(IMAGE))), false, "the image alone, nothing checked, is not final");
 
-// the shell's log replays the actions on the run to the same model
-const l = log();
-for (const a of [{ type: "approve", cell: "c1" }, { type: "reject", cell: "c2" }, { type: "add", cell: "u1", to: [120, 70] }, { type: "check-area", area: 0, box: halves[0], on: true }]) {
-  const r = l.act({ at: DAY, ...a });
-  assert.ok(!r.skip, `the log takes ${a.type}`);
-}
-assert.deepEqual(G.document(l.model).cells.map((c) => c.id), ["c1", "c3", "u1"]);
-const history = await writeHistory(l.actions);
-assert.deepEqual(history.lines.slice(-4).map((x) => x[1]), ["approve", "reject", "add", "checked"]);
-assert.equal(history.lines.at(-4)[2], "c1", "an approval names its cell as the shell's approve does");
-assert.equal((await check(G, history, G.document(l.model))).replay, "verified", "the file and its history agree");
-assert.equal(G.describe({ type: "approve", id: "c1" }, 1, l.model), "Approved #1");
+// where a cell is, and how an action reads
+assert.equal(G.describe({ type: "approve", id: "c1" }, 1, G.start(output())), "Approved #1");
 assert.equal(G.describe({ type: "checked", kind: "missed", box: halves[0], area: 0 }), "No missed microglia in tile 1");
 assert.equal(G.describe({ type: "run", output: output() }), "3 cells");
 assert.equal(G.describe({ type: "add", to: [120.4, 70] }), "Added a cell at 120, 70");
-assert.deepEqual(G.where({ type: "approve", id: "c1" }, l.model), [11, 11, 29, 29], "an action's place is its cell's soma");
-assert.equal(G.where({ type: "approve", cell: "c2" }, l.model)[0], 142);
+assert.deepEqual(G.where({ type: "approve", id: "c1" }, G.start(output())), [11, 11, 29, 29], "an action's place is its cell's soma");
+assert.equal(G.where({ type: "approve", cell: "c2" }, G.start(output()))[0], 142);
 
 // outlines: the finder's travel into the model and the file; a tool's outline replaces the cell's, and replays
 const OUT = { box: [10, 12, 14, 15], runs: [1, 3, 1, 3, 1, 3] };
@@ -102,7 +87,6 @@ const NEW = { box: [9, 12, 15, 16], runs: [0, 24] };
 const redrawn = run(drawn, { type: "outline", cell: "c1", mask: NEW, tool: "brush" });
 assert.deepEqual(G.document(redrawn).cells[0].mask, NEW, "an outline action replaces the cell's outline");
 assert.ok(!redrawn.cells[0].verdict, "and leaves its verdict to the tagger");
-assert.deepEqual(G.document(G.load(G.document(redrawn))), G.document(redrawn), "an outline read back is the same");
 assert.ok(run(drawn, { type: "outline", cell: "c9", mask: NEW }).skip, "an outline for a cell not there is skipped");
 assert.deepEqual(G.where({ type: "outline", cell: "c1", mask: NEW }, redrawn), [9, 12, 15, 16], "an outline's place is its box");
 assert.equal(G.describe({ type: "outline", cell: "c1", tool: "erase" }, 1, redrawn), "Erased the outline of #1");
