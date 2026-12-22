@@ -334,12 +334,13 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
-  File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the button
-  will load the common model, and so would clicking the dropdown's "Common Model", and clicking "From File..." would open
-  the file selection. The Dropdown button's face would always read "Load", and would always default to load the common
-  model (even if the last time the user clicked on "File"). Only if a common model doesn't exist - change the button face
-  to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at the left bar's
-  default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load File... never leads.
+  File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the
+  button will load the common model, and so would clicking the dropdown's "Common Model", and clicking "From File..."
+  would open the file selection. The Dropdown button's face would always read "Load", and would always default to load
+  the common model (even if the last time the user clicked on "File"). Only if a common model doesn't exist - change
+  the button face to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at
+  the left bar's default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load
+  File... never leads.
   Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen

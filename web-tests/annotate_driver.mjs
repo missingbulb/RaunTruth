@@ -11,7 +11,7 @@ import os from "node:os";
 import { standIn } from "./stand_in_drive.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { openFromDrive } from "./drive_open.mjs";
-import { until, idle } from "./page_until.mjs";
+import { until, idle, orMissed } from "./page_until.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
@@ -62,7 +62,7 @@ const loader = (page) => page.evaluate(() => ({ face: $("#annotate-load .label")
   menu: [...document.querySelectorAll("#annotate-load-menu .pop button")].map((b) => (b.disabled ? `(${b.textContent.trim()})` : b.textContent.trim())),
   fits: $("#annotate-choices").scrollWidth <= $("#annotate-choices").clientWidth }));
 // a file chooser the press opens, or null: listening before the press
-const chooses = async (page, press) => { const chosen = page.waitForEvent("filechooser", { timeout: STEP }).catch(() => null); await press(); return !!(await chosen); };
+const chooses = async (page, press) => { const chosen = orMissed(page.waitForEvent("filechooser", { timeout: STEP })); await press(); return !!(await chosen); };
 const choices = (page) => page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility())
   .map((b) => (b.disabled ? `(${b.getAttribute("aria-label")})` : b.getAttribute("aria-label"))));
 const ALL = JSON.stringify(["Start New", "Load Common Model"]), NO_MODEL = JSON.stringify(["Start New", "Load from File"]);
