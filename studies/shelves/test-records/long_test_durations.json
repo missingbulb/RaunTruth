@@ -1,6 +1,11 @@
 {
+"studies/shelves/algorithm-tests/test_books.py::test_an_iphone_heic_opens_as_rgb": 0.4,
 "studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 2.5,
+"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[lines]": 4.4,
+"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[tesseract]": 1.6,
+"studies/shelves/algorithm-tests/test_score.py::test_every_single_fix_of_a_bad_answer_raises_the_score": 0.4,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[False]": 0.6,
 "studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[True]": 1.2,
+"studies/shelves/web-tests/test_gt_actions.py::test_gt_actions[test_gt_actions.mjs]": 0.3,
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page": 50.7
 }
