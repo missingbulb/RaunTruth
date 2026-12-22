@@ -15,7 +15,7 @@ import { unsettled } from "./page_acts.mjs";
 import { RUN } from "./deadlines.mjs";
 import { modelBytes } from "./world.mjs";
 import { expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });

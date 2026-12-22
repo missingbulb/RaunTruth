@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
-import { MATRIX, met } from "./store_cells.mjs";
+import { MATRIX, met } from "./instruments/store_cells.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = "owner@acme.example", OTHER = "other@acme.example";

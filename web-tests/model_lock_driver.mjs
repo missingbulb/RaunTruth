@@ -14,7 +14,7 @@ import { fromScratch } from "./annotating.mjs";
 import { STEP } from "./deadlines.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { expecting } from "./harness.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";

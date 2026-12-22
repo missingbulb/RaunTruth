@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-import { watchReads, readsDone } from "./page_reads.mjs";
+import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { idle } from "./page_until.mjs";
 import { pw, launch, expecting, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -64,7 +64,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a page in a browser saying it is `ua` (the engine's own when null), with one image from Drive among the recents;
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
-  const device = w.device().keepsItsLog().with(ua ? { userAgent: ua } : {})
+  const device = (stubbed ? w.device() : w.device().opensTabs()).keepsItsLog().with(ua ? { userAgent: ua } : {})
     .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });

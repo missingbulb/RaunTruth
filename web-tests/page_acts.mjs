@@ -14,7 +14,7 @@ const MOUSE = ["click", "dblclick", "up"];
 const raw = new WeakMap();
 
 // what an action left: the work it set off ended; a page it took elsewhere, the new document's work too
-async function after(page) {
+export async function settled(page) {
   if (page.isClosed()) return;
   for (let tries = 0; ; tries++) {
     try {
@@ -37,7 +37,7 @@ function wrap(target, names, page, into) {
   for (const name of names) {
     const act = target[name].bind(target);
     into[name] = act;
-    target[name] = async (...a) => { const r = await act(...a); await after(page); return r; };
+    target[name] = async (...a) => { const r = await act(...a); await settled(page); return r; };
   }
 }
 

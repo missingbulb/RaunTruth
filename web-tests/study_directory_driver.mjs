@@ -10,7 +10,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const KEPT = "rauntruth-study-directory";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });

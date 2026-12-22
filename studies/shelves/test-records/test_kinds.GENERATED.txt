@@ -1,0 +1,15 @@
+# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
+studies/shelves/algorithm-tests/test_books.py: mechanism
+studies/shelves/algorithm-tests/test_fields.py: aaa
+studies/shelves/algorithm-tests/test_names.py: mechanism
+studies/shelves/algorithm-tests/test_reading.py: mechanism
+studies/shelves/algorithm-tests/test_score.py: mechanism
+studies/shelves/algorithm-tests/test_shelves_damaged.py: mechanism
+studies/shelves/algorithm-tests/test_spelling.py: mechanism
+studies/shelves/algorithm-tests/test_versions.py: mechanism
+studies/shelves/web-tests/test_book_text.py: aaa, 0 devices, 0 page loads
+studies/shelves/web-tests/test_fields_page.py: aaa, 0 devices, 0 page loads
+studies/shelves/web-tests/test_gt_actions.py: mechanism, 0 devices, 0 page loads
+studies/shelves/web-tests/test_shelves_page.py: mechanism, 13 devices, 13 page loads
+studies/shelves/web-tests/test_shelves_render_cost_page.py: mechanism, 0 devices, 0 page loads
+studies/shelves/web-tests/test_straighten.py: aaa, 0 devices, 0 page loads

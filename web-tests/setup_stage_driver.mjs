@@ -13,7 +13,7 @@ import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { WHAT, NEXT, move } from "../web/shell/stages.js";
-import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
+import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
-import { measured } from "./drive_log.mjs";
+import { measured } from "./instruments/drive_log.mjs";
 import { check } from "./checks.mjs";
 
 const FOLDERS = 20, AT_ONCE = 6;

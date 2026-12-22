@@ -16,7 +16,8 @@ change reaches that it left out, which `quick.py affected` runs with the short o
 by `test_reads.GENERATED.json`, the files each test read when the nightly Tests run recorded them
 (req/checks/quick-loop/reads; `reads.py record` makes it from a run here). Like the full set it needs Node, the
 page's libraries and Chromium; where none is installed, `python3 -m pytest web-tests studies -m "not full"` runs the
-tests that need neither. Neither replaces the full set before a push.
+tests that need neither. Neither replaces the full set before a push. Once a failure is fixed, `quick.py failed`
+reruns the tests that failed last alone (req/checks/quick-loop/failed), so the failure the first one hid shows next.
 
 The full set (`PYTHONPATH=dev/tools/test-image python3 -m pytest -p shard
 $(python3 dev/tools/test-image/shard.py paths) -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`)

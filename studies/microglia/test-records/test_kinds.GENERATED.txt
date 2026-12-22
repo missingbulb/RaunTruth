@@ -1,0 +1,11 @@
+# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
+studies/microglia/algorithm-tests/test_cd68.py: mechanism
+studies/microglia/algorithm-tests/test_finder.py: mechanism
+studies/microglia/algorithm-tests/test_morphology.py: aaa
+studies/microglia/algorithm-tests/test_outlines.py: mechanism
+studies/microglia/algorithm-tests/test_reader.py: mechanism
+studies/microglia/algorithm-tests/test_scorer.py: aaa
+studies/microglia/algorithm-tests/test_undone.py: aaa
+studies/microglia/web-tests/test_microglia_gt_actions.py: aaa, 0 devices, 0 page loads
+studies/microglia/web-tests/test_microglia_render_cost_page.py: mechanism, 0 devices, 0 page loads
+studies/microglia/web-tests/test_microglia_truth_tasks_page.py: mechanism, 1 devices, 1 page loads

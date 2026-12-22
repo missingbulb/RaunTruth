@@ -23,7 +23,7 @@ import { folderImages } from "./folder_index.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
-import { keptSizesWrong, readBodies, bodiesRead } from "./kept_sizes.mjs";
+import { keptSizesWrong, readBodies, bodiesRead } from "./instruments/kept_sizes.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);

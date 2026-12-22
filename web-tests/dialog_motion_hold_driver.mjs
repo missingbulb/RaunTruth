@@ -3,7 +3,7 @@
 // collected before any next click. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_motion_hold_driver.mjs
 import { pw, launch, mustHold } from "./harness.mjs";
-import { cdpOf } from "./page_counts.mjs";
+import { cdpOf } from "./instruments/page_counts.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 

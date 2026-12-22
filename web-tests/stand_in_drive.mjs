@@ -4,7 +4,6 @@
 // TestStudy given ROOT as its root; a stand-in worker answering ANSWERS
 // (tests/test_study_runs.py), which keeps the last file it was handed as self.lastOpen (the page reads and shows
 // images itself), and answers the calls of a study ANSWERS' live names from that study's own Python (study_calls.py). Exits 2 when it cannot run.
-import { EARLY } from "./early_messages.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -15,7 +14,7 @@ import { folderImages } from "./folder_index.mjs";
 
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
-import { world } from "./world.mjs";
+import { world, standInWorker } from "./world.mjs";
 import { SCOPES } from "./fakes/google_sign_in.mjs";
 import { settingsOf } from "./fakes/google_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
@@ -28,30 +27,6 @@ import { studies as studiesOf } from "./fakes/studies.mjs";
 export async function standIn({ answers, studies, rootDir, uploaded = () => {}, gt = true, members, rooted: inList = false, pageError, editHistory = false, runs = {} }) {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const EMAIL = "tester@example.com";
-  const STAND_IN = `
-  const A = await (await fetch("answers.json")).json();
-  const RUNS = ${JSON.stringify(runs)};
-  const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  let id = new URL(self.location.href).searchParams.get("study");
-  postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
-  onmessage = async ({ data: m }) => {
-    if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
-    else if (m.type === "open") {
-      self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
-      postMessage({ type: "held" });
-    }
-    // a run the test answers itself, before the study's own Python
-    else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
-    // a study ANSWERS names as live answers from its own Python, on the file it was handed last
-    else if (m.type === "call" && A.live?.includes(id)) try {
-      let s = ""; for (let k = 0; k < self.lastOpen.bytes.length; k += 32768) s += String.fromCharCode(...self.lastOpen.bytes.subarray(k, k + 32768));
-      const r = await (await fetch("/py", { method: "POST", body: JSON.stringify({ id, name: self.lastOpen.name, bytes: btoa(s), action: m.action, args: m.args, damaged: m.damaged }) })).json();
-      if (r.error) throw new Error(r.error);
-      const b = r.bytes == null ? null : bytes(r.bytes);
-      postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
-    } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
-    else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
-  };`;
   // the studies' own Python, for the live studies' calls: one request a line, answered in turn
   // python.hold = () => promise: an answer of the study's Python kept back until the promise settles (held.mjs)
   const python = { hold: () => null };
@@ -73,7 +48,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
       await python.hold();
       return { type: "application/json", body: said };
     },
-    "/web/worker.js": EARLY + STAND_IN,
+    "/web/worker.js": standInWorker({ runs }),
     "/web/vendor/wheels.json": "[]",
     "/web/answers.json": { file: answers },
   });

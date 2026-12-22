@@ -259,7 +259,7 @@ else if (process.argv[2] === "works") {
 
 def claimed(good, tmp_path, id):
     script = tmp_path / 'claiming.mjs'
-    script.write_text(CLAIMING % {'cells': json.dumps('file://' + os.path.join(HERE, 'store_cells.mjs'))})
+    script.write_text(CLAIMING % {'cells': json.dumps('file://' + os.path.join(HERE, 'instruments', 'store_cells.mjs'))})
     r = run_driver(str(script), id, env={**os.environ, 'STORE_MATRIX_ROOT': good[0]}, check=False)
     return r.returncode, r.stdout + r.stderr
 

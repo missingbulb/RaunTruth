@@ -15,7 +15,7 @@ import { image } from "./images.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [shots] = process.argv.slice(2);
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });

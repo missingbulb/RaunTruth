@@ -14,7 +14,7 @@ import path from "node:path";
 import { ENGINE, LAUNCH, BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { FAKES } from "./fakes/index.mjs";
 import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
-import { COPY } from "./page_pixels.mjs";
+import { COPY } from "./instruments/page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
 import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";

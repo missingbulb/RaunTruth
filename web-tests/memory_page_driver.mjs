@@ -12,7 +12,7 @@ import { fromScratch } from "./annotating.mjs";
 import { pw, launch } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { detached, grown } from "./detached_nodes.mjs";
+import { detached, grown } from "./instruments/detached_nodes.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 

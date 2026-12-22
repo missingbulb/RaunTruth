@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-import { watchReads, readsDone } from "./page_reads.mjs";
+import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";

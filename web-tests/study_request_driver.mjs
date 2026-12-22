@@ -15,7 +15,7 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock } from "./world.mjs";
 import { helpTip } from "./help_tip.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });

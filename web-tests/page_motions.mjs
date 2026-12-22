@@ -4,7 +4,8 @@
 // animations: played(page) counts them; ran(page, since, wants) waits for each want, a { name, left } with either
 // left out, to be matched by one begun since then and ended. Each gives what it found, missing: true when it did not.
 // Motions a script starts (Element.animate): scripted(page) counts them; animated(page, since, sel, name) waits for
-// one begun since then on what sel names, animating the property named, to end, and gives what it found as ran does.
+// one begun since then on what sel names, animating the property named, to end, and gives what it found as ran does;
+// scriptedOn(page, sel) counts those made on it and ended, scriptedEnd(page, sel) waits for all of them to end.
 // atRest(page, selector) waits until nothing animates the element, or with no selector nothing on the page that ends,
 // for a check that measures it. hasten(page, selector, name) plays the named animation running on the element and its
 // children faster, for a check that waits on its end alone.
@@ -72,6 +73,15 @@ export const scripted = (page) => page.evaluate(() => window.scriptMotions.lengt
 export const animated = (page, since, selector, name) => page.waitForFunction(([n, sel, name]) =>
   window.scriptMotions.slice(n).some((m) => m.ended && m.names.includes(name) && m.target.matches?.(sel)), [since, selector, name], { timeout: WAIT }).then(() => ({}),
   async () => ({ missing: true, played: await page.evaluate(([n, sel]) => window.scriptMotions.slice(n).filter((m) => m.target.matches?.(sel)).map(({ names, ended, cancelled }) => ({ names, ended, cancelled })), [since, selector]) }));
+
+// the motions a script started on what selector names: how many, and how many of them have ended or were cancelled;
+// scriptedEnd(page, selector) waits until every one has
+export const scriptedOn = (page, selector) => page.evaluate((sel) => {
+  const on = window.scriptMotions.filter((m) => m.target.matches?.(sel));
+  return { made: on.length, ended: on.filter((m) => m.ended || m.cancelled).length };
+}, selector);
+export const scriptedEnd = (page, selector) => page.waitForFunction((sel) =>
+  window.scriptMotions.filter((m) => m.target.matches?.(sel)).every((m) => m.ended || m.cancelled), selector, { timeout: WAIT });
 
 // a motion on an element begins a frame after what starts it, so one still frame is not yet rest; three in a row are.
 // With no selector, the whole page: nothing on it moving that ends (a spinner turns on).

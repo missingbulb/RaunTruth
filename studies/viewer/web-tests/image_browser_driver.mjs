@@ -7,7 +7,7 @@
 //   node studies/viewer/web-tests/image_browser_driver.mjs
 import { pressDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, check, expecting } from "../../../web-tests/harness.mjs";
-import { covering } from "../../../web-tests/store_cells.mjs";
+import { covering } from "../../../web-tests/instruments/store_cells.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";

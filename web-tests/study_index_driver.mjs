@@ -12,7 +12,7 @@ import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
-import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
+import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";

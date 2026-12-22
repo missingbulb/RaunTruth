@@ -11,7 +11,7 @@ import { check } from "./checks.mjs";
 import { indexLine } from "./setup_images_page.mjs";
 import { held } from "./held.mjs";
 import { expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });

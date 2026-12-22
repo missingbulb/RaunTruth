@@ -14,8 +14,8 @@
 // forced states and its controls disabled (page_styles.mjs forced), each a view of its own named for the state.
 import fs from "node:fs";
 import path from "node:path";
-import { styles, still, forced } from "./page_styles.mjs";
-import { snapshot } from "./page_snapshot.mjs";
+import { styles, still, forced } from "./instruments/page_styles.mjs";
+import { snapshot } from "./instruments/page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";

@@ -5710,6 +5710,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `dev/tools/test-image/test_quick.py`.
   </details>
 
+- `req/checks/quick-loop/failed` One command reruns the tests that failed last alone, whatever each takes.
+  <details>
+
+  Set by the owner on 2026-12-22: many cases in one test are fine where they shorten the run, and a first failure
+  hiding a later one costs little when the loop reaches the next one fast. `quick.py failed` runs the tests pytest
+  recorded as failed in the repo's last run, long or short, and nothing else; where none failed, the quick loop.
+  Test: `dev/tools/test-image/test_quick.py`.
+  </details>
+
 - `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
   <details>
 
