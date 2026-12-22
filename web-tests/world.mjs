@@ -72,6 +72,7 @@
 //   await cachedIn(page, cache) / cacheEmptied(page, cache)   what a cache of the page's holds; it emptied, as a browser may
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
+//   await dateIs(page, when)                             its date set, back or ahead, firing no timer
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
@@ -388,6 +389,12 @@ export const cacheEmptied = (page, cache) => page.evaluate(async (c) => { const 
 
 export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
+  await settled(page);
+}
+// the date on a device dated() set to when, back or ahead, its clock running on from there: no timer fires for the
+// time skipped
+export async function dateIs(page, when) {
+  await page.context().clock.setSystemTime(when);
   await settled(page);
 }
 
