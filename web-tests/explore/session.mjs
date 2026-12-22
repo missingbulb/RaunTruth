@@ -287,6 +287,7 @@ async function serve(flags) {
     if (!now.app) lines.push("This is not the app any more: the browser shows another page. `back` returns to the app.");
     if (now.status) lines.push(`Status line at the bottom: "${now.status}"`);
     if (now.notice) lines.push(`A notice over the page: "${now.notice}"`);
+    if (now.help) lines.push(`A help box shows: "${now.help}"`);
     if (dialog) lines.push(`A dialog is open, "${dialog}": only what is in it can be used until it closes.`);
     lines.push("", numbered.length ? "You can use (a control keeps its number while the session lasts):" : "Nothing on the page can be used right now.", ...numbered.map(({ n, d }) => `  ${n}. ${line(d)}`));
     if (grey.length) lines.push("", "Greyed out, cannot be used now:", ...grey.map(of).filter(Boolean).map((d) => `  - ${line(d)}`));

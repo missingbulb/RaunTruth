@@ -248,8 +248,8 @@ check(b.damaged.mark && !b.damaged.markable && !b.interest.markable
   && b.damaged.markHelp === "Another image in this folder has this name. Rename one in Drive so each can have its own areas." && b.interest.markHelp === b.damaged.markHelp,
   "an image whose name another in its folder shares shows Add Area disabled, its help saying to rename one", b);
 await opened(page, "acme.png");
-// the tip to load recent files, under Load study images, lies over the Image box: closed, as a person would
-await page.click('.tip-bubble[data-tip="recent-files"] .x');
+// the tip to load recent files, which lay over the Image box, went away with the first press beside it
+check(await page.locator('.tip-bubble[data-tip="recent-files"]').count() === 0, "the tip lying over the Image box is put away by the presses that opened the image");
 // acme.png again, the area of interest hidden before: each image opens with both shown (tentative)
 b = await box(page);
 check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds shown and drawn, whatever was hidden before", b);
@@ -268,6 +268,13 @@ await page.click("#areas-damaged-mark");
 check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")), "Mark starts a lasso on the image");
 await page.keyboard.press("Escape");
 check(await page.evaluate(() => !document.querySelector(".lassoing")), "Esc gives the lasso up");
+{
+  const a = areasWrites("acme.png");
+  await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 4);
+  check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")) && areasWrites("acme.png") === a,
+    "a drag that rings no area leaves the lasso armed for another try, nothing written", { writes: areasWrites("acme.png") - a });
+  await page.keyboard.press("Escape");
+}
 w0 = studyWrites();
 let a0 = areasWrites("acme.png");
 await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);

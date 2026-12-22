@@ -27,3 +27,6 @@ export const DOWNLOAD = 240000;
 // for the harness's own tests: a wait no deadline ends, stopped by the test's bound, and one meant to run out
 export const NEVER = 0;
 export const BRIEF = 300;
+
+// a wait meant to run out, past the page's longest wait for a pointer to rest before it shows help
+export const PAST_REST = 1000;

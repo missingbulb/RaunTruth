@@ -158,6 +158,10 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
   await page.setInputFiles("#annotate-file-input", path.join(dir, "other_analysis.json"));
   await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
   await check(await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")), "an analysis file of another image is refused, saying so, and nothing is loaded", await page.textContent("#status"));
+  fs.writeFileSync(path.join(dir, "squares.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]));
+  await page.setInputFiles("#annotate-file-input", path.join(dir, "squares.png"));
+  await page.waitForFunction(() => /squares\.png/.test(document.querySelector("#status").textContent));
+  await check(await page.textContent("#status") === "squares.png is not an analysis file.", "a file that is no analysis at all is refused in words, not the parser's", await page.textContent("#status"));
   await page.setInputFiles("#annotate-file-input", path.join(dir, "mine_analysis.json"));
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   await check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),

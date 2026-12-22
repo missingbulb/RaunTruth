@@ -172,7 +172,10 @@ export function analysisBox(shell) {
   async function openFile(file) {
     if (!file || !st.img || shell.annotating) return;
     let doc;
-    try { doc = parseModel(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${/** @type {Error} */ (e).message || e}`, true); }
+    try { doc = parseModel(await file.text()); } catch (e) {
+      // a file that is not JSON at all says so plainly; the page's own reasons, a format or a newer version, are told
+      return status(e instanceof SyntaxError ? `${file.name} is not an analysis file.` : `${file.name} is not an analysis file: ${/** @type {Error} */ (e).message || e}`, true);
+    }
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
     const of = doc.image?.sha256;
     if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.`, true);

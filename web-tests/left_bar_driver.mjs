@@ -136,6 +136,8 @@ const hoverWhy = async (id) => { await page.mouse.move(0, 0); await page.hover(`
 const whyImage = await hoverWhy("image-box"), whyAnalysis = await hoverWhy("analysis-box");
 await mustHold(/this computer/.test(whyImage) && /Drive/.test(whyImage) && /not final/i.test(whyAnalysis) && /task/i.test(whyAnalysis),
   "hovering a box's mark shows why its edge has its colour, and how to change it, in the page's tip box", [whyImage, whyAnalysis]);
+await mustHold((await page.evaluate(() => window.shellForTests.page.get("analysis"))) === "edit" && whyAnalysis === "The model is not final yet: finish the Analysis Tasks to make it final.",
+  "in edit mode, the orange mark says only what is left: the Analysis Tasks", { analysis: await page.evaluate(() => window.shellForTests.page.get("analysis")), whyAnalysis });
 await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "a green edge's reason stays on its box's title",
   await page.getAttribute("#summary-box > .sec-head h2", "data-help"));
 await page.click("#analysis-box .edge-why");
