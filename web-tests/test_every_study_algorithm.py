@@ -11,7 +11,7 @@ import jsonschema
 import numpy as np
 import pytest
 
-from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, remade, study
+from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, remade, study, unsaid
 
 import fetch  # the lab's, on the path once every_study is imported
 import hints
@@ -30,22 +30,6 @@ def same(a, b):
     if isinstance(a, (list, tuple)):
         return len(a) == len(b) and all(map(same, a, b))
     return a == b
-
-
-def unsaid(value, schema, at=''):
-    """The keys of a value its schema does not name, at any depth: a schema leaves an object open unless told not to."""
-    if isinstance(value, dict) and 'properties' in schema:
-        for k, v in value.items():
-            if k in schema['properties']:
-                yield from unsaid(v, schema['properties'][k], f'{at}/{k}')
-            elif not schema.get('additionalProperties'):
-                yield f'{at}/{k}'
-    elif isinstance(value, list):
-        first = schema.get('prefixItems') or []
-        for n, v in enumerate(value):
-            of = first[n] if n < len(first) else schema.get('items')
-            if isinstance(of, dict):
-                yield from unsaid(v, of, f'{at}/{n}')
 
 
 def test_the_studies_are_the_ones_the_site_holds():

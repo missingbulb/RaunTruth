@@ -1,0 +1,49 @@
+{
+ "output": {
+  "format": "vessel-model/2",
+  "source": "acme.tif",
+  "slices": 4,
+  "size_px": [100,100],
+  "um_per_px": 1,
+  "score": {"seconds":3},
+  "image": {"name":"acme.tif","sha256":"abababababababababababababababababababababababababababababababab","width":100,"height":100,"um_per_px":1},
+  "nodes": [
+   {"id":1,"x":0,"y":0,"z":0,"r":2},
+   {"id":2,"x":20,"y":0,"z":0,"r":2},
+   {"id":3,"x":20,"y":20,"z":0,"r":2},
+   {"id":4,"x":40,"y":0,"z":0,"r":2},
+   {"id":5,"x":60,"y":60,"z":0,"r":2},
+   {"id":6,"x":80,"y":60,"z":0,"r":2},
+   {"id":8,"x":20,"y":40,"z":0,"r":2}
+  ],
+  "edges": [
+   {"a":1,"b":2,"probability":1,"via":[{"x":10,"y":4,"z":0,"r":2}]},
+   {"a":2,"b":3,"probability":1,"via":[]},
+   {"a":2,"b":4,"via":[]},
+   {"a":5,"b":6,"faint":true,"probability":0.3,"via":[{"x":70,"y":62,"z":0,"r":2}]},
+   {"a":3,"b":8,"probability":0.8,"via":[]}
+  ]
+ },
+ "actions": [
+  {"type":"review","segment":5,"verdict":"accepted"},
+  {"type":"decide","segments":[1,2],"verdict":"accepted"},
+  {"type":"decide","segments":[1,2],"verdict":null},
+  {"type":"decide","segments":[7],"verdict":"rejected"},
+  {"type":"check-junction","node":2,"on":true},
+  {"type":"unclear-junction","node":2,"on":true},
+  {"type":"set-width","points":[{"point":3,"width":{"um":3,"how":"nudge"}},{"point":8,"width":{"um":2.5,"how":"measured"}}]},
+  {"type":"set-width","segments":[1,2],"width":{"um":2.4,"how":"measured"}},
+  {"type":"move-node","node":3,"to":{"x":25,"y":22,"z":1}},
+  {"type":"missed-checked","area":3,"box":{"x0":50,"y0":50,"x1":100,"y1":100},"slices":[0,3]},
+  {"type":"area-done","area":0,"box":{"x0":0,"y0":0,"x1":50,"y1":50},"slices":[0,3]},
+  {"type":"draw","from":{"node":4},"to":{"point":{"x":60,"y":20,"z":0}}},
+  {"type":"connect","from":{"node":8},"to":{"node":5}},
+  {"type":"split","segment":6,"t":0.5},
+  {"type":"cut","segment":1,"ta":0.3,"tb":0.6},
+  {"type":"remove-bend","node":9},
+  {"type":"attach","node":6,"to":{"x":24,"y":0,"z":0},"onto":{"node":4}},
+  {"type":"split-junction","node":2,"zScale":2},
+  {"type":"delete-segment","segments":[3]},
+  {"type":"delete-node","node":1}
+ ]
+}

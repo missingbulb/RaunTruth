@@ -41,6 +41,22 @@ def load(name, path):
     return m
 
 
+def unsaid(value, schema, at=''):
+    """The keys of a value its schema does not name, at any depth: a schema leaves an object open unless told not to."""
+    if isinstance(value, dict) and 'properties' in schema:
+        for k, v in value.items():
+            if k in schema['properties']:
+                yield from unsaid(v, schema['properties'][k], f'{at}/{k}')
+            elif not schema.get('additionalProperties'):
+                yield f'{at}/{k}'
+    elif isinstance(value, list):
+        first = schema.get('prefixItems') or []
+        for n, v in enumerate(value):
+            of = first[n] if n < len(first) else schema.get('items')
+            if isinstance(of, dict):
+                yield from unsaid(v, of, f'{at}/{n}')
+
+
 def _across(a, bare):
     """The axis of an array that runs across the image: an image that is one array is rows, columns and its colours,
     and a plane or stack in a dict of them ends in its rows and columns."""
@@ -136,13 +152,23 @@ class Study:
             return self.module.read(self.sample(d))
 
     @functools.cached_property
-    def halves(self):
-        """The sample cut in two down its middle, each half an area as a person outlines a damaged one."""
+    def size(self):
+        """The sample's height and width in pixels."""
         im = self.image
         bare = isinstance(im, np.ndarray)
         a = im if bare else next(v for v in im.values() if isinstance(v, np.ndarray) and v.ndim > 1)
         across = _across(a, bare)
-        W, H = a.shape[across], a.shape[across - 1]
+        return a.shape[across - 1], a.shape[across]
+
+    @property
+    def um(self):
+        """The sample's µm per pixel, None where its file says none."""
+        return self.image.get('um') if isinstance(self.image, dict) else None
+
+    @functools.cached_property
+    def halves(self):
+        """The sample cut in two down its middle, each half an area as a person outlines a damaged one."""
+        H, W = self.size
         return [[[[x0, -1], [x1, -1], [x1, H + 1], [x0, H + 1]]] for x0, x1 in ((-1, W / 2), (W / 2, W + 1))]
 
     def run(self, version, image, damaged=None, heard=None):
