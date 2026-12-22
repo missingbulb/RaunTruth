@@ -243,6 +243,87 @@
     "driver steps": 390.1,
     "python": 704.7
    }
+  },
+  {
+   "date": "2026-12-22",
+   "commit": "767aa78b",
+   "what": "#1776: the shared every-study page test opens and runs a study once, plays undo, redo and the walk inside the page; its answers kept for the run (a different machine and 290 more tests than the row above)",
+   "wall": 534.0,
+   "tests": 2238,
+   "seconds": 4004.4,
+   "groups": {
+    "shell page": {
+     "tests": 138,
+     "quick": 4,
+     "seconds": 1965.5,
+     "median": 10.95,
+     "slowest": 70.6
+    },
+    "cross-study walks": {
+     "tests": 6,
+     "quick": 0,
+     "seconds": 144.2,
+     "median": 30.9,
+     "slowest": 43.3
+    },
+    "study page": {
+     "tests": 19,
+     "quick": 3,
+     "seconds": 248.1,
+     "median": 13.1,
+     "slowest": 43.6
+    },
+    "render-cost": {
+     "tests": 6,
+     "quick": 0,
+     "seconds": 190.8,
+     "median": 24.8,
+     "slowest": 69.0
+    },
+    "study non-page": {
+     "tests": 339,
+     "quick": 255,
+     "seconds": 164.1,
+     "median": 0.0,
+     "slowest": 17.1
+    },
+    "web-tests non-page": {
+     "tests": 857,
+     "quick": 638,
+     "seconds": 788.0,
+     "median": 0.0,
+     "slowest": 45.8
+    },
+    "explorer": {
+     "tests": 37,
+     "quick": 6,
+     "seconds": 364.7,
+     "median": 7.6,
+     "slowest": 44.8
+    },
+    "tooling": {
+     "tests": 836,
+     "quick": 742,
+     "seconds": 139.0,
+     "median": 0.0,
+     "slowest": 12.8
+    }
+   },
+   "kinds": {
+    "start": 229.9,
+    "load": 546.1,
+    "actions": 436.1,
+    "page calls": 379.8,
+    "page work": 481.5,
+    "debounce": 5.1,
+    "sleep": 3.7,
+    "poll": 34.4,
+    "unavoidable": 0.0,
+    "frames": 154.0,
+    "page waits": 370.6,
+    "driver steps": 533.6,
+    "python": 951.6
+   }
   }
  ]
 }
