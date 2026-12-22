@@ -42,7 +42,8 @@ vessels a person added and the stack's numbers; what a person approved and the a
   **Tentative**. `scorer.py` (`req/shell/study/scorer`): a vessel is a fragment a model says is one, or one a person
   added; every truth fragment counts by its `vessel`, and one the truth says is not a vessel paired with an answer's
   vessel is a false positive. The whole image is the area, and no history is read: a half-tagged file is left out
-  whole by the lab (`req/lab/gt-tasks-done`), never scored in part. The damaged areas are left out. The pixel size is the model's
+  whole by the lab (`req/lab/gt-tasks-done`), never scored in part. The damaged areas are left out. The pixel
+  size is the model's
   `um`, else the study's 0.1746 µm. Test:
   `algorithm-tests/test_bbb_scorer.py`.
   </details>
@@ -63,7 +64,8 @@ vessels a person added and the stack's numbers; what a person approved and the a
   not a vessel, which the scorer counts. A yes is the shell's `approve` and an area checked the shell's `checked`, kept
   in the history and handed back as `work` (`req/shell/study/model-schema`); a fragment's hint is the run's alone,
   never in the file. The lab leaves out a ground-truth file with a fragment neither approved nor said to be no vessel,
-  or part of the image not checked (`req/lab/gt-tasks-done`, `bbb.py`'s `awaits`). The model is final (`req/shell/ground-truth/final`) once every
+  or part of the image not checked (`req/lab/gt-tasks-done`, `bbb.py`'s `awaits`). The model is final
+  (`req/shell/ground-truth/final`) once every
   fragment has a verdict and every pixel of the plane is checked for missed vessels. Tests:
   `web-tests/test_bbb_gt_actions.py`, `web-tests/test_every_study_algorithm.py`.
   </details>

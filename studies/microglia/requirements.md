@@ -75,7 +75,8 @@ are the study's results, so the outlines must be exact and the page gives tools 
   <details>
 
   `scorer.py` (`req/shell/study/scorer`). Every cell of the truth is a cell and the whole image is the area; no history
-  is read, so a half-tagged file is left out whole by the lab (`req/lab/gt-tasks-done`), never scored in part. Outlines: the mean
+  is read, so a half-tagged file is left out whole by the lab (`req/lab/gt-tasks-done`), never scored in part.
+  Outlines: the mean
   intersection over union of the pairs both outlined. Test:
   `algorithm-tests/test_scorer.py`.
   </details>
@@ -102,7 +103,8 @@ are the study's results, so the outlines must be exact and the page gives tools 
   handed back as `work` (`req/shell/study/model-schema`). The lab leaves out a ground-truth file with a finder's cell
   not approved, or part of the image not checked (`microglia_finder.py`'s `awaits`). The model is final
   (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every pixel of the image is checked for
-  missed cells, whatever the areas. Tests: `web-tests/test_microglia_gt_actions.py`, `web-tests/test_every_study_algorithm.py`.
+  missed cells, whatever the areas. Tests: `web-tests/test_microglia_gt_actions.py`,
+  `web-tests/test_every_study_algorithm.py`.
   </details>
 
 - `req/microglia/truth/add` While annotating, a click on no cell in the walk's area adds a cell the finder missed there; the right-click menu adds one anywhere.

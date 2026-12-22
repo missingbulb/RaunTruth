@@ -89,13 +89,15 @@ existing; it adds data, not tests:
 - the module `states.json` names under `samples`: the drawn image its algorithm finds something in.
 - `web-tests/actions.json`: an answer and a list of the study's own GT actions, every kind of them at least once.
 
-A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What another study would
+A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What
+another study would
 have to test too goes into the tests of every study.
 
 ## Rendering cost: the baselines and how they move
 
 Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`):
-`web-tests/test_every_study_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
+`web-tests/test_every_study_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a
+model of the
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
 `web-tests/teststudy_render_cost.mjs` and
 `web-tests/teststudy_render_counts.json`).

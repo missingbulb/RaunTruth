@@ -5665,7 +5665,8 @@ nobody has decided: what the page does there is not a requirement yet.
   taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
   made again they are as the gesture left them, a key does what its control does, and
   in view mode none of these changes anything. And the walk, each step answered
-  as its own buttons offer, ends with the ground truth final, every task done and Save saying so, as it says before that it is not, and undone is the run's again.
+  as its own buttons offer, ends with the ground truth final, every task done and Save saying so, as it says
+  before that it is not, and undone is the run's again.
   Test: `web-tests/test_every_study_algorithm.py`,
   `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
   `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
