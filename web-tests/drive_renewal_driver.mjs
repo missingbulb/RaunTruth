@@ -16,7 +16,7 @@
 // behind it is started in the page and waits out the browser's 5 s user activation. Google's sign-in fake is set by
 // hand to answer with a renewed token, only after a read, or by closing; its requests and Drive's are read raw; the
 // page's clock is installed and run on to the token's end; and Chromium's DevTools say where Google's window opens.
-import { testWorld, expecting, check, image, ran, played, until } from "./world.mjs";
+import { testWorld, expecting, check, image, ran, played, until, orMissed } from "./world.mjs";
 import { ENGINE } from "./engine.mjs";
 import { LOAD } from "./deadlines.mjs";
 
@@ -110,7 +110,7 @@ async function click(page) {
   await page.clock.runFor(3100);
   check(!(await flickerOpen(page)), "and shut three seconds later");
   // counted from the click, the slide open among them: a slow machine takes the three seconds to get here, and it is sliding shut already
-  check(!!(await page.waitForFunction((n) => window.cssMotions.slice(n).filter((m) => m.name === "max-width" && m.ended).length > 1, slid).catch(() => null)), "sliding shut");
+  check(!!(await orMissed(page.waitForFunction((n) => window.cssMotions.slice(n).filter((m) => m.name === "max-width" && m.ended).length > 1, slid))), "sliding shut");
   check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
   await ctx.close();
 }

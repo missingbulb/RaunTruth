@@ -3,6 +3,8 @@
 // the visit's records newest first under a line naming the visit; Errors, each error a line opening onto its whole
 // text; each empty tab saying so; Copy log and Download log; and Study Setup's item showing Study Setup's own log.
 // Exits 1 on a failed check, 2 when it cannot run.
+// How it works: a person's path, but for the stack of a thrown error, which is told by the shape the engine under test
+// writes one in (engine.mjs).
 //   node web-tests/log_view_driver.mjs
 import { testWorld, expecting, mustHold, idle, look, copied, download, errsInPage } from "./world.mjs";
 import { STACK_FRAME } from "./engine.mjs";
