@@ -453,6 +453,8 @@ export function world(browser, origin) {
     driveBusy: () => drive.inflight,
     // what the page asked Google's sign-in for, oldest first
     googleAsked: () => [...google.asked],
+    // the studies whose own folders Drive holds, by id
+    studiesOnDrive: () => [...drive.studies],
     // Google taking the tokens it gave again, after a device's googleRefusesTokens()
     googleHonoursTokens() { for (const t of google.tokens.values()) t.revoked = false; return w; },
 
