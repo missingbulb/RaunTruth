@@ -44,7 +44,7 @@ vessels a person added and the stack's numbers; what a person approved and the a
   vessel is a false positive. The whole image is the area, and no history is read: a half-tagged file is left out
   whole by the lab (`undone`), never scored in part. The damaged areas are left out. The pixel size is the model's
   `um`, else the study's 0.1746 µm. Test:
-  `algorithm-tests/test_bbb_scorer.py`.
+  `algorithm-tests/scorer_cases.json`.
   </details>
 
 - `req/bbb/files` The page opens the study's `.tif` z-stacks from Google Drive, CD31 and IgG shown, DAPI hidden.

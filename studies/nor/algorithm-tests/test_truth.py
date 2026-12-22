@@ -76,32 +76,6 @@ def falls(values, strictly=True):
 BOTH = [three(), two()]
 
 
-@pytest.mark.parametrize('doc', BOTH)
-def test_the_truth_itself_scores_one_and_nothing_scores_zero(doc):
-    assert F(right(), doc) == pytest.approx(1.0)
-    assert F([], doc) == 0.0
-    assert F([cand(x, y, fail='dim') for x, y in PLACES], doc) == 0.0
-
-
-@pytest.mark.parametrize('doc', BOTH)
-def test_the_order_of_the_units_changes_nothing(doc):
-    spots = right()[:15] + [cand(x + 4, y + 3) for x, y in PLACES[:6]] + [cand(200, 20)]
-    base = score(spots, doc)
-    for seed in range(5):
-        a, d = spots[:], copy.deepcopy(doc)
-        random.Random(seed).shuffle(a)
-        for key in ('labels', 'candidates'):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
-            if key in d:
-                random.Random(seed).shuffle(d[key])
-        got = score(a, d)
-        assert all(got[k] == pytest.approx(base[k]) for k in ('tp', 'fp', 'fn'))
-
-
-@pytest.mark.parametrize('doc', BOTH)
-def test_each_unit_missed_costs_more(doc):
-    assert falls([F(right()[:n], doc) for n in (20, 19, 15, 8, 1, 0)])
-
-
 @pytest.mark.parametrize('doc', BOTH + [three(areas=())])
 def test_each_unit_invented_costs_more(doc):
     """issue 1100: the score is the expected set against the answer's, so a NoR that matches none in the truth is an
@@ -155,14 +129,6 @@ def test_a_unit_found_and_measured_wrong_is_partly_right():
     assert F(right()[1:] + [cand(*PLACES[0], red=RED * 3)], two()) == pytest.approx(1.0)
     c = score(with_red(1.2), three())
     assert c['measured'] == 20 and c['red_err'] == pytest.approx(2.0) and c['length_err'] == pytest.approx(0.0)
-
-
-@pytest.mark.parametrize('doc', BOTH)
-def test_a_duplicate_earns_nothing_and_costs(doc):
-    x, y = PLACES[0]
-    assert falls([F(right() + [cand(x + 1, y)] * n, doc) for n in (0, 1, 2)])
-    c = score(right() + [cand(x + 1, y)], doc)
-    assert c['tp'] == pytest.approx(20.0) and c['fp'] == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('doc', BOTH)
@@ -300,11 +266,6 @@ def test_a_bigger_fix_raises_it_more():
     worst = right()[1:] + [cand(PLACES[0][0] + 9, PLACES[0][1])]
     small, big = (right()[1:] + [cand(PLACES[0][0] + d, PLACES[0][1])] for d in (6, 2))
     assert F(worst, doc) < F(small, doc) < F(big, doc)
-
-
-def test_the_page_outline_carries_the_scorers_own_numbers():
-    assert f'{S.SLACK:g}' in scorer.SCORING and f'{S.REACH:g} red length' in scorer.SCORING
-    assert len(scorer.SCORING.splitlines()) <= 10 and 'candidate' not in scorer.SCORING  # word-ban waived: a guard that the word is gone
 
 
 # ---------- a file read as its elements ----------

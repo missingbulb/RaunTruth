@@ -129,7 +129,7 @@ read for a title matcher; matching the titles is not part of it.
   ground-truth file from before the fields reads its text as the title, its one box having held the whole spine, so
   text read in any field counts against it. Every version is measured again under
   this score. Test:
-  `studies/shelves/algorithm-tests/test_versions.py`, `studies/shelves/algorithm-tests/test_score.py`,
+  `web-tests/test_every_study_algorithm.py`, `studies/shelves/algorithm-tests/test_score.py`,
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 

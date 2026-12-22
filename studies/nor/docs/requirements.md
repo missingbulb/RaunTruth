@@ -281,7 +281,7 @@ but "not stick-like" (the page's requirement `req/nor/find/nors-only`), and that
 presets and `unfiltered` (no filter at all) are the lab's settings beside it. The counts are soft and one-to-one ([`scoring.md`](scoring.md), switched on 2026-11-18; no number
 before that day compares with one after): a NoR found off its place or mismeasured is partly right, and an answer
 on ground the truth does not judge counts for nothing. A preset moves every filter the same share of the way towards a fixed strict or loose end
-(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `algorithm-tests/test_metrics.py` fails when it
+(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `web-tests/test_every_study_algorithm.py` fails when it
 lacks a finder or a preset. The numbers are only as right as the labels
 behind them (R9).
 
