@@ -164,6 +164,8 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
       if (ms >= SLOW_MS) answers.slow.push({ what: asked.what, t0: asked.t0, ms });
     });
     answer(q, r, href).catch((e) => {
+      // the browser left before it had sent the whole request: its page closed under it
+      if (!q.complete) return;
       console.error(`the outside server failed on ${q.method} ${href}: ${e?.stack || e}`);
       process.exitCode = 1;
       q.socket.destroy();
