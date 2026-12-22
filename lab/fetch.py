@@ -12,7 +12,6 @@ it downloads by the id the study file names. The ground truth is the model file 
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
 """
-import inspect
 import argparse
 import hashlib
 import html
@@ -129,15 +128,16 @@ def model_only(doc):
 
 
 def undone(module, doc):
-    """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Of the
-    study's own lab/truth/ files, only those with every task done are scored; a locked model is scored whatever it left undone."""
-    said = getattr(module, 'undone', None)
-    if not said:
-        return None
-    # a model's file holds none of the work done on it: a study that asks is handed what the history says (`work`)
-    if 'work' in inspect.signature(said).parameters:
-        return said(model_file.flat(doc), work=model_file.work(doc))
-    return said(doc)
+    """The tagging task a ground-truth file left undone, or None. Of the study's own lab/truth/ files, only those with
+    every task done are scored; a locked model is scored whatever it left undone. A study's module names the elements of
+    a model that await a person's verdict (its `awaits(model)`), and the file's history says what was done; what else a
+    study wants done before a file is ground truth, its `undone(model)` words."""
+    model = model_file.flat(doc)
+    if hasattr(module, 'awaits'):
+        left = model_file.undone(model, module.awaits(model), model_file.work(doc))
+        if left:
+            return left
+    return module.undone(model) if hasattr(module, 'undone') else None
 
 
 def model_sha256(doc):

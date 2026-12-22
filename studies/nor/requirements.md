@@ -173,7 +173,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   and `unapprove` of a node's id; `checked` and `unchecked` of kind `missed` with the box checked for a missed NoR;
   and the study's own `add` and `move` (a node's id and its shape), `reset` and `delete` (its id). Whether every node
   has a verdict and the whole image was checked is asked of the history, never of the model
-  (`req/lab/gt-tasks-done`, `undone` in `algorithm/truth.py`), and the scorer compares model with model
+  (`req/lab/gt-tasks-done`, `awaits` in `algorithm/truth.py`), and the scorer compares model with model
   ([`docs/scoring.md`](docs/scoring.md)). A file of before is refused (the owner, 2026-12-13; the store held none on
   2026-12-08 or since). Tests: `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`,
   `studies/nor/algorithm-tests/test_truth.py`.

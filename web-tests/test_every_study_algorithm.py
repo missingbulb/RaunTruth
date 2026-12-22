@@ -13,7 +13,8 @@ import pytest
 
 from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, remade, study
 
-import hints  # the lab's, on the path once every_study is imported
+import fetch  # the lab's, on the path once every_study is imported
+import hints
 
 EVERYWHERE = [[-1, -1], [10000, -1], [10000, 10000], [-1, 10000]]
 each_study = pytest.mark.parametrize('i', STUDIES)
@@ -161,8 +162,29 @@ def test_the_numbers_the_page_shows_are_the_lab_s_of_these_versions_and_this_sco
                 assert (c['precision'], c['recall']) == pytest.approx((tp / (tp + fp), tp / (tp + fn)), abs=1e-3), v
 
 
-# a study may say of a file what is left to do in it; one that does not has nothing to ask here
-@pytest.mark.parametrize('i', [i for i in STUDIES if hasattr(study(i).module, 'undone')])
-def test_a_model_nobody_has_worked_on_is_not_finished_ground_truth(i):
+# a study with elements a person is to give a verdict names them; one whose file is whole without has nothing to ask here
+@pytest.mark.parametrize('i', [i for i in STUDIES if hasattr(study(i).module, 'awaits')])
+def test_a_file_is_ground_truth_once_every_element_has_its_verdict_and_the_whole_image_is_checked(i):
+    """The model the default version answers, in a file whose history says what a person did, as the lab reads it."""
     s = study(i)
-    assert s.module.undone(answered(i, s.default)['model'])
+    m = answered(i, s.default)['model']
+    names = s.module.awaits(m)
+    assert len(names) >= 2 and {str(n) for n in names} <= set(s.ids(m))
+
+    def undone(*did, size=(200, 100)):
+        lines = [['2026-12-08T09:00:00Z', 'a@x'], *([1, *d] for d in did)]
+        return fetch.undone(s.module, dict(format='rauntruth-model/2', image=dict(zip(('width', 'height'), size)), model=m, history=lines))
+    yes, left, right = ['approve', list(names)], ['checked', 'missed', 0, 0, 120, 100], ['checked', 'missed', 100, 0, 200, 100]
+    assert undone(yes, left, right) is None
+    assert undone(*(['approve', n] for n in names), ['checked', 'missed', -5, -5, 205, 105]) is None
+    for what, did in {
+        'nothing was done': [],
+        'the verdicts are missing': [left, right],
+        'one verdict is missing': [['approve', names[1:]], left, right],
+        'a verdict was taken back': [yes, ['unapprove', names[-1]], left, right],
+        'half was not checked': [yes, left],
+        'the check of a corner was taken back': [yes, left, right, ['unchecked', 'missed', 190, 90, 200, 100]],
+        'it was checked for something else': [yes, ['checked', 'other', 0, 0, 200, 100]],
+    }.items():
+        assert undone(*did), what
+    assert undone(yes, left, right, size=()), 'an image of no known size cannot be said to be checked'
