@@ -259,13 +259,13 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/truth/final` A model is Final once it holds at least one book, every book right and none missed.
+- `req/shelves/truth/final` A model is Final once every book it holds is right and none was missed.
   <details>
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
-  §4), the study's rule for `req/shell/ground-truth/final`: at least one book, every book right (a wrong one is taken
-  out), and None missed. Test: `studies/shelves/web-tests/test_gt_actions.py`.
+  §4), the study's rule for `req/shell/ground-truth/final`: every book right (a wrong one is taken
+  out), and None missed; a photo that holds no book is final too once None missed is said (the owner, 2026-12-22). Test: `studies/shelves/web-tests/test_gt_actions.py`.
   </details>
 
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.

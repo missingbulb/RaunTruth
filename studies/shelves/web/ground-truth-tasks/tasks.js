@@ -163,10 +163,10 @@ export function mount(shell, { FIELD }) {
     if (pending && !bookById(m?.books, pending.id)) pending = null;
   });
   // how far the task has come
-  w.watch("counts", (s) => ({ ...progress(s.model), truth: truth() }), ({ decided, total, whole, truth: t }) => {
+  w.watch("counts", (s) => ({ ...progress(s.model), truth: truth() }), ({ decided, total, whole, state, truth: t }) => {
     if (!t) return;
     shell.tasks.count("books", decided, total, whole);
-    shell.tasks.ready(whole);
+    shell.tasks.ready(whole, state);
   }, { same: w.shallow });
   // what the keys the shell gives the open book's buttons may press now
   w.watch("keys", (s) => (truth() ? { tagging: !!s.ui.tagging, book: s.ui.selected !== null, drawing: !!s.study.drawing } : { tagging: false, book: false, drawing: false }),
