@@ -5660,7 +5660,8 @@ nobody has decided: what the page does there is not a requirement yet.
   on its newest commit that is not a release (`dev/tools/test-image/tested.py`), and by hand; a night where that run
   failed runs none. Its failures open no
   issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
-  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
+  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent reads the same run with
+  the same command and has an Opus subagent (set by the owner on 2026-12-22) fix what failed in a
   pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
   `web-tests/test_other_engines.py` (the run's verdict; the workflows themselves are reviewed, not tested). What follows is the requirement before it, kept for the record.
 

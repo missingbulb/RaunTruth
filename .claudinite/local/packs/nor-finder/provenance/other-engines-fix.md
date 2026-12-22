@@ -18,3 +18,17 @@
   called.
 - **Actor:** @missingbulb (owner).
 - **Model:** Claude.
+
+## 2026-12-22 · policy-changed · the agent reads the failed run itself, and an Opus subagent does the fixing
+- **Source:** missingbulb/RaunTruth#1765, whose agent stopped for want of the run; the owner, in a
+  session: "I think the session needs to run in an Opus subagent, sonnet might not do a good job
+  with other browser error fixes."
+- **Reason:** the hand-off never shows a worker's `reason`, so the run the task said it named
+  reached no agent; and the session starts on the routine's model, Sonnet, whatever `agent_model`
+  says.
+- **Actor:** @missingbulb (owner).
+- **Model:** Claude.
+- **Mechanism:** `task.md` names the command the worker itself gates on, so both read one run.
+- **Rejected:** starting a new run and waiting on it, since the night's failed run already stands.
+- **Retire when:** the hand-off carries the reason, and a session starts on its task's
+  `agent_model`.
