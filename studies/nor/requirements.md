@@ -87,7 +87,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   much of the precision back for almost no recall (changed by the owner on 2026-11-20, every filter off having cost
   too much precision; [lab/ledger.md](lab/ledger.md) §7). The
   filters stay in the algorithm, the lab's to tune ([docs/requirements.md](docs/requirements.md) R11). Test:
-  `studies/nor/web-tests/test_processing_box.py`, `studies/nor/algorithm-tests/test_algorithm.py`.
+  `web-tests/test_every_study_page.py`, `studies/nor/algorithm-tests/test_algorithm.py`.
   </details>
 
 - `req/nor/find/one-slow-step` One image, one slow step: the finder runs only on the shell's Run algorithm.
@@ -122,7 +122,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   now chosen, titled "<finder> executed"; and Summary, which opens once the nodes are
   found, keeping its name whatever is done. Changed by the owner on 2026-11-20: Processing holds no settings and no filters
   (`req/nor/find/nors-only`). Test:
-  `studies/nor/web-tests/test_processing_box.py`. The main area has a toolbar over two views: the image and the
+  `web-tests/test_every_study_page.py`. The main area has a toolbar over two views: the image and the
   items, a card for each node, with the shell's switch between them at its left (`req/shell/views/second`).
   Changed by the owner on 2026-11-03: while the study makes ground truth, Analysis Tasks
   (`req/nor/truth/tasks`) takes Summary's place, and the main area is the image alone, with no
