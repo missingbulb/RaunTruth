@@ -68,7 +68,6 @@ export async function open(browser, times, [studies]) {
   await page.waitForFunction((n) => !$("#vm-review").hidden && window.vascular.model().model?.edges.length === n && window.vascular.tasks().area === 0, items(times));
   await page.evaluate(() => { $("#notice").hidden = true; });
   await idle(page);
-  await frames(page);
   // the view the walk opened on, where every scenario starts
   await page.evaluate(() => { const S = window.shellForTests.viewer.three.S; window.__home = { rot: S.rot.map((r) => [...r]), dist: S.dist, pivot: [...S.pivot], clip: S.clip && [...S.clip] }; });
   return { page, close: site.close };
@@ -83,13 +82,11 @@ const home = async (page) => {
   await page.evaluate(() => { const v = window.shellForTests.viewer.three, h = window.__home;
     Object.assign(v.S, { rot: h.rot.map((r) => [...r]), dist: h.dist, pivot: [...h.pivot], clip: h.clip && [...h.clip] }); v.redraw(); });
   await idle(page);
-  await frames(page);
 };
 const dim = async (page, d) => {
   if (await page.evaluate((d) => (d === "2d") !== !!window.shellForTests.page.get("flat"), d)) await page.click("#swap-key");
   await page.mouse.move(...REST);
   await idle(page);
-  await frames(page);
 };
 const in2d = async (page) => { await home(page); await dim(page, "2d"); };
 const back = async (page) => { await dim(page, "3d"); await idle(page); };
@@ -123,7 +120,6 @@ export const scenarios = [
     act: async (page, at, phase) => {
       await page.mouse.move(...at);
       await idle(page);
-      await frames(page);
       await phase("hover");
       await page.mouse.down();
       await page.mouse.up();

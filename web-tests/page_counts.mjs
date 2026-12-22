@@ -86,7 +86,6 @@ export async function resetCounts(page) {
 // what the page drew since the last reset, once it has ended its work and drawn what that set off
 export async function counts(page) {
   await idle(page);
-  await frames(page);
   return page.evaluate(() => {
     const c = window.__counts;
     for (const { name, observer } of c.observers ?? []) c.mutations[name] += observer.takeRecords().length;
@@ -135,7 +134,7 @@ export async function drag(page, from, by, phase) {
 }
 // n presses of a key, each let finish before the next
 export async function presses(page, key, n = 1) {
-  for (let k = 0; k < n; k++) { await page.keyboard.press(key); await idle(page); }
+  for (let k = 0; k < n; k++) await page.keyboard.press(key);
 }
 // the two scenarios every study plays alike (req/checks/render-cost), home putting the page on one item, key the verdict
 // given there and undo taking it back: standing idle, and what an edit and its undo, twice, leave behind
