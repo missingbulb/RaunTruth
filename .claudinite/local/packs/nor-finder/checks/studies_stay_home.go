@@ -43,6 +43,27 @@ type shStudy struct {
 	matcher *regexp.Regexp
 	// in another study's folder, where its vocabulary may hold this one's id or short name as a word
 	inStudy *regexp.Regexp
+	// plain words, one of which stands in every line a matcher finds: a cheap look before the costly one
+	words []string
+}
+
+// shWords: every name shNames makes holds the id, or the title's first word, or the id capitalized, whole
+func shWords(id, title string) []string {
+	r := []rune(id)
+	out := []string{id, string(unicode.ToUpper(r[0])) + string(r[1:])}
+	if f := strings.Fields(title); len(f) > 0 {
+		out = append(out, f[0])
+	}
+	return out
+}
+
+func (s shStudy) maybeIn(text string) bool {
+	for _, w := range s.words {
+		if strings.Contains(text, w) {
+			return true
+		}
+	}
+	return false
 }
 
 // shNames is how text names a study: its path, its requirement ids, its id as a quoted string, its title, and its
@@ -109,7 +130,7 @@ func shStudies(repo checksdk.Repo, tracked []string) []shStudy {
 		if text, ok := repo.Read(rel); ok {
 			_ = json.Unmarshal([]byte(text), &meta)
 		}
-		out = append(out, shStudy{m[1], shNames(m[1], meta.Title, false), shNames(m[1], meta.Title, true)})
+		out = append(out, shStudy{m[1], shNames(m[1], meta.Title, false), shNames(m[1], meta.Title, true), shWords(m[1], meta.Title)})
 	}
 	return out
 }
@@ -137,7 +158,7 @@ func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 			continue
 		}
 		for _, s := range studies {
-			if strings.HasPrefix(rel, "studies/"+s.id+"/") {
+			if strings.HasPrefix(rel, "studies/"+s.id+"/") || !s.maybeIn(text) {
 				continue
 			}
 			matcher := s.matcher
@@ -145,6 +166,9 @@ func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 				matcher = s.inStudy
 			}
 			for n, l := range strings.Split(text, "\n") {
+				if !s.maybeIn(l) {
+					continue
+				}
 				m := matcher.FindString(l)
 				if m == "" {
 					continue
