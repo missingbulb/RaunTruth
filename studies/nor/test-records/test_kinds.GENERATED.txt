@@ -1,0 +1,23 @@
+# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
+studies/nor/algorithm-tests/test_algorithm.py: aaa
+studies/nor/algorithm-tests/test_featureless.py: aaa
+studies/nor/algorithm-tests/test_metrics.py: aaa
+studies/nor/algorithm-tests/test_nor_damaged.py: aaa
+studies/nor/algorithm-tests/test_red_floor.py: aaa
+studies/nor/algorithm-tests/test_speedups.py: aaa
+studies/nor/algorithm-tests/test_truth.py: aaa
+studies/nor/web-tests/test_development_history.py: aaa
+studies/nor/web-tests/test_drive_dialog.py: mechanism, 1 devices, 1 page loads
+studies/nor/web-tests/test_ground_truth_page.py: mechanism, 5 devices, 5 page loads
+studies/nor/web-tests/test_gt_actions_page.py: mechanism, 4 devices, 4 page loads
+studies/nor/web-tests/test_nor_gt_actions.py: aaa, 0 devices, 0 page loads
+studies/nor/web-tests/test_nor_model.py: aaa, 0 devices, 0 page loads
+studies/nor/web-tests/test_nor_model_js.py: aaa, 0 devices, 0 page loads
+studies/nor/web-tests/test_nor_render_cost_page.py: mechanism, 0 devices, 0 page loads
+studies/nor/web-tests/test_own_words.py: mechanism
+studies/nor/web-tests/test_page_layout.py: mechanism, 1 devices, 1 page loads
+studies/nor/web-tests/test_peek.py: mechanism, 0 devices, 0 page loads
+studies/nor/web-tests/test_phone_width_page.py: mechanism, 1 devices, 1 page loads
+studies/nor/web-tests/test_processing_box.py: mechanism, 1 devices, 1 page loads
+studies/nor/web-tests/test_slow_machine_page.py: mechanism, 6 devices, 6 page loads
+studies/nor/web-tests/test_truth_tasks_page.py: mechanism, 6 devices, 6 page loads

@@ -1,0 +1,3 @@
+# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
+studies/viewer/web-tests/test_image_browser.py: mechanism, 4 devices, 4 page loads
+studies/viewer/web-tests/test_viewer.py: mechanism, 0 devices, 0 page loads

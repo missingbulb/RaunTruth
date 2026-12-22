@@ -1,0 +1,24 @@
+# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
+studies/vascular/algorithm-tests/test_crop_hooks.py: aaa
+studies/vascular/algorithm-tests/test_extraction_score.py: aaa
+studies/vascular/algorithm-tests/test_hints_subset.py: aaa
+studies/vascular/algorithm-tests/test_scoring.py: aaa
+studies/vascular/algorithm-tests/test_small_gaps.py: aaa
+studies/vascular/algorithm-tests/test_vascular_damaged.py: aaa
+studies/vascular/algorithm-tests/test_vascular_ready.py: mechanism
+studies/vascular/algorithm-tests/test_vessel_model_cleanup.py: aaa
+studies/vascular/algorithm-tests/test_vessel_model_curve.py: mechanism
+studies/vascular/algorithm-tests/test_vessel_slab.py: aaa
+studies/vascular/web-tests/test_model_file.py: aaa, 0 devices, 0 page loads
+studies/vascular/web-tests/test_model_js.py: aaa, 0 devices, 0 page loads
+studies/vascular/web-tests/test_model_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_overlay_look_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_stack_page.py: mechanism, 0 devices, 0 page loads
+studies/vascular/web-tests/test_vascular_processing_box.py: aaa
+studies/vascular/web-tests/test_vascular_render_cost_page.py: mechanism, 0 devices, 0 page loads
+studies/vascular/web-tests/test_vessel_gt_actions_page.py: mechanism, 5 devices, 5 page loads
+studies/vascular/web-tests/test_vessel_hints_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_keys_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_menu_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_steps_page.py: mechanism, 1 devices, 1 page loads
+studies/vascular/web-tests/test_vessel_tasks_page.py: mechanism, 1 devices, 1 page loads
