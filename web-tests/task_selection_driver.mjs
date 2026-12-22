@@ -5,19 +5,14 @@
 // starts. Of a thing more than one task's, the one a pick opens is the first not done.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/task_selection_driver.mjs ANSWERS STUDIES ROOT
-import fs from "node:fs";
-import path from "node:path";
-import { standIn } from "./stand_in_drive.mjs";
-import { kit } from "./gt_history_kit.mjs";
-import { expecting } from "./harness.mjs";
+import { standIn, kit, expecting, look, openTask, testStudyFile } from "./world.mjs";
 import { firstOpen } from "../web/study/analysis/truth_tasks.js";
-import { studyDir } from "./repo_file.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });
-const { FILES, open, check, done } = drive;
-const png = FILES.find((f) => /\.png$/.test(f.name));
-const { tagger, counted, center, dragMark } = kit({ drive, png });
+const { w, open, check, done } = drive;
+const png = w.driveFiles().find((f) => /\.png$/.test(f.name));
+const { tagger, counted, center, dragMark, model } = kit({ drive, png });
 
 // of a thing's task items, the first not done, else the first
 await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: "x", done: false }])?.task === "b",
@@ -26,16 +21,16 @@ await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: 
   "where every one is done, the first; where there is none, nothing");
 
 // the open task's item, the row open and the ring TestStudy draws round the selected mark
-const now = (page) => page.evaluate(() => ({ current: window.shellForTests.tasks.current(),
+const now = async (page) => ({ current: await openTask(page), ...await look(page, () => ({
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task ?? null,
-  rings: [...document.querySelectorAll("#overlay [data-selected]")].map((c) => c.dataset.selected) }));
+  rings: [...document.querySelectorAll("#overlay [data-selected]")].map((c) => c.dataset.selected) })) });
 
 const page = await open(true);
 await tagger(page);
 await counted(page);
-const ids = await page.evaluate(() => window.teststudy.model().marks.map((m) => m.id));
+const ids = (await model(page)).marks.map((m) => m.id);
 await check(ids.length >= 2, "the count leaves two marks or more to pick", ids);
-const rows = await page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li")].map((li) => li.dataset.task));
+const rows = await look(page, () => [...document.querySelectorAll("#gt-tasks > li")].map((li) => li.dataset.task));
 await check(rows.includes("marks"), "TestStudy's marks are a task of their own, each mark its item", rows);
 
 await page.mouse.click(...await center(page, ids[0]));
@@ -44,7 +39,7 @@ await check(s.current?.task === "marks" && s.current?.item === ids[0] && s.open 
   "a mark clicked on the image opens the Marks task at it, its ring the only one", s);
 
 // a pick on nothing: a point of the image no mark is near
-const blank = await page.evaluate((ids) => {
+const blank = await look(page, (ids) => {
   const marks = ids.map((id) => document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect()), base = document.querySelector("#base").getBoundingClientRect();
   for (let y = base.top + 3; y < base.bottom - 3; y += 6) for (let x = base.left + 3; x < base.right - 3; x += 6)
     if (marks.every((r) => Math.hypot(x - (r.x + r.width / 2), y - (r.y + r.height / 2)) > 30)) return [x, y];
@@ -62,16 +57,16 @@ await check(s.current?.task === "marks" && s.current?.item === ids[1] && s.rings
 
 await page.click('#gt-counters > [data-task="check"]');
 s = await now(page);
-await check(s.current?.task === "check" && s.current?.item == null && s.rings.length === 0 && await page.evaluate(() => $("#fx-del").disabled),
+await check(s.current?.task === "check" && s.current?.item == null && s.rings.length === 0 && await look(page, () => $("#fx-del").disabled),
   "another task opened, no mark stays selected, and Delete mark has none to delete", s);
 await page.close();
 
 // a study whose tasks name no items on the image: an error as annotating starts
-const source = fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "ground-truth-tasks", "tasks.js"), "utf8");
+const source = testStudyFile("web/ground-truth-tasks/tasks.js");
 const bare = source.replace(/itemsOf:/g, "itemsOfNot:");
 await check(bare !== source, "TestStudy names its items on the image as its tasks' itemsOf");
 await expecting(/req\/shell\/ground-truth\/selection/, async () => {
-  const other = await open(true, { prepare: (ctx) => ctx.route("**/studies/teststudy/web/ground-truth-tasks/tasks.js", (r) => r.fulfill({ contentType: "text/javascript", body: bare })) });
+  const other = await open(true, { device: (d) => d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", bare) });
   await tagger(other);
   await counted(other);
   await other.close();
