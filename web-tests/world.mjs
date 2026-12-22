@@ -69,7 +69,8 @@
 //   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
-//   w.device().hears((url) => ...)                      each request the device's pages send, as it goes
+//   w.device().hears((url) => ...) / hearsConsole(({ type, text }) => ...)   each request its pages send, each message
+//     they log, as it goes
 //   await keptOn(page) / cachedOn(page, cache, url) / storedOn(page, db, store, key)   what the device keeps: its keys, caches
 //     and databases' names; a cache's entry; a database's record
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
@@ -329,8 +330,9 @@ export const errsInPage = (page, message) => page.evaluate((m) => {
   c.port2.postMessage(0);
 }, message);
 
-export async function shot(page, dir, name) {
-  if (dir) await page.screenshot({ path: path.join(dir, name + ".png") });
+// of: a part of the page alone, by selector
+export async function shot(page, dir, name, { of } = {}) {
+  if (dir) await (of ? page.locator(of) : page).screenshot({ path: path.join(dir, name + ".png") });
 }
 
 export async function seemsOnline(page, on = true) {
@@ -347,8 +349,9 @@ export async function timePasses(page, ms, { cutting = false } = {}) {
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
 // study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
-// ANSWERS' count and mask; an image handed it is kept as self.lastOpen.
-export const standInWorker = ({ runs = {} } = {}) => EARLY + `
+// ANSWERS' count and mask; an image handed it is kept as self.lastOpen. opensImages: it answers an image handed it as
+// opened, with ANSWERS' opened and its planes, rather than holding it for a call of the study's Python
+export const standInWorker = ({ runs = {}, opensImages = false } = {}) => EARLY + `
 const A = await (await fetch("answers.json")).json();
 const RUNS = ${JSON.stringify(runs)};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -358,7 +361,8 @@ onmessage = async ({ data: m }) => {
   if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
   else if (m.type === "open") {
     self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
-    postMessage({ type: "held" });
+    if (${opensImages}) { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
+    else postMessage({ type: "held" });
   }
   else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
   else if (m.type === "call" && A.live?.includes(id)) try {
@@ -373,10 +377,11 @@ onmessage = async ({ data: m }) => {
 
 // The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
 // a worker that never answers; studies: the list of studies the site serves, a file of the test's; runs: the stand-in's
-// answers to a run, by study; serves: more addresses the test answers itself, as serveSite takes them
-export async function testWorld({ answers, studies, runs, serves = {} } = {}) {
+// answers to a run, by study; opensImages: the stand-in's, as standInWorker takes it; serves: more addresses the test answers
+// itself, as serveSite takes them
+export async function testWorld({ answers, studies, runs, opensImages, serves = {} } = {}) {
   const asked = [], served = {
-    "/web/worker.js": answers ? standInWorker({ runs }) : "",
+    "/web/worker.js": answers ? standInWorker({ runs, opensImages }) : "",
     ...(answers ? { "/web/answers.json": { file: answers } } : {}),
     ...(studies ? { "/web/studies.json": { file: studies } } : {}),
     ...serves,
@@ -482,7 +487,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [], hearing = [];
+      const cached = [], served = [], databases = [], hearing = [], logs = [];
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -594,6 +599,7 @@ export function world(browser, origin) {
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));
+          for (const fn of logs) ctx.on("console", (m) => fn({ type: m.type(), text: m.text() }));
           const seed = { ...kept };
           if (directory) {
             let list = [];
@@ -688,6 +694,8 @@ export function world(browser, origin) {
         },
         // each request its pages send, its address handed to fn as it goes, from the device's first
         hears(fn) { hearing.push(fn); return device; },
+        // each message its pages log, {type, text} handed to fn as it comes, from the device's first
+        hearsConsole(fn) { logs.push(fn); return device; },
         close: () => ctx?.close(),
       };
       return device;

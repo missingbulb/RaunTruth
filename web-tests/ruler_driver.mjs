@@ -5,56 +5,39 @@
 // is down; zoom keeps it on its points; the button again, or another image, takes it away. Optional SHOTS: a
 // directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/ruler_driver.mjs ANSWERS IMAGE.png STUDIES [SHOTS]
-import { scaledImage } from "./scaled_image.mjs";
-import { EARLY } from "./early_messages.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import path from "node:path";
-
-import { pw, launch, mustHold } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, mustHold, image as drawn, shot as shotOf, look, act } from "./world.mjs";
 
 const [answers, image, studies, shots] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-};`;
+const A = JSON.parse(fs.readFileSync(answers, "utf8")), plane = Buffer.from(A.images, "base64");
 let scale = [null, null]; // the pixel's width and height in µm the image opens with, null for a file without a scale
-const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
-  "/web/answers.json": () => {
-    const A = JSON.parse(fs.readFileSync(answers));
-    return JSON.stringify({ ...A, opened: { ...A.opened, um: scale[0], um_y: scale[1] } });
-  },
-  "/web/studies.json": { file: studies },
-});
-
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ answers, studies, opensImages: true, serves: {
+  "/web/answers.json": () => JSON.stringify({ ...A, opened: { ...A.opened, um: scale[0], um_y: scale[1] } }),
+} });
 w.studies.fromThisComputer("teststudy");
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-const shot = async (page, name) => { if (shots) await page.locator("#view").screenshot({ path: path.join(shots, name + ".png") }); };
+const shot = (page, name) => shotOf(page, shots, name, { of: "#view" });
+// TestStudy's image as an ImageJ TIFF recording a pixel um[0] µm wide and um[1] µm tall
+const scaledImage = (um) => {
+  const t = drawn.tiff("squares.tif", { width: A.opened.W, height: A.opened.H, bps: 1, value: (k, x, y) => plane[y * A.opened.W + x],
+    resolution: um.map((side) => [1e6, Math.round(side * 1e6)]), description: "ImageJ=1.54f\nunit=micron\n" });
+  return { name: t.name, mimeType: t.mimeType, buffer: t.bytes };
+};
 
 // the page on TestStudy with an image open; um: [width, height] of a pixel in µm, or nothing for a file without a scale
 async function open(um) {
   scale = um || [null, null];
   const page = await w.device().opens("teststudy");
-  await page.setInputFiles("#file", um ? scaledImage(answers, um) : image);
+  await page.setInputFiles("#file", um ? scaledImage(um) : image);
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page;
 }
 // where an image point is on the screen
-const screen = (page, x, y) => page.evaluate(([x, y]) => {
+const screen = (page, x, y) => look(page, ([x, y]) => {
   const r = document.querySelector("#base").getBoundingClientRect();
   // a whole CSS pixel, as every engine can place the pointer: WebKit moves it to whole pixels only
   return [Math.round(r.left + x * st.zoom), Math.round(r.top + y * st.zoom)];
 }, [x, y]);
-const ruler = (page) => page.evaluate(() => ({
+const ruler = (page) => look(page, () => ({
   pressed: document.querySelector("#ruler-btn").getAttribute("aria-pressed"),
   circles: document.querySelectorAll("#ruler circle").length, paths: document.querySelectorAll("#ruler path").length,
   text: document.querySelector("#ruler text")?.textContent ?? null,
@@ -64,7 +47,7 @@ const ruler = (page) => page.evaluate(() => ({
 // zoomed in n steps, the image's top left corner in view
 async function zoomIn(page, n) {
   for (let k = 0; k < n; k++) await page.click("#zoom-in");
-  await page.evaluate(() => document.querySelector("#scroller").scrollTo(0, 0));
+  await act(page, () => document.querySelector("#scroller").scrollTo(0, 0));
 }
 async function measure(page, [x1, y1], [x2, y2], during) {
   const a = await screen(page, x1, y1), b = await screen(page, x2, y2);
@@ -81,7 +64,7 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   await zoomIn(page, 11);
   await page.click("#ruler-btn");
   await mustHold((await ruler(page)).pressed === "true", "the Ruler button arms the ruler");
-  const scroll = await page.evaluate(() => [document.querySelector("#scroller").scrollLeft, document.querySelector("#scroller").scrollTop]);
+  const scroll = await look(page, () => [document.querySelector("#scroller").scrollLeft, document.querySelector("#scroller").scrollTop]);
   // up and to the left from the corner in view: the way a drag that slipped through to the pan would scroll
   await measure(page, [40, 30], [10, 10], async () => {
     const r = await ruler(page); await shot(page, "ruler-dragging");
@@ -90,7 +73,7 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   let r = await ruler(page); await shot(page, "ruler-dropped");
   await mustHold(r.circles === 0 && r.paths > 0 && r.text === "11.7 µm", "the drop leaves the ruler, not the circle, with its distance from each axis's own pixel size", r);
   await mustHold(r.ends.join() === "40,30,10,10", "the ruler lies between the two points", r.ends);
-  const after = await page.evaluate(() => [document.querySelector("#scroller").scrollLeft, document.querySelector("#scroller").scrollTop]);
+  const after = await look(page, () => [document.querySelector("#scroller").scrollLeft, document.querySelector("#scroller").scrollTop]);
   await mustHold(after.join() === scroll.join(), "measuring does not pan the image", [scroll, after]);
 
   await zoomIn(page, 1);
@@ -98,11 +81,11 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   await mustHold(r.ends.join() === "40,30,10,10" && r.text === "11.7 µm", "zoom keeps the ruler on its points", r);
 
   // once down, a drag pans again and leaves the ruler as it is
-  const sc = await page.evaluate(() => document.querySelector("#scroller").getBoundingClientRect().toJSON());
-  const before = await page.evaluate(() => document.querySelector("#scroller").scrollLeft);
+  const sc = await look(page, () => { const r = document.querySelector("#scroller").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+  const before = await look(page, () => document.querySelector("#scroller").scrollLeft);
   await page.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2); await page.mouse.down();
   await page.mouse.move(sc.x + sc.width / 2 - 60, sc.y + sc.height / 2, { steps: 5 }); await page.mouse.up();
-  const panned = await page.evaluate(() => document.querySelector("#scroller").scrollLeft);
+  const panned = await look(page, () => document.querySelector("#scroller").scrollLeft);
   r = await ruler(page);
   await mustHold(panned !== before && r.text === "11.7 µm" && r.circles === 0, "with the ruler down, dragging pans the image and keeps the ruler", { before, panned, r });
 
@@ -112,14 +95,13 @@ async function measure(page, [x1, y1], [x2, y2], during) {
 
   // a click is no measure: the ruler stays armed with nothing on the image
   await page.click("#ruler-btn");
-  await page.evaluate(() => document.querySelector("#scroller").scrollTo(0, 0));
+  await act(page, () => document.querySelector("#scroller").scrollTo(0, 0));
   const p = await screen(page, 20, 20); await page.mouse.click(...p);
   r = await ruler(page);
   await mustHold(r.pressed === "true" && r.paths === 0, "a click with no drag measures nothing and keeps the ruler armed", r);
 
   await measure(page, [10, 10], [40, 30]);
-  await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
-  await page.setInputFiles("#file", scale[0] ? scaledImage(answers, scale) : image);
+  await page.setInputFiles("#file", scale[0] ? scaledImage(scale) : image);
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   r = await ruler(page);
   await mustHold(r.pressed === "false" && r.paths === 0, "another image takes the ruler away", r);
@@ -133,4 +115,4 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   const r = await ruler(page);
   await mustHold(r.text === "36.1 px", "without a scale the distance is in pixels", r);
 }
-await done(0);
+await w.end();
