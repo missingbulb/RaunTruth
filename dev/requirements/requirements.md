@@ -2640,7 +2640,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/image/views-2d`), which stay. Its last item, Frame the tile, is not a view: it moves to the top of the
   Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
   out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
-  `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
+  `web-tests/test_study_contract.py`, and the ground-truth tasks' test of a study that tags areas.
 
   What follows was set before, kept for the record.
 

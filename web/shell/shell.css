@@ -309,7 +309,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #log-dlg summary { cursor: pointer; overflow-wrap: anywhere; }
 #log-dlg pre { margin: 6px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-4); color: var(--dim); }
 #log-dlg .empty { color: var(--dim); }
-#log-dlg .log-filter { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; background: var(--panel); padding-bottom: 4px; }
+#log-dlg .log-filter { position: sticky; top: 0; z-index: var(--z-over); display: flex; justify-content: flex-end; background: var(--panel); padding-bottom: 4px; }
 #log-dlg .log-filter + .visit { margin-top: 0; }
 #log-dlg #log-store { font-size: var(--fs-6); padding: 2px 10px; border-radius: 999px; }
 #log-dlg #log-store[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

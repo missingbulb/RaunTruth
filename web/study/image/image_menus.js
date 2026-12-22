@@ -6,6 +6,7 @@
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
+import { drawingsIn } from "../../shell/look_pictures.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
@@ -87,13 +88,13 @@ export function imageMenus($) {
       const mine = ++drawn;
       picture?.then((text) => {
         if (mine !== drawn || !text) return;
-        const svg = [...new DOMParser().parseFromString(text, "image/svg+xml").documentElement.children].find((k) => k.localName === "svg");
+        const svg = drawingsIn(text)[0];
         if (!svg) return;
         const pic = el("div", { className: "model-preview" });
         pic.setAttribute("aria-hidden", "true");
         pic.dataset.shows = "viewing";
         svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        pic.append(document.importNode(svg, true));
+        pic.append(svg);
         $("#model-pop").prepend(pic);
         api.mode(annotating);
         sync();

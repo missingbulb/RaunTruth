@@ -132,11 +132,13 @@ export function imageKeeping(shell) {
         if (on instanceof HTMLCanvasElement && on.className === "turning" && on.width === cv.width && on.height === cv.height) {
           const g = /** @type {CanvasRenderingContext2D} */ (on.getContext("2d"));
           g.clearRect(0, 0, on.width, on.height); g.drawImage(cv, 0, 0);
+        // redrawn whole: the first turn, in place of the still picture
         } else { cv.className = "turning"; pic.replaceChildren(cv); }
         frame = requestAnimationFrame(spin);
       };
       cancelAnimationFrame(frame); frame = requestAnimationFrame(spin);
     });
+    // redrawn whole: the still picture, in place of the turning one
     row.addEventListener("mouseleave", () => { cancelAnimationFrame(frame); if (still) pic.replaceChildren(still); });
   }
 

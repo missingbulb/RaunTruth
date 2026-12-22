@@ -37,6 +37,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="sources"]')).content.cloneNode(true));
   const store = /** @type {HTMLElement} */ (el.querySelector('[data-section="store"]')), github = /** @type {HTMLElement} */ (el.querySelector('[data-section="github"]'));
 

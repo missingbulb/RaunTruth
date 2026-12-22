@@ -360,7 +360,7 @@ def test_a_refusal_the_world_caused_and_what_the_page_says_of_it_are_not_found_w
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 def test_what_a_look_reads_of_a_wrapped_link_and_a_dialog_over_a_dialog():
-    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

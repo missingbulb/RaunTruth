@@ -133,6 +133,7 @@ export function mount(shell) {
   }
   w.watch("card", (s) => { const c = inArea(s) ? stepOf(s)?.c ?? null : null; return { c, why: c && s.model ? G.hintOf(s.model, c.id)?.reason ?? null : null }; }, ({ c, why }) => {
     now.hidden = !c;
+    // redrawn whole: drawn only when the card or its reason changes
     /** @type {HTMLElement} */ ($("#bbb-task-card")).replaceChildren(...(c ? [card(c, why)] : []));
   }, { same: w.shallow });
 
@@ -158,6 +159,7 @@ export function mount(shell) {
     }
     const box = /** @type {[number, number, number, number]} */ (/** @type {string} */ (x.box).split(",").map(Number)), [x0, y0, x1, y1] = box, moved = x.moved !== was?.moved;
     if (!frameLayer?.isConnected) frameLayer = shell.viewer.layer("bbb-area", "tools");
+    // redrawn whole: another area, whose frame is all the layer holds
     if (frameBox !== x.box || !frameLayer.firstChild) { frameBox = x.box; frameLayer.replaceChildren(el("rect", { class: "bbb-frame", x: x0, y: y0, width: x1 - x0, height: y1 - y0 })); }
     const go = moved && x.frame;
     if (go || areaOffered !== x.area) { areaOffered = x.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }

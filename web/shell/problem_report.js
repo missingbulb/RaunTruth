@@ -136,6 +136,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     log.add("report.copy");
     try { await file.copy(); $("#report-copy").textContent = LINKS.copy[1]; } catch (e) {
       console.warn("the log could not be copied:", e);
+      // redrawn whole: one message in place of another
       if (!$("#report-msg").contains(notCopied)) $("#report-msg").replaceChildren(notCopied);
     }
   };

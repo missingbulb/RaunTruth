@@ -83,6 +83,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
           doc = { measured: m.measured };
           list = own.map((a) => { const v = m.versions?.[a.key]; return v ? { ...a, precision: v.precision, recall: v.recall, note: v.note, stamp: stampOf(v) } : a; });
           $("#scoring-part").hidden = !m.scoring;
+          // redrawn whole: drawn once, as the study opens
           scoring.replaceChildren(...(m.scoring ? [outline(m.scoring)] : []));
           key = defaults[0].key; about();
           return list;
