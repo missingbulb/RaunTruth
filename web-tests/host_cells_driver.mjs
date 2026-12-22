@@ -55,10 +55,10 @@ let tried = 0;
 async function decoders(page, heif, openjpeg) {
   const n = ++tried;
   await expecting(DECODED, async () => {
-    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) } });
+    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) }, readsFile: true });
     // back online, the page keeps Python's files again
     await idle(page);
-    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) } });
+    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) }, readsFile: true });
     await idle(page);
   }, { maybe: true });
 }

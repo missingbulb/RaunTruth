@@ -13,20 +13,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { check } from "./checks.mjs";
+import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { cdnCalls, cdnReach } from "./fakes/cdn.mjs";
 
 const HOST = "https://cdn.jsdelivr.net/";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const HOST_MATRIX = JSON.parse(fs.readFileSync(path.join(REPO, "web-tests", "host_matrix.json"), "utf8"));
 
-// the cell's change set on the page's context, and lifted
-const set = { offline: async (ctx, on) => { cdnReach(ctx, on ? "offline" : null); await ctx.setOffline(on, { cutting: on }); }, down: (ctx, on) => cdnReach(ctx, on ? "down" : null), blocked: (ctx, on) => cdnReach(ctx, on ? "blocked" : null) };
+// The cell's change set on the page's context, and lifted. Where the body has the page read a file while offline and the
+// engine's offline refuses the page that too, the network goes for the host alone, each request to it cut.
+const set = { offline: async (ctx, on, readsFile) => { cdnReach(ctx, on ? "offline" : null); if (!readsFile || BLOBS_READ_OFFLINE) await ctx.setOffline(on, { cutting: on }); }, down: (ctx, on) => cdnReach(ctx, on ? "down" : null), blocked: (ctx, on) => cdnReach(ctx, on ? "blocked" : null) };
 
 // the change each page's context is under, by the claim that set it
 const under = new WeakMap();
 
-// shown: { by() }: true once the page shows that the load failed
-export async function hostCovering(page, site, held, change, body, { shown } = {}) {
+// shown: { by() }: true once the page shows that the load failed; readsFile: whether body opens a file of the user's
+export async function hostCovering(page, site, held, change, body, { shown, readsFile = false } = {}) {
   const cell = `${site} / ${held} x ${change}`;
   if (HOST_MATRIX.cells[held]?.[change] !== "fails") throw new Error(`host cell ${cell}: the table says no load fails there`);
   if (!set[change]) throw new Error(`host cell ${cell}: no knob makes the change "${change}"`);
@@ -36,10 +38,10 @@ export async function hostCovering(page, site, held, change, body, { shown } = {
   // offline, the browser fails a request to the host before the fake hears of it
   const unsent = [], failing = (r) => { if (r.url().startsWith(HOST)) unsent.push(r.url()); };
   ctx.on("requestfailed", failing);
-  if (!outer) { under.set(ctx, change); await set[change](ctx, true); }
+  if (!outer) { under.set(ctx, change); await set[change](ctx, true, readsFile); }
   // the host's calls while the change held: the page's going back online sets other loads going
   let value, seen = false, calls = [];
-  try { value = await body(); seen = await shown.by(); } finally { calls = cdnCalls(ctx).slice(from); ctx.off("requestfailed", failing); if (!outer) { under.delete(ctx); await set[change](ctx, false); } }
+  try { value = await body(); seen = await shown.by(); } finally { calls = cdnCalls(ctx).slice(from); ctx.off("requestfailed", failing); if (!outer) { under.delete(ctx); await set[change](ctx, false, readsFile); } }
   const met = change === "offline" ? calls.every((c) => c.reach === change) && calls.length + unsent.length > 0 : calls.some((c) => c.reach === change);
   check(met, `host cell ${cell}: the host met the change`, { calls: calls.map((c) => `${c.reach ?? "answered"} ${c.href}`), unsent });
   check(seen, `host cell ${cell}: the page shows the load failed`);

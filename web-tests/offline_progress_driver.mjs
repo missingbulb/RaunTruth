@@ -32,7 +32,7 @@ const holds = new Map(ids.map((id) => [id, held()]));
 drive.hold = (call) => (call.kind === "download" && holds.has(call.id) ? holds.get(call.id).hold() : null);
 
 // the page's clock, which runs as the real one does, so the test can make a download take long enough to time its speed
-const device = w.device(), ctx = await device.context();
+const device = w.device().kept(), ctx = await device.context();
 await ctx.clock.install();
 const page = await device.opens("teststudy", { until: "title" });
 // the store's chip in the status bar, the popup's rows by name and the line below its list
@@ -146,6 +146,7 @@ try {
   check(/^Could not finish/.test(await line()), "an image deleted as it downloads ends the download, saying it could not finish: " + JSON.stringify(await line()));
   drive.hold = () => null;
 } finally {
+  await device.close();
   await browser.close();
   server.close();
 }
