@@ -37,7 +37,11 @@ export function docOf(times) {
   return { ...stack, size_px: stack.size_px.map((p) => p * TILES), nodes, edges };
 }
 
-export const sized = (times) => ({ model: actions.load(docOf(times)) });
+// the second vessel declined, for undecide to take back
+export const sized = (times) => {
+  const model = actions.load(docOf(times));
+  return { model: actions.run(model, { type: "decline", segments: [model.segments[1].id] }) };
+};
 
 // one action of each type the study's run takes, on the first tile's first vessel and point
 export const actionsOf = (model) => {
@@ -45,7 +49,7 @@ export const actionsOf = (model) => {
   return [
     { type: "review", segment: s.id, verdict: "rejected" },
     { type: "decline", segments: [s.id] },
-    { type: "undecide", segments: [s.id] },
+    { type: "undecide", segments: [model.segments[1].id] },
     { type: "approve", id: n },
     { type: "move", node: n, x: at.x / model.um_per_px + 3, y: at.y / model.um_per_px, z: at.z },
     { type: "delete-segment", segments: [s.id] },
