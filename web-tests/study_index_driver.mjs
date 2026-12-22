@@ -5,24 +5,19 @@
 // Adding and removing folders is Sources' (req/setup/sources), so the study file here names the folders from the start.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import { fromScratch } from "./annotating.mjs";
-import { standIn } from "./stand_in_drive.mjs";
-import { card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog } from "./setup_images_page.mjs";
-import { unfoldTo, unfold } from "./drive_open.mjs";
-import { expecting, NETWORK_GONE } from "./harness.mjs";
-import { frames } from "./page_frames.mjs";
-import { idle, orMissed } from "./page_until.mjs";
+// How it works: a MutationObserver records the page's work while the Drive dialog opens, an init script wraps the worker's
+// postMessage to record what the page sends, and the mask is read through the shell's test surface (polygons, inside);
+// the rest arranges, acts and reads through the world.
+import { fromScratch, standIn, card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog, unfoldTo, unfold, expecting, NETWORK_GONE, frames, idle, orMissed, held, unsettled, look, act } from "./world.mjs";
 import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
-import { held } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
 import { areasName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
-const { ROOT, FILES, hidden, writes, drive, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
+const { w, ROOT, FILES, hidden, writes, open, deviceOf, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
   // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes, as either file is written
   uploaded: (f) => {
     if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
@@ -61,8 +56,8 @@ await expecting(/status of 404.*googleapis/, async () => {
 await check(indexes.length === 1 && JSON.stringify(names(indexes[0])) === JSON.stringify([["acme.png", "Data"], ["beta.png", "Data / sub"], ["delta.png", "Elsewhere"]])
   && indexes[0].built_by === "tester@example.com" && JSON.stringify(indexes[0].folders) === JSON.stringify([{ id: idOf("Data"), name: "Data" }, { id: "dmelsewhere000000001", name: "Elsewhere" }]),
   "entering Data Management writes the index: the listed folders' images, with their paths", indexes.map(names));
-const tree = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder] .name")].map((n) => n.textContent));
-await check(JSON.stringify(await tree()) === JSON.stringify(["Data", "sub", "Elsewhere"]) && !(await page.evaluate(() => document.querySelector("#data-add, #data-unlisted, .unlist"))),
+const tree = () => look(page, () => [...document.querySelectorAll("#setup-rail [data-folder] .name")].map((n) => n.textContent));
+await check(JSON.stringify(await tree()) === JSON.stringify(["Data", "sub", "Elsewhere"]) && !(await look(page, () => document.querySelector("#data-add, #data-unlisted, .unlist"))),
   "the rail shows the listed folders and their subfolders, and offers none of the root's other folders", await tree());
 await shoot("#data-col", "data-management.png");
 
@@ -74,37 +69,37 @@ await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-fo
 await settled(page);
 await frames(page);
 await check(indexes.length === before, "an index the same as the one there is not written again", indexes.length - before);
-await page.context().close();
+await deviceOf(page).close();
 
 // a viewer's Load: the index's images, one flat list by name where the study groups by no tag (req/shell/load/study-images)
 page = await open(false);
 // what the page counts as its work the moment the dialog opens with its list not drawn yet: the listing itself
-await page.evaluate(() => new MutationObserver((_, o) => {
+await look(page, () => new MutationObserver((_, o) => {
   if (!$("#remote-dlg").open) return;
   window.listingWhile = [...shellForTests.work.doing]; o.disconnect();
 }).observe($("#remote-dlg"), { attributes: true, attributeFilter: ["open"] }));
 await page.click("#load-remote");
-check((await page.evaluate(() => window.listingWhile || [])).length > 0, "the dialog's listing counts as the page's work from its opening", await page.evaluate(() => window.listingWhile));
-const listed = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
+check((await look(page, () => window.listingWhile || [])).length > 0, "the dialog's listing counts as the page's work from its opening", await look(page, () => window.listingWhile));
+const listed = await look(page, () => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
 await check(JSON.stringify(listed) === JSON.stringify(["acme.png", "beta.png", "delta.png"]), "Load study images lists the index's images, one list by name, with no group by folder", listed);
-const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: !!document.querySelector("#remote-path") }));
+const dialog = await look(page, () => ({ title: document.querySelector("#remote-title").textContent, path: !!document.querySelector("#remote-path") }));
 await check(dialog.title === "Open Image" && !dialog.path, "the dialog is titled Open Image, with no folder trail", dialog);
 await shoot("#remote-dlg", "load-study-images.png");
 const reads = writes.length;
 await page.dblclick('#remote-list .item:has(.name:text-is("beta.png"))');
-await check(await page.evaluate(() => st.fileName === "beta.png") && writes.length === reads, "an image chosen there opens", await page.evaluate(() => st.fileName));
+await check(await look(page, () => st.fileName === "beta.png") && writes.length === reads, "an image chosen there opens", await look(page, () => st.fileName));
 
 // offline, the index kept on this device lists the same images; only an image kept here opens
 // what the page still asks of the network fails as it would, when it asks anything then
 await expecting(NETWORK_GONE, async () => {
-  await page.context().setOffline(true);
+  await deviceOf(page).goesOffline(page);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  await page.evaluate(() => document.querySelector("#load-remote").click());
+  await act(page, () => document.querySelector("#load-remote").click());
   await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: STEP }));
-  const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`));
+  const offline = await look(page, () => [...document.querySelectorAll("#remote-list > *")].map((e) => `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`));
   await check(JSON.stringify(offline) === JSON.stringify(["acme.png (greyed)", "beta.png", "delta.png (greyed)"]),
     "offline, the kept index lists the same images, an image not kept here greyed", offline);
-  await page.context().close();
+  await deviceOf(page).close();
 }, { maybe: true });
 
 
@@ -124,8 +119,8 @@ const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images
 const writesBefore = studyWrites();
 // what a save asked of Drive since from, once the page is at rest: no read of what it wrote, but what
 // own_write_reads_allowed.json says why it does
-const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite(drive, drive.calls.slice(from), allowedIn(name)); };
-const tagging = drive.calls.length;
+const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite({ get: w.driveFile }, w.driveCalls().slice(from), allowedIn(name)); };
+const tagging = w.driveCalls().length;
 await folderTag("Data", "Group:Wild Type");
 await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
 await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
@@ -155,7 +150,7 @@ await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", 
 await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
 await idle(page);
-const hiding0 = drive.calls.length;
+const hiding0 = w.driveCalls().length;
 await page.check("#detail-pane .image-hidden");
 await idle(page);
 const hideReread = await rereads(hiding0, "hidden image save");
@@ -164,13 +159,13 @@ await check(!("group" in studyFile()) && !(studyFile().hide || []).length && stu
   "hiding an image writes no rule into the study file, the folders kept, and no grouping", studyFile());
 await check(imageOf(indexes.at(-1), "delta.png")?.hidden === true && !imageOf(indexes.at(-1), "acme.png")?.hidden, "the index marks the image hidden, and only it", indexes.at(-1).images);
 // Study Setup still shows the hidden image, marked hidden, with its tags (req/shell/data/hidden)
-const stillListed = await page.evaluate(() => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent);
+const stillListed = await look(page, () => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent);
 await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]) && await page.isChecked("#detail-pane .image-hidden"),
   "Study Setup still shows the hidden image, ticked hidden, with its tag", [stillListed, await shownTags()]);
-const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
+const rows = () => look(page, () => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
   : [e.querySelector(".name").textContent, e.querySelector(".desc")?.textContent, [...e.querySelectorAll(".tags .tag-chip")].map((c) => c.textContent).join(" ")].filter(Boolean).join(" | "))));
 await shoot("#tags-pane", "study-images.png");
-await page.context().close();
+await deviceOf(page).close();
 
 
 // a viewer's: the hidden image left out
@@ -181,11 +176,11 @@ await check(JSON.stringify(viewerRows) === JSON.stringify(["acme.png | First sli
   "a viewer's Load leaves the hidden image out, one flat list by name", viewerRows);
 // req/shell/image/file-info: the image's tags in the Image box, over its details
 await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
-const boxTags = await page.evaluate(() => { const t = document.querySelector("#file-tags");
+const boxTags = await look(page, () => { const t = document.querySelector("#file-tags");
   return { tags: [...t.querySelectorAll(".tag-chip")].map((c) => c.textContent), above: !!(t.compareDocumentPosition(document.querySelector("#file-box")) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !t.hidden }; });
 await check(JSON.stringify(boxTags.tags) === '["group:wild-type"]' && boxTags.above && boxTags.shown, "an image opened shows its tags in the Image box, above its details", boxTags);
 await shoot("#image-box", "image-box-tags.png");
-await page.context().close();
+await deviceOf(page).close();
 
 // req/shell/extractions/marks-shown, req/shell/extractions/lock: the study file's marks, seeded as the owner's lock writes them, shown on
 // each image's row in Load: a locked model as the lock, a GT or official mark of before as nothing
@@ -196,16 +191,16 @@ await page.context().close();
     [sha.acme]: { locked: { file: "F1", by: "owner@lab.example" } },
     [sha.beta]: { gt: { file: "F2", by: "yael@lab.org" }, official: { file: "F3", by: "yael@lab.org" } } } }));
   page = await open(true);
-  await page.evaluate(() => document.querySelector("#load-remote").click());
+  await act(page, () => document.querySelector("#load-remote").click());
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: STEP }));
   await orMissed(page.waitForFunction(() => !!document.querySelector('#remote-list .item .model[data-state="locked"] svg'), null, { timeout: STEP }));
-  const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => {
+  const tags = await look(page, () => [...document.querySelectorAll("#remote-list .item")].map((e) => {
     const t = e.querySelector(".model");
     return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector("svg")];
   }));
   await check(JSON.stringify(tags) === JSON.stringify([["acme.png", "locked", true], ["beta.png", "", false]]),
     "each row shows the locked model where its model is locked, and nothing for marks of before", tags);
-  await page.context().close();
+  await deviceOf(page).close();
 }
 
 // the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, in the study
@@ -215,7 +210,7 @@ await page.context().close();
 const masked = { summary: { mask: true } };
 // a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
 const lasso = async (x0, y0, x1, y1) => {
-  const pts = await page.evaluate(([x0, y0, x1, y1]) => {
+  const pts = await look(page, ([x0, y0, x1, y1]) => {
     const r = $("#base").getBoundingClientRect(), at = (x, y) => [r.left + x * st.zoom, r.top + y * st.zoom];
     return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
   }, [x0, y0, x1, y1]);
@@ -231,7 +226,7 @@ await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
 await page.waitForFunction(() => st.fileName === "acme.png" && !!shellForTests.page.get("image") && !$("#areas").hidden);
 await idle(page);
 await unfold(page);
-await check(await page.evaluate(() => $("#areas-damaged-mark").checkVisibility() && !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open on the study page, its areas can be marked");
+await check(await look(page, () => $("#areas-damaged-mark").checkVisibility() && !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open on the study page, its areas can be marked");
 await page.click("#areas-damaged-mark"); await lasso(4, 4, 20, 20);
 await page.click("#areas-interest-mark"); await lasso(2, 2, 60, 60);
 await shoot("#image-view", "areas-lassoed.png");
@@ -242,7 +237,7 @@ const acmeRecord = tagFiles.at(-1).images[idOf("acme.png")];
 await check(acmeRecord?.description === "First slide" && !("damaged" in acmeRecord) && !("interest" in acmeRecord), "the tags file keeps the image's description and holds no area", acmeRecord);
 await check(!("damaged" in imageOf(indexes.at(-1), "acme.png")) && !("interest" in imageOf(indexes.at(-1), "acme.png")), "nor does the index", imageOf(indexes.at(-1), "acme.png"));
 await shoot("#areas", "areas-box.png");
-await page.context().close();
+await deviceOf(page).close();
 
 page = await open(false, { study: masked, prepare: (c) => c.addInitScript(() => {
   window.posted = [];
@@ -251,7 +246,7 @@ page = await open(false, { study: masked, prepare: (c) => c.addInitScript(() => 
 }) });
 // the areas file's download held, so that a Run pressed before it is in waits for it
 const areasRead = held();
-drive.hold = (c) => (c.kind === "download" && c.id === areasFile.id ? areasRead.hold() : null);
+w.driveHolds((c) => (c.kind === "download" && c.id === areasFile.id ? areasRead.hold() : null));
 await page.click("#load-remote");
 await unfoldTo(page, '#remote-list .item:has(.name:text-is("acme.png"))');
 // the open's work holds until the areas file is in, which the case keeps back on purpose
@@ -263,15 +258,15 @@ await unsettled(page).click("#annotate-scratch");
 await page.waitForFunction(() => $("#run").checkVisibility() && !$("#run").disabled);
 await unsettled(page).click("#run");
 await page.waitForFunction(() => window.shellForTests.work.doing.some((w) => /^Python/.test(w)));
-await check(!(await page.evaluate(() => window.posted.some((m) => m.type === "call"))), "a Run pressed while the image's areas file is being read hands Python nothing yet");
+await check(!(await look(page, () => window.posted.some((m) => m.type === "call"))), "a Run pressed while the image's areas file is being read hands Python nothing yet");
 areasRead.release();
-drive.hold = () => null;
+w.driveHolds(null);
 await idle(page);
-const marks = await page.evaluate(() => ({ damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] .damaged').length, interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] .interest:not(.under)').length }));
+const marks = await look(page, () => ({ damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] .damaged').length, interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] .interest:not(.under)').length }));
 await check(marks.damaged === 1 && marks.interest === 1, "a viewer sees the damaged area marked and the area of interest outlined", marks);
-const sent = await page.evaluate(() => window.posted.filter((m) => m.type === "call").at(-1)?.damaged);
+const sent = await look(page, () => window.posted.filter((m) => m.type === "call").at(-1)?.damaged);
 await check(sent?.length === 1 && sent[0].length >= 4, "Python is handed the image's damaged areas with each call", sent);
-const maskNow = () => page.evaluate(() => ({ n: window.shellForTests.mask.polygons().length, warned: !$("#mask-warning").hidden, middle: window.shellForTests.mask.inside(40, 40), damaged: window.shellForTests.mask.inside(10, 10), out: window.shellForTests.mask.inside(62, 62) }));
+const maskNow = () => look(page, () => ({ n: window.shellForTests.mask.polygons().length, warned: !$("#mask-warning").hidden, middle: window.shellForTests.mask.inside(40, 40), damaged: window.shellForTests.mask.inside(10, 10), out: window.shellForTests.mask.inside(62, 62) }));
 let m = await maskNow();
 await check(m.n === 1 && !m.warned && m.middle && !m.damaged && !m.out, "the summary counts inside the area of interest, the damaged area left out, with no warning", m);
 await shoot("#image-view", "viewer-areas.png");
@@ -282,6 +277,6 @@ await shoot("#image-view", "own-mask.png");
 await page.click("#mask-clear");
 m = await maskNow();
 await check(m.n === 1 && !m.warned && m.middle, "Clear mask goes back to the study's area of interest", m);
-await page.context().close();
+await deviceOf(page).close();
 
 await done(0);

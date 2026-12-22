@@ -12,8 +12,10 @@
 // bytes, and a channel hidden changing nothing it counts (req/shell/python/on-run, req/shell/python/file-bytes). Prints what it saw; exits 1 on a failure, 2 when it
 // cannot run.
 //   node web-tests/study_page_driver.mjs ANSWERS IMAGE.png STUDIES
-import { fromScratch } from "./annotating.mjs";
-import { unsettled } from "./page_acts.mjs";
+// How it works: on Chromium a DevTools session counts the listeners on the shell's own objects, an init script wraps the
+// Worker to record the bytes the page hands it, and the page's work is read through the shell's test surface; the rest
+// arranges, acts and reads through the world.
+import { fromScratch, unsettled, held as holding, expecting, NETWORK_GONE, world, orMissed, idle, look, act } from "./world.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -21,15 +23,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { ENGINE } from "./engine.mjs";
 import { cutShort } from "./page_errors.mjs";
-import { held as holding } from "./held.mjs";
 import { settingsOf } from "./fakes/google_drive.mjs";
 import { NAME } from "../web/shell/stages.js";
-import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
-import { world } from "./world.mjs";
+import { pw, launch } from "./harness.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { cdnHolds } from "./fakes/cdn.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
-import { orMissed, idle } from "./page_until.mjs";
 import { STEP, BOOT } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
@@ -83,9 +82,9 @@ cdnHolds(ctx, (href) => (href.endsWith("/pyodide-lock.json") ? keeping.hold() : 
 try {
   const page = await device.visits("/web/index.html?study=teststudy");
   await keeping.asked;
-  if (!(await page.evaluate(() => window.shellForTests.work.doing.includes("Python's files kept")))) problems.push("Python's files kept in the background are not counted as the page's work");
+  if (!(await look(page, () => window.shellForTests.work.doing.includes("Python's files kept")))) problems.push("Python's files kept in the background are not counted as the page's work");
   keeping.release();
-  const seen = await page.evaluate(() => ({
+  const seen = await look(page, () => ({
     title: document.title, h1: document.querySelector("#title").textContent,
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent), accept: document.querySelector("#file").accept,
     other: [...document.querySelectorAll("link[rel=stylesheet]")].some((l) => /\/studies\/(?!teststudy\/)/.test(l.getAttribute("href"))), path: location.pathname, icon: document.querySelector("#favicon").href,
@@ -97,8 +96,8 @@ try {
   if (seen.channels.length || seen.accept !== ".png") problems.push("the page lists channels before an image, or the study's file types are not the page's");
   if (seen.other) problems.push("another study's stylesheet is on the page");
   if (seen.path !== "/web/teststudy") problems.push("the old ?study= address was not rewritten to the study's path: " + seen.path);
-  await page.evaluate(() => { window.stayed = true; });
-  const menu = () => page.evaluate(() => ({
+  await look(page, () => { window.stayed = true; });
+  const menu = () => look(page, () => ({
     items: [...document.querySelectorAll("#study-list a")].map((a) => a.querySelector(".name").textContent + (a.getAttribute("aria-current") ? "*" : "")),
     right: !!document.querySelector("#right, #gutter-right"),
   }));
@@ -108,7 +107,7 @@ try {
   if (testStudyMenu.right) problems.push("the page still has a right bar");
   // req/shell/header: each row ends in its study's stage, a small bordered label in its colour no wider than its
   // word; a study with no stage shows none; the icons lined up; room to the row's right edge, and no tick on the one on show
-  const rowsLook = await page.evaluate(() => [...document.querySelectorAll("#study-list a")].map((a) => {
+  const rowsLook = await look(page, () => [...document.querySelectorAll("#study-list a")].map((a) => {
     const t = a.querySelector(".stage-tag"), shown = t && t.textContent && getComputedStyle(t).visibility !== "hidden" ? t : null, cs = shown && getComputedStyle(shown);
     const on = [...a.children].filter((c) => c.offsetParent), icon = a.querySelector(".study-icon:not([hidden])");
     return { id: a.dataset.id, stage: shown ? shown.dataset.stage : null, name: shown ? shown.textContent : null, border: cs && cs.borderTopStyle !== "none" && parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor,
@@ -131,21 +130,21 @@ try {
   if (new Set(rowsLook.map((r) => r.stage).filter(Boolean)).size > 1 && colours.size < 2) problems.push("the stages' labels are all one colour: " + [...colours]);
   // each study's own icon beside its title, loaded; the generic one for a study naming none
   await page.waitForFunction(() => [...document.querySelectorAll("#study-list img")].every((i) => i.complete));
-  const icons = await page.evaluate(() => [...document.querySelectorAll("#study-list a")].map((a) => {
+  const icons = await look(page, () => [...document.querySelectorAll("#study-list a")].map((a) => {
     const img = a.querySelector("img.study-icon");
     return { id: a.dataset.id, src: img && !img.hidden && img.naturalWidth ? new URL(img.src).pathname : null, generic: a.querySelector("svg.study-icon:not([hidden])") instanceof SVGSVGElement };
   }));
   console.log(JSON.stringify(icons));
   // the control showing the study on show carries its icon too: its own, loaded, or the generic one
   const headIcon = async (want) => {
-    const look = () => {
+    const shown = () => {
       const img = document.querySelector("#study-menu summary img.study-icon:not([hidden])");
       if (img) return img.complete && img.naturalWidth ? new URL(img.src).pathname : "loading";
       const svg = document.querySelector("#study-menu summary svg.study-icon:not([hidden])");
       return svg instanceof SVGSVGElement ? "generic" : "none";
     };
-    const got = () => page.evaluate(look);
-    await orMissed(page.waitForFunction(new Function("want", `return (${look})() === want`), want, { timeout: STEP }));
+    const got = () => look(page, shown);
+    await orMissed(page.waitForFunction(new Function("want", `return (${shown})() === want`), want, { timeout: STEP }));
     const seen = await got();
     if (seen !== want) problems.push(`the switcher's control shows ${seen}, not ${want}`);
   };
@@ -158,12 +157,12 @@ try {
   await page.setInputFiles("#file", image);
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   await fromScratch(page, "#run", { edit: false });
-  const base = await page.evaluate(() => [document.querySelector("#base").width, document.querySelector("#base").height]);
+  const base = await look(page, () => [document.querySelector("#base").width, document.querySelector("#base").height]);
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
-  const opened = await page.evaluate(() => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
+  const opened = await look(page, () => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const result = await page.evaluate(() => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
+  const result = await look(page, () => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
   console.log(result[0]);
   if (result[0] !== "400 pixels above the threshold" || !result[1]) problems.push("the call's answer did not reach the study, or its layer was not drawn");
   // req/shell/summary/download: the study's summary, handed to the shell as data, saved as the shell's one CSV
@@ -192,7 +191,7 @@ try {
     }
     return n;
   };
-  const shown = () => page.evaluate(() => ({
+  const shown = () => look(page, () => ({
     stayed: !!window.stayed, path: location.pathname, title: document.title, h1: document.querySelector("#title").textContent,
     image: !document.querySelector("#stage").hidden && [document.querySelector("#base").width, document.querySelector("#base").height].join(),
     file: document.querySelector("#file-name").textContent, unload: !document.querySelector("#unload").hidden,
@@ -202,12 +201,12 @@ try {
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
   }));
   await page.click("#study-menu summary");
-  const focused = await page.evaluate(() => document.activeElement?.type === "search");
+  const focused = await look(page, () => document.activeElement?.type === "search");
   if (!focused) problems.push("the switcher does not open on its search box");
-  const lined = await page.evaluate(() => $("#study-menu .pop").getBoundingClientRect().left - $("#study-menu .caret").getBoundingClientRect().left);
+  const lined = await look(page, () => $("#study-menu .pop").getBoundingClientRect().left - $("#study-menu .caret").getBoundingClientRect().left);
   if (Math.abs(lined) > 1) problems.push(`the switcher's popup does not open under its caret: ${lined} px off`);
   await page.keyboard.type("image");
-  const found = await page.evaluate(() => [...document.querySelectorAll("#study-list a")].filter((a) => !a.hidden).map((a) => a.querySelector(".name").textContent).join());
+  const found = await look(page, () => [...document.querySelectorAll("#study-list a")].filter((a) => !a.hidden).map((a) => a.querySelector(".name").textContent).join());
   if (found !== "Image Viewer") problems.push("searching 'image' leaves " + found);
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image.");
@@ -223,7 +222,7 @@ try {
   // the Image Viewer names no channels, and no image is open to give any: none are listed
   if (inViewer.channels !== "" || !inViewer.noHelp) problems.push("the channels are still the old study's: " + inViewer.channels);
   // the last row opens Add my Study in place (req/shell/study/request-form), the walk study_request_driver.mjs drives
-  const request = await page.evaluate(() => {
+  const request = await look(page, () => {
     const b = document.querySelector("#study-request");
     return b && { text: b.textContent.trim(), tag: b.localName, last: document.querySelector("#study-menu .pop").lastElementChild === b };
   });
@@ -270,7 +269,7 @@ try {
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
     await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    const failed = await look(page, () => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
     if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });
@@ -286,7 +285,7 @@ try {
   (await elsewhere.context()).on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error, a study chosen while another came in: " + e.error().message); });
   const early = await elsewhere.opens("teststudy", { until: "none" });
   await slow[MODULE].asked;
-  await early.evaluate(() => {
+  await look(early, () => {
     window.statuses = [];
     new MutationObserver(() => window.statuses.push(document.querySelector("#status").textContent)).observe(document.querySelector("#status"), { childList: true, characterData: true, subtree: true });
   });
@@ -298,7 +297,7 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#fx-result"),
+  const chosen = await look(early, () => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#fx-result"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
   if (!swapped || chosen.path !== "/web/" || chosen.teststudy) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
@@ -328,13 +327,13 @@ try {
   if (!ready.startsWith("Ready")) throw new Error("the real worker did not start: " + ready);
   await live.setInputFiles("#file", image);
   await live.waitForFunction(() => !document.querySelector("#run").disabled);
-  if (await live.evaluate(() => window.__workers) !== 0) problems.push("Python started before the first run");
+  if (await look(live, () => window.__workers) !== 0) problems.push("Python started before the first run");
   await fromScratch(live, "#run", { edit: false });
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const said = await live.textContent("#fx-result");
   console.log("real worker: " + said);
   if (said !== "400 pixels above the threshold") problems.push("the real worker answered " + said);
-  const held = await live.evaluate(() => window.__held), file = [...fs.readFileSync(image)];
+  const held = await look(live, () => window.__held), file = [...fs.readFileSync(image)];
   if (held.length !== 1 || held[0].length !== file.length || held[0].some((b, i) => b !== file[i])) problems.push(`Python was not handed the file as stored: ${held.map((h) => h.length)} bytes, the file ${file.length}`);
   // a second Count is Unload analysis, then Start, the channel hidden between (req/shell/processing/runner)
   await live.click("#annotate-clear");
@@ -345,20 +344,20 @@ try {
   const hidden = await live.textContent("#fx-result");
   if (hidden !== said) problems.push("with its channel hidden the real worker answered " + hidden);
   // the study opens afresh on the image as the analysis is unloaded, so the file is handed again, but Python is not started again
-  if (await live.evaluate(() => window.__workers) !== 1) problems.push("a second Count started Python again");
-  const heldBase = await live.evaluate(() => window.__held.length);
+  if (await look(live, () => window.__workers) !== 1) problems.push("a second Count started Python again");
+  const heldBase = await look(live, () => window.__held.length);
   // Unload Python after each run (req/shell/resources-dialog/unload-python): Python, idle, shut down as soon as it is
   // checked; then started again by the next Count, handed the file again, answering as before, and shut down as it ends
-  if (await live.evaluate(() => window.__ended) !== 0) problems.push("Python was shut down with Unload Python after each run off");
-  await live.evaluate(() => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
-  if (await live.evaluate(() => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
+  if (await look(live, () => window.__ended) !== 0) problems.push("Python was shut down with Unload Python after each run off");
+  await act(live, () => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
+  if (await look(live, () => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
   await live.click("#annotate-clear");
   await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await fromScratch(live, "#run", { edit: false });
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const again = await live.textContent("#fx-result");
   await orMissed(live.waitForFunction(() => window.__ended === 2, null, { timeout: STEP }));
-  const afterUnload = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
+  const afterUnload = await look(live, (b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
   if (again !== said || afterUnload !== "2,2,1")
     problems.push(`with Unload Python after each run, the next Count answered ${again}, workers started, shut down and handed the file: ${afterUnload}`);
 } catch (e) {
