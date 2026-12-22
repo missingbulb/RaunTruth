@@ -1,6 +1,10 @@
 """req/shell/python/packages: every module of a study's own Python imports in Pyodide under Node with only the packages its
 study.json names, as the worker picks them (study_imports_driver.mjs), each study a case of its own. It runs no algorithm:
-what a study's Python answers is its own tests', and the shell's bridge carrying a run is test_study_runs.py's."""
+what a study's Python answers is its own tests', and the shell's bridge carrying a run is test_study_runs.py's.
+
+How it works: it lists the studies' folders, one case each, and study_imports_driver.mjs imports each study's modules
+in Pyodide under Node.
+"""
 import os
 
 import pytest

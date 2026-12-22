@@ -1,6 +1,10 @@
 """The unsupported mark (pytest_ci.py, req/checks/unsupported): a test of a case the owner declared unsupported asserts
 the behaviour the case has today, wrong as it is, and passes; once that behaviour changes it fails like any test, saying
-which unsupported case moved. A mark naming no issue or no reason fails the test."""
+which unsupported case moved. A mark naming no issue or no reason fails the test.
+
+How it works: it writes a file of marked tests and runs pytest on it with the plugin in a process, and reads the
+outcome and the message pytest reports for each.
+"""
 import os
 import subprocess
 import sys

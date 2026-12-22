@@ -1,6 +1,11 @@
 """req/checks/clean-console: the harness every page test's browser comes from fails a run on a warning or error no
 case declared, and answers the outside systems with their fakes (harness_driver.mjs): each case that fails its run in
-a run of its own, and those that pass in one run together, once a test run."""
+a run of its own, and those that pass in one run together, once a test run.
+
+How it works: each case runs a small Node script against harness_driver.mjs in a process (an inline script run through
+run_driver(None, node_args=...)), which opens the harness's browser on a drawn page, and reads whether the run failed
+and why; the cases that pass share one run, made once a test run under a file lock.
+"""
 import json
 import os
 import re

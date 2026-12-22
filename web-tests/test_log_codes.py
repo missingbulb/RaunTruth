@@ -1,5 +1,9 @@
 """req/shell/report/action-log: every code the page's code writes to the log is one the shell's table declares, and the
-table only ever grows."""
+table only ever grows.
+
+How it works: it walks the page's scripts and reads their text for each code they write to the log, held to the
+shell's table.
+"""
 import json
 import os
 import re

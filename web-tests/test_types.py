@@ -1,6 +1,10 @@
 """req/checks/types, req/checks/types/signatures: the page's files type-check under strict, and the signatures
 TypeScript declares from them hold no any. The page runs in a window and its two workers in a worker's scope, so each
-is its own program."""
+is its own program.
+
+How it works: TypeScript's compiler runs on each program in a process; the cases ask git what is tracked, walk the
+emitted declarations, and copy the repo's files into a scratch folder to run the types' removal there.
+"""
 import json
 import os
 import re
