@@ -93,6 +93,10 @@ export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
+// a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
+export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
+export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
+  answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
