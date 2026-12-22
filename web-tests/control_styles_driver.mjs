@@ -3,8 +3,7 @@
 // control's kind and place are read from what it is (a bordered button with words, one with an icon alone, a text field, a
 // link, a dialog's bottom row), never from a list of ids. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/control_styles_driver.mjs ANSWERS STUDIES ROOT IMAGE [SHOTS]
-import { standIn, shot, openFromDrive, fromScratch, stillAt as atRest, idle, orMissed, look, act } from "./world.mjs";
-import { aspect } from "./setup_page.mjs";
+import { standIn, shot, openFromDrive, fromScratch, stillAt as atRest, idle, orMissed, look, act, aspect } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, shots] = process.argv.slice(2);

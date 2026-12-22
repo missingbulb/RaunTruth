@@ -4,11 +4,10 @@
 // session begun before the freeze still writes the extraction, labelled as not counted.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_stage_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, pressDrive, until, untilModeled, idle, fromScratch, look, act } from "./world.mjs";
+import { standIn, pressDrive, until, untilModeled, idle, fromScratch, look, act, aspect, stageAct } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { aspect, stageAct } from "./setup_page.mjs";
 import { WHAT, NEXT, move } from "../web/shell/stages.js";
 import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 

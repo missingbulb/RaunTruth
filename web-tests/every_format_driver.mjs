@@ -5,7 +5,6 @@
 //   node web-tests/every_format_driver.mjs ANSWERS STUDIES ROOT SAMPLES
 import fs from "node:fs";
 import { standIn, unfold, orMissed, until, look } from "./world.mjs";
-import { click } from "./page_click.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, samplesFile] = process.argv.slice(2);
@@ -22,7 +21,7 @@ const whole = (got, s) => got.name === s.name && got.W === s.W && got.H === s.H 
 for (const ext of formats) {
   const s = SAMPLES[ext];
   await unfold(page);
-  await click(page, "#image-pick");
+  await page.click("#image-pick");
   await page.click(`#recent .recent[data-id="${fileOf(s.name).id}"]`);
   const ended = await orMissed(until(page, (name) => window.shellForTests?.page.get("image")?.name === name
     || /could not be read|Error|cannot/.test(document.querySelector("#status")?.textContent || ""), s.name, { timeout: STEP * 2 })) !== null;

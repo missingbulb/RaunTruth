@@ -4,15 +4,12 @@
 // Study Setup the data controls, are present where the table opens the action and absent where it closes it.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/stage_table_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, pressDrive, fromScratch, modelBytes, look, act } from "./world.mjs";
+import { standIn, pressDrive, fromScratch, modelBytes, look, act, aspect, aspectOf, personFile, folderImages } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { analysisName } from "../web/models/truth_folders.js";
-import { personFile } from "./old_extractions.mjs";
-import { aspect, aspectOf } from "./setup_page.mjs";
-import { folderImages } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

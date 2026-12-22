@@ -4,8 +4,7 @@
 // and shows the scores per version, the current algorithm's and the scorer's pseudocode, and the development history.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_algorithm_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import { standIn, idle, until, expecting, look, shot } from "./world.mjs";
-import { aspect } from "./setup_page.mjs";
+import { standIn, idle, until, expecting, look, shot, aspect } from "./world.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir });
