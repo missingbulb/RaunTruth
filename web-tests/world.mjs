@@ -329,8 +329,16 @@ export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? []
 export async function download(page, acting) {
   const saved = page.waitForEvent("download");
   await acting();
-  const file = await saved, at = await file.path();
-  return { name: file.suggestedFilename(), text: fs.readFileSync(at, "utf8") };
+  const file = await saved, bytes = fs.readFileSync(await file.path());
+  return { name: file.suggestedFilename(), text: bytes.toString("utf8"), bytes };
+}
+// how many files the browser saved while acting
+export async function downloadsDuring(page, acting) {
+  let saved = 0;
+  const count = () => saved++;
+  page.on("download", count);
+  try { await acting(); } finally { page.off("download", count); }
+  return saved;
 }
 
 // an error thrown in the page, uncaught, as a fault of the page's own code throws one, in a task of its own
@@ -362,6 +370,16 @@ export const testStudyModel = (page, { marks } = {}) => untilShown(page, (n) => 
 }, marks ?? null);
 // a time's day as the page says it, in its words (en-US)
 export const dayAsSaid = (at) => new Date(at).toLocaleDateString("en-US");
+// a browser key the page's device keeps, as stored, or null
+export const keptKey = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+// a cache the page keeps, its entries as a device's keepsCached takes them ({ url, bytes, headers })
+export const cacheEntries = (page, cache) => page.evaluate(async (c) => {
+  const kept = await caches.open(c), out = [];
+  for (const q of await kept.keys()) { const r = await kept.match(q); out.push({ url: q.url, bytes: [...new Uint8Array(await r.arrayBuffer())], headers: Object.fromEntries(r.headers) }); }
+  return out;
+}, cache);
+// whether the page's summary counts inside each point ([x, y] in the image's pixels) as its mask stands
+export const countedAt = (page, points) => page.evaluate((ps) => ps.map(([x, y]) => shellForTests.mask.inside(x, y)), points);
 // the time the page's clock says, as Date.now() there gives it
 export const clockOf = (page) => page.evaluate(() => Date.now());
 // the addresses a cache of the page's (Cache Storage) holds; the cache emptied, as the browser may empty it
