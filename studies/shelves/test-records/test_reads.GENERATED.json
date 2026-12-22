@@ -97,70 +97,7 @@
 "web-tests/render_cost.py",
 "web-tests/render_cost_driver.mjs"
 ],
-"b9917e5a": [
-"studies/shelves/web/icon.svg"
-],
-"be99b067": [
-"studies/shelves/web-tests/test_shelves_page.py"
-],
-"ce10b014": [
-"studies/shelves/algorithm/books.py",
-"studies/shelves/algorithm/fields.py",
-"studies/shelves/algorithm/r5_edges.py",
-"studies/shelves/algorithm/r8_precise.py",
-"studies/shelves/algorithm/shapes.py",
-"studies/shelves/algorithm/shelves.py"
-],
-"cfe20133": [
-"studies/shelves/web-tests/model_edit_counts.json"
-],
-"d3bfac62": [
-"studies/shelves/algorithm-tests/test_books.py"
-],
-"dd1009bc": [
-"studies/shelves/web/ground-truth-tasks/tasks.html",
-"studies/shelves/web/summary-box/summary.html"
-],
-"dd2fcd96": [
-"studies/shelves/web/algorithm_metrics.json",
-"studies/shelves/web/algorithms.json",
-"studies/shelves/web/ground-truth-tasks/tasks.css",
-"studies/shelves/web/model-edit-layer/edit.css",
-"studies/shelves/web/model-view-layer/layer.css",
-"studies/shelves/web/summary-box/summary.css"
-],
-"e2c52dac": [
-"studies/shelves/docs/literature/README.md",
-"studies/shelves/docs/literature/SURVEY.md",
-"studies/shelves/docs/literature/anegawa-2020-text-detection-rough-books.md",
-"studies/shelves/docs/literature/chen-2022-unitail.md",
-"studies/shelves/docs/literature/edwardy-2001-reshelving-control-charts.md",
-"studies/shelves/docs/literature/goldman-2019-sku110k.md",
-"studies/shelves/docs/literature/kostic-2020-visual-companion-booklovers.md",
-"studies/shelves/docs/literature/liu-2016-planogram-recurring-patterns.md",
-"studies/shelves/docs/literature/llabres-2024-book-matching.md",
-"studies/shelves/docs/literature/ma-2024-oriented-rcnn-spines.md",
-"studies/shelves/docs/literature/newtonmiller-2010-inventory-cost-eblip.md",
-"studies/shelves/docs/literature/niso-z3941-spines.md",
-"studies/shelves/docs/literature/ray-2018-upc-planogram.md",
-"studies/shelves/docs/literature/sah-2026-hough-rectified-shelves.md",
-"studies/shelves/docs/literature/suissa-2023-hebrew-ocr-correction.md",
-"studies/shelves/docs/literature/talker-2013-spine-segmentation.md",
-"studies/shelves/docs/literature/tonioni-2017-shelf-subgraph.md",
-"studies/shelves/docs/literature/wieczorek-2022-trixi-the-librarian.md",
-"studies/shelves/docs/literature/yang-2016-smart-library.md",
-"studies/shelves/web/development_history.json",
-"studies/shelves/web/poster.jpg",
-"studies/shelves/web/tessdata/eng.traineddata.gz",
-"studies/shelves/web/tessdata/heb.traineddata.gz"
-],
-"e69e54f8": [
-"studies/shelves/web-tests/shelves_page_driver.mjs",
-"web-tests/device_storage.mjs",
-"web-tests/keys_legend.mjs",
-"web-tests/left_bar_edges.mjs"
-],
-"ef550e6d": [
+"b49bd35d": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -183,10 +120,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
-"web-tests/page_acts.mjs",
 "web-tests/instruments/page_counts.mjs",
-"web-tests/page_frames.mjs",
 "web-tests/instruments/page_pixels.mjs",
+"web-tests/page_acts.mjs",
+"web-tests/page_frames.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/png_fixture.mjs",
@@ -306,6 +243,69 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
+"b9917e5a": [
+"studies/shelves/web/icon.svg"
+],
+"be99b067": [
+"studies/shelves/web-tests/test_shelves_page.py"
+],
+"ce10b014": [
+"studies/shelves/algorithm/books.py",
+"studies/shelves/algorithm/fields.py",
+"studies/shelves/algorithm/r5_edges.py",
+"studies/shelves/algorithm/r8_precise.py",
+"studies/shelves/algorithm/shapes.py",
+"studies/shelves/algorithm/shelves.py"
+],
+"cfe20133": [
+"studies/shelves/web-tests/model_edit_counts.json"
+],
+"d3bfac62": [
+"studies/shelves/algorithm-tests/test_books.py"
+],
+"dd1009bc": [
+"studies/shelves/web/ground-truth-tasks/tasks.html",
+"studies/shelves/web/summary-box/summary.html"
+],
+"dd2fcd96": [
+"studies/shelves/web/algorithm_metrics.json",
+"studies/shelves/web/algorithms.json",
+"studies/shelves/web/ground-truth-tasks/tasks.css",
+"studies/shelves/web/model-edit-layer/edit.css",
+"studies/shelves/web/model-view-layer/layer.css",
+"studies/shelves/web/summary-box/summary.css"
+],
+"e2c52dac": [
+"studies/shelves/docs/literature/README.md",
+"studies/shelves/docs/literature/SURVEY.md",
+"studies/shelves/docs/literature/anegawa-2020-text-detection-rough-books.md",
+"studies/shelves/docs/literature/chen-2022-unitail.md",
+"studies/shelves/docs/literature/edwardy-2001-reshelving-control-charts.md",
+"studies/shelves/docs/literature/goldman-2019-sku110k.md",
+"studies/shelves/docs/literature/kostic-2020-visual-companion-booklovers.md",
+"studies/shelves/docs/literature/liu-2016-planogram-recurring-patterns.md",
+"studies/shelves/docs/literature/llabres-2024-book-matching.md",
+"studies/shelves/docs/literature/ma-2024-oriented-rcnn-spines.md",
+"studies/shelves/docs/literature/newtonmiller-2010-inventory-cost-eblip.md",
+"studies/shelves/docs/literature/niso-z3941-spines.md",
+"studies/shelves/docs/literature/ray-2018-upc-planogram.md",
+"studies/shelves/docs/literature/sah-2026-hough-rectified-shelves.md",
+"studies/shelves/docs/literature/suissa-2023-hebrew-ocr-correction.md",
+"studies/shelves/docs/literature/talker-2013-spine-segmentation.md",
+"studies/shelves/docs/literature/tonioni-2017-shelf-subgraph.md",
+"studies/shelves/docs/literature/wieczorek-2022-trixi-the-librarian.md",
+"studies/shelves/docs/literature/yang-2016-smart-library.md",
+"studies/shelves/web/development_history.json",
+"studies/shelves/web/poster.jpg",
+"studies/shelves/web/tessdata/eng.traineddata.gz",
+"studies/shelves/web/tessdata/heb.traineddata.gz"
+],
+"e69e54f8": [
+"studies/shelves/web-tests/shelves_page_driver.mjs",
+"web-tests/device_storage.mjs",
+"web-tests/keys_legend.mjs",
+"web-tests/left_bar_edges.mjs"
+],
 "ff490156": [
 "studies/shelves/",
 "studies/shelves/algorithm-tests/",
@@ -357,12 +357,12 @@
 "5a350211",
 "73e8cb72",
 "a2550130",
+"b49bd35d",
 "b9917e5a",
 "be99b067",
 "dd1009bc",
 "dd2fcd96",
-"e69e54f8",
-"ef550e6d"
+"e69e54f8"
 ],
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[2]": [
 "0616bd0d",
@@ -373,12 +373,12 @@
 "5a350211",
 "73e8cb72",
 "a2550130",
+"b49bd35d",
 "b9917e5a",
 "be99b067",
 "dd1009bc",
 "dd2fcd96",
-"e69e54f8",
-"ef550e6d"
+"e69e54f8"
 ],
 "studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": [
 "0616bd0d",
@@ -392,10 +392,10 @@
 "7e7e2912",
 "a2550130",
 "aa9ac62b",
+"b49bd35d",
 "b9917e5a",
 "dd1009bc",
-"dd2fcd96",
-"ef550e6d"
+"dd2fcd96"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
 "0616bd0d",

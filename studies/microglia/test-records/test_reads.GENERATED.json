@@ -4,16 +4,7 @@
 "all": [
 ],
 "sets": {
-"089ece70": [
-"studies/microglia/web-tests/conftest.py"
-],
-"14675f17": [
-"studies/microglia/docs/literature/"
-],
-"15f03faf": [
-"studies/microglia/web-tests/render_cost.mjs"
-],
-"1945fa6c": [
+"055b2b28": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -36,10 +27,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
-"web-tests/page_acts.mjs",
 "web-tests/instruments/page_counts.mjs",
-"web-tests/page_frames.mjs",
 "web-tests/instruments/page_pixels.mjs",
+"web-tests/page_acts.mjs",
+"web-tests/page_frames.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -157,6 +148,15 @@
 "web/study/truth/truth_history.js",
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
+],
+"089ece70": [
+"studies/microglia/web-tests/conftest.py"
+],
+"14675f17": [
+"studies/microglia/docs/literature/"
+],
+"15f03faf": [
+"studies/microglia/web-tests/render_cost.mjs"
 ],
 "294fe493": [
 "studies/microglia/web/ground-truth-tasks/tasks.html",
@@ -376,9 +376,9 @@
 "d903dec5"
 ],
 "studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": [
+"055b2b28",
 "089ece70",
 "15f03faf",
-"1945fa6c",
 "294fe493",
 "40321344",
 "42c7b8e1",
@@ -391,8 +391,8 @@
 "c3d7a317"
 ],
 "studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": [
+"055b2b28",
 "089ece70",
-"1945fa6c",
 "294fe493",
 "40321344",
 "42c7b8e1",

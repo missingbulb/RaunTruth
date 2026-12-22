@@ -65,56 +65,7 @@
 "studies/bbb/web-tests/",
 "studies/bbb/web-tests/test_bbb_gt_actions.py"
 ],
-"c8e488a5": [
-"studies/bbb/web/algorithm_metrics.json",
-"studies/bbb/web/algorithms.json",
-"studies/bbb/web/ground-truth-tasks/tasks.css",
-"studies/bbb/web/model-view-layer/layer.css",
-"studies/bbb/web/summary-box/summary.css"
-],
-"c9380669": [
-"studies/bbb/web-tests/test_bbb_render_cost_page.py"
-],
-"cde36d95": [
-"studies/bbb/model.schema.json"
-],
-"d009c086": [
-"studies/bbb/study.json"
-],
-"d04b14fb": [
-"studies/bbb/web/model-edit-layer/edit.js",
-"studies/bbb/web/model-view-layer/layer.js"
-],
-"d23ce37e": [
-"studies/bbb/web/model/gt_actions.js"
-],
-"dc251c00": [
-"studies/bbb/algorithm/compartments.py",
-"studies/bbb/algorithm/metrics.py",
-"studies/bbb/docs/literature/README.md",
-"studies/bbb/docs/literature/SYNTHESIS.md",
-"studies/bbb/docs/literature/berends-2024-methylglyoxal-igg-leakage.md",
-"studies/bbb/docs/literature/freitas-andrade-2022-pyvane-vessel-networks.md",
-"studies/bbb/docs/literature/li-2025-ia-microbubble-fus-bbb.md",
-"studies/bbb/docs/literature/nesbit-2021-ml-extravascular-igg.md",
-"studies/bbb/docs/literature/villasenor-2016-endogenous-igg-trafficking.md",
-"studies/bbb/docs/literature/wang-2026-snca-tight-junctions.md",
-"studies/bbb/web/development_history.json",
-"studies/bbb/web/poster.jpg"
-],
-"e06f7628": [
-"studies/bbb/web/icon.svg"
-],
-"e32fc40d": [
-"studies/bbb/web/bbb.js",
-"studies/bbb/web/context-menu/menu.js",
-"studies/bbb/web/ground-truth-tasks/tasks.js",
-"studies/bbb/web/model/fragments.js",
-"studies/bbb/web/model/maps.js",
-"studies/bbb/web/model/walk.js",
-"studies/bbb/web/summary-box/summary.js"
-],
-"f69942ae": [
+"bebe93ad": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -139,10 +90,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
-"web-tests/page_acts.mjs",
 "web-tests/instruments/page_counts.mjs",
-"web-tests/page_frames.mjs",
 "web-tests/instruments/page_pixels.mjs",
+"web-tests/page_acts.mjs",
+"web-tests/page_frames.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -261,6 +212,55 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
+"c8e488a5": [
+"studies/bbb/web/algorithm_metrics.json",
+"studies/bbb/web/algorithms.json",
+"studies/bbb/web/ground-truth-tasks/tasks.css",
+"studies/bbb/web/model-view-layer/layer.css",
+"studies/bbb/web/summary-box/summary.css"
+],
+"c9380669": [
+"studies/bbb/web-tests/test_bbb_render_cost_page.py"
+],
+"cde36d95": [
+"studies/bbb/model.schema.json"
+],
+"d009c086": [
+"studies/bbb/study.json"
+],
+"d04b14fb": [
+"studies/bbb/web/model-edit-layer/edit.js",
+"studies/bbb/web/model-view-layer/layer.js"
+],
+"d23ce37e": [
+"studies/bbb/web/model/gt_actions.js"
+],
+"dc251c00": [
+"studies/bbb/algorithm/compartments.py",
+"studies/bbb/algorithm/metrics.py",
+"studies/bbb/docs/literature/README.md",
+"studies/bbb/docs/literature/SYNTHESIS.md",
+"studies/bbb/docs/literature/berends-2024-methylglyoxal-igg-leakage.md",
+"studies/bbb/docs/literature/freitas-andrade-2022-pyvane-vessel-networks.md",
+"studies/bbb/docs/literature/li-2025-ia-microbubble-fus-bbb.md",
+"studies/bbb/docs/literature/nesbit-2021-ml-extravascular-igg.md",
+"studies/bbb/docs/literature/villasenor-2016-endogenous-igg-trafficking.md",
+"studies/bbb/docs/literature/wang-2026-snca-tight-junctions.md",
+"studies/bbb/web/development_history.json",
+"studies/bbb/web/poster.jpg"
+],
+"e06f7628": [
+"studies/bbb/web/icon.svg"
+],
+"e32fc40d": [
+"studies/bbb/web/bbb.js",
+"studies/bbb/web/context-menu/menu.js",
+"studies/bbb/web/ground-truth-tasks/tasks.js",
+"studies/bbb/web/model/fragments.js",
+"studies/bbb/web/model/maps.js",
+"studies/bbb/web/model/walk.js",
+"studies/bbb/web/summary-box/summary.js"
+],
 "fc7a57d5": [
 "dev/tools/test-image/by_study.py",
 "studies/bbb/web-tests/render_counts.json",
@@ -278,6 +278,7 @@
 "16d2c9b2",
 "24b6a171",
 "aa28bfe5",
+"bebe93ad",
 "c8e488a5",
 "c9380669",
 "d009c086",
@@ -285,7 +286,6 @@
 "d23ce37e",
 "e06f7628",
 "e32fc40d",
-"f69942ae",
 "fc7a57d5"
 ],
 "studies/bbb/web-tests/test_bbb_truth_tasks_page.py::test_truth_tasks_page": [
@@ -294,13 +294,13 @@
 "24b6a171",
 "a96e26b0",
 "aa28bfe5",
+"bebe93ad",
 "c8e488a5",
 "d009c086",
 "d04b14fb",
 "d23ce37e",
 "e06f7628",
-"e32fc40d",
-"f69942ae"
+"e32fc40d"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
 "cde36d95",

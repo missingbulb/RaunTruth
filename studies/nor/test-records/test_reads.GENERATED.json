@@ -170,7 +170,67 @@
 "97b83d76": [
 "studies/nor/study.json"
 ],
-"9dbbe6f1": [
+"a4a6f212": [
+"studies/nor/web-tests/render_cost.mjs"
+],
+"a59f3cbc": [
+"studies/nor/web-tests/test_nor_model_js.py"
+],
+"aa38fe68": [
+"studies/nor/web-tests/gt_actions_page_driver.mjs",
+"web-tests/device_storage.mjs"
+],
+"aa648baf": [
+"web-tests/page_motions.mjs"
+],
+"b0bd09a6": [
+"studies/nor/web-tests/page_layout_driver.mjs"
+],
+"b1883be4": [
+"studies/nor/web-tests/test_nor_render_cost_page.py"
+],
+"b2a2a3c7": [
+"studies/nor/web-tests/test_processing_box.py"
+],
+"b2e94530": [
+"studies/nor/web-tests/slow_machine_page_driver.mjs",
+"web-tests/held.mjs"
+],
+"b6785689": [
+"studies/nor/web/icon.svg"
+],
+"bbd2f01a": [
+"studies/nor/web-tests/ground_truth_page_driver.mjs",
+"web-tests/folder_index.mjs"
+],
+"bf2d58a7": [
+"studies/nor/web-tests/popups.json"
+],
+"c9d0acb4": [
+"studies/nor/web/dom_strings.d.ts",
+"studies/nor/web/gt_actions_conforms.d.ts",
+"studies/nor/web/nor_window.d.ts"
+],
+"d1013b67": [
+"studies/nor/web-tests/test_ground_truth_page.py"
+],
+"d795b97a": [
+"studies/nor/algorithm-tests/conftest.py",
+"studies/nor/algorithm-tests/test_speedups.py"
+],
+"df1e9c1f": [
+"studies/nor/web-tests/phone_width_driver.mjs"
+],
+"dfe3c585": [
+"dev/tools/build/drivers.py"
+],
+"e36538e0": [
+"studies/nor/web-tests/test_page_layout.py"
+],
+"e7a08f5c": [
+"studies/nor/web/channel-display/peek.js"
+],
+"eca90c45": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "studies/",
@@ -191,10 +251,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
-"web-tests/page_acts.mjs",
 "web-tests/instruments/page_counts.mjs",
-"web-tests/page_frames.mjs",
 "web-tests/instruments/page_pixels.mjs",
+"web-tests/page_acts.mjs",
+"web-tests/page_frames.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -313,66 +373,6 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
-"a4a6f212": [
-"studies/nor/web-tests/render_cost.mjs"
-],
-"a59f3cbc": [
-"studies/nor/web-tests/test_nor_model_js.py"
-],
-"aa38fe68": [
-"studies/nor/web-tests/gt_actions_page_driver.mjs",
-"web-tests/device_storage.mjs"
-],
-"aa648baf": [
-"web-tests/page_motions.mjs"
-],
-"b0bd09a6": [
-"studies/nor/web-tests/page_layout_driver.mjs"
-],
-"b1883be4": [
-"studies/nor/web-tests/test_nor_render_cost_page.py"
-],
-"b2a2a3c7": [
-"studies/nor/web-tests/test_processing_box.py"
-],
-"b2e94530": [
-"studies/nor/web-tests/slow_machine_page_driver.mjs",
-"web-tests/held.mjs"
-],
-"b6785689": [
-"studies/nor/web/icon.svg"
-],
-"bbd2f01a": [
-"studies/nor/web-tests/ground_truth_page_driver.mjs",
-"web-tests/folder_index.mjs"
-],
-"bf2d58a7": [
-"studies/nor/web-tests/popups.json"
-],
-"c9d0acb4": [
-"studies/nor/web/dom_strings.d.ts",
-"studies/nor/web/gt_actions_conforms.d.ts",
-"studies/nor/web/nor_window.d.ts"
-],
-"d1013b67": [
-"studies/nor/web-tests/test_ground_truth_page.py"
-],
-"d795b97a": [
-"studies/nor/algorithm-tests/conftest.py",
-"studies/nor/algorithm-tests/test_speedups.py"
-],
-"df1e9c1f": [
-"studies/nor/web-tests/phone_width_driver.mjs"
-],
-"dfe3c585": [
-"dev/tools/build/drivers.py"
-],
-"e36538e0": [
-"studies/nor/web-tests/test_page_layout.py"
-],
-"e7a08f5c": [
-"studies/nor/web/channel-display/peek.js"
-],
 "efa31cf9": [
 "studies/nor/web-tests/processing_box_driver.mjs"
 ],
@@ -424,10 +424,10 @@
 "63f81899",
 "832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -446,12 +446,12 @@
 "63f81899",
 "832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b6785689",
 "bbd2f01a",
 "d1013b67",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4071acf",
 "f4f3b01d",
@@ -472,11 +472,11 @@
 "7a0376ba",
 "832815f7",
 "97b83d76",
-"9dbbe6f1",
 "aa38fe68",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -500,13 +500,13 @@
 "58ee3726",
 "63f81899",
 "97b83d76",
-"9dbbe6f1",
 "a4a6f212",
 "aa648baf",
 "b1883be4",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "ff522bba"
 ],
@@ -525,12 +525,12 @@
 "63f81899",
 "832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b0bd09a6",
 "b6785689",
 "dfe3c585",
 "e36538e0",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -554,11 +554,11 @@
 "63f81899",
 "83b8f874",
 "97b83d76",
-"9dbbe6f1",
 "b6785689",
 "df1e9c1f",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "ff522bba"
 ],
@@ -572,11 +572,11 @@
 "5c3aae28",
 "63f81899",
 "97b83d76",
-"9dbbe6f1",
 "b2a2a3c7",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "efa31cf9",
 "f3341eeb",
 "ff522bba"
@@ -598,11 +598,11 @@
 "732edb21",
 "832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b2e94530",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4071acf",
 "f4f3b01d",
@@ -625,11 +625,11 @@
 "832815f7",
 "92086337",
 "97b83d76",
-"9dbbe6f1",
 "aa648baf",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
+"eca90c45",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
