@@ -8,6 +8,9 @@ study.json names under `services`, so both read with the same models.
 
 Needs `pip install onnxruntime` and the Tesseract command (`apt-get install tesseract-ocr`); a study using neither
 needs neither.
+
+How it works: it downloads the OCR models over HTTP once into a cache folder and runs tesseract on an image in a
+process.
 """
 import functools
 import gzip

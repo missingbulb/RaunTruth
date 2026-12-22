@@ -4,6 +4,9 @@ It deletes comments only, so every token of code stays as it is. It finds them w
 before TypeScript's pin is gone from the setup. Run from the repo root, then commit what it leaves:
 
   python3 dev/tools/types/remove.py
+
+How it works: it lists tracked files with git and scans them with TypeScript under Node, both in a process, then
+rewrites the files and removes the type tools' folder.
 """
 import json
 import os

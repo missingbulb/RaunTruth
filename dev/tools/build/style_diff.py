@@ -10,6 +10,8 @@ differs between two recordings of the same code is noise, the mask.
   python3 dev/tools/build/style_diff.py BEFORE AFTER --mask MASK           every difference the mask does not hold; a mask's
                                                                            view may be a pattern, `*~hover`
   python3 dev/tools/build/style_diff.py --pixels BEFORE AFTER              the pictures of two folders, pixel for pixel
+
+How it works: it walks two folders of screenshots and compares each pair of PNGs pixel by pixel.
 """
 import argparse
 import fnmatch

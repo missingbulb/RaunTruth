@@ -3,6 +3,8 @@ run GitHub records on that commit; a run still going is waited on. Prints "passe
 "none" and the commit, and exits 0 only on "passed". Run from the repo root, main fetched:
 
   python3 dev/tools/test-image/tested.py OWNER/REPO REF
+
+How it works: it asks git log in a process for the last commit before a release.
 """
 import json
 import subprocess

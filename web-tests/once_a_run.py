@@ -1,5 +1,9 @@
 """What a test run makes once, whichever of its workers asks first: kept, as JSON, in a folder the run's workers share,
-the others waiting for it."""
+the others waiting for it.
+
+How it works: the first worker to ask takes a file lock (fcntl) in the run's shared folder and writes the answer as
+JSON; the others wait on the lock and read it.
+"""
 import fcntl
 import json
 import os

@@ -6,6 +6,9 @@ size, the z-step of a stack, and each channel's name and display colour.
     write_pair(folder, 'scan', planes, um=0.34, zstep=1.0, names=['DAPI', 'GFP'], colours=[(0, 0, 255), (0, 255, 0)])
 
 planes: uint16 [Z, C, H, W]. The pair as one file, the way the page keeps it: zipped(folder, 'scan').
+
+How it works: it packs the bytes cellSens writes by hand with struct (a TIFF header, the tag tree, raw or JPEG tiles)
+and zips the pair in memory with zipfile; it starts no process and reads no tree.
 """
 import io
 import os
