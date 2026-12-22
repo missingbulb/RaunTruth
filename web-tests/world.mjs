@@ -93,6 +93,15 @@ export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
+export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
+export { fromScratch, defaultIs, startAgain, loadStored, leaveAnnotating, annotateIfAsked } from "./annotating.mjs";
+export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu, answerTagDialog, tagFolder, tagRow,
+  tagTool, flipKind } from "./setup_images_page.mjs";
+export { orMissed } from "./page_until.mjs";
+export { kit } from "./gt_history_kit.mjs";
+import { until as waitUntil } from "./page_until.mjs";
+import { googlePicker } from "./fakes/google_picker.mjs";
+export { NETWORK_GONE } from "./harness.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
@@ -337,6 +346,19 @@ export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
   await settled(page);
 }
+
+// the next question the page asks (a confirm, an alert) answered: accepted, or (false) not
+export const answersNextDialog = (page, accept = true) => page.once("dialog", (d) => (accept ? d.accept() : d.dismiss()));
+// the model a study's page holds, as the study's own test surface gives it (window[study].model()), null for none yet;
+// untilModeled: until it holds one, and, given said (a function of the model, run in the page), one said holds of
+export const studyModel = (page, study) => page.evaluate((s) => window[s]?.model() ?? null, study);
+export const untilModeled = (page, study, said = () => true, o) =>
+  waitUntil(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return !!m && (${said})(m); })()`, undefined, o);
+// the instant of h:m:s on the device's clock, days before today
+export const localTime = (days, h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m, s, 0); return d.toISOString(); };
+// Google's picker as the device of a page meets it: closes() or picks() its next showings, shown what each offered
+// (fakes/google_picker.mjs)
+export const pickerOf = (page) => googlePicker(page.context());
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a

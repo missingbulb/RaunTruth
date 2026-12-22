@@ -207,3 +207,27 @@ func TestANodeUnitTestIsPlainUntilItTimesOrScans(t *testing.T) {
 		t.Fatalf("got %q", js)
 	}
 }
+
+func TestAStudysStandInArrangingThroughTheWorldIsAKitItsDriversMayImport(t *testing.T) {
+	kit := "import { testWorld } from \"../../../web-tests/world.mjs\";\nimport http from \"node:http\";\n" +
+		"export async function acmeWorld() { const w = await testWorld(); return Object.assign(w, { answering(m) { return w; } }); }\n"
+	driver := "// Drives Acme's page.\nimport { acmeWorld } from \"./stand_in.mjs\";\nconst w = await acmeWorld();\nw.answering(1);\n"
+	found := aaaRun(t, map[string]string{
+		"studies/acme/web-tests/stand_in.mjs":      kit,
+		"studies/acme/web-tests/acme_driver.mjs":   driver,
+		"studies/beta/web-tests/stand_in.mjs":      "import http from \"node:http\";\nexport async function betaWorld() { return { answering() {} }; }\n",
+		"studies/beta/web-tests/beta_driver.mjs":   strings.ReplaceAll(strings.ReplaceAll(driver, "acme", "beta"), "Acme", "Beta"),
+		"studies/gamma/web-tests/helper.mjs":       strings.ReplaceAll(kit, "acme", "gamma"),
+		"studies/gamma/web-tests/gamma_driver.mjs": "import { gammaWorld } from \"./helper.mjs\";\nconst w = await gammaWorld();\n",
+	})
+	var drivers []string
+	for _, f := range found {
+		if strings.Contains(f, "_driver.mjs: ") {
+			drivers = append(drivers, f)
+		}
+	}
+	if len(drivers) != 2 || !strings.Contains(drivers[0], "beta_driver.mjs: ") || !strings.Contains(drivers[0], "imports node:http") ||
+		!strings.Contains(drivers[1], "gamma_driver.mjs: ") {
+		t.Fatalf("got %q", drivers)
+	}
+}
