@@ -15,18 +15,21 @@
 //                                          opens files from this computer alone; rootedAt(id, folder): its own Drive folder is that one
 //   studies(ctx).holdsList(() => promise); the list of studies kept back until the promise settles, as a test holds one
 //                                          (held.mjs); () => null: answered at once
+//   studies(ctx).holdsStudy(id, () => promise); study id's study.json kept back the same way
 import { driveIn } from "./google_drive.mjs";
 
 const fakes = new WeakMap();
 export const studies = (ctx) => fakes.get(ctx);
 
 const making = (parent, world) => {
-  const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set(), hold: null };
+  const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set(), hold: null, held: new Map() };
   return {
     edit(id, fn) { own.edits.set(id, [...(own.edits.get(id) || []), fn]); },
     editList(fn) { own.list.push(fn); },
     holdsList(fn) { own.hold = fn; },
     listHeld: () => (own.hold ?? parent?.listHeld)?.() ?? null,
+    holdsStudy(id, fn) { own.held.set(id, fn); },
+    holdOf: (id) => own.held.get(id) ?? parent?.holdOf(id),
     listed(id, keys) {
       this.editList((list) => (!Array.isArray(list) ? list : list.some((m) => m.id === id) ? list.map((m) => (m.id === id ? { ...m, ...keys } : m)) : [...list, { id, ...keys }]));
     },
@@ -69,7 +72,7 @@ export async function fakeStudies(ctx, world, outside) {
   });
   outside.route((u) => STUDY.test(u.pathname) || LIST.test(u.pathname), async (route) => {
     const p = new URL(route.request().url()).pathname, id = p.match(STUDY)?.[1];
-    if (!id) await mine.listHeld();
+    await (id ? mine.holdOf(id)?.() : mine.listHeld());
     const edits = id ? mine.editsOf(id) : mine.listEdits();
     if (!edits.length) return route.fallback();
     try {
