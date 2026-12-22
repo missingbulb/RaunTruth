@@ -60,7 +60,7 @@
 //   look(page, fn, arg)                                  what the page shows, read by fn in the page, which only reads
 //   act(page, fn, arg)                                   a person's act made in the page where no verb of Playwright's makes
 //     it (a scroll, an event a control listens for), ending once the page's work ends
-//   check, mustHold, expecting, atRest; until, idle; unsettled; held; image; frames, viewDrawn; the motions' readers
+//   check, mustHold, expecting, atRest; until, idle, orMissed, untilHeard; unsettled; held; image; frames, viewDrawn; the motions' readers
 //     (begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, stillAt, hasten) of a device that recordsMotions(); standIn
 //   copied(page)                                         the texts the page copied, oldest first (fakes/clipboard.mjs)
 //   opened(page)                                         the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
@@ -72,6 +72,8 @@
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
+//   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
+//     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
 import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -86,9 +88,12 @@ import { EARLY } from "./early_messages.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
 export { check, mustHold, expecting, atRest } from "./harness.mjs";
-export { until, idle } from "./page_until.mjs";
+export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
-export { held } from "./held.mjs";
+import { held as holding } from "./held.mjs";
+// an answer a fake holds until the test lets it go (held.mjs): asked, once the page asks; hold(), the fake's side;
+// release(), the test's
+export const held = () => { const h = holding(); return { asked: h.asked, hold: () => h.hold(), release: () => h.release() }; };
 export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
@@ -419,6 +424,13 @@ export function world(browser, origin) {
     driveFiles: () => [...drive.files],
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
+    // Google's answers to the page's reads of the app folder held back until the promise each read ({find, token}: find, the
+    // lookup of the settings file by its name, else the file's own body) is given settles; null for none, as the
+    // hold given may return
+    googleHoldsReads(hold) { google.holdRead = hold ?? (() => null); return w; },
+    // the page's calls to Google's APIs so far ("METHOD url"), and a promise of its next one
+    googleCalls: () => [...google.calls],
+    nextGoogleCall: () => google.next(),
 
     // a Google account, the one Google's window signs in next
     user(email) {
@@ -437,6 +449,8 @@ export function world(browser, origin) {
         savedSettings(record) { google.savedSettings(email, record); return user; },
         // the settings file on their Drive now, as the page last saved it, or null for none
         settingsSaved() { const f = google.settings.find((x) => x.owner === email); return f ? JSON.parse(f.body) : null; },
+        // every settings file on their Drive, each {id, said}: what the page saved in it
+        settingsFiles: () => google.settings.filter((x) => x.owner === email).map((x) => ({ id: x.id, said: JSON.parse(x.body) })),
         // Drive's sharing lets them add to the study's listed data folders (its study file's folders), which lets them save its
         // ground truth (req/shell/data/roles); a study that lists none is given a data folder of its own, outside its root and
         // read by anyone with the link, which its study file then lists; with no study named, every study's

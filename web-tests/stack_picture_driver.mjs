@@ -1,13 +1,13 @@
 // A stack's small 3D picture (web/formats/stack.js's drawVolume), in headless Chromium on a blank page of the site's: a
 // channel given a depth palette is drawn in the palette's colour at the depth of its brightest point, a near blob and a
 // far one apart in colour; the same channel in its own colour is that colour at every depth. Exits 1 on a failed check.
+// How it works: a unit test of the page's own drawing code in the browser it draws in: it imports drawVolume and the
+// palettes into a blank page of the site's, draws a made volume of two blobs (near and far) into a canvas, and reads
+// the first coloured pixel of each half of its middle row back off it; no page of the site's shows such a volume.
 //   node web-tests/stack_picture_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, check } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" } });
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
 try {
@@ -33,6 +33,5 @@ try {
   check(got.depth.every(Boolean) && near(got.depth[0], got.first) && near(got.depth[1], got.last), "a channel coloured by depth is the palette's first colour on the first slice and its last on the last", got);
   check(got.plain.every(Boolean) && got.plain.every((c) => c[0] > 200 && c[1] < 40 && c[2] < 40), "a channel in its own colour is that colour at every depth", got);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }
