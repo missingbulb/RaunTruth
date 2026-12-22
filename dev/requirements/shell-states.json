@@ -539,6 +539,8 @@
                             {"name": "Next tip", "select": "#idle-tip-next", "control": true, "req": "req/shell/image/tips"},
                             {"name": "Show me", "select": "#idle-tip-show", "control": true, "req": "req/shell/image/tips",
                               "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only a tip whose control is on view shows it, and the tip is chosen at random"}]},
+                            {"name": "Copy link", "select": "#idle-tip-copy", "control": true, "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only tip 31 shows it, and the tip is chosen at random"}]},
                             {"name": "Don't show this again", "select": "#idle-tip-close", "control": true, "req": "req/shell/image/tips"},
                             {"name": "Turn tips off", "select": "#idle-tip-off", "control": true, "req": "req/shell/image/tips"}
                           ]

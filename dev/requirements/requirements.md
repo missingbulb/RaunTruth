@@ -326,7 +326,9 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (File).
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line,
+  Resume where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store
+  holds the image's model, and Load from File (File).
   <details>
 
   Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen
@@ -2620,7 +2622,8 @@ nobody has decided: what the page does there is not a requirement yet.
   tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
   me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
   "Don't show this again" and "Turn tips off". Tip 31's foot also offers "Copy link", putting the site's address on
-  the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753). A tip about something a user may not have noticed, or that its words
+  the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753).
+  A tip about something a user may not have noticed, or that its words
   alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
   what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
