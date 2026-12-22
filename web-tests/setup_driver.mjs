@@ -35,10 +35,12 @@ await deviceOf(study).close();
 // the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict
 // but asks to sign back in (req/shell/account/sign-in-again), and its click renews the token and the folders show, with no refused read
 {
-  const main = await open(true, { arranging: (d) => d.dated() });
+  const said401 = [];
+  const main = await open(true, { arranging: (d) => d.dated().hearsConsole(({ text }) => { if (/status of 401\b/.test(text)) said401.push(text); }) });
+  const from = w.driveCalls().length, saidFrom = said401.length;
+  const refused = () => [...w.driveCalls().slice(from).filter((c) => c.status === 401).map((c) => c.url), ...said401.slice(saidFrom)];
   await main.click("#user-menu summary");
   await timePasses(main, 65 * 60 * 1000);
-  const from = w.driveCalls().length, refused = () => w.driveCalls().slice(from).filter((c) => c.status === 401).map((c) => c.url);
   const late = await newTab(main, () => main.click("#open-setup"));
   await late.waitForFunction(() => document.querySelector("#sign-in-again-dlg")?.open, null, { timeout: LOAD });
   const says = await look(late, () => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
