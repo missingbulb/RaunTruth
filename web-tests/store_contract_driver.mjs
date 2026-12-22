@@ -6,6 +6,10 @@
 // does: told its token was refused, it waits and gives a fresh one.
 //   node web-tests/store_contract_driver.mjs   prints `store-contract: {played: [{op, change, held, expected, got, as}], table}`,
 //     as: "met", "not met", or why the pair was not played; table: Table 1 as this side reads it, for the census's reading
+// How it works: no browser. The Drive fake under Node (fakes/google_drive_under_node.mjs) takes Node's fetch before
+// the page's storage layer is imported; for every operation and every change of store_matrix.json a world of its own is
+// drawn, the change made behind the layer, and the outcome it answers set beside Table 1's (instruments/store_cells.mjs's
+// met). The census reads the table this prints.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";

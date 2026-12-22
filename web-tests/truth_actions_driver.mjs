@@ -1,6 +1,8 @@
 // Runs the GT action log (web/models/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
 // prints each case's outcome as one JSON object for test_truth_actions.py to judge.
 //   node web-tests/truth_actions_driver.mjs
+// How it works: case 16 walks the tree: every study's folder, the real ones' and the tests' own (repo_file.mjs's
+// studyDirs), each study's GT actions imported by the path its study.json names, to see they load without a page.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

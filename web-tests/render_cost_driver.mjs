@@ -14,6 +14,10 @@
 // Chromium timeline trace, kept in the folder only where one of its windows counts more layouts, recalcs or nodes than
 // the baseline holds, and named in the printed line's traces.
 //   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES[,TIMES...] count|record [ARGS...]
+// How it works: drawing calls are counted by wrapping the canvas and WebGL methods before the page loads, regions
+// watched by mutation observers, and layouts and style recalcs read from Chromium's own counters
+// (instruments/page_counts.mjs). Each scenario is played from rest with the counts zeroed, at each size given in a
+// browser of its own; render_cost.py compares the counts with render_counts.json, exact, so no timing is involved.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
