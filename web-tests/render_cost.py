@@ -17,7 +17,11 @@ kept nowhere:
 
   python3 web-tests/render_cost.py time [STUDY ...]
 
-prints a line per study, comparable only with one printed on the same machine."""
+prints a line per study, comparable only with one printed on the same machine.
+
+How it works: the counts come from render_cost_driver.mjs, run in Node in a process per study and model size; the
+judging (judged, holds) is plain code over the counts and the baseline, which its own unit test calls on drawn counts.
+"""
 import copy
 import json
 import os

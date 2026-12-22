@@ -1,6 +1,10 @@
 """req/shelves/books/open and req/shelves/books/find: the study's Python opens any single 2D photo as RGB, finds books as
 four corners clockwise from the top left, and straightens a book's corners into an upright crop. What the finder finds
-on a real shelf is scored against ground truth, not here."""
+on a real shelf is scored against ground truth, not here.
+
+How it works: it lists the study's Python folders to hold that each module the finder imports is the study's own or
+one its study.json names.
+"""
 import json
 import os
 import sys

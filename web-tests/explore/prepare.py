@@ -7,6 +7,9 @@ With EXPLORE_PREPARED naming a folder, it is made there in place of OUT_DIR, onc
 tree, and each later call prints what the first made, which nothing may write to. The folder is the caller's to
 give anew whenever anything read here may have changed (the studies, the shell-states paths, this file): a test
 run's own temporary folder, never one kept between runs.
+
+How it works: the worlds' files are built once a run under a file lock (fcntl) in the run's shared folder, from the
+shell's states.
 """
 import fcntl
 import hashlib

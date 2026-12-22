@@ -1,5 +1,10 @@
 """req/checks/ci-sets/one-image: the test image's tag names what it is built from, so a changed input builds a new
-image and an unchanged one reuses the one pushed."""
+image and an unchanged one reuses the one pushed.
+
+How it works: it draws a small repo in a scratch git repo, hashes its inputs with inputs.py and copies the build
+context, walking it to compare what was kept; one case runs the build's own imports in a fresh Python, in a process,
+to prove the context holds what they read.
+"""
 import os
 import subprocess
 import sys

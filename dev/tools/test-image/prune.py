@@ -1,7 +1,11 @@
 """Deletes the test images no run needs any more (req/checks/ci-sets/one-image): every version of the package older
 than DAYS, but main's image, the cache tags each engine's build starts from, and what a kept image is made of. Run
 weekly by the image-prune task, logged in to the registry, with GITHUB_TOKEN allowed to delete the package's versions.
-  python3 dev/tools/test-image/prune.py IMAGE [DAYS]      IMAGE as test-image.yml names main's, its tag without the engine"""
+  python3 dev/tools/test-image/prune.py IMAGE [DAYS]      IMAGE as test-image.yml names main's, its tag without the engine
+
+How it works: it reads the registry's tags over HTTP and each image's manifest with docker in a process; which to
+delete is decided in plain code, which its tests call on drawn tags.
+"""
 import datetime
 import json
 import os

@@ -6,6 +6,8 @@ paths open it, and are kept apart (req/checks/shell-states/per-study).
 
     python3 dev/tools/build/shell_states.py          # exit 1, naming them, when the rules leave a case unchecked
     python3 dev/tools/build/shell_states.py --json   # print every study's expectations
+
+How it works: it globs the studies' web folders for the scripts whose states it grafts into the shell's.
 """
 import copy
 import glob

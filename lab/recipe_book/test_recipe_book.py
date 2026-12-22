@@ -1,6 +1,10 @@
 """The recipe book is one closed vocabulary: every recipe step names an op the vocabulary holds, every op
 links a trick or says its Python, every value comes from the taxonomy, every source is pinned and
-licensed, no third-party code is copied in, and match.py ranks a recipe at the top against itself."""
+licensed, no third-party code is copied in, and match.py ranks a recipe at the top against itself.
+
+How it works: it globs the book's recipe files and checks each against the vocabulary and the taxonomy, and runs
+match.py's command line in a process to rank a recipe against itself.
+"""
 import glob
 import os
 import re

@@ -1,6 +1,10 @@
 """req/shell/offline/default, req/shell/offline/per-study: the built site opens and runs offline, and Prepare for offline keeps the app, the studies' Python
 and their data the user chooses (offline_driver.mjs, in headless Chromium with the real worker and the real
-Pyodide from its CDN, which a stand-in could not prove kept: what is cached is what the worker really fetched)."""
+Pyodide from its CDN, which a stand-in could not prove kept: what is cached is what the worker really fetched).
+
+How it works: the site is built into a scratch folder by the build (its analytics script copied in) and served;
+offline_driver.mjs then opens it in Chromium with the real worker and Pyodide and cuts the network.
+"""
 import os
 import shutil
 import sys

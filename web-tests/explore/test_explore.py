@@ -1,6 +1,11 @@
 """The explorer (explore.mjs) on the tests' fakes: a short seeded walk completes and writes its report; the same seed
 walks the same steps, and a replay of a run takes them again; and a fault planted in the page is found, a control
-that throws and a Drive write nobody asked for, each with the step a replay starts from."""
+that throws and a Drive write nobody asked for, each with the step a replay starts from.
+
+How it works: the explorer runs as Node scripts in a process (an inline script run through run_driver(None,
+node_args=...)) on worlds prepared once a run under a file lock; a case replays a run's recorded steps, plants a fault
+in a copy of the page, or builds a scratch git repo, and reads the report and the frames the walk wrote to disk.
+"""
 import hashlib
 import json
 import os

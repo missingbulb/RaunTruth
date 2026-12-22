@@ -6,6 +6,10 @@ cell unproven or the table undecided; prints the line to say the cells by.
 
     python3 dev/tools/build/store_census.py            exit 1 where it fails
     python3 dev/tools/build/store_census.py --write    dev/requirements/store-matrix.GENERATED.md written anew first
+
+How it works: the places come from store_sites.mjs, run in Node in a process over the page's source; the claims are
+read from the drivers' text by pattern, and the cells are judged against the table in plain code, which its tests call
+on drawn trees and tables.
 """
 import json
 import os

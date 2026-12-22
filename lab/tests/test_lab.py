@@ -2,6 +2,10 @@
 file, running and scoring every version, the metrics file it writes, and the speed pass's signature.
 
     python3 -m pytest lab
+
+How it works: the lab is run on a copy of TestStudy against a stand-in Drive: it fetches, freezes (git in a process),
+runs and scores every version and times them (perf runs each in a Python of its own), and the cases list the folders
+it writes to see what was cached and what made again.
 """
 import base64
 import glob

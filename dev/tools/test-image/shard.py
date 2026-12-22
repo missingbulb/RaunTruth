@@ -8,6 +8,9 @@ pytest -p shard; with no GROUP, every test runs. Run from the repo root:
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
   python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
   python3 dev/tools/test-image/shard.py totals    each runner's CPU seconds, and its seconds on the clock at full cores
+
+How it works: the timings come from CI's runs through gh api, run in a process; splitting the tests into groups by
+those timings is plain code, which its tests call on drawn timings.
 """
 import fnmatch
 import json

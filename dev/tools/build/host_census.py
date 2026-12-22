@@ -7,6 +7,9 @@ pair. Fails, listing each, on whatever leaves a cell unproven or the table undec
 
     python3 dev/tools/build/host_census.py            exit 1 where it fails
     python3 dev/tools/build/host_census.py --write    dev/requirements/host-matrix.GENERATED.md written anew first
+
+How it works: the places come from a lister run in Node in a process over the page's source; the census is plain code
+over them, which its tests call on drawn trees.
 """
 import json
 import os

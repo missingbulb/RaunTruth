@@ -9,6 +9,8 @@ change, `(tip 34)` or `(tips 6, 34)`, and web/version_history_tips.md names thos
 pull request; such a change is {text, tips}. Run from the repo root:
 
   python3 dev/tools/build/version_history.py json    writes web/version_history.json, which the page reads
+
+How it works: it reads the commit messages' Version-history lines with git log in a process.
 """
 import json, os, re, subprocess, sys
 

@@ -3,6 +3,9 @@ counted on the released site only; req/shell/site/app-address: the app is under 
 icons and posters; req/shell/site/crawlers: the sitemap and robots.txt.
 
 Run: python3 -m pytest web-tests/test_published_site.py
+
+How it works: the site is assembled by the build into a scratch folder, which is walked and compared with what the
+repo's tree, globbed, says should be published.
 """
 import glob
 import html as markup
