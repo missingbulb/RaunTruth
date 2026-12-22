@@ -4,24 +4,19 @@
 // pages hand theirs.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/github_facts_driver.mjs [SHOTS]
-import path from "node:path";
-import { held } from "./held.mjs";
-import { idle, until } from "./page_until.mjs";
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { githubRepo } from "./fakes/github_repo.mjs";
+// How it works: the page's GitHub reader (web/storage/github.js) is imported into Study Setup's page and called there
+// directly, with a status bar of network calls made for it, since no page asks GitHub for these facts on a person's
+// act; GitHub's fake counts the requests, holds an answer, or fails, and the test reads the chip and the page's work.
+import { testWorld, check, expecting, held, idle, until, shot } from "./world.mjs";
 
 const [shots] = process.argv.slice(2);
-const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 w.site.withGoogle();
 
 const SCHEMA = { title: "Alpha model", description: "The things on one image, version 3 of the format (a file's `study` says `alpha/3`)." };
-const device = w.device(), ctx = await device.context(), repo = githubRepo(ctx);
-for (const s of ["alpha", "beta", "gamma", "delta"]) repo.serves(s, { schema: SCHEMA });
-const page = await device.opensSetup("teststudy", { until: "title" });
+for (const s of ["alpha", "beta", "gamma", "delta"]) w.github.serves(s, { schema: SCHEMA });
+const repo = w.github;
+const page = await w.device().opensSetup("teststudy", { until: "title" });
 await page.evaluate(async () => {
   const gh = await import(location.origin + "/web/storage/github.js");
   const { networkCalls } = await import(location.origin + "/web/shell/network_calls.js");
@@ -53,34 +48,33 @@ try {
 
   // while GitHub is held, its logo turns in the status bar; released, it goes
   const hold = held();
-  repo.hold = () => hold.hold();
+  repo.holds(() => hold.hold());
   const asked = hold.asked;
   await page.evaluate(() => { window.reading = gh.facts("beta", { calls: githubCalls }); });
   await asked;
   await until(page, () => !!document.querySelector('#sb-calls .net-call.on[data-server="github"]'));
   const on = await chip();
   check(on?.on && /^Loading from GitHub/.test(on.text), "while GitHub is read, its chip turns in the status bar: " + JSON.stringify(on));
-  await shot(page, "github-reading");
+  await shot(page, shots, "github-reading");
   const working = await page.evaluate(() => shellForTests.work.doing);
   check(working.some((d) => /github/i.test(d)), "the read is counted as the page's work: " + JSON.stringify(working));
   hold.release();
   await idle(page);
-  repo.hold = () => null;
+  repo.holds(() => null);
   check(!(await chip()), "released, the chip goes: " + JSON.stringify(await chip()));
 
   // GitHub not answering: the read fails and the chip says so
-  repo.outage = true;
+  repo.down();
   await expecting(/503|GitHub|Failed to load/, async () => {
     const failed = await read("gamma");
     check(failed.error, "with GitHub down the read fails: " + JSON.stringify(failed));
     await until(page, () => !!document.querySelector('#sb-calls .net-call.failed[data-server="github"]'));
     const c = await chip();
     check(/^GitHub did not answer/.test(c?.text), "and the chip says GitHub did not answer: " + JSON.stringify(c));
-    await shot(page, "github-down");
+    await shot(page, shots, "github-down");
   });
-  repo.outage = false;
+  repo.down(false);
   await idle(page);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }
