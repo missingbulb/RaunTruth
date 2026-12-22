@@ -3,26 +3,19 @@
 // on the control that opened it, or, where that control went, on the one that leads back to it.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_focus_driver.mjs
-import { pw, launch, mustHold, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { frames } from "./page_frames.mjs";
-import { world } from "./world.mjs";
-import { orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
+// How it works: past a person's clicks and keys, the test changes the page itself where its own changes are the
+// subject: it redraws, hides and disables the control with the keyboard on it, standing in for a list drawn again or a
+// stage's buttons while it is written, opens each dialog bare with showModal(), fills a list after its dialog opened,
+// and notes with a listener of its own which element an Escape clicked.
+import { testWorld, mustHold, expecting, frames, look, act, until } from "./world.mjs";
 
-const { origin, server } = await serveSite({
-  "/web/worker.js": "",
-  "/web/version_history.json": "[]",
-});
-
-const browser = await launch(pw), w = world(browser, origin);
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+const w = await testWorld({ serves: { "/web/version_history.json": "[]" } });
 
 const page = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
 await page.waitForFunction(() => $("#sb-version").textContent);
 
 // what holds the keyboard: the element's id, or its menu's when it is a summary
-const focus = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? "body" : a.id || (a.localName === "summary" ? a.parentElement.id + " summary" : a.localName); });
+const focus = () => look(page, () => { const a = document.activeElement; return a === document.body ? "body" : a.id || (a.localName === "summary" ? a.parentElement.id + " summary" : a.localName); });
 const settle = () => frames(page);
 
 // ---- a dialog opened from a menu item: its close lands on the menu's summary, which the menu closing hid the item from ----
@@ -33,9 +26,9 @@ for (const [item, dlg, close, what] of [
 ]) {
   await page.click("#user-menu summary");
   await page.click(item);
-  await mustHold(await page.evaluate((d) => document.querySelector(d).open, dlg), `${what}: the item opens its dialog`);
+  await mustHold(await look(page, (d) => document.querySelector(d).open, dlg), `${what}: the item opens its dialog`);
   await close();
-  await mustHold(await page.evaluate((d) => !document.querySelector(d).open, dlg), `${what}: the dialog shuts`);
+  await mustHold(await look(page, (d) => !document.querySelector(d).open, dlg), `${what}: the dialog shuts`);
   await settle();
   const f = await focus();
   await mustHold(f === "user-menu summary", `${what}: the avatar menu's button has the keyboard`, f);
@@ -44,7 +37,7 @@ for (const [item, dlg, close, what] of [
 // ---- a dialog opened from a button that stays ----
 await page.focus("#sb-version");
 await page.keyboard.press("Enter");
-await mustHold(await page.evaluate(() => $("#history-dlg").open), "Enter on the version opens Version history");
+await mustHold(await look(page, () => $("#history-dlg").open), "Enter on the version opens Version history");
 await page.keyboard.press("Escape");
 await settle();
 { const f = await focus(); await mustHold(f === "sb-version", "Version history closed by Esc: the button that opened it has the keyboard", f); }
@@ -52,16 +45,16 @@ await settle();
 // ---- a menu closed by Esc ----
 await page.focus("#user-menu summary");
 await page.keyboard.press("Enter");
-await mustHold(await page.evaluate(() => $("#user-menu").open), "Enter on the avatar opens its menu");
+await mustHold(await look(page, () => $("#user-menu").open), "Enter on the avatar opens its menu");
 await page.focus("#open-settings");
 await page.keyboard.press("Escape");
-await mustHold(await page.evaluate(() => !$("#user-menu").open), "Esc closes the menu");
+await mustHold(await look(page, () => !$("#user-menu").open), "Esc closes the menu");
 await settle();
 { const f = await focus(); await mustHold(f === "user-menu summary", "the avatar menu closed by Esc: its button has the keyboard", f); }
 
 // ---- req/shell/dialogs/focus-kept: the control with the keyboard redrawn, hidden or disabled ----
 // a redraw stands in as the test's own: the control replaced by a copy of itself, as a list that draws itself again does
-const kept = async (want) => !!(await orMissed(page.waitForFunction((w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want, { timeout: STEP })));
+const kept = async (want) => !!(await until(page, (w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want).catch(() => false));
 await page.focus("#sb-version");
 await expecting(/rebuilt the same/, async () => {
   await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
@@ -72,7 +65,7 @@ await mustHold(await kept("sb-version"), "a control redrawn with the keyboard on
 await page.focus("#sb-version");
 await page.evaluate(() => { $("#sb-version").style.display = "none"; });
 await settle();
-{ const ok = await kept(), f = await focus(), inBar = await page.evaluate(() => !!document.activeElement.closest("#statusbar"));
+{ const ok = await kept(), f = await focus(), inBar = await look(page, () => !!document.activeElement.closest("#statusbar"));
   await mustHold(ok && inBar, "a control hidden with the keyboard on it: the next control of its bar has the keyboard", f); }
 await page.evaluate(() => { $("#sb-version").style.display = ""; });
 
@@ -93,15 +86,15 @@ await settle();
 // in an open dialog, the control with the keyboard disabled: the next control of the dialog, never one the dialog holds off
 await page.click("#user-menu summary");
 await page.click("#open-settings");
-await mustHold(await page.evaluate(() => $("#settings-dlg").open), "Settings opens");
+await mustHold(await look(page, () => $("#settings-dlg").open), "Settings opens");
 await page.focus("#settings-cancel");
 await page.evaluate(() => { $("#settings-cancel").disabled = true; });
 await settle();
-{ const ok = await kept(), inside = await page.evaluate(() => $("#settings-dlg").contains(document.activeElement));
+{ const ok = await kept(), inside = await look(page, () => $("#settings-dlg").contains(document.activeElement));
   await mustHold(ok && inside, "a control of an open dialog disabled with the keyboard on it: another of the dialog's has it", await focus()); }
 await page.evaluate(() => { $("#settings-cancel").disabled = false; });
 await page.keyboard.press("Escape");
-await mustHold(await page.evaluate(() => !$("#settings-dlg").open), "Esc closes Settings");
+await mustHold(await look(page, () => !$("#settings-dlg").open), "Esc closes Settings");
 await settle();
 
 // the contrast: a click on nothing that takes the keyboard leaves it on the body, and a later redraw does not take it back
@@ -115,7 +108,7 @@ await expecting(/rebuilt the same/, async () => {
 
 // and a control that lets the keyboard go while it is still there and usable leaves it on the page itself
 await page.focus("#sb-version");
-await page.evaluate(() => document.activeElement.blur());
+await act(page, () => document.activeElement.blur());
 await settle();
 { const f = await focus(); await mustHold(f === "body", "the keyboard let go by a control still there stays on the page", f); }
 
@@ -129,31 +122,31 @@ const CHOSEN = {
   "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "guide-dlg": "#guide-go",
     "welcome-dlg": "#welcome-sign-in" },
 };
-const shown = (p, id) => p.evaluate((id) => { const d = document.getElementById(id), a = document.activeElement;
+const shown = (p, id) => look(p, (id) => { const d = document.getElementById(id), a = document.activeElement;
   const s = d.dataset.starts && d.querySelector(d.dataset.starts), c = d.dataset.cancel && d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
   return { starts: d.dataset.starts, cancel: d.dataset.cancel, named: !!s && (d.dataset.cancel === "none" || !!c),
     inStart: !!s && s.contains(a), onCancel: !!c && a === c, at: a === document.body ? "body" : a.id || a.outerHTML.slice(0, 60) }; }, id);
 for (const at of Object.keys(CHOSEN)) {
   const p = await w.device().with({ reducedMotion: "reduce" }).visits(at, { until: "none" });
   await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
-  for (const id of await p.evaluate(() => [...document.querySelectorAll("dialog")].map((d) => d.id))) {
+  for (const id of await look(p, () => [...document.querySelectorAll("dialog")].map((d) => d.id))) {
     const named = await shown(p, id);
     await mustHold(named.named, `${at} #${id} names where the keyboard starts and its cancel`, named);
     if (!named.named) continue;
-    await p.evaluate((id) => document.getElementById(id).showModal(), id);
+    await act(p, (id) => document.getElementById(id).showModal(), id);
     await frames(p);
     const s = await shown(p, id), chosen = CHOSEN[at][id];
-    const right = chosen ? await p.evaluate(([id, sel]) => document.activeElement === document.getElementById(id).querySelector(sel), [id, chosen]) : s.inStart || s.onCancel;
+    const right = chosen ? await look(p, ([id, sel]) => document.activeElement === document.getElementById(id).querySelector(sel), [id, chosen]) : s.inStart || s.onCancel;
     await mustHold(right, `${at} #${id} opens with the keyboard on ${chosen || "its start, else its cancel"}`, s);
     await p.evaluate(() => { window.clickedOn = null; document.addEventListener("click", (e) => { window.clickedOn = e.target; }, { capture: true, once: true }); });
     await p.keyboard.press("Escape");
     await frames(p);
-    const after = await p.evaluate((id) => { const d = document.getElementById(id), c = d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
+    const after = await look(p, (id) => { const d = document.getElementById(id), c = d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
       return { open: d.open, clicked: !!c && !!window.clickedOn && c.contains(window.clickedOn) }; }, id);
     // (what the cancel then does is its dialog's own, wired as it opens the way the page opens it, not shown bare here)
     await mustHold(named.cancel === "none" ? after.open : after.clicked,
       `${at} #${id}: Escape ${named.cancel === "none" ? "leaves it open" : `runs its cancel, ${named.cancel}`}`, after);
-    await p.evaluate((id) => { const d = document.getElementById(id); if (d.open) d.close(); }, id);
+    await act(p, (id) => { const d = document.getElementById(id); if (d.open) d.close(); }, id);
   }
   await p.close();
 }
@@ -161,11 +154,11 @@ for (const at of Object.keys(CHOSEN)) {
 {
   const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
   await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
-  await p.evaluate(() => $("#batch-run-dlg").showModal());
+  await act(p, () => $("#batch-run-dlg").showModal());
   await frames(p);
   await p.evaluate(() => { const l = document.createElement("label"); l.innerHTML = '<input type="checkbox" id="came-first"> one'; $("#batch-run-list").append(l); });
-  const moved = !!(await orMissed(p.waitForFunction(() => document.activeElement.id === "came-first", null, { timeout: STEP })));
-  await mustHold(moved, "Batch run's list filled after it opened: its first item has the keyboard", await p.evaluate(() => document.activeElement.id));
+  const moved = !!(await until(p, () => document.activeElement.id === "came-first").catch(() => false));
+  await mustHold(moved, "Batch run's list filled after it opened: its first item has the keyboard", await look(p, () => document.activeElement.id));
   await p.close();
 }
 
@@ -173,8 +166,8 @@ for (const at of Object.keys(CHOSEN)) {
 for (const [at, atLeast] of [["/web/index.html", 11], ["/web/setup.html", 6]]) {
   const p = await w.device().visits(at, { until: "none" });
   await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0 && [...document.querySelectorAll("link[rel=stylesheet]")].every((l) => l.sheet));
-  const looks = await p.evaluate(() => [...document.querySelectorAll("dialog")].map((d) => { const c = getComputedStyle(d); return [d.id, c.borderTopWidth, parseFloat(c.borderTopLeftRadius)]; }));
+  const looks = await look(p, () => [...document.querySelectorAll("dialog")].map((d) => { const c = getComputedStyle(d); return [d.id, c.borderTopWidth, parseFloat(c.borderTopLeftRadius)]; }));
   const odd = looks.filter(([, width, radius]) => width !== "1px" || !(radius > 0));
   await mustHold(looks.length >= atLeast && !odd.length, `the ${looks.length} dialogs of ${at} have the page's frame`, odd);
 }
-await done(0);
+await w.end();
