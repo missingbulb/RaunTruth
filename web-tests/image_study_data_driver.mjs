@@ -11,7 +11,7 @@
 //   node web-tests/image_study_data_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
 import { standIn, unfoldTo, unfold, idle, check, asksWhereToSave, filePickerOf, expecting, NETWORK_GONE, held, unsettled, look,
-  answersDialog, download, downloadsDuring, keptKey, cacheEntries, countedAt } from "./world.mjs";
+  answersDialog, download, downloadsDuring, keptOn, cachedIn, cachedOn, countedAt } from "./world.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import { covering } from "./instruments/store_cells.mjs";
@@ -55,7 +55,7 @@ const areasFile = (name) => { const f = w.driveFiles().find((g) => g.parent === 
 const areasWrites = (name) => w.driveWrites().filter(([, n]) => n === areasName(name)).length;
 const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
 // the outlines this device keeps of each image's areas, for working offline
-const keptAreas = async (page) => JSON.parse((await keptKey(page, "rauntruth-study-index")) || "{}")[ROOT]?.areas ?? null;
+const keptAreas = async (page) => JSON.parse((await keptOn(page)).local["rauntruth-study-index"] || "{}")[ROOT]?.areas ?? null;
 // the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
 // (req/setup/open-reads)
 const studyWrites = () => w.driveWrites().filter(([, name]) => name === "RaunTruth-images.json").length;
@@ -166,8 +166,8 @@ const kept = await keptAreas(page);
 check(JSON.stringify(kept?.[ACME]) === JSON.stringify({ damaged: DAMAGED, interest: INTEREST }) && !/@/.test(JSON.stringify(kept)),
   "the image's areas as read are kept on this device, their outlines alone", kept);
 // what a device keeps of the image and its study's index, for a visit of the device's own offline below
-const keptHere = { cached: (await cacheEntries(page, "rauntruth-images-v1")).map((e) => ({ cache: "rauntruth-images-v1", ...e })),
-  index: await keptKey(page, "rauntruth-study-index") };
+const keptHere = { cached: await Promise.all((await cachedIn(page, "rauntruth-images-v1")).map(async (url) => ({ cache: "rauntruth-images-v1", url,
+  ...(await cachedOn(page, "rauntruth-images-v1", url)) }))), index: (await keptOn(page)).local["rauntruth-study-index"] ?? null };
 b = await box(page);
 check(!b.topTags && b.ruled, "to the study's owner, the tags show in their field alone, not again read only, ruled off from the channels", b);
 check(JSON.stringify(b.edited) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]) && b.addIn,

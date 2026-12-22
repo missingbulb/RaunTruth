@@ -25,9 +25,9 @@ for (const [id, title, stage] of [[A, "Study A", "Develop"], ["b", "Study B", "D
 }
 w.studies.editList(() => LIST);
 // each device's requests kept, for the study's module fetched by none of them
-const devices = [];
-const arranging = (d) => { devices.push(d.recordsRequests()); };
-const moduleFetches = () => devices.flatMap((d) => d.requested()).filter((u) => u.includes(`/studies/${A}/web/`));
+const heard = [];
+const arranging = (d) => { d.hears((url) => heard.push(url)); };
+const moduleFetches = () => heard.filter((u) => u.includes(`/studies/${A}/web/`));
 const offered = (page) => look(page, () => [...document.querySelectorAll("#study-list a")].map((a) => a.dataset.id).sort());
 const listed = async (page, want) => {
   await page.waitForFunction((w) => JSON.stringify([...document.querySelectorAll("#study-list a")].map((a) => a.dataset.id).sort()) === JSON.stringify(w), want)

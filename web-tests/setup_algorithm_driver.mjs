@@ -14,7 +14,7 @@ w.github.serves("teststudy", { schema: { title: "Fake model format", description
 const HISTORY = "development_history.json", METRICS = "algorithm_metrics.json", LIST = "algorithms.json", RAW = "raw.githubusercontent.com";
 // every request the first page's device made, by address
 let first;
-const asked = () => deviceOf(first).requested();
+const heard = [], asked = () => [...heard];
 const times = (part) => asked().filter((u) => u.includes(part)).length;
 const text = (page, sel) => look(page, (s) => [...document.querySelectorAll(s)].map((e) => e.textContent.trim()), sel);
 // the sub-tab chosen, and its reads done and drawn
@@ -22,7 +22,7 @@ const chosen = async (page) => { await aspect(page, "algorithm"); await until(pa
 
 // 1. nothing is read until the sub-tab is chosen; then each of the site's files once, and not again; GitHub never, having nothing to show here
 const SITE = [HISTORY, METRICS, LIST], counts = () => ({ history: times(HISTORY), metrics: times(METRICS), list: times(LIST), github: times(RAW) });
-let page = first = await open(true, { setup: true, arranging: (d) => d.recordsRequests() });
+let page = first = await open(true, { setup: true, arranging: (d) => d.hears((url) => heard.push(url)) });
 await idle(page);
 await check([...SITE, RAW].every((p) => times(p) === 0), "before the Algorithm sub-tab is chosen nothing of it is asked: the history, the metrics, the algorithm list, GitHub", asked().filter((u) => /studies|github/.test(u)));
 await chosen(page);

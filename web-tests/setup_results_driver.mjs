@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn, idle, personFile, aspect, modelBytes, look, download, requestsDuring } from "./world.mjs";
+import { standIn, idle, personFile, aspect, modelBytes, look, download } from "./world.mjs";
 import { writeHistory } from "../web/models/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -37,7 +37,8 @@ const table = (page) => look(page, () => ({
   total: [...(document.querySelector("#results-scroll table tfoot tr")?.cells ?? [])].map((c) => c.textContent.trim()),
 }));
 
-const page = await open(true, { setup: true });
+const heard = [];
+const page = await open(true, { setup: true, arranging: (d) => d.hears((url) => heard.push(url)) });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await aspect(page, "results");
@@ -57,7 +58,9 @@ await check(readsOf(locked).length === 2 && readsOf(new Set([own3.id])).length =
 // the CSV is made on the page from those rows: no request goes out for it
 const before = w.driveCalls().length;
 let saved;
-const seen = await requestsDuring(page, async () => { saved = await download(page, () => page.click("#results-csv")); });
+const from = heard.length;
+saved = await download(page, () => page.click("#results-csv"));
+const seen = heard.slice(from);
 const csv = saved.text;
 await check(saved.name === "results.csv" || /results\.csv$/.test(saved.name), "Download CSV saves a file named for the results", saved.name);
 await check(csv === "Image,Algorithm,Pixels counted\nimg1.png,above abcdef01,7\nimg2.png,by hand,5\nTotal (2 images),,12\n", "the CSV holds the same rows and the totals", csv);
