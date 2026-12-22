@@ -6,6 +6,6 @@ set -e
 case "${1:-chromium}" in
   # one runner's part where GROUP names it, the longest first, on twice the cores (shard.py); every test's time where
   # DURATIONS=0; what each test read, written to the folder TEST_READS names (reads.py); what each cost, to CPU_COSTS
-  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest ${TEST_READS:+-p reads} ${CPU_COSTS:+-p cpu_cost} -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal --durations=${DURATIONS:-10} ;;
+  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest ${TEST_READS:+-p reads} ${CPU_COSTS:+-p cpu_cost} -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal --durations=0 ;;
   *) exec python3 dev/tools/build/other_engines.py "$1" ;;
 esac
