@@ -5354,7 +5354,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). Depth colouring is built: each channel's row has
   the 3D view's Colour by depth tick and, ticked, its palette picker in the colour picker's place, the same code
-  (`web/study/image/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
+  (`web/shell/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
   palette chosen writes the channel's `depth`, the palette's key, or `null` unticked, as a moved point is written; the
   study page's 3D view then starts that channel coloured by depth in that palette. The note below that it is not built
   yet no longer holds. What follows is the requirement before it, kept for the record.

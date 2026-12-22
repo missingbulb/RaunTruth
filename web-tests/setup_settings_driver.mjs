@@ -128,7 +128,7 @@ await section("Image View Defaults", async () => {
     const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { resolve } = await import(new URL("../formats/channels.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
-    const { depthPickers } = await import(new URL("../study/image/depth_pickers.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { depthPickers } = await import(new URL("../shell/depth_pickers.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const defs = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
     const bare = document.createElement("div"); document.body.append(bare);
     const channels = resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));

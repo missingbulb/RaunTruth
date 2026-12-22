@@ -23,7 +23,7 @@
 "7d6a5646": [
 "studies/viewer/web/image-browser/browser.html"
 ],
-"a46a5035": [
+"93494755": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -152,11 +152,8 @@
 "web/study/analysis/summary_box.js",
 "web/study/analysis/summary_mask.js",
 "web/study/analysis/truth_tasks.js",
-"web/study/image/depth_palettes.js",
 "web/study/image/gt_area_map.js",
 "web/study/image/image.css",
-"web/study/image/image_dialog.js",
-"web/study/image/image_keeping.js",
 "web/study/image/image_layers.js",
 "web/study/image/image_menus.js",
 "web/study/image/image_study_data.js",
@@ -204,7 +201,7 @@
 "398c4957",
 "470c6a79",
 "7d6a5646",
-"a46a5035",
+"93494755",
 "d69d67f9",
 "e5b59c69"
 ],
