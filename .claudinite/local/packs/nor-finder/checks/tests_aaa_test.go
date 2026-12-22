@@ -83,7 +83,7 @@ func TestAPlainDriverAndItsTestAreAAAWithTheirDevicesAndLoadsCounted(t *testing.
 			"from drivers import run_driver\n\ndef test_it(tmp_path):\n    run_driver('plain_driver.mjs', tmp_path)\n",
 		"dev/tools/build/drivers.py": "import subprocess\n",
 	})
-	if len(found) != 2 || !strings.Contains(found[1], "lacks the line web-tests/test_plain_page.py: aaa, 2 devices, 2 page loads") {
+	if len(found) != 2 || !strings.Contains(found[1], "lacks the line web-tests/test_plain_page.py: playwright-aaa, 2 devices, 2 page loads") {
 		t.Fatalf("got %q", found)
 	}
 }
@@ -117,8 +117,8 @@ func TestEveryReasonAFileGivesIsCountedOnceAndItsDriverIsAMechanism(t *testing.T
 	if len(got) != 1 || !strings.Contains(got[0], "imports web-tests/harness.mjs (imports playwright); imports node:child_process; calls .newContext()") {
 		t.Fatalf("got %q", got)
 	}
-	if !strings.Contains(strings.Join(found, "\n"), "lacks the line web-tests/test_raw_page.py: mechanism, 0 devices, 0 page loads") {
-		t.Fatalf("the census does not call the test a mechanism: %q", found)
+	if !strings.Contains(strings.Join(found, "\n"), "lacks the line web-tests/test_raw_page.py: playwright-other, 0 devices, 0 page loads") {
+		t.Fatalf("the census does not call the test playwright-other: %q", found)
 	}
 }
 
@@ -141,70 +141,42 @@ func TestAMechanismSayingHowItWorksOrUsingAnInstrumentThatDoesIsNotFound(t *test
 	}
 }
 
-func TestPythonTestsByWhatTheyImportAndRun(t *testing.T) {
+func TestAPythonTestIsCategorisedByWhatItImportsAndNeverJudged(t *testing.T) {
 	found := aaaRun(t, map[string]string{
-		"lab/tests/test_unit.py":            "\"\"\"A unit.\"\"\"\nimport numpy as np\nfrom acme import measure\n",
+		"lab/tests/test_unit.py":            "import numpy as np\nfrom acme import measure\n",
 		"lab/acme.py":                       "import json\n",
 		"lab/tests/test_spawning_unit.py":   "from tool import measure\n",
 		"lab/tool.py":                       "import subprocess\n",
-		"lab/tests/test_spawns.py":          "import subprocess\n",
-		"lab/tests/test_walks.py":           "import os\nfor d in os.walk('.'):\n    pass\n",
-		"lab/tests/test_said.py":            "\"\"\"How it works: runs the tool as a process on a drawn tree.\"\"\"\nimport subprocess\n",
-		"lab/tests/fixture.py":              "\"\"\"How it works: a repo in tmp_path, the check run on it as a process.\"\"\"\nimport subprocess\n",
+		"lab/tests/fixture.py":              "import subprocess\n",
 		"lab/tests/test_through_fixture.py": "from fixture import run_check\n",
-		"lab/tests/test_inline.py":          "from drivers import run_driver\nrun_driver(None, node_args=['-e', 'x'])\n",
-		"web-tests/test_study_runs.py":      "import subprocess\n",
-		"web-tests/test_acme_page.py":       "from test_study_runs import answers, run\n",
+		"lab/tests/test_globs.py":           "import pathlib\nfiles = pathlib.Path('.').rglob('*.py')\n",
 	})
 	got := strings.Join(found, "\n")
-	for _, want := range []string{"lab/tests/test_spawns.py: lab/tests/test_spawns.py is not plain arrange-act-assert (imports subprocess)",
-		"lab/tests/test_walks.py: lab/tests/test_walks.py is not plain arrange-act-assert (runs or scans: os.walk)",
-		"lab/tests/test_inline.py: lab/tests/test_inline.py is not plain arrange-act-assert (runs or scans: run_driver(None; runs or scans: node_args=)",
-		"lab/tests/test_spawning_unit.py is not plain arrange-act-assert (imports lab/tool.py (imports subprocess))",
-		"lab/tests/test_spawning_unit.py is not plain arrange-act-assert (imports lab/tool.py (imports subprocess))",
-		"lacks the line lab/tests/test_unit.py: aaa", "lacks the line lab/tests/test_said.py: mechanism"} {
+	for _, want := range []string{"lacks the line lab/tests/test_unit.py: python-unit",
+		"lacks the line lab/tests/test_spawning_unit.py: process", "lacks the line lab/tests/test_through_fixture.py: process",
+		"lacks the line lab/tests/test_globs.py: repo-scan"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
 	}
-	for _, not := range []string{"test_unit.py is not", "test_said.py is not", "test_through_fixture.py is not", "test_acme_page.py is not"} {
-		if strings.Contains(got, not) {
-			t.Errorf("%q in\n%s", not, got)
-		}
+	if strings.Contains(got, "is not plain") {
+		t.Errorf("a Python test judged:\n%s", got)
 	}
 }
 
 func TestACensusSayingATestAsItIsNotIsFoundLineByLine(t *testing.T) {
 	found := aaaRun(t, map[string]string{
 		"lab/tests/test_unit.py":                        "import json\n",
-		"dev/tools/test-image/test_kinds.GENERATED.txt": aaaCensusHeader + "\nlab/tests/test_gone.py: aaa\nlab/tests/test_unit.py: aaa\n",
+		"dev/tools/test-image/test_kinds.GENERATED.txt": aaaCensusHeader + "\nlab/tests/test_gone.py: aaa\nlab/tests/test_unit.py: python-unit\n",
 		"studies/acme/algorithm-tests/test_acme.py":     "import json\n",
 	})
 	want := []string{
 		"dev/tools/test-image/test_kinds.GENERATED.txt: dev/tools/test-image/test_kinds.GENERATED.txt says a test's kind as it no longer is: lab/tests/test_gone.py: aaa",
 		"studies/acme/test-records/test_kinds.GENERATED.txt: studies/acme/test-records/test_kinds.GENERATED.txt lacks the line " + aaaCensusHeader,
-		"studies/acme/test-records/test_kinds.GENERATED.txt: studies/acme/test-records/test_kinds.GENERATED.txt lacks the line studies/acme/algorithm-tests/test_acme.py: aaa",
+		"studies/acme/test-records/test_kinds.GENERATED.txt: studies/acme/test-records/test_kinds.GENERATED.txt lacks the line studies/acme/algorithm-tests/test_acme.py: python-unit",
 	}
 	if strings.Join(found, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(found, "\n"), strings.Join(want, "\n"))
-	}
-}
-
-func TestANodeUnitTestIsPlainUntilItTimesOrScans(t *testing.T) {
-	found := aaaRun(t, map[string]string{
-		"web/formats/names.js":             "export const name = (s) => s;\n",
-		"web-tests/test_names.mjs":         "import { name } from \"../web/formats/names.js\";\nimport assert from \"node:assert/strict\";\nassert.equal(name(\"a\"), \"a\");\nconst o = {}; o.k = 1;\n",
-		"web-tests/test_names_timed.mjs":   "import { name } from \"../web/formats/names.js\";\nconst t = performance.now();\n",
-		"web-tests/test_names_scanned.mjs": "import fs from \"node:fs\";\nfs.readdirSync(\"web\");\n",
-	})
-	var js []string
-	for _, f := range found {
-		if strings.Contains(f, ".mjs: ") {
-			js = append(js, f)
-		}
-	}
-	if len(js) != 2 || !strings.Contains(js[0], "test_names_scanned.mjs") || !strings.Contains(js[1], "test_names_timed.mjs") {
-		t.Fatalf("got %q", js)
 	}
 }
 
@@ -240,7 +212,7 @@ func TestAStudysStandInArrangingThroughTheWorldIsAKitItsDriversMayImport(t *test
 	found := aaaRun(t, map[string]string{
 		"studies/acme/web-tests/stand_in.mjs":      kit,
 		"studies/acme/web-tests/acme_driver.mjs":   driver,
-		"studies/beta/web-tests/stand_in.mjs":      "import http from \"node:http\";\nexport async function betaWorld() { return { answering() {} }; }\n",
+		"studies/beta/web-tests/stand_in.mjs":      "import { chromium } from \"playwright\";\nexport async function betaWorld() { return { answering() {} }; }\n",
 		"studies/beta/web-tests/beta_driver.mjs":   strings.ReplaceAll(strings.ReplaceAll(driver, "acme", "beta"), "Acme", "Beta"),
 		"studies/gamma/web-tests/helper.mjs":       strings.ReplaceAll(kit, "acme", "gamma"),
 		"studies/gamma/web-tests/gamma_driver.mjs": "import { gammaWorld } from \"./helper.mjs\";\nconst w = await gammaWorld();\n",
@@ -251,8 +223,141 @@ func TestAStudysStandInArrangingThroughTheWorldIsAKitItsDriversMayImport(t *test
 			drivers = append(drivers, f)
 		}
 	}
-	if len(drivers) != 2 || !strings.Contains(drivers[0], "beta_driver.mjs: ") || !strings.Contains(drivers[0], "imports node:http") ||
+	if len(drivers) != 2 || !strings.Contains(drivers[0], "beta_driver.mjs: ") || !strings.Contains(drivers[0], "(imports playwright)") ||
 		!strings.Contains(drivers[1], "gamma_driver.mjs: ") {
 		t.Fatalf("got %q", drivers)
+	}
+}
+
+// the reasons a page driver's own code gives, through the check's whole run: the driver imports the world and a page
+func aaaDriverWhy(t *testing.T, files map[string]string, body string) []string {
+	t.Helper()
+	all := map[string]string{"web-tests/acme_driver.mjs": "import { testWorld, look, act, until } from \"./world.mjs\";\n" +
+		"const w = await testWorld();\nconst page = await w.device().opens(\"teststudy\");\n" + body}
+	for k, v := range files {
+		all[k] = v
+	}
+	return aaaAbout(aaaRun(t, all), "web-tests/acme_driver.mjs")
+}
+
+func TestAModulesNamesCountAlikeCalledThroughItsNamespaceOrTakenApart(t *testing.T) {
+	kit := map[string]string{"web-tests/acme_steps.mjs": "export async function step(page) { return page; }\n"}
+	if got := aaaDriverWhy(t, kit, "import * as K from \"./acme_steps.mjs\";\nawait K.step(page);\n"); len(got) != 0 {
+		t.Errorf("a helper's name called through its namespace: %q", got)
+	}
+	got := aaaDriverWhy(t, nil, "const { evaluate: run } = page;\nawait run(() => 1);\n")
+	if len(got) != 1 || !strings.Contains(got[0], "calls .evaluate()") {
+		t.Errorf("a raw call taken apart: %q", got)
+	}
+}
+
+func TestAnOptionalCallIsACall(t *testing.T) {
+	got := aaaDriverWhy(t, nil, "await page.evaluate?.(() => 1);\nawait look?.(page, () => { window.acme = 1; });\n")
+	if len(got) != 1 || !strings.Contains(got[0], "calls .evaluate()") || !strings.Contains(got[0], "sets .acme in the page") {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestASpreadOrAFreshObjectAssignedReadsAndAnAssignOntoThePageWrites(t *testing.T) {
+	if got := aaaDriverWhy(t, nil, "const rows = () => [1];\nconst all = [...rows()];\n"+
+		"const s = await look(page, () => Object.assign({}, { ...document.body.dataset }));\n"); len(got) != 0 {
+		t.Errorf("reads: %q", got)
+	}
+	got := aaaDriverWhy(t, nil, "await act(page, () => Object.assign(document.body.style, { color: \"red\" }));\n")
+	if len(got) != 1 || !strings.Contains(got[0], "sets through Object.assign in the page") {
+		t.Errorf("a write: %q", got)
+	}
+}
+
+func TestOnlyTheFunctionGivenToLookRunsInThePage(t *testing.T) {
+	got := aaaDriverWhy(t, nil, "const n = await look(page, (k) => document.title + k, w.drive.files());\n")
+	if len(got) != 1 || !strings.Contains(got[0], "reaches the raw drive") || strings.Contains(got[0], "in the page") {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestPlainLibraryAndDateMethodsArePlain(t *testing.T) {
+	if got := aaaDriverWhy(t, nil, "const y = new Date(0).getUTCFullYear() + new Date(0).getMonth() + Math.sin(1);\n"+
+		"const same = Buffer.compare(Buffer.from(\"a\"), Buffer.from(\"a\"));\nconst m = new Map(); m.set(1, 2);\n"); len(got) != 0 {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAnIntentWhoseParametersHoldParenthesesIsAnIntent(t *testing.T) {
+	world := aaaWorldFixture + "export const kit = {\n  ready(page, { within = limit(2) } = {}) { return page; },\n" +
+		"  settles: async (page, at = when(1)) => page,\n};\n"
+	got := aaaDriverWhy(t, map[string]string{"web-tests/world.mjs": world}, "await kit.ready(page);\nawait kit.settles(page);\n")
+	if len(got) != 0 {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAFindingSaysEveryReason(t *testing.T) {
+	got := aaaDriverWhy(t, nil, "await page.evaluate(() => 1);\nawait page.route(\"x\");\nawait page.addInitScript(\"x\");\n"+
+		"await page.exposeFunction(\"x\");\nawait page.screenshot();\nawait page.waitForTimeout(1);\n")
+	if len(got) != 1 || strings.Contains(got[0], "more") || !strings.Contains(got[0], "calls .waitForTimeout()") {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAHelperAPageDriverImportsIsJudgedAsTheDriver(t *testing.T) {
+	seed := map[string]string{
+		"web-tests/acme_seed.mjs": "export async function seed(page) { await page.addInitScript(() => 1); }\n",
+		"web-tests/test_acme_unit.mjs": "import { seed } from \"./acme_seed.mjs\";\nimport assert from \"node:assert/strict\";\n" +
+			"assert.equal(typeof seed, \"function\");\n",
+	}
+	found := aaaRun(t, map[string]string{"web-tests/acme_driver.mjs": "import { testWorld } from \"./world.mjs\";\n" +
+		"import { seed } from \"./acme_seed.mjs\";\nconst w = await testWorld();\nawait seed(await w.device().opens(\"teststudy\"));\n",
+		"web-tests/acme_seed.mjs": seed["web-tests/acme_seed.mjs"], "web-tests/test_acme_unit.mjs": seed["web-tests/test_acme_unit.mjs"]})
+	got := aaaAbout(found, "web-tests/acme_driver.mjs")
+	if len(got) != 1 || !strings.Contains(got[0], "imports web-tests/acme_seed.mjs (calls .addInitScript())") {
+		t.Errorf("the driver: %q", got)
+	}
+	if got := aaaAbout(found, "web-tests/test_acme_unit.mjs"); len(got) != 0 {
+		t.Errorf("a unit test is not judged: %q", got)
+	}
+}
+
+func TestEachTestFileHasOneCategoryAndOnlyPlaywrightOnesAreJudged(t *testing.T) {
+	found := aaaRun(t, map[string]string{
+		"web-tests/plain_driver.mjs":   aaaPlainDriver,
+		"web-tests/test_plain_page.py": "from drivers import run_driver\n\ndef test_it():\n    run_driver('plain_driver.mjs')\n",
+		"web-tests/raw_driver.mjs":     "import { testWorld } from \"./world.mjs\";\nconst w = await testWorld();\nawait (await w.device().opens()).evaluate(() => 1);\n",
+		"web-tests/test_raw_page.py":   "from drivers import run_driver\nimport subprocess\n\ndef test_it():\n    run_driver('raw_driver.mjs')\n",
+		"lab/tests/test_spawns.py":     "import subprocess\nimport os\nfor d in os.walk('.'):\n    pass\n",
+		"lab/tests/test_walks.py":      "import os\nfor d in os.walk('.'):\n    pass\n",
+		"web-tests/py_driver.mjs": "import \"./cdn_from_node_modules.mjs\";\nimport fs from \"node:fs\";\n" +
+			"const entry = require.resolve(\"pyodide/pyodide.mjs\");\nfor (const s of fs.readdirSync(\"studies\")) console.log(s);\n",
+		"web-tests/cdn_from_node_modules.mjs": "export const x = 1;\n",
+		"web-tests/test_py_runs.py":           "from drivers import run_driver\nimport os\n\ndef test_it():\n    run_driver('py_driver.mjs')\n",
+		"web-tests/test_names.mjs":            "import fs from \"node:fs\";\nimport assert from \"node:assert/strict\";\nassert.ok(fs.existsSync(\"web\"));\n",
+		"web-tests/test_names.py":             "from drivers import run_driver\n\ndef test_it():\n    run_driver('test_names.mjs')\n",
+		"web-tests/test_tree.mjs":             "import fs from \"node:fs\";\nfs.readdirSync(\"web\");\n",
+		"web-tests/test_tree.py":              "from drivers import run_driver\n\ndef test_it():\n    run_driver('test_tree.mjs')\n",
+		"web-tests/test_inline.py":            "from drivers import run_driver\nrun_driver(None, node_args=['-e', 'x'])\n",
+		"lab/tests/test_unit.py":              "import json\n",
+	})
+	got := strings.Join(found, "\n")
+	for _, want := range []string{
+		"lacks the line web-tests/test_plain_page.py: playwright-aaa, 2 devices, 2 page loads",
+		"lacks the line web-tests/test_raw_page.py: playwright-other, 1 devices, 1 page loads",
+		"lacks the line lab/tests/test_spawns.py: process", "lacks the line lab/tests/test_walks.py: repo-scan",
+		"lacks the line web-tests/test_py_runs.py: node-pyodide", "lacks the line web-tests/test_names.py: node-unit",
+		"lacks the line web-tests/test_tree.py: repo-scan", "lacks the line web-tests/test_inline.py: node-unit",
+		"lacks the line lab/tests/test_unit.py: python-unit",
+		"web-tests/raw_driver.mjs: web-tests/raw_driver.mjs is not plain arrange-act-assert (calls .evaluate())"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in\n%s", want, got)
+		}
+	}
+	if n := strings.Count(got, "is not plain"); n != 1 {
+		t.Errorf("%d files judged, not the one playwright driver:\n%s", n, got)
+	}
+}
+
+func TestTheEngineARunNamesIsReadLikeItsArguments(t *testing.T) {
+	got := aaaDriverWhy(t, nil, "const engine = process.env.PW_ENGINE || \"chromium\";\nconst home = process.env.HOME;\n")
+	if len(got) != 1 || !strings.Contains(got[0], "(reads process.env.HOME)") {
+		t.Errorf("got %q", got)
 	}
 }

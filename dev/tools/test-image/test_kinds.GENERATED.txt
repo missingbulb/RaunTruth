@@ -1,219 +1,219 @@
-# each test file: aaa or mechanism, its devices and page loads by call site (tests-aaa-or-explained)
-.claudinite/local/packs/nor-finder/tests/test_async_wait_predicate.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_checks_through_checks_mjs.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_counted_wait.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_deadline_literal.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_display_set_in_script.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_element_helper_in_one_file.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_fixed_wait_in_test.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_frame_wait_in_one_file.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_github_in_one_file.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_hand_rolled_poll.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_hidden_rule_in_one_place.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_list_rebuilt_whole.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_listener_after_action.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_literature_summaries_only.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_merge_sha_full.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_motion_end_with_animations_off.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_motion_timing_in_script.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_node_skip_in_run_driver.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_node_through_run_driver.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_page_chance_through_random.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_page_file_untracked.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_page_through_device.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_python_only_where_allowed.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_python_started_in_one_place.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_raw_design_value.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_raw_html_sink.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_release_ships.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_rerun_is_not_a_fix.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_site_through_serve_site.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_suite_in_background.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_swallowed_wait.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_test_reads_study_data.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_timers_in_one_file.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: mechanism
-.claudinite/local/packs/nor-finder/tests/test_world_set_up.py: mechanism
-dev/tools/test-image/test_failures_as_they_come.py: mechanism
-dev/tools/test-image/test_flaky_mark.py: mechanism
-dev/tools/test-image/test_inputs.py: mechanism
-dev/tools/test-image/test_prune.py: mechanism
-dev/tools/test-image/test_quick.py: mechanism
-dev/tools/test-image/test_reads_map.py: mechanism
-dev/tools/test-image/test_shard.py: mechanism
-dev/tools/test-image/test_study_records.py: mechanism
-dev/tools/test-image/test_tested.py: mechanism
-dev/tools/test-image/test_unsupported_mark.py: mechanism
-dev/tools/test-image/test_waits.py: aaa
-lab/improvement/test_improvement.py: mechanism
-lab/recipe_book/test_ij_oracle.py: aaa
-lab/recipe_book/test_ij_semantics.py: aaa
-lab/recipe_book/test_recipe_book.py: mechanism
-lab/recipe_book/test_run_ops.py: mechanism
-lab/tests/test_lab.py: mechanism
-lab/tests/test_mutate.py: aaa
-lab/tests/test_screen.py: mechanism
-lab/trick_pool/test_pool.py: mechanism
-web-tests/explore/test_explore.py: mechanism
-web-tests/test_account_page.py: mechanism, 7 devices, 3 page loads
-web-tests/test_algorithm_choice_page.py: aaa, 4 devices, 3 page loads
-web-tests/test_annotate_mode_page.py: mechanism, 10 devices, 10 page loads
-web-tests/test_background_tab_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_batch_run_page.py: mechanism, 5 devices, 5 page loads
-web-tests/test_cellsens.py: mechanism, 6 devices, 6 page loads
-web-tests/test_ci_split.py: mechanism
-web-tests/test_client_log_page.py: mechanism, 2 devices, 3 page loads
-web-tests/test_compressed_tiff.py: mechanism, 0 devices, 0 page loads
-web-tests/test_control_styles_page.py: aaa, 2 devices, 2 page loads
-web-tests/test_data_mode_page.py: mechanism, 12 devices, 14 page loads
-web-tests/test_dialog_focus_page.py: mechanism, 4 devices, 4 page loads
-web-tests/test_dialog_motion_page.py: mechanism, 5 devices, 5 page loads
-web-tests/test_dom_helper_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_drag_escape_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_drag_wrapper.py: mechanism
-web-tests/test_drive_cache_page.py: mechanism, 3 devices, 5 page loads
-web-tests/test_drive_paging.py: mechanism, 0 devices, 0 page loads
-web-tests/test_drive_previews_page.py: mechanism, 4 devices, 5 page loads
-web-tests/test_drive_reads.py: mechanism, 0 devices, 0 page loads
-web-tests/test_drive_renewal_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_drive_shapes_page.py: mechanism, 3 devices, 4 page loads
-web-tests/test_drive_signed_out_listings_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_drive_storage_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_drive_throttle_page.py: mechanism, 0 devices, 1 page loads
-web-tests/test_drive_thumbs_page.py: mechanism, 2 devices, 3 page loads
-web-tests/test_drive_touches.py: mechanism, 0 devices, 0 page loads
-web-tests/test_every_format_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_extractions_page.py: aaa, 5 devices, 5 page loads
-web-tests/test_fake_drive.py: mechanism, 0 devices, 0 page loads
-web-tests/test_file_info.py: mechanism, 0 devices, 0 page loads
-web-tests/test_fixed_chance_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_fold_motion_page.py: mechanism, 5 devices, 5 page loads
-web-tests/test_github_facts_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_gt_areas.py: aaa
-web-tests/test_gt_drive_page.py: mechanism, 10 devices, 10 page loads
-web-tests/test_gt_history_page.py: mechanism, 5 devices, 6 page loads
-web-tests/test_harness.py: mechanism, 3 devices, 4 page loads
-web-tests/test_help_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_hidden_rule.py: mechanism
-web-tests/test_hidden_tags_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_hints.py: aaa, 0 devices, 0 page loads
-web-tests/test_host_cells_page.py: mechanism, 9 devices, 8 page loads
-web-tests/test_host_census.py: mechanism
-web-tests/test_idle_tips_page.py: aaa, 5 devices, 5 page loads
-web-tests/test_idle_view_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_image_address_page.py: mechanism, 6 devices, 6 page loads
-web-tests/test_image_areas.py: aaa, 0 devices, 0 page loads
-web-tests/test_image_box_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_image_cards_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_image_cursor_js.py: aaa, 0 devices, 0 page loads
-web-tests/test_image_dialog_page.py: mechanism, 1 devices, 3 page loads
-web-tests/test_image_fit_page.py: aaa, 5 devices, 5 page loads
-web-tests/test_image_layers_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_image_line_page.py: aaa, 0 devices, 3 page loads
-web-tests/test_image_names.py: aaa, 0 devices, 0 page loads
-web-tests/test_image_open.py: mechanism, 0 devices, 0 page loads
-web-tests/test_image_point_page.py: mechanism, 3 devices, 3 page loads
-web-tests/test_image_scaling_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_image_study_data_page.py: mechanism, 9 devices, 7 page loads
-web-tests/test_kept_children_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_keys_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_left_bar_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_list_selection.py: aaa, 0 devices, 0 page loads
-web-tests/test_log_codes.py: mechanism
-web-tests/test_log_view_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_markup_js.py: aaa, 0 devices, 0 page loads
-web-tests/test_memory_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_model_edit_cost.py: aaa
-web-tests/test_model_envelope.py: aaa, 0 devices, 0 page loads
-web-tests/test_model_lock_page.py: mechanism, 7 devices, 6 page loads
-web-tests/test_model_lock_stale_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_module_preloads.py: mechanism
-web-tests/test_motion_pace.py: mechanism
-web-tests/test_offline_page.py: mechanism, 2 devices, 7 page loads
-web-tests/test_offline_progress_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_old_worker_page.py: mechanism, 1 devices, 4 page loads
-web-tests/test_opening_read.py: mechanism, 0 devices, 0 page loads
-web-tests/test_other_engines.py: mechanism
-web-tests/test_page_loads_page.py: mechanism, 2 devices, 2 page loads
-web-tests/test_page_sheets.py: mechanism
-web-tests/test_page_state_js.py: aaa, 0 devices, 0 page loads
-web-tests/test_page_templates.py: aaa
-web-tests/test_phone_tips_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_popups_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_previews_writer.py: mechanism, 0 devices, 0 page loads
-web-tests/test_problem_report_page.py: mechanism, 8 devices, 8 page loads
-web-tests/test_published_site.py: mechanism
-web-tests/test_python_files.py: mechanism
-web-tests/test_real_world_clock.py: mechanism
-web-tests/test_redrawn_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_reload_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_renamed_storage_page.py: aaa, 2 devices, 3 page loads
-web-tests/test_render_cost.py: mechanism, 0 devices, 0 page loads
-web-tests/test_requirement_tags.py: mechanism
-web-tests/test_ruler_page.py: aaa, 4 devices, 4 page loads
-web-tests/test_settings_noted_page.py: aaa, 1 devices, 2 page loads
-web-tests/test_settings_sync_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_settings_two_devices_page.py: aaa, 1 devices, 2 page loads
-web-tests/test_setup_algorithm_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_setup_images_page.py: mechanism, 7 devices, 10 page loads
-web-tests/test_setup_page.py: mechanism, 21 devices, 24 page loads
-web-tests/test_setup_settings_page.py: mechanism, 4 devices, 2 page loads
-web-tests/test_setup_sharing_page.py: mechanism, 2 devices, 1 page loads
-web-tests/test_setup_sharing_rules.py: aaa, 0 devices, 0 page loads
-web-tests/test_setup_sources_page.py: mechanism, 8 devices, 7 page loads
-web-tests/test_shared_page_parts.py: aaa
-web-tests/test_shared_writes_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_shell_states.py: mechanism
-web-tests/test_shell_states_page.py: mechanism, 2 devices, 2 page loads
-web-tests/test_sign_in_again_focus_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_sign_in_again_page.py: mechanism, 4 devices, 3 page loads
-web-tests/test_site_config.py: mechanism
-web-tests/test_stack_picture_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_stage_popup_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_stage_table.py: aaa, 0 devices, 0 page loads
-web-tests/test_stage_table_page.py: aaa, 2 devices, 2 page loads
-web-tests/test_stand_in_error_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_status_bar_page.py: mechanism, 9 devices, 9 page loads
-web-tests/test_storage_page.py: mechanism, 0 devices, 2 page loads
-web-tests/test_storage_read_cost.py: aaa
-web-tests/test_store_census.py: mechanism
-web-tests/test_store_contract.py: mechanism, 1 devices, 0 page loads
-web-tests/test_store_matrix.py: mechanism
-web-tests/test_study_contract.py: mechanism
-web-tests/test_study_directory_page.py: mechanism, 7 devices, 5 page loads
-web-tests/test_study_files_early_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_study_imports.py: mechanism, 0 devices, 0 page loads
-web-tests/test_study_index_page.py: mechanism, 7 devices, 7 page loads
-web-tests/test_study_layout_page.py: mechanism, 0 devices, 0 page loads
-web-tests/test_study_looks_figures.py: mechanism
-web-tests/test_study_looks_page.py: aaa, 3 devices, 3 page loads
-web-tests/test_study_members_page.py: aaa, 12 devices, 12 page loads
-web-tests/test_study_models.py: mechanism
-web-tests/test_study_reads_order_page.py: mechanism, 2 devices, 2 page loads
-web-tests/test_study_remembered_reads_page.py: mechanism, 9 devices, 3 page loads
-web-tests/test_study_request.py: aaa
-web-tests/test_study_request_page.py: mechanism, 4 devices, 3 page loads
-web-tests/test_study_root.py: mechanism, 0 devices, 0 page loads
-web-tests/test_study_runs.py: mechanism, 3 devices, 5 page loads
-web-tests/test_study_settings_page.py: aaa, 11 devices, 11 page loads
-web-tests/test_study_switcher_icons_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_style_diff.py: mechanism
-web-tests/test_style_sweep_page.py: mechanism, 4 devices, 4 page loads
-web-tests/test_tags.py: aaa, 0 devices, 0 page loads
-web-tests/test_task_selection_page.py: aaa, 2 devices, 2 page loads
-web-tests/test_test_browser.py: mechanism
-web-tests/test_test_census.py: mechanism
-web-tests/test_teststudy_render_cost_page.py: mechanism, 0 devices, 0 page loads
-web-tests/test_tip_closed_by_use_page.py: aaa, 1 devices, 1 page loads
-web-tests/test_tips_cover_keys.py: mechanism
-web-tests/test_truth_actions.py: mechanism, 0 devices, 0 page loads
-web-tests/test_truth_folders.py: aaa, 0 devices, 0 page loads
-web-tests/test_types.py: mechanism
-web-tests/test_version_history.py: mechanism
-web-tests/test_version_history_page.py: mechanism, 10 devices, 10 page loads
-web-tests/test_viewer3d_page.py: mechanism, 3 devices, 4 page loads
-web-tests/test_wait_ledger.py: mechanism
-web-tests/test_watched_page.py: mechanism, 0 devices, 0 page loads
-web-tests/test_watched_state_js.py: aaa, 0 devices, 0 page loads
-web-tests/test_welcome_page.py: mechanism, 3 devices, 3 page loads
-web-tests/test_world_page.py: mechanism, 12 devices, 13 page loads
+# each test file: playwright-aaa, playwright-other (with its devices and page loads by call site), node-pyodide, process, repo-scan, node-unit or python-unit (tests-aaa-or-explained)
+.claudinite/local/packs/nor-finder/tests/test_async_wait_predicate.py: process
+.claudinite/local/packs/nor-finder/tests/test_checks_through_checks_mjs.py: process
+.claudinite/local/packs/nor-finder/tests/test_counted_wait.py: process
+.claudinite/local/packs/nor-finder/tests/test_deadline_literal.py: process
+.claudinite/local/packs/nor-finder/tests/test_display_set_in_script.py: process
+.claudinite/local/packs/nor-finder/tests/test_element_helper_in_one_file.py: process
+.claudinite/local/packs/nor-finder/tests/test_fixed_wait_in_test.py: process
+.claudinite/local/packs/nor-finder/tests/test_frame_wait_in_one_file.py: process
+.claudinite/local/packs/nor-finder/tests/test_github_in_one_file.py: process
+.claudinite/local/packs/nor-finder/tests/test_hand_rolled_poll.py: process
+.claudinite/local/packs/nor-finder/tests/test_hidden_rule_in_one_place.py: process
+.claudinite/local/packs/nor-finder/tests/test_list_rebuilt_whole.py: process
+.claudinite/local/packs/nor-finder/tests/test_listener_after_action.py: process
+.claudinite/local/packs/nor-finder/tests/test_literature_summaries_only.py: process
+.claudinite/local/packs/nor-finder/tests/test_merge_sha_full.py: process
+.claudinite/local/packs/nor-finder/tests/test_motion_end_with_animations_off.py: process
+.claudinite/local/packs/nor-finder/tests/test_motion_timing_in_script.py: process
+.claudinite/local/packs/nor-finder/tests/test_node_skip_in_run_driver.py: process
+.claudinite/local/packs/nor-finder/tests/test_node_through_run_driver.py: process
+.claudinite/local/packs/nor-finder/tests/test_page_chance_through_random.py: process
+.claudinite/local/packs/nor-finder/tests/test_page_file_untracked.py: process
+.claudinite/local/packs/nor-finder/tests/test_page_through_device.py: process
+.claudinite/local/packs/nor-finder/tests/test_python_only_where_allowed.py: process
+.claudinite/local/packs/nor-finder/tests/test_python_started_in_one_place.py: process
+.claudinite/local/packs/nor-finder/tests/test_raw_design_value.py: process
+.claudinite/local/packs/nor-finder/tests/test_raw_html_sink.py: process
+.claudinite/local/packs/nor-finder/tests/test_release_ships.py: process
+.claudinite/local/packs/nor-finder/tests/test_rerun_is_not_a_fix.py: process
+.claudinite/local/packs/nor-finder/tests/test_site_through_serve_site.py: process
+.claudinite/local/packs/nor-finder/tests/test_suite_in_background.py: process
+.claudinite/local/packs/nor-finder/tests/test_swallowed_wait.py: process
+.claudinite/local/packs/nor-finder/tests/test_test_reads_study_data.py: process
+.claudinite/local/packs/nor-finder/tests/test_timers_in_one_file.py: process
+.claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: process
+.claudinite/local/packs/nor-finder/tests/test_world_set_up.py: process
+dev/tools/test-image/test_failures_as_they_come.py: process
+dev/tools/test-image/test_flaky_mark.py: process
+dev/tools/test-image/test_inputs.py: process
+dev/tools/test-image/test_prune.py: process
+dev/tools/test-image/test_quick.py: process
+dev/tools/test-image/test_reads_map.py: process
+dev/tools/test-image/test_shard.py: process
+dev/tools/test-image/test_study_records.py: process
+dev/tools/test-image/test_tested.py: process
+dev/tools/test-image/test_unsupported_mark.py: process
+dev/tools/test-image/test_waits.py: python-unit
+lab/improvement/test_improvement.py: repo-scan
+lab/recipe_book/test_ij_oracle.py: python-unit
+lab/recipe_book/test_ij_semantics.py: python-unit
+lab/recipe_book/test_recipe_book.py: process
+lab/recipe_book/test_run_ops.py: process
+lab/tests/test_lab.py: process
+lab/tests/test_mutate.py: python-unit
+lab/tests/test_screen.py: process
+lab/trick_pool/test_pool.py: repo-scan
+web-tests/explore/test_explore.py: process
+web-tests/test_account_page.py: playwright-other, 7 devices, 3 page loads
+web-tests/test_algorithm_choice_page.py: playwright-aaa, 4 devices, 3 page loads
+web-tests/test_annotate_mode_page.py: playwright-other, 10 devices, 10 page loads
+web-tests/test_background_tab_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_batch_run_page.py: playwright-other, 5 devices, 5 page loads
+web-tests/test_cellsens.py: playwright-aaa, 6 devices, 6 page loads
+web-tests/test_ci_split.py: repo-scan
+web-tests/test_client_log_page.py: playwright-other, 2 devices, 3 page loads
+web-tests/test_compressed_tiff.py: node-unit
+web-tests/test_control_styles_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_data_mode_page.py: playwright-other, 12 devices, 14 page loads
+web-tests/test_dialog_focus_page.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_dialog_motion_page.py: playwright-other, 5 devices, 5 page loads
+web-tests/test_dom_helper_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_drag_escape_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_drag_wrapper.py: process
+web-tests/test_drive_cache_page.py: playwright-other, 3 devices, 5 page loads
+web-tests/test_drive_paging.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_drive_previews_page.py: playwright-other, 4 devices, 5 page loads
+web-tests/test_drive_reads.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_drive_renewal_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_drive_shapes_page.py: playwright-other, 3 devices, 4 page loads
+web-tests/test_drive_signed_out_listings_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_drive_storage_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_drive_throttle_page.py: playwright-other, 0 devices, 1 page loads
+web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
+web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_extractions_page.py: playwright-aaa, 5 devices, 5 page loads
+web-tests/test_fake_drive.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_file_info.py: node-unit
+web-tests/test_fixed_chance_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_fold_motion_page.py: playwright-other, 5 devices, 5 page loads
+web-tests/test_github_facts_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_gt_areas.py: node-unit
+web-tests/test_gt_drive_page.py: playwright-other, 10 devices, 10 page loads
+web-tests/test_gt_history_page.py: playwright-other, 5 devices, 6 page loads
+web-tests/test_harness.py: playwright-other, 3 devices, 4 page loads
+web-tests/test_help_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_hidden_rule.py: repo-scan
+web-tests/test_hidden_tags_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_hints.py: node-unit
+web-tests/test_host_cells_page.py: playwright-other, 9 devices, 8 page loads
+web-tests/test_host_census.py: process
+web-tests/test_idle_tips_page.py: playwright-aaa, 5 devices, 5 page loads
+web-tests/test_idle_view_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_image_address_page.py: playwright-other, 6 devices, 6 page loads
+web-tests/test_image_areas.py: node-unit
+web-tests/test_image_box_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_image_cards_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_image_cursor_js.py: node-unit
+web-tests/test_image_dialog_page.py: playwright-other, 1 devices, 3 page loads
+web-tests/test_image_fit_page.py: playwright-aaa, 5 devices, 5 page loads
+web-tests/test_image_layers_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_image_line_page.py: playwright-other, 0 devices, 3 page loads
+web-tests/test_image_names.py: node-unit
+web-tests/test_image_open.py: node-unit
+web-tests/test_image_point_page.py: playwright-other, 3 devices, 3 page loads
+web-tests/test_image_scaling_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_image_study_data_page.py: playwright-other, 9 devices, 7 page loads
+web-tests/test_kept_children_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_keys_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_left_bar_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_list_selection.py: node-unit
+web-tests/test_log_codes.py: repo-scan
+web-tests/test_log_view_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_markup_js.py: node-unit
+web-tests/test_memory_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_model_edit_cost.py: node-unit
+web-tests/test_model_envelope.py: node-unit
+web-tests/test_model_lock_page.py: playwright-other, 7 devices, 6 page loads
+web-tests/test_model_lock_stale_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_module_preloads.py: process
+web-tests/test_motion_pace.py: node-unit
+web-tests/test_offline_page.py: playwright-other, 2 devices, 7 page loads
+web-tests/test_offline_progress_page.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_old_worker_page.py: playwright-other, 1 devices, 4 page loads
+web-tests/test_opening_read.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_other_engines.py: process
+web-tests/test_page_loads_page.py: playwright-other, 2 devices, 2 page loads
+web-tests/test_page_sheets.py: repo-scan
+web-tests/test_page_state_js.py: node-unit
+web-tests/test_page_templates.py: python-unit
+web-tests/test_phone_tips_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_popups_page.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_previews_writer.py: node-unit
+web-tests/test_problem_report_page.py: playwright-other, 8 devices, 8 page loads
+web-tests/test_published_site.py: process
+web-tests/test_python_files.py: node-unit
+web-tests/test_real_world_clock.py: node-unit
+web-tests/test_redrawn_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_reload_page.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_renamed_storage_page.py: playwright-aaa, 2 devices, 3 page loads
+web-tests/test_render_cost.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_requirement_tags.py: process
+web-tests/test_ruler_page.py: playwright-aaa, 4 devices, 4 page loads
+web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_setup_algorithm_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_setup_images_page.py: playwright-other, 7 devices, 10 page loads
+web-tests/test_setup_page.py: playwright-other, 21 devices, 24 page loads
+web-tests/test_setup_settings_page.py: playwright-other, 4 devices, 2 page loads
+web-tests/test_setup_sharing_page.py: playwright-other, 2 devices, 1 page loads
+web-tests/test_setup_sharing_rules.py: node-unit
+web-tests/test_setup_sources_page.py: playwright-other, 8 devices, 7 page loads
+web-tests/test_shared_page_parts.py: python-unit
+web-tests/test_shared_writes_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_shell_states.py: process
+web-tests/test_shell_states_page.py: playwright-other, 2 devices, 2 page loads
+web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_sign_in_again_page.py: playwright-other, 4 devices, 3 page loads
+web-tests/test_site_config.py: process
+web-tests/test_stack_picture_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_stage_popup_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_stage_table.py: node-unit
+web-tests/test_stage_table_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_stand_in_error_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_status_bar_page.py: playwright-other, 9 devices, 9 page loads
+web-tests/test_storage_page.py: playwright-other, 0 devices, 2 page loads
+web-tests/test_storage_read_cost.py: node-unit
+web-tests/test_store_census.py: process
+web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
+web-tests/test_store_matrix.py: process
+web-tests/test_study_contract.py: process
+web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads
+web-tests/test_study_files_early_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_study_imports.py: node-pyodide
+web-tests/test_study_index_page.py: playwright-other, 7 devices, 7 page loads
+web-tests/test_study_layout_page.py: process
+web-tests/test_study_looks_figures.py: process
+web-tests/test_study_looks_page.py: playwright-aaa, 3 devices, 3 page loads
+web-tests/test_study_members_page.py: playwright-aaa, 12 devices, 12 page loads
+web-tests/test_study_models.py: process
+web-tests/test_study_reads_order_page.py: playwright-other, 2 devices, 2 page loads
+web-tests/test_study_remembered_reads_page.py: playwright-other, 9 devices, 3 page loads
+web-tests/test_study_request.py: python-unit
+web-tests/test_study_request_page.py: playwright-other, 4 devices, 3 page loads
+web-tests/test_study_root.py: node-unit
+web-tests/test_study_runs.py: playwright-other, 3 devices, 5 page loads
+web-tests/test_study_settings_page.py: playwright-aaa, 11 devices, 11 page loads
+web-tests/test_study_switcher_icons_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_style_diff.py: repo-scan
+web-tests/test_style_sweep_page.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_tags.py: node-unit
+web-tests/test_task_selection_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_test_browser.py: process
+web-tests/test_test_census.py: process
+web-tests/test_teststudy_render_cost_page.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_tip_closed_by_use_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_tips_cover_keys.py: repo-scan
+web-tests/test_truth_actions.py: repo-scan
+web-tests/test_truth_folders.py: node-unit
+web-tests/test_types.py: process
+web-tests/test_version_history.py: process
+web-tests/test_version_history_page.py: playwright-other, 10 devices, 10 page loads
+web-tests/test_viewer3d_page.py: playwright-other, 3 devices, 4 page loads
+web-tests/test_wait_ledger.py: repo-scan
+web-tests/test_watched_page.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_watched_state_js.py: node-unit
+web-tests/test_welcome_page.py: playwright-other, 3 devices, 3 page loads
+web-tests/test_world_page.py: playwright-other, 12 devices, 13 page loads
