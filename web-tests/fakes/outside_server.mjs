@@ -21,6 +21,7 @@ import path from "node:path";
 import tls from "node:tls";
 import { Readable } from "node:stream";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
+import { ENGINE } from "../engine.mjs";
 import { siteHandlers } from "../site_server.mjs";
 
 // an address off this machine
@@ -89,7 +90,9 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
   });
 
   async function answer(q, r, href) {
-    const cut = () => { q.socket.destroy(); };
+    // WebKit sends a request again on each connection it kept open where one ends with no answer begun, and with all of them
+    // spent may never send the next request: there the cut comes with an answer just begun
+    const cut = () => { if (ENGINE === "webkit" && !r.headersSent && q.socket.writable) { q.socket.write("HTTP/1.1 "); q.socket.destroySoon(); } else q.socket.destroy(); };
     if (outside.offline) { cutAs(href, "ERR_INTERNET_DISCONNECTED"); return cut(); }
     const url = new URL(href), body = await bodyOf(q);
     const send = (status, headers, content) => {

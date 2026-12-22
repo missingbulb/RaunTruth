@@ -161,7 +161,7 @@ const byWorker = (q) => /\.m?js$/.test(q.headers().referer?.replace(/[?#].*$/, "
 // the engine's own wording of a failed request, which the harness has said above as a failed load
 if (ENGINE === "firefox") declared.add({ pattern: /^error: \[JavaScript Error: "Cross-Origin Request Blocked: .*\(Reason: CORS request did not succeed\)/, seen: 0 });
 if (ENGINE === "firefox") declared.add({ pattern: /^warning: \[JavaScript Warning: "(Loading failed for the module with source|Module source URI is not allowed in this document:) /, seen: 0 });
-if (ENGINE === "webkit") declared.add({ pattern: /^error: Failed to load resource: (WebKit encountered an internal error|Connection terminated unexpectedly)/, seen: 0 });
+if (ENGINE === "webkit") declared.add({ pattern: /^error: Failed to load resource: (WebKit encountered an internal error|Connection terminated unexpectedly|Could not parse HTTP response)/, seen: 0 });
 // The addresses the server refused, each said above as Chromium says it: Firefox says a refused module a second time, as
 // one of the wrong type, and its request as failed.
 const refusedAt = new Set();
