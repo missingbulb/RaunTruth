@@ -4,20 +4,64 @@
 "all": [
 ],
 "sets": {
-"089ece70": [
-"studies/microglia/web-tests/conftest.py"
-],
 "14675f17": [
 "studies/microglia/docs/literature/"
 ],
-"15f03faf": [
+"1f1489e1": [
+"studies/microglia/web-tests/model_edit_counts.json",
 "studies/microglia/web-tests/render_cost.mjs"
 ],
-"1945fa6c": [
+"294fe493": [
+"studies/microglia/web/ground-truth-tasks/tasks.html",
+"studies/microglia/web/summary-box/summary.html"
+],
+"3bef1622": [
+"studies/microglia/algorithm-tests/conftest.py",
+"studies/microglia/algorithm-tests/synthetic_microglia.py",
+"studies/microglia/algorithm-tests/test_finder.py"
+],
+"40321344": [
+"dev/tools/build/pytest_ci.py",
+"dev/tools/build/wait_ledger.py"
+],
+"42c7b8e1": [
+"studies/microglia/web/algorithm_metrics.json",
+"studies/microglia/web/algorithms.json",
+"studies/microglia/web/ground-truth-tasks/tasks.css",
+"studies/microglia/web/model-view-layer/layer.css",
+"studies/microglia/web/summary-box/summary.css"
+],
+"591aa2c0": [
+"studies/microglia/web-tests/style_sweep.json",
+"studies/microglia/web-tests/style_sweep.py"
+],
+"5da4056f": [
+"studies/microglia/web-tests/finder_stand_in.mjs"
+],
+"5df865bf": [
+"studies/microglia/web-tests/conftest.py",
+"studies/microglia/web-tests/test_microglia_truth_tasks_page.py"
+],
+"63fab6d1": [
+"studies/microglia/web/icon.svg"
+],
+"6e737249": [
+"studies/microglia/web/context-menu/menu.js",
+"studies/microglia/web/ground-truth-tasks/tasks.js",
+"studies/microglia/web/microglia.js",
+"studies/microglia/web/model/cd68.js",
+"studies/microglia/web/model/cells.js",
+"studies/microglia/web/model/grow.js",
+"studies/microglia/web/model/masks.js",
+"studies/microglia/web/model/walk.js",
+"studies/microglia/web/summary-box/summary.js"
+],
+"7a92b71f": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
 "studies/",
+"studies/microglia/web-tests/truth_tasks_page_driver.mjs",
 "web-tests/annotating.mjs",
 "web-tests/checks.mjs",
 "web-tests/deadlines.mjs",
@@ -36,10 +80,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/page_acts.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -158,76 +202,6 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
-"294fe493": [
-"studies/microglia/web/ground-truth-tasks/tasks.html",
-"studies/microglia/web/summary-box/summary.html"
-],
-"3bef1622": [
-"studies/microglia/algorithm-tests/conftest.py",
-"studies/microglia/algorithm-tests/synthetic_microglia.py",
-"studies/microglia/algorithm-tests/test_finder.py"
-],
-"40321344": [
-"dev/tools/build/pytest_ci.py",
-"dev/tools/build/wait_ledger.py"
-],
-"42c7b8e1": [
-"studies/microglia/web/algorithm_metrics.json",
-"studies/microglia/web/algorithms.json",
-"studies/microglia/web/ground-truth-tasks/tasks.css",
-"studies/microglia/web/model-view-layer/layer.css",
-"studies/microglia/web/summary-box/summary.css"
-],
-"4434a3c0": [
-"studies/microglia/web-tests/test_microglia_render_cost_page.py"
-],
-"591aa2c0": [
-"studies/microglia/web-tests/style_sweep.json",
-"studies/microglia/web-tests/style_sweep.py"
-],
-"5da4056f": [
-"studies/microglia/web-tests/finder_stand_in.mjs"
-],
-"63fab6d1": [
-"studies/microglia/web/icon.svg"
-],
-"6c18fa7f": [
-"studies/microglia/",
-"studies/microglia/algorithm-tests/",
-"studies/microglia/algorithm-tests/test_cd68.py",
-"studies/microglia/algorithm-tests/test_morphology.py",
-"studies/microglia/algorithm-tests/test_outlines.py",
-"studies/microglia/algorithm-tests/test_reader.py",
-"studies/microglia/algorithm-tests/test_scorer.py",
-"studies/microglia/algorithm-tests/test_undone.py",
-"studies/microglia/data/",
-"studies/microglia/docs/",
-"studies/microglia/docs/research/",
-"studies/microglia/lab/",
-"studies/microglia/py/",
-"studies/microglia/scorer.py",
-"studies/microglia/test-records/",
-"studies/microglia/test-records/long_test_durations.json",
-"studies/microglia/web-tests/",
-"studies/microglia/web-tests/test_microglia_gt_actions.py"
-],
-"6e737249": [
-"studies/microglia/web/context-menu/menu.js",
-"studies/microglia/web/ground-truth-tasks/tasks.js",
-"studies/microglia/web/microglia.js",
-"studies/microglia/web/model/cd68.js",
-"studies/microglia/web/model/cells.js",
-"studies/microglia/web/model/grow.js",
-"studies/microglia/web/model/masks.js",
-"studies/microglia/web/model/walk.js",
-"studies/microglia/web/summary-box/summary.js"
-],
-"715a9284": [
-"studies/microglia/web-tests/truth_tasks_page_driver.mjs"
-],
-"769d3297": [
-"studies/microglia/web-tests/test_microglia_truth_tasks_page.py"
-],
 "860912eb": [
 "studies/microglia/states.json"
 ],
@@ -272,16 +246,6 @@
 "bc35e978": [
 "studies/microglia/study.json"
 ],
-"c3d7a317": [
-"dev/tools/test-image/by_study.py",
-"studies/microglia/web-tests/render_counts.json",
-"web-tests/drive_open.mjs",
-"web-tests/images.mjs",
-"web-tests/page_click.mjs",
-"web-tests/png_fixture.mjs",
-"web-tests/render_cost.py",
-"web-tests/render_cost_driver.mjs"
-],
 "c6461164": [
 "studies/microglia/algorithm/",
 "studies/microglia/web/",
@@ -298,8 +262,24 @@
 "d903dec5": [
 "studies/microglia/algorithm/morphology.py"
 ],
-"e42d45d8": [
-"studies/microglia/web-tests/model_edit_counts.json"
+"fee4da4f": [
+"studies/microglia/",
+"studies/microglia/algorithm-tests/",
+"studies/microglia/algorithm-tests/test_cd68.py",
+"studies/microglia/algorithm-tests/test_morphology.py",
+"studies/microglia/algorithm-tests/test_outlines.py",
+"studies/microglia/algorithm-tests/test_reader.py",
+"studies/microglia/algorithm-tests/test_scorer.py",
+"studies/microglia/data/",
+"studies/microglia/docs/",
+"studies/microglia/docs/research/",
+"studies/microglia/lab/",
+"studies/microglia/py/",
+"studies/microglia/scorer.py",
+"studies/microglia/test-records/",
+"studies/microglia/test-records/long_test_durations.json",
+"studies/microglia/web-tests/",
+"studies/microglia/web-tests/test_microglia_gt_actions.py"
 ]
 },
 "tests": {
@@ -375,32 +355,15 @@
 "8e10e9eb",
 "d903dec5"
 ],
-"studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": [
-"089ece70",
-"15f03faf",
-"1945fa6c",
-"294fe493",
-"40321344",
-"42c7b8e1",
-"4434a3c0",
-"63fab6d1",
-"6e737249",
-"96eebb36",
-"9d23d729",
-"bc35e978",
-"c3d7a317"
-],
 "studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": [
-"089ece70",
-"1945fa6c",
 "294fe493",
 "40321344",
 "42c7b8e1",
 "5da4056f",
+"5df865bf",
 "63fab6d1",
 "6e737249",
-"715a9284",
-"769d3297",
+"7a92b71f",
 "96eebb36",
 "9d23d729",
 "bc35e978"
@@ -688,10 +651,9 @@
 "bc35e978"
 ],
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
-"15f03faf",
+"1f1489e1",
 "9d23d729",
-"bc35e978",
-"e42d45d8"
+"bc35e978"
 ],
 "web-tests/test_model_lock_page.py::test_the_owner_locks_and_unlocks_an_images_model": [
 "63fab6d1",
@@ -744,20 +706,18 @@
 "d903dec5"
 ],
 "web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [
-"089ece70",
 "14675f17",
 "294fe493",
 "3bef1622",
-"4434a3c0",
-"6c18fa7f",
-"769d3297",
+"5df865bf",
 "860912eb",
 "8e10e9eb",
 "94880dee",
 "96eebb36",
 "bc35e978",
 "c6461164",
-"d903dec5"
+"d903dec5",
+"fee4da4f"
 ],
 "web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [
 "bc35e978"
@@ -1060,10 +1020,6 @@
 "bc35e978"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"63fab6d1",
-"bc35e978"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "63fab6d1",
 "bc35e978"
 ],

@@ -30,3 +30,6 @@ export const BRIEF = 300;
 
 // a wait meant to run out, past the page's longest wait for a pointer to rest before it shows help
 export const PAST_REST = 1000;
+
+// a wait meant to run out on a page that is not at rest, short of the harness's report of a stall
+export const SHORT_OF_STALL = 1000;

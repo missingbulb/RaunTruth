@@ -1,5 +1,9 @@
 """req/checks/test-waits: what a driver spends asking the browser about its page through DevTools (a collection, the
-page's metrics) is told in the wait ledger as its calls into the page, never left as its own steps."""
+page's metrics) is told in the wait ledger as its calls into the page, never left as its own steps.
+
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) opens a drawn page with the
+wait ledger on, and the test lists the folder the ledger wrote to and reads each line it told.
+"""
 import json
 import os
 

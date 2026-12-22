@@ -3,6 +3,9 @@
 // leaves Python holding nothing more and no uploaded file behind. Prints what it measured; exits 1
 // on growth. Run by web-tests/test_memory_page.py.
 //   node web-tests/memory_bridge_driver.mjs
+// How it works: no browser. Pyodide is booted under Node from web-tests/node_modules, the page's bridge handed it and
+// a stand-in study; after 2 warm rounds and 5 more of open, run and refilter, Python's own malloc use and the objects
+// its collector tracks are read through ctypes after a collection, and its /tmp listed for uploads left behind.
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";

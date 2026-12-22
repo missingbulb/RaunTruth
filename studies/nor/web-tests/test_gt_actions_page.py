@@ -1,6 +1,7 @@
-"""req/nor/nodes/remembered, req/shell/ground-truth/history, req/shell/ground-truth/old-stores: the NoR Finder's tagging as GT actions on the page. Drives web/ in headless
-Chromium with the stand-in worker of the memory test (gt_actions_page_driver.mjs): a thumbs down and Ctrl+Z, a length end dropped or cancelled,
-an added NoR's id, the checked areas, Save Draft and Load draft with no Find Nodes, the older browser keys deleted, and Edit History's ring."""
+"""req/nor/nodes/remembered, req/nor/truth/menu, req/shell/ground-truth/old-stores: the NoR Finder's tagging as GT actions on the
+page. Drives web/ in headless Chromium with the stand-in worker of the memory test (gt_actions_page_driver.mjs): a thumbs down,
+a length end dropped or cancelled, an added NoR's id, the checked areas, a draft continued over another finder's nodes, the
+older browser keys deleted, the right-click menu's verdicts, and a file opened read-only."""
 from synthetic_nor import nor_image
 from page_answers import SIDE, page_answers, run  # noqa: F401  (fixtures)
 import pytest

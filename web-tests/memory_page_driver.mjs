@@ -4,6 +4,11 @@
 // and the study left for the Image Viewer and come back to, so what the shell loads of a study goes with it.
 // Prints what it measured; exits 1 on growth, 2 when it cannot run. THROTTLE=n slows its CPU n times over.
 //   node web-tests/memory_page_driver.mjs ANSWERS IMAGE.png STUDIES
+// How it works: each scenario is played 10 times to warm the page's caches, then 8 more rounds; every second round
+// Chromium is made to collect garbage over DevTools (twice) and its counts of heap, buffers, DOM nodes and listeners
+// are read. Heap, buffers and listeners are judged by the median growth between readings, nodes first to last; only
+// when nodes grew are two heap snapshots diffed (instruments/detached_nodes.mjs) to name what holds them. A stand-in
+// worker answers, so Python's memory is not in it; the repeats are the time.
 import { EARLY } from "./early_messages.mjs";
 import fs from "node:fs";
 import { ENGINE } from "./engine.mjs";
@@ -12,7 +17,7 @@ import { fromScratch } from "./annotating.mjs";
 import { pw, launch } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { detached, grown } from "./detached_nodes.mjs";
+import { detached, grown } from "./instruments/detached_nodes.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 

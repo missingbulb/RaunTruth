@@ -7,9 +7,6 @@
 "01c44993": [
 "studies/nor/docs/literature/"
 ],
-"02cac034": [
-"studies/nor/web-tests/drive_dialog_driver.mjs"
-],
 "0648dd55": [
 "studies/nor/algorithm-tests/synthetic_nor.py"
 ],
@@ -41,8 +38,15 @@
 "web-tests/drive_open.mjs",
 "web-tests/page_click.mjs"
 ],
-"2ce5613f": [
-"studies/nor/web-tests/test_drive_dialog.py"
+"26caffa1": [
+"studies/nor/web-tests/truth_tasks_page_driver.mjs",
+"web-tests/keys_legend.mjs",
+"web-tests/page_motions.mjs"
+],
+"34b1968e": [
+"studies/nor/web-tests/ground_truth_page_driver.mjs",
+"web-tests/folder_index.mjs",
+"web-tests/page_steps.mjs"
 ],
 "39780ef3": [
 "studies/nor/web-tests/test_mirrors_equal.mjs"
@@ -53,9 +57,6 @@
 "3a23a2c0": [
 "studies/nor/web/model-view-layer/layer.js"
 ],
-"3f0a3f30": [
-"web/config.js"
-],
 "40321344": [
 "dev/tools/build/pytest_ci.py",
 "dev/tools/build/wait_ledger.py"
@@ -63,25 +64,15 @@
 "44e62065": [
 "studies/nor/web-tests/conftest.py"
 ],
-"4510db88": [
-"dev/tools/test-image/by_study.py",
-"studies/nor/web-tests/render_counts.json",
-"web-tests/images.mjs",
-"web-tests/png_fixture.mjs",
-"web-tests/render_cost.py",
-"web-tests/render_cost_driver.mjs"
-],
-"4aef2c80": [
-"studies/nor/web-tests/model_edit_counts.json"
-],
 "50404117": [
 "studies/nor/web-tests/state_samples.py"
 ],
 "51733116": [
 "studies/nor/algorithm/channels.py"
 ],
-"5629a7b8": [
-"web-tests/annotating.mjs"
+"55668068": [
+"studies/nor/web-tests/model_edit_counts.json",
+"studies/nor/web-tests/render_cost.mjs"
 ],
 "578c92bd": [
 "studies/nor/states.json"
@@ -95,9 +86,6 @@
 "studies/nor/web/model/walk.js",
 "studies/nor/web/nor.js",
 "studies/nor/web/summary-box/summary.js"
-],
-"5c3aae28": [
-"web-tests/early_messages.mjs"
 ],
 "62ff3971": [
 "studies/nor/web-tests/style_sweep.json",
@@ -117,24 +105,10 @@
 "studies/nor/lab/frontier.yaml",
 "studies/nor/lab/trick_readings.yaml"
 ],
-"732edb21": [
-"studies/nor/web-tests/test_slow_machine_page.py"
-],
 "7a0376ba": [
 "studies/nor/web-tests/test_gt_actions_page.py"
 ],
-"832815f7": [
-"lab/fetch.py",
-"lab/hints.py",
-"lab/model_file.py",
-"lab/run.py",
-"lab/services.py",
-"lab/study.py"
-],
-"83b8f874": [
-"studies/nor/web-tests/test_phone_width_page.py"
-],
-"84c2df4e": [
+"8ccf494f": [
 "studies/nor/",
 "studies/nor/algorithm-tests/",
 "studies/nor/algorithm-tests/test_algorithm.py",
@@ -152,7 +126,6 @@
 "studies/nor/lab/truth/",
 "studies/nor/scorer.py",
 "studies/nor/test-records/",
-"studies/nor/test-records/groups.json",
 "studies/nor/test-records/long_test_durations.json",
 "studies/nor/web-tests/",
 "studies/nor/web-tests/test_development_history.py",
@@ -160,22 +133,42 @@
 "studies/nor/web-tests/test_nor_model.py",
 "studies/nor/web-tests/test_own_words.py"
 ],
-"92086337": [
-"studies/nor/web-tests/truth_tasks_page_driver.mjs",
-"web-tests/keys_legend.mjs"
-],
 "93b1358c": [
 "studies/nor/model.schema.json"
 ],
 "97b83d76": [
 "studies/nor/study.json"
 ],
-"9dbbe6f1": [
+"a59f3cbc": [
+"studies/nor/web-tests/test_nor_model_js.py"
+],
+"aa38fe68": [
+"studies/nor/web-tests/gt_actions_page_driver.mjs",
+"web-tests/device_storage.mjs"
+],
+"b0bd09a6": [
+"studies/nor/web-tests/page_layout_driver.mjs"
+],
+"b6785689": [
+"studies/nor/web/icon.svg"
+],
+"bf2d58a7": [
+"studies/nor/web-tests/popups.json"
+],
+"c2ffb261": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
+"lab/fetch.py",
+"lab/hints.py",
+"lab/model_file.py",
+"lab/run.py",
+"lab/services.py",
+"lab/study.py",
 "studies/",
+"web-tests/annotating.mjs",
 "web-tests/checks.mjs",
 "web-tests/deadlines.mjs",
+"web-tests/early_messages.mjs",
 "web-tests/engine.mjs",
 "web-tests/fakes/cdn.mjs",
 "web-tests/fakes/file_picker.mjs",
@@ -191,10 +184,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/page_acts.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -313,42 +306,6 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
-"a4a6f212": [
-"studies/nor/web-tests/render_cost.mjs"
-],
-"a59f3cbc": [
-"studies/nor/web-tests/test_nor_model_js.py"
-],
-"aa38fe68": [
-"studies/nor/web-tests/gt_actions_page_driver.mjs",
-"web-tests/device_storage.mjs"
-],
-"aa648baf": [
-"web-tests/page_motions.mjs"
-],
-"b0bd09a6": [
-"studies/nor/web-tests/page_layout_driver.mjs"
-],
-"b1883be4": [
-"studies/nor/web-tests/test_nor_render_cost_page.py"
-],
-"b2a2a3c7": [
-"studies/nor/web-tests/test_processing_box.py"
-],
-"b2e94530": [
-"studies/nor/web-tests/slow_machine_page_driver.mjs",
-"web-tests/held.mjs"
-],
-"b6785689": [
-"studies/nor/web/icon.svg"
-],
-"bbd2f01a": [
-"studies/nor/web-tests/ground_truth_page_driver.mjs",
-"web-tests/folder_index.mjs"
-],
-"bf2d58a7": [
-"studies/nor/web-tests/popups.json"
-],
 "c9d0acb4": [
 "studies/nor/web/dom_strings.d.ts",
 "studies/nor/web/gt_actions_conforms.d.ts",
@@ -361,9 +318,6 @@
 "studies/nor/algorithm-tests/conftest.py",
 "studies/nor/algorithm-tests/test_speedups.py"
 ],
-"df1e9c1f": [
-"studies/nor/web-tests/phone_width_driver.mjs"
-],
 "dfe3c585": [
 "dev/tools/build/drivers.py"
 ],
@@ -373,18 +327,12 @@
 "e7a08f5c": [
 "studies/nor/web/channel-display/peek.js"
 ],
-"efa31cf9": [
-"studies/nor/web-tests/processing_box_driver.mjs"
-],
 "f3341eeb": [
 "studies/nor/web/algorithm_metrics.json",
 "studies/nor/web/algorithms.json",
 "studies/nor/web/ground-truth-tasks/tasks.css",
 "studies/nor/web/model-view-layer/layer.css",
 "studies/nor/web/summary-box/summary.css"
-],
-"f4071acf": [
-"web-tests/page_steps.mjs"
 ],
 "f4f3b01d": [
 "studies/nor/algorithm/controls.py",
@@ -410,50 +358,24 @@
 "51733116",
 "d795b97a"
 ],
-"studies/nor/web-tests/test_drive_dialog.py::test_select_then_open_and_thumbnails_without_reading_drive": [
-"02cac034",
-"0648dd55",
-"06dee375",
-"2ce5613f",
-"3980f559",
-"3a23a2c0",
-"40321344",
-"44e62065",
-"51733116",
-"58ee3726",
-"63f81899",
-"832815f7",
-"97b83d76",
-"9dbbe6f1",
-"b6785689",
-"dfe3c585",
-"e7a08f5c",
-"f3341eeb",
-"f4f3b01d",
-"ff522bba"
-],
 "studies/nor/web-tests/test_ground_truth_page.py::test_ground_truth_is_marked_and_submitted": [
 "0648dd55",
 "06dee375",
+"34b1968e",
 "3980f559",
 "3a23a2c0",
 "40321344",
 "44e62065",
 "51733116",
-"5629a7b8",
 "58ee3726",
-"5c3aae28",
 "63f81899",
-"832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b6785689",
-"bbd2f01a",
+"c2ffb261",
 "d1013b67",
 "dfe3c585",
 "e7a08f5c",
 "f3341eeb",
-"f4071acf",
 "f4f3b01d",
 "ff522bba"
 ],
@@ -465,16 +387,13 @@
 "40321344",
 "44e62065",
 "51733116",
-"5629a7b8",
 "58ee3726",
-"5c3aae28",
 "63f81899",
 "7a0376ba",
-"832815f7",
 "97b83d76",
-"9dbbe6f1",
 "aa38fe68",
 "b6785689",
+"c2ffb261",
 "dfe3c585",
 "e7a08f5c",
 "f3341eeb",
@@ -490,26 +409,6 @@
 "dfe3c585",
 "ff522bba"
 ],
-"studies/nor/web-tests/test_nor_render_cost_page.py::test_nor_render_counts": [
-"141fad59",
-"3980f559",
-"3a23a2c0",
-"40321344",
-"44e62065",
-"4510db88",
-"58ee3726",
-"63f81899",
-"97b83d76",
-"9dbbe6f1",
-"a4a6f212",
-"aa648baf",
-"b1883be4",
-"b6785689",
-"dfe3c585",
-"e7a08f5c",
-"f3341eeb",
-"ff522bba"
-],
 "studies/nor/web-tests/test_page_layout.py::test_images_keep_their_proportions": [
 "0648dd55",
 "06dee375",
@@ -519,15 +418,12 @@
 "40321344",
 "44e62065",
 "51733116",
-"5629a7b8",
 "58ee3726",
-"5c3aae28",
 "63f81899",
-"832815f7",
 "97b83d76",
-"9dbbe6f1",
 "b0bd09a6",
 "b6785689",
+"c2ffb261",
 "dfe3c585",
 "e36538e0",
 "e7a08f5c",
@@ -545,89 +441,22 @@
 "e7a08f5c",
 "fcdda99c"
 ],
-"studies/nor/web-tests/test_phone_width_page.py::test_a_phone_sized_window_cuts_controls_off_at_its_right_edge": [
-"3980f559",
-"3a23a2c0",
-"40321344",
-"44e62065",
-"58ee3726",
-"63f81899",
-"83b8f874",
-"97b83d76",
-"9dbbe6f1",
-"b6785689",
-"df1e9c1f",
-"dfe3c585",
-"e7a08f5c",
-"f3341eeb",
-"ff522bba"
-],
-"studies/nor/web-tests/test_processing_box.py::test_the_processing_box_explains_each_algorithm": [
-"3980f559",
-"3a23a2c0",
-"3f0a3f30",
-"40321344",
-"44e62065",
-"58ee3726",
-"5c3aae28",
-"63f81899",
-"97b83d76",
-"9dbbe6f1",
-"b2a2a3c7",
-"b6785689",
-"dfe3c585",
-"e7a08f5c",
-"efa31cf9",
-"f3341eeb",
-"ff522bba"
-],
-"studies/nor/web-tests/test_slow_machine_page.py::test_slow_buttons_are_held_and_low_memory_is_flagged": [
-"0648dd55",
-"06dee375",
-"141fad59",
-"3980f559",
-"3a23a2c0",
-"3f0a3f30",
-"40321344",
-"44e62065",
-"51733116",
-"5629a7b8",
-"58ee3726",
-"5c3aae28",
-"63f81899",
-"732edb21",
-"832815f7",
-"97b83d76",
-"9dbbe6f1",
-"b2e94530",
-"b6785689",
-"dfe3c585",
-"e7a08f5c",
-"f3341eeb",
-"f4071acf",
-"f4f3b01d",
-"ff522bba"
-],
 "studies/nor/web-tests/test_truth_tasks_page.py::test_truth_tasks": [
 "0648dd55",
 "06dee375",
 "141fad59",
+"26caffa1",
 "3980f559",
 "3a23a2c0",
 "40321344",
 "44e62065",
 "51733116",
-"5629a7b8",
 "58ee3726",
-"5c3aae28",
 "63f81899",
 "70985454",
-"832815f7",
-"92086337",
 "97b83d76",
-"9dbbe6f1",
-"aa648baf",
 "b6785689",
+"c2ffb261",
 "dfe3c585",
 "e7a08f5c",
 "f3341eeb",
@@ -924,9 +753,8 @@
 ],
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
 "3980f559",
-"4aef2c80",
-"97b83d76",
-"a4a6f212"
+"55668068",
+"97b83d76"
 ],
 "web-tests/test_model_lock_page.py::test_the_owner_locks_and_unlocks_an_images_model": [
 "97b83d76",
@@ -992,22 +820,17 @@
 "0648dd55",
 "06dee375",
 "0ec24339",
-"2ce5613f",
 "3a23a2c0",
 "44e62065",
 "51733116",
 "578c92bd",
 "63f81899",
 "70985454",
-"732edb21",
 "7a0376ba",
-"83b8f874",
-"84c2df4e",
+"8ccf494f",
 "93b1358c",
 "97b83d76",
 "a59f3cbc",
-"b1883be4",
-"b2a2a3c7",
 "d1013b67",
 "d795b97a",
 "e36538e0",
@@ -1332,10 +1155,6 @@
 "ff522bba"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"97b83d76",
-"b6785689"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "97b83d76",
 "b6785689"
 ],

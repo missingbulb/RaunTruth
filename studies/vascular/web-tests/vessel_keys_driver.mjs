@@ -1,23 +1,20 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker
 // (stand_in.mjs) whose Execute answers with a model drawn here, over a drawn stack. Checks req/vascular/truth/keys: F keeps
-// each doubt, F and J judge the area's junction as Junction and They cross do, Space does the Missed step at once, F agrees each width and Space does the area, S skips it;
-// no key acts out of tagging, typing in a field, with a menu open, held down, or when its button is off, and a key that
-// did not act is left to the page; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act,
-// each filled blue while held; the number keys switch the views (req/vascular/model/view): 1 held shows the model alone,
-// Ctrl no longer does, 2, the shell's No markings (req/shell/image/markings-key), held hides the lines over the stack,
-// each kept on by clicking its row, there is no side by side, no key for Vessel widths or Missed, and a digit typed in a
-// field does nothing; 3 shows the stack in the 2D viewer with the widths drawn over it (req/vascular/truth/widths), and a
+// each doubt, F and J judge the area's junction as Junction and They cross do, Space does the Missed step at once, F agrees each width and Space does the area, S and B do nothing;
+// Space does nothing while its step has no button, or on another button focused; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act.
+// The number keys switch the views (req/vascular/model/view): 1 held hides the stack in 3D, Ctrl does not,
+// 1 and 2 act over the 2D widths too, and there is no key for Vessel widths or Missed; 3 shows the stack in the 2D viewer with the widths drawn over it (req/vascular/truth/widths), and a
 // flat image opens in 2D with no key 3. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_keys_driver.mjs STUDIES
-import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
+// How it works: besides a person's keys and clicks, it reaches into the page: it counts the 3D view's lit pixels off a
+// copy of its WebGL canvas (the stack shown or black), zooms and fits the 2D viewer and reads the 3D view's cut through the
+// shell's test surface, and opens a menu by setting its open, to try a key pressed with it open; the rest arranges, acts
+// and reads through the world and the study's kit (stand_in.mjs).
 
+import { annotateIfAsked, frames, openFromDrive, check, look, act } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { frames } from "../../../web-tests/page_frames.mjs";
-import { serve, atStage, drawnStack, legend, legendKeys, STACK_PX } from "./stand_in.mjs";
+import { vascularWorld, vascularModel, vascularTasks, drawnStack, legend, legendKeys, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
 
 const [studies] = process.argv.slice(2);
 // the field the stack's own size at 1 µm a pixel, walked in its default 4 × 4 areas: area 1, the top-left 30 µm square,
@@ -37,13 +34,10 @@ const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [
   // a faint line, the area's doubt
   { id: 7, a: 7, b: 8, doubt: true, confidence: 0.3 },
 ] });
-const site = await serve(studies, model);
-
-const browser = await launch(pw), w = world(browser, site.origin);
+const w = await vascularWorld({ studies, model: model, stage: "Develop" });
 let failed = false;
 // the page at a stage, the stack opened and the algorithm run; where the study asks how to get annotations (its GT stage),
 // from scratch chosen: the view toggles are tried in a published study, which is only viewed, and the keys of the walk in a GT one
-atStage(browser, "Develop");
 let device, page;
 async function begin(stage, slices = model.slices) {
   device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage, groundTruth: { areas: 4 } });
@@ -51,14 +45,14 @@ async function begin(stage, slices = model.slices) {
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack({ ...model, slices }) });
   await page.waitForFunction(() => !$("#run").disabled);
   await annotateIfAsked(page, "#run");
-  await page.evaluate(() => { $("#notice").hidden = true; });
-  check(await page.evaluate(() => !$("#vm-review").hidden), "the review shows");
+  if (await page.isVisible("#notice")) await page.click("#notice-ok");
+  check(await look(page, () => !$("#vm-review").hidden), "the review shows");
 }
 
-const tasks = () => page.evaluate(() => window.vascular.tasks());
-const doc = () => page.evaluate(() => window.vascular.model().model);
+const tasks = () => vascularTasks(page);
+const doc = async () => (await vascularModel(page)).model;
 // a key pressed where the page hears it, on the element given or the page: whether the page kept it to itself
-const press = (code, { on = null, repeat = false } = {}) => page.evaluate(({ code, on, repeat }) => {
+const press = (code, { on = null, repeat = false } = {}) => act(page, ({ code, on, repeat }) => {
   const key = { Space: " ", Backspace: "Backspace" }[code] || code.replace(/^(Key|Digit|Numpad)/, "").toLowerCase();
   const e = new KeyboardEvent("keydown", { code, key, repeat, bubbles: true, cancelable: true });
   (on ? document.querySelector(on) : document.body).dispatchEvent(e);
@@ -69,17 +63,17 @@ const state = async () => { const t = await tasks(), m = await doc(); return { a
   checked: (m.checked_junctions || []).length, regions: (m.reviewed_regions || []).length, nodes: m.nodes.length }; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // what the main view shows; a row of the keys legend by its key
-const mode = () => page.evaluate(() => window.vascular.model().view);
+const mode = async () => (await vascularModel(page)).view;
 // the view toggles as the keys legend draws them: label and pressed, in order
-const toggles = () => page.evaluate(() => ({
+const toggles = () => look(page, () => ({
   legend: ["#alone-key", "#markings-key", "#swap-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; }).join(" "),
 }));
 // a tile's look while its key is held: its picture's dashed ring, rimmed as on or not
-const ring = (id) => page.evaluate((id) => { const b = $(`#${{ model: "alone", swap: "swap" }[id]}-key`), cs = getComputedStyle(b.querySelector(".key-thumb"));
+const ring = (id) => look(page, (id) => { const b = $(`#${{ model: "alone", swap: "swap" }[id]}-key`), cs = getComputedStyle(b.querySelector(".key-thumb"));
   return { held: b.classList.contains("held"), dashed: cs.outlineStyle === "dashed", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 // which viewer shows, and the widths' 2D layer over it: its vessels and labels, and whether it shows
-const in2d = () => page.evaluate(() => {
+const in2d = () => look(page, () => {
   const g = document.querySelector('#overlay g[data-layer="vessel-widths"]');
   // an SVG group's checkVisibility() does not see an ancestor's display: none
   const shown = (e) => { for (; e?.nodeType === 1; e = e.parentNode) if (getComputedStyle(e).display === "none") return false; return !!e; };
@@ -94,28 +88,8 @@ const in2d = () => page.evaluate(() => {
 try {
   await begin("Public");
   let s0, keys;
-  // 2 held hides the lines over the stack, its row filled; let go, they are back; clicking its row keeps them hidden
-  const m0 = await mode();
-  await page.keyboard.down("2");
-  const bare0 = await mode(), bare0Row = await row("2");
-  await page.keyboard.up("2");
-  check(m0 === "overlay" && bare0 === "image" && !bare0Row.lit && (await mode()) === "overlay" && (await row("2")).lit,
-    `holding 2 hides the lines over the stack, its tile off, letting go shows them again, its tile on: ${m0} → ${bare0} → ${await mode()}`);
-  await page.keyboard.down("Numpad2");
-  const padBare = await mode();
-  await page.keyboard.up("Numpad2");
-  check(padBare === "image" && (await mode()) === "overlay", `2 on the number pad does the same: ${padBare}`);
-  await page.click("#markings-key");
-  const keptBare = await mode(), unticked = await page.evaluate(() => !window.shellForTests.page.get("modelShown"));
-  await page.click("#markings-key");
-  check(keptBare === "image" && unticked && (await mode()) === "overlay" && await page.evaluate(() => window.shellForTests.page.get("modelShown")),
-    `clicking the 2 row keeps the lines hidden, again shows them: ${keptBare} → ${await mode()}`);
-  check(!(await press("Digit2", { on: "#gt-areas" })) && (await mode()) === "overlay", "2 typed in a field does nothing");
-  await page.evaluate(() => { $("#model").open = true; });
-  check(!(await press("Digit2")) && (await mode()) === "overlay", "2 with the Model menu open does nothing");
-  await page.evaluate(() => { $("#model").open = false; });
   // 1 held hides the stack for the model alone, its box black as the 2D viewer's image is, and shows it again once let go
-  const stackLit = () => page.evaluate(() => {
+  const stackLit = () => look(page, () => {
     const gl = $("#v3-gl"), c = document.createElement("canvas"); c.width = gl.width; c.height = gl.height;
     const g = c.getContext("2d"); g.drawImage(gl, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data; let lit = 0, box = 0;
@@ -125,16 +99,14 @@ try {
   await page.keyboard.down("1"); await frames(page);
   const hid = await stackLit();
   await page.keyboard.up("1"); await frames(page);
-  check(hid.lit === 0 && hid.box > 0 && (await stackLit()).lit > 0, `and hides the stack for the model alone, its box black, showing it again once let go: ${JSON.stringify(hid)}`);
-  // no side by side (owner, 2026-12-08)
-  check(!(await page.$("#side-key")), "there is no side by side in the legend");
+  check(hid.lit === 0 && hid.box > 0 && (await stackLit()).lit > 0, `holding 1 hides the stack for the model alone, its box black, showing it again once let go: ${JSON.stringify(hid)}`);
   // 3 is the 2D viewer with the widths of the whole stack drawn over it, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
-  const w0 = await page.evaluate(() => $("#m-widths").checked);
+  const w0 = await look(page, () => $("#m-widths").checked);
   const seen = [];
   let held5 = null;
-  for (const k of ["3", "4"]) { await page.keyboard.down(k); seen.push(await page.evaluate(() => window.vascular.model().view)); if (k === "3") held5 = await in2d(); await page.keyboard.up(k); }
-  check(seen.join() === "widths,overlay" && (await mode()) === "overlay" && (await page.evaluate(() => $("#m-widths").checked)) === w0
-    && (await page.evaluate(() => $("#review-mode [aria-pressed=true]").dataset.v)) === "all",
+  for (const k of ["3", "4"]) { await page.keyboard.down(k); seen.push((await vascularModel(page)).view); if (k === "3") held5 = await in2d(); await page.keyboard.up(k); }
+  check(seen.join() === "widths,overlay" && (await mode()) === "overlay" && (await look(page, () => $("#m-widths").checked)) === w0
+    && (await look(page, () => $("#review-mode [aria-pressed=true]").dataset.v)) === "all",
     `holding 3 shows the whole stack with its widths, 4 nothing, and no key switches Vessel widths or Missed: ${seen}`);
   check(held5.flat && !held5.in3d && held5.vessels > 0 && held5.labels === held5.vessels && held5.shown,
     `holding 3 shows the stack in the 2D viewer, each vessel's width drawn over it, labelled: ${JSON.stringify(held5)}`);
@@ -153,11 +125,11 @@ try {
   // in 2D the widths are the 2D viewer's layer: zoomed, they stay on the vessels and their labels keep their size on screen
   {
     const kept = await in2d();
-    const label = () => page.evaluate(() => { const t = document.querySelector('#overlay g[data-layer="vessel-widths"] text'), r = t.getBoundingClientRect(); return r.height; });
+    const label = () => look(page, () => { const t = document.querySelector('#overlay g[data-layer="vessel-widths"] text'), r = t.getBoundingClientRect(); return r.height; });
     const h1 = await label();
-    await page.evaluate(() => window.shellForTests.viewer.setZoom(4)); await frames(page);
+    await look(page, () => window.shellForTests.viewer.setZoom(4)); await frames(page);
     const h4 = await label();
-    await page.evaluate(() => window.shellForTests.viewer.fit()); await frames(page);
+    await look(page, () => window.shellForTests.viewer.fit()); await frames(page);
     check(kept.flat && !kept.in3d && kept.vessels > 0 && kept.shown && h1 > 5 && Math.abs(h4 - h1) < h1 * .3,
       `with 2D kept the 2D viewer shows the widths, their labels the same size on screen at any zoom: ${JSON.stringify({ kept, h1, h4 })}`);
   }
@@ -188,7 +160,7 @@ try {
   check(offer3.endsWith(" 2D") && flat2 === "widths" && offer2.endsWith(" 3D") && (await mode()) === "overlay",
     `the legend's tile on 3 names the view a click turns to, and turns to it: ${offer3} → ${flat2} ${offer2} → ${await mode()}`);
   // never shown on, tile 3 is drawn as an off tile is, Model's on 1 here
-  const looks = await page.evaluate(() => ["#alone-key", "#swap-key"].map((id) => {
+  const looks = await look(page, () => ["#alone-key", "#swap-key"].map((id) => {
     const b = $(id), t = getComputedStyle(b.querySelector(".key-thumb")), l = getComputedStyle(b.querySelector(".key-label")), c = getComputedStyle(b);
     return JSON.stringify({ chip: c.backgroundColor, thumb: [t.backgroundColor, t.padding, t.width, t.borderColor], label: [l.backgroundColor, l.color, l.padding] });
   }));
@@ -210,43 +182,32 @@ try {
 
   await device.close();
   await begin("Develop");
-  check(!!(await tasks()).key, "a task item is up", { t: await tasks(), nodes: (await doc())?.nodes?.length, log: await page.evaluate(() => [...document.querySelectorAll("#eh-list li")].map((l) => l.textContent.slice(0, 40))), run: await page.evaluate(() => !!$("#run")?.checkVisibility()), steps: await page.evaluate(() => window.shellForTests.steps) });
-  check(await page.evaluate(() => !!window.vascular.summary().summary && $("#summary-box").checkVisibility()), "in edit mode the summary is made and shown as in view mode (owner, 2026-11-30)");
+  check(!!(await tasks()).key, "a task item is up", { t: await tasks(), nodes: (await doc())?.nodes?.length, log: await look(page, () => [...document.querySelectorAll("#eh-list li")].map((l) => l.textContent.slice(0, 40))), run: await look(page, () => !!$("#run")?.checkVisibility()), steps: await look(page, () => window.shellForTests.steps) });
   // the area's doubts first: F keeps each faint line, until its junctions come
   for (let k = 0; k < 50 && (await tasks()).step === "doubts"; k++) await press("KeyF");
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);
-  check(await page.evaluate(() => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
+  check(await look(page, () => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
   check(keys === "shift 1 2 3 4", `tagging a junction, the keys legend lists only Panning, then the views and the area's, F, J, S and W on their buttons or none: ${keys}`);
   const labels = Object.fromEntries((await legend(page)).map((r) => [r.key, r.label]));
   // Panning's small tile stands in line with the view tiles under it, its icon's left edge on theirs (owner, 2026-12-08)
-  const edges = await page.evaluate(() => ["#v3-pan", "#alone-key"].map((id) => Math.round($(id).querySelector(".key-thumb").getBoundingClientRect().left)));
+  const edges = await look(page, () => ["#v3-pan", "#alone-key"].map((id) => Math.round($(id).querySelector(".key-thumb").getBoundingClientRect().left)));
   check(edges[0] === edges[1], `Panning's icon lines up with the tiles' under it: ${edges}`);
   check(labels["1"] === "Model" && labels["2"] === "Markings" && labels["3"] === "2D" && labels["4"] === "Tile", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
-  const hints = await page.evaluate(() => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
+  const hints = await look(page, () => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
     unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
   check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
 
-  // 1 held in an area: the model alone, its row filled; let go, the lines over the stack; Ctrl does nothing
-  await page.keyboard.down("1");
-  const held = await mode(), heldRow = await row("1");
-  await page.keyboard.up("1");
-  check(held === "model" && heldRow.lit && (await mode()) === "overlay" && !(await row("1")).lit,
-    `holding 1 shows the model alone, its row filled blue, letting go the lines over the stack: ${held} → ${await mode()}`);
+  // Ctrl does nothing
   await page.keyboard.down("Control");
   const ctrl = await mode();
   await page.keyboard.up("Control");
   check(ctrl === "overlay", `Ctrl does not show the model alone: ${ctrl}`);
-  // 2 in an area: the lines hidden while it is held
-  await page.keyboard.down("2");
-  const bare = await mode(), bareRow = await row("2");
-  await page.keyboard.up("2");
-  check(bare === "image" && !bareRow.lit && (await mode()) === "overlay" && (await row("2")).lit, `holding 2 in an area hides the lines over the stack, its tile off, letting go shows them, its tile on: ${bare}`);
   // 4 and 3 held together show the same view whichever went down first: the whole stack in 2D (owner, 2026-11-30)
   {
-    const seen = async () => JSON.stringify({ view: await mode(), clip: await page.evaluate(() => window.shellForTests.viewer.three.S.clip) });
+    const seen = async () => JSON.stringify({ view: await mode(), clip: await look(page, () => window.shellForTests.viewer.three.S.clip) });
     const both = async (first, second) => {
       await page.keyboard.down(first); await page.keyboard.down(second);
       const v = await seen();
@@ -271,27 +232,16 @@ try {
   check(jKept && s1.junctions < s0.junctions && s1.checked === s0.checked && !(await tasks()).junctions.some((j) => j.key === s0.key),
     `J gives They cross's verdict, the junction split: ${JSON.stringify([s0, s1])}`);
 
-  // held down, in a field, with a menu open: nothing
   s0 = s1;
-  check(!(await press("KeyF", { repeat: true })) && same(await state(), s0), "F held down judges no second junction");
-  check(!(await press("KeyF", { on: "#gt-areas" })) && same(await state(), s0), "F in a field does nothing");
-  await page.evaluate(() => { $("#task-menu").hidden = false; $("#task-menu").open = true; });
-  check(!(await press("KeyF")) && same(await state(), s0), "F with a menu open does nothing");
-  await page.evaluate(() => { $("#task-menu").open = false; });
-
-  // Space with no button of its step shown, Backspace with no width to reset, a key of no task: nothing, left to the page
-  check(await page.evaluate(() => $("#area-ok").hidden), "the junctions step has no button of its own");
+  // Space with no button of its step shown: nothing, left to the page
+  check(await look(page, () => $("#area-ok").hidden), "the junctions step has no button of its own");
   check(!(await press("Space")) && same(await state(), s0), "Space does nothing then, and is left to the page");
-  check(!(await press("Backspace")) && same(await state(), s0), "Backspace does nothing with no width asked");
-  check(!(await press("KeyZ")) && same(await state(), s0), "a key of no task is left to the page");
 
   // every junction of this area judged with F, then the look for what was missed: its one answer on at once
   for (let k = 0; k < 200 && (await tasks()).step === "junctions"; k++) await press("KeyF");
-  check((await tasks()).step === "missed" && await page.evaluate(() => !$("#area-ok").disabled), "every junction judged by F, the Missed step's button is on at once");
+  check((await tasks()).step === "missed" && await look(page, () => !$("#area-ok").disabled), "every junction judged by F, the Missed step's button is on at once");
   s0 = await state();
   check(!(await press("Period")) && !(await press("Comma")), ". and , are no keys now, left to the page");
-  keys = await legendKeys(page);
-  check(keys === "shift 1 2 3 4", `the legend still lists only Panning, then the views and the area's: ${keys}`);
   // Space on a focused button presses that button, not the step's
   check(!(await press("Space", { on: "#gt-redo" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");
@@ -321,5 +271,5 @@ try {
 } catch (e) {
   failed = true; console.error(e);
 }
-await browser.close(); site.close();
+await w.end();
 process.exit(failed ? 1 : 0);

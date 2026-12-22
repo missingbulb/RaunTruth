@@ -6,6 +6,7 @@ the map was recorded (reads.py). Run from the repo root:
   python3 dev/tools/test-image/quick.py                 the quick tier for the change
   python3 dev/tools/test-image/quick.py --with PATTERN  the same, and the long tests whose name holds PATTERN (may repeat)
   python3 dev/tools/test-image/quick.py affected        every short test and every long one the change reaches
+  python3 dev/tools/test-image/quick.py failed          the tests that failed last alone, long or short; none: the quick loop
   python3 dev/tools/test-image/quick.py list            what each of those would run and why; runs nothing
   python3 dev/tools/test-image/quick.py missed FAILED   the failed tests the change would not have picked, as warnings (FAILED: pytest's lastfailed)
 
@@ -271,6 +272,27 @@ def run_tests(named, every, more):
         os.unlink(f.name)
 
 
+# what the last run in the repo failed, as pytest keeps it
+LAST_FAILED = os.path.join(reads.ROOT, '.pytest_cache', 'v', 'cache', 'lastfailed')
+
+
+def run_failed(more, path=LAST_FAILED):
+    """Runs the tests that failed last alone, whatever they take, so a failure a fixed one hid comes next; where none
+    failed, the quick loop."""
+    failed = []
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            failed = sorted(json.load(f))
+    if not failed:
+        print('quick: no test failed last; the quick loop runs')
+        return run_tests((), False, more)
+    for t in failed:
+        print(f'quick: + {t}: failed last')
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
+    return subprocess.run([sys.executable, '-m', 'pytest', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal',
+                           '--lf', '--lfnf', 'none', *more], env=env, cwd=reads.ROOT).returncode
+
+
 def listing():
     found, took, reached, run, left = planned()
     longs = long_tests(took)
@@ -317,6 +339,8 @@ if __name__ == '__main__':
     rest = [a for n, a in enumerate(args) if a != '--with' and (n == 0 or args[n - 1] != '--with')]
     if rest == [] or rest == ['affected']:
         sys.exit(run_tests(named, rest == ['affected'], more))
+    elif rest == ['failed'] and not named:
+        sys.exit(run_failed(more))
     elif rest == ['list'] and not named:
         listing()
     elif rest[:1] == ['missed'] and len(rest) == 2 and not named:

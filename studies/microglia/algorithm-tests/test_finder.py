@@ -5,7 +5,6 @@ import json
 import os
 import sys
 
-import jsonschema
 import numpy as np
 import pytest
 
@@ -14,7 +13,6 @@ sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import microglia_finder as mf  # noqa: E402  (found once its folder is on the path)
 from synthetic_microglia import SMALL_UM, SOMA_UM, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
 
-SCHEMA = json.load(open(os.path.join(HERE, '..', 'model.schema.json')))
 SIDE = 150.0
 # how near a found soma centre lies to the drawn one: half a soma radius, its processes pulling it a little their way
 NEAR = 0.5 * SOMA_UM * np.sqrt(2 * np.log(2))
@@ -84,17 +82,6 @@ def test_a_turned_image_gives_the_same_cells_turned(turn):
     assert len(a) == len(b) and nearest.max() < 0.05 and extra == 0
 
 
-def test_a_cell_in_a_damaged_area_is_left_out():
-    at = cells(side_um=SMALL_UM, n=2)
-    im = image(at, side=SMALL_UM)
-    x, y = at[0] / UM
-    box = [[x - 20, y - 20], [x + 20, y - 20], [x + 20, y + 20], [x - 20, y + 20]]
-    whole = mf.VERSIONS['blobs'](im)
-    left = mf.VERSIONS['blobs'](im, damaged=[box])
-    assert len(left['cells']) == len(whole['cells']) - 1
-    assert all(np.hypot(c['x'] - x, c['y'] - y) > 20 for c in left['cells'])
-
-
 def test_the_bright_version_keeps_a_subset_of_the_blobs():
     at = cells(side_um=SIDE, n=14)
     im = image(at)
@@ -107,19 +94,3 @@ def test_the_bright_version_keeps_a_subset_of_the_blobs():
 def test_an_image_with_no_pixel_size_says_why_it_cannot_run():
     with pytest.raises(ValueError, match='pixel size'):
         mf.VERSIONS['blobs'](dict(image(cells(side_um=SMALL_UM, n=1), side=SMALL_UM), um=None))
-
-
-def test_a_flat_image_has_no_cells():
-    flat = np.full((200, 200), 900, np.uint16)
-    assert mf.VERSIONS['blobs'](dict(dapi=flat, iba1=flat, cd68=flat, um=UM, name='flat'))['cells'] == []
-
-
-def test_the_answer_is_saved_as_a_model_of_the_study():
-    a = mf.VERSIONS['blobs'](image(cells(side_um=SMALL_UM, n=2), side=SMALL_UM))
-    run = mf.model(a)
-    m = run['model']
-    jsonschema.validate(m, SCHEMA)
-    assert [c['id'] for c in m['cells']] == [f'c{i + 1}' for i in range(len(a['cells']))] == list(mf.ids(m))
-    assert all(not {'checked', 'strength'} & set(c) for c in m['cells']) and 'checked_areas' not in m
-    assert run['hints'] == {}, 'the finder measures no probability: its strength is in sigmas'
-

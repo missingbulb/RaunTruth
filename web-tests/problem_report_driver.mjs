@@ -6,11 +6,14 @@
 // meets marking the icon until it is reported or dismissed; the whole log to copy or download; the log kept on this device
 // for a second visit, listed in Settings and cleared there; and no image's name reaching the log, the report or the download. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/problem_report_driver.mjs
+// How it works: the page's reads of its own files (browsers.json) are watched by instruments/page_reads.mjs, which wraps
+// fetch before the page's scripts run, so a check can follow a read the page shows nothing of until its handlers ran.
+// The table of browsers is judged first under Node, by the page's own module imported where it lies.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-import { watchReads, readsDone } from "./page_reads.mjs";
+import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { idle } from "./page_until.mjs";
 import { pw, launch, expecting, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -65,7 +68,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a page in a browser saying it is `ua` (the engine's own when null), with one image from Drive among the recents;
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
-  const device = w.device().keepsItsLog().with(ua ? { userAgent: ua } : {})
+  const device = (stubbed ? w.device() : w.device().opensTabs()).keepsItsLog().with(ua ? { userAgent: ua } : {})
     .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });

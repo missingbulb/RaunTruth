@@ -7,9 +7,12 @@
 // its text not selectable; the models found by one batch request per open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_dialog_driver.mjs
+// How it works: a plain page test, but for the cases wrapped in covering() (instruments/store_cells.mjs): store-matrix
+// claims, each proven from the Drive fake's answers and V8's call count of the place's own handler, its CPU seconds held
+// to store_matrix_budget.json; the census reads the claims off these calls, so their arguments stay string literals.
 import { pressDrive } from "./drive_open.mjs";
 import { pw, launch, check, expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -42,6 +45,10 @@ const close = async () => { await page.evaluate(() => document.querySelector("#r
 
 const fromFirst = w.drive.calls.length;
 await opened();
+const chosen = () => page.evaluate(() => ({ open: !document.querySelector("#remote-open").disabled, up: document.querySelector("#remote-dlg").open,
+  selected: [...document.querySelectorAll('#remote-list .item[aria-selected="true"] .name')].map((e) => e.textContent).join() }));
+const none = await chosen();
+await check(!none.open && none.selected === "", "with no image chosen, Open is off", none);
 await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item .model[data-state]").length === 2, null, { timeout: STEP }));
 // req/shell/drive/dialog (2026-12-15): each row as a card
 const cards = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => {
@@ -79,7 +86,11 @@ const focus = await page.evaluate(() => ({ same: document.activeElement === wind
   active: document.activeElement?.outerHTML.slice(0, 80) }));
 await check(focus.same && focus.on === "true", "the chip clicked is the same chip, on and focused", focus);
 await page.evaluate(() => { window.__row = [...document.querySelectorAll("#remote-list .item")].find((r) => r.querySelector(".name").textContent === "b.tif"); });
+const readBefore = w.drive.calls.filter((c) => c.kind === "download").length;
 await page.click('#remote-list .item[data-id] >> text="b.tif"');
+const picked = await chosen();
+await check(picked.open && picked.up && picked.selected === "b.tif" && w.drive.calls.filter((c) => c.kind === "download").length === readBefore,
+  "a click only chooses its row: Open is on, the dialog stays and nothing is downloaded", picked);
 await chip("group:wild-type"); await chip("group:wild-type");
 const kept = await page.evaluate(() => ({ same: window.__row.isConnected, selected: window.__row.getAttribute("aria-selected"),
   open: !document.querySelector("#remote-open").disabled }));

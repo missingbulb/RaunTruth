@@ -11,12 +11,16 @@
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
 //   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD RENDERS PICTURED [STYLES]
+// How it works: the expectations are not written here: shell_states.py computes, from shell-states.json, every path
+// of actions and what each element must be at each state. This walks the paths that fall to its shard (SHARD=i/n), one
+// browser a shard, and reads every element at every state; a path marked to switch study is then compared line by line
+// with a fresh load of its address (instruments/page_snapshot.mjs).
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
-import { snapshot, differ } from "./page_snapshot.mjs";
-import { styles, still } from "./page_styles.mjs";
+import { snapshot, differ } from "./instruments/page_snapshot.mjs";
+import { styles, still } from "./instruments/page_styles.mjs";
 import { fallsTo } from "./shards.mjs";
 import { idle } from "./page_until.mjs";
 import { STEP, RUN } from "./deadlines.mjs";

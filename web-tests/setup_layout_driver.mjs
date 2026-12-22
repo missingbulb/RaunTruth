@@ -5,19 +5,16 @@
 // a narrow window, no viewer or left bar on show), what each section reads and when, an image chosen linking to the study page and
 // reading nothing of it, a place emptied and marked loading while the store is read, and the store's and GitHub's calls shown in the
 // status bar. Exits 1 on a failed check, 2 when it cannot run.
+// How it works: some cases mount the page's own modules in the page (the channel rows beside the settings' own, a GitHub
+// read started from the page's storage module and held), measure the stage colours on elements the test adds, and scroll
+// the page's panes by setting their scrollTop; the device records each address it asks, to count what each section reads.
+// The rest arranges, acts and reads through the world.
 //   node web-tests/setup_layout_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import path from "node:path";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle, until } from "./page_until.mjs";
-import { held } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { expecting } from "./harness.mjs";
-import { aspect } from "./setup_page.mjs";
-import { folderMenu, answerTagDialog, openDetail } from "./setup_images_page.mjs";
+import { standIn, shot as shotIn, idle, until, held, unsettled, expecting, aspect, folderMenu, answerTagDialog, openDetail, look } from "./world.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
-const { w, root, drive, open, check, done, origin, SUB, studyFile } = await standIn({ answers, studies, rootDir });
-const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
+const { w, root, open, visitedAgain, check, done, origin, SUB, studyFile, deviceOf } = await standIn({ answers, studies, rootDir });
+const shot = (page, name) => shotIn(page, shots, name);
 // Folders & sources, which reads GitHub, finds the model schema there
 w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 // a shot for a person to look at has two device pixels to a CSS pixel
@@ -27,44 +24,44 @@ const folders = (page) => page.waitForFunction(() => document.querySelectorAll("
 const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "areas-looks", "results", "algorithm", "article"];
 const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings", "Model view", "Model edit", "Areas"]],
   ["analyze", "Finalize & Analyze", ["Results", "Algorithm"]], ["review", "Submitted & Published", ["Article"]]];
-const marked = (page) => page.evaluate(() => [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((a) => a.dataset.section));
+const marked = (page) => look(page, () => [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((a) => a.dataset.section));
 // the page's scroll ended at the section, whether it glided there or jumped
 const arrived = (page, id) => page.waitForFunction((id) => { const s = $("#setup-page"), r = document.getElementById(id).getBoundingClientRect();
   return Math.abs(r.top - s.getBoundingClientRect().top) <= 4 || s.scrollTop + s.clientHeight >= s.scrollHeight - 1; }, id);
-const views = (page) => page.evaluate(() => ({ images: !$("#images-view").hidden, page: !$("#setup-page").hidden }));
+const views = (page) => look(page, () => ({ images: !$("#images-view").hidden, page: !$("#setup-page").hidden }));
 // where a section stands: its top against the page's, whether the page is at its end
-const placed = (page, id) => page.evaluate((id) => {
+const placed = (page, id) => look(page, (id) => {
   const s = $("#setup-page"), top = document.getElementById(id).getBoundingClientRect().top - s.getBoundingClientRect().top;
   return { top: Math.round(top), end: s.scrollTop + s.clientHeight >= s.scrollHeight - 1 };
 }, id);
-const seen = (page, sel) => page.evaluate((sel) => !!document.querySelector(sel)?.checkVisibility({ visibilityProperty: true }), sel);
-const cells = (page) => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
-const chip = (page) => page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
+const seen = (page, sel) => look(page, (sel) => !!document.querySelector(sel)?.checkVisibility({ visibilityProperty: true }), sel);
+const cells = (page) => look(page, () => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
+const chip = (page) => look(page, () => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
 // an image's number in the study index file the page wrote
-const imageAddress = (id) => "#" + JSON.parse(drive.files.find((f) => f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.sha?.slice(0, 7);
+const imageAddress = (id) => "#" + JSON.parse(w.driveFiles().find((f) => f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.sha?.slice(0, 7);
 // the listing of a folder's own files, kept back until released
-const holdListing = (id) => { const h = held(); drive.hold = (call) => (call.kind === "list" && call.parent === id ? h.hold() : null); return h; };
+const holdListing = (id) => { const h = held(); w.driveHolds((call) => (call.kind === "list" && call.parent === id ? h.hold() : null)); return h; };
 
 // the study's own page: its menu item opens Study Setup in a new page, and says so
 let page = await open(true, SHARP);
 await page.click("#user-menu summary");
 await shot(page, "0-menu");
-const item = await page.evaluate(() => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
+const item = await look(page, () => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
 await check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Study Setup… opens in a new page and carries the new-page icon at its end", item);
 // a call to the store shows in the status bar while it is in flight, here too
 // (Open Image reads the study's index as it opens)
 const listing = held();
-drive.hold = (call) => (call.kind === "download" ? listing.hold() : null);
+w.driveHolds((call) => (call.kind === "download" ? listing.hold() : null));
 await page.keyboard.press("Escape");
 await unsettled(page).click("#load-remote");
 await listing.asked;
 await page.waitForFunction(() => document.querySelector('#sb-calls [data-server="store"]'));
 const main = await chip(page);
 await check(main?.turning && main.logo && /^Loading from Google Drive/.test(main.text), "on the study's page, a call to the store shows its logo turning in the status bar", main);
-drive.hold = () => null; listing.release();
+w.driveHolds(null); listing.release();
 await page.waitForFunction(() => !document.querySelector("#sb-calls [data-server]"));
 await check(true, "and it goes once the store has answered");
-await page.context().close();
+await deviceOf(page).close();
 
 // Study Setup: the default layout
 // the images Study Setup lists are the kinds the study opens: here TIFFs, a PNG and a JPEG
@@ -76,7 +73,7 @@ const times = (part) => asked.filter((u) => u.includes(part)).length;
 page = await open(true, { setup: true, study: KINDS, prepare: hear, ...SHARP });
 await folders(page);
 await idle(page);
-const layout = await page.evaluate(() => {
+const layout = await look(page, () => {
   const rail = document.querySelector("#setup-rail");
   const items = [...rail.children].map((e) => e.matches("a[data-section]") ? ["entry", e.dataset.section, e.firstChild.textContent.trim()] : e.id === "rail-folders" ? ["folders", e.querySelectorAll("[data-folder]").length]
     : ["group", e.dataset.stage, e.querySelector(".rail-stage")?.textContent.trim(), [...e.querySelectorAll("a[data-section]:not([hidden])")].map((a) => a.textContent.trim())]);
@@ -95,7 +92,7 @@ const layout = await page.evaluate(() => {
 });
 await check(layout.items[0].join() === "entry,images,Images & Models" && layout.items[1][0] === "folders" && layout.items[1][1] === 2,
   "the rail opens with Images & Models, its folders under it", layout.items.slice(0, 2));
-await check(await page.evaluate(() => document.querySelector("#rail-count").textContent === String(document.querySelectorAll("#images-rows .img-row").length)), "Images & Models in the rail counts the study's images");
+await check(await look(page, () => document.querySelector("#rail-count").textContent === String(document.querySelectorAll("#images-rows .img-row").length)), "Images & Models in the rail counts the study's images");
 await check(JSON.stringify(layout.items.slice(2)) === JSON.stringify(GROUPS.map(([stage, name, list]) => ["group", stage, name, list])),
   "then the stages' groups in their order, Initialize, Tag & Optimize, Finalize & Analyze, Submitted & Published, each listing its sections", layout.items.slice(2));
 await check(layout.dots.length === 4 && layout.dots.every(([dot, token]) => dot === token) && layout.heads.every(([dot, token]) => dot === token),
@@ -107,10 +104,10 @@ await check(layout.images && !layout.page && layout.current.join() === "images",
 await check(layout.stages.map((s) => s[0]).join() === "Setup,Develop,Analyze,Review,Public" && layout.stages.filter((s) => s[1] === "step").length === 1,
   "the five stages run across the top, one of them the current", layout.stages);
 const at = layout.stages.findIndex((s) => s[1] === "step");
-const acts = await page.evaluate(() => ["#stage-up", "#stage-back"].map((s) => document.querySelector(s)).filter((b) => !b.hidden).map((b) => b.textContent.trim()));
+const acts = await look(page, () => ["#stage-up", "#stage-back"].map((s) => document.querySelector(s)).filter((b) => !b.hidden).map((b) => b.textContent.trim()));
 await check(acts.length === (at > 0 ? 1 : 0) + (at < 4 ? 1 : 0) && acts.every((t) => /^(Promote to|Move back to) /.test(t)),
   "the cogwheel's menu offers promoting and moving back, where there is a stage to go to", acts);
-const old = await page.evaluate(() => {
+const old = await look(page, () => {
   const words = ["Ground Truth", "People", "Set up Analysis Files", "Analysis Files"];
   const said = [...document.querySelectorAll("body *")].filter((e) => !/^(SCRIPT|STYLE)$/.test(e.tagName)
     && [...e.childNodes].some((n) => n.nodeType === 3 && words.includes(n.textContent.replace(/…/g, "").trim()))).map((e) => e.id || e.tagName);
@@ -120,9 +117,9 @@ await check(!old.said.length && !old.ids.length, "no element says Ground Truth, 
 for (const sel of ["#view", "#left", "#image-box", ".toolbar"]) await check(!(await seen(page, sel)), `nothing of the viewer or the left bar is on show: ${sel}`);
 await check((await seen(page, "#images-rows")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#results-box")), "Images & Models shows the images and nothing of the settings");
 // Images & Models fills the window's height, down to the status bar
-const tall = await page.evaluate(() => [Math.round(document.querySelector("#images-view").getBoundingClientRect().bottom), Math.round(document.querySelector("#statusbar").getBoundingClientRect().top)]);
+const tall = await look(page, () => [Math.round(document.querySelector("#images-view").getBoundingClientRect().bottom), Math.round(document.querySelector("#statusbar").getBoundingClientRect().top)]);
 await check(tall[1] - tall[0] >= 0 && tall[1] - tall[0] <= 24, "Images & Models reaches down to the status bar", tall);
-const opening = await page.evaluate(() => $("#status").textContent);
+const opening = await look(page, () => $("#status").textContent);
 await check(opening === "Ready.", "the status line asks for no image: the page has no Load", opening);
 await shot(page, "1-opens");
 if (shots && at < 4) {
@@ -132,17 +129,17 @@ if (shots && at < 4) {
 }
 
 // a folder chosen in the rail shows Images & Models
-const [top, sub] = await page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((f) => f.dataset.folder));
+const [top, sub] = await look(page, () => [...document.querySelectorAll("#setup-rail [data-folder]")].map((f) => f.dataset.folder));
 const name = (id) => `#setup-rail [data-folder="${id}"]`;
 const first = await cells(page);
 
 // a section chosen in the rail: the settings page shown at it, its heading taking the keyboard, its address in the address bar
-const visits = await page.evaluate(() => history.length);
+const visits = await look(page, () => history.length);
 for (const id of ["people", "tagging", "algorithm", "about"]) {
   await page.click(`#setup-rail a[data-section="${id}"]`);
   await page.waitForFunction((id) => document.querySelector("#setup-rail [aria-current=location]")?.dataset.section === id, id);
   await arrived(page, id);
-  const got = { ...(await placed(page, id)), ...(await views(page)), hash: await page.evaluate(() => location.hash), focus: await page.evaluate(() => document.activeElement?.id), visits: await page.evaluate(() => history.length) };
+  const got = { ...(await placed(page, id)), ...(await views(page)), hash: await look(page, () => location.hash), focus: await look(page, () => document.activeElement?.id), visits: await look(page, () => history.length) };
   await check(got.page && !got.images && (Math.abs(got.top) <= 4 || got.end) && got.hash === `#${id}` && got.focus === `${id}-title` && got.visits === visits,
     `${id} chosen: the settings page shows it at its top, the rail marks it, its heading has the keyboard and the address names it, with no new history entry`, got);
 }
@@ -160,16 +157,16 @@ await page.click('#setup-rail a[data-section="article"]');
 await arrived(page, "article");
 await idle(page);
 // (the headless browser's scrollbars overlay the page and take no press, so the drag is the scroll it makes, with no wheel, touch or key)
-await page.evaluate(() => { $("#setup-page").scrollTop = 0; });
+await look(page, () => { $("#setup-page").scrollTop = 0; });
 await page.waitForFunction(() => $("#setup-page").scrollTop === 0);
 await idle(page);
 // at the page's very top the reader is in its first section, however many tops sit above the reading line, 30% down the page
-const reading = await page.evaluate(() => $("#setup-page").querySelector(".set-card[id]").id);
+const reading = await look(page, () => $("#setup-page").querySelector(".set-card[id]").id);
 await page.waitForFunction((id) => document.querySelector("#setup-rail [aria-current=location]")?.dataset.section === id, reading);
 await check(reading === "about" && (await marked(page)).join() === reading, "dragged by its scrollbar to the top, the rail marks the first section, not the one chosen before", [reading, await marked(page)]);
 // a window too short for the rail: the rail scrolled to its end keeps Images & Models in sight, and a folder's bar of no locked model is not drawn
 await page.setViewportSize({ width: 1400, height: 560 });
-const railEnd = await page.evaluate(() => {
+const railEnd = await look(page, () => {
   const rail = $("#setup-rail"); rail.scrollTop = rail.scrollHeight;
   const box = rail.getBoundingClientRect(), images = rail.querySelector('a[data-section="images"]').getBoundingClientRect(), hit = document.elementFromPoint(images.left + images.width / 2, images.top + images.height / 2);
   return { scrolls: rail.scrollHeight > rail.clientHeight, top: images.top - box.top, bottom: box.bottom - images.bottom, onTop: !!hit?.closest('a[data-section="images"]'),
@@ -184,10 +181,10 @@ await page.click('#setup-rail a[data-section="images"]');
 await check((await views(page)).images && !(await views(page)).page && (await cells(page)).join() === first.join() && (await marked(page)).join() === "images",
   "Images & Models chosen shows its view again, every folder's images listed", await views(page));
 await page.setViewportSize({ width: 1400, height: 480 });
-const down = await page.evaluate(() => { const r = $("#images-rows"); r.scrollTop = r.scrollHeight; return r.scrollTop; });
+const down = await look(page, () => { const r = $("#images-rows"); r.scrollTop = r.scrollHeight; return r.scrollTop; });
 await aspect(page, "about");
 await page.click('#setup-rail a[data-section="images"]');
-const back = await page.evaluate(() => $("#images-rows").scrollTop);
+const back = await look(page, () => $("#images-rows").scrollTop);
 await check(down > 0 && Math.abs(back - down) <= 2, "the images' list, left scrolled for a section, is where it was left", [down, back]);
 await page.setViewportSize({ width: 1400, height: 900 });
 await aspect(page, "algorithm");
@@ -197,85 +194,85 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
 // the study's folders read: their place emptied and marked loading while the store is read, the call in the status bar
 {
   const h = holdListing(sub);
-  await page.reload(); // visits again on purpose (a reload is the subject): what the place shows while the store is read, the listing held
+  await visitedAgain(page, { until: "none" }); // visits again on purpose (a reload is the subject): what the place shows while the store is read, the listing held
   await h.asked;
   // a device that opened the study asks the listing ahead, before the page is on show: what a person sees is the place once shown
   await page.waitForFunction(() => $("#images-rows").checkVisibility({ visibilityProperty: true }));
-  const waiting = await page.evaluate(() => ({ rows: document.querySelectorAll("#images-rows .img-row").length, wait: document.querySelector("#images-rows .net-wait")?.textContent.trim() || null, busy: $("#images-rows").getAttribute("aria-busy") }));
+  const waiting = await look(page, () => ({ rows: document.querySelectorAll("#images-rows .img-row").length, wait: document.querySelector("#images-rows .net-wait")?.textContent.trim() || null, busy: $("#images-rows").getAttribute("aria-busy") }));
   await check(waiting.rows === 0 && /Loading the study's folders from Google Drive/.test(waiting.wait || "") && waiting.busy === "true", "while the folders are read the rows' place is empty and says what is loading", waiting);
   const during = await chip(page);
   await check(during?.turning && /^Loading from Google Drive: the study's folders/.test(during.text), "the status bar names the store and what is read from it, its logo turning", during);
   await shot(page, "2-loading");
-  drive.hold = () => null; h.release();
+  w.driveHolds(null); h.release();
   await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 1 && !document.querySelector("#images-rows .net-wait"));
   await idle(page);
-  await check((await cells(page)).join() === first.join() && !(await chip(page)) && (await page.evaluate(() => !$("#images-rows").hasAttribute("aria-busy"))), "the rows drawn, the place and the status bar say no more of it", [await cells(page), await chip(page)]);
+  await check((await cells(page)).join() === first.join() && !(await chip(page)) && (await look(page, () => !$("#images-rows").hasAttribute("aria-busy"))), "the rows drawn, the place and the status bar say no more of it", [await cells(page), await chip(page)]);
 }
 
 // a tag added to a folder: while the store takes the write the status bar says it is saving, not loading
 {
-  const w = held();
-  drive.hold = (call) => (call.kind === "write" ? w.hold() : null);
+  const write = held();
+  w.driveHolds((call) => (call.kind === "write" ? write.hold() : null));
   await folderMenu(page, top, "Tag every image in this folder…");
   await page.fill("#tag-dlg-text", "acme-tag");
   await unsettled(page).click("#tag-dlg-go");
-  await w.asked;
+  await write.asked;
   const saving = await chip(page);
   await check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
   await check(!/^Saved the tag/.test(await page.textContent("#status")), "while the store still holds the write, the status line does not say the tag is saved", await page.textContent("#status"));
-  drive.hold = () => null; w.release();
+  w.driveHolds(null); write.release();
   await idle(page);
   await check(await page.textContent("#status") === "Saved the tag acme-tag to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
   await page.click("#images-rows .img-row .label .name");
-  const onRow = await page.evaluate(() => [...document.querySelectorAll("#detail-pane .tag-field .tag-chip.inherited")].map((t) => t.dataset.tag).join());
+  const onRow = await look(page, () => [...document.querySelectorAll("#detail-pane .tag-field .tag-chip.inherited")].map((t) => t.dataset.tag).join());
   await check(/acme-tag/.test(onRow), "and the folder's images show it at once, with no reading of the folder again", onRow);
   await shot(page, "6-tag-saved");
   await page.focus("#images-rows .img-row"); await page.keyboard.press("Escape");
   // a write the store refuses is said not to be saved
-  drive.outage = "writes";
+  w.driveRefusesWrites();
   await folderMenu(page, top, "Tag every image in this folder…");
   await expecting(/./, async () => { await answerTagDialog(page, { text: "acme-refused" }); await idle(page); }, { maybe: true });
-  const refused = await page.evaluate(() => ({ open: $("#tag-dlg").open, msg: $("#tag-dlg-msg").textContent, text: $("#tag-dlg-text").value }));
+  const refused = await look(page, () => ({ open: $("#tag-dlg").open, msg: $("#tag-dlg-msg").textContent, text: $("#tag-dlg-text").value }));
   await check(refused.open && /^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, in the dialog, the tag typed kept", refused);
   await page.click('#tag-dlg button[value="close"]');
-  drive.outage = null;
+  w.driveRefusesWrites(false);
 }
 
 // an image selected: its card's links lead to the study page, and nothing of the image is read
 await check(!(await seen(page, "#detail-pane .detail.one")), "with no image selected the detail pane holds no facts");
-const readFrom = drive.calls.length, saidBefore = await page.evaluate(() => $("#status").textContent);
+const readFrom = w.driveCalls().length, saidBefore = await look(page, () => $("#status").textContent);
 await page.click("#images-rows .img-row .label .name");
 await idle(page);
-const link = await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open-page"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
+const link = await look(page, () => { const a = document.querySelector("#images-rows .img-row a.open-page"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
 const to = link.href ? new URL(link.href) : null;
 await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === imageAddress(link.id) && link.target === "_blank" && /noopener/.test(link.rel),
   "a card's Open on the study page shows, a link opening the study page in a new page at an address for the image", link);
-const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
-const read = drive.calls.slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));
+const previews = w.driveFiles().find((f) => f.parent === w.driveFile(link.id)?.parent && /previews/.test(f.name))?.id;
+const read = w.driveCalls().slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));
 await check(!read.length, "selecting an image reads nothing of the image or its previews", { previews, read });
 await check((await seen(page, "#detail-pane .detail.one")) && !(await seen(page, "#view")), "the image selected shows in the detail pane and no viewer shows", await cells(page));
-await check(!(await page.evaluate(() => !!document.querySelector("#image-dlg, dialog #view"))), "the page has no dialog to show the image in");
-const said = await page.evaluate(() => $("#status").textContent);
+await check(!(await look(page, () => !!document.querySelector("#image-dlg, dialog #view"))), "the page has no dialog to show the image in");
+const said = await look(page, () => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
 await shot(page, "4-image");
 
 // the detail pane's actions on the selection stand inside the pane at the window's width and on a phone; there the rail's entries stand
 // apart, none over another
-const paneActs = (page) => page.evaluate(() => {
+const paneActs = (page) => look(page, () => {
   const pane = $("#detail-pane").getBoundingClientRect(), all = [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((x) => x.checkVisibility());
   return { n: all.length, out: all.filter((x) => { const r = x.getBoundingClientRect(); return r.left < pane.left - 1 || r.right > Math.min(pane.right, innerWidth) + 1; }).length, width: document.documentElement.scrollWidth <= innerWidth };
 });
 // in the dark theme the description's field is drawn as the tag field beside it is
-const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+const theme = () => look(page, () => document.documentElement.dataset.theme);
 await page.click("#theme");
 if ((await theme()) !== "dark") await page.click("#theme");
-const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tag-field")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
+const fields = await look(page, () => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tag-field")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
 await check((await theme()) === "dark" && JSON.stringify(fields[0]) === JSON.stringify(fields[1]), "in the dark theme the description's field takes the tag field's colours", fields);
 await page.click("#theme");
 { const b = await paneActs(page); await check(b.n === 2 && !b.out && b.width, "at 1400 px the detail pane's two actions stand inside it", b); }
 await page.setViewportSize({ width: 390, height: 844 });
 { const b = await paneActs(page); await check(b.n === 2 && !b.out && b.width, "at 390 px the detail pane's two actions stand inside it and the window", b); }
-const apart = await page.evaluate(() => {
+const apart = await look(page, () => {
   const items = [...document.querySelectorAll("#setup-rail a[data-section], #setup-rail #rail-folders button, #setup-rail .rail-stage")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
   const clash = [];
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -289,7 +286,7 @@ await shot(page, "5-phone");
 
 // a narrow window: the rail is one row across the top, the view under it
 await page.setViewportSize({ width: 600, height: 900 });
-const row = await page.evaluate(() => {
+const row = await look(page, () => {
   const entries = [...document.querySelectorAll("#setup-rail a[data-section]:not([hidden])")].map((a) => a.getBoundingClientRect()), view = document.querySelector("#setup-page:not([hidden]), #images-view:not([hidden])").getBoundingClientRect();
   return { tops: [...new Set(entries.map((r) => Math.round(r.top)))], under: entries.every((r) => r.bottom <= view.top + 1), wide: document.documentElement.scrollWidth <= innerWidth };
 });
@@ -303,22 +300,22 @@ await page.setViewportSize({ width: 1400, height: 900 });
   w.github.serves("elsewhere", { schema: { title: "Elsewhere model", description: "version 1 of the format" } });
   const read = held();
   w.github.holds(() => read.hold());
-  await page.evaluate(async () => {
+  await look(page, async () => {
     const base = document.querySelector('script[type=module][src*="setup.js"]').src;
     window.reading = (await import(new URL("../storage/github.js", base).href)).facts("elsewhere", { calls: shellForTests.calls });
   });
   await read.asked;
-  const gh = await page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="github"]'); return c && { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg use") }; });
+  const gh = await look(page, () => { const c = document.querySelector('#sb-calls [data-server="github"]'); return c && { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg use") }; });
   await check(gh?.turning && gh.logo && /^Loading from GitHub/.test(gh.text), "a GitHub read held shows a chip for GitHub in the status bar, its logo turning", gh);
   w.github.holds(() => null); read.release();
-  await page.evaluate(() => window.reading);
+  await look(page, () => window.reading);
   await idle(page);
-  await check(!(await page.evaluate(() => document.querySelector('#sb-calls [data-server="github"]'))), "and the chip goes once GitHub has answered");
+  await check(!(await look(page, () => document.querySelector('#sb-calls [data-server="github"]'))), "and the chip goes once GitHub has answered");
 }
 
 // the channel rows lay themselves out in any host (req/shell/channels/rows): one line a row, four tracks, as in the study's own list
 {
-  const rows = await page.evaluate(async () => {
+  const rows = await look(page, async () => {
     const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const host = Object.assign(document.createElement("div"), { id: "bare-host" });
@@ -336,11 +333,10 @@ await page.setViewportSize({ width: 1400, height: 900 });
 
 // the page opened again starts from the default layout, whatever it showed
 // the address as a person types it again, naming no section
-await page.evaluate(() => history.replaceState(null, "", location.pathname + location.search));
-await page.reload(); // visits again on purpose (a reload is the subject): the layout a second visit opens on is the requirement
+await visitedAgain(page, { until: "none" }); // visits again on purpose (a reload is the subject): the layout a second visit opens on is the requirement
 await folders(page);
 await idle(page);
-const again = await page.evaluate(() => [document.querySelector("#setup-rail [aria-current=location]")?.dataset.section, document.querySelector("#setup-rail [data-folder][aria-pressed=true]") ? "folder" : null, document.querySelector("#images-chips button[aria-pressed=true]")?.dataset.chip === "all", !$("#images-view").hidden]);
+const again = await look(page, () => [document.querySelector("#setup-rail [aria-current=location]")?.dataset.section, document.querySelector("#setup-rail [data-folder][aria-pressed=true]") ? "folder" : null, document.querySelector("#images-chips button[aria-pressed=true]")?.dataset.chip === "all", !$("#images-view").hidden]);
 await check(again[0] === "images" && again[1] === null && again[2] && again[3], "opened again, the page is back on Images & Models with nothing chosen", again);
 
 // an address names a section: the page opens at it; one it does not know opens Images & Models
@@ -351,12 +347,12 @@ await check(again[0] === "images" && again[1] === null && again[2] && again[3], 
   await arrived(there, "tagging");
   const got = { ...(await placed(there, "tagging")), ...(await views(there)) };
   await check(got.page && (Math.abs(got.top) <= 4 || got.end), "opened at #tagging, the page shows the settings at Tagging settings", got);
-  await there.context().close();
+  await deviceOf(there).close();
   const lost = await open(true, { setup: true, at: `${origin}/web/setup?study=teststudy#nowhere` });
   await lost.waitForFunction(() => !$("#setup").hidden);
   await idle(lost);
   await check((await views(lost)).images && (await marked(lost)).join() === "images", "opened at an address it does not know, the page shows Images & Models", await views(lost));
-  await lost.context().close();
+  await deviceOf(lost).close();
 }
 
 // what the sections read (req/setup/settings-page): a study whose images are one folder of the root, which also holds its papers
@@ -367,7 +363,7 @@ await check(again[0] === "images" && again[1] === null && again[2] && again[3], 
   w.studies.summarised("teststudy", [{ file: "a-paper.md", title: "A paper", paper: "A paper.pdf" }]);
   asked.length = 0;
   const gh = w.github.calls.length;
-  const reads = () => ({ literature: drive.calls.filter((c) => c.kind === "list" && c.parent === papers.id).length, summaries: times("literature.json"), algorithm: times("development_history.json"), github: w.github.calls.length - gh });
+  const reads = () => ({ literature: w.driveCalls().filter((c) => c.kind === "list" && c.parent === papers.id).length, summaries: times("literature.json"), algorithm: times("development_history.json"), github: w.github.calls.length - gh });
   const there = await open(true, { setup: true, prepare: hear });
   await there.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 1);
   await idle(there);
@@ -383,6 +379,6 @@ await check(again[0] === "images" && again[1] === null && again[2] && again[3], 
   for (const id of ["literature", "sources", "algorithm", "about", "literature"]) await aspect(there, id);
   await idle(there);
   await check(JSON.stringify(reads()) === JSON.stringify(once), "visited again, the sections read nothing more", reads());
-  await there.context().close();
+  await deviceOf(there).close();
 }
 await done(0);

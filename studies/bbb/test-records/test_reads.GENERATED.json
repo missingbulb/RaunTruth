@@ -4,18 +4,29 @@
 "all": [
 ],
 "sets": {
-"057a8f35": [
-"studies/bbb/web-tests/render_cost.mjs"
+"0f964492": [
+"studies/bbb/",
+"studies/bbb/algorithm-tests/",
+"studies/bbb/algorithm-tests/conftest.py",
+"studies/bbb/algorithm-tests/synthetic_bbb.py",
+"studies/bbb/algorithm-tests/test_bbb_finder.py",
+"studies/bbb/algorithm-tests/test_bbb_scorer.py",
+"studies/bbb/algorithm/",
+"studies/bbb/data/",
+"studies/bbb/docs/",
+"studies/bbb/docs/results/",
+"studies/bbb/lab/",
+"studies/bbb/scorer.py",
+"studies/bbb/web-tests/",
+"studies/bbb/web-tests/test_bbb_gt_actions.py"
 ],
 "16d2c9b2": [
 "studies/bbb/web/ground-truth-tasks/tasks.html",
 "studies/bbb/web/summary-box/summary.html"
 ],
-"199e5c01": [
+"22ec9836": [
+"studies/bbb/web-tests/conftest.py",
 "studies/bbb/web-tests/test_bbb_truth_tasks_page.py"
-],
-"24b6a171": [
-"studies/bbb/web-tests/conftest.py"
 ],
 "298608ab": [
 "studies/bbb/web/",
@@ -35,11 +46,9 @@
 "70ac240e": [
 "studies/bbb/algorithm/bbb.py"
 ],
-"7e6ed0c4": [
-"studies/bbb/web-tests/model_edit_counts.json"
-],
-"a96e26b0": [
-"studies/bbb/web-tests/truth_tasks_page_driver.mjs"
+"919bfcec": [
+"studies/bbb/web-tests/model_edit_counts.json",
+"studies/bbb/web-tests/render_cost.mjs"
 ],
 "aa28bfe5": [
 "studies/bbb/web-tests/finder_stand_in.mjs"
@@ -48,32 +57,12 @@
 "studies/bbb/web/bbb_window.d.ts",
 "studies/bbb/web/study_modules.d.ts"
 ],
-"be217ef6": [
-"studies/bbb/",
-"studies/bbb/algorithm-tests/",
-"studies/bbb/algorithm-tests/conftest.py",
-"studies/bbb/algorithm-tests/synthetic_bbb.py",
-"studies/bbb/algorithm-tests/test_bbb_finder.py",
-"studies/bbb/algorithm-tests/test_bbb_scorer.py",
-"studies/bbb/algorithm-tests/test_bbb_undone.py",
-"studies/bbb/algorithm/",
-"studies/bbb/data/",
-"studies/bbb/docs/",
-"studies/bbb/docs/results/",
-"studies/bbb/lab/",
-"studies/bbb/scorer.py",
-"studies/bbb/web-tests/",
-"studies/bbb/web-tests/test_bbb_gt_actions.py"
-],
 "c8e488a5": [
 "studies/bbb/web/algorithm_metrics.json",
 "studies/bbb/web/algorithms.json",
 "studies/bbb/web/ground-truth-tasks/tasks.css",
 "studies/bbb/web/model-view-layer/layer.css",
 "studies/bbb/web/summary-box/summary.css"
-],
-"c9380669": [
-"studies/bbb/web-tests/test_bbb_render_cost_page.py"
 ],
 "cde36d95": [
 "studies/bbb/model.schema.json"
@@ -114,13 +103,14 @@
 "studies/bbb/web/model/walk.js",
 "studies/bbb/web/summary-box/summary.js"
 ],
-"f69942ae": [
+"f357f24e": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
 "dev/tools/build/pytest_ci.py",
 "dev/tools/build/wait_ledger.py",
 "studies/",
+"studies/bbb/web-tests/truth_tasks_page_driver.mjs",
 "web-tests/annotating.mjs",
 "web-tests/checks.mjs",
 "web-tests/deadlines.mjs",
@@ -139,10 +129,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/page_acts.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -260,39 +250,12 @@
 "web/study/truth/truth_history.js",
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
-],
-"fc7a57d5": [
-"dev/tools/test-image/by_study.py",
-"studies/bbb/web-tests/render_counts.json",
-"web-tests/drive_open.mjs",
-"web-tests/images.mjs",
-"web-tests/page_click.mjs",
-"web-tests/png_fixture.mjs",
-"web-tests/render_cost.py",
-"web-tests/render_cost_driver.mjs"
 ]
 },
 "tests": {
-"studies/bbb/web-tests/test_bbb_render_cost_page.py::test_bbb_render_counts": [
-"057a8f35",
-"16d2c9b2",
-"24b6a171",
-"aa28bfe5",
-"c8e488a5",
-"c9380669",
-"d009c086",
-"d04b14fb",
-"d23ce37e",
-"e06f7628",
-"e32fc40d",
-"f69942ae",
-"fc7a57d5"
-],
 "studies/bbb/web-tests/test_bbb_truth_tasks_page.py::test_truth_tasks_page": [
 "16d2c9b2",
-"199e5c01",
-"24b6a171",
-"a96e26b0",
+"22ec9836",
 "aa28bfe5",
 "c8e488a5",
 "d009c086",
@@ -300,7 +263,7 @@
 "d23ce37e",
 "e06f7628",
 "e32fc40d",
-"f69942ae"
+"f357f24e"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
 "cde36d95",
@@ -583,8 +546,7 @@
 "e06f7628"
 ],
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
-"057a8f35",
-"7e6ed0c4",
+"919bfcec",
 "aa28bfe5",
 "d009c086",
 "d23ce37e"
@@ -637,15 +599,13 @@
 "e32fc40d"
 ],
 "web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [
+"0f964492",
 "16d2c9b2",
-"199e5c01",
-"24b6a171",
+"22ec9836",
 "298608ab",
 "437de1be",
 "5593bdca",
 "70ac240e",
-"be217ef6",
-"c9380669",
 "d009c086",
 "d04b14fb"
 ],
@@ -948,10 +908,6 @@
 "e06f7628"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"d009c086",
-"e06f7628"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "d009c086",
 "e06f7628"
 ],

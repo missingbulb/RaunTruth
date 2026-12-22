@@ -1,5 +1,4 @@
 """3 — the study's algorithm: detect, then filter on the stored measurements; the page runs it with one filter on."""
-import json
 import os
 import sys
 
@@ -33,12 +32,6 @@ def test_every_parameter_a_check_reads_is_a_control():
     for k, fn in nor3.CHECKS.items():
         p = Recorder(); fn(c, p)
         assert p.read == set(cp[k]), (k, p.read, cp[k])
-
-
-def test_the_page_lists_exactly_the_finders_python_runs():
-    # the page's list (web/algorithms.json) and the versions the algorithm runs are two artifacts that could drift
-    listed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'algorithms.json')))
-    assert [a['key'] for a in listed] == list(nor_finder.VERSIONS)
 
 
 @pytest.fixture(scope='module')

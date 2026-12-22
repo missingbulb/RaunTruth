@@ -190,7 +190,8 @@ function apply(m, a) {
       // the cell's outline as a tool left it; none takes it away
       const k = at(m, a.cell);
       if (k < 0) return GONE;
-      const { mask: _, ...rest } = m.cells[k];
+      const { mask: was, ...rest } = m.cells[k];
+      if (String([was?.box, was?.runs]) === String([a.mask?.box, a.mask?.runs])) return SAME;
       return swap(m, k, a.mask ? { ...rest, mask: { box: [...a.mask.box], runs: [...a.mask.runs] } } : rest);
     }
     case "checked": case "unchecked": return a.kind === MISSED && a.box?.length === 4 ? area(m, a.box, a.type === "checked") : { skip: "not an action of this study" };

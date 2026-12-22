@@ -3,15 +3,9 @@
 // word of how it was read, and keeps those the site's key read; the folder listings a page of before kept are gone.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_signed_out_listings_driver.mjs
-import { idle } from "./page_until.mjs";
-import { pressDrive } from "./drive_open.mjs";
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { image } from "./images.mjs";
+import { testWorld, idle, pressDrive, check, image, look } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 try {
   w.site.withGoogle();
   const ada = w.user("ada@acme.example").named("Ada Lovelace");
@@ -25,21 +19,20 @@ try {
     "rauntruth-study-index": JSON.stringify({ byKey00000000000001: { at: 1, index: empty, signedIn: false }, unsaid0000000000001: { at: 1, index: empty } }),
   });
   const page = await device.opens("teststudy", { until: "title" });
-  check(await page.evaluate(() => localStorage.getItem("nor-drive-listings") === null), "the folder listings a page of before kept are gone");
+  check(await look(page, () => localStorage.getItem("nor-drive-listings") === null), "the folder listings a page of before kept are gone");
 
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await idle(page);
-  const kept = await page.evaluate((id) => JSON.parse(localStorage.getItem("rauntruth-study-index"))[id], root.id);
+  const kept = await look(page, (id) => JSON.parse(localStorage.getItem("rauntruth-study-index"))[id], root.id);
   check(kept?.signedIn === true, "a study index read while signed in is kept as read signed in", kept);
   await page.keyboard.press("Escape");
 
   await page.click("#user-menu > summary");
   await page.click("#sign-out");
   await idle(page);
-  const left = Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}"))).sort();
+  const left = Object.keys(await look(page, () => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}"))).sort();
   check(left.join() === "byKey00000000000001", "signing out keeps only the study indexes the site's key read", left);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

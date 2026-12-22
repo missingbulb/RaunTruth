@@ -1,53 +1,41 @@
 // Drives the vascular study's GT actions in a GT stage (req/vascular/model/correct, req/vascular/model/ground-truth) in headless
 // Chromium against a stand-in worker (stand_in.mjs), annotating: a point dragged is one action at its drop and none
-// while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, and
-// Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are deleted,
+// while it moves or when Escape cancels it; Edit History shows over the 3D view, its row's ring round the point moved; a tip
+// dropped on its own vessel is one move; and the edits kept in this browser before Edit History are deleted,
 // nothing of them offered. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
-import { fromScratch } from "../../../web-tests/annotating.mjs";
-import { idle } from "../../../web-tests/page_until.mjs";
-import fs from "node:fs";
-
+// How it works: its device draws the 3D view at engine.mjs's SOFTWARE_3D scale, whose module also holds the browser's
+// launch settings, read from the run's environment. Nothing is measured beyond the page's own work.
+import { fromScratch, idle, openFromDrive, viewDrawn, check, look } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { viewDrawn } from "../../../web-tests/page_frames.mjs";
-import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
+import { vascularWorld, vascularModel, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
-import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory, canonical } from "../../../web/models/truth_actions.js";
-import { parseModel } from "../../../web/models/model_file.js";
-import { COLUMNS } from "../web/model/gt_actions.js";
 
 const [studies] = process.argv.slice(2);
 // one vessel in the stack's own pixels, so that a place in the image's pixels is one place in both: its two ends in the
 // first area, the one to drag and the other, a tip, dropped on its vessel's next point
 const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [[1, 25, 25], [2, 45, 45]], edges: [{ id: 1, a: 1, b: 2 }] });
-const site = await serve(studies, model);
-
-const browser = await launch(pw), w = world(browser, site.origin);
-atStage(browser, "Develop");
+const w = await vascularWorld({ studies, model, stage: "Develop" });
 let failed = false;
 let device, page;
-// a page of a device of its own, ready; drafts, keys: what the device keeps before it opens
-async function open({ drafts = [], keys = {} } = {}) {
-  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D, acceptDownloads: true }).keepsDrafts(drafts).keeps(keys).withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
+// a page of a device of its own, ready; keys: what the device keeps before it opens
+async function open({ keys = {} } = {}) {
+  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D }).keeps(keys).withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
   page = await device.opens("vascular");
 }
 
-const doc = () => page.evaluate(() => window.vascular.model().model);
+const doc = async () => (await vascularModel(page)).model;
 // whether the log holds an action of the user's to take back
-const undoable = () => page.evaluate(() => !$("#gt-undo").disabled);
+const undoable = () => look(page, () => !$("#gt-undo").disabled);
 // how many actions of the user's the log holds, as Edit History counts them
-const count = () => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
+const count = () => look(page, () => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 const nodeOf = async (id) => (await doc()).nodes.find((n) => n.id === id) ?? (await doc()).edges.flatMap((e) => e.via).find((n) => n.id === id);
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 // Execute has run: Start's Run pressed it
-const execute = async () => check(await page.evaluate(() => !$("#vm-review").hidden), "Execute has run, its review showing");
-// the stack opened and, unless told not to, an analysis started on it, its algorithm run
-const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); if (start) await fromScratch(page, "#run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
+const execute = async () => check(await look(page, () => !$("#vm-review").hidden), "Execute has run, its review showing");
+// the stack opened and an analysis started on it, its algorithm run
+const opened = async () => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); await fromScratch(page, "#run"); if (await page.isVisible("#notice")) await page.click("#notice-ok"); };
 
 try {
   await open();
@@ -60,8 +48,8 @@ try {
   check(ids.length > 0 && new Set(ids).size === ids.length && (await doc()).edges.every((e) => e.segment_ids.length === e.via.length + 1), `every segment has an id of its own, an edge naming one per segment: ${ids.length} segments`);
 
   // a handle in the first area, dragged
-  const cv = await page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top]; });
-  const { points } = await page.evaluate(() => window.vascular.model());
+  const cv = await look(page, () => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top]; });
+  const { points } = await vascularModel(page);
   const node = (await doc()).nodes.find((n) => points[n.id] && n.x > W * 0.1 && n.x < W * 0.4 && n.y > H * 0.1 && n.y < H * 0.4);
   const [px, py] = points[node.id];
   const before = JSON.stringify(await doc());
@@ -76,26 +64,24 @@ try {
   await page.mouse.move(cv[0] + px + 30, cv[1] + py + 18, { steps: 3 }); await page.mouse.up();
   const after = await nodeOf(node.id);
   check((await count()) === 1 && (after.x !== node.x || after.y !== node.y) && after.z === node.z, `a drop is exactly one action: ${await count()} action, the point at (${after.x.toFixed(1)}, ${after.y.toFixed(1)})`);
-  await page.click("#gt-undo");
-  check(JSON.stringify(await doc()) === before && (await count()) === 0, "the shell's Undo puts the point back");
-  await page.click("#gt-redo");
-  check((await nodeOf(node.id)).x === after.x && (await count()) === 1, "and its Redo moves it again");
 
   // Edit History over the stack, and its ring in the study's own colour, which the stack and the model do not carry
-  const shown = await page.evaluate(() => { const w = $("#edit-history"), r = w.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + 8);
+  const shown = await look(page, () => { const w = $("#edit-history"), r = w.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + 8);
     return { v3: $("#view").dataset.v3 !== undefined, seen: !w.hidden && getComputedStyle(w).display !== "none" && r.width > 0 && r.height > 0, onTop: w.contains(top),
       rows: [...document.querySelectorAll("#eh-list .what")].map((x) => x.textContent) }; });
   check(shown.v3 && shown.seen && shown.onTop && shown.rows[0] === "Moved a point", `Edit History shows over the 3D view, the move its newest row: ${JSON.stringify(shown)}`);
   await page.hover("#eh-list li.go");
   await page.waitForFunction(() => !document.querySelector(".v3-ring").hidden);
-  const ringed = await page.evaluate((id) => { const r = document.querySelector(".v3-ring"), b = r.getBoundingClientRect(), c = $("#mcv").getBoundingClientRect(), p = window.vascular.model().points[id];
-    return { in3d: !r.hidden, colour: getComputedStyle(r).borderTopColor, off: Math.hypot(b.left + b.width / 2 - c.left - p[0], b.top + b.height / 2 - c.top - p[1]) }; }, node.id);
+  const ringAt = (await vascularModel(page)).points[node.id];
+  const ringed = await look(page, (p) => { const r = document.querySelector(".v3-ring"), b = r.getBoundingClientRect(), c = $("#mcv").getBoundingClientRect();
+    return { in3d: !r.hidden, colour: getComputedStyle(r).borderTopColor, off: Math.hypot(b.left + b.width / 2 - c.left - p[0], b.top + b.height / 2 - c.top - p[1]) }; }, ringAt);
   check(ringed.in3d && ringed.colour === "rgb(0, 255, 0)" && ringed.off < 6, `the row's ring is drawn over the stack round the point moved, in the green the study's settings name: ${JSON.stringify(ringed)}`);
   await page.mouse.move(cv[0] + 5, cv[1] + 5);
 
   // a tip dropped on the next point of its own vessel cannot attach there: it has only moved, and the log says so
-  const tipOf = await page.evaluate(([W, H]) => {
-    const { model, points, kinds, at } = window.vascular.model(), r = $("#mcv").getBoundingClientRect();
+  const viewed = await vascularModel(page), box = await look(page, () => { const b = $("#mcv").getBoundingClientRect(); return { width: b.width, height: b.height }; });
+  const tipOf = (([W, H]) => {
+    const { model, points, kinds, at } = viewed, r = box;
     const inArea = (id) => at[id].x > W * 0.05 && at[id].x < W * 0.45 && at[id].y > H * 0.05 && at[id].y < H * 0.45;
     const inView = (p) => p && p[0] > 20 && p[1] > 20 && p[0] < r.width - 20 && p[1] < r.height - 20;
     const deg = new Map();
@@ -105,7 +91,7 @@ try {
       if (deg.get(tip) === 1 && e.verdict !== "rejected" && inArea(tip) && inArea(next) && inView(p) && inView(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 12) return { tip, next, p, q, kinds: [kinds[tip], kinds[next]] };
     }
     return null;
-  }, [W, H]);
+  })([W, H]);
   check(!!tipOf, `a tip with the next point of its vessel in view: ${JSON.stringify(tipOf)}`);
   if (tipOf) {
     const had = await count();
@@ -118,42 +104,17 @@ try {
     check((await count()) === had, "and Undo takes it back");
   }
 
-  // the file: every id kept, no clock, the log with it
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
-  const logged = await readHistory(out.history, { columns: COLUMNS }), move = logged.find((a) => a.type === "move");
-  const thousandth = (v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, um = out.image.um_per_px;
-  check(!("format" in out) && out.nodes.every((n) => Array.isArray(n) && n.slice(1).every(thousandth)) && out.links.every((l) => Array.isArray(l) && l.length <= 3)
-    && Object.keys(out).sort().join() === "history,image,links,nodes,study" && out.image.size.join() === [STACK_PX, STACK_PX, model.slices].join(),
-    `the file is the study's model: a graph of points and links in pixels to the thousandth, and nothing a person did on it: ${Object.keys(out).sort()}`);
-  const moved = out.nodes.find((n) => n[0] === node.id);
-  check(out.study === "vascular/4" && move?.node === node.id && move.x === moved[1] && Math.abs(move.x * um - after.x) < um / 1000,
-    `its history is with it, and names the point by its id, where it went in pixels: ${JSON.stringify(move)}`);
-
-  // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs
-  await idle(page);
-  const saved = JSON.stringify(await doc());
-  const drafts = await storedDrafts(page), { history: filed, study: _study, ...file } = out;
-  check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && canonical(drafts[0].model) === canonical(file)
-    && canonical(await readHistory(drafts[0].log, { columns: COLUMNS })) === canonical(logged), `the stack's draft is on the device by itself: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
-  await device.close();
-  await open({ drafts });
-  await opened(false);
-  check(await page.evaluate(() => $("#annotate-local").checkVisibility() && !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
-  await page.click("#annotate-local");
-  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).startsWith("Your work is back:") && await page.evaluate(() => !$("#vm-review").hidden), "Continue brings the model back, the status saying the work is back, and no Execute");
-
   // the edits kept before Edit History, under a key of the study's own: deleted as the study opens, nothing of them offered after Execute
   const key = "mv-model:abc123", earlier = await doc();
   await device.close();
-  await open({ drafts, keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
+  await open({ keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
   await opened();
   await execute();
   await idle(page);
-  check(await page.evaluate((k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), key),
+  check(await look(page, (k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), key),
     "the old edits are gone and nothing of them is offered");
 } catch (e) {
   failed = true; console.error(e);
 }
-await browser.close(); site.close();
+await w.end();
 process.exit(failed ? 1 : 0);

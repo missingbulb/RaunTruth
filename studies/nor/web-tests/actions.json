@@ -1,0 +1,72 @@
+{
+ "output": {
+  "image": {"name":"slide.tif","sha256":"abababababababababababababababababababababababababababababababab","width":400,"height":300,"um_per_px":0.17},
+  "finder": "tl",
+  "finder_settings": {},
+  "filters": {"values":{},"off":[]},
+  "numbered": 4,
+  "cands": [
+   {
+    "i": 0,
+    "n": 1,
+    "x": 10,
+    "y": 10,
+    "bb": [5,8,15,12],
+    "lines": {"length":[[5,10],[15,10]],"red":[[8,10],[12,10]],"width":[[10,8],[10,12]]},
+    "m": {"length":10,"red_length":4,"width":4,"red_over_length":0.4,"length_over_width":2.5},
+    "fail": null,
+    "id": "c1"
+   },
+   {
+    "i": 1,
+    "n": 2,
+    "x": 50,
+    "y": 50,
+    "bb": [45,48,55,52],
+    "lines": {"length":[[45,50],[55,50]],"red":[[48,50],[52,50]],"width":[[50,48],[50,52]]},
+    "m": {"length":10,"red_length":4,"width":4,"red_over_length":0.4,"length_over_width":2.5},
+    "fail": "dim",
+    "id": "c2"
+   },
+   {
+    "i": 2,
+    "n": 3,
+    "x": 80,
+    "y": 80,
+    "bb": [75,78,85,82],
+    "lines": {"length":[[75,80],[85,80]],"red":[[78,80],[82,80]],"width":[[80,78],[80,82]]},
+    "m": {"length":10,"red_length":4,"width":4,"red_over_length":0.4,"length_over_width":2.5},
+    "fail": null,
+    "id": "c3"
+   },
+   {
+    "i": 3,
+    "n": 4,
+    "x": 30,
+    "y": 70,
+    "bb": [25,68,35,72],
+    "lines": {"length":[[25,70],[35,70]],"red":[[28,70],[32,70]],"width":[[30,68],[30,72]]},
+    "m": {"length":10,"red_length":4,"width":4,"red_over_length":0.4,"length_over_width":2.5},
+    "fail": null,
+    "id": "c4"
+   }
+  ]
+ },
+ "actions": [
+  {"type":"approve","cand":"c1"},
+  {"type":"approve","cand":"c2"},
+  {"type":"undecide","cand":"c1"},
+  {"type":"set-lines","cand":"c4","lines":{"length":[[23,70],[37,70]]}},
+  {"type":"set-lines","cand":"c3","lines":{"red":[[77,80],[83,80]]}},
+  {"type":"set-lines","cand":"c3","lines":null},
+  {"type":"delete","cand":"c4"},
+  {"type":"undecide","cand":"c4"},
+  {"type":"add","cand":"u1","to":[200,100],"lines":{"length":[[195,100],[205,100]],"red":[[198,100],[202,100]],"width":[[200,98],[200,102]]}},
+  {"type":"add","cand":"u2","to":[300,100],"lines":{"length":[[295,100],[305,100]],"red":[[298,100],[302,100]],"width":[[300,98],[300,102]]}},
+  {"type":"approve","cand":"u2"},
+  {"type":"delete","cand":"u1"},
+  {"type":"check-area","area":0,"grid":2,"box":[0,0,200,150],"on":true},
+  {"type":"check-area","area":1,"grid":2,"box":[200,0,400,150],"on":true},
+  {"type":"check-area","area":0,"grid":2,"box":[0,0,200,150],"on":false}
+ ]
+}

@@ -8,7 +8,7 @@ import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/page_counts.mjs";
+import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 import { realWorldClock } from "../../../web-tests/fakes/real_world_clock.mjs";
 import { prepare } from "./reader_stand_in.mjs";

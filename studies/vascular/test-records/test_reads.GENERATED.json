@@ -4,9 +4,6 @@
 "all": [
 ],
 "sets": {
-"08e18678": [
-"studies/vascular/web-tests/model_edit_counts.json"
-],
 "0fc22149": [
 "studies/vascular/web/algorithms.json"
 ],
@@ -23,6 +20,10 @@
 "studies/vascular/web/model/",
 "studies/vascular/web/summary-box/"
 ],
+"2a15fcd6": [
+"studies/vascular/web-tests/model_edit_counts.json",
+"studies/vascular/web-tests/render_cost.mjs"
+],
 "2bc112a4": [
 "studies/vascular/web/model/gt_actions.js",
 "studies/vascular/web/model/model_items.js"
@@ -30,7 +31,165 @@
 "31a1e171": [
 "studies/vascular/web-tests/test_vessel_hints_page.py"
 ],
-"34503032": [
+"39be315b": [
+"studies/vascular/web-tests/vessel_hints_driver.mjs",
+"web-tests/left_bar_edges.mjs"
+],
+"3f23380d": [
+"studies/vascular/web-tests/model_page_driver.mjs"
+],
+"45d38edc": [
+"studies/vascular/docs/literature/BIOLOGY-INVARIANTS.md",
+"studies/vascular/docs/literature/METHODS-SYNTHESIS.md",
+"studies/vascular/docs/literature/README.md",
+"studies/vascular/docs/literature/bizou-2026-nvu-angiogenic-programs.md",
+"studies/vascular/docs/literature/blinder-2013-cortical-angiome.md",
+"studies/vascular/docs/literature/cassot-2010-cortical-branching-patterns.md",
+"studies/vascular/docs/literature/freitas-andrade-2022-pyvane-endothelial-networks.md",
+"studies/vascular/docs/literature/hill-2020-aging-mra-cerebrovascular-loss.md",
+"studies/vascular/docs/literature/ji-2021-whole-brain-microvascular-topology.md",
+"studies/vascular/docs/literature/pfau-2024-bbb-regional-heterogeneity.md",
+"studies/vascular/docs/literature/rust-2020-fiji-vascular-analysis.md",
+"studies/vascular/docs/literature/smith-2019-capillary-networks-across-species.md",
+"studies/vascular/docs/literature/stefanitsch-2015-tpa-cerebrovascular-tree.md",
+"studies/vascular/docs/literature/sweeney-2019-bbb-physiology-disease.md",
+"studies/vascular/docs/literature/walchli-2020-hierarchical-vascular-network-imaging.md",
+"studies/vascular/docs/literature/wang-2022-cd31-vascular-network.md",
+"studies/vascular/docs/literature/zhang-2022-mastitis-angiogenesis-proteomics.md",
+"studies/vascular/web/development_history.json",
+"studies/vascular/web/poster.jpg"
+],
+"47b3fa0d": [
+"studies/vascular/model.schema.json"
+],
+"51ce3ce9": [
+"studies/vascular/web-tests/vessel_tasks_driver.mjs",
+"web-tests/page_motions.mjs"
+],
+"5826609e": [
+"studies/vascular/study.json"
+],
+"5a86e283": [
+"studies/vascular/lab/frontier.yaml",
+"studies/vascular/lab/trick_readings.yaml"
+],
+"64ab5b20": [
+"studies/vascular/web-tests/test_vessel_menu_page.py"
+],
+"6816b716": [
+"studies/vascular/web-tests/test_vessel_tasks_page.py"
+],
+"71aa481b": [
+"studies/vascular/web-tests/test_model_page.py"
+],
+"74315ac8": [
+"studies/vascular/web/ground-truth-tasks/tasks.html",
+"studies/vascular/web/summary-box/summary.html"
+],
+"7f62bcb8": [
+"studies/vascular/algorithm/evidence.py",
+"studies/vascular/algorithm/point_widths.py",
+"studies/vascular/algorithm/v2_scored_repair.py",
+"studies/vascular/algorithm/v3_geodesic_bridges.py",
+"studies/vascular/algorithm/v4_line_evidence.py",
+"studies/vascular/algorithm/v5_no_short_islands.py",
+"studies/vascular/algorithm/v6_close_small_gaps.py",
+"studies/vascular/algorithm/v7_vessel_slab.py",
+"studies/vascular/algorithm/vessel_model.py",
+"studies/vascular/docs/literature/"
+],
+"845d06ae": [
+"studies/vascular/web-tests/style_sweep.json"
+],
+"87639a01": [
+"studies/vascular/",
+"studies/vascular/algorithm-tests/",
+"studies/vascular/algorithm-tests/conftest.py",
+"studies/vascular/algorithm-tests/test_crop_hooks.py",
+"studies/vascular/algorithm-tests/test_extraction_score.py",
+"studies/vascular/algorithm-tests/test_hints_subset.py",
+"studies/vascular/algorithm-tests/test_scoring.py",
+"studies/vascular/algorithm-tests/test_small_gaps.py",
+"studies/vascular/algorithm-tests/test_vascular_damaged.py",
+"studies/vascular/algorithm-tests/test_vascular_ready.py",
+"studies/vascular/algorithm-tests/test_vessel_model_cleanup.py",
+"studies/vascular/algorithm-tests/test_vessel_model_curve.py",
+"studies/vascular/algorithm-tests/test_vessel_slab.py",
+"studies/vascular/algorithm/",
+"studies/vascular/data/",
+"studies/vascular/docs/",
+"studies/vascular/docs/gt-redesign/",
+"studies/vascular/docs/gt-redesign/paper_test/",
+"studies/vascular/lab/",
+"studies/vascular/lab/truth/",
+"studies/vascular/scorer.py",
+"studies/vascular/test-records/",
+"studies/vascular/test-records/long_test_durations.json",
+"studies/vascular/web-tests/",
+"studies/vascular/web-tests/fixtures/",
+"studies/vascular/web-tests/test_model_file.py",
+"studies/vascular/web-tests/test_overlay_look_page.py",
+"studies/vascular/web-tests/test_stack_page.py",
+"studies/vascular/web-tests/test_vascular_processing_box.py"
+],
+"899948a7": [
+"studies/vascular/web-tests/test_model_js.py"
+],
+"8e8d658c": [
+"studies/vascular/web/model/model.js"
+],
+"919175e8": [
+"studies/vascular/web/model-edit-layer/edit.js",
+"studies/vascular/web/model-view-layer/coverage.js",
+"studies/vascular/web/model-view-layer/layer.js",
+"studies/vascular/web/model-view-layer/model_canvas.js",
+"studies/vascular/web/model-view-layer/overlay_look.js",
+"studies/vascular/web/model-view-layer/widths_look.js"
+],
+"93d36024": [
+"studies/vascular/web-tests/vessel_gt_actions_driver.mjs",
+"web-tests/device_storage.mjs"
+],
+"969162db": [
+"studies/vascular/algorithm/vascular.py"
+],
+"9fff711d": [
+"studies/vascular/web-tests/popups.json"
+],
+"a01347e5": [
+"studies/vascular/web-tests/vessel_steps_driver.mjs",
+"web-tests/images.mjs",
+"web-tests/png_fixture.mjs"
+],
+"a467ac5d": [
+"studies/vascular/web/channel-display/channel_order.js",
+"studies/vascular/web/context-menu/menu.js",
+"studies/vascular/web/context-menu/menu3d.js",
+"studies/vascular/web/ground-truth-tasks/controls.js",
+"studies/vascular/web/ground-truth-tasks/item_pictures.js",
+"studies/vascular/web/ground-truth-tasks/tasks.js",
+"studies/vascular/web/model/drawing.js",
+"studies/vascular/web/model/seen.js",
+"studies/vascular/web/model/walk.js",
+"studies/vascular/web/model/widths.js",
+"studies/vascular/web/summary-box/box.js",
+"studies/vascular/web/summary-box/summary_view.js",
+"studies/vascular/web/vascular.js"
+],
+"ab319997": [
+"studies/vascular/web-tests/state_samples.py"
+],
+"aec7e739": [
+"studies/vascular/states.json"
+],
+"baf5065b": [
+"studies/vascular/web/summary-box/networks.js",
+"studies/vascular/web/summary-box/summary.js"
+],
+"d4797bd7": [
+"studies/vascular/web-tests/vessel_keys_driver.mjs"
+],
+"d890fd96": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "studies/",
@@ -54,12 +213,12 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/keys_legend.mjs",
 "web-tests/page_acts.mjs",
 "web-tests/page_click.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -178,177 +337,6 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
-"39be315b": [
-"studies/vascular/web-tests/vessel_hints_driver.mjs",
-"web-tests/left_bar_edges.mjs"
-],
-"3f23380d": [
-"studies/vascular/web-tests/model_page_driver.mjs"
-],
-"45d38edc": [
-"studies/vascular/docs/literature/BIOLOGY-INVARIANTS.md",
-"studies/vascular/docs/literature/METHODS-SYNTHESIS.md",
-"studies/vascular/docs/literature/README.md",
-"studies/vascular/docs/literature/bizou-2026-nvu-angiogenic-programs.md",
-"studies/vascular/docs/literature/blinder-2013-cortical-angiome.md",
-"studies/vascular/docs/literature/cassot-2010-cortical-branching-patterns.md",
-"studies/vascular/docs/literature/freitas-andrade-2022-pyvane-endothelial-networks.md",
-"studies/vascular/docs/literature/hill-2020-aging-mra-cerebrovascular-loss.md",
-"studies/vascular/docs/literature/ji-2021-whole-brain-microvascular-topology.md",
-"studies/vascular/docs/literature/pfau-2024-bbb-regional-heterogeneity.md",
-"studies/vascular/docs/literature/rust-2020-fiji-vascular-analysis.md",
-"studies/vascular/docs/literature/smith-2019-capillary-networks-across-species.md",
-"studies/vascular/docs/literature/stefanitsch-2015-tpa-cerebrovascular-tree.md",
-"studies/vascular/docs/literature/sweeney-2019-bbb-physiology-disease.md",
-"studies/vascular/docs/literature/walchli-2020-hierarchical-vascular-network-imaging.md",
-"studies/vascular/docs/literature/wang-2022-cd31-vascular-network.md",
-"studies/vascular/docs/literature/zhang-2022-mastitis-angiogenesis-proteomics.md",
-"studies/vascular/web/development_history.json",
-"studies/vascular/web/poster.jpg"
-],
-"47b3fa0d": [
-"studies/vascular/model.schema.json"
-],
-"51ce3ce9": [
-"studies/vascular/web-tests/vessel_tasks_driver.mjs",
-"web-tests/page_motions.mjs"
-],
-"5826609e": [
-"studies/vascular/study.json"
-],
-"5a86e283": [
-"studies/vascular/lab/frontier.yaml",
-"studies/vascular/lab/trick_readings.yaml"
-],
-"64ab5b20": [
-"studies/vascular/web-tests/test_vessel_menu_page.py"
-],
-"6816b716": [
-"studies/vascular/web-tests/test_vessel_tasks_page.py"
-],
-"6dc34aee": [
-"studies/vascular/web-tests/test_vascular_render_cost_page.py"
-],
-"71aa481b": [
-"studies/vascular/web-tests/test_model_page.py"
-],
-"74315ac8": [
-"studies/vascular/web/ground-truth-tasks/tasks.html",
-"studies/vascular/web/summary-box/summary.html"
-],
-"7f62bcb8": [
-"studies/vascular/algorithm/evidence.py",
-"studies/vascular/algorithm/point_widths.py",
-"studies/vascular/algorithm/v2_scored_repair.py",
-"studies/vascular/algorithm/v3_geodesic_bridges.py",
-"studies/vascular/algorithm/v4_line_evidence.py",
-"studies/vascular/algorithm/v5_no_short_islands.py",
-"studies/vascular/algorithm/v6_close_small_gaps.py",
-"studies/vascular/algorithm/v7_vessel_slab.py",
-"studies/vascular/algorithm/vessel_model.py",
-"studies/vascular/docs/literature/"
-],
-"82c67941": [
-"dev/tools/test-image/by_study.py",
-"studies/vascular/web-tests/render_counts.json",
-"web-tests/render_cost.py",
-"web-tests/render_cost_driver.mjs"
-],
-"8447e08a": [
-"studies/vascular/web-tests/render_cost.mjs"
-],
-"845d06ae": [
-"studies/vascular/web-tests/style_sweep.json"
-],
-"899948a7": [
-"studies/vascular/web-tests/test_model_js.py"
-],
-"8e8d658c": [
-"studies/vascular/web/model/model.js"
-],
-"8f2791a5": [
-"studies/vascular/",
-"studies/vascular/algorithm-tests/",
-"studies/vascular/algorithm-tests/conftest.py",
-"studies/vascular/algorithm-tests/test_crop_hooks.py",
-"studies/vascular/algorithm-tests/test_extraction_score.py",
-"studies/vascular/algorithm-tests/test_hints_subset.py",
-"studies/vascular/algorithm-tests/test_scoring.py",
-"studies/vascular/algorithm-tests/test_small_gaps.py",
-"studies/vascular/algorithm-tests/test_vascular_damaged.py",
-"studies/vascular/algorithm-tests/test_vascular_ready.py",
-"studies/vascular/algorithm-tests/test_vessel_model_cleanup.py",
-"studies/vascular/algorithm-tests/test_vessel_model_curve.py",
-"studies/vascular/algorithm-tests/test_vessel_slab.py",
-"studies/vascular/algorithm/",
-"studies/vascular/data/",
-"studies/vascular/docs/",
-"studies/vascular/docs/gt-redesign/",
-"studies/vascular/docs/gt-redesign/paper_test/",
-"studies/vascular/lab/",
-"studies/vascular/lab/truth/",
-"studies/vascular/scorer.py",
-"studies/vascular/test-records/",
-"studies/vascular/test-records/groups.json",
-"studies/vascular/test-records/long_test_durations.json",
-"studies/vascular/web-tests/",
-"studies/vascular/web-tests/fixtures/",
-"studies/vascular/web-tests/test_model_file.py",
-"studies/vascular/web-tests/test_overlay_look_page.py",
-"studies/vascular/web-tests/test_stack_page.py",
-"studies/vascular/web-tests/test_vascular_processing_box.py"
-],
-"919175e8": [
-"studies/vascular/web/model-edit-layer/edit.js",
-"studies/vascular/web/model-view-layer/coverage.js",
-"studies/vascular/web/model-view-layer/layer.js",
-"studies/vascular/web/model-view-layer/model_canvas.js",
-"studies/vascular/web/model-view-layer/overlay_look.js",
-"studies/vascular/web/model-view-layer/widths_look.js"
-],
-"93d36024": [
-"studies/vascular/web-tests/vessel_gt_actions_driver.mjs",
-"web-tests/device_storage.mjs"
-],
-"969162db": [
-"studies/vascular/algorithm/vascular.py"
-],
-"9fff711d": [
-"studies/vascular/web-tests/popups.json"
-],
-"a01347e5": [
-"studies/vascular/web-tests/vessel_steps_driver.mjs",
-"web-tests/images.mjs",
-"web-tests/png_fixture.mjs"
-],
-"a467ac5d": [
-"studies/vascular/web/channel-display/channel_order.js",
-"studies/vascular/web/context-menu/menu.js",
-"studies/vascular/web/context-menu/menu3d.js",
-"studies/vascular/web/ground-truth-tasks/controls.js",
-"studies/vascular/web/ground-truth-tasks/item_pictures.js",
-"studies/vascular/web/ground-truth-tasks/tasks.js",
-"studies/vascular/web/model/drawing.js",
-"studies/vascular/web/model/seen.js",
-"studies/vascular/web/model/walk.js",
-"studies/vascular/web/model/widths.js",
-"studies/vascular/web/summary-box/box.js",
-"studies/vascular/web/summary-box/summary_view.js",
-"studies/vascular/web/vascular.js"
-],
-"ab319997": [
-"studies/vascular/web-tests/state_samples.py"
-],
-"aec7e739": [
-"studies/vascular/states.json"
-],
-"baf5065b": [
-"studies/vascular/web/summary-box/networks.js",
-"studies/vascular/web/summary-box/summary.js"
-],
-"d4797bd7": [
-"studies/vascular/web-tests/vessel_keys_driver.mjs"
-],
 "dd44f42d": [
 "studies/vascular/web/icon.svg"
 ],
@@ -457,7 +445,6 @@
 ],
 "studies/vascular/web-tests/test_model_page.py::test_model_page": [
 "2bc112a4",
-"34503032",
 "3f23380d",
 "5826609e",
 "71aa481b",
@@ -466,24 +453,7 @@
 "919175e8",
 "a467ac5d",
 "baf5065b",
-"dd44f42d",
-"de3b4d67",
-"eb5e0f90",
-"eefc00e7",
-"f31487c8"
-],
-"studies/vascular/web-tests/test_vascular_render_cost_page.py::test_vascular_render_counts": [
-"2bc112a4",
-"34503032",
-"5826609e",
-"6dc34aee",
-"74315ac8",
-"82c67941",
-"8447e08a",
-"8e8d658c",
-"919175e8",
-"a467ac5d",
-"baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -492,7 +462,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_gt_actions_page.py::test_vessel_gt_actions_page": [
 "2bc112a4",
-"34503032",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -500,6 +469,7 @@
 "93d36024",
 "a467ac5d",
 "baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -510,7 +480,6 @@
 "studies/vascular/web-tests/test_vessel_hints_page.py::test_vessel_hints_page": [
 "2bc112a4",
 "31a1e171",
-"34503032",
 "39be315b",
 "5826609e",
 "74315ac8",
@@ -518,6 +487,7 @@
 "919175e8",
 "a467ac5d",
 "baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -527,7 +497,6 @@
 "studies/vascular/web-tests/test_vessel_keys_page.py::test_vessel_keys_page": [
 "27e7030b",
 "2bc112a4",
-"34503032",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -535,6 +504,7 @@
 "a467ac5d",
 "baf5065b",
 "d4797bd7",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -543,7 +513,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_menu_page.py::test_vessel_menu_page": [
 "2bc112a4",
-"34503032",
 "5826609e",
 "64ab5b20",
 "74315ac8",
@@ -551,6 +520,7 @@
 "919175e8",
 "a467ac5d",
 "baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -560,7 +530,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_steps_page.py::test_vessel_steps_page": [
 "2bc112a4",
-"34503032",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -568,6 +537,7 @@
 "a01347e5",
 "a467ac5d",
 "baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -577,7 +547,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_tasks_page.py::test_vessel_tasks_page": [
 "2bc112a4",
-"34503032",
 "51ce3ce9",
 "5826609e",
 "6816b716",
@@ -586,6 +555,7 @@
 "919175e8",
 "a467ac5d",
 "baf5065b",
+"d890fd96",
 "dd44f42d",
 "de3b4d67",
 "eb5e0f90",
@@ -878,10 +848,9 @@
 "dd44f42d"
 ],
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
-"08e18678",
+"2a15fcd6",
 "2bc112a4",
 "5826609e",
-"8447e08a",
 "8e8d658c",
 "eefc00e7"
 ],
@@ -949,12 +918,11 @@
 "5826609e",
 "64ab5b20",
 "6816b716",
-"6dc34aee",
 "71aa481b",
 "74315ac8",
 "7f62bcb8",
+"87639a01",
 "899948a7",
-"8f2791a5",
 "919175e8",
 "969162db",
 "aec7e739",
@@ -1291,10 +1259,6 @@
 "f31487c8"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"5826609e",
-"dd44f42d"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "5826609e",
 "dd44f42d"
 ],

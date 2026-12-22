@@ -3,6 +3,7 @@
 // Google does; or closes it, picking none.
 //   googlePicker(ctx).closes()   the showings after it are closed unpicked; picks(), as at first, every file shown is picked
 //   googlePicker(ctx).shown      what each showing offered: [{ids, appId, key, email}]
+//   googlePicker(ctx).loads      how many times the page loaded its script
 import { holder } from "./google_sign_in.mjs";
 import { googleDrive } from "./google_drive.mjs";
 
@@ -35,7 +36,7 @@ export const googlePicker = (ctx) => fakes.get(ctx);
 
 export async function fakeGooglePicker(ctx, world, outside) {
   let closing = false;
-  const picker = { shown: [], closes() { closing = true; return picker; }, picks() { closing = false; return picker; } };
+  const picker = { shown: [], loads: 0, closes() { closing = true; return picker; }, picks() { closing = false; return picker; } };
   fakes.set(ctx, picker);
   await ctx.exposeBinding("__fakePicker", (_, { token, ids, appId, key }) => {
     const who = holder(ctx, token);
@@ -46,5 +47,5 @@ export async function fakeGooglePicker(ctx, world, outside) {
     drive.granted.set(who.email, mine);
     return ids;
   });
-  outside.route(SCRIPT_URL, (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }));
+  outside.route(SCRIPT_URL, (route) => (picker.loads++, route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT })));
 }

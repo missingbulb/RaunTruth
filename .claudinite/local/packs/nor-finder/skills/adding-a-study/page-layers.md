@@ -80,12 +80,26 @@ with no model does nothing.
 The `study-layers-apart` check refuses a file or an import outside this table. Its list of allowed crossings,
 `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, is empty and only ever shrinks.
 
+## What a study gives the tests of every study
+
+`web-tests/test_every_study_*.py` ask every study, by its id alone, what must hold of any of them
+(`req/checks/every-study`): its algorithm's versions, its GT actions, its page. A study is held to them by
+existing; it adds data, not tests:
+
+- the module `states.json` names under `samples`: the drawn image its algorithm finds something in.
+- `web-tests/actions.json`: an answer and a list of the study's own GT actions, every kind of them at least once.
+
+A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What
+another study would
+have to test too goes into the tests of every study.
+
 ## Rendering cost: the baselines and how they move
 
-Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`): its
-`web-tests/test_<study>_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
+Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`):
+`web-tests/test_every_study_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a
+model of the
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
-`web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
+`web-tests/teststudy_render_cost.mjs` and
 `web-tests/teststudy_render_counts.json`).
 `web-tests/test_model_edit_cost.py` holds every study's GT actions to the `model_edit_counts.json` in that study's own `web-tests/` (the test study's is `web-tests/teststudy_model_edit_counts.json`). A count
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
@@ -96,7 +110,7 @@ stays so until a person takes it out; no study's baseline has one now.
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
 ```
-RENDER_COUNTS=update python3 -m pytest -q studies/<id>/web-tests/test_<id>_render_cost_page.py
+RENDER_COUNTS=update python3 -m pytest -q web-tests/test_every_study_render_cost_page.py -k <id>
 ```
 
 ```

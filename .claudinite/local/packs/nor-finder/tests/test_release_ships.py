@@ -2,6 +2,9 @@
 The Release workflow wakes the release, and waits to check the released site, only when it does (req/checks/live-site).
 
     python3 -m pytest .claudinite/local/packs/nor-finder/tests
+
+How it works: each case builds a small git history in a scratch repo and runs release/ships.mjs under Node in a
+process on a commit, reading its answer; git's history is the input, so it cannot be drawn in memory.
 """
 import json
 import os

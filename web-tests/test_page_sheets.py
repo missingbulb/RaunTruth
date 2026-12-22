@@ -1,6 +1,10 @@
 """The page's stylesheets under one declared cascade: both pages link the layer order first, it names exactly the
 layers the stylesheets use, every stylesheet under web/ is linked by a page, and none imports another; and the light
-theme a person picks is the light theme the system asks for. Read as text, no browser."""
+theme a person picks is the light theme the system asks for. Read as text, no browser.
+
+How it works: it globs every stylesheet under web/ and the studies' web/ and reads their text and the pages' links as
+text.
+"""
 import glob
 import os
 import re

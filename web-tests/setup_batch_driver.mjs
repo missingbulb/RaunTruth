@@ -4,13 +4,10 @@
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
-import { image } from "./images.mjs";
-import { card, pickOf, head } from "./setup_images_page.mjs";
+import { standIn, idle, image, card, pickOf, head, look } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, FILES, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
 const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
 const A = root.folder("Slides"), B = root.folder("Fields");
 const NAMES = { A: ["a1.png", "a2.png", "a3.png", "a4.png"], B: ["b1.png", "b2.png"] };
@@ -23,12 +20,12 @@ root.indexes(Object.entries(rec).map(([n, r]) => ({ id: r.id, name: n, folder: r
 root.saysStudy({ folders: [A.id, B.id], marks: { [sha(pics["a2.png"])]: { locked: { file: locked.id, by: EMAIL } } } });
 
 const study = () => {
-  const settings = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "rauntruth-study.json").bytes.toString());
-  const held = FILES.find((f) => f.id === settings.index_file);
+  const settings = root.study();
+  const held = w.driveFile(settings.index_file);
   return held ? { ...settings, tags: JSON.parse(held.bytes.toString()).tags, index: JSON.parse(held.bytes.toString()) } : settings;
 };
 // what the selection shows: the cards selected and their checkboxes, the detail pane's heading, Select all, the folders' checkboxes
-const shown = (p) => p.evaluate(() => {
+const shown = (p) => look(p, () => {
   const name = (c) => c.querySelector(".label .name").textContent;
   const cards = [...document.querySelectorAll("#images-rows .img-row")];
   const box = (b) => (b.indeterminate ? "some" : b.checked ? "all" : "none");
@@ -44,7 +41,7 @@ const is = async (p, names, what) => {
 const click = (p, name, modifiers = []) => p.click(`${card(name)} .label .name`, { modifiers });
 // Esc in the list lets the selection go
 const clear = async (p) => { await p.focus(`#images-rows .img-row[aria-selected="true"], #images-rows .img-row`); await p.keyboard.press("Escape"); };
-const actions = (p) => p.evaluate(() => [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+const actions = (p) => look(p, () => [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
 
 const page = await open(true, { setup: true });
 await page.setViewportSize({ width: 1400, height: 900 });
@@ -134,9 +131,9 @@ await idle(page);
 await is(page, ["a1.png", "b2.png"], "a folder of the rail chosen scrolls to it and keeps the selection");
 // Request a model: a locked image in the selection holds it back; without it, each entry flagged in one write
 const request = '#detail-pane .request-model';
-await check(await page.evaluate((sel) => !document.querySelector(sel).disabled, request), "Request a model offered with no locked image selected");
+await check(await look(page, (sel) => !document.querySelector(sel).disabled, request), "Request a model offered with no locked image selected");
 await click(page, "a2.png", ["Control"]);
-await check(await page.evaluate((sel) => document.querySelector(sel).disabled, request), "a locked image selected holds Request a model back");
+await check(await look(page, (sel) => document.querySelector(sel).disabled, request), "a locked image selected holds Request a model back");
 await click(page, "a2.png", ["Control"]);
 await page.click(request);
 await idle(page);
@@ -144,7 +141,7 @@ const entries = Object.fromEntries((study().index.images || []).map((e) => [e.na
 await check(entries["a1.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a3.png"]?.requested, "Request a model flags each selected image's index entry", entries);
 await is(page, ["a1.png", "b2.png"], "the selection kept once the write is done");
 // a flag on each image, ticked where every image selected is requested, part-ticked where some are, and taken back by unticking it
-const flagOf = (p) => p.evaluate((sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, request);
+const flagOf = (p) => look(p, (sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, request);
 await check(await flagOf(page) === "all", "Request a model is ticked where every image selected is requested", await flagOf(page));
 await click(page, "a3.png", ["Control"]);
 await check(await flagOf(page) === "some", "and part-ticked where only some are", await flagOf(page));
@@ -159,7 +156,7 @@ await check(await flagOf(page) === "all", "and ticking it again asks once more",
 
 // Hidden from members: a property of each selected image, no tag and no hide rule
 const hiddenBox = "#detail-pane .image-hidden";
-const boxState = (p) => p.evaluate((sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, hiddenBox);
+const boxState = (p) => look(p, (sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, hiddenBox);
 await check(await boxState(page) === "none", "with no selected image hidden the box is clear");
 await click(page, "a3.png");
 await page.check(hiddenBox);
@@ -169,7 +166,7 @@ await check(kept.tags?.images?.[rec["a3.png"].id]?.hidden === true && !(kept.hid
   "Hidden from members marks the image hidden in its record, with no tag and no hide rule", { hide: kept.hide, tags: kept.tags });
 await check(kept.index.images.find((e) => e.name === "a3.png")?.hidden === true && !kept.index.images.find((e) => e.name === "a1.png")?.hidden, "and its index entry hidden, the others not", kept.index.images);
 await check(/^Hid 1 image from members\./.test(await page.textContent("#status")), "it says it hid the image", await page.textContent("#status"));
-await check(await page.evaluate((n) => document.querySelector(`#images-rows .img-row[data-id="${n}"]`).dataset.hidden === "true", rec["a3.png"].id), "and its card shows it hidden");
+await check(await look(page, (n) => document.querySelector(`#images-rows .img-row[data-id="${n}"]`).dataset.hidden === "true", rec["a3.png"].id), "and its card shows it hidden");
 await click(page, "a1.png", ["Control"]);
 await check(await boxState(page) === "some", "one hidden and one not selected: the box shows a part");
 await page.check(hiddenBox);

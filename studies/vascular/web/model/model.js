@@ -395,8 +395,10 @@ export const hundredth = (v) => Math.round(v * 100) / 100;
  * @returns {Work}
  */
 export function work(m) {
-  const um = m.um_per_px, px = (/** @type {number} */ v) => milli(v / um), has = (/** @type {number} */ id) => m.nodes.has(id);
-  const widths = [...m.nodes.values()].filter((n) => n.width).map((n) => /** @type {SaidWidth} */ ([n.id, /** @type {Width} */ (n.width).how]));
+  const um = m.um_per_px, px = (/** @type {number} */ v) => milli(v / um), there = new Set(m.segments.filter(confirmed).flatMap((s) => [s.a, s.b]));
+  // a point of a declined vessel alone is not in the file, and nothing said of it is work on the file
+  const has = (/** @type {number} */ id) => there.has(id);
+  const widths = [...m.nodes.values()].filter((n) => n.width && has(n.id)).map((n) => /** @type {SaidWidth} */ ([n.id, /** @type {Width} */ (n.width).how]));
   const unclear = (m.unclear_junctions || []).filter(has);
   return { approved: [...(m.checked_junctions || []).filter(has), ...m.segments.filter((s) => confirmed(s) && approved(s)).map((s) => /** @type {[number, number]} */ ([s.a, s.b]))],
     checked: (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2).map((g) => (
@@ -1140,7 +1142,7 @@ export function review(m, i, verdict) {
  * @returns {Model}
  */
 export function decide(m, segs, verdict) {
-  const theirs = (/** @type {number} */ i) => !!m.segments[i] && !m.segments[i].drawn;
+  const theirs = (/** @type {number} */ i) => !!m.segments[i] && !m.segments[i].drawn && (m.segments[i].verdict ?? null) !== verdict;
   if (![null, 'accepted', 'rejected'].includes(verdict) || !segs.some(theirs)) return m;
   const d = draft(m);
   for (const i of segs) if (theirs(i)) { const s = /** @type {Segment} */ (d.segment(i)); if (verdict) s.verdict = verdict; else delete s.verdict; }

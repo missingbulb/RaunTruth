@@ -1,0 +1,5 @@
+# each test file: playwright-aaa, playwright-other (with its devices and page loads by call site), node-pyodide, process, repo-scan, node-unit or python-unit (tests-aaa-or-explained)
+studies/bbb/algorithm-tests/test_bbb_finder.py: python-unit
+studies/bbb/algorithm-tests/test_bbb_scorer.py: python-unit
+studies/bbb/web-tests/test_bbb_gt_actions.py: node-unit
+studies/bbb/web-tests/test_bbb_truth_tasks_page.py: playwright-aaa, 1 devices, 1 page loads

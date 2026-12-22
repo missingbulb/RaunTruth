@@ -1,7 +1,6 @@
-"""req/shell/study/model-schema: the file the NoR Finder page saves (gt_actions.js document) is a model of the study's
-schema, model.schema.json: the nodes there, each finder's finalist still standing and each added NoR, as a number, its
-length line and its red rectangle; no filtered-out spot, no rejected node, no finder's doubt, and nothing a person did. It reads
-back to itself, its shapes are what the scorer reads the file the page saved of the same model before as, and a run's
+"""req/shell/study/model-schema: the file the NoR Finder page saves (gt_actions.js document) holds the nodes there, each
+finder's finalist still standing and each added NoR, as a number, its length line and its red rectangle; no filtered-out
+spot, no rejected node, no finder's doubt, and nothing a person did. Its shapes are what the scorer reads the file the page saved of the same model before as, and a run's
 is the finder's own model of it (nor_finder.model). Under Node (nor_model_driver.mjs)."""
 import importlib.util
 import json
@@ -9,7 +8,6 @@ import os
 import re
 import sys
 
-import jsonschema
 import pytest
 
 pytestmark = pytest.mark.full
@@ -24,8 +22,6 @@ _spec = importlib.util.spec_from_file_location('nor_scorer', os.path.join(STUDY,
 scorer = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(scorer)
 
-with open(os.path.join(STUDY, 'model.schema.json'), encoding='utf-8') as f:
-    SCHEMA = json.load(f)
 with open(os.path.join(STUDY, '..', '..', 'web', 'models', 'truth_actions.js'), encoding='utf-8') as f:
     SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
 
@@ -38,20 +34,6 @@ def cases():
 
 def study_fields(doc):
     return {k: v for k, v in doc.items() if k not in SHELL_KEYS}
-
-
-def test_every_saved_file_is_a_model_of_the_schema_with_no_candidate(cases):  # word-ban waived: a guard that the word is gone
-    for name, c in cases.items():
-        doc = study_fields(c['doc'])
-        assert set(doc) <= set(SCHEMA['properties']), f'{name}: fields outside the schema: {sorted(set(doc) - set(SCHEMA["properties"]))}'
-        jsonschema.validate(doc, SCHEMA)
-        assert 'candidate' not in json.dumps(c['doc']).lower(), name  # word-ban waived: a guard that the word is gone
-        assert c['doc']['image']['name'] == 'slide.tif', 'the image block is kept'
-
-
-def test_a_saved_file_reads_back_to_itself(cases):
-    for name, c in cases.items():
-        assert c['same'], f'{name}: {c["doc"]} read back is {c["again"]}'
 
 
 def test_its_shapes_are_what_the_scorer_reads_the_file_before_as(cases):

@@ -233,3 +233,18 @@ def test_a_run_with_no_plan_keeps_every_test():
     items = [types.SimpleNamespace(nodeid='t/test_a.py::test_a2')]
     quick.pytest_collection_modifyitems(None, items)
     assert len(items) == 1
+
+
+def test_failed_reruns_the_tests_that_failed_last_alone_and_with_none_the_quick_loop(tmp_path, monkeypatch):
+    cache = tmp_path / 'lastfailed'
+    cache.write_text(json.dumps({'t/test_b.py::test_b': True, 't/test_scan.py::test_every_file': True}))
+    ran, loops = [], []
+    monkeypatch.setattr(quick.subprocess, 'run', lambda cmd, **kw: ran.append(cmd) or types.SimpleNamespace(returncode=1))
+    monkeypatch.setattr(quick, 'run_tests', lambda named, every, more: loops.append(more) or 0)
+    assert quick.run_failed(['-x'], str(cache)) == 1
+    assert loops == [] and ran[0][ran[0].index('--lf'):] == ['--lf', '--lfnf', 'none', '-x']
+    # a run that failed nothing leaves the file empty, and one never made leaves none: the quick loop runs
+    cache.write_text('{}')
+    assert quick.run_failed(['-x'], str(cache)) == 0
+    assert quick.run_failed([], str(tmp_path / 'none')) == 0
+    assert loops == [['-x'], []] and len(ran) == 1

@@ -4,23 +4,21 @@
 // the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/shared (the Edit History
 // window's Common Model and local edits), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
 // extractions folder, shown GT wanted in the Drive dialog). Exits 1 on a failed check, 2 when it cannot run.
+// How it works: it reaches the stand-in Drive's own state (its files, the writes made, the folders view-only or kept
+// forever) to arrange and read a save, resolves a colour by painting a probe element in the page, and counts what the
+// page keeps through the store_cells instrument; the rest arranges, acts and reads through the world.
+import { fromScratch, standIn, held, unsettled, idle, expecting, NETWORK_GONE, look, act } from "./world.mjs";
 import { createHash } from "node:crypto";
-import { fromScratch } from "./annotating.mjs";
-import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
-import { held } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { idle } from "./page_until.mjs";
 import { readHistory, lastBy } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
-import { expecting, NETWORK_GONE } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
-const { ROOT, FILES, writes, keptForever, viewOnly, studyFile, open, dataManagement, check, done } = drive;
+const { w, ROOT, FILES, writes, keptForever, viewOnly, studyFile, open, deviceOf, dataManagement, check, done } = drive;
 // the study index says which folder each image is in, which is where its model is saved
 drive.root.indexes(folderImages(FILES, ROOT));
 const id = (name) => FILES.find((f) => f.folder && f.name === name)?.id;
@@ -30,16 +28,16 @@ const line = (page) => page.waitForFunction(() => { const e = document.querySele
 const openPng = async (page) => {
   await page.click("#load-remote");
   await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-  await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "the study's image opened from its folder");
+  await check(await look(page, (n) => st.fileName === n && !$("#run").disabled, png.name), "the study's image opened from its folder");
 };
 const asTagger = async (page) => { await openPng(page); await fromScratch(page, "#run"); return line(page); };
 // an image's ground-truth subfolder of before
 const subOf = (f) => `${f.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(f.bytes).digest("hex").slice(0, 8)}`;
 const [png, beta] = FILES.filter((f) => /\.png$/.test(f.name));
 // the folder's model summary, which only Study Setup writes: no save reads or writes it (req/shell/extractions/summary)
-const summary = drive.w.of(ROOT).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
+const summary = w.of(ROOT).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
 // whether the page offers Save, and the line it gives
-const saves = (page) => page.evaluate(() => ({ save: !$("#gt-submit").hidden, download: !$("#analysis-dl").hidden, access: $("#left .gt-access").dataset.access || "" }));
+const saves = (page) => look(page, () => ({ save: !$("#gt-submit").hidden, download: !$("#analysis-dl").hidden, access: $("#left .gt-access").dataset.access || "" }));
 
 const settings = FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json");
 
@@ -49,7 +47,7 @@ let page = await open(true);
 await asTagger(page);
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave");
 await check(!(await saves(page)).save && (await saves(page)).download, "where the store lets the user only view the image's folder, there is no Save, and Download is there", await saves(page));
-await page.context().close();
+await deviceOf(page).close();
 viewOnly.delete(ROOT);
 
 // writable: open the image from the study's folder, annotate from scratch, count, submit
@@ -61,17 +59,17 @@ await check(said.access === "write" && !said.text && !said.room, "writable: the 
 // no Analysis folder: a model is saved beside its image, so whoever Drive lets write the image's folder may save
 // (req/shell/extractions/layout)
 await check((await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", await saves(page));
-await page.evaluate(() => document.querySelector("#load-remote").click());
+await act(page, () => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
 const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item.wanted[data-id="${id}"] .strip`)?.textContent || null, beta.id, { timeout: STEP }).then((h) => h.jsonValue(), () => "");
-const wanted = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), png.id);
+const wanted = await look(page, (id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), png.id);
 await check(!wanted && other === "Wanted", "the Drive dialog marks Wanted the image whose index entry holds a request, and not the one with a Needs GT marker in the Analysis folder of before, which is no longer read", { wanted, other });
 await page.keyboard.press("Escape");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
-const openTitle = await page.evaluate(() => $("#gt-submit").dataset.help);
+const openTitle = await look(page, () => $("#gt-submit").dataset.help);
 await check(/Count checked/.test(openTitle) && /still open/i.test(openTitle), "with a task still open, Upload's tooltip names it", openTitle);
 // req/shell/ground-truth/tagging: annotating, the study's task is open once there is a count; a task's name opens it again
-const tagging = () => page.evaluate(() => ({ open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null, check: !!document.querySelector("#gt-tasks li.now #fx-check"),
+const tagging = () => look(page, () => ({ open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null, check: !!document.querySelector("#gt-tasks li.now #fx-check"),
   start: !!$("#gt-start") }));
 let tg = await tagging();
 await check(tg.open === "check" && tg.check && !tg.start, "counted while annotating, the study's task is open and there is no Start GT tagging", tg);
@@ -80,7 +78,7 @@ tg = await tagging();
 await check(tg.open === "check", "clicking a task's name opens it", tg);
 const submit = async () => {
   // the button sits in the item view's bar: pressed where it is
-  await page.evaluate(() => $("#gt-submit").click());
+  await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   const before = await page.textContent("#gt-msg");
   await page.click("#gt-send");
@@ -102,16 +100,16 @@ const gtDoc = parseModel(file.bytes.toString()), gtLast = await lastBy(gtDoc.his
 await check(gtLast.by === "tester@example.com" && !Number.isNaN(Date.parse(gtLast.at)) && !("tagger" in gtDoc) && !("created" in gtDoc) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file's history names who made it and when, and the file the image's SHA-256, and holds the study's marks", gtDoc);
 const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
-await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
+await check(run?.version?.site === (await look(page, () => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);
 // Update Model sends only a model that differs from the store's copy (owner, 2026-11-29): a mark added to send again
-await check(await page.evaluate(() => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
+await check(await look(page, () => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
 await page.click("#fx-add");
 msg = await submit();
 await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === subOf(png)) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
-await check(!drive.drive.calls.some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
+await check(!w.driveCalls().some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
 
 // Edit History tells the Common Model's edits from this device's (req/shell/ground-truth/shared): what the upload sent folds
 // into one row, its time blue, the algorithm's run standing apart; a mark added since is the device's own, its time orange
@@ -119,7 +117,7 @@ const uploaded = await readHistory(parseModel(FILES.find((f) => f.parent === ROO
 const sharedEdits = uploaded.filter((a) => !["open", "run", "base"].includes(a.type)).length;
 await page.click("#fx-add");
 await page.waitForFunction(() => document.querySelector("#eh-list > li .when.local"));
-const listed = () => page.evaluate(() => {
+const listed = () => look(page, () => {
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const paint = (el) => { const probe = document.createElement("span"); probe.style.color = el; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
   return [...document.querySelectorAll("#eh-list > li")].map((li) => {
@@ -138,14 +136,14 @@ await check(!!group && group.what === `Common Model · ${sharedEdits} edit${shar
   && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && r.shared && r.blue) && rowsNow.some((r) => r.what === "Image opened" && r.shared && r.blue),
   "Edit History folds the Common Model's edits into one blue-timed row, the run and the image's opening under it blue too, the edit since orange and called a local edit, each row's time on its left", rowsNow);
 // the count after "Common Model" is greyed a little (owner, 2026-12-17)
-await check(await page.evaluate(() => { const what = document.querySelector("#eh-list > li.shared .what"), n = what?.querySelector(".count");
+await check(await look(page, () => { const what = document.querySelector("#eh-list > li.shared .what"), n = what?.querySelector(".count");
   return !!n && /edits?$/.test(n.textContent) && !what.firstChild.textContent.includes("edit") && getComputedStyle(n).color !== getComputedStyle(what).color; }),
   "the Common Model's row greys its count of edits, not its name");
 // the times are one column, the fold's chevron in the column of the dot (owner, 2026-12-17)
 const timed = rowsNow.filter((r) => r.x !== undefined);
 await check(timed.length >= 4 && timed.every((r) => r.x === timed[0].x && r.lead === timed[0].lead) && rowsNow.some((r) => r.chev),
   "every row's time starts in one column, the chevron where the other rows have their dot", timed);
-await check(await page.evaluate(() => !document.querySelector("#eh-clear")), "there is no Clear all history");
+await check(await look(page, () => !document.querySelector("#eh-clear")), "there is no Clear all history");
 // unfolded, the Common Model's edits each show, their times blue
 await page.click("#eh-list > li.shared .eh-fold");
 rowsNow = await listed();
@@ -157,19 +155,19 @@ await page.click("#eh-list > li.shared .eh-fold");
 await page.click("#eh-list > li.shared .what");
 rowsNow = await listed();
 await check(rowsNow.some((r) => r.local && /\bundone\b/.test(r.cls)) && /\bhere\b/.test(rowsNow.find((r) => /\bshared\b/.test(r.cls))?.cls ?? "")
-  && await page.evaluate(() => !$("#gt-redo").disabled && $("#gt-submit").disabled),
+  && await look(page, () => !$("#gt-redo").disabled && $("#gt-submit").disabled),
   "a click on the Common Model's row goes back to it: the local edit is struck and can be redone, and there is nothing to upload", rowsNow);
 
 // req/shell/extractions/marks-shown: the Drive dialog and the image selector's recents say the image has an extraction of yours saved
 // the row's tag once it reads want, or what it read instead once the step's time is up: a row drawn from what the
 // device kept shows its old tag until the folder's listing comes, and draws it again then
 const tagAs = (row, want) => page.waitForFunction(([r, w]) => document.querySelector(r)?.textContent === w, [row, want], { timeout: STEP })
-  .then(() => want, () => page.evaluate((r) => document.querySelector(r)?.textContent ?? "", row));
+  .then(() => want, () => look(page, (r) => document.querySelector(r)?.textContent ?? "", row));
 // the dialog's model icon once its state is want ("model", "locked"), or the state it has once the step's time is up
 const iconAs = (row, want) => page.waitForFunction(([r, w]) => document.querySelector(r)?.dataset.state === w, [row, want], { timeout: STEP })
-  .then(() => want, () => page.evaluate((r) => document.querySelector(r)?.dataset.state ?? "", row));
+  .then(() => want, () => look(page, (r) => document.querySelector(r)?.dataset.state ?? "", row));
 const dialogTag = async (want) => {
-  await page.evaluate(() => document.querySelector("#load-remote").click());
+  await act(page, () => document.querySelector("#load-remote").click());
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
   const row = `#remote-list .item[data-id="${png.id}"] .model`;
   const tag = await iconAs(row, want);
@@ -179,10 +177,10 @@ const dialogTag = async (want) => {
 let tag = await dialogTag("model");
 await check(tag === "model", "the Drive dialog shows the saved image's model", tag);
 const recentTag = async (want) => {
-  await page.evaluate(() => { $("#image-menu").open = true; });
+  await look(page, () => { $("#image-menu").open = true; });
   const row = `#recent .recent[data-id="${png.id}"] .gt-tag`;
   const tag = await tagAs(row, want);
-  await page.evaluate(() => { $("#image-menu").open = false; });
+  await look(page, () => { $("#image-menu").open = false; });
   return tag;
 };
 tag = await recentTag("yours: saved");
@@ -192,15 +190,15 @@ await check(tag === "yours: saved", "and so does the image selector's list of re
 // to make (req/shell/ground-truth/setup)
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
-await check(await page.evaluate(() => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
-  "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await page.evaluate(() => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
+await check(await look(page, () => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
+  "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await look(page, () => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
 await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "and nothing made an Analysis folder or a Needs GT marker", FILES.map((f) => f.name));
 await page.click("#setup-rail [data-folder]");
 const cell = `#images-rows .img-row[data-id="${png.id}"]`;
 await page.waitForSelector(cell);
-const locked = () => page.evaluate(() => +document.querySelector('#images-chips button[data-chip="locked"] .n').textContent);
+const locked = () => look(page, () => +document.querySelector('#images-chips button[data-chip="locked"] .n').textContent);
 await check((await locked()) === 0 && !(await page.$(cell + " .review-gt")), "Study Setup counts no image with a locked model, and offers no review", await locked());
-await page.context().close();
+await deviceOf(page).close();
 studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { locked: { file: file.id, by: "tester@example.com" } } } });
 page = await open(true);
 // the Drive dialog is the study page's
@@ -212,7 +210,7 @@ await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
 await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: STEP });
 await check(!!(await page.$(cell + " .model[data-state=locked]")), "an image whose model is locked shows the lock");
-await page.context().close();
+await deviceOf(page).close();
 
 // req/shell/annotate/choice, req/shell/extractions/outsiders: someone not signed in loads the image and, from Drive, the locked model, with no algorithm run
 page = await open(false);
@@ -221,24 +219,24 @@ const downloads = [];
 page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("alt") === "media") downloads.push(decodeURIComponent(u.pathname.split("/").pop())); });
 await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility() && document.querySelector("#annotate-load").dataset.loads === "common");
-const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
+const beforeGt = await look(page, () => ({ processing: !$("#processing-box").hidden }));
 await check(!beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is not shown: it waits for Start New (req/shell/processing/runner)", beforeGt);
-const indexFile = drive.w.of(ROOT).study()?.index_file;
+const indexFile = w.of(ROOT).study()?.index_file;
 await check(downloads.every((d) => d === png.id || d === settings.id || d === indexFile), "before Load Common Model is pressed, only the image, the root's study file (which holds the marks) and the study's index Open Image lists are downloaded", downloads);
 await page.click("#annotate-load");
 await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
 await check(downloads.filter((d) => d !== png.id && d !== settings.id && d !== indexFile).join() === file.id, "signed out, its press reads the model alone", downloads);
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");
 await check(/locked/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says the model is locked, with the study's counts and no name", summed);
-await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);
+await check(/^Ground truth: \d+ pixels/.test(shown) && await look(page, () => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);
 // ground truth loaded or the algorithm run, never both: Processing is not shown
-const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
+const afterGt = await look(page, () => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
 await check(!afterGt.processing && afterGt.image, "with an extraction loaded, Processing is gone, the image in view", afterGt);
-await page.context().close();
+await deviceOf(page).close();
 
 // req/shell/extractions/unique-names: a second image of the same name once the extension is dropped, in the same folder: Update Common
 // Model writes nothing and says why; once it is renamed (and the index says so) the save goes through
-const twin = drive.w.of(ROOT).holds({ name: png.name.replace(/\.png$/, ".jpg"), bytes: Buffer.from(png.bytes) });
+const twin = w.of(ROOT).holds({ name: png.name.replace(/\.png$/, ".jpg"), bytes: Buffer.from(png.bytes) });
 const indexed = (images) => drive.root.indexes(images.map((f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Study folder"], size: f.bytes.length, sha: createHash("sha256").update(f.bytes).digest("hex"), modified: null })));
 indexed([png, beta, twin]);
 studyFile({ marks: {} });
@@ -248,7 +246,7 @@ await asTagger(page);
 const before = writes.length;
 await page.click("#fx-add");
 const refused = await (async () => {
-  await page.evaluate(() => $("#gt-submit").click());
+  await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open);
   await page.click("#gt-send");
   await page.waitForFunction(() => /Another image|Uploaded|not uploaded/.test($("#gt-msg").textContent));
@@ -257,36 +255,36 @@ const refused = await (async () => {
 await check(refused === "Another image in this folder has this name. Rename one in Drive so each can have its own model." && writes.length === before,
   "an image whose name another image in its folder shares gets no model: nothing is written and the approved sentence is said", { refused, writes: writes.slice(before) });
 await page.click("#gt-close");
-await page.context().close();
-drive.w.renameFile(twin, "other_name.jpg");
+await deviceOf(page).close();
+w.renameFile(twin, "other_name.jpg");
 indexed([png, beta, twin]);
 studyFile({ marks: {} });
 page = await open(true);
 await asTagger(page);
 await page.click("#fx-add");
-await page.evaluate(() => $("#gt-submit").click());
+await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded|Another image|not uploaded/.test($("#gt-msg").textContent));
 await check(/^Uploaded/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
-await page.context().close();
+await deviceOf(page).close();
 
 // the access to the image's folder not read, which the visit asks once: offline, the line says the work stays on this device
 // and an upload waits for a click online; with Drive failing to answer, it shows the error; neither speaks of a sign-in
 for (const offline of [true, false]) {
-  drive.drive.fails = (call) => /canAddChildren/.test(call.fields) && !call.batched;
+  w.driveFails((call) => /canAddChildren/.test(call.fields) && !call.batched);
   page = await open(true);
   await openPng(page);
   await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED"), async () => {
     if (offline) {
       // the network goes as the access is asked
       const asked = held();
-      drive.drive.hold = (call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null);
+      w.driveHolds((call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null));
       said = await covering(page, "tagger.access", "verdict", "offline", async () => {
         await unsettled(page).click("#annotate-scratch");
         await asked.asked;
-        await page.context().setOffline(true, { cutting: true });
-        drive.drive.hold = () => null;
+        await deviceOf(page).goesOffline(page, { cutting: true });
+        w.driveHolds(null);
         asked.release();
         return line(page);
       });
@@ -294,9 +292,9 @@ for (const offline of [true, false]) {
       await fromScratch(page, "#run", { run: false });
       said = await line(page);
     }
-    await page.context().close();
+    await deviceOf(page).close();
   }, { maybe: true });
-  drive.drive.fails = () => false;
+  w.driveFails(null);
   if (offline) await check(said.access === "offline" && /offline/.test(said.text) && /on this device/.test(said.text) && !/sign/i.test(said.text),
     "offline, the line says the work stays on this device, and nothing of a sign-in", said);
   else await check(said.access === "failed" && NETWORK_GONE.test(said.text) && /[^.]\.$/.test(said.text) && !/sign/i.test(said.text),
@@ -307,7 +305,7 @@ for (const offline of [true, false]) {
 // on a guess, though this user manages the study
 {
   const asked = held();
-  drive.drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) ? asked.hold() : null);
+  w.driveHolds((call) => (call.batched && /canAddChildren/.test(call.fields) ? asked.hold() : null));
   page = await open(true, { at: `${drive.origin}/web/teststudy` });
   let shown;
   await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|roles not read"), async () => {
@@ -316,15 +314,15 @@ for (const offline of [true, false]) {
       // the study's files read first, which the question does not wait on
       await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's files"));
       const unread = page.waitForEvent("console", { predicate: (m) => /roles not read/.test(m.text()), timeout: STEP });
-      await page.context().setOffline(true, { cutting: true });
+      await deviceOf(page).goesOffline(page, { cutting: true });
       await unread;
     });
     // the network back as soon as the question failed, so the study's own parts load
-    await page.context().setOffline(false);
+    await deviceOf(page).backOnline(page);
     await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
-    drive.drive.hold = () => null; asked.release();
-    shown = await page.evaluate(() => ({ setup: !document.querySelector("#open-setup").hidden, upload: !document.querySelector("#gt-submit").hidden }));
-    await page.context().close();
+    w.driveHolds(null); asked.release();
+    shown = await look(page, () => ({ setup: !document.querySelector("#open-setup").hidden, upload: !document.querySelector("#gt-submit").hidden }));
+    await deviceOf(page).close();
   }, { maybe: true });
   await check(!shown.setup && !shown.upload, "the roles not answered, neither Study Setup nor Upload is offered on a guess", shown);
 }
@@ -333,35 +331,35 @@ for (const offline of [true, false]) {
 // it over meet that themselves
 {
   const listing = held();
-  drive.drive.hold = (call) => (call.kind === "list" && call.parent === drive.ROOT ? listing.hold() : null);
+  w.driveHolds((call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null));
   page = await open(true, { at: `${drive.origin}/web/teststudy` });
   await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|not read"), async () => {
     await covering(page, "study.earlyRoot", "listing", "offline", async () => {
       await listing.asked;
-      await page.context().setOffline(true, { cutting: true });
+      await deviceOf(page).goesOffline(page, { cutting: true });
       await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
     });
-    await page.context().setOffline(false);
-    drive.drive.hold = () => null; listing.release();
+    await deviceOf(page).backOnline(page);
+    w.driveHolds(null); listing.release();
     await idle(page);
   }, { maybe: true });
-  await page.context().close();
+  await deviceOf(page).close();
 }
 // and the root deleted elsewhere under it: the root's read meets it gone, the reads that take it over meet that themselves
 {
   const listing = held(), record = FILES.find((f) => f.id === ROOT);
-  drive.drive.hold = (call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null);
+  w.driveHolds((call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null));
   page = await open(true, { at: `${drive.origin}/web/teststudy` });
   await expecting(/404|not found|not read|not kept/i, async () => {
     await covering(page, "study.earlyRoot", "listing", "deleted", async () => {
       await listing.asked;
-      drive.w.removeFile(record);
-      drive.drive.hold = () => null; listing.release();
+      w.removeFile(record);
+      w.driveHolds(null); listing.release();
       await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
     });
-    drive.w.restoreFile(record);
+    w.restoreFile(record);
     await idle(page);
   }, { maybe: true });
-  await page.context().close();
+  await deviceOf(page).close();
 }
 await done(0);
