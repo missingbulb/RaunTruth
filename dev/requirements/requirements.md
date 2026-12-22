@@ -5627,13 +5627,20 @@ nobody has decided: what the page does there is not a requirement yet.
   an element given twice costs and earns nothing; the order of either model's elements, the shell's fields and a
   person's work change nothing; an error in a damaged half does not count, and one outside it does. What its counts
   come to in a case of its own is data, in the study's `algorithm-tests/scorer_cases.json`: an answer, a truth and the
-  counts. A model nobody worked on is not finished ground truth, where the study says when one is.
+  counts. A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
+  image was checked (`req/lab/gt-tasks-done`).
+  Of its ground-truth actions, on that answer and on the study's own actions, kept as data in its
+  `web-tests/actions.json`: the file the page saves is the model Python made; after every action it is a model of the
+  schema and reads back with the work done on it; a verdict is the history's and never the file's; an action that
+  changes nothing, or whose element is gone, is skipped with a reason; every action is undone and redone step by step,
+  changes nothing in place, and says in words what it did and where; the history replays to the file; and the model is
+  final once every element has its verdict and the image was looked over.
   In Pyodide: every module imports, and the default version finds what the lab's Python finds.
   Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
   uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
   image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
   Test: `web-tests/test_every_study_algorithm.py`, `web-tests/test_every_study_scorer.py`,
-  `web-tests/test_every_study_page.py`,
+  `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
   `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
   </details>
 

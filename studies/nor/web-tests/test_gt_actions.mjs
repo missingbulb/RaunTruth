@@ -116,19 +116,6 @@ const tests = {
     assert.equal(N.covered(four.checked, [0, 0, 400, 300]), true, 'the whole image, checked under 2 × 2, is checked under any count');
     assert.equal(N.covered(four.checked, [133, 100, 267, 200]), true);
   },
-  'an action on a node that is gone is skipped'() {
-    for (const a of [{ type: 'approve' }, { type: 'delete' }, { type: 'undecide' }, { type: 'set-lines', lines: null }]) {
-      assert.deepEqual(run(start(), { ...a, cand: 'c9' }), { skip: 'its node is gone' }, a.type);
-    }
-    assert.deepEqual(run(start(), { type: 'mystery' }), { skip: 'not an action of this study' });
-  },
-  'every action leaves the model before it as it was'() {
-    let m = frozen(start());
-    for (const a of [{ type: 'approve', cand: 'c1' }, { type: 'set-lines', cand: 'c1', lines: { length: seg(10, 10, 12) } }, { type: 'delete', cand: 'c3' }, { type: 'undecide', cand: 'c3' },
-      { type: 'add', cand: 'u1', to: [5, 5], lines: linesAt(5, 5) }, { type: 'approve', cand: 'u1' }, { type: 'check-area', area: 2, grid: 10, box: [80, 0, 120, 30], on: true }, { type: 'delete', cand: 'u1' }]) {
-      m = frozen(run(m, a));
-    }
-  },
   'the document is the nodes there, each its number, its line and its red rectangle, and nothing a person did; the same twice'() {
     let m = start();
     m = run(m, { type: 'approve', cand: 'c1' });
@@ -217,22 +204,6 @@ const tests = {
       { format: 'norfinder-ground-truth/3', image: IMAGE, size: [400, 300], candidates: [], added: [], grid: 10, areas: [4] },  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
       { format: 'norfinder-ground-truth/2', image: IMAGE, labels: [] }]) assert.throws(() => N.load(old), /not a NoR model/, old.format);
   },
-  'undo and redo take each action back and forward'() {
-    const l = log();
-    const types = [{ type: 'approve', cand: 'c1' }, { type: 'delete', cand: 'c2' }, { type: 'set-lines', cand: 'c3', lines: { length: seg(80, 80, 14) } },
-      { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }, { type: 'check-area', area: 7, grid: 10, box: [280, 0, 320, 30], on: true }, { type: 'undecide', cand: 'c1' }];
-    for (const t of types) {
-      const before = canonical(l.model);
-      assert.ok(l.act(act(t)).model, t.type);
-      const after = canonical(l.model);
-      assert.notEqual(after, before, t.type);
-      l.undo();
-      assert.equal(canonical(l.model), before, `undo ${t.type}`);
-      l.redo();
-      assert.equal(canonical(l.model), after, `redo ${t.type}`);
-    }
-    assert.equal(l.count, types.length);
-  },
   'delete then undo brings the node back with its lines'() {
     const l = log();
     l.act(act({ type: 'set-lines', cand: 'c4', lines: { red: seg(30, 70, 6) } }));
@@ -241,7 +212,7 @@ const tests = {
     assert.deepEqual(node_(l.model, 'c4').edited, { red: seg(30, 70, 6) });
     assert.deepEqual(l.model.deleted, []);
   },
-  'describe names the node by its number, and every action reads'() {
+  'describe names the node by its number'() {
     const m = run(run(start(), { type: 'add', cand: 'u1', to: [812.4, 440.2], lines: linesAt(812, 440) }), { type: 'delete', cand: 'c4' });
     assert.equal(N.describe(act({ type: 'approve', cand: 'c3' }), 1, m), 'Approved #3');
     assert.equal(N.describe(act({ type: 'approve', cand: 'c3' }), 31, m), 'Approved 31 nodes');
@@ -257,8 +228,6 @@ const tests = {
     assert.equal(N.describe(act({ type: 'approve', cand: 'c9' }), 1, m), 'Approved a node');
     assert.equal(N.describe(act({ type: 'delete', cand: 'u1' }), 1, run(m, { type: 'delete', cand: 'u1' })), 'Deleted an added NoR', 'a removed NoR has no number left to name');
     assert.equal(N.describe({ type: 'run', output: output() }), '4 nodes');
-    for (const a of [{ type: 'approve', cand: 'c1' }, { type: 'undecide', cand: 'c1' }, { type: 'delete', cand: 'c1' }, { type: 'set-lines', cand: 'c1', lines: null },
-      { type: 'add', cand: 'u1', to: [1, 1] }, { type: 'check-area', area: 1, grid: 10, box: [40, 0, 80, 30], on: true }]) assert.notEqual(N.describe(act(a), 3, m), N.describe(act(a), 1, m), a.type);
   },
   'where is the node\'s box in image pixels, an added NoR\'s lines\' box, an area\'s rectangle'() {
     const m = run(run(start(), { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }), { type: 'delete', cand: 'c4' });
@@ -280,11 +249,6 @@ const tests = {
   },
   'lines changed in several rows folded into one are not said to be of several nodes'() {
     assert.equal(N.describe(act({ type: 'set-lines', cand: 'c3', lines: null }), 2, start()), 'Changed lines 2 times');
-  },
-  'a check against the document it replays to says verified'() {
-    const out = N.identify(output());
-    return check(N, [{ type: 'open', at: DAY }, { type: 'run', at: DAY, output: out }, act({ type: 'delete', cand: 'c2' })],
-      doc(run(N.start(out), { type: 'delete', cand: 'c2' })), { now: () => DAY }).then((r) => assert.equal(r.replay, 'verified'));
   },
 };
 
