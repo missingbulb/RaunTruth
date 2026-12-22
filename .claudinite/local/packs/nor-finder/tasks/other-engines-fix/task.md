@@ -1,8 +1,22 @@
 # Fix what failed on Firefox and WebKit
 
 The full test set runs nightly on Firefox and on WebKit, standing for Safari, in the Non-Chromium Browser Tests workflow
-(`req/checks/other-engines`), and its last finished run failed: the hand-off's reason names it. Make that run green
-again, in one pull request the owner reviews.
+(`req/checks/other-engines`), and its last finished run failed. Make that run green again, in one pull request the owner
+reviews.
+
+**The run to fix** is the one this command prints, from the repository root; the work item carries no run, and needs
+none. It exits 1 where that run failed, which is what you expect; where it exits 0, the run has passed since, and the
+work is done with nothing to deliver.
+
+```
+python3 dev/tools/build/other_engines.py last OWNER/NAME
+```
+
+**An Opus subagent does the work**, whatever model you run on: these are browser engines' differences and races, where a
+weaker model settles for the symptom. Start one with the Agent tool, `model: "opus"` and `run_in_background: false`, and
+give it the run's URL, the item's `Target-branch:` and `Target-pr:`, and the steps below word for word. Fix nothing
+yourself. When it returns, check that the pull request is open on the target branch and its body is as step 5 asks,
+sending the subagent back for what is missing.
 
 1. **Read what failed.** List the run's jobs and read each failed job's log, with this repository's `owner/name` and
    the run's id from its URL:
