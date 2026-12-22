@@ -37,6 +37,7 @@ export function fieldsPanel(lent, name, FIELDS) {
   const { $, stageAllows } = lent;
   const el = $(`[data-panel="${name}"]`);
   const write = settingsWriter(lent);
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($(`template[data-panel-template="${name}"]`)).content.cloneNode(true));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector(".set-msg")));
   const inputs = /** @type {Record<StudyField["key"], HTMLInputElement>} */ (Object.fromEntries(FIELDS.map((f) => [f.key, el.querySelector(`#${f.id}`)])));

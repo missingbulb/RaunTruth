@@ -20,6 +20,7 @@
  * }} options
  */
 export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "" }) {
+  // redrawn whole: each row listens for its own channel, which a kept row would go on changing
   host.replaceChildren(...channels.flatMap((c, k) => {
     const row = el("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);

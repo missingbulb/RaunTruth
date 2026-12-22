@@ -50,6 +50,8 @@ async function measured(rows) {
     await quiet();
     if (gate.length) { rounds++; gate.splice(0).forEach((ok) => ok()); continue; }
     if (await drawn()) break;
+    // a listing that came while the rows were looked at has told its arrival already
+    if (gate.length) continue;
     // something else of the page's is under way: the rows, or another listing, come next
     await Promise.race([new Promise((ok) => { arrived = ok; }), rowsOn(page, rows).catch(() => {})]);
   }

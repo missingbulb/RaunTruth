@@ -139,6 +139,7 @@ export function mount(shell) {
   }
   w.watch("card", (s) => (inArea(s) ? stepOf(s)?.c ?? null : null), (c) => {
     now.hidden = !c;
+    // redrawn whole: drawn only when the card changes
     /** @type {HTMLElement} */ ($("#mg-task-card")).replaceChildren(...(c ? [card(c)] : []));
   });
 
@@ -164,6 +165,7 @@ export function mount(shell) {
     }
     const box = /** @type {[number, number, number, number]} */ (/** @type {string} */ (x.box).split(",").map(Number)), [x0, y0, x1, y1] = box, moved = x.moved !== was?.moved;
     if (!frameLayer?.isConnected) frameLayer = shell.viewer.layer("mg-area", "tools");
+    // redrawn whole: another area, whose frame is all the layer holds
     if (frameBox !== x.box || !frameLayer.firstChild) { frameBox = x.box; frameLayer.replaceChildren(el("rect", { class: "mg-frame", x: x0, y: y0, width: x1 - x0, height: y1 - y0 })); }
     const go = moved && x.frame;
     if (go || areaOffered !== x.area) { areaOffered = x.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }

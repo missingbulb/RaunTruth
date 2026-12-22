@@ -1,0 +1,12 @@
+[
+  {
+    "name": "study-test-records",
+    "pathMatching": "/^studies\\/[^/]+\\/test-records\\//",
+    "changeKinds": [
+      "added",
+      "modified",
+      "deleted"
+    ],
+    "editShape": "any"
+  }
+]

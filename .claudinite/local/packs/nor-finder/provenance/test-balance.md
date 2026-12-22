@@ -101,3 +101,10 @@
 - **Rejected:** keeping a 2x-moved wall-time band for regrouping: wall time under a saturated runner
   measures waiting, not cost.
 - **Model:** claude-opus-5-5
+
+## 2026-12-22 · policy-changed · one class for every study's test records, no study named
+- **Reason:** the policy listed each study by name, which `studies-stay-home` advises against, and a
+  new study's records would have parked the run until someone added it.
+- **Mechanism:** `study-test-records` in the pack's `merge-rules.json`:
+  `studies/<any>/test-records/`.
+- **Rejected:** `under:studies`, which would let a study's code land unreviewed.

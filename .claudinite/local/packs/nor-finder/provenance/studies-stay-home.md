@@ -17,3 +17,14 @@
 - **Rejected:** the bare short name of an ordinary-word title ("Vascular", "Microglia"): biology
   uses the word, and the recipe book names published pipelines by it; only its possessive counts.
 - **Landed:** #1604
+
+## 2026-12-22 · reaffirmed · still coded, and a plain word search goes before the patterns
+- **Source:** the owner asked whether a declared check could carry it. It was built as one and run
+  beside this one.
+- **Reason:** the check took 5 to 6 s of its 10 s limit and passed it on a busy machine, a false
+  block. Every name holds the id or the title's first word, so only a text holding one is matched:
+  0.06 s, the same findings.
+- **Actor:** @missingbulb (owner).
+- **Rejected:** a declared check (a value set drawn from each `study.json`,
+  `forbidEveryFileMatching`): it added 2 to 5 s, reported one line a file for each pattern, some of
+  them repeated, and had to name the default study rather than read it from the page.

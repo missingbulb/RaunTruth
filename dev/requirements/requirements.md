@@ -2640,7 +2640,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/image/views-2d`), which stay. Its last item, Frame the tile, is not a view: it moves to the top of the
   Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
   out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
-  `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
+  `web-tests/test_study_contract.py`, and the ground-truth tasks' test of a study that tags areas.
 
   What follows was set before, kept for the record.
 
@@ -5682,7 +5682,8 @@ nobody has decided: what the page does there is not a requirement yet.
   on its newest commit that is not a release (`dev/tools/test-image/tested.py`), and by hand; a night where that run
   failed runs none. Its failures open no
   issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
-  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
+  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent reads the same run with
+  the same command and has an Opus subagent (set by the owner on 2026-12-22) fix what failed in a
   pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
   `web-tests/test_other_engines.py` (the run's verdict; the workflows themselves are reviewed, not tested). What follows is the requirement before it, kept for the record.
 

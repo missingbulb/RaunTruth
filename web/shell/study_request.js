@@ -88,6 +88,7 @@ export function studyRequest({ $, remote, signIn }) {
    */
   function verdict(n, state, ...words) {
     line(n).dataset.verdict = state;
+    // redrawn whole: one short verdict in place of another
     /** @type {Element} */ (line(n).querySelector(".verdict")).replaceChildren(...words);
   }
   function draw() {

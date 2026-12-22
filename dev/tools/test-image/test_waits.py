@@ -53,8 +53,8 @@ def ledgered(test, s, ms, where):
 
 def test_each_test_falls_in_the_group_its_path_says():
     assert [waits.group_of(t) for t in (
-        'studies/nor/web-tests/test_nor_render_cost_page.py::t', 'studies/nor/web-tests/test_nor_page.py::t',
-        'studies/nor/algorithm-tests/test_x.py::t', 'web-tests/test_shell_states_page.py::t[a]', 'web-tests/explore/test_explore.py::t',
+        'studies/acme/web-tests/test_acme_render_cost_page.py::t', 'studies/acme/web-tests/test_acme_page.py::t',
+        'studies/acme/algorithm-tests/test_x.py::t', 'web-tests/test_shell_states_page.py::t[a]', 'web-tests/explore/test_explore.py::t',
         'web-tests/test_left_bar_page.py::t', 'web-tests/test_types.py::t', 'dev/tools/test-image/test_waits.py::t')] == [
         'render-cost', 'study page', 'study non-page', 'cross-study walks', 'explorer', 'shell page', 'web-tests non-page', 'tooling']
 
