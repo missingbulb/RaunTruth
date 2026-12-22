@@ -470,7 +470,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [], databases = [];
-      let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
+      let widerFont = false, traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
@@ -519,6 +519,8 @@ export function world(browser, origin) {
         // an engine that moves no display, as Firefox: what the stylesheet asks to keep on show through a transition
         // goes at once
         withoutDisplayMotion() { displayMotion = false; return device; },
+        // a font that sets buttons' text wider, as some machines' does
+        withWiderFont() { widerFont = true; return device; },
         kept() { profile = true; return device; },
         // a device of this much memory, in gigabytes, as navigator.deviceMemory says it (fakes/device_traits.mjs)
         withMemory(gb) { traits = { ...traits, memory: gb }; return device; },
@@ -567,6 +569,11 @@ export function world(browser, origin) {
           if (!displayMotion) await ctx.addInitScript(() => {
             const sheet = new CSSStyleSheet();
             sheet.replaceSync("*, *::before, *::after { transition-behavior: normal !important; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
+          if (widerFont) await ctx.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync("button { letter-spacing: 0.5px; }");
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (python) cdnServesPython(ctx);
