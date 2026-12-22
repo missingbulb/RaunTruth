@@ -34,7 +34,7 @@ const seed = ({ root = "named", others = "public", members = [EMAIL, Y], writing
 // the sharing check an aspect's choice in the rail starts, ended
 const checked = (page) => page.waitForFunction(() => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > 0);
 const settled = async (page, was = 0) => check(await look(page, (n) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > n, was),
-  "the sharing check has ended, once more than before", { was, now: await look(page, () => ({ ...$("#sharing-box").dataset })) });
+  "the sharing check has ended, once more than before", { was, now: await look(page, () => ({ state: $("#sharing-box").dataset.state, checks: $("#sharing-box").dataset.checks })) });
 const checks = (page) => look(page, () => +$("#sharing-box").dataset.checks);
 const shown = (page) => look(page, () => ({
   state: $("#sharing-state").textContent,

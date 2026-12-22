@@ -100,7 +100,7 @@ studyFile({ show_article: null });
 // own file, whatever the directory says
 {
   // a study of the repo's own besides TestStudy
-  const other = w.driveStudies().find((id) => id !== "teststudy");
+  const other = w.studiesOnDrive().find((id) => id !== "teststudy");
   w.studies.listed("teststudy", { title: "TestStudy", stage: "Develop" });
   w.studies.listed(other, { title: "Listed name", stage: "Analyze" });
   studyFile({ stage: "Analyze" });
