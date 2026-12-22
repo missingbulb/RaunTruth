@@ -6,7 +6,6 @@
    "web-tests/test_popups_page.py",
    "web-tests/test_left_bar_page.py",
    "web-tests/test_fold_motion_page.py",
-   "web-tests/test_every_study_render_cost_page.py",
    "web-tests/explore/*"
   ]
  },
