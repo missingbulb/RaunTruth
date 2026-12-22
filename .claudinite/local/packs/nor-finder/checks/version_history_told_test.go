@@ -116,3 +116,22 @@ func TestATipAddedIsNamedAtTheLinesEnd(t *testing.T) {
 	want(t, run("Roll\n\nVersion-history: A sideways scroll rolls the 3D view.\n"), `\btip 34\b`)
 	want(t, run("Roll\n\nVersion-history: none\n"), `\btip 34\b`)
 }
+
+// a tip whose file the change moves is the same tip at a new path
+func TestATipMovedWithItsFileIsNotAdded(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "web", "shell"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tips := "addTips([\n  { n: 6, title: \"Turning\", text: \"Drag.\" },\n]);\n"
+	if err := os.WriteFile(filepath.Join(root, "web", "shell", "viewer.js"), []byte(tips), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f := &checksdk.Fake{ChangedFiles: []string{"web/shell/viewer.js"}, Deleted: []string{"web/study/viewer.js"},
+		Messages: []string{"Move it\n\nVersion-history: none\n"}, Base: map[string]string{"web/study/viewer.js": tips}}
+	var out []string
+	for _, x := range versionHistoryTold(f.Repo(root)) {
+		out = append(out, x.Sentence)
+	}
+	want(t, out)
+}

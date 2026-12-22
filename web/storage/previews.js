@@ -6,7 +6,7 @@
 import { drawVolume, depthOf, TURN } from "../formats/stack.js";
 import { previewedHere } from "../formats/accepts.js";
 import { resolve, ramp } from "../formats/channels.js";
-import { PALETTES, depthPalettes } from "../study/image/depth_palettes.js";
+import { PALETTES, depthPalettes } from "../formats/depth_palettes.js";
 import { PREVIEWS } from "./study_root.js";
 
 export { PREVIEWS };

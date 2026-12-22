@@ -5,35 +5,35 @@
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
 // storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { store as remote } from "../../storage/storage.js";
-import { every } from "../../base/pacing.js";
-import { work } from "../../base/pending.js";
-import { asLoaded } from "../../base/as_loaded.js";
-import { keptChildren } from "../../base/kept_children.js";
-import { markOffline } from "../offline.js";
-import { holdOwns, CONNECTION } from "../../base/connection.js";
-import { isVsi } from "../../formats/vsi.js";
-import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, keptSize } from "../../storage/kept_images.js";
-import { isPreviews } from "../../storage/previews.js";
-import { hiddenImage, byName, chipTags, passes } from "../../formats/tags.js";
-import { keptByPage } from "../../formats/accepts.js";
-import { REMOTE_LINK } from "../../base/follows.js";
-import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
-import { modelName } from "../../formats/image_names.js";
-import { imageCards } from "../../shell/image_cards.js";
-import { analysisName, marksOf } from "../../models/truth_folders.js";
-import { lockedFile } from "../../models/lock.js";
-import { addTips } from "../../base/tips.js";
+import { store as remote } from "../storage/storage.js";
+import { every } from "../base/pacing.js";
+import { work } from "../base/pending.js";
+import { asLoaded } from "../base/as_loaded.js";
+import { keptChildren } from "../base/kept_children.js";
+import { markOffline } from "./offline_mark.js";
+import { holdOwns, CONNECTION } from "../base/connection.js";
+import { isVsi } from "../formats/vsi.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, keptSize } from "../storage/kept_images.js";
+import { isPreviews } from "../storage/previews.js";
+import { hiddenImage, byName, chipTags, passes } from "../formats/tags.js";
+import { keptByPage } from "../formats/accepts.js";
+import { REMOTE_LINK } from "../base/follows.js";
+import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../storage/drive_throttle.js";
+import { modelName } from "../formats/image_names.js";
+import { imageCards } from "./image_cards.js";
+import { analysisName, marksOf } from "../models/truth_folders.js";
+import { lockedFile } from "../models/lock.js";
+import { addTips } from "../base/tips.js";
 
-/** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
-/** @import { ListedFile, StoreError } from "../../storage/drive.js" */
-/** @import { StoreImage } from "../../storage/storage.js" */
-/** @import { Previews, PreviewEntry } from "../../storage/previews.js" */
-/** @import { TaggedImage } from "../../formats/tags.js" */
-/** @import { CardFile } from "../../shell/image_cards.js" */
-/** @import { ImageBrowser, ImageSource, Json, PageState, PartHooks, StudyManifest } from "../study_contract.js" */
+/** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
+/** @import { ListedFile, StoreError } from "../storage/drive.js" */
+/** @import { StoreImage } from "../storage/storage.js" */
+/** @import { Previews, PreviewEntry } from "../storage/previews.js" */
+/** @import { TaggedImage } from "../formats/tags.js" */
+/** @import { CardFile } from "./image_cards.js" */
+/** @import { ImageBrowser, ImageSource, Json, PageState, PartHooks, StudyManifest } from "../study/study_contract.js" */
 /** @import { imageKeeping } from "./image_keeping.js" */
-/** @import { loadBox, Recent } from "./load_box.js" */
+/** @import { loadBox, Recent } from "../study/image/load_box.js" */
 
 // {study root id: {at, index}}: each study's index as the dialog last read it, for working offline (req/shell/load/study-images)
 export const STUDY_INDEX = "rauntruth-study-index";
@@ -50,7 +50,7 @@ export function standingOf(map, marks, name, sha, saved) {
   const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
   return g.needed || g.saved || g.locked ? g : null;
 }
-// what the study's models are read through (truth_tagger.js): by analysis name, whether ground truth is wanted; the study file's marks
+// what the study's models are read through (truth_reader.js): by analysis name, whether ground truth is wanted; the study file's marks
 /** @typedef {{ status(): Promise<Map<string, { needed: boolean }>>, marks(): Promise<Marks> }} TruthReader */
 // a painter of an image's bytes as they arrive: whether it drew them
 /** @typedef {(buffer: ArrayBuffer, got: number) => boolean} PeekPush */
@@ -74,7 +74,7 @@ export function standingOf(map, marks, name, sha, saved) {
  * @typedef {ReturnType<typeof imageKeeping>} Keeping
  * @typedef {ReturnType<typeof loadBox>} LoadBox
  * @typedef {{
- *   $: import("../../shell/page.js").Query,
+ *   $: import("./page.js").Query,
  *   readJSON: <T = Json>(key: string, fallback?: T) => Json | T,
  *   writeJSON: (key: string, value: unknown) => void,
  *   peek: () => PeekPush,

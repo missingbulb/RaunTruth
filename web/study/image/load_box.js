@@ -5,8 +5,8 @@
 "use strict";
 import { BLOB } from "../../formats/file_fields.js";
 import { store as remote } from "../../storage/storage.js";
-import { STUDY_INDEX } from "./image_dialog.js";
-import { markOffline } from "../offline.js";
+import { STUDY_INDEX } from "../../shell/image_dialog.js";
+import { markOffline } from "../../shell/offline_mark.js";
 import { CONNECTION } from "../../base/connection.js";
 import { el, html, setHTML } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
@@ -25,7 +25,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */
 /** @import { Query } from "../../shell/page.js" */
-/** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "./image_dialog.js" */
+/** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "../../shell/image_dialog.js" */
 
 // an image opened lately: from the remote store, path its folders under the link, sha its SHA-256 once known; or, local, from
 // this computer

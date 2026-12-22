@@ -3,11 +3,11 @@
 // (storage.js). It needs of the shell the viewer's
 // picture of the image open and the study on show.
 "use strict";
-import { shape, stackPicture, drawVolume, TURN } from "../../formats/stack.js";
-import { IMAGES, IMAGE_NAME, IMAGE_AT, KEPT_SIZE, imageUrl, keepImage } from "../../storage/kept_images.js";
-/** @import { Volume } from "../../formats/stack.js" */
-/** @import { KeptWhere } from "../../storage/kept_images.js" */
-/** @import { ShellState, StudyManifest } from "../study_contract.js" */
+import { shape, stackPicture, drawVolume, TURN } from "../formats/stack.js";
+import { IMAGES, IMAGE_NAME, IMAGE_AT, KEPT_SIZE, imageUrl, keepImage } from "../storage/kept_images.js";
+/** @import { Volume } from "../formats/stack.js" */
+/** @import { KeptWhere } from "../storage/kept_images.js" */
+/** @import { ShellState, StudyManifest } from "../study/study_contract.js" */
 
 // what the keeping needs of the shell
 /**
