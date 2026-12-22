@@ -73,6 +73,10 @@
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
 //   root.indexes(folderImages(w.driveFiles(), data.id, "Data"))   the study index of the images a folder holds (folder_index.mjs)
+//   filePickerOf(page).picks("a.png", bytes)            the browser's own file picker on that page's device (fakes/file_picker.mjs)
+//   await choosesFile(page, () => page.click("#load"), file)   the file chosen in the file chooser an act opens
+//   await cacheKeys(page, "rauntruth-images-v1")         the addresses a cache the page keeps holds
+//   await recordsKept(page, "rauntruth-file-handles-v1", "files")   how many records a store of the page's IndexedDB holds
 import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -80,6 +84,7 @@ import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
 import { githubIn } from "./fakes/github_repo.mjs";
 import { cdnServesPython } from "./fakes/cdn.mjs";
 import { logKeptInTheBrowser } from "./fakes/log_storage.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
 export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, launch, keptContext, worldOf, atRest } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -339,6 +344,25 @@ export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
   await settled(page);
 }
+
+export const filePickerOf = (page) => filePicker(page.context());
+
+export async function choosesFile(page, acting, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await acting();
+  await (await chooser).setFiles(file);
+}
+
+export const cacheKeys = (page, name) => page.evaluate(async (n) => (await (await caches.open(n)).keys()).map((q) => q.url), name);
+
+export const recordsKept = (page, name, store) => page.evaluate(([name, store]) => new Promise((ok, no) => {
+  const q = indexedDB.open(name);
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => {
+    const count = q.result.transaction(store).objectStore(store).count();
+    count.onsuccess = () => { q.result.close(); ok(count.result); };
+  };
+}), [name, store]);
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
