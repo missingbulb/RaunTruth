@@ -360,7 +360,7 @@ def test_a_refusal_the_world_caused_and_what_the_page_says_of_it_are_not_found_w
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 def test_what_a_look_reads_of_a_wrapped_link_and_a_dialog_over_a_dialog():
-    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -429,6 +429,41 @@ def test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after(tmp_
     # the dialog grows open: its frames are on a sheet, and the animation the page started is named
     assert opened['happened']['frames'] > 1 and os.path.getsize(opened['happened']['sheet']) > 0, opened['happened']
     assert opened['happened']['motions'], opened['happened']
+
+
+@pytest.mark.chromium_only
+def test_a_step_that_changes_the_screen_at_once_is_caught_as_it_ended(tmp_path):
+    """A change painted in one frame, on a page with no motion, as a loaded machine paints an animated one: each step's
+    frames end on what the screen shows after it, and a step that changes nothing has no frame but the one before it.
+    Several openings and closings, as a frame lost only every other time is lost in one of them."""
+    from PIL import Image, ImageChops
+    still = 'style:*, *::before, *::after, ::backdrop { animation: none !important; transition: none !important }'
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user', '--plant', still)
+    version = numbered(s.first, 'button "v')
+    try:
+        for command in [('act', version), ('key', 'Escape')] * 3 + [('key', 'F8')] * 2:
+            code, said = s.page(*command, '--expect', 'it does what it does')
+            assert code == 0, said
+            s.page('saw', '--as-expected', 'yes', 'it did')
+        log = s.log()
+    finally:
+        s.page('end')
+
+    def apart(frame, shot):
+        """How far a frame is from a screenshot: the mean difference of a pixel's grey, of 255."""
+        diff = ImageChops.difference(frame, Image.open(shot).convert('L').resize(frame.size)).histogram()
+        return sum(v * n for v, n in enumerate(diff)) / sum(diff)
+
+    # the first key that is no shortcut may draw the keyboard's focus ring; the same key again changes nothing
+    *changed, _, nothing = log['steps']
+    assert len(changed) == 6
+    for step in changed:
+        assert step['happened']['frames'] > 1, (step['did'], step['happened'])
+        frames = tmp_path / 's' / 'seen' / f'step-{step["i"] + 1:03d}-frames'
+        last = Image.open(frames / sorted(os.listdir(frames))[-1]).convert('L')
+        after, before = apart(last, step['after']['shot']), apart(last, step['before']['shot'])
+        assert after < before / 4, (step['did'], after, before, step['happened'])
+    assert nothing['happened']['frames'] == 1 and nothing['happened']['changedFor'] == 0, nothing['happened']
 
 
 def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):

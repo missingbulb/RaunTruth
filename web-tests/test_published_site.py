@@ -183,8 +183,11 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
     # the studies' pictures of their looks are Study Setup's alone too (req/setup/settings/looks), but the view's, which the
     # study page's Model menu shows (req/shell/image/model-preview)
     looks = [p for p in listed if p.startswith('../studies/') and '/web/looks/' in p and not p.endswith('/web/looks/view.svg')]
-    assert not looks and (tmp_path / 'studies' / 'nor' / 'web' / 'looks' / 'ring.svg').is_file(), looks
-    assert '../studies/nor/web/looks/view.svg' in listed, 'the view picture is kept for working offline'
+    drawn = [sid for sid in STUDIES if os.path.isfile(os.path.join(ROOT, 'studies', sid, 'web', 'looks', 'view.svg'))]
+    assert drawn and not looks, looks
+    for sid in drawn:
+        assert (tmp_path / 'studies' / sid / 'web' / 'looks' / 'ring.svg').is_file(), sid
+        assert f'../studies/{sid}/web/looks/view.svg' in listed, 'the view picture is kept for working offline'
     assert {'index.html', 'study/shell.js'} <= listed
 
 

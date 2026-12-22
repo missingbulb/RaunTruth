@@ -8,6 +8,7 @@ import { COUNTS, countLabel } from "../../models/area_counts.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 import { looksOf } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
+import { drawingsIn } from "../../shell/look_pictures.js";
 import { paintLooks } from "./looks.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { SettingsDoc, Truth, AreasBy } from "../../storage/study_root.js" */
@@ -24,6 +25,7 @@ export function panel(lent) {
   const { $, stageAllows, calls } = lent;
   const el = $('[data-panel="tagging"]');
   const write = settingsWriter(lent);
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="tagging"]')).content.cloneNode(true));
   const areas = /** @type {HTMLSelectElement} */ (el.querySelector("#set-areas")), ring = /** @type {HTMLInputElement} */ (el.querySelector("#set-ring"));
   const areasBy = /** @type {HTMLInputElement} */ (el.querySelector("#set-areas-by"));
@@ -54,15 +56,14 @@ export function panel(lent) {
     const r = await calls.during("site", "the study's picture of an item ringed", () => fetch(`../studies/${id}/${layout.ring}`)).catch(() => null);
     const text = r?.ok ? await r.text() : "";
     if (ringed.id !== id || !text) return;
-    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
-    const svg = [...doc.documentElement.children].find((k) => k.localName === "svg"), mark = svg?.querySelector(".ring");
+    const svg = drawingsIn(text)[0], mark = svg?.querySelector(".ring");
     const box = svg?.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
     if (!svg || !mark || box?.length !== 4) return;
     const [x0, y0, w, h] = box, scale = Math.max(SIDE / w, SIDE / h);
     const at = /** @type {[number, number]} */ (["cx", "cy"].map((k, i) => (Number(mark.getAttribute(k)) - [x0, y0][i]) * scale + (SIDE - [w, h][i] * scale) / 2));
-    const shown = /** @type {SVGSVGElement} */ (document.importNode(svg, true));
-    for (const [k, v] of Object.entries({ x: 0, y: 0, width: SIDE, height: SIDE, preserveAspectRatio: "xMidYMid slice" })) shown.setAttribute(k, String(v));
-    picture.replaceChildren(shown);
+    for (const [k, v] of Object.entries({ x: 0, y: 0, width: SIDE, height: SIDE, preserveAspectRatio: "xMidYMid slice" })) svg.setAttribute(k, String(v));
+    // redrawn whole: another study's picture
+    picture.replaceChildren(svg);
     ringed.at = at;
     drawPreview();
   }

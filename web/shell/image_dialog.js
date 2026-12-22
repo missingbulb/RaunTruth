@@ -444,6 +444,7 @@ export function imageDialog(shell) {
       const put = (pic, url, own) => {
         const i = new Image(); i.alt = "";
         if (own) i.addEventListener("load", () => URL.revokeObjectURL(url), { once: true }), i.addEventListener("error", () => URL.revokeObjectURL(url), { once: true });
+        // redrawn whole: one picture in place of another
         i.src = url; pic.replaceChildren(i);
       };
       const tell = () => {

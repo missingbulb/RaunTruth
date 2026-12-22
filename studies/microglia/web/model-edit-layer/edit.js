@@ -102,6 +102,7 @@ export function mount(shell) {
     const s = w.get(), on = !!target();
     if (!on) { if (cursor) { cursor.remove(); cursor = null; } return; }
     const [x, y] = shell.viewer.toImage(e);
+    // redrawn whole: the brush is the layer's one mark, put back where it is gone
     if (!cursor?.isConnected) { cursor = shell.svg("circle", { class: "mg-brush" }); shell.viewer.layer("mg-cursor", "tools").replaceChildren(cursor); }
     cursor.setAttribute("cx", String(x)); cursor.setAttribute("cy", String(y)); cursor.setAttribute("r", String(Math.max(0.5, BRUSH_UM / um())));
     cursor.classList.toggle("erase", s.study.tool === "erase");

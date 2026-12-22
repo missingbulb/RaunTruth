@@ -8,7 +8,7 @@
     "last-run-not-parked"
   ],
   "expected_outcome": "fresh_pr",
-  "automerge": ["under:dev/tools/test-image", "under:studies/bbb/test-records", "under:studies/microglia/test-records", "under:studies/nor/test-records", "under:studies/shelves/test-records", "under:studies/vascular/test-records", "under:studies/viewer/test-records"],
+  "automerge": ["under:dev/tools/test-image", "study-test-records"],
   "code_worker_mjs": "worker.mjs",
   "code_work_timeout": 2700,
   "agent_model": "opus",

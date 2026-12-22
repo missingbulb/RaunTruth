@@ -51,6 +51,7 @@ export function panel({ $, calls, status }) {
   const el = $('[data-panel="algorithm"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0;
 
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="algorithm"]')).content.cloneNode(true));
   const scores = /** @type {HTMLTableElement} */ (el.querySelector("table.scores")), timeline = /** @type {HTMLTableElement} */ (el.querySelector("table.timeline"));
   const pre = { algorithm: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="algorithm"]')), scorer: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="scorer"]')) };

@@ -530,16 +530,17 @@
   },
   {
     "id": "list-rebuilt-whole",
-    "on_fail": "advise",
-    "since": "2026-12-13",
-    "failureMessage": "a list rebuilt whole drops the focus, the selection and the scroll its rows held",
-    "fix": "draw it with redraw (web/base/redrawn.js; a study takes shell.redraw), which keeps every row standing the same, or keptChildren (web/base/kept_children.js; shell.kept) where rows have keys",
+    "on_fail": "block",
+    "since": "2026-12-22",
+    "failureMessage": "a part of the page redrawn whole drops the focus, the selection and the scroll it held",
+    "fix": "draw it with redraw (web/base/redrawn.js; shell.redraw), or keptChildren (web/base/kept_children.js; shell.kept) for keyed rows; where a whole redraw is right, write above it: // redrawn whole: <why>",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
-        "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
-        "what": "rebuilds a list whole: {match}",
-        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+        "match": "/\\.replaceChildren\\((?!\\s*\\))|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
+        "what": "redraws a part of the page whole, with no reason said: {match}",
+        "unlessPreviousLineMatches": "/^\\s*\\/\\/ redrawn whole: \\S/",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\/\\/ redrawn whole: \\S/"
       }
     ]
   },

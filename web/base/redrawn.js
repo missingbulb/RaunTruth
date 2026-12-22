@@ -161,6 +161,7 @@ export function replaceChanged(parent, ...nodes) {
   const kept = new Set(want.filter((n) => n.parentNode === parent));
   // the fewer changes of the two: every child put in at once, each kept one moved with them, or only the changed ones
   const changed = [...parent.childNodes].filter((n) => !kept.has(n)).length + want.filter((n) => !kept.has(n)).length;
+  // redrawn whole: fewer changes than one by one, the kept nodes among them
   if (kept.size + 1 <= changed) return parent.replaceChildren(...want);
   for (const n of [...parent.childNodes]) if (!kept.has(n)) n.remove();
   want.forEach((n, k) => { if (parent.childNodes[k] !== n) parent.insertBefore(n, parent.childNodes[k] ?? null); });

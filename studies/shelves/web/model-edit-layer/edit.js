@@ -35,6 +35,7 @@ export function mount(shell, { FIELD }) {
     }
     if (!handles?.isConnected) { handles = el("g", {}); glyphs().prepend(handles); }
     of = book.id;
+    // redrawn whole: another book, every corner elsewhere; redraw writes each attribute, at more cost
     handles.replaceChildren(...book.corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r, "data-corner": i })));
   }, { same: w.shallow });
 

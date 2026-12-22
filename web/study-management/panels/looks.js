@@ -5,6 +5,7 @@
 "use strict";
 import { looksOf, colourIn, widthOf, isWidth, WIDTHS } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
+import { drawingsIn } from "../../shell/look_pictures.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { Look, LookPart, LookSet } from "../../formats/looks.js" */
@@ -73,10 +74,9 @@ export function panel(lent, { section, part, rows: where }) {
     const r = await calls.during("site", "the study's pictures of its looks", () => fetch(fileOf(id))).catch(() => null);
     const text = r?.ok ? await r.text() : "";
     if (pictures.id !== id || !text) return;
-    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
-    pictures.got = [...doc.documentElement.children].filter((k) => k.localName === "svg").map((k) => ({
-      svg: /** @type {SVGSVGElement} */ (document.importNode(k, true)),
-      keys: [...new Set([...k.outerHTML.matchAll(/var\(--look-([a-z0-9-]+?)(?:-w)?\)/g)].map((m) => m[1]))] }));
+    pictures.got = drawingsIn(text).map((svg) => ({
+      svg,
+      keys: [...new Set([...svg.outerHTML.matchAll(/var\(--look-([a-z0-9-]+?)(?:-w)?\)/g)].map((m) => m[1]))] }));
     arrange();
   }
 
