@@ -34,7 +34,7 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
     .catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page: " + await page.evaluate(() => JSON.stringify({ box: !!document.querySelector("#annotate-box")?.checkVisibility(), busy: !document.querySelector("#busy").hidden,
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
   // a stage that annotates offers Load from File beside Start New
-  const edits = await page.evaluate(() => !document.querySelector("#annotate-file").hidden);
+  const edits = await page.evaluate(() => !document.querySelector("#annotate-load").hidden);
   if (edits) {
     await page.click("#annotate-scratch");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
@@ -66,7 +66,7 @@ export async function startAgain(page, button, opts) {
 
 // the image's common model loaded read-only, as a person does: Load Common Model once the image's opening has found it
 export async function loadStored(page) {
-  await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && !document.querySelector("#annotate-load").disabled);
+  await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && document.querySelector("#annotate-load").dataset.loads === "common" && !document.querySelector("#annotate-load").disabled);
   await page.click("#annotate-load");
 }
 

@@ -10,6 +10,8 @@ import { pw, launch, check } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { idle, until } from "./page_until.mjs";
+import { CLIPBOARD } from "./engine.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -120,6 +122,23 @@ while (!(await page.evaluate(() => !document.querySelector("#idle-tip-show").hid
 const target = await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-show");
 check(await page.evaluate(() => !!document.querySelector(".tip-ringed")?.checkVisibility()), "Show me rings the control the tip points at", target);
+
+// tip 31's Copy link: the site's address on the clipboard, the button saying so a moment; no other tip carries it
+const copyOn = [];
+for (let i = 0; i < tips.length; i++) {
+  copyOn.push(...await page.evaluate(() => (document.querySelector("#idle-tip-copy")?.hidden === false ? [document.querySelector("#idle-tip").dataset.tip] : [])));
+  await page.click("#idle-tip-next");
+}
+while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "31") await page.click("#idle-tip-next");
+check(copyOn.join() === "31", "Copy link shows on tip 31 alone", copyOn);
+await page.context().grantPermissions(CLIPBOARD);
+await page.click("#idle-tip-copy");
+check(await page.textContent("#idle-tip-copy") === "Copied", "Copy link reads Copied once pressed", await page.textContent("#idle-tip-copy"));
+if (CLIPBOARD.includes("clipboard-read")) {
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  check(copied === "https://rauntruth.com/", "and the site's address is on the clipboard", copied);
+}
+await page.waitForFunction(() => document.querySelector("#idle-tip-copy").textContent === "Copy link", null, { timeout: STEP });
 
 // a control a tip teaches, used, closes its tip: the theme switch, tip 21
 await page.click("#theme");

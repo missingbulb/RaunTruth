@@ -196,7 +196,8 @@ nobody has decided: what the page does there is not a requirement yet.
   toolbar while an area is framed, now that no study's button takes their place.
   </details>
 
-- `req/shell/analysis/from-file` Load from File, beside Start New and Load Common Model, draws an analysis file of the image open from this computer in view mode.
+- `req/shell/analysis/from-file` Load from File, the Load menu's From File... (the Load button itself where the store
+  holds no model), draws an analysis file of the image open from this computer in view mode.
   <details>
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
@@ -326,8 +327,26 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (File).
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line,
+  Resume where the device keeps a draft of the image, Start New (New), and Load, a button with a menu of Common Model
+  and From File...: the button loads the common model, and reads Load File..., opening a file, where the store holds
+  none.
   <details>
+
+  Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
+  File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the
+  button will load the common model, and so would clicking the dropdown's "Common Model", and clicking "From File..."
+  would open the file selection. The Dropdown button's face would always read "Load", and would always default to load
+  the common model (even if the last time the user clicked on "File"). Only if a common model doesn't exist - change
+  the button face to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at
+  the left bar's default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load
+  File... never leads.
+  Test: `web-tests/test_annotate_mode_page.py`.
+
+  Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen
+  reader, which had said Local and Resume work. Resuming says "Your work is back: 3 edits."; a model loaded from a file
+  or the store says "<name> loaded: 3 edits.", and a load over the user's edits asks whether to replace their 3 edits.
+  Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the GT and Official badge on Load Common Model's
   corner is the lock icon, shown where the study's owner locked the model, its tooltip adding "locked by the study's
@@ -341,7 +360,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "The 'Resume' button should be shining if there's a local file that's different from
   common, 'Common' should be highlighted when there's no local draft file, 'New' should be shining where there's no local
   draft or common model on drive. 'Load from file' should never be shining." One of the row leads, the primary and the
-  one the step shines on: Resume work where the device's draft differs from the common model, else Load Common Model
+  one the step shines on: Resume where the device's draft differs from the common model, else Load Common Model
   where there is one, else Start New; Load from File never. A draft counts as the same as the common model where it was
   kept, or Update Common Model was pressed, with the model as this device uploaded it and the store's file has not changed
   since, by its SHA-256, which the image's opening reads in the request it makes already; a draft with no common model
@@ -355,7 +374,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
   Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
   Official), and Load from File. All these should probably be using icons, not words, and fit in one line of buttons."
-  Each is an icon button named in its tooltip and to a screen reader; Resume work's tooltip says when its draft was saved
+  Each is an icon button named in its tooltip and to a screen reader; Resume's tooltip says when its draft was saved
   and how many edits it holds, and it leads as the primary where it shows. Load Common Model shows only where the image's
   opening found its model on the store, and loads it at once, read-only, with no dialog and no list (the owner's choice
   the same day): the list of the image's Analysis Files, and loading anyone's file of before from it, are gone. A GT or
@@ -2615,7 +2634,9 @@ nobody has decided: what the page does there is not a requirement yet.
   study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
   tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
   me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
-  "Don't show this again" and "Turn tips off". A tip about something a user may not have noticed, or that its words
+  "Don't show this again" and "Turn tips off". Tip 31's foot also offers "Copy link", putting the site's address on
+  the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753).
+  A tip about something a user may not have noticed, or that its words
   alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
   what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
@@ -3129,7 +3150,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "'Run Algorithm' should be available only after 'Start new'", and "when 'Run
   algorithm' is showing after starting a new run - it should be above the GT tagging tasks. Which might themselves be
   hidden until you run the algorithm. Basically have the two controls mutually exclusive." Run algorithm, and its (?),
-  are not shown before Start New (the owner chose hidden over greyed out the same day), nor after Resume work, Load
+  are not shown before Start New (the owner chose hidden over greyed out the same day), nor after Resume, Load
   Common Model or Load from File; after Start New they show while the model stands on the study's empty one, and the
   Analysis Tasks show only once they are gone. The study's own marking on the image is unchanged. What follows of
   Run algorithm beside Start, before an analysis, no longer holds: a batch run on Study Setup still presses the hidden

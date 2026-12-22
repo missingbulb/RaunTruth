@@ -103,29 +103,29 @@
       <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Tiles <select id="gt-areas" data-help="How many tiles the field is cut into: a bigger tile is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
-          <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume work" data-help="Resume work"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume" data-help="Resume"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
             <path d="M3 3v5h5"/>
             <path d="M12 7v5l3 2"/>
             </g>
-            </svg><span class="label">Local</span></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" data-help="Start New"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            </svg><span class="label">Resume</span></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" data-help="Start New"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
             <path d="M14 3v6h6"/>
             <path d="M12 12v6M9 15h6"/>
             </g>
-            </svg><span class="label">New</span></button><button id="annotate-load" type="button" hidden autocomplete="off" aria-label="Load Common Model" data-help="Load Common Model"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            </svg><span class="label">New</span></button><button id="annotate-load" type="button" hidden autocomplete="off" data-loads="common" aria-label="Load Common Model" data-help="Load Common Model"><svg class="load-common" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 15.5A4.5 4.5 0 0 1 7 7.6 6 6 0 0 1 18.6 9 4 4 0 0 1 19 17"/>
             <path d="M12 12v9m-3-3 3 3 3-3"/>
             </g>
-            </svg><span class="label">Common</span><span class="badge" hidden></span></button><button id="annotate-file" type="button" aria-label="Load from File" data-help="Load from File: an analysis file of this image from this computer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            </svg><svg class="load-file" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <path d="M12 17v-6m-3 3 3-3 3 3"/>
             </g>
-            </svg><span class="label">File</span></button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
+            </svg><span class="label">Load</span><span class="badge" hidden></span></button><details class="menu" id="annotate-load-menu" hidden><summary id="annotate-load-more" aria-label="Ways to load" data-help="Ways to load"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></summary><div class="pop right" role="menu"><button id="annotate-load-common" type="button" role="menuitem">Common Model</button><button id="annotate-file" type="button" role="menuitem">From File...</button></div></details><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
       </div>
@@ -170,7 +170,7 @@
     <slot-here data-slot-for="view-top"></slot-here>
     <div id="image-view">
       <div id="scroller">
-        <div id="empty"><div id="idle-tip" class="tip-card" role="note" aria-labelledby="idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-n"></span></div><h3 id="idle-tip-title"></h3><div id="idle-tip-demo" class="tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><span class="tip-nav"><button id="idle-tip-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="idle-tip-next" class="link" type="button">Next tip ›</button></span><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-close" class="link" type="button">Don't show this again</button><button id="idle-tip-off" class="link" type="button">Turn tips off</button></span></div></div></div>
+        <div id="empty"><div id="idle-tip" class="tip-card" role="note" aria-labelledby="idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-n"></span></div><h3 id="idle-tip-title"></h3><div id="idle-tip-demo" class="tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><span class="tip-nav"><button id="idle-tip-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="idle-tip-next" class="link" type="button">Next tip ›</button></span><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-copy" class="link" type="button" hidden>Copy link</button><button id="idle-tip-close" class="link" type="button">Don't show this again</button><button id="idle-tip-off" class="link" type="button">Turn tips off</button></span></div></div></div>
         <div id="stage" hidden><canvas id="base"></canvas><canvas id="shrunk" hidden></canvas><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ruler" xmlns="http://www.w3.org/2000/svg"></svg></div>
       </div>
       <div id="point-menu" class="pop" role="menu" data-screen="menu" hidden></div>
