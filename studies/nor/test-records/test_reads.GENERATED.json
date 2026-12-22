@@ -134,7 +134,7 @@
 "83b8f874": [
 "studies/nor/web-tests/test_phone_width_page.py"
 ],
-"84c2df4e": [
+"8ccf494f": [
 "studies/nor/",
 "studies/nor/algorithm-tests/",
 "studies/nor/algorithm-tests/test_algorithm.py",
@@ -152,7 +152,6 @@
 "studies/nor/lab/truth/",
 "studies/nor/scorer.py",
 "studies/nor/test-records/",
-"studies/nor/test-records/groups.json",
 "studies/nor/test-records/long_test_durations.json",
 "studies/nor/web-tests/",
 "studies/nor/web-tests/test_development_history.py",
@@ -1002,7 +1001,7 @@
 "732edb21",
 "7a0376ba",
 "83b8f874",
-"84c2df4e",
+"8ccf494f",
 "93b1358c",
 "97b83d76",
 "a59f3cbc",

@@ -260,13 +260,7 @@
 "845d06ae": [
 "studies/vascular/web-tests/style_sweep.json"
 ],
-"899948a7": [
-"studies/vascular/web-tests/test_model_js.py"
-],
-"8e8d658c": [
-"studies/vascular/web/model/model.js"
-],
-"8f2791a5": [
+"87639a01": [
 "studies/vascular/",
 "studies/vascular/algorithm-tests/",
 "studies/vascular/algorithm-tests/conftest.py",
@@ -289,7 +283,6 @@
 "studies/vascular/lab/truth/",
 "studies/vascular/scorer.py",
 "studies/vascular/test-records/",
-"studies/vascular/test-records/groups.json",
 "studies/vascular/test-records/long_test_durations.json",
 "studies/vascular/web-tests/",
 "studies/vascular/web-tests/fixtures/",
@@ -297,6 +290,12 @@
 "studies/vascular/web-tests/test_overlay_look_page.py",
 "studies/vascular/web-tests/test_stack_page.py",
 "studies/vascular/web-tests/test_vascular_processing_box.py"
+],
+"899948a7": [
+"studies/vascular/web-tests/test_model_js.py"
+],
+"8e8d658c": [
+"studies/vascular/web/model/model.js"
 ],
 "919175e8": [
 "studies/vascular/web/model-edit-layer/edit.js",
@@ -953,8 +952,8 @@
 "71aa481b",
 "74315ac8",
 "7f62bcb8",
+"87639a01",
 "899948a7",
-"8f2791a5",
 "919175e8",
 "969162db",
 "aec7e739",
