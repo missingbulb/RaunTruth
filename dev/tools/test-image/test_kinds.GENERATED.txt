@@ -56,7 +56,7 @@ lab/tests/test_screen.py: mechanism
 lab/trick_pool/test_pool.py: mechanism
 web-tests/explore/test_explore.py: mechanism
 web-tests/test_account_page.py: mechanism, 7 devices, 3 page loads
-web-tests/test_algorithm_choice_page.py: mechanism, 4 devices, 3 page loads
+web-tests/test_algorithm_choice_page.py: aaa, 4 devices, 3 page loads
 web-tests/test_annotate_mode_page.py: mechanism, 10 devices, 10 page loads
 web-tests/test_background_tab_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_batch_run_page.py: mechanism, 5 devices, 5 page loads
@@ -64,7 +64,7 @@ web-tests/test_cellsens.py: mechanism, 6 devices, 6 page loads
 web-tests/test_ci_split.py: mechanism
 web-tests/test_client_log_page.py: mechanism, 2 devices, 3 page loads
 web-tests/test_compressed_tiff.py: mechanism, 0 devices, 0 page loads
-web-tests/test_control_styles_page.py: mechanism, 2 devices, 2 page loads
+web-tests/test_control_styles_page.py: aaa, 2 devices, 2 page loads
 web-tests/test_data_mode_page.py: mechanism, 12 devices, 14 page loads
 web-tests/test_dialog_focus_page.py: mechanism, 4 devices, 4 page loads
 web-tests/test_dialog_motion_page.py: mechanism, 5 devices, 5 page loads
@@ -77,16 +77,16 @@ web-tests/test_drive_previews_page.py: mechanism, 4 devices, 5 page loads
 web-tests/test_drive_reads.py: mechanism, 0 devices, 0 page loads
 web-tests/test_drive_renewal_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_drive_shapes_page.py: mechanism, 3 devices, 4 page loads
-web-tests/test_drive_signed_out_listings_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_drive_storage_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_drive_signed_out_listings_page.py: aaa, 1 devices, 1 page loads
+web-tests/test_drive_storage_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_drive_throttle_page.py: mechanism, 0 devices, 1 page loads
 web-tests/test_drive_thumbs_page.py: mechanism, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: mechanism, 0 devices, 0 page loads
 web-tests/test_every_format_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_extractions_page.py: mechanism, 5 devices, 5 page loads
+web-tests/test_extractions_page.py: aaa, 5 devices, 5 page loads
 web-tests/test_fake_drive.py: mechanism, 0 devices, 0 page loads
 web-tests/test_file_info.py: mechanism, 0 devices, 0 page loads
-web-tests/test_fixed_chance_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_fixed_chance_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_fold_motion_page.py: mechanism, 5 devices, 5 page loads
 web-tests/test_github_facts_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_gt_areas.py: aaa
@@ -95,22 +95,22 @@ web-tests/test_gt_history_page.py: mechanism, 5 devices, 6 page loads
 web-tests/test_harness.py: mechanism, 3 devices, 4 page loads
 web-tests/test_help_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_hidden_rule.py: mechanism
-web-tests/test_hidden_tags_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_hidden_tags_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_hints.py: aaa, 0 devices, 0 page loads
 web-tests/test_host_cells_page.py: mechanism, 9 devices, 8 page loads
 web-tests/test_host_census.py: mechanism
-web-tests/test_idle_tips_page.py: mechanism, 5 devices, 5 page loads
-web-tests/test_idle_view_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_idle_tips_page.py: aaa, 5 devices, 5 page loads
+web-tests/test_idle_view_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_image_address_page.py: mechanism, 6 devices, 6 page loads
-web-tests/test_image_areas.py: mechanism, 0 devices, 0 page loads
+web-tests/test_image_areas.py: aaa, 0 devices, 0 page loads
 web-tests/test_image_box_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_image_cards_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_image_cursor_js.py: aaa, 0 devices, 0 page loads
 web-tests/test_image_dialog_page.py: mechanism, 1 devices, 3 page loads
-web-tests/test_image_fit_page.py: mechanism, 5 devices, 5 page loads
+web-tests/test_image_fit_page.py: aaa, 5 devices, 5 page loads
 web-tests/test_image_layers_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_image_line_page.py: mechanism, 0 devices, 3 page loads
-web-tests/test_image_names.py: mechanism, 0 devices, 0 page loads
+web-tests/test_image_line_page.py: aaa, 0 devices, 3 page loads
+web-tests/test_image_names.py: aaa, 0 devices, 0 page loads
 web-tests/test_image_open.py: mechanism, 0 devices, 0 page loads
 web-tests/test_image_point_page.py: mechanism, 3 devices, 3 page loads
 web-tests/test_image_scaling_page.py: mechanism, 1 devices, 1 page loads
@@ -118,7 +118,7 @@ web-tests/test_image_study_data_page.py: mechanism, 9 devices, 7 page loads
 web-tests/test_kept_children_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_keys_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_left_bar_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_list_selection.py: mechanism, 0 devices, 0 page loads
+web-tests/test_list_selection.py: aaa, 0 devices, 0 page loads
 web-tests/test_log_codes.py: mechanism
 web-tests/test_log_view_page.py: aaa, 3 devices, 3 page loads
 web-tests/test_markup_js.py: aaa, 0 devices, 0 page loads
@@ -126,7 +126,7 @@ web-tests/test_memory_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_model_edit_cost.py: aaa
 web-tests/test_model_envelope.py: aaa, 0 devices, 0 page loads
 web-tests/test_model_lock_page.py: mechanism, 7 devices, 6 page loads
-web-tests/test_model_lock_stale_page.py: mechanism, 3 devices, 3 page loads
+web-tests/test_model_lock_stale_page.py: aaa, 3 devices, 3 page loads
 web-tests/test_module_preloads.py: mechanism
 web-tests/test_motion_pace.py: mechanism
 web-tests/test_offline_page.py: mechanism, 2 devices, 7 page loads
@@ -138,7 +138,7 @@ web-tests/test_page_loads_page.py: mechanism, 2 devices, 2 page loads
 web-tests/test_page_sheets.py: mechanism
 web-tests/test_page_state_js.py: aaa, 0 devices, 0 page loads
 web-tests/test_page_templates.py: aaa
-web-tests/test_phone_tips_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_phone_tips_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_popups_page.py: mechanism, 1 devices, 2 page loads
 web-tests/test_previews_writer.py: mechanism, 0 devices, 0 page loads
 web-tests/test_problem_report_page.py: mechanism, 8 devices, 8 page loads
@@ -147,32 +147,32 @@ web-tests/test_python_files.py: mechanism
 web-tests/test_real_world_clock.py: mechanism
 web-tests/test_redrawn_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_reload_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_renamed_storage_page.py: mechanism, 2 devices, 3 page loads
+web-tests/test_renamed_storage_page.py: aaa, 2 devices, 3 page loads
 web-tests/test_render_cost.py: mechanism, 0 devices, 0 page loads
 web-tests/test_requirement_tags.py: mechanism
-web-tests/test_ruler_page.py: mechanism, 4 devices, 4 page loads
-web-tests/test_settings_noted_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_settings_sync_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_settings_two_devices_page.py: mechanism, 1 devices, 2 page loads
-web-tests/test_setup_algorithm_page.py: mechanism, 3 devices, 3 page loads
+web-tests/test_ruler_page.py: aaa, 4 devices, 4 page loads
+web-tests/test_settings_noted_page.py: aaa, 1 devices, 2 page loads
+web-tests/test_settings_sync_page.py: aaa, 1 devices, 1 page loads
+web-tests/test_settings_two_devices_page.py: aaa, 1 devices, 2 page loads
+web-tests/test_setup_algorithm_page.py: aaa, 3 devices, 3 page loads
 web-tests/test_setup_images_page.py: mechanism, 7 devices, 10 page loads
 web-tests/test_setup_page.py: mechanism, 21 devices, 24 page loads
 web-tests/test_setup_settings_page.py: mechanism, 4 devices, 2 page loads
 web-tests/test_setup_sharing_page.py: mechanism, 2 devices, 1 page loads
-web-tests/test_setup_sharing_rules.py: mechanism, 0 devices, 0 page loads
+web-tests/test_setup_sharing_rules.py: aaa, 0 devices, 0 page loads
 web-tests/test_setup_sources_page.py: mechanism, 8 devices, 7 page loads
 web-tests/test_shared_page_parts.py: aaa
-web-tests/test_shared_writes_page.py: mechanism, 3 devices, 3 page loads
+web-tests/test_shared_writes_page.py: aaa, 3 devices, 3 page loads
 web-tests/test_shell_states.py: mechanism
 web-tests/test_shell_states_page.py: mechanism, 2 devices, 2 page loads
-web-tests/test_sign_in_again_focus_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_sign_in_again_focus_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_sign_in_again_page.py: mechanism, 4 devices, 3 page loads
 web-tests/test_site_config.py: mechanism
 web-tests/test_stack_picture_page.py: mechanism, 1 devices, 1 page loads
-web-tests/test_stage_popup_page.py: mechanism, 3 devices, 3 page loads
-web-tests/test_stage_table.py: mechanism, 0 devices, 0 page loads
-web-tests/test_stage_table_page.py: mechanism, 2 devices, 2 page loads
-web-tests/test_stand_in_error_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_stage_popup_page.py: aaa, 3 devices, 3 page loads
+web-tests/test_stage_table.py: aaa, 0 devices, 0 page loads
+web-tests/test_stage_table_page.py: aaa, 2 devices, 2 page loads
+web-tests/test_stand_in_error_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_status_bar_page.py: mechanism, 9 devices, 9 page loads
 web-tests/test_storage_page.py: mechanism, 0 devices, 2 page loads
 web-tests/test_storage_read_cost.py: aaa
@@ -181,13 +181,13 @@ web-tests/test_store_contract.py: mechanism, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: mechanism
 web-tests/test_study_contract.py: mechanism
 web-tests/test_study_directory_page.py: mechanism, 7 devices, 5 page loads
-web-tests/test_study_files_early_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_study_files_early_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_study_imports.py: mechanism, 0 devices, 0 page loads
 web-tests/test_study_index_page.py: mechanism, 7 devices, 7 page loads
 web-tests/test_study_layout_page.py: mechanism, 0 devices, 0 page loads
 web-tests/test_study_looks_figures.py: mechanism
-web-tests/test_study_looks_page.py: mechanism, 3 devices, 3 page loads
-web-tests/test_study_members_page.py: mechanism, 12 devices, 12 page loads
+web-tests/test_study_looks_page.py: aaa, 3 devices, 3 page loads
+web-tests/test_study_members_page.py: aaa, 12 devices, 12 page loads
 web-tests/test_study_models.py: mechanism
 web-tests/test_study_reads_order_page.py: mechanism, 2 devices, 2 page loads
 web-tests/test_study_remembered_reads_page.py: mechanism, 9 devices, 3 page loads
@@ -195,19 +195,19 @@ web-tests/test_study_request.py: aaa
 web-tests/test_study_request_page.py: mechanism, 4 devices, 3 page loads
 web-tests/test_study_root.py: mechanism, 0 devices, 0 page loads
 web-tests/test_study_runs.py: mechanism, 3 devices, 5 page loads
-web-tests/test_study_settings_page.py: mechanism, 11 devices, 11 page loads
+web-tests/test_study_settings_page.py: aaa, 11 devices, 11 page loads
 web-tests/test_study_switcher_icons_page.py: mechanism, 1 devices, 1 page loads
 web-tests/test_style_diff.py: mechanism
 web-tests/test_style_sweep_page.py: mechanism, 4 devices, 4 page loads
-web-tests/test_tags.py: mechanism, 0 devices, 0 page loads
-web-tests/test_task_selection_page.py: mechanism, 2 devices, 2 page loads
+web-tests/test_tags.py: aaa, 0 devices, 0 page loads
+web-tests/test_task_selection_page.py: aaa, 2 devices, 2 page loads
 web-tests/test_test_browser.py: mechanism
 web-tests/test_test_census.py: mechanism
 web-tests/test_teststudy_render_cost_page.py: mechanism, 0 devices, 0 page loads
 web-tests/test_tip_closed_by_use_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_tips_cover_keys.py: mechanism
 web-tests/test_truth_actions.py: mechanism, 0 devices, 0 page loads
-web-tests/test_truth_folders.py: mechanism, 0 devices, 0 page loads
+web-tests/test_truth_folders.py: aaa, 0 devices, 0 page loads
 web-tests/test_types.py: mechanism
 web-tests/test_version_history.py: mechanism
 web-tests/test_version_history_page.py: mechanism, 10 devices, 10 page loads
