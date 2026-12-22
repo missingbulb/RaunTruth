@@ -366,7 +366,7 @@ await check(offered.join() === "Resume,Start New,Load Common Model" && /^Resume 
   "the image the device holds a draft of offers Resume first, its tooltip saying when it was saved and how many edits", { offered, resumeTip });
 await check((await loader(page)).fits, "Resume, New and Load fit the box in one line", await loader(page));
 // and with a wider font, as some machines have
-const wider = await page.addStyleTag({ content: "#annotate-choices button, #annotate-choices summary { letter-spacing: 0.5px; }" });
+const wider = await page.addStyleTag({ content: "#annotate-choices button, #annotate-choices summary { letter-spacing: 1px; }" });
 await check((await loader(page)).fits, "and still with a wider font", await loader(page));
 await wider.evaluate((e) => e.remove());
 const lead = await page.evaluate(() => ({ local: $("#annotate-local").classList.contains("primary"), start: $("#annotate-scratch").classList.contains("primary"),
