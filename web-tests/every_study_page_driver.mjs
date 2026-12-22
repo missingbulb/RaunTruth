@@ -46,16 +46,16 @@ const edit = async () => {
       && !c.ids.includes("gt-submit") && !tried.has(c.key + c.text));
     if (!next) return null;
     tried.add(next.key + next.text);
-    await page.click(next.key); await idle(page);
+    await page.click(next.key);
     if (await can("undo")) return next.text;
   }
   return null;
 };
-// what the page draws of its state it draws in the microtasks after an action, so none of this waits for a frame, which a
-// 3D view with no GPU takes a quarter of a second over
-// (req/shell/study/watched). studys.turn takes every edit back, or makes it again, by the button; studys.read is what a
-// gesture leaves: the file the model would be saved as with the work on it, the panels' words, the walk's place, which
-// studys.keep keeps (a study's own state may hold what does not cross to the driver) and studys.home goes back to
+// The page's own helpers, studys. What the page draws of its state it draws in the microtasks after an action
+// (req/shell/study/watched), so none of them waits for a frame, which a 3D view with no GPU takes a quarter of a second
+// over. turn takes every edit back, or makes it again, by the button; read is what a gesture leaves: the file the model
+// would be saved as with the work on it, the panels' words and the walk's place, which keep keeps (a study's own state
+// may hold what does not cross to the driver) and home goes back to
 const helped = () => page.evaluate(async (id) => {
   const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/model/gt_actions.js`));
   const G = await import(at), W = shellForTests.watched, button = (what) => document.querySelector(`#gt-${what}`);
