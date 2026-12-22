@@ -300,6 +300,7 @@ export function mount(shell, { FIELD }) {
       t.onfocus = () => repaint();
       rows.append(row);
     });
+    // redrawn whole: links, a click on which moves the keyboard to its field
     /** @type {Element} */ (box.querySelector(".bs-add")).replaceChildren(...FIELDS.filter((k) => !list.includes(k)).map((k) => {
       const a = Object.assign(document.createElement("a"), { textContent: `+ ${FIELD[k].name}`, tabIndex: -1 });
       a.dataset.open = k;

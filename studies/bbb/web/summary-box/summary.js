@@ -60,6 +60,7 @@ export function mount(shell) {
     flags.className = "bbb-sum-qc";
     for (const q of qc) { const li = document.createElement("li"); li.textContent = q; flags.append(li); }
     shell.put(box, { classes: { dim: false } });
+    // redrawn whole: figures alone, nothing that takes the keyboard or scrolls
     box.replaceChildren(primary, secondary, flags);
     /** @type {SummaryRow[]} */
     const rows = [

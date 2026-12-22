@@ -25,6 +25,7 @@ export function panel(lent) {
   const { $, stageAllows, calls } = lent;
   const el = $('[data-panel="tagging"]');
   const write = settingsWriter(lent);
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="tagging"]')).content.cloneNode(true));
   const areas = /** @type {HTMLSelectElement} */ (el.querySelector("#set-areas")), ring = /** @type {HTMLInputElement} */ (el.querySelector("#set-ring"));
   const areasBy = /** @type {HTMLInputElement} */ (el.querySelector("#set-areas-by"));
@@ -61,6 +62,7 @@ export function panel(lent) {
     const [x0, y0, w, h] = box, scale = Math.max(SIDE / w, SIDE / h);
     const at = /** @type {[number, number]} */ (["cx", "cy"].map((k, i) => (Number(mark.getAttribute(k)) - [x0, y0][i]) * scale + (SIDE - [w, h][i] * scale) / 2));
     for (const [k, v] of Object.entries({ x: 0, y: 0, width: SIDE, height: SIDE, preserveAspectRatio: "xMidYMid slice" })) svg.setAttribute(k, String(v));
+    // redrawn whole: another study's picture
     picture.replaceChildren(svg);
     ringed.at = at;
     drawPreview();

@@ -240,6 +240,7 @@ export function tasksBox(shell, submit) {
     const out = [];
     const item = (/** @type {string} */ text, /** @type {() => void} */ fn) => { const b = button(text, () => { /** @type {HTMLDetailsElement} */ ($('task-menu')).open = false; fn(); }); b.className = 'item'; out.push(b); };
     if (j?.done) item('Take back the verdict', () => io.act({ type: 'check-junction', node: j.id, on: false }));
+    // redrawn whole: one option at most, in a menu its click closes
     $('task-opts').replaceChildren(...out);
     $('task-menu').hidden = !out.length;
   }
@@ -295,6 +296,7 @@ export function tasksBox(shell, submit) {
       : s === 'doubts' ? doubtCard(k, m, /** @type {VesselItem} */ (item)) : s === 'junctions' ? junctionCard(k, m, /** @type {JunctionItem} */ (item)) : widthCard(k, m, /** @type {VesselItem} */ (item), walk, o);
     // the same task's card is brought up to date in place; another slides in
     if (was && card && /** @type {HTMLElement} */ (was).dataset.key === card.dataset.key) shell.replaceChanged($('task-card'), card);
+    // redrawn whole: another task's card; the same one's is brought up to date above
     else $('task-card').replaceChildren(...(card ? [card] : []));
     if (was && card && /** @type {HTMLElement} */ (was).dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell);
     shell.actions.report({ tagging, area: open });

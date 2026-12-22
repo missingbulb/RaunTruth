@@ -26,3 +26,14 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-22 · severity-changed · a whole redraw says why, however it is written
+- **Reason:** it read one spelling, a list mapped inside the call: its last three findings were
+  harmless, while a tile grid built a line earlier and remade on every answer went unseen. The
+  author now decides, and says why; the page tests still fail a part put back as it was.
+- **Actor:** @missingbulb (owner), who asked whether the rule was framed wrong and chose the
+  comment.
+- **Mechanism:** every `replaceChildren` given children, blocking, cleared by `// redrawn whole:
+  <why>`.
+- **Rejected:** accepting single places in the settings; retiring the check for the page tests'
+  guard.

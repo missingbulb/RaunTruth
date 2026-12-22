@@ -104,6 +104,7 @@ let frame = null;
  */
 function framed(box) {
   if (frame) return frame;
+  // redrawn whole: the empty frame, put in once
   box.replaceChildren(shell.template('vm-frame'));
   /** @type {Element} */ (box.querySelector('#vm-far')).setAttribute('value', String(farUm));
   const q = (/** @type {string} */ sel) => /** @type {Element} */ (box.querySelector(sel)), svg = q('#vm-net-map'), route = q('.route');
