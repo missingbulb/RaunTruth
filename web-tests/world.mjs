@@ -98,11 +98,13 @@ export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
+export { fromScratch } from "./annotating.mjs";
 // a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
   answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
+import { until as untilShown } from "./page_until.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
@@ -347,6 +349,19 @@ export async function seemsOnline(page, on = true) {
   await settled(page);
 }
 
+// the page's next dialog (a confirm, an alert) answered as a person answers it, yes or no, its message added to heard
+export const answersDialog = (page, yes, heard = []) => {
+  page.once("dialog", (d) => { heard.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+  return heard;
+};
+// the model TestStudy shows (its own reader for tests, window.teststudy.model()), once it shows one, with that many marks
+// where marks is given
+export const testStudyModel = (page, { marks } = {}) => untilShown(page, (n) => {
+  const m = window.teststudy?.model();
+  return m && (n == null || m.marks.length === n) ? m : null;
+}, marks ?? null);
+// a time's day as the page says it, in its words (en-US)
+export const dayAsSaid = (at) => new Date(at).toLocaleDateString("en-US");
 // the time the page's clock says, as Date.now() there gives it
 export const clockOf = (page) => page.evaluate(() => Date.now());
 // the addresses a cache of the page's (Cache Storage) holds; the cache emptied, as the browser may empty it
