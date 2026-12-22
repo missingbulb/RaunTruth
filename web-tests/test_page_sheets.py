@@ -32,7 +32,7 @@ def links(page):
 
 
 def sheets():
-    return sorted(f for f in glob.glob(os.path.join(WEB, '**', '*.css'), recursive=True) if '/vendor/' not in f)
+    return sorted(f for f in glob.glob(os.path.join(WEB, '**', '*.css'), recursive=True) if '/vendor/' not in f and '/web/www/' not in f)
 
 
 def uncommented(f):

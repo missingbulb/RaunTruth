@@ -1,11 +1,13 @@
 """req/checks/shell-states, req/checks/shell-states/renders: every state the paths reach, walked in a browser on the study
 each opens against a stand-in Google (shell_states_driver.mjs), each element what the rules say there. A stand-in
-worker answers for each study what its own Python answers on loading and on opening the image. The pictures of the
-states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. Each study walking paths
-of its own is a case of its own, from its own expectations (req/checks/shell-states/per-study), and the shell's paths
-are walked in shards beside them, one browser each; with SHELL_STATES_RENDERS set, every path in one, so its index.html
-shows them all. With SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for
-dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
+worker answers for each study what its own Python answers on loading and on opening the image. With
+SHELL_STATES_RENDERS set every state is pictured there; with SHELL_STATES_REVIEW, each state where a case not the
+owner's decides an element, those elements marked, and review.json of them, for the owner's review; without either,
+only a state that is not what the rules say, in the test's own temporary directory. The shell's paths are walked in
+shards, and beside them the paths of the studies walking paths of their own, each from its own expectations
+(req/checks/shell-states/per-study), all of them together in shards of their own, one browser each; with
+SHELL_STATES_RENDERS set, every path in one, so its index.html shows them all. With SHELL_STATES_STYLES set, each
+state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
 only the whole walk in one order records the same each time."""
 import importlib
 import importlib.util
@@ -23,23 +25,17 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lab'))
 import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dev', 'tools', 'build'))
-import shell_states  # noqa: E402  (the build tool's, which knows where each study's expectations are)
+import shell_states  # noqa: E402  (the build tool's, which computes each study's expectations)
 
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
-WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES'))
-# the expectations are written from the tracked rules, never committed
-assert shell_states.main([]) == 0, 'the rules leave a case unchecked: python3 dev/tools/build/shell_states.py'
+WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES') or os.environ.get('SHELL_STATES_REVIEW'))
+# {id: expectations}, the shell's study's first: computed from the tracked rules
 EXPECTS = shell_states.expectations()
-SHARDS = 5
-
-
-def study_of(expect):
-    """The study whose own expectations file this is."""
-    return os.path.basename(os.path.dirname(os.path.dirname(expect)))
-
-
-CASES = ['every path'] if WHOLE else [f'shell-{k}' for k in range(SHARDS)] + [study_of(e) for e in EXPECTS[1:]]
+SHELL = next(iter(EXPECTS))
+# {kind: how many shards walk its paths}: each a browser walking its paths one after another
+SHARDS = {'shell': 2, 'studies': 2}
+CASES = ['every path'] if WHOLE else [f'{kind}-{k}' for kind, n in SHARDS.items() for k in range(n)]
 
 
 def samples(i, d, out):
@@ -62,27 +58,26 @@ def large(out):
     import numpy as np
     from PIL import Image
     path = str(out / 'large.png')
-    Image.fromarray(np.random.default_rng(2).integers(0, 256, (1500, 2400), np.uint8)).save(path)
+    Image.fromarray((np.indices((1500, 2400)).sum(0) % 256).astype(np.uint8)).save(path)
     return path
 
 
-def own_answers(answers, png, tif, stack, out, expects=EXPECTS):
+def own_answers(answers, png, tif, stack, out, expects=None):
     """The answers, with what each study walked other than TestStudy says on loading, from its own Python as its
     study.json names it, and the files each loads (the page reads them itself): its own samples where its states.json
     names them, else the PNG where the study accepts one, the TIFF where not, and the z-stack where its paths load one. Each study that takes its
     first step has the stand-in worker answer its calls from its own Python (study_calls.py). expects: the
-    expectations files whose paths are walked."""
+    expectations whose paths are walked, every study's when None."""
     with open(answers, encoding='utf-8') as f:
         a = json.load(f)
-    paths = []
-    for e in expects:
-        with open(e, encoding='utf-8') as f:
-            paths += json.load(f)['paths']
+    paths = [p for e in (expects or EXPECTS.values()) for p in e['paths']]
     # TestStudy opens a z-stack from its Drive folder, as the Image Viewer does
     zfixture = any(p['study'] == 'teststudy' and 'zpreview' in p['actions'] for p in paths)
     walked = sorted({p['study'] for p in paths} - {'teststudy'} | ({'viewer'} if zfixture else set()))
     stacked = {p['study'] for p in paths if 'stack' in p['actions']} | ({'viewer'} if zfixture else set())
-    a['studies'], a['files'] = {}, {'teststudy': {'image': png, 'stack': stack, 'large': large(out.parent)}}
+    a['studies'], a['files'] = {}, {'teststudy': {'image': png, 'stack': stack}}
+    if any('large' in p['actions'] for p in paths):
+        a['files']['teststudy']['large'] = large(out.parent)
     # what they do after loading, their own Python answers as the page asks
     a['live'] = sorted({p['study'] for p in paths if 'count' in p['actions']} - {'teststudy'})
     for i in walked:
@@ -104,21 +99,25 @@ def own_answers(answers, png, tif, stack, out, expects=EXPECTS):
     return str(out)
 
 
+def together(expects):
+    """Several studies' expectations as one file's: each study's elements, and their paths one after another."""
+    expects = list(expects)
+    return {'elements': {k: v for e in expects for k, v in e['elements'].items()}, 'paths': [p for e in expects for p in e['paths']]}
+
+
 def walked(case, out):
-    """(the expectations file the case walks, its shard): a shard of the shell's, a study's own whole, or every file's
-    paths in one, written to out."""
-    if case.startswith('shell-'):
-        return EXPECTS[0], f"{case.split('-')[1]}/{SHARDS}"
-    if case != 'every path':
-        return next(e for e in EXPECTS[1:] if study_of(e) == case), '0/1'
-    whole = {'elements': {}, 'paths': []}
-    for e in EXPECTS:
-        with open(e, encoding='utf-8') as f:
-            got = json.load(f)
-        whole['elements'].update(got['elements'])
-        whole['paths'] += got['paths']
-    out.write_text(json.dumps(whole))
-    return str(out), '0/1'
+    """(the expectations file the case walks, its shard), written to out: a shard of the shell's paths, a shard of
+    the studies walking their own, each study's paths whole in one, so the run its two paths ask of the same file is
+    made once by one Python, or every study's paths in one."""
+    if case == 'every path':
+        expect, shard = together(EXPECTS.values()), '0/1'
+    elif case.startswith('shell-'):
+        expect, shard = EXPECTS[SHELL], f'{case.rsplit("-", 1)[1]}/{SHARDS["shell"]}'
+    else:
+        k, n = int(case.rsplit('-', 1)[1]), SHARDS['studies']
+        expect, shard = together(EXPECTS[i] for j, i in enumerate(sorted(set(EXPECTS) - {SHELL})) if j % n == k), '0/1'
+    out.write_text(json.dumps(expect))
+    return expect, str(out), shard
 
 
 @pytest.mark.parametrize('case', CASES)
@@ -133,9 +132,12 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, case):
     z, y, x = np.mgrid[0:6, 0:40, 0:50]
     stack = root / 'stack.tif'
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
-    renders = os.environ.get('SHELL_STATES_RENDERS') or str(tmp_path / 'renders')
+    # every state pictured where asked for, or each a case not the owner's decides, else only one not as the rules say
+    every, review = os.environ.get('SHELL_STATES_RENDERS'), os.environ.get('SHELL_STATES_REVIEW')
+    renders = every or review or str(tmp_path / 'renders')
+    pictured = 'every' if every else 'unapproved' if review else 'wrong'
     looks = os.environ.get('SHELL_STATES_STYLES')
-    expect, shard = walked(case, tmp_path / 'expect.json')
+    expect, file, shard = walked(case, tmp_path / 'expect.json')
     run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json', [expect]),
-        answers[1], str(root), png, str(stack), expect, shard, renders,
+        answers[1], str(root), png, str(stack), file, shard, renders, pictured,
         *([looks] if looks else []))

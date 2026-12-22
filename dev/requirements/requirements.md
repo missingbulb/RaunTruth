@@ -1082,7 +1082,27 @@ nobody has decided: what the page does there is not a requirement yet.
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
   </details>
 
-- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden or disabled, the keyboard stays on the page. A control that lets the keyboard go while it is still there and usable leaves it on the page itself, in every browser.
+- `req/shell/dialogs/first-focus` Every dialog names where the keyboard starts as it opens: in its list, at the
+  list's first control, where it has one; else in its first field; else on its primary action. Escape runs the
+  cancel each dialog names, as a click on it would.
+  <details>
+
+  Set by the owner on 2026-12-20, after a dialog opened a second time lost the keyboard to the page (issue 1716):
+  "When opening a popup dialog the target focus should be explicitly stated (and at the same time - 'esc' should also
+  be defined on the default cancel operation)." A list starts the keyboard so the arrow keys scroll it at once, on the
+  item chosen in it (the Resources dialog's tab), else its first; a list still filling starts it on the cancel, and it
+  moves into the list as its first item comes, unless the person acted in the dialog. A start that is disabled or
+  hidden as the dialog opens (Upload with nothing to send, the tag dialog's field when it takes a tag off, which the
+  owner chose on 2026-12-20 over its Take off) gives it to the cancel. A primary that destroys something is the
+  owner's call, dialog by dialog: a stage change starts on its move, back or forward. The start shows no tooltip until
+  the person moves there, by key or pointer (the owner's call, the same day). Welcome and Sign in again have no
+  cancel, each of their buttons acting, and refuse Escape. Each `<dialog>` says both in its markup (`data-starts`,
+  `data-cancel`). Tests: `web-tests/test_dialog_focus_page.py`, `web-tests/test_image_dialog_page.py`.
+  </details>
+
+- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden, disabled or no longer a
+  place for it (a list emptied so it no longer scrolls), the keyboard stays on the page. A control that lets the
+  keyboard go while it is still there and usable leaves it on the page itself, in every browser.
   <details>
 
   Set by the owner on 2026-11-26 (issues 1101, 1107, 1108). A control can go while it has the keyboard:
@@ -1228,7 +1248,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/outcomes` Every answer of the storage layer is one of a few outcomes, and every caller says what the page does for each one it can meet.
   <details>
 
-  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`). Drive, the sign-in or the
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639). Drive, the sign-in or the
   network may change behind the page between two of its requests; the layer turns whatever the store answers into one
   of five outcomes, never an HTTP status: `ok` with what was asked; `missing`, the item is not there for this account
   (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
@@ -2058,7 +2078,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-30: a study walked by areas (`req/shell/ground-truth/areas`) has a task per area, and
   the bar keeps a part per area, as wide as the area has steps and filled as far as they are done, a click on one going
-  there; the list shows the open area's row alone, "Area 23", no counter per area, and at the head of its work the
+  there; the list shows the open area's row alone, "Tile 23", no counter per area, and at the head of its work the
   area's steps, which the study names and the shell draws, each with how far it has come ("Finalists 2/5", "Missed
   to do"), the one on pressed and any opened by a click. A study not walked by areas keeps its tasks.
 
@@ -2306,7 +2326,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
-  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Area (in edit mode, while an area is open). Where what follows
+  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Tile (in edit mode, while a tile is open). Where what
+  follows
   says 3 for side by side, or 5 for 3D / 2D, it now reads so. The 3D view's Panning tile stands in line with the tiles
   under it, its icon's left edge on theirs and its key in its corner as theirs are. Test:
   `web-tests/test_image_layers_page.py`.
@@ -2321,17 +2342,20 @@ nobody has decided: what the page does there is not a requirement yet.
   shell wiring the keys, drawing the controls and adapting them. A study's `study.json` lists its `actions`, in the
   order the legend shows them, each with:
 
-  - `id`, and `label`, what it does in a word or two, and optionally `title`, its tooltip;
+  - `id`, and for an action the legend lists, `label`, what it does in a word or two, and optionally `title`, its
+    tooltip;
   - `keys`, each by its place on the keyboard (`KeyF`, `Digit1`, `Space`, `ArrowLeft`), after the modifiers held with
     it (`Ctrl+Backspace`, `Alt+ArrowLeft`), which must be exactly those; and optionally `hint`, how the legend writes
     them when it is not the first key's own name (`−/+`);
-  - `kind`: `press`, acting once as the key goes down; `toggle`, the same, keeping something on or off; `hold`, on
+  - `kind` (`press` where the study says none, `req/shell/study/defaults`): `press`, acting once as the key goes
+    down; `toggle`, the same, keeping something on or off; `hold`, on
     while the key is held and off when it is let go;
   - optionally `control`, the button it mirrors: the key presses it, it acts only while that button is shown and on,
     and the button carries the key, small, at its end; with none, the study's handler for it does what it does;
   - `legend`, `true` for a state of the image's view (a view held or kept on, a layer shown or hidden), listed in the
     keys legend, or `false` for anything else (a verdict, a step, an edit, a task's mode), its key shown only on its
-    control; an action saying neither is refused, never wired (owner, 2026-11-16);
+    control, which is what an action saying neither is (owner, 2026-12-20, `req/shell/study/defaults`; refused, never
+    wired, from 2026-11-16);
   - optionally `when`, the states the study reports that must all hold for it to act (`area`, `!look`), and `on`, the
     state that says a toggle or a hold is on (a toggle's control's own pressed or ticked state when none is named);
   - optionally `inField`, an element inside which a text field with the focus still lets the key act, and
@@ -2588,21 +2612,30 @@ nobody has decided: what the page does there is not a requirement yet.
   study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
   tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
   me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
-  "Don't show this again" and "Turn tips off". A tip with a demo shows a short loop drawn in the page's own style, still
-  while animations are off. Closed tips are the list the other tips keep ("Tips you have seen"); tips turned off is
+  "Don't show this again" and "Turn tips off". A tip about something a user may not have noticed, or that its words
+  alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
+  drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
+  what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
+  teaches an act worth watching (a key held, a drag, a right-click, a scroll); one that only points stands still.
+  Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
+  picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
+  way over the 3D view. While animations
+  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it
+  helps; a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the
+  list the other tips keep ("Tips you have seen"); tips turned off is
   Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
   loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
   `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
   </details>
 
-- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the area while areas are tagged; its right is the viewer's tools.
+- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the tile while areas are tagged; its right is the viewer's tools.
   <details>
 
   Changed by the owner on 2026-12-19, looking at every study's Show and Model menus: "you can drop the '2d/3d' option
   unless a 3d image is showing", then "I don't think we need fancier words and random disabled buttons. And if there are
   only different views in that menu - we don't need them - it's already on the bottom left of the viewer." The Show
   menu is gone: its Markings, Model and 3D or 2D were the keys legend's tiles 2, 1 and 3 (`req/shell/image/markings-key`,
-  `req/shell/image/views-2d`), which stay. Its last item, Frame the area, is not a view: it moves to the top of the
+  `req/shell/image/views-2d`), which stay. Its last item, Frame the tile, is not a view: it moves to the top of the
   Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
   out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
   `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
@@ -2615,7 +2648,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
   holding the same items in every study that uses that viewer: first in both, Markings (what is drawn over the image,
   on or off, on key 2, `req/shell/image/markings-key`; changed by the owner on 2026-11-29 back from Model, which it was
-  for a few hours of that day); then in the 2D viewer Frame the area (the ground-truth walk's,
+  for a few hours of that day); then in the 2D viewer Frame the tile (the ground-truth walk's,
   `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
@@ -2919,7 +2952,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  .
+  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
+  study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
 
 - `req/shell/offline/default` Offline by default: a page opened once online opens again with no connection, and runs whatever is already on this device.
@@ -3034,8 +3069,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/header`), keeps that margin only as far as what opened it does, so that its picture does not move. It is placed again as it opens, as its content changes, and as the
   window, the left bar or a scroll moves what opened it. The same placement holds in every engine the page supports
   (`req/shell/browsers/supported`): it is the page's own, not the browser's anchor positioning. Test:
-  `web-tests/test_popups_page.py`, opening every popup of every study's page and Study Setup's with what opened it
-  at each corner of a small window.
+  `web-tests/test_popups_page.py`, opening every popup of the study pages and Study Setup's, on the first page that
+  shows it, with what opened it at each corner of a small window.
   </details>
 
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
@@ -3192,6 +3227,15 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
   action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
   version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page.
+  </details>
+
+- `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
+  <details>
+
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
+  algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
+  TestStudy's. Test: `web-tests/test_study_imports.py`.
   </details>
 
 - `req/shell/rendering/no-rebuild` The page draws again only what changed: a part of the page it would put back as it was is left in place, so nothing on show blinks when the page learns something that leaves it the same.
@@ -3388,7 +3432,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-02. The shell's page files are published under `app/`, beside the
   studies' `studies/` folder at the site's top, so the page's `../studies/` resolves to the same
-  folder in the app and at `/web/` in a preview of the repo itself. The site's own pages (`site/`)
+  folder in the app and at `/web/` in a preview of the repo itself. The site's own pages (`web/www/`)
   are published at its top: the landing page (`req/shell/site/landing`), the legal pages (`req/shell/site/policies`, `req/shell/site/license`), the
   icons and posters (`req/shell/site/icons`), `robots.txt` and `sitemap.xml` (`req/shell/site/crawlers`). An address from before the
   move (`/<id>`, `/web/…`, `/?study=<id>`) is not served, by the owner's choice: nothing redirects
@@ -3763,6 +3807,22 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_settings_page.py`.
   </details>
 
+- `req/shell/study/defaults` A study's `study.json` says only where it differs from the shell's defaults.
+  <details>
+
+  Set by the owner on 2026-12-20: the studies are plugins, and a plugin overrides only what it needs to. What the
+  shell fills in where a study leaves it out, in `complete()` (`web/storage/study_layout.js`, the lab's copy
+  `lab/study_layout.py`), and so for the page, the build and the lab alike: `phases`, for a study that runs Python,
+  the steps the layout file's `defaults` name (Run algorithm, then Review all items), and none for one that does not;
+  `files.from`, `drive` for a study with a root and `local` and `drive` for one without; `summary.mask`, false;
+  `python.wheels`, none; each action's `kind`, `press`, and `legend`, false; each toggle of the Model menu, on; each
+  measure that names no `path`, counting the list of its own `key`; and each tip that retires on keys, needing a
+  keyboard. The status line's words while Python installs, loads, opens an image and runs are the shell's (`progress`
+  only where a study has something to add), and the 3D view's projection is the brightest unless `view.render` says
+  `surface`. An action outside the keys' legend carries no `label` or `title`, which nothing shows, and no `hint` the
+  shell would print anyway. A `study.json` restates none of these. Test: `web-tests/test_study_contract.py`.
+  </details>
+
 - `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.
   <details>
 
@@ -3870,8 +3930,9 @@ nobody has decided: what the page does there is not a requirement yet.
   page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
   holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
   logged action, never to draw. A crossing kept while a study is brought over is listed in
-  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. `docs/LAYERS.md`
-  pictures it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. The
+  `adding-a-study` skill's page layers (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`)
+  picture it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -4164,7 +4225,14 @@ nobody has decided: what the page does there is not a requirement yet.
   own title from `study.json` (`req/setup/results`), Study Setup sets no label, and a `measures` key a settings file
   still holds is kept as it is and read by nothing, so no fallback label is written into it. What follows is the requirement before it, kept for the record.
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: both pages read the settings file's name, description, article, channels, areas and ring colour, with `study.json`'s value standing in and written by the next ordinary write; the result measures' labels are read where the results are shown; Study Setup writes them. Not built yet: the keys leaving `study.json`. The settings file
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built: both pages read the settings file's name,
+  description, article, channels, areas and ring colour; Study Setup writes them. On 2026-12-20
+  (missingbulb/RaunTruth#1407), every study's settings file having been seen to hold them, `stage`, `article`,
+  `channels` and the ground truth's `areas` and `ring` left every `study.json` with a root. Changed by the owner on
+  2026-12-20: `title` and `description` stay in `study.json` too, as the name and description the build gives the
+  Study Directory and a shared link's preview (`req/shell/site/icons`); the page still shows the settings file's once
+  it has read it, and a name changed in Study Setup reaches a link's preview only once `study.json` says it too. The
+  settings file
   (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
   (each one's name, colour, whether it shows at first, depth colouring and description), the ground truth's `areas`
   and `ring` colour, and the label of each result measure (`measures`, by the measure's `key`, which `study.json`
@@ -4189,7 +4257,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback; the next ordinary write of a settings file that names no stage writes that fallback into it, the owner having chosen on 2026-12-13 to let each study's stage move so, with its next edit, and no tool checking it. `study.json` names no stage: the
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built: the switcher shows each study's stage as the
+  Study Directory holds it; since 2026-12-20 (missingbulb/RaunTruth#1407), every study's settings file having been
+  seen to hold its stage, no `study.json` with a root names one, and whether a study has a stage at all is whether it
+  has a root. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
   five, is in Setup. The switcher's list shows each study's stage as the device last read its settings file, the Study Directory's
   standing in until then (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,
@@ -4268,9 +4339,11 @@ nobody has decided: what the page does there is not a requirement yet.
   parts, a folder Data Management had open, an edit, the remote files dialog's listing, or a ground-truth line.
   What the browser keeps carries over as a reload would keep it (who is signed in, the theme, the
   user's choices, the images kept here), and so do the tab's own measures in the status bar. Test:
-  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the first path of each study and
-  root of the shell's states ends by going to another study and back, each compared with a fresh load of its address
-  (set by the owner on 2026-11-20, in place of every path: the other paths' last states add little the first does not).
+  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the longest path of the shell's
+  study and of each study whose `states.json` says why it `switch`es ends by going to another study and back, the
+  study back compared with a fresh load of its address (set by the owner on 2026-11-20, in place of every path: the
+  other paths' last states add little the first does not; narrowed to those studies, and to the study back, on
+  2026-12-21).
   </details>
 
 - `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
@@ -4389,6 +4462,11 @@ nobody has decided: what the page does there is not a requirement yet.
   bubble with its ×. The history then marks the releases that are new. Its "Don't show the popup after updates"
   box turns that bubble off for good, a setting that follows the user and Settings also offers (owner, 2026-12-15)
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
+  A change that a tip of the empty viewer teaches ends with a link reading "Tip #N" (owner, 2026-12-21): it opens a
+  popup over the history holding that tip's card, its number, title, picture and words as the empty viewer draws
+  them, with Previous and Next tip paging through every tip of the page and Close. The `Version-history:` line names
+  its tips at its end, `(tip 34)` or `(tips 6, 34)`, words the 20 do not count; a change told before then names them
+  in [`web/version_history_tips.md`](../../web/version_history_tips.md), by its pull request.
   </details>
 
 - `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
@@ -5177,6 +5255,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
   <details>
 
+  Changed by the owner on 2026-12-20 (`req/shell/study/defaults`). A look's `part` is no longer declared: it is the part
+  whose picture draws the look as its own, which the build publishes in the `study.json` the site serves; a picture
+  drawing another part's look around its own (the model's outlines around an edit, say) marks that drawing
+  `data-context`, and every look is drawn as its own in exactly one part's picture. A look a picture draws, its own or
+  around its own, is drawn there again in a colour or width as it is chosen, and once it is written, whichever part's
+  section it was changed in. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_setup_settings_page.py`.
+
   Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): a study's look is customization, the study owner's to
   change without a code change or a release, never a tagger's personalization. **Declared**: `study.json`'s `looks`
   lists each mark the study draws over the image, its `key`, its `part` (`view`, the model shown over the image;
@@ -5225,7 +5310,7 @@ nobody has decided: what the page does there is not a requirement yet.
   one row per measure the study's `study.json` counts (`req/setup/results`), named by the measure's key where the
   code gives it no title. The three settings are the settings
   file's (`req/shell/study/settings`), written as the Study sub-tab's are (`req/setup/settings`); the study page takes
-  them the next time the study comes in. Areas per image takes the counts the shell's Areas menu offers; a label left
+  them the next time the study comes in. Tiles per image takes the counts the shell's Tiles menu offers; a label left
   empty is refused. **Tentative**: the two counts are rows labelled Images with a model, its value "n of m", and Locked, its value
   the number; no row names where models live, which Sources says. Test: `web-tests/test_setup_settings_page.py`.
   </details>
@@ -5246,11 +5331,13 @@ nobody has decided: what the page does there is not a requirement yet.
   its other marks in the study's looks; the grid lies over it and the area holding the ring's middle is the one framed.
   A study with no such picture keeps the ring alone in the first area. Test: `web-tests/test_setup_settings_page.py`.
 
-  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code
+  sets them, Tiles per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and
+  the preview draws them; nothing is written until the owner changes one.
 
   Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
   Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
-  actions that bring an image to fully tagged and ready to lock. **Areas per image**, how many areas the ground
+  actions that bring an image to fully tagged and ready to lock. **Tiles per image**, how many areas the ground
   truth's walk cuts an image into (`req/shell/ground-truth/areas`), taking the counts the shell's Areas menu offers,
   and **Ring colour**, the ring around the item being judged, are the settings file's (`req/shell/study/settings`),
   written as About's are (`req/setup/settings`); the study page takes them the next time the study comes in. Each
@@ -5449,21 +5536,23 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
-  the whole set on Chromium (`.github/workflows/tests.yml`), split across five runners side by side (three set by the owner on
-  2026-11-21, four on 2026-11-30, five on 2026-12-01), each running a group of the tests named for what it covers, the
-  groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
-  `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `long_test_durations.json`,
-  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
-starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
+  the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
+  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
+  groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
+  seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
+  in all, each area one, then each one left to the area whose runners carry the most each; an area of more than one
+  runner is named `<area> i/n` and split between them by whole files, the costliest file first to the least loaded part. Each runner starts the longest
+  of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
   the tests (set by the owner on 2026-12-12, in place of a second Full tests workflow running the same set unsplit), on
   each push to a pull request and to main (set by the owner on 2026-12-16). Every run runs every test: the
-  Claudinite checks and the five groups on Chromium, no test left out for where it runs or how long it takes (set by the
+  Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
   machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
-  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and what each
-  test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs every test in main's
-  Chromium image and lands both (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time, its CPU
+  seconds and what each test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
+  every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
@@ -5649,23 +5738,29 @@ starting the longest of its tests first on two workers per core (set by the owne
   <details>
 
   Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). For each study a test plays a fixed set of actions
-  (a verdict, its undo, a selection, a drag, a run of verdicts, a zoom, a pan, standing idle, and what the study adds)
-  on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
-  and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
-  frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
-  count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
+  (a verdict, its undo, a selection, a drag, a run of verdicts, standing idle, and what the study adds; the test study
+  adds the shell's zoom and pan, which a study's own adds only where it owns them) on a model of the usual size and
+  then on one ten times larger, one after the other, a drag being ten moves and a run of verdicts five or as many as a
+  study's sweep needs (the owner, 2026-12-21), in the 2D view and, where the study has one, the 3D view, and counts: the
+  draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and frames, the browser's
+  layouts and style recalculations, and the nodes and listeners left after an edit and its undo, played twice and
+  counted after a garbage collection in that scenario alone (the owner, 2026-12-17), on the usual size alone (the owner,
+  2026-12-21). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an
+  action
   recorded as scaling, the counts are equal at both sizes, but for the Summary's text, held to each size's own record
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
-  `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
-  recorded beside the counts in each study's `render_timings.json` (`req/checks/study-records`), as a trend that fails nothing. Test: each
+  `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
+  Time and memory are
+  measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
+  rows a week of changes should have added). Test: each
   study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
-- `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
+- `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; each state's expectations are computed from it, and a browser walks the paths to check it.
   <details>
 
   Set by the owner on 2026-11-04: a harness for developing the page and its requirements and for keeping what works
@@ -5691,8 +5786,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   (from scratch, from the work kept here, from an annotation of Drive, the study opening afresh in annotation mode), a draft saved, Study Setup opened and left (the page opening afresh), another study and Back, the notice's OK, zooming in until
   the image no longer fits, Study Setup's folder, preview and Load Original, and
   the network lost and back.
-  `dev/tools/build/shell_states.py` writes from it the matrix, one table
-  per path, and the browser test's expectations. It fails on what the walk would leave unchecked: a case no state
+  `dev/tools/build/shell_states.py` computes from it, as the tests run, the browser test's expectations,
+  every element at every state; it writes no file (set by the owner on 2026-12-20). It fails on what the walk would leave unchecked: a case no state
   reaches; a case decided only where a parent hides or folds the element, which the browser reads as gone whatever
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
   element holds goes with it); an element every state shows the same, unless marked steady with why; such a mark a
@@ -5705,23 +5800,25 @@ starting the longest of its tests first on two workers per core (set by the owne
   against a stand-in Google and a stand-in Python answering what the study's own Python answers on loading and on
   opening the image, or the z-stack a path loads, and the study's own Python answering its calls once it takes its
   first step, signed in as an account the study is shown to, and at every state, the study's calls answered, reads each element as shown,
-  disabled, held offline, folded or gone. After its last state, back online first, the first path of each study and
-  root goes to another study and back (`req/shell/study/switch-in-place`), and the page in each must be what a fresh load of that address
+  disabled, held offline, folded or gone. After its last state, back online first, the longest path (the first of
+  the longest) of the shell's study and of each study whose own `states.json` says `switch` (vascular, whose 3D view
+  leaves with it, and the Image Viewer, of no stage; set on 2026-12-21, in place of every study) goes to another
+  study and back (`req/shell/study/switch-in-place`), and the page back must be what a fresh load of that address
   shows in the same browser: the whole page read element by element and the shell's own state, leaving out what
   changes between two readings of the same page (the status bar's measures of the tab, the browser's mark on what is
   scrolled out of view, an attribute left empty, the order of a class list); every difference is listed before it fails. Test: `web-tests/test_shell_states.py`,
   `web-tests/test_shell_states_page.py`.
   </details>
 
-- `req/checks/shell-states/per-study` A study's own paths are generated, and walked, apart from the shell's.
+- `req/checks/shell-states/per-study` A study's own paths are computed, and walked, apart from the shell's.
   <details>
 
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
-  under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
-  paths of its own to files in that study's `web-tests` folder; the shell's own files hold the shell's paths
-  alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
-  of a study that walks no paths now. The browser test walks each study's
-  file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
+  under that study's folder. `dev/tools/build/shell_states.py` computes the paths and elements of each study walking
+  paths of its own apart from the shell's, which hold the shell's paths alone, on TestStudy. The gaps are still
+  judged over them all together. The browser test walks the studies' paths together, in shards of their own
+  beside the shell's (set on 2026-12-21, in place of a case a study: one browser walks several studies' paths),
+  each study's paths whole in one shard, so a run two of its paths ask for is made once.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
@@ -5732,7 +5829,11 @@ starting the longest of its tests first on two workers per core (set by the owne
   and an `index.html` of them, path by path. Arrows point at the elements that changed since the state before,
   only the outermost of those that changed together, and on a path's first state at what shows folded or disabled;
   a dashed arrow points where an element was before it went, and a red one at an element that is not what the
-  rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere. Test: `web-tests/test_shell_states_page.py`.
+  rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere;
+  without `SHELL_STATES_RENDERS`, only a state where an element is not what the rules say is pictured, in the
+  test's own temporary folder. With `SHELL_STATES_REVIEW` set, each state where a tentative or undecided case decides
+  an element is pictured there, each of those elements framed and numbered, with `review.json` saying which and where; at the end of a path that does not go away and back, its last state's folded boxes are unfolded and pictured again, framing the tentative cases deciding inside them, for the owner to approve the
+  cases a few pictures at a time (set by the owner on 2026-12-20). Test: `web-tests/test_shell_states_page.py`.
   </details>
 
 - `req/checks/spec-layout` The shell's requirements are in one spec, and each study's in its own folder.
@@ -5768,7 +5869,7 @@ starting the longest of its tests first on two workers per core (set by the owne
 - `req/checks/store-matrix` Every place the page asks the storage layer something has a test for each outcome it can meet after a change behind its back, or the owner's word that the case is not supported.
   <details>
 
-  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`), from their picture of an
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639), from their picture of an
   action, a change in the world behind it, and a second action meeting that change at its door. What the first action
   matters for is what it left the page holding: an id, a copy of a file's contents, a verdict (who may write), a
   listing, or the sign-in. One table, `web-tests/store_matrix.json`, says for each held thing and each change behind
@@ -5783,8 +5884,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   holds is no cell: its handler is there for the type alone, and the census lists it apart as one that cannot arise. Set
   by the owner on 2026-12-17: for a read, a sign-in that lost its access is absorbed, as the page asks for the sign-in
   again before it reads. A contract test under Node plays
-  every operation of the layer against every change on the Drive fake and checks the outcome the table names. The
-  cells together stay under a time budget, `web-tests/store_matrix_budget.json`. `dev/requirements/store-matrix.GENERATED.md`
+  every operation of the layer against every change on the Drive fake and checks the outcome the table names. Each
+  cell's own work, in CPU time with its waiting left out (on Chromium and under Node), stays under a per-cell budget, and
+  the cells together under a wall-clock one, `web-tests/store_matrix_budget.json`, so a busy machine breaks neither. `dev/requirements/store-matrix.GENERATED.md`
   shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
   `web-tests/test_store_contract.py`.
   </details>
@@ -5800,14 +5902,15 @@ starting the longest of its tests first on two workers per core (set by the owne
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
   </details>
 
-- `req/checks/study-records` What the test tools record of a study's tests, and of its page's timings, is kept in that study's `test-records/` folder, and the tools read every part as one record.
+- `req/checks/study-records` What the test tools record of a study's tests is kept in that study's `test-records/`
+  folder, and the tools read every part as one record.
   <details>
 
   Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times, the files they
-  read, the runner groups its tests join and its render timings go with it. Each record keeps the shell's part where it
+  read, and the runner groups its tests join go with it. Each record keeps the shell's part where it
   was (`dev/tools/test-image/`, `dev/tools/perf/`) and a study's part under `studies/<id>/test-records/`, by the same
-  file name: what a test of the study measured, what any test read of the study's files, a group's files under the
-  study, and the study's timing rows; one study's test reading another study's file is kept by neither, mattering only
+  file name: what a test of the study measured, what any test read of the study's files, and a group's files under the
+  study; one study's test reading another study's file is kept by neither, mattering only
   while both are here. Writing a record splits it, a study left with no part losing its file; reading
   joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.

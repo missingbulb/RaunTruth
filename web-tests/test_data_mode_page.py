@@ -79,6 +79,7 @@ def test_a_walk_cut_short_writes_no_index(answers, tmp_path):
     run('data_mode_cut_walk_driver.mjs', answers[0], answers[1], str(root))
 
 
+# about 25 s: 47 cells, each a change, a hold and the page's own request; one page carries them all, as a page each costs more
 def test_the_store_cells_of_data_management(answers, tmp_path):
     """req/checks/store-matrix: each place Images & Models settles a store answer, met by a change behind the page."""
     root = tmp_path / 'drive'

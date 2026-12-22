@@ -1,0 +1,141 @@
+/* The pictures of the empty viewer's tips (req/shell/image/tips): the page's own colours, so each follows the theme. A
+   picture's resting look is its most telling frame, which is all that shows while animations are off; the loops play
+   from it. */
+@layer image {
+/* a demo: one picture, each loop a key pressed and what it shows; still, with the markings on, while animations are off */
+.tip-demo { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.tip-pic { width: 160px; height: 96px; border-radius: 6px; flex: none; }
+.tip-bg { fill: var(--key-bg); }
+.tip-cells { fill: var(--key-cell); }
+.tip-marks { fill: none; stroke: var(--mark); stroke-width: 1.4; }
+.tip-model { fill: var(--pink); opacity: 0; }
+.tip-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
+.tip-demo[data-demo="alone"] .tip-key::after { content: "1"; }
+.tip-demo[data-demo="markings"] .tip-key::after, .tip-demo[data-demo="blink"] .tip-key::after { content: "2"; }
+.tip-demo[data-demo="alone"] .tip-model { animation: tip-on 2.4s infinite; }
+.tip-demo[data-demo="alone"] .tip-cells, .tip-demo[data-demo="alone"] .tip-marks { animation: tip-off 2.4s infinite; }
+.tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
+.tip-demo[data-demo="blink"] .tip-marks { animation: tip-off .5s infinite; }
+.tip-demo[data-demo="alone"] .tip-key, .tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
+.tip-demo[data-demo="blink"] .tip-key { animation: tip-press .5s infinite; }
+@keyframes tip-on { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tip-off { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tip-press { 0%, 45% { transform: none; background: none; } 50%, 95% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+.tp-wide { width: 100%; height: auto; }
+.tip-demo:has(.tp-wide, .tp-browser) { display: block; }
+.tp-pic text { font-family: inherit; }
+.tp-stage, .tp-page { fill: var(--bg); stroke: var(--line); }
+.tp-page { stroke: none; }
+.tp-panel { fill: var(--panel); stroke: var(--line); }
+.tp-image, .tp-slice { fill: var(--black); }
+.tp-slice { stroke: color-mix(in srgb, var(--white) 45%, transparent); stroke-width: .8; }
+.tp-cells { fill: var(--key-cell); }
+.tp-side { fill: color-mix(in srgb, var(--black) 75%, var(--blue)); } .tp-side.tp-dark { fill: color-mix(in srgb, var(--black) 88%, var(--blue)); }
+.tp-edge3d { fill: none; stroke: var(--blue); stroke-width: .8; stroke-linejoin: round; }
+.tp-title { font-size: var(--fs-4); font-weight: 600; fill: var(--text); }
+.tp-head-text { font-size: var(--fs-1); font-weight: 600; fill: var(--dim); }
+.tp-skel-line { fill: color-mix(in srgb, var(--dim) 40%, transparent); }
+.tp-icon { fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tp-icon.tp-now { stroke: var(--accent); stroke-width: 1.8; }
+.tp-sep { stroke: var(--line); }
+.tp-here { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.tp-dot { fill: var(--accent); }
+.tp-when.tp-shared { fill: var(--accent); } .tp-when.tp-local { fill: var(--orange); }
+.tp-alert { fill: var(--orange); } .tp-alert-text { font-size: var(--fs-1); font-weight: 700; fill: var(--white); text-anchor: middle; }
+.tp-pointer { fill: var(--white); stroke: var(--black); stroke-width: 1; stroke-linejoin: round; }
+.tp-bubble { fill: var(--panel); stroke: var(--line); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .2)); }
+.tp-edge { stroke-width: 4; stroke-linecap: round; }
+.tp-yes { stroke: var(--yes); } .tp-warn { stroke: var(--orange); }
+.tp-blue { fill: var(--blue); } .tp-orange { fill: var(--orange); }
+.tp-arrow { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.tp-arrow .tp-head { fill: var(--accent); stroke: none; }
+/* the key tiles */
+.tp-tile { fill: var(--key-bg); stroke: var(--key-thumb-edge); }
+.tp-tile-on { stroke: var(--blue); stroke-width: 2; }
+.tp-ring circle { fill: none; stroke: var(--pink); stroke-width: 1.2; }
+.tp-dots circle { fill: var(--yes); }
+.tp-tile-label { fill: var(--key-bg); } .tp-tile-label.tp-on, .tp-badge.tp-on { fill: var(--blue); }
+.tp-tile-text { font-size: var(--fs-1); fill: var(--white); text-anchor: middle; }
+.tp-badge { fill: var(--key-thumb-edge); } .tp-badge-text { font-size: var(--fs-1); font-weight: 700; fill: var(--white); text-anchor: middle; }
+/* the area map */
+.tp-area { fill: transparent; stroke: var(--hair-lighter); stroke-width: .6; }
+.tp-area.tp-part { fill: color-mix(in srgb, var(--yes) 25%, transparent); }
+.tp-area.tp-done { fill: color-mix(in srgb, var(--yes) 55%, transparent); stroke: var(--yes); }
+.tp-area.tp-now { stroke: var(--white); stroke-width: 2; }
+.tp-damaged { fill: var(--black); fill-opacity: .55; stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.tp-areaframe { fill: none; stroke: var(--white); stroke-width: 1.4; }
+/* the browser's address bar, the page's address as the browser writes it */
+.tp-browser { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); font-size: var(--fs-8); }
+.tp-tabs { display: flex; padding: 6px 10px 0; background: var(--bg); }
+.tp-tab { display: flex; align-items: center; gap: 6px; width: 9em; padding: 5px 10px; border-radius: 7px 7px 0 0; background: var(--panel); }
+.tp-favicon { width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
+.tp-skel { flex: 1; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--dim) 40%, transparent); }
+.tp-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px 34px; }
+.tp-nav { color: var(--dim); letter-spacing: .4em; white-space: nowrap; }
+.tp-url { flex: 1; min-width: 0; padding: 5px 12px; border-radius: 999px; background: var(--bg); color: var(--text); white-space: nowrap; overflow: visible; }
+.tp-lock { width: 9px; height: 11px; margin-right: 6px; vertical-align: -1px; fill: var(--dim); }
+.tp-lock path { fill: none; stroke: var(--dim); stroke-width: 1.4; }
+.tp-host { color: var(--dim); }
+.tp-at { position: relative; }
+.tp-at .tp-up { position: absolute; left: 50%; top: calc(100% + 4px); width: 12px; height: 22px; transform: translateX(-50%); }
+.tp-at em { position: absolute; left: 50%; top: calc(100% + 26px); transform: translateX(-50%); font-style: normal; font-size: var(--fs-4); color: var(--accent); }
+/* the key pictures: a key cap beside a small picture, pressed with each turn of the loop */
+.tp-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
+.tp-keys { display: flex; flex-direction: column; gap: 6px; }
+/* a right-click: the pointer comes, clicks, and the menu opens where it clicked */
+.tp-click { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
+.tp-moving { animation: tp-come 3.2s infinite; }
+.tp-moving .tp-click { animation: tp-ring 3.2s infinite; }
+.tp-menu { animation: tp-menu 3.2s infinite; }
+@keyframes tp-come { 0% { transform: translate(-90px, 40px); } 30%, 100% { transform: none; } }
+@keyframes tp-ring { 0%, 32% { opacity: 0; } 34% { opacity: 1; } 44%, 100% { opacity: 0; } }
+@keyframes tp-menu { 0%, 34% { opacity: 0; } 36%, 92% { opacity: 1; } 100% { opacity: 0; } }
+/* the left bar's edge: dragged wider, then a double-click on it puts it back */
+.tp-grip { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; opacity: .25; }
+.tp-dragged .tp-grip { animation: tp-grip 4s infinite; }
+@keyframes tp-grip { 0%, 10% { opacity: .25; } 14%, 72% { opacity: 1; } 78%, 100% { opacity: .25; } }
+.tp-dragged { animation: tp-drag 4s infinite; }
+.tp-dragged .tp-click { animation: tp-dbl 4s infinite; }
+@keyframes tp-drag { 0%, 12% { transform: none; } 40%, 70% { transform: translateX(70px); } 76%, 100% { transform: none; } }
+@keyframes tp-dbl { 0%, 66% { opacity: 0; } 68% { opacity: 1; } 70% { opacity: 0; } 72% { opacity: 1; } 75%, 100% { opacity: 0; } }
+/* [3]: the flat view and the 3D one, in turn; still, the 3D */
+.tp-flat { opacity: 0; }
+.tip-demo .tp-flat { animation: tip-on 2.4s infinite; }
+.tip-demo .tp-cube { animation: tip-off 2.4s infinite; }
+.tip-demo:has(.tp-flat) .tp-key, .tip-demo:has(.tp-areaview) .tp-key { animation: tip-press 2.4s infinite; }
+/* [4]: the area being worked, then the whole image with it framed; still, the whole image */
+.tp-areaview { opacity: 0; }
+.tip-demo .tp-areaview { animation: tip-off 2.4s infinite; }
+/* turning, panning with [Shift], and the top again with [R]; still, the stack turned, both keys */
+.tp-turn, .tp-pan { transform-box: fill-box; transform-origin: center; }
+.tp-top { opacity: 0; }
+.tp-turn { animation: tp-turn 6s infinite; }
+.tp-pan { animation: tp-pan 6s infinite; }
+.tp-top { animation: tp-top 6s infinite; }
+.tp-shift { animation: tp-shift 6s infinite; }
+.tp-r { animation: tp-r 6s infinite; }
+/* scrolling in 3D: the wheel rolled up and down zooms the block, the thumb wheel rolls it; still, both ways shown */
+.tp-mouse { fill: var(--panel); stroke: var(--dim); stroke-width: 1.2; }
+.tp-mouse-line { fill: none; stroke: var(--dim); stroke-width: .8; }
+.tp-wheel { fill: var(--dim); }
+.tp-wheel-stripes { stroke: var(--panel); stroke-width: .8; }
+.tp-wheel-way path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tp-zoomroll { transform-box: fill-box; transform-origin: center; animation: tp-zoomroll 6s infinite; }
+.tp-ud { animation: tp-ud 6s infinite; } .tp-sideways { animation: tp-sideways 6s infinite; }
+.tp-wheel-stripes { animation: tp-stripes 6s infinite; }
+.tp-thumb-stripes { stroke: var(--panel); stroke-width: .8; animation: tp-thumb 6s infinite; }
+@keyframes tp-thumb { 0%, 52% { transform: none; } 70% { transform: translateX(-2px); } 85% { transform: translateX(2px); } 100% { transform: none; } }
+@keyframes tp-zoomroll { 0% { transform: none; } 15% { transform: scale(1.3); } 30% { transform: scale(.8); } 45%, 52% { transform: none; }
+  70% { transform: rotate(35deg); } 85% { transform: rotate(-20deg); } 100% { transform: none; } }
+@keyframes tp-ud { 0%, 48% { opacity: 1; } 52%, 96% { opacity: .2; } 100% { opacity: 1; } }
+@keyframes tp-sideways { 0%, 48% { opacity: .2; } 52%, 96% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes tp-stripes { 0% { transform: none; } 15% { transform: translateY(-2px); } 30% { transform: translateY(2px); } 45%, 100% { transform: none; } }
+/* the pointer drags in both: across the stack to turn it, then the same drag with Shift held slides it */
+.tp-drag3d { transform: translate(78px, 46px); animation: tp-drag3d 6s infinite; }
+@keyframes tp-drag3d { 0% { transform: translate(70px, 50px); opacity: 1; } 30% { transform: translate(92px, 50px); opacity: 1; } 33% { transform: translate(70px, 50px); } 60% { transform: translate(92px, 50px); opacity: 1; } 63%, 100% { opacity: 0; } }
+@keyframes tp-turn { 0% { transform: none; } 30%, 100% { transform: rotate(40deg); } }
+@keyframes tp-pan { 0%, 33% { transform: none; opacity: 1; } 60% { transform: translateX(22px); opacity: 1; } 64%, 100% { transform: translateX(22px); opacity: 0; } }
+@keyframes tp-top { 0%, 64% { opacity: 0; } 67%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tp-shift { 0%, 33% { transform: none; background: none; } 36%, 60% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } 63%, 100% { transform: none; background: none; } }
+@keyframes tp-r { 0%, 63% { transform: none; background: none; } 65%, 72% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } 75%, 100% { transform: none; background: none; } }
+}

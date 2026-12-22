@@ -1,26 +1,13 @@
 {
   "title": "Vascular Measurements",
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
-  "stage": "Develop",
   "summary": {"mask": true},
-  "results": {"measures": [{"key": "edges", "title": "Branch segments", "count": ["edges"]}]},
-  "phases": [
-    {
-      "key": "find",
-      "name": "Run algorithm",
-      "action": "run"
-    },
-    {
-      "key": "review",
-      "name": "Review all items"
-    }
-  ],
+  "results": {"measures": [{"key": "edges", "title": "Branch segments"}]},
   "modelMenu": [
     {
       "kind": "toggle",
       "key": "m-widths",
       "label": "Vessel widths",
-      "on": true,
       "title": "Draw each vessel as wide as the model says"
     },
     {
@@ -86,73 +73,49 @@
   },
   "root": "https://drive.google.com/drive/folders/1vxDqz4_PjQEZirXMtSsPAc-pyCuEsc2J",
   "files": {
-    "from": ["drive"],
     "accept": ".tif,.tiff"
   },
-  "channels": [
-    {
-      "name": "CD31",
-      "colour": "#ff0000",
-      "shown": true,
-      "depth": true,
-      "about": "CD31 (PECAM-1), a protein on the surface of the endothelial cells that line every blood vessel, so it outlines the vessel network: capillaries as thin tubes, arterioles and venules wider. The study traces, counts and measures what it marks. Its first black and white points are measured on each stack's flattened image as it opens, as the owner sets them by eye. Shown red, or in depth colours in 3D."
-    },
-    {
-      "name": "DAPI",
-      "colour": "#0000ff",
-      "shown": false,
-      "about": "DAPI, a dye that binds DNA and marks cell nuclei. It plays no part in tracing vessels; it shows where cells lie, and helps tell a vessel from a bright nucleus beside it. Hidden at first. Shown blue."
-    }
-  ],
   "progress": {
-    "install": "Installing numpy, scipy, scikit-image…",
-    "load": "Loading the stack reader…",
-    "open": "Reading the stack…",
     "run": "Drawing the vessel model (the slow part: a minute or more)…"
   },
   "view": {
-    "render": "brightest",
     "upper": 0.999,
     "blackPoint": "flattened"
   },
-  "groundTruth": {
-    "areas": 4,
-    "ring": "#00ff00"
-  },
   "looks": [
-    {"key": "lines", "part": "view", "label": "Model lines", "colour": "#00ff00"},
-    {"key": "lines-turbo", "part": "view", "label": "Model lines over Turbo", "colour": "#ff00dd"},
-    {"key": "lines-viridis", "part": "view", "label": "Model lines over Viridis", "colour": "#ff0000"},
-    {"key": "lines-plasma", "part": "view", "label": "Model lines over Plasma", "colour": "#00ffbb"},
-    {"key": "lines-cool", "part": "view", "label": "Model lines over Cool", "colour": "#90ff00"},
-    {"key": "beside", "part": "view", "label": "Model beside the stack", "colour": "#ffffff"},
-    {"key": "highlighted", "part": "view", "label": "Vessel under the pointer, beside the stack", "colour": "#4fd1d9"},
-    {"key": "hover", "part": "view", "label": "Vessel under the pointer, over the stack", "colour": "#ffffff"},
-    {"key": "dense", "part": "view", "label": "Dense junctions", "colour": "#ffb020"},
-    {"key": "excluded", "part": "view", "label": "Excluded areas", "colour": "#b8b8b8"},
-    {"key": "widths-estimate", "part": "view2d", "label": "Estimated widths", "colour": "#ff4fd8"},
-    {"key": "widths-set", "part": "view2d", "label": "Widths you set", "colour": "#ffb020"},
-    {"key": "widths-cannot", "part": "view2d", "label": "Widths that cannot be told", "colour": "#a8a8a8"},
-    {"key": "hover2d", "part": "view2d", "label": "Vessel under the pointer", "colour": "#ffffff"},
-    {"key": "warning", "part": "view", "label": "Warnings", "colour": "#e8b04a"},
-    {"key": "unverified", "part": "edit", "label": "Vessels awaiting a verdict", "colour": "#ff5100"},
-    {"key": "mark", "part": "edit", "label": "Current item", "colour": "#ffffff"},
-    {"key": "drawing", "part": "edit", "label": "Line being drawn", "colour": "#ffffff", "width": 1.5},
-    {"key": "junctions", "part": "edit", "label": "Junctions", "colour": "#ffffff"},
-    {"key": "card-model", "part": "cards", "label": "Model", "colour": "#00ff00"},
-    {"key": "card-item", "part": "cards", "label": "Item", "colour": "#ffffff"}
+    {"key": "lines", "label": "Model lines", "colour": "#00ff00"},
+    {"key": "lines-turbo", "label": "Model lines over Turbo", "colour": "#ff00dd"},
+    {"key": "lines-viridis", "label": "Model lines over Viridis", "colour": "#ff0000"},
+    {"key": "lines-plasma", "label": "Model lines over Plasma", "colour": "#00ffbb"},
+    {"key": "lines-cool", "label": "Model lines over Cool", "colour": "#90ff00"},
+    {"key": "beside", "label": "Model beside the stack", "colour": "#ffffff"},
+    {"key": "highlighted", "label": "Vessel under the pointer, beside the stack", "colour": "#4fd1d9"},
+    {"key": "hover", "label": "Vessel under the pointer, over the stack", "colour": "#ffffff"},
+    {"key": "dense", "label": "Dense junctions", "colour": "#ffb020"},
+    {"key": "excluded", "label": "Excluded areas", "colour": "#b8b8b8"},
+    {"key": "widths-estimate", "label": "Estimated widths", "colour": "#ff4fd8"},
+    {"key": "widths-set", "label": "Widths you set", "colour": "#ffb020"},
+    {"key": "widths-cannot", "label": "Widths that cannot be told", "colour": "#a8a8a8"},
+    {"key": "hover2d", "label": "Vessel under the pointer", "colour": "#ffffff"},
+    {"key": "warning", "label": "Warnings", "colour": "#e8b04a"},
+    {"key": "unverified", "label": "Vessels awaiting a verdict", "colour": "#ff5100"},
+    {"key": "mark", "label": "Current item", "colour": "#ffffff"},
+    {"key": "drawing", "label": "Line being drawn", "colour": "#ffffff", "width": 1.5},
+    {"key": "junctions", "label": "Junctions", "colour": "#ffffff"},
+    {"key": "card-model", "label": "Model", "colour": "#00ff00"},
+    {"key": "card-item", "label": "Item", "colour": "#ffffff"}
   ],
   "actions": [
-    {"id": "first", "label": "Keep, Junction or Agree", "title": "The box's first answer", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
-    {"id": "second", "label": "Reject, They cross or Not a vessel", "title": "The box's other answer", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
-    {"id": "unclear", "label": "Can't tell", "keys": ["KeyQ"], "kind": "press", "legend": false, "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
-    {"id": "step-done", "label": "Nothing else missing or Area done", "keys": ["Space"], "kind": "press", "legend": false, "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
-    {"id": "narrower", "label": "Narrower", "title": "The chosen point's width 0.25 µm narrower, or every point's with none chosen", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["tagging", "area"]},
-    {"id": "wider", "label": "Wider", "title": "The chosen point's width 0.25 µm wider, or every point's with none chosen", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["tagging", "area"]},
-    {"id": "reset", "label": "Reset", "title": "The chosen point's width at half height again, or every point's with none chosen", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["tagging", "area"]}
+    {"id": "first", "keys": ["KeyF"], "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
+    {"id": "second", "keys": ["KeyJ"], "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
+    {"id": "unclear", "keys": ["KeyQ"], "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
+    {"id": "step-done", "keys": ["Space"], "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
+    {"id": "narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "control": "#w-narrower", "when": ["tagging", "area"]},
+    {"id": "wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "control": "#w-wider", "when": ["tagging", "area"]},
+    {"id": "reset", "keys": ["Backspace"], "control": "#w-reset", "when": ["tagging", "area"]}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "needs": ["keyboard"], "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
-    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "needs": ["keyboard"], "retires": {"keys": ["narrower", "wider", "reset"]}}
+    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
+    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "retires": {"keys": ["narrower", "wider", "reset"]}}
   ]
 }

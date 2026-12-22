@@ -41,22 +41,11 @@ const summary = drive.w.of(ROOT).holds({ name: "RaunTruth-models.json", bytes: B
 // whether the page offers Save, and the line it gives
 const saves = (page) => page.evaluate(() => ({ save: !$("#gt-submit").hidden, download: !$("#analysis-dl").hidden, access: $("#left .gt-access").dataset.access || "" }));
 
-// no Analysis folder: a model is saved beside its image, so whoever Drive lets write the image's folder may save
-// (req/shell/extractions/layout), and Study Setup has no Analysis folder to make (req/shell/ground-truth/setup)
-let page = await open(true);
-const first = await asTagger(page);
-await check(first.access === "write" && (await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", { first, saves: await saves(page) });
-await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
-await check(await page.evaluate(() => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
-  "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await page.evaluate(() => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
-await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "and nothing it did made an Analysis folder or a Needs GT marker", FILES.map((f) => f.name));
 const settings = FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json");
-await page.context().close();
 
 // a user the store lets only view the image's folder may not save
 viewOnly.add(ROOT);
-page = await open(true);
+let page = await open(true);
 await asTagger(page);
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave");
 await check(!(await saves(page)).save && (await saves(page)).download, "where the store lets the user only view the image's folder, there is no Save, and Download is there", await saves(page));
@@ -69,6 +58,9 @@ drive.root.indexes(folderImages(FILES, ROOT).map((im) => (im.id === beta.id ? { 
 page = await open(true);
 let said = await asTagger(page);
 await check(said.access === "write" && !said.text && !said.room, "writable: the line says nothing and takes no room", said);
+// no Analysis folder: a model is saved beside its image, so whoever Drive lets write the image's folder may save
+// (req/shell/extractions/layout)
+await check((await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", await saves(page));
 await page.evaluate(() => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
 const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item.wanted[data-id="${id}"] .strip`)?.textContent || null, beta.id, { timeout: STEP }).then((h) => h.jsonValue(), () => "");
@@ -196,9 +188,13 @@ const recentTag = async (want) => {
 tag = await recentTag("yours: saved");
 await check(tag === "yours: saved", "and so does the image selector's list of recent images", tag);
 
-// Data Management shows the owner's lock in the study file (req/shell/extractions/lock)
+// Data Management shows the owner's lock in the study file (req/shell/extractions/lock); Study Setup has no Analysis folder
+// to make (req/shell/ground-truth/setup)
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
+await check(await page.evaluate(() => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
+  "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await page.evaluate(() => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
+await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "and nothing made an Analysis folder or a Needs GT marker", FILES.map((f) => f.name));
 await page.click("#setup-rail [data-folder]");
 const cell = `#images-rows .img-row[data-id="${png.id}"]`;
 await page.waitForSelector(cell);
@@ -207,17 +203,15 @@ await check((await locked()) === 0 && !(await page.$(cell + " .review-gt")), "St
 await page.context().close();
 studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { locked: { file: file.id, by: "tester@example.com" } } } });
 page = await open(true);
+// the Drive dialog is the study page's
+tag = await dialogTag("locked");
+await check(tag === "locked", "its model locked, the Drive dialog shows the locked model", tag);
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
 await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: STEP });
 await check(!!(await page.$(cell + " .model[data-state=locked]")), "an image whose model is locked shows the lock");
-// the Drive dialog is the study page's
-await page.context().close();
-page = await open(true);
-tag = await dialogTag("locked");
-await check(tag === "locked", "its model locked, the Drive dialog shows the locked model", tag);
 await page.context().close();
 
 // req/shell/annotate/choice, req/shell/extractions/outsiders: someone not signed in loads the image and, from Drive, the locked model, with no algorithm run

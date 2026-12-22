@@ -78,6 +78,13 @@ await page.click("#tags-pane .tag-none");
 await check(same(await selected(page), ["b1.png"]), "No tags selects the image carrying none", await selected(page));
 await page.click(`${tagRow("cohort:b", "hidden_tags")} .tag-pick`);
 await check(same(await selected(page), ["a2.png"]), "a hidden tag's click selects its images too", await selected(page));
+// a tag clicked again: the selection it makes is the one already made, so the detail pane keeps what it shows, never drawn anew
+await page.click(`${tagRow("group:sick")} .tag-pick`);
+await idle(page);
+const shown = await page.$("#detail-pane > .detail");
+await page.click(`${tagRow("group:sick")} .tag-pick`);
+await idle(page);
+await check(await shown.evaluate((d) => d.isConnected), "a tag's click that selects what is selected keeps the detail pane as it was");
 
 // (3) a tag typed into the detail pane's field for two images, Enter: one save, on both, a new tag a tag members see, the index entries
 // gaining it
@@ -126,10 +133,10 @@ await page.press("#detail-pane .tags-add", "Enter");
 await idle(page);
 await check(tagsOf().images[id("a3.png")].tags.includes("late"), "once the store is back, Enter saves", tagsOf().images[id("a3.png")]);
 
-// drawn back on another visit
-page = await visit();
-const back = await panel(page);
-await check(back.tags.includes("late 1") && back.hidden.includes("stained 3"), "another visit lists the tag and the hidden tag, each in its own list", back);
+// kept in the study's file, which the pane is drawn from on a visit as (1) shows
+t = tagsOf();
+await check(t.images[id("a3.png")].tags.includes("late") && ["a1.png", "b1.png", "a3.png"].every((n) => t.images[id(n)].hidden_tags?.includes("stained")),
+  "the file keeps the tag and the hidden tag on their images", t.images);
 
 // (7) the pencil: a refused name says why in the dialog; group:sick to group:ill in one save, no hide rule anywhere
 await tagTool(page, "group:sick", "rename");
@@ -197,6 +204,7 @@ await check(same(tagsOf().images[id("b1.png")].tags, ["bb", "cc"]) && await page
 t = tagsOf();
 root.holdsIndex(null, { ...t, images: { ...t.images, [id("a3.png")]: { ...t.images[id("a3.png")], tags: [...t.images[id("a3.png")].tags, "hidden"] } } });
 root.saysStudy({ hide: ["day:1", "hidden"] });
+await page.context().close();
 page = await visit();
 t = tagsOf(); e = entries();
 await check(!(root.study().hide || []).length, "the rules are gone from the study file", root.study());
@@ -204,4 +212,5 @@ await check(["a1.png", "a2.png", "a3.png"].every((n) => t.images[id(n)].hidden =
   "each image a rule hid is hidden itself, in its record and its index entry; the others are not", { t: t.images, e });
 await check(!t.images[id("a3.png")].tags.includes("hidden"), "the hidden tag the Hide of before gave is taken off", t.images[id("a3.png")]);
 await check(await page.evaluate(() => [...document.querySelectorAll('#images-rows .img-row[data-hidden="true"]')].length) === 3, "their cards show them hidden");
+await page.context().close();
 await done(0);

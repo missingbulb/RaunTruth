@@ -7,6 +7,7 @@ import shutil
 import sys
 
 import pytest
+from census_listings import listed_once
 from drivers import run_driver
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -83,27 +84,37 @@ def draw(root, page=PAGE, claims=CLAIMS, matrix=MATRIX):
     return str(root)
 
 
+@pytest.fixture(scope='session')
+def censused(tmp_path_factory):
+    """The census of a drawn tree, its sites listed once a run."""
+    return lambda root: store_census.census(str(root), sites=listed_once(tmp_path_factory, store_census, str(root)))
+
+
 @pytest.fixture(scope='module')
 def good(tmp_path_factory):
     """The drawn page as the census passes it, its sites listed once: (root, sites)."""
     root = draw(tmp_path_factory.mktemp('good'))
-    assert store_census.main(['--root', root, '--write']) == 0
-    return root, store_census.listed(root)
+    sites = listed_once(tmp_path_factory, store_census, root)
+    assert store_census.main(['--root', root, '--write'], sites=sites) == 0
+    return root, sites
 
 
 @pytest.fixture(scope='module')
-def bad(tmp_path_factory):
-    root = draw(tmp_path_factory.mktemp('bad'), page=BAD_PAGE, claims='')
-    return [what for _, what in store_census.census(root)['fails']], store_census.census(root)
+def bad(censused, tmp_path_factory):
+    c = censused(draw(tmp_path_factory.mktemp('bad'), page=BAD_PAGE, claims=''))
+    return [what for _, what in c['fails']], c
 
 
-def redrawn(good, tmp_path, **changed):
+@pytest.fixture
+def redrawn(good, censused, tmp_path):
     """The census of the good page with its claims or table drawn otherwise: its fails, as rule: what."""
-    root, sites = good
-    shutil.copytree(root, tmp_path, dirs_exist_ok=True)
-    draw(tmp_path, **changed)
-    sites = None if 'page' in changed else sites
-    return [f'{rule}: {what}' for rule, what in store_census.census(str(tmp_path), sites=sites)['fails'] if rule != 'doc' or 'doc' in changed.get('expect', '')]
+    def redraw(**changed):
+        root, sites = good
+        shutil.copytree(root, tmp_path, dirs_exist_ok=True)
+        draw(tmp_path, **changed)
+        c = censused(tmp_path) if 'page' in changed else store_census.census(str(tmp_path), sites=sites)
+        return [f'{rule}: {what}' for rule, what in c['fails'] if rule != 'doc' or 'doc' in changed.get('expect', '')]
+    return redraw
 
 
 def test_a_page_whose_every_cell_is_claimed_passes_and_is_counted(good):
@@ -123,10 +134,10 @@ KEPT = PAGE.replace('export const title', '// kept away: denied: the page asks f
 UNKEPT = CLAIMS.replace('await unsupportedCell("page.title", "denied", 12, "the owner will not serve it", async () => {});\n', '')
 
 
-def test_a_cell_the_page_keeps_away_is_owed_no_claim_and_says_why(good, tmp_path):
+def test_a_cell_the_page_keeps_away_is_owed_no_claim_and_says_why(good, censused, tmp_path):
     root = shutil.copytree(good[0], tmp_path, dirs_exist_ok=True)
     draw(root, page=KEPT, claims=UNKEPT)
-    c = store_census.census(str(root))
+    c = censused(root)
     assert [f for f in c['fails'] if f[0] != 'doc'] == [] and c['summary'] == 'store matrix: 4 cells, 3 claimed, 0 unsupported, 1 kept away; 2 cannot arise'
     assert 'kept away: the page asks for access before it reads' in c['doc']
 
@@ -138,8 +149,8 @@ def test_a_cell_the_page_keeps_away_is_owed_no_claim_and_says_why(good, tmp_path
     (KEPT.replace('kept away: denied:', 'kept away: unknown(offline):'), UNKEPT, 'page.title / unknown(offline) is kept away, and claimed by a test too'),
     (PAGE, CLAIMS + 'await unsupportedCell("page.saved", "unknown", 12, "the owner will not serve it", async () => {});\n', 'names an outcome that cannot arise'),
 ])
-def test_the_census_refuses_a_cell_kept_away_or_recorded_where_it_cannot_be(good, tmp_path, page, claims, what):
-    fails = redrawn(good, tmp_path, page=page, claims=claims)
+def test_the_census_refuses_a_cell_kept_away_or_recorded_where_it_cannot_be(redrawn, page, claims, what):
+    fails = redrawn(page=page, claims=claims)
     assert any(what in f for f in fails), '\n'.join(fails)
 
 
@@ -184,25 +195,25 @@ def test_a_site_the_census_could_not_place_is_not_also_told_uncovered(bad):
     ('await covering(page, "page.title", "id", "offline", async () => {});\nawait unsupportedCell("page.title", "denied", 12, " ", async () => {});', 'names no issue, or no reason'),
     ('await covering(page, "page.title", "id", "offline", async () => {});\nawait unsupportedCell("page.title", "denied", issue, why, async () => {});', 'unsupportedCell() does not name its cell'),
 ])
-def test_the_census_refuses_in_the_tests_claims(good, tmp_path, line, what):
+def test_the_census_refuses_in_the_tests_claims(redrawn, line, what):
     claims = CLAIMS.replace('await covering(page, "page.title", "id", "offline", async () => {});', line)
     assert claims != CLAIMS
-    fails = redrawn(good, tmp_path, claims=claims)
+    fails = redrawn(claims=claims)
     assert any(what in f for f in fails), '\n'.join(fails)
 
 
-def test_an_operation_the_layer_composes_is_placed_by_the_composed_table_and_its_cells_counted(good, tmp_path):
+def test_an_operation_the_layer_composes_is_placed_by_the_composed_table_and_its_cells_counted(good, censused, tmp_path):
     root, _ = good
     shutil.copytree(root, tmp_path, dirs_exist_ok=True)
     draw(tmp_path, page=BAD_PAGE, claims='', matrix={**MATRIX, 'composed': {'roles': {'door': 'read', 'holds': ['id']}}})
-    c = store_census.census(str(tmp_path))
+    c = censused(tmp_path)
     fails = [what for _, what in c['fails']]
     assert not any('"page.unheld"' in f for f in fails), '\n'.join(fails)
     assert any(f.startswith('page.unheld / missing: no test claims it (by id x deleted)') for f in fails), '\n'.join(fails)
 
 
-def test_a_silent_case_with_no_decision_is_refused_and_one_decided_is_not(good, tmp_path):
-    fails = redrawn(good, tmp_path, matrix={**MATRIX, 'silent': {}})
+def test_a_silent_case_with_no_decision_is_refused_and_one_decided_is_not(redrawn):
+    fails = redrawn(matrix={**MATRIX, 'silent': {}})
     assert fails == ['silent: the silent case S1 (id x edited) has no decision under "silent"']
 
 
@@ -214,7 +225,7 @@ def test_a_stale_document_is_refused_and_written_anew_passes(good, tmp_path):
     assert [rule for rule, _ in store_census.census(str(root), sites=good[1])['fails']] == ['doc']
     os.remove(doc)
     assert [rule for rule, _ in store_census.census(str(root), sites=good[1])['fails']] == ['doc']
-    assert store_census.main(['--root', str(root), '--write']) == 0
+    assert store_census.main(['--root', str(root), '--write'], sites=good[1]) == 0
     text = open(doc, encoding='utf-8').read()
     assert '| `page.title` | `web/page.js` | name (read) | id | unknown(offline) | id x offline | web-tests/page_driver.mjs |' in text, text
     assert 'unsupported #12 (web-tests/page_driver.mjs)' in text
@@ -236,6 +247,12 @@ else if (process.argv[2] === "held") {
   const call = { method: "GET", kind: "details", fields: "name" };
   drive.calls.push(call);
   await covering(node, "page.title", "id", "deleted", async () => { Object.assign(call, { status: 404, answered: 1 }); await title("gone"); });
+} else if (process.argv[2] === "waits")
+  // the case waits longer than the budget, as on a busy machine, doing nothing itself meanwhile
+  await covering(node, "page.title", "id", "deleted", async () => { await new Promise((r) => setTimeout(r, 2000)); answered(404); await title("gone"); }); // waits on purpose (no event): the case is time passing past the budget with no work in it
+else if (process.argv[2] === "works") {
+  // the case works longer than the budget: two seconds of CPU time, however busy the machine
+  await covering(node, "page.title", "id", "deleted", async () => { const from = process.cpuUsage(); while (((d) => d.user + d.system)(process.cpuUsage(from)) < 2e6); answered(404); await title("gone"); });
 } else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
 '''
 
@@ -252,6 +269,13 @@ def test_a_claim_whose_handler_ran_after_drives_answer_holds_and_says_its_time(g
     assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
     line = next(l for l in out.splitlines() if l.startswith('store-cells: '))
     assert list(json.loads(line[len('store-cells: '):])['cells']) == ['page.title/id/deleted']
+
+
+def test_a_cell_is_held_to_the_budget_by_its_own_work_never_by_its_waiting(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'waits')
+    assert code == 0 and 'FAILED' not in out, out
+    code, out = claimed(good, tmp_path, 'works')
+    assert code != 0 and 'within 1.5 s' in out, out
 
 
 def test_an_offline_claim_holds_whatever_call_was_answered_last(good, tmp_path):

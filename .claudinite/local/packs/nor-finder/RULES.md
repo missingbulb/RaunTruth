@@ -12,6 +12,10 @@ the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
 
+- **Starting work in a folder you have not read this session, or placing a new file** - read
+  `REPO_STRUCTURE.md` first, the one-screen map of which folder owns what, and put the file in the
+  folder that owns its subject. (read-repo-structure)
+
 - **Working from a Claude project (its shared folder, threads and project memory)** — the repo is
   where the work lives; the project is only a tool that helps the repo grow. Commit every piece
   of processing code, every instruction, skill, label set, ledger and the current state
@@ -109,22 +113,16 @@ the Claudinite canon instead, where every repo gets it.
 - **Testing code that needs a study's image** - draw a small one in the test; never a study's real
   data, which no test downloads. (tests-draw-images)
 
-- **Guarding a study algorithm's quality** - record it once per version, in the effort that makes
-  the version (its precision, recall and dataset SHA), never in a test that re-scores it on every
-  pull request; here this replaces research-project's guard-wins-regression. (quality-per-version)
+- **Building what a test case runs on** (an image, a model, a world's files, a list) - build only what
+  its assertions read, sized just past the limit it tests, and a plain pattern over noise; a stored
+  or full-sized input it asserts a sliver of hides what the case is about. Size is the point only in
+  a test of load, speed or volume. (tests-minimal-inputs)
+
 
 - **Finishing feature work on the page, before handing it to the owner** - play with it through the
   explorer, `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and
   focus, several seeds, each bug fixed test-first, each owner's call asked with its screenshots.
   (exploring-the-ui)
-
-## Ending an algorithm cycle
-
-- **Ending an optimization cycle on a study's algorithm** (a new version, a retune, a limit, before
-  asking to merge) - show the owner the old and the new version's answers over one whole image,
-  every difference circled and numbered, each with a close-up and your verdict, and wait for their
-  read: the scores do not replace it. The `image-algorithm-development` skill says how.
-  (visual-version-review)
 
 ## Telling of a test run
 
@@ -209,10 +207,11 @@ the Claudinite canon instead, where every repo gets it.
 
 ## The empty viewer's tips
 
-- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - add or update its
-  tip in the same change, in an `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered
-  next and never renumbered, its words put to the owner like any page text; `test_tips_cover_keys.py` fails a key left
-  without one. (feature-brings-tip)
+- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - weigh whether a
+  tip would teach a person something they might miss, and where it would, add or update it in the same change, in an
+  `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered next and never renumbered, its
+  words put to the owner like any page text, and name it in the change's version history (`writing-version-history`);
+  `test_tips_cover_keys.py` fails a key left without one. (feature-brings-tip)
 
 ## The studies' storage
 
@@ -240,7 +239,9 @@ the Claudinite canon instead, where every repo gets it.
 - **Working with `dev/requirements/shell-states.json`, a study's `states.json` grafted into it, or
   what they generate** — treat it as a development harness the owner does not review: never
   present a case there as approved, and bring each tentative or undecided case, and each change to
-  what a state shows, to the owner as a question. (shell-states-unreviewed)
+  what a state shows, to the owner as a question, a picture of the state the tests walk. A case no
+  path reaches gets the path or the sample that reaches it, or is dropped; never ask the owner to
+  decide it. (shell-states-unreviewed)
 
 ## The Tests workflow
 
@@ -294,4 +295,4 @@ the Claudinite canon instead, where every repo gets it.
 
 - **Storyboarding a video** - build each scene from what it must convey and the moments that carry it, each by
   picture, voice or both in sync and lasting the longer of the two; never fit one channel into the other's time.
-  `docs/videos/README.md` says how. (storyboard-scene-first)
+  `web/www/videos/README.md` says how. (storyboard-scene-first)

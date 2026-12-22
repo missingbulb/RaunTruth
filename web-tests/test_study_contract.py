@@ -133,8 +133,10 @@ def test_a_studys_page_module_declares_its_view_state(path):
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('title', 'files', 'channels'):
+    for key in ('title', 'files'):
         assert key in m, f'{key} missing'
+    # req/shell/study/settings: a study with no root, having no settings file, names its channels here
+    assert 'root' in m or 'channels' in m, 'channels missing'
     # req/shell/study/viewer-choice: the shell chooses the viewer per image, from what the study's layers draw on
     assert 'viewer' not in m, 'a study names no viewer: the shell chooses it per image'
     for part in ('model-view-layer', 'model-edit-layer'):
@@ -164,7 +166,7 @@ def test_a_study_names_files_that_exist(path):
         assert os.path.isfile(os.path.join(base, m['algorithms']['list'])), m['algorithms']['list']
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
-    for c in m['channels']:
+    for c in m.get('channels', []):
         # what the viewer can draw (web/formats/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
         # not, a description short enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
@@ -180,10 +182,10 @@ def test_a_study_names_files_that_exist(path):
     assert 'permissions' not in m, "who holds a role is Drive's sharing of the study's folders"
     if 'root' in m:
         assert re.search(r'/folders/[\w-]{10,}', m['root']), m['root']
-    # req/shell/load/from: where it opens images from, which the shell has no default for
+    # req/shell/load/from: where it opens images from, its own or the shell's default (req/shell/study/defaults)
     places = m['files'].get('from')
     assert isinstance(places, list) and places and set(places) <= {'local', 'drive'}, 'files.from lists where the study opens images from: local, drive or both'
-    assert 'local' not in places or m.get('stage') is None, 'only the Image Viewer, outside the stages, opens files from this computer'
+    assert 'local' not in places or 'root' not in m, 'only the Image Viewer, outside the stages, opens files from this computer'
     if 'driveThumbs' in m:
         assert os.path.isdir(os.path.join(base, m['driveThumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;
@@ -200,24 +202,94 @@ def test_a_study_names_files_that_exist(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_its_stage_and_steps(path):
-    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed."""
+    """req/shell/study/stage, req/shell/steps: a real study with a root is in the stage its settings file names, so its
+    study.json names none (the tests' own study names the one its root's absent settings file would); one without is
+    outside the stages. Its own steps are its study.json's, or the shell's default."""
     m = manifest(path)
-    assert 'stage' in m and m['stage'] in ('Setup', 'Develop', 'Analyze', 'Review', 'Public', None), 'stage: the one of the five a study is in until its study file says, or null for a tool outside the model'
-    if m['stage'] in ('Setup', 'Develop', 'Analyze'):
-        gt = m.get('groundTruth', {})
+    if 'root' in m:
+        if os.path.realpath(os.path.dirname(os.path.dirname(path))) == os.path.realpath(os.path.join(ROOT, 'studies')):
+            assert 'stage' not in m, "a study with a root is in the stage its settings file names, not its study.json's"
         # req/shell/ground-truth/folders: its ground-truth folders are under its root, named there, not here
-        assert 'root' in m, 'a study that makes ground truth names its Drive root'
-        assert not {'submissions', 'curated', 'label'} & gt.keys(), "the root's settings file names the ground-truth folders"
+        assert not {'submissions', 'curated', 'label'} & m.get('groundTruth', {}).keys(), "the root's settings file names the ground-truth folders"
+    else:
+        assert m.get('stage') is None, 'a study with no root is outside the stages: stage null'
+
     assert isinstance(m.get('phases'), list), 'phases: the study\'s own steps, [] for none'
     keys = [p['key'] for p in m['phases']]
     assert len(set(keys)) == len(keys) and not {'load', 'submit'} & set(keys), 'a step\'s key is its own, and not one of the shell\'s'
     assert all(p.get('name') for p in m['phases'])
 
 
+def keys_within(v, at=()):
+    """Every key of every object within v, as its path, lists entered by index."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            yield at + (k,)
+            yield from keys_within(x, at + (k,))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            yield from keys_within(x, at + (i,))
+
+
+def without(v, at):
+    """A copy of v with the key at the path at taken out."""
+    v = json.loads(json.dumps(v))
+    parent = v
+    for k in at[:-1]:
+        parent = parent[k]
+    del parent[at[-1]]
+    return v
+
+
+def restated(m, base):
+    """The keys of a study.json the shell would fill in as they are, each one's path; a key the study cannot do without
+    is not one of them."""
+    whole = build.study_layout.complete(m, base)
+
+    def same(at):
+        try:
+            return build.study_layout.complete(without(m, at), base) == whole
+        except (KeyError, TypeError):
+            return False
+    return [at for at in keys_within(m) if same(at)]
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_restates_no_default(path):
+    """req/shell/study/defaults: a study's study.json says only where it differs from what the shell fills in, so no key
+    of it can be taken out without changing the study the shell completes; and an action outside the keys' legend
+    carries no words, which nothing shows."""
+    m, base = own(path), os.path.dirname(path)
+    keys = list(keys_within(m))
+    assert len(keys) >= 3, f'read only {len(keys)} keys'
+    said = ['.'.join(map(str, at)) for at in restated(m, base)]
+    assert not said, f'study.json restates what the shell fills in: {said}'
+    unseen = [f"{a['id']}.{k}" for a in m.get('actions', []) if not a.get('legend') for k in ('label', 'title') if k in a]
+    assert not unseen, f'words of actions the legend never lists: {unseen}'
+
+
+# the real studies with a root on Drive
+ROOTED = [p for p in STUDIES if os.path.realpath(os.path.dirname(os.path.dirname(p))) == os.path.realpath(os.path.join(ROOT, 'studies'))
+          and 'root' in own(p)]
+
+
+def test_the_settings_sweep_reads_every_rooted_study():
+    assert len(ROOTED) >= 5, [os.path.basename(os.path.dirname(p)) for p in ROOTED]
+
+
+@pytest.mark.parametrize('path', ROOTED, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_rooted_study_leaves_what_its_owner_sets_to_its_settings_file(path):
+    """req/shell/study/settings: what a study's owner sets lives in its settings file on Drive, so a study with a root holds
+    none of it in its study.json; its title and description stay, for the build's Study Directory and link previews."""
+    m = own(path)
+    held = {k for k in ('stage', 'article', 'channels') if k in m} | {f'groundTruth.{k}' for k in ('areas', 'ring') if k in (m.get('groundTruth') or {})}
+    assert not held, f'its settings file holds these: {sorted(held)}'
+
+
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
-    """req/shell/summary/mask: a study filling the Summary box says whether it can count inside the shell's mask, true or
-    false, never left to a default; one not filling it offers no mask."""
+    """req/shell/summary/mask: a study filling the Summary box may say it can count inside the shell's mask, the shell's
+    default being that it cannot; one not filling it offers no mask."""
     m = manifest(path)
     fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path))
     mask = (m.get('summary') or {}).get('mask')
@@ -368,14 +440,16 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
 
 def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
     """req/shell/study/visibility: the build's list holds every study under studies/, which of them a visitor is
-    offered being the page's to decide from Drive's sharing (shell/study/members)."""
+    offered being the page's to decide from Drive's sharing (shell/study/members); one with no root is outside the
+    stages, its stage null."""
     for sid, title in (('zeta', 'Zeta Counter'), ('alpha', 'Alpha Viewer'), ('mine', 'My Own')):
         os.makedirs(tmp_path / 'studies' / sid)
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
     assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
-                                            {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
+                                            {'id': 'mine', 'title': 'My Own', 'icon': icon, 'stage': None},
+                                            {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon, 'stage': None}]
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -553,7 +627,7 @@ def test_a_history_entry_holds_no_metric_against_locked_models(path):
 
 
 def test_every_format_a_study_accepts_has_a_drawn_sample():
-    # each kind of file a study opens is opened, drawn, by the conformance suite (test_study_conformance_page.py), or is
+    # each kind of file a study opens is opened, drawn, by test_every_format_page.py, or is
     # named undrawn with why: a new study or a new format cannot skip it
     import study_samples
     accepted = {e.strip().lower() for p in STUDIES for e in (manifest(p).get('files', {}).get('accept') or '').split(',') if e.strip()}

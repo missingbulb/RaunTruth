@@ -12,7 +12,8 @@ from test_study_runs import run
 pytestmark = pytest.mark.full
 
 
-# long: eighteen cells, each a load the page makes from the host under a change it then shows, on fresh devices, are the case itself
+# long: eighteen cells, each claimed on a load the page makes from the host under a change it then shows, are the case itself;
+# Python's loads share one device per change, the run asserting nothing of Python is kept there before each
 def test_each_load_from_the_package_host_fails_as_the_page_says(tmp_path):
     a = np.repeat(np.repeat(np.random.default_rng(5).integers(0, 256, (6, 8, 3)), 8, 0), 8, 1).astype(np.uint8)
     pillow_heif.from_pillow(Image.fromarray(a)).save(tmp_path / 'photo.heic', quality=-1)

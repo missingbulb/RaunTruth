@@ -9,3 +9,12 @@
   exploring-the-ui skill and files issues, changing no file, since sorting a finding into a bug, a gap or a call is
   judgement code cannot make.
 - **Retire when:** the explorer runs on every page pull request and reports there.
+
+## 2026-12-20 · strengthened · an issue is filed by the finding's general cause, with the variations tried
+- **Source:** the owner, on #1716: the explorer should try a second thing to see if it has the same effect, and file
+  that the things together cause it.
+- **Reason:** an issue named after one instance's controls sends its fixer after the wrong cause.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the task's steps 2 and 4 point at the exploring-the-ui skill's generalizing step.
+- **Retire when:** the explorer generalizes a shrunk finding itself.

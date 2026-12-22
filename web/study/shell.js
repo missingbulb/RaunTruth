@@ -53,6 +53,7 @@ import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
+import { dialogStart } from "../base/dialog_start.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
 import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
@@ -69,7 +70,7 @@ import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
-import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
@@ -78,6 +79,7 @@ import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
+import { tipPopup } from "./image/tip_card.js";
 import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
@@ -443,6 +445,7 @@ unloading.onchange = () => { writeJSON(UNLOAD_PYTHON, unloading.checked); unload
 dialogMotion(still);
 foldMotion();
 focusReturn();
+dialogStart();
 
 $("#sb-net").onclick = () => usage("network");
 $("#sb-cpu").onclick = () => usage("cpu");
@@ -1163,7 +1166,7 @@ async function inventory() {
       // one dropped since the keys were read, as the thumbnails beyond the latest hundred are, is gone
       const res = await cache.match(req);
       if (!res) continue;
-      const u = new URL(req.url), size = (await res.blob()).size, del = () => cache.delete(req);
+      const u = new URL(req.url), size = await keptSize(res), del = () => cache.delete(req);
       if (c === offlineCopy.siteCache()) {
         const id = u.pathname.match(/\/studies\/([\w-]+)\//)?.[1];
         if (id && sections.some((x) => x.study === id)) code[id] = (code[id] || 0) + size;
@@ -1469,7 +1472,7 @@ function drawBoxes() {
 // green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
 // red where the area it counts is not the study's, green otherwise; none where there is nothing to say
 addTips([
-  { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why." },
+  { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why.", demo: "edges" },
 ]);
 function drawEdges() {
   if (!manifest) return;
@@ -1581,7 +1584,7 @@ function showImage() { /** @type {StudyViewer} */ (view).minimapView(); }
   if (foot) new ResizeObserver(() => $("#left").style.setProperty("--foot", `${foot.offsetHeight}px`)).observe(foot);
 }
 addTips([
-  { n: 22, title: "Room for the left bar", text: "Drag the left bar's edge to widen it; double-click the edge to put it back." },
+  { n: 22, title: "Room for the left bar", text: "Drag the left bar's edge to widen it; double-click the edge to put it back.", demo: "leftbar" },
 ]);
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
 // It stays open (req/shell/left-bar/static).
@@ -1609,7 +1612,7 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "" }) });
 
 const inView = pauseOffscreen();
 
@@ -1784,7 +1787,8 @@ async function mountNow(id, read, address = false) {
   const layers = /** @type {PartName[]} */ (["model-view-layer", "model-edit-layer"]).map((p) => parts[p]).filter(Boolean);
   draws3d = !layers.length || layers.some((l) => /** @type {NonNullable<typeof l>} */ (l).on3d);
 
-  view.channels(manifest.channels);
+  // a study whose settings name no channels has those each image's file names (req/shell/study/settings)
+  view.channels(manifest.channels ?? []);
   algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
@@ -2031,7 +2035,7 @@ page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }))
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
-  keys.add({ id: "area-key", label: "Area", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
+  keys.add({ id: "area-key", label: "Tile", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
     handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
@@ -2043,11 +2047,11 @@ const area = (() => {
 addTips([
   { n: 1, title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
   { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
-  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] } },
-  { n: 4, title: "The whole image", text: "While you work an area, hold [4] to see the whole image; let go to come back to your area.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] } },
-  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the image's bottom left, and each can be clicked too.", needs: ["model"] },
+  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
+  { n: 4, title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
+  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
   { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
-  { n: 9, title: "Where am I?", text: "Lost inside an area? Tap [4] for the whole image, and straight back.", needs: ["areas", "keyboard"] },
+  { n: 9, title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and straight back.", needs: ["areas", "keyboard"], demo: "whole" },
 ]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)

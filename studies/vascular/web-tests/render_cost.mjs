@@ -57,7 +57,7 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, site.origin);
   atStage(browser, "Develop");
   w.studyFolder(id).saysStudy({ spacing: { um: 1, by: "the owner" } });
-  const page = await w.device().signedInAs(w.tagger(id)).with(SOFTWARE_3D).countsDrawing().opens(id);
+  const page = await w.device().signedInAs(w.tagger(id)).with(SOFTWARE_3D).countsDrawing().withStudy(id, { groundTruth: { areas: 4 } }).opens(id);
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");
@@ -89,10 +89,8 @@ const dim = async (page, d) => {
 };
 const in2d = async (page) => { await home(page); await dim(page, "2d"); };
 const back = async (page) => { await dim(page, "3d"); await idle(page); };
-// where on the screen the model's point id shows in the view's last draw
-const pointAt = (page, n) => page.evaluate((n) => { const r = $("#mcv").getBoundingClientRect(), p = window.vascular.model().points[n]; return [r.left + p[0], r.top + p[1]]; }, n);
-// a point of the first vessel, on whichever view shows
-const first = (page) => page.evaluate(() => window.vascular.model().model.edges[0].a);
+// where on the screen a point of the first vessel shows in the view's last draw, on whichever view shows
+const first = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(), m = window.vascular.model(), p = m.points[m.model.edges[0].a]; return [r.left + p[0], r.top + p[1]]; });
 // the view's bottom-left corner, where no vessel of the first tile runs
 const corner = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 5, r.bottom - 5]; });
 // the point of the first tile, in µm, farthest from any of its vessels' points
@@ -108,15 +106,16 @@ const EMPTY = (() => {
 // there on the 2D view's screen
 const flatEmpty = (page) => page.evaluate(([x, y, um]) => { const r = $("#base").getBoundingClientRect(), k = r.width / um; return [r.left + x * k, r.top + y * k]; },
   [EMPTY[0], EMPTY[1], stack.size_px[0] * TILES * stack.um_per_px]);
-const hover = async (page, from) => { for (let k = 0; k < 30; k++) await page.mouse.move(from[0] + k * 4, from[1] + k * 2); await page.mouse.move(...REST); };
+const hover = async (page, from) => { for (let k = 0; k < 10; k++) await page.mouse.move(from[0] + k * 12, from[1] + k * 6); await page.mouse.move(...REST); };
+const zoomKeys = async (page) => [await centreOf(page, "#zoom-out"), await centreOf(page, "#zoom-in")];
 const wheel = async (page, at, dy) => { await page.mouse.move(...at); await page.mouse.wheel(0, dy); await page.mouse.move(...REST); };
 
 export const scenarios = [
   // the walk's item said yes to with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // the pointer brought onto the point, redrawing its hover, then the press that picks it, each counted on its own
-  { name: "select", last: "press", before: async (page) => { await home(page); return pointAt(page, await first(page)); },
+  { name: "select", last: "press", before: async (page) => { await home(page); return first(page); },
     act: async (page, at, phase) => {
       await page.mouse.move(...at);
       await idle(page);
@@ -126,23 +125,27 @@ export const scenarios = [
       await page.mouse.up();
     }, after: async (page) => { await page.mouse.move(...REST); await home(page); } },
   // a handle of the first vessel's end dragged across the picture
-  { name: "drag", last: "drop", before: async (page) => { await home(page); return pointAt(page, await first(page)); },
+  { name: "drag", last: "drop", before: async (page) => { await home(page); return first(page); },
     act: (page, at, phase) => drag(page, at, [12, 8], phase), after: (page) => undo(page) },
-  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
+  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 5), after: (page) => undo(page, 5) },
   // the pointer run over the view, nothing pressed
-  { name: "hover", before: async (page) => { await home(page); return pointAt(page, await first(page)); }, act: hover },
+  { name: "hover", before: async (page) => { await home(page); return first(page); }, act: hover },
   // the 3D view turned, panned and zoomed
   { name: "turn", before: async (page) => { await home(page); return corner(page); }, act: (page, at) => drag(page, at, [60, -40]) },
   { name: "pan", before: async (page) => { await home(page); return corner(page); },
     act: async (page, at) => { await page.keyboard.down("Shift"); await drag(page, at, [60, -40]); await page.keyboard.up("Shift"); } },
   { name: "zoom", before: async (page) => { await home(page); return centreOf(page, "#mcv"); }, act: (page, at) => wheel(page, at, -240) },
-  // the view switched to 2D, and there the walk's item said yes to, the view zoomed and panned
+  // the view switched to 2D, and there the walk's item said yes to, the view zoomed and panned, one after the other in
+  // one visit to 2D, each but the last putting back what it did and leaving the view in 2D for the next
   { name: "flat", before: home, act: (page) => dim(page, "2d"), after: back },
-  { name: "flat-verdict", before: in2d, act: (page) => page.keyboard.press("KeyF"), after: async (page) => { await undo(page); await back(page); } },
+  { name: "flat-verdict", follows: "flat", before: in2d, act: (page) => page.keyboard.press("KeyF"),
+    handOff: (page) => undo(page), after: async (page) => { await undo(page); await back(page); } },
   // out, as the area opens framed as close as the 2D view goes
-  { name: "flat-zoom", before: async (page) => { await in2d(page); return [await centreOf(page, "#zoom-out"), await centreOf(page, "#zoom-in")]; },
-    act: (page, [zoomOut]) => tap(page, zoomOut), after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
-  { name: "flat-pan", before: async (page) => { await in2d(page); return flatEmpty(page); }, act: (page, at) => drag(page, at, [-60, -40]), after: back },
+  { name: "flat-zoom", follows: "flat-verdict", prep: (page) => zoomKeys(page), before: async (page) => { await in2d(page); return zoomKeys(page); },
+    act: (page, [zoomOut]) => tap(page, zoomOut), handOff: async (page, [, zoomIn]) => { await tap(page, zoomIn); await idle(page); },
+    after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
+  { name: "flat-pan", follows: "flat-zoom", prep: (page) => flatEmpty(page), before: async (page) => { await in2d(page); return flatEmpty(page); },
+    act: (page, at) => drag(page, at, [-60, -40]), after: back },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];

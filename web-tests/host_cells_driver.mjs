@@ -67,8 +67,8 @@ async function decoders(page, heif, openjpeg) {
 // change is made, so that what fails is Python's own load; says: whether the status line gives the reason the change is
 // (only the network gone is the internet out of reach)
 const NO_INTERNET = /internet cannot be reached/;
-async function count(claim, says) {
-  const { page } = await visit(), python = held();
+async function count(claim, says, page) {
+  const python = held();
   await open(page, "squares.png", SQUARES);
   await page.waitForFunction(() => !$("#run").disabled, null, { timeout: STEP });
   cdnHolds(page.context(), (href) => (href.endsWith("/pyodide.mjs") ? python.hold() : null));
@@ -90,25 +90,28 @@ async function count(claim, says) {
 }
 
 // the page's loading, its first request for Python's lock file held until the change is made: Python's files kept in
-// the background, and the studies' Python listed for Prepare for Offline
-async function loading(claim, pattern, shown) {
+// the background, and the studies' Python listed for Prepare for Offline, each claimed on the one load (kept, listed);
+// the page left open, on a device of its own
+async function loading(kept, listed) {
   const device = w.device(), ctx = await device.context(), first = held(), warned = [];
+  studiesOf(ctx).edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local"], accept: ".png,.heic,.vsi" } }));
   cdnHolds(ctx, (href) => (href.endsWith("/pyodide-lock.json") ? first.hold() : null));
   const page = await device.opens("teststudy", { until: "title" });
   page.on("console", (m) => { if (m.type() === "warning") warned.push(m.text()); });
   await first.asked;
-  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|" + pattern), async () => {
-    await claim(page, async () => { first.release(); await idle(page); }, { shown: { by: () => shown(page, warned) } });
+  const keeps = async () => warned.some((t) => /not kept yet/.test(t)) || /not on this device/i.test((await said(page)).text);
+  const lists = async () => warned.some((t) => /studies could not be read/.test(t));
+  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|not kept yet|could not be read"), async () => {
+    await kept(page, () => listed(page, async () => { first.release(); await idle(page); }, { shown: { by: lists } }), { shown: { by: keeps } });
     await idle(page);
   }, { maybe: true });
-  await ctx.close();
+  return page;
 }
-const kept = (claim) => loading(claim, "not kept yet", async (page, warned) => warned.some((t) => /not kept yet/.test(t)) || /not on this device/i.test((await said(page)).text));
-const listed = (claim) => loading(claim, "not kept yet|could not be read", async (_page, warned) => warned.some((t) => /studies could not be read/.test(t)));
 
-// a study's Python downloaded by Prepare for Offline, its first file held until the change is made
-async function prepared(claim) {
-  const device = w.device(), ctx = await device.context(), page = await device.opens("teststudy", { until: "title" });
+// a study's Python downloaded by Prepare for Offline, its first file held until the change is made; the dialogs closed
+// after, the page left as it was
+async function prepared(claim, page) {
+  const ctx = page.context();
   await ready(page); await idle(page);
   await page.click("#user-menu summary");
   await page.click("#manage-storage");
@@ -128,7 +131,23 @@ async function prepared(claim) {
     }, { shown: { by: async () => /^Could not finish/.test(await msg()) && !(await msg()).includes("available offline") } });
     await idle(page);
   }, { maybe: true });
-  await ctx.close();
+  await page.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+  await idle(page);
+}
+
+// each of the host's loads of Python, under one change on one device: its loading, then Prepare for Offline, then a
+// Count; each load meets the host with nothing of Python kept on this device, which is asserted before each
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/";
+const keepsPython = (page) => page.evaluate(async (base) => {
+  for (const n of await caches.keys()) if ((await (await caches.open(n)).keys()).some((q) => q.url.startsWith(base))) return true;
+  return false;
+}, PYODIDE);
+async function python(change, { kept, listed, offline, count: started, says }) {
+  const page = await loading(kept, listed);
+  check(!(await keepsPython(page)), `${change}: nothing of Python kept on the device before Prepare for Offline`);
+  await prepared(offline, page);
+  check(!(await keepsPython(page)), `${change}: nothing of Python kept on the device before the Count`);
+  await count(started, says, page);
 }
 
 try {
@@ -172,18 +191,18 @@ try {
     check(await opened(page, "slow.vsi"), "the slow host answering, the pair opens", await said(page));
     await page.context().close();
   }
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "offline", b, o), (t) => NO_INTERNET.test(t));
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "down", b, o), (t) => !NO_INTERNET.test(t));
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), (t) => !NO_INTERNET.test(t));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "offline", b, o));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "down", b, o));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "offline", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "down", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o));
-  await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "offline", b, o));
-  await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "down", b, o));
-  await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o));
+  await python("offline", {
+    kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "offline", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "offline", b, o),
+    offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "offline", b, o),
+    count: (p, b, o) => hostCovering(p, "python", "uncached", "offline", b, o), says: (t) => NO_INTERNET.test(t) });
+  await python("down", {
+    kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "down", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "down", b, o),
+    offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "down", b, o),
+    count: (p, b, o) => hostCovering(p, "python", "uncached", "down", b, o), says: (t) => !NO_INTERNET.test(t) });
+  await python("blocked", {
+    kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o),
+    offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o),
+    count: (p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), says: (t) => !NO_INTERNET.test(t) });
 } finally {
   await browser.close(); server.close();
 }

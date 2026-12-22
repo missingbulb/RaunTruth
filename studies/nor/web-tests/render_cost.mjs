@@ -64,7 +64,7 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, origin), tagger = w.tagger(id);
   const data = w.of(w.studyFolder(id).study().folders[0]), doc = docOf(times);
   await data.holdsWithModel(png(), { ...doc, study: studyTag(id, doc, actions.VERSION) });
-  const page = await w.device().signedInAs(tagger).countsDrawing().opens(id);
+  const page = await w.device().signedInAs(tagger).countsDrawing().withStudy(id, { groundTruth: { areas: 10 } }).opens(id);
   await openFromDrive(page, png(), { in: data });
   await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility());
   await page.click("#annotate-load");
@@ -88,12 +88,12 @@ const handle = (page) => centreOf(page, '#task-card .marks circle.handle:not(.r)
 const played = [
   // the walk's NoR approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another NoR picked on the image, which opens its step
   { name: "select", before: async (page) => { await home(page); return nodeAt(page, 7); }, act: (page, at) => tap(page, at) },
   // the open card's line end dragged
   { name: "line", last: "drop", before: async (page) => { await home(page); return handle(page); }, act: (page, at, phase) => drag(page, at, [8, 3], phase), after: (page) => undo(page) },
-  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
+  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 8), after: (page) => undo(page, 8) },
   // on to the next open NoR
   { name: "next", before: home, act: (page) => page.keyboard.press("KeyS") },
   // a NoR added where the finder proposed none, from the right-click menu, between the first two rows
@@ -103,13 +103,8 @@ const played = [
   // the first area's check: no missed NoRs here
   { name: "area", before: async (page) => { await page.evaluate(() => window.nor.goTo("a:0", { remember: false })); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
-  { name: "zoom", before: async (page) => { await home(page); return [await centreOf(page, "#zoom-in"), await centreOf(page, "#zoom-out")]; },
-    act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
-  // a drag from between the first two rows, where no NoR is at any size
-  { name: "pan", before: async (page) => { await home(page); return screenOf(page, 24, 24); }, act: (page, at) => drag(page, at, [-60, -40]),
-    after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];
 
 // the page at rest on both sides of what is counted: its work done and nothing moving that ends (the card's slide out

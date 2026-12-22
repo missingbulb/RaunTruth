@@ -9,3 +9,10 @@
   on the tree once the five moved to `page.watch([keys], fn)`, which the page state now runs once
   per set; it then widened, and a loop over several lines stays uncaught.
 - **Retire when:** the page state no longer takes a watcher per key.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

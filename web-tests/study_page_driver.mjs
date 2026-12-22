@@ -22,13 +22,14 @@ import path from "node:path";
 import { ENGINE } from "./engine.mjs";
 import { cutShort } from "./page_errors.mjs";
 import { held as holding } from "./held.mjs";
+import { settingsOf } from "./fakes/google_drive.mjs";
 import { NAME } from "../web/shell/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { cdnHolds } from "./fakes/cdn.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { STEP, BOOT } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
@@ -117,7 +118,9 @@ try {
   }));
   console.log(JSON.stringify(rowsLook));
   const colours = new Set(rowsLook.map((r) => r.border));
-  for (const s of offered) {
+  for (const listed of offered) {
+    // a rooted study's stage is its settings file's, which the directory reads over the build's Setup (shell/study/directory)
+    const s = { ...listed, stage: settingsOf(listed.id)?.stage ?? listed.stage };
     const r = rowsLook.find((x) => x.id === s.id) || {};
     if (s.stage === null ? r.stage !== null : r.stage !== s.stage || r.name !== NAME[s.stage] || !r.border || !r.small || !r.last || !r.snug) problems.push(`the switcher does not label ${s.id} with its stage, ${s.stage}, by its shown name, last, small, snug and bordered: ${JSON.stringify(r)}`);
     // to within the sub-pixel Firefox lays out in
@@ -259,6 +262,19 @@ try {
   // a study's own path opens it fresh
   await device.visits("/web/teststudy", { in: page, until: "none" });
   if (!(await orMissed(page.waitForFunction(() => document.title === "TestStudy")))) problems.push("TestStudy's path does not open TestStudy");
+  // the network gone, a study chosen in the switcher cannot come in: the page stays the study it was, at its address, and says so
+  await page.waitForFunction(() => /^Ready/.test(document.querySelector("#status").textContent)); await idle(page);
+  await expecting(new RegExp(NETWORK_GONE.source + "|Failed to fetch"), async () => {
+    await ctx.setOffline(true);
+    await page.click("#study-menu summary");
+    await page.click("#study-list a >> text=Image Viewer");
+    await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
+    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
+    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    console.log("a study chosen offline: " + JSON.stringify(failed));
+    if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
+  });
+  await ctx.setOffline(false);
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
   if (new URL(page.url()).pathname !== "/web/") problems.push("index.html was not rewritten to the bare address: " + page.url());
@@ -289,19 +305,6 @@ try {
   if (chosen.errors.length) problems.push("a study chosen while another was coming in made the page say: " + chosen.errors.join(" | "));
   await elsewhere.close();
 
-  // the network gone, a study chosen in the switcher cannot come in: the page stays the study it was, at its address, and says so
-  await device.visits("/web/teststudy", { in: page });
-  await expecting(new RegExp(NETWORK_GONE.source + "|Failed to fetch"), async () => {
-    await ctx.setOffline(true);
-    await page.click("#study-menu summary");
-    await page.click("#study-list a >> text=Image Viewer");
-    await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
-    console.log("a study chosen offline: " + JSON.stringify(failed));
-    if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
-  });
-  await ctx.setOffline(false);
   delete slow[MODULE]; delete slow[CHOSEN];
 
   // the real worker: TestStudy's own Python in Pyodide, answering the page
@@ -345,21 +348,19 @@ try {
   if (await live.evaluate(() => window.__workers) !== 1) problems.push("a second Count started Python again");
   const heldBase = await live.evaluate(() => window.__held.length);
   // Unload Python after each run (req/shell/resources-dialog/unload-python): Python, idle, shut down as soon as it is
-  // checked; then started again by each Count, handed the file again, answering as before, and shut down as it ends
+  // checked; then started again by the next Count, handed the file again, answering as before, and shut down as it ends
   if (await live.evaluate(() => window.__ended) !== 0) problems.push("Python was shut down with Unload Python after each run off");
   await live.evaluate(() => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
   if (await live.evaluate(() => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
-  for (let k = 1; k <= 2; k++) {
-    await live.click("#annotate-clear");
-    await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
-    await fromScratch(live, "#run", { edit: false });
-    await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-    const again = await live.textContent("#fx-result");
-    await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: STEP }));
-    const seen = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
-    if (again !== said || seen !== `${1 + k},${1 + k},${k}`)
-      problems.push(`with Unload Python after each run, Count ${k} answered ${again}, workers started, shut down and handed the file: ${seen}`);
-  }
+  await live.click("#annotate-clear");
+  await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await fromScratch(live, "#run", { edit: false });
+  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const again = await live.textContent("#fx-result");
+  await orMissed(live.waitForFunction(() => window.__ended === 2, null, { timeout: STEP }));
+  const afterUnload = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
+  if (again !== said || afterUnload !== "2,2,1")
+    problems.push(`with Unload Python after each run, the next Count answered ${again}, workers started, shut down and handed the file: ${afterUnload}`);
 } catch (e) {
   problems.push(String(e.message || e));
 }

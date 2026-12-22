@@ -182,7 +182,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       if (!li || !steps?.length) { stepBox?.remove(); stepBox = stepKids = null; return; }
       if (!stepBox) {
         stepBox = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
-        stepBox.setAttribute("aria-label", "The area's steps");
+        stepBox.setAttribute("aria-label", "The tile's steps");
         stepKids = keptChildren(stepBox, makeStep, { refresh: drawStep });
       }
       stepPick = pick;
@@ -220,18 +220,18 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     current: () => (on ? current?.() ?? null : null),
     row,
     // the areas the study's ground truth is walked through (req/shell/ground-truth/areas): count(), the areas each way now,
-    // null for a study not walked by areas; on(fn), fn(count) heard each time the tagger chooses another; place(a), areaAt(fx,
-    // fy) and box(a, W, H), as gt_areas.js, at the count now
+    // the whole field where the study's settings name no count; on(fn), fn(count) heard each time the tagger chooses another;
+    // place(a), areaAt(fx, fy) and box(a, W, H), as gt_areas.js, at the count now
     areas: {
-      count: () => n,
+      count: () => n ?? 1,
       /** @param {(count: number) => void} fn */
       on(fn) { moved.push(fn); },
       /** @param {number} a */
-      place: (a) => Areas.place(a, /** @type {number} */ (n)),
+      place: (a) => Areas.place(a, n ?? 1),
       /** @type {(fx: number, fy: number) => number} */
-      areaAt: (fx, fy) => Areas.areaAt(fx, fy, /** @type {number} */ (n)),
+      areaAt: (fx, fy) => Areas.areaAt(fx, fy, n ?? 1),
       /** @type {(a: number, W?: number, H?: number) => [x0: number, y0: number, x1: number, y1: number]} */
-      box: (a, W, H) => Areas.box(a, /** @type {number} */ (n), W, H),
+      box: (a, W, H) => Areas.box(a, n ?? 1, W, H),
     },
     // the study arriving: start, the count it starts at from its study.json, or none
     /** @param {number | null} [start] */

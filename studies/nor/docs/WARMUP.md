@@ -119,7 +119,7 @@ which is intake work, not part of the pipeline.
 ## The study's map
 
 This study is one of the page's studies; the repo's own map, and what the shell around it does, is
-[`../../../docs/WARMUP.md`](../../../docs/WARMUP.md). Paths below are under `studies/nor/`.
+[`../../../REPO_STRUCTURE.md`](../../../REPO_STRUCTURE.md). Paths below are under `studies/nor/`.
 
 ```
 web/         the study's page: panels, script, style, algorithm_metrics.json (the lab's numbers)

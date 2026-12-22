@@ -1,4 +1,4 @@
-"""The mutation sweep: tricks from the repo's trick pool (dev/tools/trick_pool) spliced into a study's version, each
+"""The mutation sweep: tricks from the repo's trick pool (lab/trick_pool) spliced into a study's version, each
 mutant scored item by item against ground truth, and any sign of good reported above a chance bar.
 
     python3 lab/mutate.py STUDY list                                  every runnable trick, and what is missing here
@@ -35,7 +35,7 @@ import items as I
 from items import S
 from study import Study
 
-sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'trick_pool'))
+sys.path.insert(0, os.path.join(HERE, 'trick_pool'))
 import tricks as T
 
 REJECT_Q, RESCUE_Q = 0.10, 0.90

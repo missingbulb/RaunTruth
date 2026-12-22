@@ -11,5 +11,6 @@
       "#task-card .verdict button.no",
       "#task-card .verdict button.neutral"
     ]
-  }
+  },
+  "study": {"groundTruth": {"areas": 4}}
 }

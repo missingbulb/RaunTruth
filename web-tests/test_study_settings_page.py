@@ -1,12 +1,19 @@
 """req/shell/study/settings, req/shell/study/directory, req/shell/study/members, req/shell/study/stage, req/shell/study/article,
 req/shell/study/reads, req/shell/channels/rows: a study's settings file in Drive decides what both pages show of the study, and the
 Study Directory decides what the switcher lists, in headless Chromium against the Drive fake (study_settings_driver.mjs)."""
+import numpy as np
 import pytest
+from PIL import Image
 
-from test_data_mode_page import folder
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
+
+
+def folder(path):
+    """A study's root holding one small image: what the drivers assert reads the settings file and the directory, not the images."""
+    path.mkdir()
+    Image.fromarray(np.zeros((20, 20, 3), np.uint8)).save(path / 'c.png')
 
 
 def test_the_pages_read_a_studys_settings_from_its_file_and_the_switcher_reads_the_directory(answers, png, tmp_path):

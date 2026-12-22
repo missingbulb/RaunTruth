@@ -501,8 +501,8 @@ export function describe(given, count = 1, model = null) {
     }
     case "add": { const [x, y] = /** @type {Point} */ (a.shape ? middleOf(a.shape) : a.to); return many(`Added a NoR at ${Math.round(x)}, ${Math.round(y)}`, `Added ${count} NoRs`); }
     case "checked": case "unchecked": case "check-area": {
-      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `area ${a.area + 1}` : "an area";
-      return count > 1 ? `Judged ${count} areas` : on ? `No missed NoRs in ${where}` : `Took back no missed NoRs in ${where}`;
+      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `tile ${a.area + 1}` : "a tile";
+      return count > 1 ? `Judged ${count} tiles` : on ? `No missed NoRs in ${where}` : `Took back no missed NoRs in ${where}`;
     }
     default: return a.type;
   }

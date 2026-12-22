@@ -163,7 +163,7 @@ export const progress = last((m, run, tagging, w, checked, count, local, label) 
     m?.added.length && { level: "error", grade: true, ok: !waiting, text: waiting ? `Approve or reject the ${waiting} NoR${s(waiting)} you added` : "Approve or reject the NoRs you added" },
     { level: "error", grade: true, ok: voted > 0, text: "Vote on at least one node" },
     { level: "warn", grade: true, ok: voted > 0 && !open, text: open ? `Vote on every finalist: ${open} of ${finals.length} have no vote and won't be uploaded` : "Vote on every finalist" },
-    tagging && { level: "warn", grade: true, ok: checked.size === count, text: checked.size === count ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${count - checked.size} of ${count} left` },
+    tagging && { level: "warn", grade: true, ok: checked.size === count, text: checked.size === count ? "Check every tile for missed NoRs" : `Check every tile for missed NoRs: ${count - checked.size} of ${count} left` },
     { level: "warn", ok: !local, text: `Only images from ${label} can be uploaded` },
   ].filter(Boolean));
   return Object.freeze({ state: !voted || waiting ? "todo" : open || (tagging && checked.size < count) ? "part" : "done", items });

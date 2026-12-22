@@ -1,5 +1,5 @@
 // A world the explorer walks (explore.mjs): a world file of worlds/ (data: the study and its stage, the Drive tree
-// and who Drive's sharing lets read and write it, who is signed in and as what, the window, the world events' weights,
+// and who Drive's sharing lets read and write it, the tags its images hold, who is signed in and as what, the window, the world events' weights,
 // and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder, and
 // settings: what the study file says besides, as Study Setup set it)
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
@@ -84,6 +84,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     };
     for (const f of listed) walk(f, [f.name]);
     root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
+    // tags: each image's tags, by its name, as the index file holds what a tagger gave it
+    for (const [name, tags] of Object.entries(d.tags || {})) for (const i of images.filter((x) => x.name === name)) root.annotatedElsewhere(i.id, { tags });
   }
   for (const f of listed) w.of(f).writableBy(...(d.writers || []), ...(d.taggers || []));
   // settings: keys of the study file as its owner set them in Study Setup (who marks an image's areas, say)

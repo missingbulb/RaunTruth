@@ -97,7 +97,7 @@ def test_run_driver_preloads_no_recorder_where_nothing_records(tmp_path, monkeyp
 
 
 FILES = ['t/conftest.py', 't/test_a.py', 't/test_b.py', 't/helper.py', 'tools/build.py', 'tools/layout.py', 'app/a.js', 'app/b.js',
-         'app/shared.js', 'studies/one/study.json', 'studies/two/study.json', 'web/index.html', 'docs/notes.md']
+         'app/shared.js', 'studies/one/study.json', 'studies/two/study.json', 'web/index.html', 'notes/notes.md']
 EDGES = {'t/test_a.py': {'t/helper.py'}, 't/conftest.py': set()}
 
 
@@ -132,11 +132,11 @@ def test_what_was_read_under_no_test_is_read_by_all_and_kept_out_of_each():
 
 def test_a_file_the_build_wrote_gives_its_readers_what_the_build_read_to_write_it():
     build = (None, 'python', [['i', 'tools/layout.py'], ['l', 'studies'], ['r', 'studies/one/study.json'], ['r', 'studies/two/study.json'],
-                              ['w', 'web/studies.json'], ['r', 'web/index.html'], ['w', 'site/index.html'], ['r', 'docs/notes.md'], ['w', 'web/notes.json'],
-                              ['r', 'site/index.html'], ['w', 'site/one.html'], ['w', 'site/two.html']])
+                              ['w', 'web/studies.json'], ['r', 'web/index.html'], ['w', 'out/index.html'], ['r', 'notes/notes.md'], ['w', 'web/notes.json'],
+                              ['r', 'out/index.html'], ['w', 'out/one.html'], ['w', 'out/two.html']])
     tests, found = fold(build,
                         ('t/test_a.py::test_one (call)', 'node', [['r', 'web/studies.json']]),
-                        ('t/test_b.py::test_two (call)', 'node', [['r', 'site/two.html']]),
+                        ('t/test_b.py::test_two (call)', 'node', [['r', 'out/two.html']]),
                         ('t/test_b.py::test_three (call)', 'pytest', []))
     # the build's own modules are under every test; what it copied is only its outputs' readers'
     assert found['all'] == ['tools/layout.py']
@@ -147,9 +147,9 @@ def test_a_file_the_build_wrote_gives_its_readers_what_the_build_read_to_write_i
 
 
 def test_a_file_a_test_wrote_itself_gives_it_nothing_of_the_builds():
-    tests, _ = fold((None, 'python', [['r', 'docs/notes.md'], ['w', 'web/notes.json']]),
+    tests, _ = fold((None, 'python', [['r', 'notes/notes.md'], ['w', 'web/notes.json']]),
                     ('t/test_a.py::test_one (call)', 'python', [['r', 'app/a.js'], ['w', 'web/notes.json'], ['r', 'web/notes.json']]))
-    assert 'docs/notes.md' not in tests['t/test_a.py::test_one'] and 'app/a.js' in tests['t/test_a.py::test_one']
+    assert 'notes/notes.md' not in tests['t/test_a.py::test_one'] and 'app/a.js' in tests['t/test_a.py::test_one']
 
 
 def test_a_listing_is_kept_for_a_folder_of_the_repo_and_for_the_whole_of_it():
@@ -177,11 +177,11 @@ def test_a_files_imports_are_a_relative_one_by_its_place_and_a_python_module_by_
     text = {'app/a.js': 'import { x } from "./shared.js";\nexport * from "../lib/deep.js?v=2";\nconst later = await import("./lazy.mjs");\nimport fs from "node:fs";',
             'app/shared.js': '', 'lib/deep.js': '', 'app/lazy.mjs': '',
             't/test_a.py': 'import os\nimport helper\nfrom pkg.layout import place\n\ndef test_x():\n    from model import fit\n',
-            't/helper.py': 'def broken(:', 'pkg/layout.py': '', 'one/model.py': '', 'two/model.py': '', 'docs/notes.md': 'import helper'}
+            't/helper.py': 'def broken(:', 'pkg/layout.py': '', 'one/model.py': '', 'two/model.py': '', 'notes/notes.md': 'import helper'}
     edges = reads.graph(list(text), text.__getitem__)
     assert edges['app/a.js'] == {'app/shared.js', 'lib/deep.js', 'app/lazy.mjs'}
     assert edges['t/test_a.py'] == {'t/helper.py', 'pkg/layout.py', 'one/model.py', 'two/model.py'}
-    assert edges['t/helper.py'] == set() and 'docs/notes.md' not in edges
+    assert edges['t/helper.py'] == set() and 'notes/notes.md' not in edges
     assert reads.closure({'t/test_a.py'}, {**edges, 'pkg/layout.py': {'app/a.js'}}) >= {'pkg/layout.py', 'app/a.js', 'app/shared.js'}
 
 

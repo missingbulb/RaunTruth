@@ -1,6 +1,6 @@
 {
   "about": [
-    "The store matrix (req/checks/store-matrix, docs/STORE_OUTCOMES.md): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes).",
+    "The store matrix (req/checks/store-matrix, missingbulb/RaunTruth#1639): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes).",
     "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
     "Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them."
   ],
@@ -23,7 +23,7 @@
     "throttled": { "why": "throttled", "says": "Google throttles the site's downloads", "intents": ["driveThrottles"], "explorer": "driveThrottles" }
   },
   "to_add": {
-    "about": "the world intents and explorer events the changes name that the tests do not have yet (docs/STORE_OUTCOMES.md, commits 3 and 11): test_store_matrix.py fails on a name that is neither there nor here, and on one here that is there",
+    "about": "the world intents and explorer events the changes name that the tests do not have yet (missingbulb/RaunTruth#1639, commits 3 and 11): test_store_matrix.py fails on a name that is neither there nor here, and on one here that is there",
     "intents": [],
     "explorer": []
   },

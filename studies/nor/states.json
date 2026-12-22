@@ -1,5 +1,6 @@
 {
-  "about": "The NoR Finder's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done.",
+  "about": "The NoR Finder's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
+  "settings": {"groundTruth": {"areas": 4}, "article": "https://example.org/article"},
   "grafts": [
     {"under": "Summary", "tree": [
       {"name": "The NoR summary", "select": "#nor-summary", "req": "req/nor/summary/density",
@@ -27,7 +28,7 @@
       },
       {"name": "The task now", "select": "#task-now", "req": "req/nor/truth/tasks", "unwalked": "shows a node to decide, and the finders find none on the walked image",
         "rule": [
-          {"is": "hidden", "approval": "tentative"}
+          {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
         ],
         "children": [
           {"name": "The task's stage", "select": "#task-stage", "req": "req/nor/truth/tasks",
@@ -67,21 +68,20 @@
       "rule": [
         {
           "is": "hidden",
-          "approval": "tentative",
           "req": "req/shell/ground-truth/tasks",
-          "about": "its tasks, the areas, say no count: each is its part of the bar alone"
+          "about": "its tasks, the areas, say no count: each is its part of the bar alone (approved by the owner on 2026-12-20)"
         }
       ]
     },
     "Minimap": {
       "rule": [
-        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas"},
+        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas (approved by the owner on 2026-12-20)"},
         {"is": "hidden", "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"}
       ]
     },
     "Minimap's areas": {
       "rule": [
-        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map"},
+        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "req": "req/shell/ground-truth/area-map", "about": "approved by the owner on 2026-12-20"},
         {"is": "hidden", "unwalked": "the minimap is hidden with them"}
       ]
     }

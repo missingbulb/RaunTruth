@@ -1,0 +1,100 @@
+{
+ "about": "An annotator, signed in, in a study whose owner cut each image into 3 × 3 tiles, tagged one tile at a time: Drive lets them view the study's root and write its data folder, so they may open, count, correct tile by tile and hand in an image's model.",
+ "goals": {
+  "person": "a biology student who was asked to help with a lab's image study and has used the site once before",
+  "goals": [
+   "Open one of the lab's microscope images, get it counted, and check the count one tile at a time, keeping track of which tiles you have done.",
+   "While you work on one tile, look at the whole image for a moment, then come back to your tile."
+  ]
+ },
+ "study": "teststudy",
+ "stage": "Develop",
+ "user": {
+  "email": "annotator@acme.example",
+  "name": "Acme Annotator"
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example"
+  ],
+  "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "taggers": [
+   "annotator@acme.example"
+  ],
+  "tree": [
+   {
+    "name": "Lab images",
+    "children": [
+     {
+      "name": "Cohort A",
+      "children": [
+       {
+        "name": "Day 1",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse01_slice03.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse02 slice1 (copy).png",
+          "sample": "png"
+         }
+        ]
+       },
+       {
+        "name": "Day 7",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "bench notes.jpg",
+          "sample": "photo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Empty folder",
+      "children": []
+     },
+     {
+      "name": "2026-03-14 two channels.tif",
+      "sample": "tif"
+     },
+     {
+      "name": "z-stack 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "upload cut short.png",
+      "sample": "broken"
+     },
+     {
+      "name": "Überblick ölfärbung.png",
+      "sample": "png"
+     },
+     {
+      "name": "wide scan.png",
+      "sample": "large"
+     }
+    ]
+   }
+  ]
+ },
+ "settings": {
+  "truth": {
+   "areas": 3
+  }
+ }
+}

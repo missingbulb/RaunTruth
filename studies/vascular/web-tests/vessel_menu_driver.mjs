@@ -38,7 +38,7 @@ const site = await serve(studies, model);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 let failed = false, page;
-const ANSWERS = ["Keep", "Reject", "Junction", "Can't tell", "Take back the verdict", "Agree with this width", "Can't tell this width", "Nothing else missing", "Area done"];
+const ANSWERS = ["Keep", "Reject", "Junction", "Can't tell", "Take back the verdict", "Agree with this width", "Can't tell this width", "Nothing else missing", "Tile done"];
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
@@ -73,7 +73,7 @@ async function choose(id, label) {
 }
 
 try {
-  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withEditHistoryShown();
+  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withEditHistoryShown().withStudy("vascular", { groundTruth: { areas: 4 } });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
@@ -118,7 +118,7 @@ try {
   const bend = ids.find((k) => s.kinds[k] === "doubt-curve" && onScreen(s.points[k]) && inArea(s.at[k]));
   check(!!bend, "a low-confidence vessel's curve point in the area, on screen");
   let m = await menuAt(bend);
-  check(item(m, "Keep")?.off === false && item(m, "Reject")?.off === false && !item(m, "Junction") && !item(m, "Take back the verdict") && item(m, "Area done")?.off && !!item(m, "Area done").why,
+  check(item(m, "Keep")?.off === false && item(m, "Reject")?.off === false && !item(m, "Junction") && !item(m, "Take back the verdict") && item(m, "Tile done")?.off && !!item(m, "Tile done").why,
     `in edit mode the menu lists the answers that fit, Keep and Reject on a low-confidence vessel, no junction's, Area done greyed with why: ${JSON.stringify(m.slice(-6))}`);
   const via = (d, id) => d.edges.find((e) => e.via?.some((p) => Math.hypot(p.x - s.at[id].x, p.y - s.at[id].y) < 1e-6 && p.z === s.at[id].z));
   await choose(bend, "Keep");
@@ -146,7 +146,7 @@ try {
 
   // Area done: greyed until every step of the area is done, then the area done and the walk on to the next
   m = await menuAt(j);
-  check(item(m, "Area done").off && !!item(m, "Area done").why, `Area done is greyed while a step of the area is open: ${JSON.stringify(item(m, "Area done"))}`);
+  check(item(m, "Tile done").off && !!item(m, "Tile done").why, `Area done is greyed while a step of the area is open: ${JSON.stringify(item(m, "Tile done"))}`);
   await page.keyboard.press("Escape");
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
@@ -161,7 +161,7 @@ try {
   let n1 = await actions();
   await choose(anyIn(), "Nothing else missing");
   d = await doc();
-  check(d.reviewed_regions?.filter((g) => g.step === "missed").length === 1 && (await tasks()).step === "vessels" && await actions() === n1 + 1 && await latest() === "Nothing else missing in area 1",
+  check(d.reviewed_regions?.filter((g) => g.step === "missed").length === 1 && (await tasks()).step === "vessels" && await actions() === n1 + 1 && await latest() === "Nothing else missing in tile 1",
     `Nothing else missing is the step's button: the area's look recorded, one GT action, the walk on to the vessels: ${(await tasks()).step}, ${await latest()}`);
 
   // the width card's Agree and Can't tell, on the vessel it asks about as its card gives them, and on any other vessel too
@@ -218,9 +218,9 @@ try {
   s = await shown();
   const inside = ids.find((k) => s.points[k] && onScreen(s.points[k]) && s.at[k] && inArea(s.at[k]));
   const before = await actions();
-  await choose(inside, "Area done");
+  await choose(inside, "Tile done");
   d = await doc();
-  check(d.reviewed_regions?.filter((g) => g.step === "area").length === 1 && (await tasks()).area === 1 && await actions() === before + 1 && await latest() === "Area 1 done",
+  check(d.reviewed_regions?.filter((g) => g.step === "area").length === 1 && (await tasks()).area === 1 && await actions() === before + 1 && await latest() === "Tile 1 done",
     `Area done does the area, as its button does, and the walk goes on: ${JSON.stringify(d.reviewed_regions?.map((g) => g.step))}, area ${(await tasks()).area}, ${await latest()}`);
 } catch (e) {
   failed = true; console.error(e);

@@ -61,6 +61,6 @@ the parts share of the model's drawing being `web/model/drawing.js` and of the m
 deleted as it mounts. Tests:
 `web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tasks_page.py` (Develop: Execute
 and the tasks), `web-tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `web-tests/stand_in.mjs`, and
-`algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are
+`web-tests/test_study_imports.py` (the real Python importing in Pyodide). The model's format and edits are
 `web/model/model.js` (`web/model-view-layer/coverage.js` the review's tube), pinned
 by `web-tests/test_model_js.py` (with `web-tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `algorithm-tests/test_vessel_model_curve.py`.

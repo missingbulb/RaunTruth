@@ -20,7 +20,7 @@ export function mount(shell) {
   const { $ } = shell, st = shell.state, el = shell.svg, AREAS = shell.tasks.areas, w = shell.watched;
   const areaKey = /** @param {number} a */ (a) => "a" + a;
   const countOf = /** @param {number | null} n */ (n) => (n ?? 0) ** 2;
-  const areaRows = /** @param {number | null} n */ (n) => Array.from({ length: countOf(n) }, (_, a) => ({ key: areaKey(a), name: `Area ${a + 1}`, title: "Every fragment in the area decided, and the area checked for missed vessels" }));
+  const areaRows = /** @param {number | null} n */ (n) => Array.from({ length: countOf(n) }, (_, a) => ({ key: areaKey(a), name: `Tile ${a + 1}`, title: "Every fragment in the tile decided, and the tile checked for missed vessels" }));
   const tools = /** @type {HTMLElement} */ ($("#bbb-task-tools")), now = /** @type {HTMLElement} */ ($("#bbb-task-now")), check = /** @type {HTMLElement} */ ($("#bbb-area-check"));
 
   // the walk as the snapshot has it: the field its areas cut, its steps, where it stands, how far each area has got
@@ -168,7 +168,7 @@ export function mount(shell) {
     if (!on) return shell.viewer.areaMap(null);
     shell.viewer.areaMap({ n: /** @type {number} */ (n), now: at, state(/** @type {number} */ a) {
       const x = by[a], did = x.did, of = x.of;
-      return { mark: x.done ? "done" : did ? "part" : "", title: `Area ${a + 1}: ${x.done ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
+      return { mark: x.done ? "done" : did ? "part" : "", title: `Tile ${a + 1}: ${x.done ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
     }, pick(/** @type {number} */ a) { move((m, f, ui, study) => goArea(m, f, a, ui, study)); } });
   }, { same: w.shallow });
 

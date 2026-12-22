@@ -46,7 +46,7 @@ let failed = false;
 atStage(browser, "Develop");
 let device, page;
 async function begin(stage, slices = model.slices) {
-  device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage });
+  device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage, groundTruth: { areas: 4 } });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack({ ...model, slices }) });
   await page.waitForFunction(() => !$("#run").disabled);
@@ -223,7 +223,7 @@ try {
   // Panning's small tile stands in line with the view tiles under it, its icon's left edge on theirs (owner, 2026-12-08)
   const edges = await page.evaluate(() => ["#v3-pan", "#alone-key"].map((id) => Math.round($(id).querySelector(".key-thumb").getBoundingClientRect().left)));
   check(edges[0] === edges[1], `Panning's icon lines up with the tiles' under it: ${edges}`);
-  check(labels["1"] === "Model" && labels["2"] === "Markings" && labels["3"] === "2D" && labels["4"] === "Area", `each row says what its key does: ${JSON.stringify(labels)}`);
+  check(labels["1"] === "Model" && labels["2"] === "Markings" && labels["3"] === "2D" && labels["4"] === "Tile", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
   const hints = await page.evaluate(() => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
     unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));

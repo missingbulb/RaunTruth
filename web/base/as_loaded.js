@@ -1,8 +1,10 @@
 // Parts of the page as it loaded, put back on demand (req/shell/study/switch-in-place): each element under them
 // gets back its attributes, its form value, its text and, where its children changed, the very nodes it held, with
-// their listeners. An attribute or a child element keep(el, what) claims is left as it is now, for what another part
-// of the page owns there (the holds offline puts on a control, the key an action shows on it).
+// their listeners. An attribute or a child element keep(el, what) claims, or a part of the page claims with owning(), is left
+// as it is now, for what another part of the page owns there (the holds offline puts on a control, the key an action shows
+// on it, the help a control is described by).
 "use strict";
+import { owned } from "./redrawn.js";
 
 /** @typedef {(HTMLElement | SVGElement) & Partial<Pick<HTMLInputElement, "value" | "checked">>} Loaded */
 /**
@@ -22,12 +24,13 @@ export function asLoaded(roots, keep = () => false) {
       });
     }
   }
+  const kept = (/** @type {HTMLElement | SVGElement} */ el, /** @type {string | Element} */ what) => keep(el, what) || owned(el, what);
   return function restore() {
     for (const { el, attrs, kids, texts, value, checked } of taken) {
       const was = new Map(attrs);
-      for (const a of [...el.attributes]) if (!was.has(a.name) && !keep(el, a.name)) el.removeAttribute(a.name);
-      for (const [n, v] of was) if (el.getAttribute(n) !== v && !keep(el, n)) el.setAttribute(n, v);
-      const now = [...el.childNodes], want = [...kids, ...now.filter((n) => n instanceof Element && !kids.includes(n) && keep(el, n))];
+      for (const a of [...el.attributes]) if (!was.has(a.name) && !kept(el, a.name)) el.removeAttribute(a.name);
+      for (const [n, v] of was) if (el.getAttribute(n) !== v && !kept(el, n)) el.setAttribute(n, v);
+      const now = [...el.childNodes], want = [...kids, ...now.filter((n) => n instanceof Element && !kids.includes(n) && kept(el, n))];
       if (want.length !== now.length || want.some((k, i) => now[i] !== k)) el.replaceChildren(...want);
       for (const [n, d] of texts) if (n.data !== d) n.data = d;
       if (value !== undefined && el.value !== value) el.value = value;

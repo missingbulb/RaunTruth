@@ -1,9 +1,9 @@
 """req/checks/render-cost: a study's page held to the counts of what its actions redraw. The driver
-(render_cost_driver.mjs) plays the study's scenarios (its render_cost.mjs) on a model of the usual size and on one ten
-times larger; holds(study, tmp) compares what each counted with the study's baseline file and fails on any count above
+(render_cost_driver.mjs) plays the study's scenarios (its render_cost.mjs) on a model of the usual size and then on one
+ten times larger, one after the other; holds(study, tmp) compares what each counted with the study's baseline file and fails on any count above
 it (but for a kind of count the baseline names unsteady, which differed between plays of the same page and is only
 recorded), on a count it does not hold, on a scenario recorded as scaling whose counts differ between the sizes, on standing
-idle that counts anything, and on an edit and its undo that leave nodes or listeners behind, unless the baseline says
+idle that counts anything, and on an edit and its undo that leave nodes or listeners behind on the usual size, unless the baseline says
 why beside it. A study that fails is played once more under Chromium's timeline trace, and a scenario of which a window
 counts more layouts, recalcs or nodes than the baseline holds in that play leaves its trace in TRACES, named in the
 failure, which CI keeps from a failed run.
@@ -12,18 +12,17 @@ Recording a baseline is asked for, never done by a run on its own:
 
   RENDER_COUNTS=update python3 -m pytest -q <the study's test_<study>_render_cost_page.py>
 
-rewrites the file from the run and fails, so it is read before it passes. The timing trend, which fails nothing:
+rewrites the file from the run and fails, so it is read before it passes. Time and memory, measured when asked and
+kept nowhere:
 
-  python3 web-tests/render_cost.py record [STUDY ...]
+  python3 web-tests/render_cost.py time [STUDY ...]
 
-appends a row per study to dev/tools/perf/render_timings.json, named by RENDER_WHAT."""
+prints a line per study, comparable only with one printed on the same machine."""
 import copy
-import datetime
 import json
 import os
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -31,11 +30,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'build'))
 sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'test-image'))
-import by_study
 from drivers import run_driver
 
 DRIVER = os.path.join(HERE, 'render_cost_driver.mjs')
-TIMINGS = os.path.join(REPO, 'dev', 'tools', 'perf', 'render_timings.json')
 SIZES = (1, 10)
 # what must come out the same at both sizes in a scenario recorded as scaling; a canvas repaints whole, so its calls
 # and the 3D view's draw calls grow with the model and are held per size alone
@@ -44,14 +41,12 @@ SCALING = ('draws', 'items', 'mutations', 'layouts', 'recalcs', 'canvas2d.frames
 # counts held to each size's own record alone: the Summary's shares of the whole round to other digits on a model ten
 # times larger, so the text an edit changes there differs between sizes without the page doing more (owner, 2026-12-20)
 PER_SIZE = ('mutations.summary',)
-ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms its script, layout and style time and its ratio '
-         'that over a fixed loop\'s time in the same page; never a gate (req/checks/render-cost).')
 # how many plays a recorded baseline is taken over, so that a kind of count that differs between plays is found unsteady
 RECORD_PLAYS = 3
 # where the trace of a scenario counting above its baseline is kept, which tests.yml uploads from a failed run
 TRACES = os.path.join(REPO, '.pytest_cache', 'render-traces')
-# how long one size's scenarios may take to play
-PLAY = 900
+# how long both sizes' scenarios may take to play
+PLAY = 1200
 # and to play fifteen times over, timed
 TIME = 3600
 
@@ -77,18 +72,14 @@ def studies_list(folder):
     return path
 
 
-def play(study, times, folder, mode='count', traced=False):
+def play(study, sizes, folder, mode='count', traced=False):
+    """What the driver printed for each of sizes, by '<times>x'."""
     env = {**os.environ, 'RENDER_BASELINE': baseline_of(study), 'RENDER_TRACES': TRACES} if traced else None
-    r = run_driver(DRIVER, module_of(study), times, mode, studies_list(folder), timeout=PLAY if mode == 'count' else TIME, env=env)
-    line = next((l for l in r.stdout.splitlines() if l.startswith('render-cost: ')), None)
-    assert line, f'the driver printed no counts:\n{r.stdout}{r.stderr}'
-    return json.loads(line[len('render-cost: '):])
-
-
-def at_once(fn, items):
-    """fn over items side by side, its results in items' order."""
-    with ThreadPoolExecutor(len(items)) as pool:
-        return list(pool.map(fn, items))
+    r = run_driver(DRIVER, module_of(study), ','.join(map(str, sizes)), mode, studies_list(folder),
+                   timeout=PLAY if mode == 'count' else TIME, env=env)
+    lines = [json.loads(l[len('render-cost: '):]) for l in r.stdout.splitlines() if l.startswith('render-cost: ')]
+    assert len(lines) == len(sizes), f'the driver printed counts for {len(lines)} of {len(sizes)} sizes:\n{r.stdout}{r.stderr}'
+    return {f'{l["times"]}x': l for l in lines}
 
 
 def flat(d, at=''):
@@ -127,8 +118,8 @@ def judged(now, base):
         if b is None:
             fails.append(f'{name}: a scenario the baseline does not hold')
             continue
-        for size in ('1x', '10x'):
-            got, had = flat(s[size]), flat(b.get(size, {}))
+        for size in [k for k in ('1x', '10x') if k in s or k in b]:
+            got, had = flat(s.get(size, {})), flat(b.get(size, {}))
             for p, v in got.items():
                 if kind(p) in unsteady:
                     continue
@@ -143,7 +134,7 @@ def judged(now, base):
                     lower.append(f'{name} {size} {p} {had[p]} -> {v}')
             fails += [f'{name} {size} {p}: recorded {had[p]}, no longer counted' for p in had if p not in got and kind(p) not in unsteady]
         why = b.get('why')
-        if b.get('scales'):
+        if b.get('scales') and '1x' in s and '10x' in s:
             for p in flat(s['1x']):
                 if not scaled(p):
                     continue
@@ -156,7 +147,7 @@ def judged(now, base):
                     loud = {k: v for k, v in moving['mutations'].items() if k in ('summary', 'tasks') and v}
                     if loud:
                         fails.append(f'{name} {size}: the {", ".join(loud)} changed during the drag: {loud}')
-        for size in ('1x', '10x'):
+        for size in [k for k in ('1x', '10x') if k in s]:
             counted = flat(s[size])
             if any(p.endswith('loops') and v for p, v in counted.items()):
                 fails.append(f'{name} {size}: a watch drew again in its own flush')
@@ -216,10 +207,11 @@ def merged(plays):
 
 
 def counted(study, folder, n=1, traced=False):
-    """The study's scenarios played n times at each size, the sizes side by side, as one; and, traced, the traces kept of
-    those above the baseline."""
-    plays = [dict(zip((f'{t}x' for t in SIZES), at_once(lambda t: play(study, t, folder, traced=traced), SIZES))) for _ in range(n)]
-    scenarios, unsteady = merged([{name: {size: r['scenarios'][name] for size, r in p.items()} for name in p['1x']['scenarios']} for p in plays])
+    """The study's scenarios played n times at each size, as one; and, traced, the traces kept of those above the
+    baseline."""
+    plays = [play(study, SIZES, folder, traced=traced) for _ in range(n)]
+    scenarios, unsteady = merged([{name: {size: r['scenarios'][name] for size, r in p.items() if name in r['scenarios']}
+                                   for name in p['1x']['scenarios']} for p in plays])
     traces = [t for p in plays for r in p.values() for t in r.get('traces', [])]
     return {k: r['items'] for k, r in plays[0].items()}, scenarios, unsteady, traces
 
@@ -266,29 +258,15 @@ def holds(study, folder):
     assert not fails, '\n'.join(fails)
 
 
-def record(studies):
-    """One timing row per study, at ten times the usual size, appended to its trend file: a study's own in its folder
-    (req/checks/study-records), the test study's here."""
+def timed(studies):
+    """Each study's time and heap per scenario at ten times the usual size, with the model bench's times, printed."""
     import tempfile
     bench = bench_times()
     for study in studies:
         with tempfile.TemporaryDirectory() as d:
-            got = play(study, 10, d, mode='record')
-        path = by_study.home(TIMINGS, study)
-        rows = []
-        if os.path.exists(path):
-            with open(path, encoding='utf-8') as f:
-                rows = json.load(f)['rows']
-        rows.append({'when': datetime.date.today().isoformat(), 'at': git('rev-parse', '--short', 'HEAD'), 'what': os.environ.get('RENDER_WHAT', ''),
-                     'study': study, 'size': '10x', 'loopMs': got['loopMs'], 'scenarios': got['scenarios'], 'bench': bench.get(study, {})})
-        dump_rows(rows, path)
-
-
-def dump_rows(rows, path):
-    """The rows kept, a measure to a line, so the file only grows by the row a run adds."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True, indent=1) for r in rows) + '\n]}\n')
+            got = play(study, (10,), d, mode='record')['10x']
+        print(json.dumps({'study': study, 'at': git('rev-parse', '--short', 'HEAD'), 'size': '10x', 'loopMs': got['loopMs'],
+                          'scenarios': got['scenarios'], 'bench': bench.get(study, {})}, sort_keys=True))
 
 
 def played():
@@ -310,7 +288,7 @@ def bench_times():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[1] != 'record':
+    if len(sys.argv) < 2 or sys.argv[1] != 'time':
         print(__doc__)
         sys.exit(2)
-    record(sys.argv[2:] or played())
+    timed(sys.argv[2:] or played())

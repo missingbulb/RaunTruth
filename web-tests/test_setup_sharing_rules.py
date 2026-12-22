@@ -56,8 +56,8 @@ def test_a_link_to_remove_names_its_permission(out):
     assert out['permissionToRemove'] == 'anyoneWithLink'
 
 
-def test_the_stage_is_the_study_files_when_it_is_one_of_the_five_and_else_develop(out):
-    assert out['stageOf'] == {'fileFive': 'Analyze', 'todayGT': 'Develop', 'todayNull': 'Develop', 'todayOther': 'Develop'}
+def test_the_stage_is_the_study_files_when_it_is_one_of_the_five_and_else_setup(out):
+    assert out['stageOf'] == {'fileFive': 'Analyze', 'todayGT': 'Setup', 'todayNull': 'Setup', 'todayOther': 'Setup'}
 
 
 def test_people_hold_the_three_levels_by_what_drive_lists_and_a_part_of_the_data_folders_is_a_part_of_submits_models(out):

@@ -6,6 +6,7 @@ import shutil
 import sys
 
 import pytest
+from census_listings import listed_once
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
@@ -48,14 +49,18 @@ def draw(root, page=PAGE, claims=CLAIMS, more=None, matrix=MATRIX):
     return str(root)
 
 
-def fails(root):
-    return [f'{rule}: {what}' for rule, what in host_census.census(root)['fails'] if rule != 'doc']
+@pytest.fixture(scope='session')
+def fails(tmp_path_factory):
+    """The census's fails on a drawn shell, as rule: what; its sites listed once a run."""
+    return lambda root: [f'{rule}: {what}' for rule, what in host_census.census(root, sites=listed_once(tmp_path_factory, host_census, root))['fails']
+                         if rule != 'doc']
 
 
-def test_a_shell_whose_every_cell_is_claimed_passes_and_is_counted(tmp_path):
+def test_a_shell_whose_every_cell_is_claimed_passes_and_is_counted(tmp_path, tmp_path_factory):
     root = draw(tmp_path)
-    assert host_census.main(['--root', root, '--write']) == 0
-    c = host_census.census(root)
+    sites = listed_once(tmp_path_factory, host_census, root)
+    assert host_census.main(['--root', root, '--write'], sites=sites) == 0
+    c = host_census.census(root, sites=sites)
     assert c['fails'] == [] and c['summary'] == 'host matrix: 2 sites, 6 cells, 4 claimed, 1 unsupported, 1 kept away'
     assert 'kept away: the page asks for it only once the host answered' in c['doc']
 
@@ -75,12 +80,12 @@ ELSEWHERE = 'import { hostLoad } from "./formats/package_host.js";\nexport const
     (PAGE.replace('uncached x blocked', 'cached x blocked'), CLAIMS, None, 'keeps away cached x blocked, on which Table 1 says no load fails'),
     (PAGE, CLAIMS + 'await hostCovering(page, "lib", "uncached", "blocked", async () => {});\n', None, 'lib / uncached x blocked is kept away, and claimed'),
 ], ids=['escape', 'unnamed-site', 'duplicate', 'uncovered', 'ok-cell', 'no-site', 'unnamed-cell', 'kept-no-reason', 'kept-ok-cell', 'kept-and-claimed'])
-def test_what_the_census_refuses(tmp_path, page, claims, more, what):
+def test_what_the_census_refuses(fails, tmp_path, page, claims, more, what):
     found = fails(draw(tmp_path, page, claims, more))
     assert any(what in f for f in found), found
 
 
-def test_the_table_decides_each_pair(tmp_path):
+def test_the_table_decides_each_pair(fails, tmp_path):
     undecided = dict(MATRIX, cells={**MATRIX['cells'], 'uncached': {**MATRIX['cells']['uncached'], 'slow': 'maybe'}})
     assert any(f.startswith("table: Table 1 gives uncached x slow 'maybe'") for f in fails(draw(tmp_path, matrix=undecided)))
 

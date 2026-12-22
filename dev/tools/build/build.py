@@ -1,6 +1,6 @@
 """Builds the site the release uploads: the shell decides what of the repo is published, from the
 studies' standard layout (req/shell/site/published-files), and assembles it under dev/build/site/, the tree
-wrangler.json publishes: the site's own pages (site/) at its top, the shell's page under app/ and the
+wrangler.json publishes: the site's own pages (web/www/) at its top, the shell's page under app/ and the
 studies under studies/ (req/shell/site/app-address). The release runs this through wrangler.json's build command;
 so does a local preview:
 
@@ -15,7 +15,7 @@ file and keeping what they say on the device (req/shell/study/directory); publis
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
 page (req/shell/site/landing, which lists no study); links, in the head of each page of the app, every module its script imports (preloads.py, req/shell/site/preload); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
-loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google. The folder its dialog opens on is each study's own (the first of files.folders in its study.json).
+loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google.
 """
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 from html import escape
@@ -50,6 +50,8 @@ APP = 'app'
 # the site's own pages the sitemap lists: every page at the top but the landing page's file
 PAGES_NOT_LISTED = {'index.html'}
 WEB = os.path.join(ROOT, 'web')
+# the site's own pages, published at its top rather than under app/
+WWW = 'web/www/'
 OUT = os.path.join(WEB, 'vendor')
 SITE = os.path.join(ROOT, 'dev', 'build', 'site')
 # what the build writes into web/ and the page reads, published under app/
@@ -107,6 +109,8 @@ def studies(root):
             entry['root'] = folder.group(1)
             if entry.get('stage') not in STAGES:
                 entry['stage'] = 'Setup'
+        else:
+            entry.setdefault('stage', None)
         listing.append(entry)
     return sorted(listing, key=lambda m: m['title'].lower())
 
@@ -140,10 +144,10 @@ def shell_ships(rel):
 def served(rel):
     """Where a published repo file is on the site: the site's own pages at the top, the shell's page under app/,
     the studies under studies/."""
+    if rel.startswith(WWW):
+        return rel[len(WWW):]
     if rel.startswith('web/'):
         return APP + '/' + rel[len('web/'):]
-    if rel.startswith('site/'):
-        return rel[len('site/'):]
     return rel
 
 
@@ -190,7 +194,7 @@ def published(root):
     dirs = {}
     for rel in tracked(root):
         parts = rel.split('/')
-        if parts[0] in ('web', 'site') and len(parts) > 1 and shell_ships(rel):
+        if parts[0] == 'web' and len(parts) > 1 and shell_ships(rel):
             yield rel
         elif parts[0] == 'studies' and len(parts) > 2:
             sid = parts[1]
@@ -199,6 +203,12 @@ def published(root):
                 dirs[sid] = {d.strip('/') for d in (study_layout.read(os.path.dirname(manifest)).get('python') or {}).get('paths', [])} if os.path.isfile(manifest) else None
             if dirs[sid] is not None and study_ships('/'.join(parts[2:]), dirs[sid]):
                 yield rel
+
+
+def published_study(folder):
+    """The study.json the site serves for the study in folder: its own, each look given the part whose picture draws it
+    (req/setup/settings/looks)."""
+    return study_layout.with_look_parts(json.load(open(os.path.join(folder, 'study.json'), encoding='utf-8')), folder)
 
 
 def assemble(root, out, env, listing=None):
@@ -213,7 +223,10 @@ def assemble(root, out, env, listing=None):
     for rel in files:
         dst = os.path.join(out, served(rel))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(os.path.join(root, rel), dst)
+        if re.fullmatch(r'studies/[^/]+/study\.json', rel):
+            write_json(dst, published_study(os.path.join(root, os.path.dirname(rel))), indent=1)
+        else:
+            shutil.copy2(os.path.join(root, rel), dst)
     app = os.path.join(out, APP)
     for name in GENERATED:
         src = os.path.join(root, 'web', name)

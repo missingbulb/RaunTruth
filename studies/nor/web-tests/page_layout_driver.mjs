@@ -1,5 +1,5 @@
 // Drives the page (web/) in headless Chromium with a stand-in worker that answers from ANSWERS, a folder
-// of real results written by tests/test_memory.py, and checks that no image is drawn out of its own
+// of real results written by page_answers.py, and checks that no image is drawn out of its own
 // proportions when the side bar is narrow: the minimap, the image and the
 // selected card; and where the selected card and Save sit, with no right bar. Prints what it
 // measured; exits 1 on a skewed image or a misplaced part, 2 when it cannot run.
@@ -43,7 +43,7 @@ const tagger = w.tagger("nor");
 // from Drive and found on
 async function found(width, stage) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage })
+  const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage, groundTruth: { areas: 10 } })
     .keeps({ "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });

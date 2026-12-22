@@ -110,7 +110,7 @@ export function panel(lent) {
   areas.onchange = async () => {
     drawPreview();
     const n = +areas.value;
-    if (await change({ truth: { ...truth, areas: n } }, "Saved the areas per image to the study.")) /** @type {SetupStudy} */ (manifest).groundTruth = { .../** @type {SetupStudy} */ (manifest).groundTruth, areas: n };
+    if (await change({ truth: { ...truth, areas: n } }, "Saved the tiles per image to the study.")) /** @type {SetupStudy} */ (manifest).groundTruth = { .../** @type {SetupStudy} */ (manifest).groundTruth, areas: n };
   };
   ring.onchange = async () => {
     drawPreview();

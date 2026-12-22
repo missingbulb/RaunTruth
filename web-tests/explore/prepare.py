@@ -52,7 +52,7 @@ def photo(path):
 
 def large(path):
     """Wider and taller than the view: it opens below 100%."""
-    Image.fromarray(np.random.default_rng(2).integers(0, 256, (1500, 2400), np.uint8)).save(path, format='PNG')
+    Image.fromarray((np.indices((1500, 2400)).sum(0) % 256).astype(np.uint8)).save(path, format='PNG')
 
 
 def broken(path):

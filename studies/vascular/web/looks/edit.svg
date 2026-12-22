@@ -309,7 +309,7 @@
 <circle cx="650.0" cy="720.0" r="20.0"/>
 </g>
 </mask>
-<g fill="var(--look-lines)" opacity="0.85" mask="url(#ein)">
+<g data-context="" fill="var(--look-lines)" opacity="0.85" mask="url(#ein)">
 <circle cx="240.0" cy="610.0" r="25.2"/>
 <circle cx="238.7" cy="607.7" r="25.2"/>
 <circle cx="237.4" cy="605.3" r="25.1"/>
@@ -615,7 +615,7 @@
 <circle cx="647.0" cy="717.7" r="21.2"/>
 <circle cx="650.0" cy="720.0" r="21.2"/>
 </g>
-<g fill="none" stroke="var(--look-lines)" stroke-width="1" opacity="0.42">
+<g data-context="" fill="none" stroke="var(--look-lines)" stroke-width="1" opacity="0.42">
 <circle cx="240.0" cy="610.0" r="24.0"/>
 <circle cx="233.0" cy="595.8" r="23.9"/>
 <circle cx="228.0" cy="581.2" r="23.7"/>
@@ -697,7 +697,7 @@
 <circle cx="638.1" cy="710.9" r="20.0"/>
 <circle cx="650.0" cy="720.0" r="20.0"/>
 </g>
-<g fill="none" stroke="var(--look-lines)" stroke-width="1" opacity="0.38">
+<g data-context="" fill="none" stroke="var(--look-lines)" stroke-width="1" opacity="0.38">
 <path d="M240.0 610.0 L238.7 607.7 L237.4 605.3 L236.2 602.9 L235.1 600.6 L234.0 598.2 L233.0 595.8 L232.0 593.4 L231.1 591.0 L230.2 588.5 L229.4 586.1 L228.7 583.7 L228.0 581.2 L227.4 578.7 L226.8 576.2
 L226.2 573.8 L225.8 571.2 L225.4 568.7 L225.0 566.2 L224.7 563.7 L224.4 561.1 L224.2 558.5 L224.1 556.0 L224.0 553.4 L224.0 550.8 L224.0 548.2 L224.1 545.6 L224.3 543.0 L224.4 540.3 L224.7 537.7
 L225.0 535.0 L225.4 532.3 L225.8 529.6 L226.2 527.0 L226.8 524.2 L227.4 521.5 L228.0 518.8 L228.7 516.1 L229.4 513.3 L230.2 510.5 L231.1 507.8 L232.0 505.0 L233.0 502.2 L234.0 499.4 L235.1 496.6

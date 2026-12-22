@@ -9,7 +9,7 @@
   differ. It extends the authors' ISM 2015 paper (their ref. [12]).
 - **Licence:** none stated in the PDF. The arXiv page grants arXiv's non-exclusive distribution licence
   (arxiv.org/licenses/nonexclusive-distrib/1.0), not an open content licence.
-- **PDF:** kept in the study's Drive `Literature` folder as `Planogram Compliance Checking Based on Detection of Recurring Patterns.pdf`.
+- **PDF:** kept in the study's Drive `Literature` folder as `liu-2016-planogram-recurring-patterns.pdf`.
 - **Copy read:** the arXiv PDF, 7 pages, text layer intact.
 - **Thesis:** repeated facings of one product form a *recurring pattern* that can be found without any product
   template. Find them inside planogram-derived regions, then match the found layout to the planogram by spectral graph

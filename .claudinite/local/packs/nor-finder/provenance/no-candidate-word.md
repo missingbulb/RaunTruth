@@ -9,3 +9,11 @@
   studies' docs, dev/requirements and the skills go as those steps of the same change land.
 - **Reason:** the owner approved scanning studies/nor, its ledger.md and history.md excluded like
   Vascular's LEDGER.md. the fix ran past 32 words.
+
+## 2026-12-20 · scope-changed · the site moved to web/www/ and the lab's tooling into lab/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before. the trick pool, recipe book and improvement census moved under
+  lab/; the check leaves them out, as it left dev/tools/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

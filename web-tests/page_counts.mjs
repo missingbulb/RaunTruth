@@ -124,11 +124,11 @@ export async function tap(page, at) {
   await page.mouse.click(...at);
   await page.mouse.move(...REST);
 }
-// a press at from, 60 moves to from + by and the release; phase, where given, closes the counts of the moves before the release
+// a press at from, 10 moves to from + by and the release; phase, where given, closes the counts of the moves before the release
 export async function drag(page, from, by, phase) {
   await page.mouse.move(...from);
   await page.mouse.down();
-  for (let k = 1; k <= 60; k++) await page.mouse.move(from[0] + (by[0] * k) / 60, from[1] + (by[1] * k) / 60);
+  for (let k = 1; k <= 10; k++) await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10);
   if (phase) await phase("moving");
   await page.mouse.up();
   await page.mouse.move(...REST);

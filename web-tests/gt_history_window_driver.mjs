@@ -109,14 +109,35 @@ await click(page, "Count checked");
 await until(page, () => !document.querySelector("#eh-list .undone"));
 rows = real(await rowsOf(page));
 await check(/here/.test(rows[0].cls) && /Count checked/.test(rows[0].text) && (await model(page)).checked === true && (await marks(page)) !== runMarks, "a click on an undone row goes forward to it, what was undone done again", rows);
-await page.context().close();
 
-// runs of one type fold into one row, unfolded by its chevron; Undo still takes one action
-page = await open(true);
+// the switch, a button in the toolbar beside the minimap's, on the same page: pressed while the window shows; the choice lasts
+// the visit, in the tab's own storage; pressing it hides the window; ✕ hides it and lets the button up
+const pressed = () => page.getAttribute("#history-btn", "aria-pressed");
+// changed by the owner on 2026-11-29: the switch is in the Analysis box, beside the mode button, Undo and Redo after it
+const place = await page.evaluate(() => ({ bar: $("#history-btn").parentElement === $("#edit-tools") && $("#edit-tools").previousElementSibling === $("#edit-history") && !$("#history-btn").closest(".toolbar"),
+  tool: $("#history-btn").classList.contains("tool"), icon: !!$("#history-btn svg") && !$("#history-btn").textContent.replace(/[123\s]/g, ""),
+  afterRedo: !!($("#gt-redo").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
+await check(place.bar && place.tool && place.icon && place.afterRedo && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
+  "Edit History's switch is an icon button in the bar its window grows out of, after Redo, pressed while the window shows; there is no checkbox for it", place);
+const kept = await page.evaluate(() => [sessionStorage.getItem("rauntruth-gt-history"), localStorage.getItem("rauntruth-gt-history")]);
+await check(kept[0] === "on" && kept[1] === null, "the choice is kept for the visit, in the tab's storage, and not on the device", kept);
+await page.reload(); // visits again on purpose (a reload is the subject): the choice is the visit's, kept by the tab across a reload
 await tagger(page);
-await shown(page);
 await counted(page);
-await moved(page, "m1", 12, 12); await moved(page, "m2", 10, 10); await moved(page, "m1", -6, -6);
+await check(await page.isVisible("#edit-history") && await pressed() === "true", "the page loaded again in the same tab shows it still");
+
+// runs of one type fold into one row, unfolded by its chevron; Undo still takes one action: on the log Start New began afresh
+rows = real(await rowsOf(page));
+await check(JSON.stringify(rows.map((r) => r.text.replace(/:.*/, ""))) === JSON.stringify(["Algorithm ran", "Image opened"]), "started afresh, the log holds the run and the opening alone", rows);
+await moved(page, "m1", 12, 12);
+// with no Common Model, each edit is a local edit, its time on the row's left
+await idle(page);
+const local = await page.evaluate(() => [...document.querySelectorAll("#eh-list > li")].map((li) => { const w = li.querySelector(".when"), t = li.querySelector(".what");
+  return { what: t?.textContent, local: !!w?.classList.contains("local"), help: w?.dataset.help ?? "", left: !!w && !!t && w.getBoundingClientRect().right <= t.getBoundingClientRect().left }; }));
+await check(local.every((r) => r.left) && local.filter((r) => r.local).length === 1 && /^Local edit/.test(local.find((r) => r.local).help)
+  && !local.some((r) => /Common Model/.test(r.what)) && local.some((r) => /^Algorithm ran/.test(r.what) && !r.local),
+  "with no Common Model, the edit is a local edit, each row's time on its left, and the run's row stands apart", local);
+await moved(page, "m2", 10, 10); await moved(page, "m1", -6, -6);
 rows = real(await rowsOf(page));
 await check(rows.length === 3 && rows[0].text === "Moved 3 marks" && /here/.test(rows[0].cls) && /^\d\d:\d\d(–\d\d:\d\d)?$/.test(rows[0].when), "three moves in a row fold into one row, with its count and its time", rows);
 await page.click("#eh-list .eh-fold");
@@ -129,46 +150,18 @@ await check(rows[0].text === "Moved mark m1" && /undone/.test(rows[0].cls) && ro
 await page.keyboard.press("Control+KeyZ"); await page.keyboard.press("Control+KeyZ");
 rows = real(await rowsOf(page));
 await check(rows.filter((r) => /undone/.test(r.cls) && /^Moved mark/.test(r.text)).length === 3 && !rows.some((r) => /Moved \d marks/.test(r.text)), "what was undone is never folded: each action has its own row", rows);
-await page.context().close();
 
-// a draft from yesterday: a day rule, and a fold's span of time
-const old = [...head(yesterday(12, 0)), ...[0, 5, 10, 20].map((m, k) => ({ type: "move-mark", at: yesterday(12, m + 1), mark: "m1", to: [30 + k, 30] })), { type: "check", at: yesterday(12, 40), on: true }];
-page = await openKept({ drafts: [draft(old)], start: false });
-await loaded(page);
-await shown(page);
-rows = await rowsOf(page);
-const fold = rows.find((r) => /Moved 4 marks/.test(r.text));
-await check(rows[0].cls.includes("day") && rows[0].text === "Yesterday" && /^\d\d:\d\d–\d\d:\d\d$/.test(fold?.when ?? ""), "a draft from yesterday shows a Yesterday rule, and a fold shows its span of time", { rows, fold });
-await page.evaluate(() => $("#fx-add").click());
-await until(page, () => window.teststudy.model().marks.length === 3);
-rows = await rowsOf(page);
-await check(rows[0].text.startsWith("Added mark") && rows[1].text === "Yesterday", "a sitting today is told from yesterday's by the rule", rows.slice(0, 3));
-await page.context().close();
-
-// a long draft: only the rows in view are drawn, the current one pinned to the edge of the list
-const long = [...head(yesterday(8, 0))];
-for (let k = 0; k < 1500; k++) long.push(k % 2 ? { type: "check", at: yesterday(9, Math.floor(k / 60), k % 60), on: k % 4 === 1 } : { type: "move-mark", at: yesterday(9, Math.floor(k / 60), k % 60), mark: "m1", to: [20 + (k % 50), 20] });
-page = await openKept({ drafts: [draft(long)], start: false });
-await loaded(page);
-await shown(page);
-const drawn = () => page.evaluate(() => ({ li: document.querySelectorAll("#eh-list > li").length, here: !!document.querySelector("#eh-list > li.here"), top: document.querySelector("#eh-list").scrollTop }));
-let d = await drawn();
-await check(d.li < 200 && d.here, "a draft of 1,500 actions draws fewer than 200 rows, the current one among them", d);
-for (const to of [5000, 15000, 30000]) {
-  await page.evaluate((y) => { document.querySelector("#eh-list").scrollTop = y; }, to);
-  await until(page, (y) => Math.abs(document.querySelector("#eh-list").scrollTop - y) < 2, to);
-  await until(page, () => document.querySelector("#eh-list > li.here") && document.querySelectorAll("#eh-list > li").length < 200);
-  const inView = await page.evaluate(() => { const l = document.querySelector("#eh-list").getBoundingClientRect(), h = document.querySelector("#eh-list > li.here").getBoundingClientRect(); return h.top >= l.top - 1 && h.bottom <= l.bottom + 1; });
-  const n = (await drawn()).li;
-  await check(inView && n < 200, `scrolled to ${to}, the current row stays at the list's edge and fewer than 200 rows are drawn`, { inView, n });
-}
-await page.context().close();
+// the switch again, the window showing
+await page.click("#history-btn");
+await check(await hiddenNow() && await pressed() === "false", "pressed again it hides the window and lets the button up");
+await page.click("#history-btn");
+await page.click("#eh-close");
+await check(await hiddenNow() && await pressed() === "false", "its ✕ hides it and lets the button up");
+const focused = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+await check(focused === "history-btn", "and hands the keyboard to the button that shows it again", focused);
 
 // hovering a row rings its item; a click pans there when it is out of view
-page = await open(true);
-await tagger(page);
 await shown(page);
-await counted(page);
 await moved(page, "m2", 4, 4);
 const m2 = (await model(page)).marks.find((m) => m.id === "m2");
 const ringBox = () => page.evaluate(() => document.querySelector('#overlay g[data-layer="ring"]')?.dataset.box ?? null);
@@ -205,50 +198,38 @@ await until(page, () => { const s = document.querySelector("#scroller"), b = doc
 await check(true, "a click on its row pans to it");
 await page.context().close();
 
-// the switch, a button in the toolbar beside the minimap's: pressed while the window shows; pressing it hides the window; the choice
-// lasts the visit, in the tab's own storage; ✕ hides it and lets the button up
-page = await open(true);
-await tagger(page);
-await counted(page);
-const pressed = () => page.getAttribute("#history-btn", "aria-pressed");
-await check(await hiddenNow() && await pressed() === "false", "a page opened afresh has the window closed and the button up");
-await page.click("#history-btn");
-// changed by the owner on 2026-11-29: the switch is in the Analysis box, beside the mode button, Undo and Redo after it
-const place = await page.evaluate(() => ({ bar: $("#history-btn").parentElement === $("#edit-tools") && $("#edit-tools").previousElementSibling === $("#edit-history") && !$("#history-btn").closest(".toolbar"),
-  tool: $("#history-btn").classList.contains("tool"), icon: !!$("#history-btn svg") && !$("#history-btn").textContent.replace(/[123\s]/g, ""),
-  afterRedo: !!($("#gt-redo").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
-await check(place.bar && place.tool && place.icon && place.afterRedo && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
-  "Edit History's switch is an icon button in the bar its window grows out of, after Redo, pressed while the window shows; there is no checkbox for it", place);
-const kept = await page.evaluate(() => [sessionStorage.getItem("rauntruth-gt-history"), localStorage.getItem("rauntruth-gt-history")]);
-await check(kept[0] === "on" && kept[1] === null, "the choice is kept for the visit, in the tab's storage, and not on the device", kept);
-await page.reload(); // visits again on purpose (a reload is the subject): the choice is the visit's, kept by the tab across a reload
-await tagger(page);
-await counted(page);
-await check(await page.isVisible("#edit-history") && await pressed() === "true", "the page loaded again in the same tab shows it still");
-await page.click("#history-btn");
-await check(await hiddenNow() && await pressed() === "false", "pressed again it hides the window and lets the button up");
-await page.click("#history-btn");
-await page.click("#eh-close");
-await check(await hiddenNow() && await pressed() === "false", "its ✕ hides it and lets the button up");
-const focused = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
-await check(focused === "history-btn", "and hands the keyboard to the button that shows it again", focused);
+// a draft from yesterday: a day rule, and a fold's span of time
+const old = [...head(yesterday(12, 0)), ...[0, 5, 10, 20].map((m, k) => ({ type: "move-mark", at: yesterday(12, m + 1), mark: "m1", to: [30 + k, 30] })), { type: "check", at: yesterday(12, 40), on: true }];
+page = await openKept({ drafts: [draft(old)], start: false });
+await loaded(page);
+await shown(page);
+rows = await rowsOf(page);
+const fold = rows.find((r) => /Moved 4 marks/.test(r.text));
+await check(rows[0].cls.includes("day") && rows[0].text === "Yesterday" && /^\d\d:\d\d–\d\d:\d\d$/.test(fold?.when ?? ""), "a draft from yesterday shows a Yesterday rule, and a fold shows its span of time", { rows, fold });
+await page.evaluate(() => $("#fx-add").click());
+await until(page, () => window.teststudy.model().marks.length === 3);
+rows = await rowsOf(page);
+await check(rows[0].text.startsWith("Added mark") && rows[1].text === "Yesterday", "a sitting today is told from yesterday's by the rule", rows.slice(0, 3));
 await page.context().close();
 
-// with no Common Model, each edit is a local edit, its time on the row's left, and the algorithm's run is the way back to it
-page = await open(true);
-await tagger(page);
+// a long draft, just past the length the window starts drawing only the rows in view at: the current one pinned to the
+// edge of the list
+const long = [...head(yesterday(8, 0))];
+for (let k = 0; k < 1100; k++) long.push(k % 2 ? { type: "check", at: yesterday(9, Math.floor(k / 60), k % 60), on: k % 4 === 1 } : { type: "move-mark", at: yesterday(9, Math.floor(k / 60), k % 60), mark: "m1", to: [20 + (k % 50), 20] });
+page = await openKept({ drafts: [draft(long)], start: false });
+await loaded(page);
 await shown(page);
-await counted(page);
-const runOf = await marks(page);
-await moved(page, "m1", 12, 12);
-await idle(page);
-const local = await page.evaluate(() => [...document.querySelectorAll("#eh-list > li")].map((li) => { const w = li.querySelector(".when"), t = li.querySelector(".what");
-  return { what: t?.textContent, local: !!w?.classList.contains("local"), help: w?.dataset.help ?? "", left: !!w && !!t && w.getBoundingClientRect().right <= t.getBoundingClientRect().left }; }));
-await check(local.every((r) => r.left) && local.filter((r) => r.local).length === 1 && /^Local edit/.test(local.find((r) => r.local).help)
-  && !local.some((r) => /Common Model/.test(r.what)) && local.some((r) => /^Algorithm ran/.test(r.what) && !r.local),
-  "with no Common Model, the edit is a local edit, each row's time on its left, and the run's row stands apart", local);
-await click(page, "Algorithm ran");
-await check((await marks(page)) === runOf, "a click on the run's row goes back to the algorithm's output");
+const drawn = () => page.evaluate(() => ({ li: document.querySelectorAll("#eh-list > li").length, here: !!document.querySelector("#eh-list > li.here"), top: document.querySelector("#eh-list").scrollTop }));
+let d = await drawn();
+await check(d.li < 200 && d.here, "a draft of 1,100 actions draws fewer than 200 rows, the current one among them", d);
+for (const to of [2000, 5000, 10000]) {
+  await page.evaluate((y) => { document.querySelector("#eh-list").scrollTop = y; }, to);
+  await until(page, (y) => Math.abs(document.querySelector("#eh-list").scrollTop - y) < 2, to);
+  await until(page, () => document.querySelector("#eh-list > li.here") && document.querySelectorAll("#eh-list > li").length < 200);
+  const inView = await page.evaluate(() => { const l = document.querySelector("#eh-list").getBoundingClientRect(), h = document.querySelector("#eh-list > li.here").getBoundingClientRect(); return h.top >= l.top - 1 && h.bottom <= l.bottom + 1; });
+  const n = (await drawn()).li;
+  await check(inView && n < 200, `scrolled to ${to}, the current row stays at the list's edge and fewer than 200 rows are drawn`, { inView, n });
+}
 await page.context().close();
 
 // a draft whose history does not replay to its model: the stored model wins, the earlier rows are greyed

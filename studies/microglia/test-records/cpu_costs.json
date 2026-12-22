@@ -1,0 +1,20 @@
+{
+"studies/microglia/algorithm-tests/test_cd68.py::test_each_drawn_punctum_is_found_and_nothing_else": 0.3,
+"studies/microglia/algorithm-tests/test_cd68.py::test_somata_puncta_are_inside_the_cells_and_the_others_outside": 0.6,
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[flip]": 1.5,
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[rot90]": 1.4,
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[transpose]": 1.6,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[0-blobs]": 1.0,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[0-bright]": 1.0,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[1-blobs]": 1.1,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[1-bright]": 1.0,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[2-blobs]": 1.1,
+"studies/microglia/algorithm-tests/test_finder.py::test_every_drawn_soma_is_found_once_and_nothing_else[2-bright]": 0.9,
+"studies/microglia/algorithm-tests/test_finder.py::test_the_bright_version_keeps_a_subset_of_the_blobs": 1.5,
+"studies/microglia/algorithm-tests/test_finder.py::test_the_same_cells_are_found_at_another_pixel_size": 1.4,
+"studies/microglia/algorithm-tests/test_finder.py::test_the_soma_radius_is_its_half_maximum_radius": 0.9,
+"studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[0]": 0.6,
+"studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[1]": 0.6,
+"studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": 9.0,
+"studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": 3.5
+}

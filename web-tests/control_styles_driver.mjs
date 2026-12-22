@@ -34,7 +34,8 @@ const controls = (page) => page.evaluate(() => {
     // a help (?), round and small, is a kind of its own, the same wherever it is
     if (!seen(e) || e.matches(ROWS) || e.closest("[data-list-rows]") || e.matches(".help")) continue;
     const cs = getComputedStyle(e), r = e.getBoundingClientRect(), bordered = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none";
-    const kind = e.matches("a[href], button.link") ? "link" : e.matches("input, select") ? "field"
+    // a link in a sentence is a kind of its own, underlined among the words it sits in
+    const kind = e.matches("p a[href]") ? "inline" : e.matches("a[href], button.link") ? "link" : e.matches("input, select") ? "field"
       : !bordered ? null : words(e) ? "button" : "icon";
     if (!kind) continue;
     out.push({ kind, place: place(e), name: words(e).slice(0, 30) || e.getAttribute("aria-label") || e.id, height: Math.round(r.height), width: Math.round(r.width),
@@ -47,7 +48,7 @@ const controls = (page) => page.evaluate(() => {
 });
 
 const HEIGHT = { panel: 32, header: 32, bar: 28 };
-let swept = 0;
+let swept = 0, inlines = 0;
 const dialogs = [], unlike = [];
 // every view is swept before the run fails, so that one run names all that is unlike
 const same = (ok, what, seen) => { if (!ok) unlike.push(`${what}: ${JSON.stringify(seen)}`); };
@@ -63,7 +64,11 @@ async function held(page, where) {
     `${where}: a button of an icon alone is a square of its place's height, every one with the same corners`, odd(icons.filter((c) => c.height !== HEIGHT[c.place] || c.width !== c.height || c.radius !== icons[0].radius)));
   same(new Set(fields.map((c) => [c.height, c.padding, c.background, c.radius].join())).size <= 1, `${where}: the text fields share one look`, odd(fields));
   same(new Set(links.map((c) => [c.colour, c.line].join())).size <= 1, `${where}: the links share one look`, links.map((c) => `${c.name}: ${c.colour} ${c.line}`));
-  const lower = out.filter((c) => !c.capital && c.kind !== "field");
+  const inline = out.filter((c) => c.kind === "inline");
+  same(inline.every((c) => c.line === "underline" && (!links.length || c.colour === links[0].colour)), `${where}: a link in a sentence is underlined, in the links' colour`,
+    inline.map((c) => `${c.name}: ${c.colour} ${c.line}`));
+  inlines += inline.length;
+  const lower = out.filter((c) => !c.capital && c.kind !== "field" && c.kind !== "inline");
   same(!lower.length, `${where}: every control's words begin with a capital`, lower.map((c) => c.name));
   if (row) {
     dialogs.push(where);
@@ -76,6 +81,9 @@ async function held(page, where) {
 // ---- the study's page ----
 let page = await open(true, { ...SHARP });
 await held(page, "no image");
+// the empty viewer's tip with a link in its words, reached by Next tip
+for (let i = 0; i < 80 && !(await page.evaluate(() => !!document.querySelector("#idle-tip p a[href]"))); i++) await page.click("#idle-tip-next");
+await held(page, "no image, a tip with a link");
 await page.click("#load-remote");
 await orMissed(page.waitForFunction(() => document.querySelector("#remote-list").childElementCount > 0, null, { timeout: STEP }));
 await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0), "the Open Image dialog opens, listing the study's images");
@@ -110,5 +118,6 @@ await held(page, "Study Setup, Permissions");
 
 // the sweep covered the views it names: their controls, and the dialogs among them
 await check(!unlike.length, "the controls of a kind and place share one look", unlike);
-await check(swept >= 47 && dialogs.length === 2, "the sweep held the controls of eight views, two of them dialogs", { swept, dialogs });
+await check(inlines > 0, "the sweep met a link in a sentence", { inlines });
+await check(swept >= 47 && dialogs.length === 2, "the sweep held the controls of nine views, two of them dialogs", { swept, dialogs });
 await done(0);

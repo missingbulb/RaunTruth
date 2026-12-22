@@ -43,6 +43,8 @@ export function listSelection({ order, changed = () => {} }) {
     /** @param {Iterable<string>} ids added to the selection */
     all: (ids) => { const added = [...ids]; become(new Set([...on, ...added])); for (const id of added) base.add(id); },
     none: () => { become(new Set()); anchor = current = null; base = new Set(); },
+    /** @param {Iterable<string>} ids the selection, in place of what was selected, in one change */
+    only: (ids) => { const next = new Set(ids); anchor = current = null; base = new Set(next); become(next); },
     /** @param {Iterable<string>} ids those still existing: any other selected id goes */
     keep: (ids) => {
       const still = new Set(ids);

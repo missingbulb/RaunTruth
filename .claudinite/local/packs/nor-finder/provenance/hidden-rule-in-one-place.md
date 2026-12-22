@@ -8,3 +8,10 @@
   matched, nor is a rule that sets more than display.
 - **Rejected:** exempting the base stylesheet - its own per-part copies are as redundant as any
   other's.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

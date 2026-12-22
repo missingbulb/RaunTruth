@@ -1,5 +1,5 @@
 // Drives the page (web/) in headless Chromium with the stand-in worker of the layout test, answering from
-// real results (ANSWERS, written by tests/test_memory.py), and checks the ground-truth tasks: in a GT study
+// real results (ANSWERS, written by page_answers.py), and checks the ground-truth tasks: in a GT study
 // Ground Truth Tasks takes Summary's place and the image is the only view (req/nor/truth/tasks,
 // req/shell/views/second); the tasks are one walk through the image's areas, with Back and Skip
 // (req/nor/truth/order); the image marks what is reviewed, under a task-named Show menu (req/nor/truth/marks,
@@ -58,7 +58,7 @@ const pictures = [];
 // stage: the study's as served, in place of the committed one; more: other keys of its study.json, the same way
 async function open(stage, more = {}) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).withEditHistoryShown().with({ viewport: { width: 1200, height: 700 } }).withStudy("nor", { ...(stage ? { stage } : {}), ...more })
+  const device = w.device().signedInAs(tagger).withEditHistoryShown().with({ viewport: { width: 1200, height: 700 } }).withStudy("nor", { groundTruth: { areas: 10 }, ...(stage ? { stage } : {}), ...more })
     .keeps({ ["nor-mask-v1:" + path.basename(image)]: JSON.stringify(MASKED) });
   const ctx = await device.context();
   await keepStudyKeyListeners(ctx);
@@ -135,7 +135,7 @@ mustHold(s.cur === W[0].key && !s.back && s.open === "a" + W[0].a && s.step === 
 mustHold(!(await tagRows()).some(Boolean), "and the Model menu's Frame row is there and on", await tagRows());
 // req/nor/truth/tasks: the open area's row alone, then Submit; its steps at its head, each saying how far it has come
 const inFirst = W.filter((x) => x.a === W[0].a && x.t === "pass").length;
-mustHold(s.rows.length === 2 && s.rows[0] === `Area ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
+mustHold(s.rows.length === 2 && s.rows[0] === `Tile ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
   && JSON.stringify(s.steps) === JSON.stringify([`Finalists 0/${inFirst}`, "Missed to do"])
   && !s.rows.some((r) => /review/i.test(r)) && await page.$$eval("#tasks-box", (b) => !/\d+ of \d+/.test(b[0].textContent)), "the open area's row, its steps Finalists and Missed, then Submit", s);
 mustHold(await page.$$eval("#gt-counters > button", (c) => c.every((b) => b.hidden)), "no counter per area");
@@ -228,7 +228,7 @@ mustHold(!(await page.$("#show")) && await shown(page, "#model"), "the Model men
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 await page.click("#model summary");
 const rows = await rowsOf("#model");
-mustHold(JSON.stringify(rows) === JSON.stringify(["Frame the area", "Finalists", "Added NoRs"]), "Model's rows: Frame the area, Finalists, Added NoRs", rows);
+mustHold(JSON.stringify(rows) === JSON.stringify(["Frame the tile", "Finalists", "Added NoRs"]), "Model's rows: Frame the tile, Finalists, Added NoRs", rows);
 await page.click("#model summary");
 // a row clicked as a person clicks it, its menu opened first and closed after
 const toggle = async (label) => {
@@ -238,9 +238,9 @@ const toggle = async (label) => {
   await page.click(`${menu} summary`);
 };
 const hidden = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === "none"), sel);
-await toggle("Frame the area");
-mustHold(!(await frame()), "Frame the area off: no frame");
-await toggle("Frame the area");
+await toggle("Frame the tile");
+mustHold(!(await frame()), "Frame the tile off: no frame");
+await toggle("Frame the tile");
 await toggle("Finalists");
 mustHold(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`), "Finalists off: no outline on a waiting finalist");
 await toggle("Finalists");
@@ -392,13 +392,14 @@ const quarterWant = 25 + (inQuarter(A) ? 0 : 1);
 mustHold(s.checked === quarterWant,
   `back at 10 × 10, the quarter checked is its 25 areas, with the one checked before: ${quarterWant}`, s);
 
-// everything decided and every area checked: Submit
+// everything decided and every area checked, under 4 × 4: Submit
+await page.selectOption("#gt-areas", "4");
 await page.evaluate(() => { for (const x of nor.walk()) if (x.c && !x.done) nor.decide(x.c.i, "reject"); nor.goTo(nor.walk().find((x) => !x.done)?.key ?? null); });
 // the clicks themselves are checked above; here each area's check only has to be made, through the same button
-await page.evaluate(() => { for (let k = 0; k < 120 && nor.state.task === "missed"; k++) $("#area-ok").click(); });
+await page.evaluate(() => { for (let k = 0; k < 20 && nor.state.task === "missed"; k++) $("#area-ok").click(); });
 s = await now();
-mustHold(s.task === "submit" && s.checked === 100 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
-mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 100 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
+mustHold(s.task === "submit" && s.checked === 16 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
+mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 16 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
 await page.close();
 
 // ---- req/nor/truth/keys: a key per button while tagging, read by its place on the keyboard ----
@@ -414,7 +415,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, Markings 2, Area 4";
+const expectRows = async () => "Model 1, Markings 2, Tile 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => nor.state.forced.get(i) || null, i);
 let took;
@@ -510,6 +511,12 @@ mustHold(off.model === "none" && back.model !== "none" && back.pass && back.adde
   await page.click("#area-key");
   mustHold(kept.row === "false" && Math.abs(kept.zoom - fitted) < 1e-6 && (await at()).row === "true", "a click on Area keeps the whole image, another frames the area", { kept });
 }
+await page.close();
+
+// ---- req/shell/ground-truth/areas: a study whose settings name no count walks the whole field, with no Areas menu ----
+page = await open("Develop", { groundTruth: { areas: null } });
+const whole = await page.$$eval("#gt-tasks > li:not([data-task=edits])", (li) => li.map((l) => l.dataset.task));
+mustHold(JSON.stringify(whole) === JSON.stringify(["a0", "submit"]) && !(await shown(page, "#gt-areas")), "no count named: one area, the whole field, then Submit, and no Areas menu", whole);
 await page.close();
 
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----

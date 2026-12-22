@@ -29,6 +29,7 @@ import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { keptSizesWrong } from "./kept_sizes.mjs";
 import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
@@ -125,7 +126,8 @@ try {
   // a first visit, no copy of the site kept yet, the network dropping as the study's own Python modules are fetched:
   // the status says what the network's going stops, never Python's traceback
   {
-    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().keepsPython().withWorker().welcomed(null);
+    // a context of its own in the same browser: it shares no cache, storage or worker with the device's
+    const firstVisit = world(browser, origin).device().keepsPython().withWorker().welcomed(null);
     // the page's requests failing as the network drops
     await expecting(NETWORK_GONE, async () => {
       pyDown = true;
@@ -139,7 +141,7 @@ try {
       }, null, { timeout: FIRST_RUN }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
       check(/not on this device/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
       check(!seen.spin, "and the spinner stops: nothing is loading any more");
-      await fresh.close(); pyDown = false;
+      await firstVisit.close(); pyDown = false;
     });
   }
 
@@ -210,6 +212,9 @@ try {
   check(/available offline/i.test(await page.textContent("#offline-msg")), "Download ends saying what is on this device: " + (await page.textContent("#offline-msg")));
   check(driveDownloads() === 2, `it downloads the two ticked images (${driveDownloads()})`);
   check(await page.evaluate((u) => caches.match(u).then((r) => !!r), BEYOND), "and, with its Python, the files beyond it the study names, kept on this device");
+  // req/shell/storage/manage: all of it, the site's copy, its Python, its files and its images, records its true size
+  const unsized = await keptSizesWrong(page);
+  check(!unsized.length, `every file kept on this device records its size (${unsized.length} do not)`, unsized.slice(0, 5));
   await page.click("#offline-close");
   await orMissed(page.waitForFunction((g) => document.querySelector(g + " summary .offline-mark"), GROUP, { timeout: STEP }));
   check(!!(await page.$(GROUP + " summary .offline-mark")) && !!(await page.$(GROUP + " .make-offline")),
@@ -286,9 +291,8 @@ try {
       check(at.origin === origin && at.pathname === to && styled && !!(await page.textContent("#title").catch(() => "")),
         `offline, ${from} opens at ${to}, styled and running: ${page.url()}`);
     }
-    await device.visits(`/app/${ID}`, { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
-    check(true, "offline, the prepared study opens");
+    check(new URL(page.url()).pathname === `/app/${ID}`, "offline, the prepared study opens");
     await pressDrive(page);
     await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length >= 2, null, { timeout: STEP }));
     const kept = await page.$$eval("#remote-list .item .name", (ns) => ns.map((n) => n.textContent));

@@ -256,8 +256,8 @@ export function describe(a, count = 1, model = null) {
     case "undecide": case "unapprove": return many(`Took back the verdict on ${who}`, `Took back ${count} verdicts`);
     case "add": return many(`Added a vessel at ${Math.round(a.to[0])}, ${Math.round(a.to[1])}`, `Added ${count} vessels`);
     case "check-area": case "checked": case "unchecked": {
-      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `area ${a.area + 1}` : "an area";
-      return count > 1 ? `Judged ${count} areas` : on ? `No missed vessel in ${where}` : `Took back no missed vessel in ${where}`;
+      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `tile ${a.area + 1}` : "a tile";
+      return count > 1 ? `Judged ${count} tiles` : on ? `No missed vessel in ${where}` : `Took back no missed vessel in ${where}`;
     }
     default: return a.type;
   }

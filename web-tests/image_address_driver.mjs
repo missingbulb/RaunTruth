@@ -139,6 +139,22 @@ await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "
 await check(await page.evaluate(() => /^Resume work/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
 await goes(page, "back", "");
 await noImage(page);
+// ---- the index cannot be read: the device's kept index answers, as it does for the image Back left in the Forward entry. The
+// image kept is read offline, which Playwright's WebKit refuses (engine.mjs)
+if (BLOBS_READ_OFFLINE) {
+  await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 36e5; });
+  await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async () => {
+    await page.context().setOffline(true);
+    await goes(page, "forward", H2);
+    await imageIs(page, path.basename(second)); await idle(page);
+    at = await where(page);
+    await check(at.image === path.basename(second) && at.hash === H2, "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
+    await goes(page, "back", "");
+    await noImage(page);
+    await check((await where(page)).image === null, "and Back unloads it: the kept index says its number too", await where(page));
+    await page.context().setOffline(false);
+  });
+}
 await page.context().close();
 
 // ---- unsaved edits stay on the device through Back, and Continue is offered on reopening
@@ -162,32 +178,15 @@ const visit = async (hash) => {
   const p = await open(true, { email: OTHER, prepare: recording, at: `${origin}${STUDY}${hash}` });
   return p;
 };
-const asked = drive.calls.length;
-page = await visit(H2);
-await imageIs(page, path.basename(second)); await idle(page);
-at = await where(page);
-await check(at.image === path.basename(second) && at.analysis === "none" && at.hash === H2, "opening /teststudy#2 loads image 2 and leaves the address", at);
-const named = drive.calls.slice(asked).filter((c) => c.kind === "details" && c.id === other.id);
-await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
-await page.context().close();
-
-page = await visit(H2 + "+model");
-await imageIs(page, path.basename(second));
-await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page);
-at = await where(page);
-await check(at.image === path.basename(second) && at.analysis === "view" && at.hash === H2 + "+model", "opening #2+model loads its common model too", at);
-await check(await page.evaluate(() => !!shellForTests.page.get("image")) && (await page.evaluate(() => window.addresses.filter(([k]) => k === "pushState").length)) === 0,
-  "an address opened pushes no entry of its own", await page.evaluate(() => window.addresses));
-await page.context().close();
-
 // ---- an address of before, by the image's number in the index, opens it and becomes its own address; so does a longer SHA-256
 page = await visit("#2+model");
 await imageIs(page, path.basename(second));
 await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page);
 at = await where(page);
 const legacy = await page.evaluate(() => window.addresses);
-await check(at.hash === H2 + "+model" && at.pushes === 0 && legacy.some(([k, url]) => k === "replaceState" && url.endsWith(H2 + "+model")),
-  "#2+model, an address of before, loads image 2 and its model, the address replaced by its own with no entry added", { at, legacy });
+await check(at.image === path.basename(second) && at.analysis === "view" && at.hash === H2 + "+model" && at.pushes === 0
+  && legacy.some(([k, url]) => k === "replaceState" && url.endsWith(H2 + "+model")),
+  "#2+model, an address of before, loads image 2 and its common model, the address replaced by its own with no entry pushed", { at, legacy });
 await page.context().close();
 page = await visit("#" + sha.slice(0, 16));
 await imageIs(page, path.basename(second)); await idle(page);
@@ -208,28 +207,7 @@ await noImage(page);
 await check((await where(page)).hash === "", "an image loaded after that is named in an entry of its own, which Back unloads", await where(page));
 await page.context().close();
 
-// ---- the index cannot be read: the device's kept index answers, and with none the status says so. The image kept is
-// read offline, which Playwright's WebKit refuses (engine.mjs)
-if (BLOBS_READ_OFFLINE) {
-  page = await open(true, { email: OTHER, prepare: recording });
-  await opened(page, second);
-  await goes(page, "back", "");
-  await noImage(page);
-  await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 36e5; });
-  await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async () => {
-    await page.context().setOffline(true);
-    await goes(page, "forward", H2);
-    await imageIs(page, path.basename(second)); await idle(page);
-    at = await where(page);
-    await check(at.image === path.basename(second) && at.hash === H2, "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
-    await goes(page, "back", "");
-    await noImage(page);
-    await check((await where(page)).image === null, "and Back unloads it: the kept index says its number too", await where(page));
-    await page.context().setOffline(false);
-  });
-  await page.context().close();
-}
-
+// ---- the index cannot be read and none kept: the status says so
 w.driveDown();
 await expecting(/ERR_FAILED|Failed to fetch|could not|not read/i, async () => {
   page = await visit(H2);
@@ -286,12 +264,18 @@ await page.waitForFunction((h) => location.hash === h, H2);
 at = await where(page);
 await check(at.image === "renamed.png" && at.analysis === "none" && at.hash === H2, "#2+model with no model loads the image, and the address becomes #2", at);
 await page.context().close();
-// ---- an address-driven load that fails leaves nothing in progress: Load Common Model on the image still open names itself
+// ---- opening an address loads what it names, the name from the index; an address-driven load that fails then leaves
+// nothing in progress: Load Common Model on the image still open names itself
 w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
   image: { name: path.basename(image), sha256: createHash("sha256").update(fs.readFileSync(image)).digest("hex") }, labels: [{ threshold: 100, count: 3 }], marks: [{ id: "m1", x: 9, y: 9 }], checked: true }) }, { bySite: true });
 studyFile({ folders: [DATA, MOVED] });
+const asked = drive.calls.length;
 page = await visit(H1);
 await imageIs(page, path.basename(image)); await idle(page);
+at = await where(page);
+await check(at.image === path.basename(image) && at.analysis === "none" && at.hash === H1, "opening /teststudy#1 loads image 1 and leaves the address", at);
+const named = drive.calls.slice(asked).filter((c) => c.kind === "details" && c.id === first.id);
+await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
 w.removeFile(other);
 await expecting(/not found|404|Failed to load/i, async () => {
@@ -321,12 +305,14 @@ await page.context().close();
 
 // ---- an address naming an image the store no longer holds: begun early, it meets the image gone, and the open from the
 // address says so
-page = await open(true, { email: OTHER });
-await idle(page);
+const fetching = held();
+drive.hold = (c) => (c.id === other.id ? fetching.hold() : null);
+page = await open(true, { email: OTHER, at: `${origin}${STUDY}${H2}` });
 await expecting(/not found|404|Failed to load/i, async () => {
   await covering(page, "study.addressImage", "id", "deleted", async () => {
+    await fetching.asked;
     const gone = page.waitForResponse((r) => r.status() === 404 && r.url().includes(other.id));
-    await page.evaluate((h) => { history.replaceState(null, "", h); location.reload(); }, H2); // visits again on purpose (a reload is the subject): the early begin runs only as the study loads
+    drive.hold = () => null; fetching.release();
     await gone;
     await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the address's image begun"));
   });

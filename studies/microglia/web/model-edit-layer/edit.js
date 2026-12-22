@@ -14,7 +14,7 @@ import { pathLevels, at, REACH_UM } from "../model/grow.js";
 export const on2d = true;
 export const on3d = false;
 
-// the image's Iba1, by place among the study's channels (study.json)
+// the image's Iba1, by place among the study's channels (its settings file)
 const IBA1 = 1;
 // [scale] Brush's and Erase's radius, in µm
 const BRUSH_UM = 0.7;

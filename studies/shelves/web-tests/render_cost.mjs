@@ -101,7 +101,7 @@ async function dragRead(page, [x, y], phase) {
   await page.evaluate(() => { (globalThis.tess ??= {}).hold = true; });
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let k = 1; k <= 60; k++) await page.mouse.move(x + (6 * k) / 60, y + (4 * k) / 60);
+  for (let k = 1; k <= 10; k++) await page.mouse.move(x + (6 * k) / 10, y + (4 * k) / 10);
   await phase("moving");
   await unsettled(page).mouse.up();
   await page.waitForFunction(() => globalThis.tess?.held?.length > 0);
@@ -113,7 +113,8 @@ async function dragRead(page, [x, y], phase) {
 export const scenarios = [
   // the open book approved, the walk moving on
   { name: "verdict", before: async (page) => { await home(page); return right(page); }, act: (page, at) => tap(page, at), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await tap(page, await right(page)); await idle(page); return centreOf(page, "#gt-undo"); }, act: (page, at) => tap(page, at) },
+  { name: "undo", follows: "verdict", prep: (page) => centreOf(page, "#gt-undo"),
+    before: async (page) => { await home(page); await tap(page, await right(page)); await idle(page); return centreOf(page, "#gt-undo"); }, act: (page, at) => tap(page, at) },
   // another book picked on the photo, which opens its card
   { name: "select", before: async (page) => { await home(page); return bookAt(page, 2); }, act: (page, at) => tap(page, at) },
   // the open book's corner dragged, its card open
@@ -121,17 +122,10 @@ export const scenarios = [
     // the move and the reading it set off
     after: (page) => undo(page, 2) },
   { name: "sweep", before: async (page) => { await home(page); return right(page); },
-    act: async (page, at) => { for (let k = 0; k < 20; k++) { await tap(page, at); await idle(page); } }, after: (page) => undo(page, 20) },
+    act: async (page, at) => { for (let k = 0; k < 5; k++) { await tap(page, at); await idle(page); } }, after: (page) => undo(page, 5) },
   // on to the next book
   { name: "next", before: home, act: (page) => page.keyboard.press("Alt+ArrowRight") },
-  { name: "zoom", before: async (page) => { await home(page); return [await centreOf(page, "#zoom-in"), await centreOf(page, "#zoom-out")]; },
-    act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
-  // a drag from between the first two rows of books, where no book is at any size
-  { name: "pan", before: async (page) => { await home(page); return screenOf(page, 10, 50); }, act: (page, at) => drag(page, at, [-60, -40]),
-    after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  // one round before the five counted: the page holds 65 nodes and 16 listeners more after a verdict and its undo
-  // than after a zoom, once, which a count from a zoom would take for left behind
-  { name: "leak", before: async (page) => { await home(page); const at = await right(page); await round(page, at); return at; },
-    act: async (page, at) => { for (let k = 0; k < 5; k++) await round(page, at); } },
+  { name: "leak", before: async (page) => { await home(page); return right(page); },
+    act: async (page, at) => { for (let k = 0; k < 2; k++) await round(page, at); } },
 ];

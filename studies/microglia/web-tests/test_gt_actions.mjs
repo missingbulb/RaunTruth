@@ -87,7 +87,7 @@ assert.deepEqual(history.lines.slice(-4).map((x) => x[1]), ["approve", "reject",
 assert.equal(history.lines.at(-4)[2], "c1", "an approval names its cell as the shell's approve does");
 assert.equal((await check(G, history, G.document(l.model))).replay, "verified", "the file and its history agree");
 assert.equal(G.describe({ type: "approve", id: "c1" }, 1, l.model), "Approved #1");
-assert.equal(G.describe({ type: "checked", kind: "missed", box: halves[0], area: 0 }), "No missed microglia in area 1");
+assert.equal(G.describe({ type: "checked", kind: "missed", box: halves[0], area: 0 }), "No missed microglia in tile 1");
 assert.equal(G.describe({ type: "run", output: output() }), "3 cells");
 assert.equal(G.describe({ type: "add", to: [120.4, 70] }), "Added a cell at 120, 70");
 assert.deepEqual(G.where({ type: "approve", id: "c1" }, l.model), [11, 11, 29, 29], "an action's place is its cell's soma");

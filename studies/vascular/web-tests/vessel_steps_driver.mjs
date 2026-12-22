@@ -64,7 +64,7 @@ const site = await serve(studies, model);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 let failed = false;
-const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true });
+const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
@@ -245,7 +245,7 @@ try {
   check(!widthAt(d, [110, 40]), "the junction carries no width");
 
   t = await tasks(); b = await button();
-  check(t.step === "vessels" && b.text === "Area done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
+  check(t.step === "vessels" && b.text === "Tile done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
 
   // Area done: the area kept and the walk moves to the next one
   await press("Space");

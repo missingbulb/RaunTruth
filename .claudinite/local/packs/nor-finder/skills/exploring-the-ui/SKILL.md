@@ -91,6 +91,12 @@ node web-tests/explore/explore.mjs --replay RUN/steps.json --upto STEP
 node web-tests/explore/explore.mjs --shrink RUN/steps.json --finding 'SIG'
 ```
 
+Then generalize it: the shrunk steps are one instance, and the finding is the cause they share with their siblings.
+Swap each step left for a sibling - another menu for the one opened, another dialog for the one opened, another
+control of its family, the step on a fresh page rather than after an earlier one - replay each, and keep only what
+the finding needs. Name it by that cause ("a dialog opened a second time loses focus", never "the numbers toggle,
+then Open from Drive"), with the variations tried, those that find it and those that do not.
+
 A user's mismatch or hesitation, and a designer's finding, come with their step's screenshots in `session.md`; a
 session's `steps.json` replays the same way. Each finding, whoever found it, is one of:
 

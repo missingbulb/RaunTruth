@@ -123,7 +123,6 @@ export function studyRequest({ $, remote, signIn }) {
     if (/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() && !found && !rootFailed) rootTyped(true); else draw();
     for (const m of document.querySelectorAll("details.menu[open]")) /** @type {HTMLDetailsElement} */ (m).open = false;
     dlg.showModal();
-    /** @type {HTMLInputElement | null} */ (dlg.querySelector('#request-lines [data-state="open"] input'))?.focus();
   }
 
   const rested = () => rest.cancel();

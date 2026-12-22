@@ -263,7 +263,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 - `req/nor/show-menu` The Model menu switches each kind of marking on and off (remembered).
   <details>
 
-  Changed by the owner on 2026-12-19 (`req/shell/image/toolbar`): the toolbar has no Show menu; its Frame the area is
+  Changed by the owner on 2026-12-19 (`req/shell/image/toolbar`): the toolbar has no Show menu; its Frame the tile is
   the Model menu's first row while areas are tagged, and the rows below are as before.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): the Finalists' and the rejected nodes' line width and
@@ -274,7 +274,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   ground-truth tasks name them. Outside ground truth: Finalists and those the user rejected, each with
   its own line width and colour, the node numbers and the measuring lines. While the
   study makes ground truth, the tasks' own markings (`req/nor/truth/marks`): Finalists
-  (each waiting one's outline and cross), Added NoRs and Frame the area, all on
+  (each waiting one's outline and cross), Added NoRs and Frame the tile, all on
   at first. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
@@ -359,7 +359,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   bottom left while they act, the study listening to no key itself; and, changed by the owner on
   2026-11-24, the legend holds one view alone, the one that changes the whole image: NoRs, on 1, which shows and hides
   the NoRs drawn over the image, the finalists and the added ones together, its row filled blue while they show. The
-  Show menu's other ground-truth row (Frame the area) is in the menu only, with no key and no
+  Show menu's other ground-truth row (Frame the tile) is in the menu only, with no key and no
   row in the legend. Changed by the owner on 2026-11-29: 1 was the shell's Model, which showed and hid the whole model
   over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
   (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
@@ -427,7 +427,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): the tasks are the
-  image's areas, "Area 1" to "Area 100", the bar a part per area, and the open area's row alone is listed. At its head
+  image's areas, "Tile 1" to "Tile 100", the bar a part per area, and the open area's row alone is listed. At its head
   its two steps, "Finalists 2/5" (its nodes with a verdict, "none" where it has none) and "Missed" ("to do" until
   its check, then "done"), each opened by a click at its first item not done. An area is done once its nodes
   are decided, its added NoRs too, and it is checked. Where what follows speaks of the Finalists and Areas rows, this holds.

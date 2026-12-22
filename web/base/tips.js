@@ -11,12 +11,13 @@ import { html, setHTML } from "./dom.js";
 
 // a tip of the empty viewer: numbered for good, the page's 1 to 100; its text writes a key as [Key]
 //   needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
-//   use closes it for good; show: the control "Show me" rings; demo: the loop its card draws; link: the words of the
+//   use closes it for good; show: the control "Show me" rings; demo: the picture its card draws; link: the words of the
 //   text that link, and where
 /** @typedef {"model" | "areas" | "annotating" | "store" | "keyboard" | "signed-out"} TipNeed */
 /**
  * @typedef {{ n: number, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
- *   show?: string, demo?: "alone" | "markings" | "blink", link?: { words: string, href: string } }} Tip
+ *   show?: string, demo?: "alone" | "markings" | "blink" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
+ *   | "leftbar" | "stack" | "whole" | "turn3d" | "scroll3d", link?: { words: string, href: string } }} Tip
  */
 /** @type {Tip[]} */
 const added = [];

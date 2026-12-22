@@ -1,32 +1,19 @@
 {
   "title": "NoR Finder",
   "description": "Nodes of Ranvier, found, counted and measured in fluorescence images, then reviewed one by one.",
-  "stage": "Develop",
-  "article": "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0",
   "summary": {"mask": true},
-  "results": {"measures": [{"key": "nors", "title": "NoRs", "count": ["nors"]}]},
-  "phases": [
-    {
-      "key": "find",
-      "name": "Run algorithm",
-      "action": "run"
-    },
-    {
-      "key": "review",
-      "name": "Review all items"
-    }
-  ],
+  "results": {"measures": [{"key": "nors", "title": "NoRs"}]},
   "looks": [
-    {"key": "finalists", "part": "view", "label": "Finalists", "colour": "#ff69c8", "width": 1},
-    {"key": "rejected", "part": "view", "label": "Rejected by you", "colour": "#008cff", "width": 1},
-    {"key": "selection", "part": "view", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
-    {"key": "lines", "part": "view", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "added", "part": "view", "label": "Added NoRs", "colour": "#ffd400"},
-    {"key": "waiting", "part": "edit", "label": "Nodes to decide", "colour": "#ffffff"},
-    {"key": "current", "part": "edit", "label": "Current node", "colour": "#ffd400"},
-    {"key": "card-lines", "part": "cards", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "card-width", "part": "cards", "label": "Width line", "colour": "#ff6b6b"},
-    {"key": "card-added", "part": "cards", "label": "Added NoR", "colour": "#d4a800"}
+    {"key": "finalists", "label": "Finalists", "colour": "#ff69c8", "width": 1},
+    {"key": "rejected", "label": "Rejected by you", "colour": "#008cff", "width": 1},
+    {"key": "selection", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
+    {"key": "lines", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "added", "label": "Added NoRs", "colour": "#ffd400"},
+    {"key": "waiting", "label": "Nodes to decide", "colour": "#ffffff"},
+    {"key": "current", "label": "Current node", "colour": "#ffd400"},
+    {"key": "card-lines", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"},
+    {"key": "card-added", "label": "Added NoR", "colour": "#d4a800"}
   ],
   "modelMenu": [
     {
@@ -36,8 +23,7 @@
         {
           "kind": "toggle",
           "key": "show-pass",
-          "label": "Finalists",
-          "on": true
+          "label": "Finalists"
         }
       ]
     },
@@ -48,8 +34,7 @@
         {
           "kind": "toggle",
           "key": "show-fails",
-          "label": "Rejected by you",
-          "on": true
+          "label": "Rejected by you"
         }
       ]
     },
@@ -57,21 +42,18 @@
       "kind": "toggle",
       "key": "show-nums",
       "label": "node numbers",
-      "on": true,
       "shows": "viewing"
     },
     {
       "kind": "toggle",
       "key": "show-lines",
       "label": "measuring lines",
-      "on": true,
       "shows": "viewing"
     },
     {
       "kind": "toggle",
       "key": "show-gt-pass",
       "label": "Finalists",
-      "on": true,
       "shows": "annotating",
       "title": "The finalists waiting for your verdict, each a faint outline"
     },
@@ -79,7 +61,6 @@
       "kind": "toggle",
       "key": "show-gt-added",
       "label": "Added NoRs",
-      "on": true,
       "shows": "annotating",
       "title": "The NoRs you added where the finder missed one"
     }
@@ -100,48 +81,17 @@
   },
   "root": "https://drive.google.com/drive/folders/1DQ-FPkXqVj24D2ieszpuCtBGN8r4dJHy",
   "files": {
-    "from": ["drive"],
     "accept": ".tif,.tiff,.png"
   },
-  "channels": [
-    {
-      "name": "Nav1.6",
-      "colour": "#ff0000",
-      "shown": true,
-      "about": "Nav1.6, the voltage-gated sodium channel that clusters in the node of Ranvier itself, the short gap in the myelin where the action potential is regenerated. In a healthy node it is one tight, bright spot, a micrometre or two long, sitting exactly between the two Caspr paranodes. A Nav1.6 spot with no Caspr on either side is usually not a node; a node whose Nav1.6 has spread or split is a sign of injury. Shown red."
-    },
-    {
-      "name": "Caspr",
-      "colour": "#00ff00",
-      "shown": true,
-      "about": "Caspr (contactin-associated protein), which marks the paranodes: the junctions where the myelin's loops attach to the axon on either side of the node. A node appears as two Caspr bars with the Nav1.6 spot in the gap between them, and the finders look for that Caspr–Nav1.6–Caspr triplet. The length between the two bars is the node's length. A lone Caspr bar is a heminode or a node seen at an angle. Shown green."
-    },
-    {
-      "name": "DAPI",
-      "colour": "#0000ff",
-      "shown": false,
-      "about": "DAPI, a dye that binds DNA and marks cell nuclei. It plays no part in finding nodes; it shows where cells lie, so a bright Nav1.6 or Caspr spot over a nucleus can be told from a node on an axon, and it helps judge how dense the tissue is. Hidden at first, as it hides the fine node signals beneath it. Shown blue."
-    }
-  ],
-  "progress": {
-    "install": "Installing numpy, scipy, scikit-image…",
-    "load": "Loading the finders…",
-    "open": "Reading the image and building the blue mask…",
-    "run": "Finding nodes (the slow part)…"
-  },
-  "groundTruth": {
-    "areas": 10,
-    "ring": "#00ff96"
-  },
   "actions": [
-    {"id": "yes", "label": "A NoR", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .up", "when": ["tagging", "step"]},
-    {"id": "no", "label": "Not a NoR", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#task-card .verdict .down", "when": ["tagging", "step"]},
-    {"id": "none-missed", "label": "No missed NoRs here", "keys": ["Space"], "kind": "press", "legend": false, "control": "#area-ok", "when": ["tagging", "step"]},
-    {"id": "back", "label": "Back", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#task-back", "when": ["tagging", "step"]},
-    {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#task-skip", "when": ["tagging", "step"]}
+    {"id": "yes", "keys": ["KeyF"], "control": "#task-card .verdict .up", "when": ["tagging", "step"]},
+    {"id": "no", "keys": ["KeyJ"], "control": "#task-card .verdict .down", "when": ["tagging", "step"]},
+    {"id": "none-missed", "keys": ["Space"], "control": "#area-ok", "when": ["tagging", "step"]},
+    {"id": "back", "keys": ["Backspace"], "control": "#task-back", "when": ["tagging", "step"]},
+    {"id": "skip", "keys": ["KeyS"], "control": "#task-skip", "when": ["tagging", "step"]}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a NoR, [J] says it is not, and [Space] says none was missed in this area.", "needs": ["keyboard"], "retires": {"keys": ["yes", "no", "none-missed"]}},
-    {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "needs": ["keyboard"], "retires": {"keys": ["back", "skip"]}}
+    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a NoR, [J] says it is not, and [Space] says none was missed in this tile.", "retires": {"keys": ["yes", "no", "none-missed"]}},
+    {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "retires": {"keys": ["back", "skip"]}}
   ]
 }

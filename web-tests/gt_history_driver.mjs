@@ -141,8 +141,40 @@ recs = await records(page);
 await check(recs.length === 1 && recs[0].saved !== draftBefore && (await readHistory(recs[0].log)).filter((a) => a.type === "move-mark").length === 2,
   "Save saved the draft too, the action it had not saved with it", recs.map((r) => ({ saved: r.saved, count: r.count })));
 
-// a viewer loading that file is handed the study's document, without the history
+// on the same page, the one draft it keeps: a move, then the edits below
+await check(recs.length === 1, "the device keeps the one draft of the image", recs.length);
+await moved(page, "m1", 12, 12);
+await idle(page);
+// with the model on the image there is no run to make after the draft was saved
+await check(await page.evaluate(() => !$("#run").checkVisibility()), "with the model on the image there is no Run algorithm");
+await until(page, () => !document.activeViewTransition);
+// choosing another study, or unloading the image, straight after an edit asks nothing: the edit is kept as the draft first
+let dialogs = 0;
+const dismissed = (d) => { dialogs++; d.dismiss(); };
+page.on("dialog", dismissed);
+const first = await page.evaluate(() => window.teststudy.model().marks[0].id);
+await moved(page, first, 9, 9);
+const kept1 = await marks(page);
+await page.evaluate(() => $("#unload").click());
+await page.waitForFunction(() => !st.img);
+await idle(page);
+await check(dialogs === 0 && JSON.stringify((await records(page))[0]?.model.marks) === kept1, "Unload straight after an edit asks nothing and keeps the edit as the image's draft",
+  { dialogs, kept: (await records(page))[0]?.model.marks });
+// that draft is listed in Manage storage, under its image, and deleted there
+page.off("dialog", dismissed);
+await page.click("#user-menu summary");
+await page.click("#manage-storage");
+await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
+for (const s of await page.$$("#storage-list .group > summary")) await s.click();
+const entry = `#storage-list .entry[data-kind=selections][data-name="${png.name}"]`;
+const listed = await page.textContent(entry, { timeout: STEP }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
+await check(/ground-truth draft/.test(listed), "Manage storage lists the draft among the image's selections", listed);
+await ask(page, true, () => page.click(entry + " .del"));
+await page.waitForFunction((e) => !document.querySelector(e), entry);
+await check((await records(page)).length === 0, "deleting it removes the record from this device");
 await page.context().close();
+
+// a viewer loading that file is handed the study's document, without the history
 page = await open(false);
 await page.click("#load-remote");
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
@@ -153,26 +185,6 @@ const shown = await page.evaluate(() => Object.keys(window.teststudy.truth()));
 await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
 await page.context().close();
 
-page = await open(true);
-await tagger(page);
-await counted(page);
-await moved(page, "m1", 12, 12);
-await idle(page);
-// with the model on the image there is no run to make after the draft was saved
-await check(await page.evaluate(() => !$("#run").checkVisibility()), "with the model on the image there is no Run algorithm");
-await until(page, () => !document.activeViewTransition);
-// choosing another study, or unloading the image, straight after an edit asks nothing: the edit is kept as the draft first
-let dialogs = 0;
-page.on("dialog", (d) => { dialogs++; d.dismiss(); });
-const first = await page.evaluate(() => window.teststudy.model().marks[0].id);
-await moved(page, first, 9, 9);
-const kept1 = await marks(page);
-await page.evaluate(() => $("#unload").click());
-await page.waitForFunction(() => !st.img);
-await idle(page);
-await check(dialogs === 0 && JSON.stringify((await records(page))[0]?.model.marks) === kept1, "Unload straight after an edit asks nothing and keeps the edit as the image's draft",
-  { dialogs, kept: (await records(page))[0]?.model.marks });
-await page.context().close();
 // the browser's Back and Forward cannot be cancelled: the study is swapped with an action unsaved, and nothing is asked
 page = await open(true);
 dialogs = 0;
@@ -209,21 +221,4 @@ await expecting(/storage refused/, async () => {
   await check(/could not be saved/.test(await page.textContent("#notice")) && await unloadAsks(page), "a draft that cannot be written is said, and leaving the page still asks", await page.textContent("#notice"));
   await page.context().close();
 });
-// a draft is listed in Manage storage, under its image, and deleted there
-page = await open(true);
-await tagger(page);
-await counted(page);
-await moved(page, "m1", 12, 12);
-await idle(page);
-await page.click("#user-menu summary");
-await page.click("#manage-storage");
-await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
-for (const s of await page.$$("#storage-list .group > summary")) await s.click();
-const entry = `#storage-list .entry[data-kind=selections][data-name="${png.name}"]`;
-const listed = await page.textContent(entry, { timeout: STEP }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
-await check(/ground-truth draft/.test(listed), "Manage storage lists the draft among the image's selections", listed);
-await ask(page, true, () => page.click(entry + " .del"));
-await page.waitForFunction((e) => !document.querySelector(e), entry);
-await check((await records(page)).length === 0, "deleting it removes the record from this device");
-await page.context().close();
 await done(0);

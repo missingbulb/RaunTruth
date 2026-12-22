@@ -30,17 +30,19 @@ const FILES = [
   { image: tiff("c stack.tif", 8, "ImageJ=1.54f\nimages=8\nslices=8\nunit=micron\nspacing=4\n", tube) },
   // two channels, interleaved slice by slice as ImageJ stores a hyperstack: the tube, and a square in the other
   { image: tiff("c two.tif", 8, "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\n", (k, x, y) => (k % 2 ? (Math.abs(x - 190) < 30 && Math.abs(y - 60) < 30 ? 3000 : 100) : tube(k >> 1, x, y))) },
-  ...Array.from({ length: 30 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` } })),
+  // enough rows to scroll the list: the rows a scroll brings into view are what the case is about
+  ...Array.from({ length: 12 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` } })),
 ];
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
 const browser = await launch(pw), w = world(browser, origin);
-// the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of a file's bytes since the
+// the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of one of its files' bytes since the
 // test cleared them, its row and the Range asked for ("" for the whole file)
 const { drive } = w, shapes = w.folder("Shapes").public();
 for (const f of FILES) f.id = shapes.holds(f.image, { createdTime: "2026-10-01T10:00:00Z" }).id;
 const readsFrom = 0;
-const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }));
+const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }))
+  .filter((r) => r.k >= 0);
 // a device remembering the folder's link, opened at the page; keys: kept before the page opens
 async function start(keys = {}) {
   const device = w.visitorWithLink(shapes).keeps(keys);
@@ -63,6 +65,7 @@ const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(
 
 try {
   await open();
+  check(await page.evaluate(() => $("#remote-list").scrollHeight > 2 * $("#remote-list").clientHeight), "the list is taller than twice its view");
   await page.evaluate(() => { $("#remote-list").scrollTop = $("#remote-list").scrollHeight; });
   await framesOf(page); await idle(page);
   check(reads().length === 0, `no file is read for what it holds, whatever rows come into view: ${JSON.stringify(reads().slice(0, 3))}`);

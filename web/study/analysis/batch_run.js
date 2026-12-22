@@ -158,8 +158,6 @@ export function batchRun({ $, runner, remote, account, place, may, manager, stat
   };
   go.onclick = () => { if (running) { running.abort(); say("Stopping after this image…"); } else if (picked.size) work.during(run(), "a batch run over the picked images"); };
   close.onclick = () => { if (!running) dlg.close(); };
-  // Escape closes the dialog only while nothing runs
-  dlg.addEventListener("cancel", (e) => { if (running) e.preventDefault(); });
 
   return {
     // the study leaves: a run under way stops, and the dialog closes

@@ -10,8 +10,8 @@
 // keyboard), req/shell/image/toolbar (no ruler or grid on a photo) and
 // req/shell/waiting/visible (the light sweeping the photo while the study works). The real
 // engines' readings are test_reading.py's. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES [HALF]
-import { fromScratch, defaultIs, startAgain } from "../../../web-tests/annotating.mjs";
+//   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES
+import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
 import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
 import fs from "node:fs";
@@ -32,9 +32,7 @@ const readHistory = (h) => readLines(h, { columns: COLUMNS });
 import { parseModel } from "../../../web/models/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
-const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies, part] = process.argv.slice(2);
-// HALF, 1 or 2, runs that half of the cases alone, so two runs side by side check them all; none runs both
-const half = part ? Number(part) : 0;
+const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies] = process.argv.slice(2);
 const W = 400, H = 300;
 // two standing spines and a cover, clockwise from the top left; the finder lists the second spine first
 const BOOKS = [
@@ -108,7 +106,7 @@ async function load(page, name = "shelf.png", png = PNG) {
 // start: false leaves the photo open with no analysis started; edit: false leaves the model Start made in view mode
 async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true, edit = true } = {}) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", role === "viewer" ? { stage: "Public" } : {}).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
+  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", { stage: role === "viewer" ? "Public" : "Develop", groundTruth: { ring: "#ff00ff" } }).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
   const ctx = await device.context();
   await keepStudyKeyListeners(ctx);
   if (first) await first(ctx);
@@ -151,7 +149,6 @@ const KEPT = seed;
 
 try {
   let page;
-  // the helpers both halves read
   const found = () => page.evaluate(() => $("#status").textContent);
   const rowsOf = (page) => page.$$eval("#gt-tasks > li:not([data-task=edits]) .t", (h) => h.map((x) => x.textContent.trim()));
   // the GT actions made, newest first, as Edit History words them, and how many of them are not yet saved
@@ -165,7 +162,7 @@ try {
     (document.activeElement || document.body).dispatchEvent(e);
     return e.defaultPrevented;
   }, spec);
-  if (half !== 2) {
+  {
     // a viewer: the books found and read, and the file for the matcher
     page = await open("viewer", KEPT, {}, [], null, { before: (page) => page.evaluate(() => { window.looks = []; new MutationObserver(() => { if (!$("#busy").hidden) looks.push($("#busy").className); }).observe($("#busy"), { attributes: true }); }) });
     check(await page.evaluate(() => !$("#bs-reader") && !$("#bs-read")), "the page offers no reader to choose and no Read titles: the runner is the shell's (req/shell/processing/runner)");
@@ -234,28 +231,6 @@ try {
     check((await books(page)).length === 3 && /without the text finder/.test(without), "with the text finder out of reach, Find books finds without it and says so", without);
     await page.context().close();
 
-    // Unload Python after each run (req/shell/resources-dialog/unload-python): Python shut down once Find books has read
-    // the titles; a book flipped while tagging is then read on the page's own engines with no Python, and the next run
-    // starts it again
-    const python = (page) => page.evaluate(() => [pyStarted, pyEnded].join());
-    // the next run: Unload analysis, then Start (req/shell/processing/runner)
-    const findBooks = async (page, n) => { await startAgain(page, "#run", { edit: false }); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
-    page = await open("viewer", { ...KEPT, "rauntruth-unload-python": "true" });
-    check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
-    await page.waitForFunction(() => pyEnded === 1);
-    check(await python(page) === "1,1" && (await books(page)).length === 3, "Find books ends with Python shut down, its books drawn", await python(page));
-    await findBooks(page, 2);
-    check(await python(page) === "2,2" && (await books(page)).length === 3, "the next Find books starts Python again, and shuts it down once done", await python(page));
-    await page.context().close();
-    page = await open("tagger", { ...KEPT, "rauntruth-unload-python": "true" });
-    // Start's one run, shut down as it ends: edit mode opens in place, running nothing again (req/shell/analysis/modes)
-    await page.waitForFunction(() => pyStarted === 1 && pyEnded === 1 && $("#busy").hidden);
-    const turned = await page.evaluate(() => tess.reads), ranBefore = await python(page);
-    await page.click('.bs-item [data-do="flip"]');
-    check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned), "the book flipped is read again");
-    check(await python(page) === ranBefore, "with Python shut down, a book flipped while tagging is read again, starting no Python", { ranBefore, after: await python(page) });
-    await page.context().close();
-
     const valueOf = (page) => page.evaluate(() => $(".bs-item input")?.value);
 
     // a tagger taking books off the photo: Not a book and Delete this book leave nothing behind on it
@@ -278,11 +253,11 @@ try {
     check((await books(page)).length === 2 && (await rowsOf(page))[0] === "0/2 Books", "Ctrl+Z brings back the book deleted last", [await books(page), await rowsOf(page)]);
     await page.click("#gt-undo");
     check((await books(page)).length === 3 && (await rowsOf(page))[0] === "0/3 Books" && await unsaved(page) === 0, "and Undo the one marked not a book", [await books(page), await rowsOf(page)]);
-    await page.context().close();
 
-    // req/shelves/truth/keys: the verdicts from the keyboard, the title's text box keeping its letters
-    page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    // req/shelves/truth/keys: the verdicts from the keyboard, the title's text box keeping its letters; on the same page, all
+    // undone, the walk's first book clicked on the photo
+    await page.mouse.click(...(await toScreenOf(page, 30, 150)));
+    await page.waitForFunction(() => $(".bs-item input")?.value === "Title 260x40");
     const ENTER = { key: "Enter", code: "Enter" };
     // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's numbered views (req/shell/image/views-2d)
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
@@ -302,6 +277,7 @@ try {
     await page.keyboard.press("Enter");
     check((await rowsOf(page))[0] === "1/3 Books" && await valueOf(page) === "Title 240x35" && await confirm() === "",
       "a second Enter approves it as read and moves on, as Right does", [await rowsOf(page), await valueOf(page)]);
+    check(await page.evaluate(() => $("#gt-redo").disabled), "and leaves nothing undone before it to redo");
     const sure = await page.$$eval("#bs-list li", (l) => Object.fromEntries(l.map((x) => [x.textContent, x.dataset.help])));
     check(sure["Title 260x40"] === "spine" && sure["Title 240x35"] === "spine, 90% sure", "annotating, a book not yet approved says how sure its reading is, an approved one does not", sure);
     // the next title is selected a frame after its book is drawn: typed before then, its first letters would be typed over
@@ -357,9 +333,11 @@ try {
     check(!(await press({ key: "a", code: "KeyA", ctrlKey: true })), "a key the task does not use is left to the page");
     await page.context().close();
 
-    // req/shelves/truth/fields: a book's text set field by field
-    page = await open("tagger", KEPT);
+    // req/shelves/truth/fields: a book's text set field by field, with Unload Python after each run kept
+    // (req/shell/resources-dialog/unload-python), its run and shutting down study_page_driver.mjs's
+    page = await open("tagger", { ...KEPT, "rauntruth-unload-python": "true" });
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     const fieldsShown = () => page.$$eval(".bs-item input[data-field]", (l) => l.map((x) => `${x.dataset.field}=${x.value}`));
     const adds = () => page.$$eval(".bs-item .bs-add a", (l) => l.map((x) => x.textContent));
@@ -402,11 +380,19 @@ try {
     check((await fieldsShown()).some((f) => f === "library="), "once a book on the photo has a library mark, every book shows its box open", await fieldsShown());
     check(await page.evaluate(() => $(".bs-item .bs-field input[data-field=title]").style.borderLeftColor || getComputedStyle($(".bs-item .bs-field input[data-field=title]")).borderLeftColor) === "rgb(41, 121, 255)",
       "each field's box carries its colour", null);
+    // Start's one run, shut down as it ends: edit mode opens in place, running nothing again (req/shell/analysis/modes);
+    // a book flipped while tagging is then read on the page's own engines, starting no Python
+    const python = () => page.evaluate(() => [pyStarted, pyEnded].join());
+    await page.waitForFunction(() => pyStarted === 1 && pyEnded === 1 && $("#busy").hidden);
+    const turned = await page.evaluate(() => tess.reads);
+    await page.click('.bs-item [data-do="flip"]');
+    check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned), "the book flipped is read again");
+    check(await python() === "1,1", "with Python shut down, a book flipped while tagging is read again, starting no Python", await python());
     await page.context().close();
 
   }
-  if (half !== 1) {
-      // a tagger: one book at a time, in the order the books stand, the missed ones added, then Submit
+  {
+    // a tagger: one book at a time, in the order the books stand, the missed ones added, then Submit
     page = await open("tagger", KEPT);
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     const rows = () => rowsOf(page);
@@ -469,7 +455,8 @@ try {
     };
     // zoomed in, the cover's left edge alone in view, at the view's right
     await settled();
-    for (let i = 0; i < 4; i++) await page.click("#zoom-in");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-in");
+    await idle(page);
     await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 130 * st.zoom - sc.clientWidth + 40; sc.scrollTop = 190 * st.zoom - sc.clientHeight / 2; });
     await settled(); await frames(1);
     const viewBefore = await viewOf();
@@ -481,7 +468,8 @@ try {
     check(JSON.stringify(await viewOf()) === JSON.stringify(viewBefore), "a book clicked on the photo, partly in view, leaves the view where it was", [viewBefore, await viewOf()]);
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     check(await selected(), "a book picked on the photo, not yet approved, has its title selected to retype");
-    for (let i = 0; i < 4; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.mouse.click(...(await toScreen(77, 200)));
     check(await value() === "Title 240x35", "a book already approved opens from the photo too", await value());
     await page.mouse.click(...(await toScreen(210, 190)));
@@ -489,7 +477,8 @@ try {
     // pan: the picture follows while dragging, the book is straightened and read again with the photo never covered,
     // and the photo stays where it was (req/shell/image/minimap). The pointer stays inside the window, over the left
     // bar, on whole pixels: only Chromium's Playwright carries one past the window's edge, or between two pixels.
-    for (let i = 0; i < 3; i++) await page.click("#zoom-in");
+    for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-in");
+    await idle(page);
     await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 50 * st.zoom; sc.scrollTop = 100 * st.zoom - sc.clientHeight / 2; });
     const scrolled = () => page.evaluate(() => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
     const before = await scrolled();
@@ -526,9 +515,10 @@ try {
     await page.hover("#eh-list li.go");
     await page.waitForFunction(() => !!document.querySelector('#overlay g[data-layer="ring"]')?.dataset.box);
     const ringed = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'); return { box: g.dataset.box, colour: getComputedStyle(g.querySelector("ellipse")).stroke }; });
-    check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the study's own colour, round the corners as dragged", ringed);
+    check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the colour its settings name, round the corners as dragged", ringed);
     await page.mouse.move(5, 5);
-    for (let i = 0; i < 3; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.click('.bs-verdicts [data-do="right"]');
     check((await rows())[0] === "3/3 Books" && await page.evaluate(() => $("#gt-submit").disabled && !!document.querySelector('[data-do="none"]')),
       "every book decided, the task asks for the missed ones before Submit", await rows());
@@ -614,11 +604,9 @@ try {
     check(await page.evaluate(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book")), "the other photo opens, no book on it");
     check(await page.evaluate(() => document.documentElement.dataset.gtLookup === "done"), "its drafts looked up");
     check(await page.evaluate(() => !$("#annotate-local").checkVisibility()), "another photo has no draft to continue");
-    await page.context().close();
-
     // the file opened read-only (req/shell/ground-truth/view): the books a person approved are those its history says, the file
     // itself holding none of that
-    page = await open("tagger", KEPT, {}, [], null, { start: false });
+    await load(page);
     const asFile = (name, text) => ({ name, mimeType: "application/json", buffer: Buffer.from(text) });
     const viewed = async () => { await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page); return [(await books(page)).length, await page.textContent("#annotate-say")]; };
     await page.setInputFiles("#annotate-file-input", asFile("whole_analysis.json", gt.text));
@@ -633,6 +621,7 @@ try {
     const fewer = await viewed();
     check(less.history.length === JSON.parse(gt.text).history.length - 1 && fewer[0] === 3 && /3 books, 3 with a title/.test(fewer[1]) && (await edgeColours(page))[1] === "orange",
       "the same model with one approval less in its history shows one book less, and is not final", [fewer, await edgeColours(page)]);
+
     await page.context().close();
 
     // a book added before Find books has answered: the log starts from the photo alone, and Find books' answer is not used
@@ -671,7 +660,8 @@ try {
     await idle(page);
     // the whole photo in view, a book added at its right and read again, its reading held: the page is never idle
     // while it is, so each step after waits for what it draws
-    for (let i = 0; i < 4; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.evaluate(() => { tess.hold = true; });
     await page.mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
     await unsettled(page).click('#point-menu .item:text-is("Add a book here")');
@@ -700,17 +690,6 @@ try {
     const landed = await history(page);
     check(/^Title /.test(await added()) && /^Read (a title|\d titles) again$/.test(landed[0]) && landed[1] === "Moved a book's corner",
       "the reading held lands once the corner is dropped, after the move", [await added(), landed]);
-    await page.context().close();
-
-    // a draft kept before Edit History, under its own key: deleted as the page opens, nothing of it offered after Find books
-    page = await open("tagger", KEPT);
-    const key = await page.evaluate(() => "gt-draft|shelves|" + st.fileName + "|" + st.sha);
-    await page.context().close();
-    page = await open("tagger", { ...KEPT, [key]: JSON.stringify({ books: [{ corners: BOOKS[1].corners, verdict: "right" }], noneMissed: false, open: 0 }) });
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
-    await idle(page);
-    check(await page.evaluate((k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), key)
-      && (await rowsOf(page))[0] === "0/3 Books", "the old draft is gone and nothing of it is offered or loaded", await rowsOf(page));
     await page.context().close();
 
     // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along

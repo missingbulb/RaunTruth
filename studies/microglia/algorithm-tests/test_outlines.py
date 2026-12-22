@@ -13,14 +13,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import masks  # noqa: E402  (found once its folder is on the path)
 import microglia_finder as mf  # noqa: E402  (found once its folder is on the path)
-from synthetic_microglia import PROCESSES, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
+from synthetic_microglia import SMALL_UM, PROCESSES, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
 
 SCHEMA = json.load(open(os.path.join(HERE, '..', 'model.schema.json')))
 SIDE = 150.0
 
 
-def image(at, **kw):
-    dapi, iba1, cd68 = planes(at, side_um=SIDE, **kw)
+def image(at, side=SIDE, **kw):
+    dapi, iba1, cd68 = planes(at, side_um=side, **kw)
     return dict(dapi=dapi, iba1=iba1, cd68=cd68, um=UM, name='drawn')
 
 
@@ -56,8 +56,8 @@ def test_each_cell_is_outlined_with_its_soma_nucleus_and_processes(seed):
 
 
 def test_a_soma_with_no_nucleus_is_no_cell():
-    at = cells(side_um=SIDE, n=12)
-    assert mf.VERSIONS['blobs'](image(at, nuclei=False))['cells'] == []
+    at = cells(side_um=SMALL_UM, n=1)
+    assert mf.VERSIONS['blobs'](image(at, side=SMALL_UM, nuclei=False))['cells'] == []
 
 
 def test_the_outline_reads_back_pixel_for_pixel():
@@ -70,7 +70,7 @@ def test_the_outline_reads_back_pixel_for_pixel():
 
 
 def test_the_model_keeps_each_outline_and_nucleus_and_is_one_of_the_study():
-    a = mf.VERSIONS['blobs'](image(cells(side_um=SIDE, n=8)))
+    a = mf.VERSIONS['blobs'](image(cells(side_um=SMALL_UM, n=2), side=SMALL_UM))
     m = mf.model(a)['model']
     jsonschema.validate(m, SCHEMA)
     assert all(c['mask']['runs'] and c['nucleus'] for c in m['cells'])
@@ -78,8 +78,8 @@ def test_the_model_keeps_each_outline_and_nucleus_and_is_one_of_the_study():
 
 
 def test_the_measure_stage_measures_a_hand_outline():
-    at = cells(side_um=SIDE, n=8)
-    im = image(at)
+    at = cells(side_um=SMALL_UM, n=1)
+    im = image(at, side=SMALL_UM)
     a = mf.VERSIONS['blobs'](im)
     c = dict(a['cells'][0])
     (x0, y0, x1, y1), m = masks.decode(c['mask'])

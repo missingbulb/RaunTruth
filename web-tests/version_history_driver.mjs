@@ -22,7 +22,8 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(repo, "package.json"))).ver
 const [major, day, build] = VERSION.split(".");
 // the page's own version, one before it with no visible change, one before that, and the first
 const HISTORY = [
-  { version: VERSION, changes: ["Clicking the version shows this history."] },
+  { version: VERSION, changes: ["Clicking the version shows this history.", { text: "A sideways scroll rolls the 3D view.", tips: [34] },
+    { text: "A change a tip no longer on the page taught.", tips: [999] }] },
   { version: `${major}.${day}.${build - 2}`, changes: ["The status bar shows the memory in use.", "Slow buttons show a spinner."] },
   { version: "0.10928.2", changes: ["A help note for every setting."] },
 ];
@@ -74,6 +75,25 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await mustHold(t.length === 3 && t[0][0] === "v" + VERSION && t.every(([, tag]) => !tag), `every release is listed, newest first, none marked new: ${JSON.stringify(t)}`);
   await shot(page, "history_popup");
   await shot(page, "history_popup_box", "#history-dlg");
+  // a change a tip teaches ends with a link to the tip, which opens its card over the history, paged through every tip
+  const links = await page.evaluate(() => [...document.querySelectorAll("#history-list li")].map((li) => [...li.querySelectorAll("button")].map((b) => b.textContent)));
+  await mustHold(JSON.stringify(links) === JSON.stringify([[], ["Tip #34"], [], [], [], []]),
+    "a change a tip teaches ends with a link reading Tip #34; one whose tip the page has not, and the others, with none", links);
+  const card = () => page.evaluate(() => ({ open: $("#tip-dlg").open, n: $("#tip-dlg-n").textContent, title: $("#tip-dlg-title").textContent,
+    demo: $("#tip-dlg-demo").hidden ? null : $("#tip-dlg-demo").dataset.demo, drawn: $("#tip-dlg-demo").getBoundingClientRect().height, under: $("#history-dlg").open }));
+  await page.click("#history-list button:text('Tip #34')");
+  let c = await card();
+  await mustHold(c.open && c.n === "Tip #34" && c.title === "Scrolling in 3D" && c.demo === "scroll3d" && c.drawn > 40 && c.under,
+    "it opens the tip's card over the history: its number, title and picture", c);
+  await shot(page, "history_tip", "#tip-dlg");
+  await page.click("#tip-dlg-next");
+  c = await card();
+  await mustHold(c.open && c.n !== "Tip #34" && /^Tip #\d+$/.test(c.n), "Next tip shows another tip of the page", c);
+  await page.click("#tip-dlg-prev");
+  await mustHold((await card()).n === "Tip #34", "and Previous tip the one before");
+  await page.click("#tip-dlg-close");
+  c = await card();
+  await mustHold(!c.open && c.under, "Close closes the tip, the history still open", c);
   await page.click("#history-dlg button[value=close]");
   await mustHold(!(await page.evaluate(() => $("#history-dlg").open)), "Close closes it");
   await ctx.close();

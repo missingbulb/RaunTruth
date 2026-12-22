@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
 <svg viewBox="0 0 420 420">
-<g fill="var(--look-outlines)" opacity="0.75">
+<g data-context="" fill="var(--look-outlines)" opacity="0.75">
 <rect x="129" y="111" width="3" height="3"/>
 <rect x="132" y="108" width="3" height="3"/>
 <rect x="60" y="87" width="3" height="3"/>

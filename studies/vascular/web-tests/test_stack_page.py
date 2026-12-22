@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.join(STUDY, '..', '..', 'web-tests'))
 from image_open import open_image
 
 MANIFEST = json.load(open(os.path.join(STUDY, 'study.json')))
+# the names a study's settings give its channels, in order
+CHANNELS = [{'name': 'CD31'}, {'name': 'DAPI'}]
 
 
 def stack_file(path, a, axes, **extra):
@@ -26,9 +28,9 @@ def stack_file(path, a, axes, **extra):
 
 
 def opened(path):
-    """The meta, the flat planes and the slices, each channel under the name the study gives the one at its place."""
+    """The meta, the flat planes and the slices, each channel under the name the study's settings give the one at its place."""
     meta, flat, vol = open_image(pathlib.Path(path).parent, path, view=MANIFEST['view'], order=os.path.join(STUDY, 'web', 'channel-display', 'channel_order.js'))
-    meta['channels'] = [{**c, 'name': s['name']} for c, s in zip(meta['channels'], MANIFEST['channels'])]
+    meta['channels'] = [{**c, 'name': s['name']} for c, s in zip(meta['channels'], CHANNELS)]
     return meta, flat, vol
 
 

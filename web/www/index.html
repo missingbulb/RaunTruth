@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rauntruth.com · microscopy image studies in your browser</title>
+<meta name="version" title="version 0.11220.270">
+<meta name="description" content="Free, open-source tools that turn fluorescence-microscopy images into numbers a researcher can check, running entirely in the browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rauntruth.com">
+<meta property="og:title" content="rauntruth.com · microscopy image studies in your browser">
+<meta property="og:description" content="Free, open-source tools that turn fluorescence-microscopy images into numbers a researcher can check, running entirely in the browser.">
+<meta property="og:image" content="poster.jpg">
+<meta property="og:url" content="./">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+<!-- cookieless visit counts (Cloudflare Web Analytics), on the released site only -->
+<script defer src="analytics.js"></script>
+<script defer src="intro.js"></script>
+</head>
+<body>
+<main class="landing">
+<header class="top">
+<a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28">rauntruth.com</a>
+<a href="app/">Open the app</a>
+</header>
+
+<section class="hero">
+<h1>Microscopy images into numbers you can check</h1>
+<p class="lead">A free tool for neuroscientists: open a fluorescence-microscopy image, and a study finds,
+counts and measures what it is built for.</p>
+<a class="open" href="app/">Open the app</a>
+<span class="dim note">Free · no account needed · nothing to install</span>
+<figure class="intro">
+<a class="video" href="https://www.youtube.com/watch?v=M2W47TMjWwU" title="Play the intro video">
+<img src="intro.jpg" alt="RaunTruth First Steps, the intro video" width="1280" height="720">
+<span class="play" aria-hidden="true"></span>
+</a>
+<figcaption class="dim">RaunTruth First Steps. Pressing play loads the video from YouTube.</figcaption>
+</figure>
+</section>
+
+<ul class="points">
+<li><b>Runs in your browser</b>Images are analysed on your own computer and are never uploaded. Once opened, the app works offline too.</li>
+<li><b>You keep the final say</b>Every candidate is shown with why it was kept or rejected. Accept, reject or correct any of them.</li>
+<li><b>Free and open source</b>The code, the algorithms and the ground truth they are scored against are public, under the <a href="license">MIT License</a>.</li>
+</ul>
+
+<h2>How it works</h2>
+<ol class="steps">
+<li><b>Open an image</b> from your computer or a shared Google Drive folder, in a <em>study</em>:
+a viewer and an algorithm for one question about one kind of image.</li>
+<li><b>The study proposes; you decide.</b> It marks every candidate with why it kept or rejected it, and you
+accept, reject or correct each one.</li>
+<li><b>Export the numbers</b> as CSV: counts, densities and lengths for the whole image or a region you draw.</li>
+</ol>
+<p>Your corrections can be sent back as <em>ground truth</em>, which is what the algorithms are tested and
+improved against, in the open.</p>
+
+<figure class="example">
+<img class="shot" src="screenshot-2d.jpg" alt="A study in the app: candidates marked on a microscopy image, one selected, and the summary's histograms" width="1600" height="900">
+<figcaption class="dim">Candidates found in a 2D image, each with why it was kept.</figcaption>
+</figure>
+<figure class="example">
+<img class="shot" src="screenshot-3d.jpg" alt="A study in the app: a vessel model traced through a tilted 3D z-stack, beside its summary's densities" width="1600" height="900">
+<figcaption class="dim">A vessel model traced through a 3D stack, with its summary.</figcaption>
+</figure>
+
+
+<h2>Studies</h2>
+<p>The app's study switcher lists the studies open to you. A study still being built is shown to its members
+alone, and one under review opens only by the address its authors share.</p>
+
+<h2>Signing in</h2>
+<p>Optional. Signing in with Google carries your settings between devices, lets you tag ground truth, and lets
+a study's data managers work on its Google Drive folders. The site has no server of its own; the
+<a href="privacy">privacy policy</a> says what is kept and where.</p>
+
+<h2>Supported browsers</h2>
+<p>On a desktop or laptop computer; phones and tablets are not supported:</p>
+<ul class="browsers" id="browsers"></ul>
+<p>Other browsers may work; the app's status bar shows a warning sign in them.</p>
+
+<p class="again"><a class="open" href="app/">Open the app</a></p>
+
+<footer class="dim">
+Run by Ariel · <a href="mailto:ariel@rauntruth.com">ariel@rauntruth.com</a> ·
+<a href="privacy">Privacy policy</a> · <a href="terms">Terms of service</a> · <a href="license">License</a>
+</footer>
+</main>
+</body>
+</html>

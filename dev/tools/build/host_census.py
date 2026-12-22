@@ -170,9 +170,10 @@ def rendered(matrix, rows):
     return '\n'.join(out) + '\n'
 
 
-def main(argv):
+def main(argv, sites=None):
+    """The census run as its command line asks; sites, the tree's listing where already listed."""
     root = os.path.abspath(argv[argv.index('--root') + 1]) if '--root' in argv else ROOT
-    c = census(root)
+    c = census(root, sites=sites)
     if '--write' in argv:
         os.makedirs(os.path.dirname(os.path.join(root, DOC)), exist_ok=True)
         with open(os.path.join(root, DOC), 'w', encoding='utf-8') as f:

@@ -249,8 +249,8 @@ export function describe(a, count = 1, model = null) {
     case "add": return many(`Added a cell at ${Math.round(a.to[0])}, ${Math.round(a.to[1])}`, `Added ${count} cells`);
     case "outline": return many(`${TOOL_DID[a.tool] ?? "Changed"} the outline of ${who}`, `Changed ${count} outlines`);
     case "check-area": case "checked": case "unchecked": {
-      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `area ${a.area + 1}` : "an area";
-      return count > 1 ? `Judged ${count} areas` : on ? `No missed microglia in ${where}` : `Took back no missed microglia in ${where}`;
+      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `tile ${a.area + 1}` : "a tile";
+      return count > 1 ? `Judged ${count} tiles` : on ? `No missed microglia in ${where}` : `Took back no missed microglia in ${where}`;
     }
     default: return a.type;
   }

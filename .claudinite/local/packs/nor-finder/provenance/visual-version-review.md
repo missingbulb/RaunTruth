@@ -12,3 +12,7 @@
 - **Retire when:** the scorer grades everything a version can change, so the scores alone can carry
   the owner's judgment.
 - **Landed:** #1332
+
+## 2026-12-20 · retired · moved to the local pack lab, its history continues there
+- **Reason:** the lab's skills, task and rules got one home of their own.
+- **Actor:** @missingbulb (owner).

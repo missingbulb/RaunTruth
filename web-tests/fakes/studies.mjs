@@ -10,14 +10,17 @@
 //                                          of the build's list, which a checkout may not have made
 //   studies(ctx).withoutPart(id, part);    the study's page module listing all its parts but that one
 //   studies(ctx).withoutViewState(id);     the study's page module declaring no view state
-//   studies(ctx).atStage(id, "Analyze");   the study in that stage; fromThisComputer(id): it opens files from this
-//                                          computer alone; rootedAt(id, folder): its own Drive folder is that one
+//   studies(ctx).atStage(id, "Analyze");   the study in that stage, as its root's settings file on the browser's Drive
+//                                          says where it holds one, and its study.json otherwise; fromThisComputer(id): it
+//                                          opens files from this computer alone; rootedAt(id, folder): its own Drive folder is that one
 //   studies(ctx).holdsList(() => promise); the list of studies kept back until the promise settles, as a test holds one
 //                                          (held.mjs); () => null: answered at once
+import { driveIn } from "./google_drive.mjs";
+
 const fakes = new WeakMap();
 export const studies = (ctx) => fakes.get(ctx);
 
-const making = (parent) => {
+const making = (parent, world) => {
   const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set(), hold: null };
   return {
     edit(id, fn) { own.edits.set(id, [...(own.edits.get(id) || []), fn]); },
@@ -27,7 +30,11 @@ const making = (parent) => {
     listed(id, keys) {
       this.editList((list) => (!Array.isArray(list) ? list : list.some((m) => m.id === id) ? list.map((m) => (m.id === id ? { ...m, ...keys } : m)) : [...list, { id, ...keys }]));
     },
-    atStage(id, stage) { this.edit(id, (m) => ({ ...m, stage })); },
+    atStage(id, stage) {
+      const drive = driveIn(world), root = drive.rootOf(id), file = root && drive.files.find((f) => f.parent === root.id && f.name === "rauntruth-study.json");
+      if (file) file.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(file.bytes.toString()), stage }));
+      else this.edit(id, (m) => ({ ...m, stage }));
+    },
     fromThisComputer(id) { this.edit(id, (m) => ({ ...m, files: { ...m.files, from: ["local"] } })); },
     rootedAt(id, folder) { this.edit(id, (m) => ({ ...m, root: `https://drive.google.com/drive/folders/${folder.id ?? folder}` })); },
     summarised(id, summaries) { own.literature.set(id, summaries); },
@@ -43,12 +50,12 @@ const making = (parent) => {
 };
 
 // a browser's studies, made on first need
-export const studiesIn = (world) => (world.studies ||= making(null));
+export const studiesIn = (world) => (world.studies ||= making(null, world));
 
 const STUDY = /\/studies\/([\w-]+)\/study\.json$/, LIST = /\/web\/studies\.json$/, PAGE = /\/studies\/([\w-]+)\/web\/([\w-]+)\.js$/;
 
 export async function fakeStudies(ctx, world, outside) {
-  const mine = making(studiesIn(world));
+  const mine = making(studiesIn(world), world);
   fakes.set(ctx, mine);
   outside.route((u) => /\/web\/literature\.json$/.test(u.pathname), (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mine.literatureOf()) }));
   // a page module whose parts a test drops: its list of parts without them (req/shell/study/parts); one declaring no

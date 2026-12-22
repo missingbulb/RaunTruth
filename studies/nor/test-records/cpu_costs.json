@@ -1,0 +1,17 @@
+{
+"studies/nor/algorithm-tests/test_speedups.py::test_hmax_above_matches_h_maxima": 5.4,
+"studies/nor/algorithm-tests/test_speedups.py::test_median_matches_numpy": 0.4,
+"studies/nor/web-tests/test_drive_dialog.py::test_select_then_open_and_thumbnails_without_reading_drive": 2.4,
+"studies/nor/web-tests/test_ground_truth_page.py::test_ground_truth_is_marked_and_submitted": 16.6,
+"studies/nor/web-tests/test_gt_actions_page.py::test_nor_tagging_is_gt_actions": 11.3,
+"studies/nor/web-tests/test_nor_model_js.py::test_model[test_mirrors_equal.mjs]": 1.0,
+"studies/nor/web-tests/test_nor_render_cost_page.py::test_nor_render_counts": 13.9,
+"studies/nor/web-tests/test_page_layout.py::test_images_keep_their_proportions": 8.8,
+"studies/nor/web-tests/test_peek.py::test_ends_in_the_brightness_python_draws": 0.4,
+"studies/nor/web-tests/test_peek.py::test_every_frame_is_grey_black_or_a_shade_of_the_final_colours": 1.5,
+"studies/nor/web-tests/test_peek.py::test_paints_each_channel_in_the_colour_of_its_role_early_and_the_same_in_pieces": 0.5,
+"studies/nor/web-tests/test_phone_width_page.py::test_a_phone_sized_window_cuts_controls_off_at_its_right_edge": 1.4,
+"studies/nor/web-tests/test_processing_box.py::test_the_processing_box_explains_each_algorithm": 1.7,
+"studies/nor/web-tests/test_slow_machine_page.py::test_slow_buttons_are_held_and_low_memory_is_flagged": 10.1,
+"studies/nor/web-tests/test_truth_tasks_page.py::test_truth_tasks": 20.4
+}

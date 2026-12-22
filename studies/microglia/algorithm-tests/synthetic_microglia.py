@@ -27,6 +27,8 @@ PUNCTUM_UM, PUNCTUM, PUNCTA_IN, PUNCTA_OUT = 0.5, 1500.0, 3, 6
 REACH_UM, PROCESSES = 15.0, 3
 # the least distance between two somata, and from one to the image's edge, in µm
 SPACING_UM, EDGE_UM = 25.0, 12.0
+# the smallest field two cells fit, apart and clear of its edge
+SMALL_UM = 2 * EDGE_UM + SPACING_UM + 12
 
 
 def cells(side_um=120.0, n=10, seed=0):

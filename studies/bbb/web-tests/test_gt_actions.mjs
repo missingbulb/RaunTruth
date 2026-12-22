@@ -84,7 +84,7 @@ assert.deepEqual(G.where(area(1, true), m), halves[1]);
 assert.equal(G.describe({ type: "reject", item: "f1" }, 1, m), "Said #1 is not a vessel");
 assert.equal(G.describe({ type: "approve", id: "f3" }, 1, m), "Said #3 is a vessel");
 assert.equal(G.describe({ type: "unapprove", id: "f3" }, 1, m), "Took back the verdict on #3");
-assert.equal(G.describe(area(0, true)), "No missed vessel in area 1");
+assert.equal(G.describe(area(0, true)), "No missed vessel in tile 1");
 assert.equal(G.describe({ type: "run", output: output() }), "3 fragments");
 
 // the shell's action log replays them

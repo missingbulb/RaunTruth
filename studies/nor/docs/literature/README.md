@@ -19,6 +19,7 @@ detector. It is **not** a systematic review of node-of-Ranvier biology.
 | [`song-2022-concussion.md`](song-2022-concussion.md) | The closest published tissue to ours; what injury does to node length, void nodes and heminodes; the human inter-rater ceiling |
 | [`appeltshauser-2022-polyneuropathy.md`](appeltshauser-2022-polyneuropathy.md) | The only published automated node **count** with an accuracy, and the automated **length** measurement that was tried and abandoned |
 | [`linke-2025-dstorm-toolkit.md`](linke-2025-dstorm-toolkit.md) | The deep-learning node segmentation result, and how small its training budget was |
+| [`rasband-2021-node-assembly.md`](rasband-2021-node-assembly.md) | Nothing algorithmic: a node-assembly mechanism review. Why it was read and set aside, and its one supporting point for the triplet rule in CNS |
 
 The overview document itself is ingested at [`../project-brief.md`](../project-brief.md).
 
@@ -31,7 +32,7 @@ The overview document itself is ingested at [`../project-brief.md`](../project-b
 | Song, McEwan, Ameen-Ali, Tomasevich, Kennedy-Dietrich, Palma, Arroyo, Dolle, Johnson, Stewart & Smith (2022). *Concussion leads to widespread axonal sodium channel loss and disruption of the node of Ranvier.* Acta Neuropathol 144:967–985. [DOI](https://doi.org/10.1007/s00401-022-02498-1) | Owner-supplied (NIH author manuscript) | Pathology numbers, void/heminode definitions, the ICC |
 | Appeltshauser, Linke & Heil et al. (2022). *Super-resolution imaging pinpoints ultrastructural changes at the node of Ranvier in patients with polyneuropathy.* medRxiv 2022.08.05.22278366. [DOI](https://doi.org/10.1101/2022.08.05.22278366) | Owner-supplied (CC-BY preprint) | Automated counting accuracy, the gap definition, reference morphometrics |
 | Linke, Appeltshauser, Doppler & Heinze (2025). *Deep learning-driven automated high-content dSTORM imaging with a scalable open-source toolkit.* Biophys Rep 5:100201. | Owner-supplied | Deep-learning node segmentation, training-data budget |
-| Rasband & Peles (2021). *Mechanisms of node of Ranvier assembly.* Nat Rev Neurosci 22:7–20. [DOI](https://doi.org/10.1038/s41583-020-00406-8) | Owner-supplied | **Nothing algorithmically relevant** — a mechanism review, superseding nothing in `node-biology.md`. Do not re-read it for this project. |
+| Rasband & Peles (2021). *Mechanisms of node of Ranvier assembly.* Nat Rev Neurosci 22:7–20. [DOI](https://doi.org/10.1038/s41583-020-00406-8) | Owner-supplied ([note](rasband-2021-node-assembly.md)) | **Nothing algorithmically relevant** — a mechanism review, superseding nothing in `node-biology.md`. Do not re-read it for this project. |
 
 Nothing is now unreachable. [#6](https://github.com/missingbulb/RaunTruth/issues/6) is closed.
 

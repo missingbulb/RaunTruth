@@ -407,8 +407,8 @@ export function describe(given, count = 1, m = null) {
     }
     case 'unclear': case 'unclear-junction': return count > 1 ? `Said ${count} junctions can't be told` : a.on !== false ? 'Said a junction can\'t be told' : 'Took back can\'t tell on a junction';
     case 'checked': case 'missed-checked': case 'area-done': {
-      if (a.type === 'area-done' || a.kind === STEP) return count > 1 ? `${count} areas done` : `Area ${/** @type {number} */ (a.area) + 1} done`;
-      return count > 1 ? `Nothing else missing in ${count} areas` : `Nothing else missing in area ${/** @type {number} */ (a.area) + 1}`;
+      if (a.type === 'area-done' || a.kind === STEP) return count > 1 ? `${count} tiles done` : `Tile ${/** @type {number} */ (a.area) + 1} done`;
+      return count > 1 ? `Nothing else missing in ${count} tiles` : `Nothing else missing in tile ${/** @type {number} */ (a.area) + 1}`;
     }
     default: return a.type;
   }

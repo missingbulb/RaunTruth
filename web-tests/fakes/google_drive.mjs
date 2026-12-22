@@ -1,6 +1,6 @@
 // Google Drive, as the page tests' fake of it: one Drive of folders and files for a browser's every context, as a
 // person's Drive is the same on each of their devices, answering the Drive API the way Drive does, and the small pictures it serves for files. Each study's own folder (study.json's root) is there from the start,
-// empty and shared with anyone with the link. The settings file in the user's app folder is the sign-in fake's.
+// shared with anyone with the link, holding the settings file a real study's owner keeps on Drive (its stage alone). The settings file in the user's app folder is the sign-in fake's.
 // A test under Node, with no browser, has the same Drive answer Node's fetch (google_drive_under_node.mjs).
 //   const drive = googleDrive(ctx);
 //   drive.folder({ id, name, parent, access: "public" | "private" });   access: who reads it, the site's key or
@@ -52,7 +52,8 @@
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
 //   drive.next(predicate)                              the next call matching it, once it is answered
 //   drive.inflight                                     how many calls are being answered now
-//   drive.rootOf(study)                                the study's own folder, as its study.json names it;
+//   settingsOf(study)                                  what that folder's settings file holds from the start, for a test's
+//                                                      expectations; drive.rootOf(study): the study's own folder, as its study.json names it;
 //     drive.studies: the ids of the studies whose own folders it holds
 //   drive.writableBy(folder, ...emails)                Drive's sharing lets them add to it; writableByAnyone(folder):
 //     anyone signed in; viewableOnly(folder): the user may only view it; sharedWithUserAlone(folder): not "Anyone with the
@@ -97,6 +98,10 @@ const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
     return root ? [{ id: root, name: s.title || id, study: id }] : [];
   } catch { return []; }
 });
+// a real study's settings file as the fake Drive holds it at first, in its own folder: a stage, and nothing else its
+// owner sets, which a test needing it sets through the world (req/shell/study/settings)
+const REAL = new Set(studyDirs(REPO).filter(({ dir }) => path.resolve(dir, "..") === path.resolve(REPO, "studies")).map(({ id }) => id));
+export const settingsOf = (study) => (REAL.has(study) && ROOTS.some((r) => r.study === study) ? { stage: "Develop" } : null);
 
 const fakes = new WeakMap();
 export const googleDrive = (ctx) => fakes.get(ctx);
@@ -135,7 +140,11 @@ function makeDrive() {
     viewableOnly(folder) { drive.viewOnly.add(folder.id ?? folder); return folder; },
     sharedWithUserAlone(folder) { drive.hidden.add(folder.id ?? folder); return folder; },
   };
-  for (const r of ROOTS) drive.folder({ ...r, access: "public" });
+  for (const r of ROOTS) {
+    drive.folder({ ...r, access: "public" });
+    if (settingsOf(r.study)) drive.file({ name: "rauntruth-study.json", parent: r.id, mimeType: "application/json", mine: true,
+      bytes: Buffer.from(JSON.stringify({ format: "rauntruth-study/3", ...settingsOf(r.study) })) });
+  }
   return drive;
 }
 

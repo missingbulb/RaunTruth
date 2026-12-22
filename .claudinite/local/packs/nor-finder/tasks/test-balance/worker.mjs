@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { commitMessage, fail, git, requestAgent } from '@claudinite/sdk';
 
-const UNEVEN = 1, WAITING = 1;
-// written by the run, then committed: each test's time and what each test read, each study's part in its own folder
-const DATA = ['dev/tools/test-image/long_test_durations.json', 'dev/tools/test-image/test_reads.GENERATED.json',
-  'studies/*/test-records/long_test_durations.json', 'studies/*/test-records/test_reads.GENERATED.json'];
-const READS = '.pytest_cache/test-reads';
+const WAITING = 1;
+// written by the run, then committed: each test's time, its CPU seconds and what it read, each study's part in its own folder
+const DATA = ['dev/tools/test-image/long_test_durations.json', 'dev/tools/test-image/cpu_costs.json', 'dev/tools/test-image/test_reads.GENERATED.json',
+  'studies/*/test-records/long_test_durations.json', 'studies/*/test-records/cpu_costs.json', 'studies/*/test-records/test_reads.GENERATED.json'];
+const READS = '.pytest_cache/test-reads', COSTS = '.pytest_cache/cpu-costs.jsonl';
 
 async function remote(...args) {
   const r = await git(...args);
@@ -33,27 +33,26 @@ export async function worker({ root, repo, target, log }) {
   must(`pull ${image}`, run('docker', ['pull', '--quiet', image]));
   const out = join(mkdtempSync(join(tmpdir(), 'test-balance-')), 'run.log');
   const fd = openSync(out, 'w');
-  const tested = run('sh', ['-c', `DURATIONS=0 TEST_READS=${READS} sh dev/tools/test-image/run.sh "$0"`, image], { stdio: ['ignore', fd, fd] });
+  const tested = run('sh', ['-c', `DURATIONS=0 TEST_READS=${READS} CPU_COSTS=${COSTS} sh dev/tools/test-image/run.sh "$0"`, image], { stdio: ['ignore', fd, fd] });
   closeSync(fd);
   if (tested.status !== 0) fail('failure', `the tests failed on main:\n${readFileSync(out, 'utf8').slice(-3000)}`);
 
   log(must('durations', tool('durations', out)));
   log(must('reads fold', tool('reads', 'fold', READS)));
-  const checked = tool('shard', 'check');
-  if (checked.status !== 0 && checked.status !== UNEVEN) fail('failure', checked.stderr.trim());
+  log(must('costs', tool('cpu_costs', COSTS)));
+  const runners = must('runners', tool('shard', 'totals'));
   const report = must('waits report', tool('waits', 'report', out));
   const waited = tool('waits', 'check', out);
   if (waited.status !== 0 && waited.status !== WAITING) fail('failure', (waited.stderr || waited.stdout).trim());
 
-  // the map is the quick loop's and is delivered every week; the times, judged fresh above, only on the uneven week
-  // that regroups by them; the waits' fixing is the week's that names a test waiting
-  if (checked.status === 0) must('keep the times', run('git', ['checkout', '--', ...DATA.filter((d) => d.endsWith('long_test_durations.json'))]));
+  // the map, the times and the costs are delivered every week, each rewritten only where it moved; the runners split
+  // themselves by the costs; the waits' fixing is the week's that names a test waiting
   must(`branch ${target.branch}`, run('git', ['checkout', '--quiet', '-B', target.branch]));
   must('add', run('git', ['add', '--', ...DATA]));
   if (run('git', ['diff', '--cached', '--quiet']).status !== 0) {
-    must('commit', run('git', ['-c', 'user.name=claudinite[bot]', '-c', 'user.email=claudinite@users.noreply.github.com', 'commit', '--quiet', '-m', commitMessage('Test times and read map from a full run on main')]));
+    must('commit', run('git', ['-c', 'user.name=claudinite[bot]', '-c', 'user.email=claudinite@users.noreply.github.com', 'commit', '--quiet', '-m', commitMessage('Test times, CPU costs and read map from a full run on main')]));
   }
   await remote('push', '--quiet', 'origin', `HEAD:refs/heads/${target.branch}`);
   must('checkout main', run('git', ['checkout', '--quiet', 'main']));
-  return requestAgent({ reason: [checked.stdout.trim(), waited.stdout.trim(), report].join('\n\n') });
+  return requestAgent({ reason: [runners, waited.stdout.trim(), report].join('\n\n') });
 }

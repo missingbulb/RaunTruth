@@ -1,13 +1,11 @@
 """The shell's states (req/checks/shell-states): from the element tree and its rules
 (dev/requirements/shell-states.json), with each study's own elements grafted in from its states.json
-(req/checks/spec-layout), every state the paths reach and what each element shows there, written as the
-matrix (MATRIX) and as the browser test's expectations (EXPECT). The shell's paths open the study it names; a study's own paths open it,
-and are written apart, to the study's own web-tests/states.GENERATED.md and .json (req/checks/shell-states/per-study).
+(req/checks/spec-layout), every state the paths reach and what each element shows there: the browser test's
+expectations, computed as the tests run and written nowhere. The shell's paths open the study it names; a study's own
+paths open it, and are kept apart (req/checks/shell-states/per-study).
 
-None is committed: the tests that read them write them first.
-
-    python3 dev/tools/build/shell_states.py          # write them all
-    python3 dev/tools/build/shell_states.py --check  # exit 1 when any is out of date
+    python3 dev/tools/build/shell_states.py          # exit 1, naming them, when the rules leave a case unchecked
+    python3 dev/tools/build/shell_states.py --json   # print every study's expectations
 """
 import copy
 import glob
@@ -20,14 +18,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import study_dirs, study_layout, web_files
-MATRIX = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.GENERATED.md')
-EXPECT = os.path.join(ROOT, 'web-tests', 'shell-states.GENERATED.json')
-# a study's own, under its folder
-OWN = os.path.join('web-tests', 'states.GENERATED.')
 
 # what each action leaves changed; the browser test does the same action on the page
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
-ASK = {'annotating': False, 'route': 'none', 'edited': False}
+ASK = {'annotating': False, 'route': 'none', 'edited': False, 'walked': False}
 # a page opened afresh: no image, nothing chosen, no annotation mode
 FRESH = {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, 'selected': 'nothing', 'notice': False,
          'imageFits': True, 'hasDraft': False, **ASK}
@@ -42,12 +36,14 @@ ACTIONS = {
     # annotation mode, from Start and Run, which presses the first step of a study that has one such step
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
-    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False, 'walked': False}),
     # Start New alone, the runner offered and the algorithm not run (req/shell/processing/runner)
-    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False}),
-    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
-    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
-    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
+    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False, 'walked': False}),
+    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True, 'walked': False}),
+    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False, 'walked': False}),
+    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False, 'walked': False}),
+    # the walk of the ground-truth tasks moved on from where it opened, by a sideways swipe over the image
+    'next': ('Swipe to the next', {'walked': True}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
     # an image chosen on Study Setup, which opens nothing there (req/setup/image)
@@ -69,14 +65,13 @@ ACTIONS = {
 AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
-         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False}
+         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False, 'walked': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
 # what the page shows of an element, as the browser reads it: on (shown, usable, a box open), off (shown, disabled),
 # held (shown, saying it needs the internet, req/shell/offline/default), folded (a box shown folded), gone (not
 # shown); unchecked where the case is undecided. What a held element holds keeps its own state.
 SEEN = {'shown': 'on', 'disabled': 'off', 'held': 'held', 'folded': 'folded', 'hidden': 'gone', 'under-hidden': 'gone',
         'in-folded': 'gone'}
-MARK = {'shown': '●', 'disabled': '◐', 'held': '⊖', 'folded': '▸', 'hidden': '○', 'under-hidden': '⊘', 'in-folded': '⋯'}
 
 
 def derived(s):
@@ -116,16 +111,16 @@ def check_rules(rules, tree, roots, paths):
 
 
 def facts(study):
-    """What the study itself says, from its study.json and its panels: whether it opens images from the computer,
+    """What the study itself says, from its study.json, the settings its states.json opens it with, and its panels: whether it opens images from the computer,
     has steps of its own after Load,
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
     for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
     toolbar's Model menu (req/shell/image/toolbar)."""
-    d = study['study']
+    d, own = study['study'], study.get('settings') or {}
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
             'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
-            'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
+            'walksAreas': 'areas' in (own.get('groundTruth') or {}), 'namesArticle': bool(own.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
             'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
 
 
@@ -161,10 +156,10 @@ def own(n, s):
     return 'shown', 'owner', n['req'], DEFAULT
 
 
-def cells(tree, s, used, seen, key):
+def cells(tree, s, used, seen, key, unfolded=False):
     """{name: (state, approval)} for every element: its own state, unless a parent hidden or folded hides it. used
     gains (element, case) for each case deciding here; seen, those of them the browser can see decide, no parent
-    hiding the element and the case not undecided."""
+    hiding the element and the case not undecided. unfolded: as though every folded box were open."""
     out = {}
     for n, parent, _ in nodes(tree):
         state, approval, _, case = own(n, s)
@@ -173,7 +168,7 @@ def cells(tree, s, used, seen, key):
             up, up_approval = out[parent['name']]
             if up in ('hidden', 'under-hidden'):
                 state, approval = 'under-hidden', up_approval
-            elif up in ('folded', 'in-folded'):
+            elif up in ('folded', 'in-folded') and not unfolded:
                 state, approval = 'in-folded', up_approval
         if state not in ('under-hidden', 'in-folded') and approval != 'undecided':
             seen.add((key(n), case))
@@ -189,12 +184,12 @@ def cases(n):
 
 def build(rules, studies):
     """studies: {id: its states.json, and its study.json as 'study'}. The shell's paths open rules['study'], each
-    study's own paths open it; every study walked has the shell's tree with its grafts. Gives ({id: (expectations,
-    matrix)} for the shell's study and each study walking paths of its own, the gaps over them all)."""
+    study's own paths open it; every study walked has the shell's tree with its grafts. Gives ({id: expectations}
+    for the shell's study and each study walking paths of its own, the gaps over them all)."""
     shell = {n['name'] for n, _, _ in nodes(rules['tree'])}
     walked = [(rules['study'], rules['roots'], rules['paths'])] + [
         (i, st.get('roots', {}), st['paths']) for i, st in sorted(studies.items()) if st.get('paths')]
-    used, seen, trees, paths, tables, every = set(), set(), {}, [], [], []
+    used, seen, trees, paths, every = set(), set(), {}, [], []
     shows, steady, unwalked, soft, reached, acted = {}, set(), set(), set(), set(), set()
     for i, roots, ps in walked:
         tree = trees.get(i) or graft(copy.deepcopy(rules), studies[i])['tree']
@@ -216,7 +211,6 @@ def build(rules, studies):
             soft |= {(key(n), k) for n, _, _ in nodes(tree) for k in cases(n) if n.get('unwalked')}
             # nothing checks an undecided case: the matrix lists it
             soft |= {(key(n), k) for n, _, _ in nodes(tree) for k in cases(n) if k != DEFAULT and n['rule'][k].get('approval') == 'undecided'}
-        title = studies[i]['study']['title']
         for p, states in walk(studies[i], roots, ps):
             acted |= set(p['actions'])
             reached |= {(k, json.dumps(v)) for _, s in states for k, v in s.items()}
@@ -225,10 +219,14 @@ def build(rules, studies):
                 shows.setdefault(key(n), set()).update(SEEN[c[n['name']][0]] for _, c in rows if c[n['name']][1] != 'undecided')
             paths.append({'study': i, 'root': p['root'], 'stage': roots[p['root']]['stage'],
                           'signedIn': roots[p['root']]['signedIn'], 'maySave': roots[p['root']].get('maySave', False),
-                          'actions': p['actions'],
-                          'states': [{'label': label, 'expect': {k: (None if a == 'undecided' else SEEN[v]) for k, (v, a) in c.items()}}
-                                     for label, c in rows]})
-            tables.append((i, f"{title} · {p['root']}: {' · '.join(label for label, _ in rows[1:])}", tree, rows))
+                          'actions': p['actions'], 'settings': studies[i].get('settings') or {},
+                          'states': [{'label': label, 'expect': {k: (None if a == 'undecided' else SEEN[v]) for k, (v, a) in c.items()},
+                                      # the elements a case not the owner's decides, where the browser sees it decide
+                                      'unapproved': {k: a for k, (v, a) in c.items() if a != 'owner' and v not in ('under-hidden', 'in-folded')},
+                                      # and those it decides inside a folded box, seen once the box is unfolded
+                                      'folded': {k: a for k, (v, a) in cells(tree, s, set(), set(), key, True).items()
+                                                 if a != 'owner' and v != 'under-hidden' and c[k][0] == 'in-folded'}}
+                                     for (label, c), (_, s) in zip(rows, states)]})
     every = list(dict.fromkeys(every))
     case = lambda k: 'its default' if k == DEFAULT else f'case {k + 1}'
     names = list(dict.fromkeys(name for name, _ in every))
@@ -249,47 +247,15 @@ def build(rules, studies):
     }
     elements = {i: [{'name': n['name'], 'select': n['select'], 'control': bool(n.get('control')), 'box': bool(n.get('box')),
                      'parent': parent['name'] if parent else None} for n, parent, _ in nodes(tree)] for i, tree in trees.items()}
-    files = {i: ({'elements': {i: elements[i]}, 'paths': [p for p in paths if p['study'] == i]},
-                 markdown([t[1:] for t in tables if t[0] == i], None if i == rules['study'] else studies[i]['study']['title']))
-             for i in trees}
+    files = {i: {'elements': {i: elements[i]}, 'paths': [p for p in paths if p['study'] == i]} for i in trees}
+    # req/shell/study/switch-in-place, once in the shell's study and in each study saying why it switches: after the
+    # first of its longest paths
+    switching = [rules['study']] + sorted(i for i, st in studies.items() if st.get('switch'))
+    assert set(switching) <= set(files), f"no paths to switch from in {set(switching) - set(files)}"
+    for f in (files[i] for i in switching):
+        longest = max(range(len(f['paths'])), key=lambda k: (len(f['paths'][k]['actions']), -k))
+        f['paths'][longest]['switch'] = True
     return files, {k: v for k, v in gaps.items() if v}
-
-
-def markdown(tables, study=None):
-    """The matrix: the shell's, or with study the title of one, that study's own paths."""
-    lines = ([f'# {study}\'s states in the shell', '',
-              'Generated by `dev/tools/build/shell_states.py` from the shell\'s `dev/requirements/shell-states.json` and '
-              'this study\'s `states.json` (`req/checks/shell-states/per-study`): do not edit; change the rules and run it again.']
-             if study else
-             ['# The shell\'s states', '',
-              'Generated by `dev/tools/build/shell_states.py` from [shell-states.json](shell-states.json) '
-              '(`req/checks/shell-states`): do not edit; change the rules and run it again. Each study walking paths of '
-              'its own has their tables in its own `web-tests/states.GENERATED.md`.']) + [
-             '',
-             'Each table is one path: the study it opens, a root (the study\'s stage, who is signed in and whether the store lets them save) and '
-             'the actions taken from it, one column per state. ● shown · ◐ disabled · ⊖ held offline · ▸ folded · ○ hidden · '
-             '⊘ its parent hidden · '
-             '⋯ inside a folded box. `*` marks a tentative case, Claude\'s call not yet approved; `?` an undecided '
-             'one, which nothing checks.',
-             '']
-    undecided = []
-    for root, tree, rows in tables:
-        lines += [f'## {root}', '', '| Element | ' + ' | '.join(label for label, _ in rows) + ' |',
-                  '|---|' + '---|' * len(rows)]
-        for n, _, depth in nodes(tree):
-            marks = []
-            for label, c in rows:
-                state, approval = c[n['name']]
-                if approval == 'undecided' and state not in ('under-hidden', 'in-folded'):
-                    undecided.append(f'{root}, {label}: {n["name"]}')
-                    marks.append('?')
-                else:
-                    marks.append(MARK[state] + ('*' if approval == 'tentative' and state not in ('under-hidden', 'in-folded') else ''))
-            lines.append('| ' + '&nbsp;&nbsp;' * depth + n['name'] + ' | ' + ' | '.join(marks) + ' |')
-        lines.append('')
-    lines += ['## Undecided', '']
-    lines += [f'- {u}' for u in undecided] or ['None.']
-    return '\n'.join(lines) + '\n'
 
 
 def graft(rules, study):
@@ -343,60 +309,22 @@ def load():
     return rules, studies
 
 
-def places(rules, studies):
-    """{id: (its expectations' path, its matrix's)}: the shell's study's are the shell's files, any other study's are
-    in its own folder."""
-    return {i: (EXPECT, MATRIX) if i == rules['study'] else (os.path.join(st['dir'], OWN + 'json'), os.path.join(st['dir'], OWN + 'md'))
-            for i, st in [(rules['study'], None)] + sorted(studies.items()) if i == rules['study'] or st.get('paths')}
-
-
-def outputs():
-    """({path: its text}, the gaps, [a study's own generated files no study writes now])."""
+def expectations():
+    """{id: its expectations}: the shell's study's first, then each study walking paths of its own."""
     rules, studies = load()
     files, gaps = build(rules, studies)
-    where = places(rules, studies)
-    texts = {}
-    for i, (expect, matrix) in files.items():
-        texts[where[i][0]] = json.dumps(expect, indent=1, ensure_ascii=False) + '\n'
-        texts[where[i][1]] = matrix
-    return texts, gaps, leftovers(texts, study_dirs())
-
-
-def leftovers(texts, dirs):
-    """The study's own generated files in dirs that no study writes now, as one left by a study that no longer walks
-    paths of its own."""
-    return [p for d in dirs for p in glob.glob(os.path.join(d, OWN + '*')) if p not in texts]
-
-
-def expectations():
-    """Every expectations file the generator writes, the shell's first."""
-    rules, studies = load()
-    return [e for e, _ in places(rules, studies).values()]
+    assert not gaps, f'the rules leave a case unchecked: {gaps}'
+    return {rules['study']: files[rules['study']], **{i: f for i, f in files.items() if i != rules['study']}}
 
 
 def main(argv):
-    texts, gaps, left = outputs()
+    files, gaps = build(*load())
+    for kind, what in gaps.items():
+        print(f'{kind}: ' + '; '.join(what))
     if gaps:
-        for kind, what in gaps.items():
-            print(f'{kind}: ' + '; '.join(what))
         return 1
-    if '--check' in argv:
-        stale = [os.path.relpath(p, ROOT) for p, text in texts.items()
-                 if not os.path.exists(p) or open(p, encoding='utf-8').read() != text] + [os.path.relpath(p, ROOT) for p in left]
-        if stale:
-            print('out of date, run dev/tools/build/shell_states.py: ' + ', '.join(stale))
-            return 1
-        return 0
-    for p, text in texts.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        # parallel test workers each write them: a reader sees the old file or the new one, never half of one
-        tmp = f'{p}.{os.getpid()}.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
-            f.write(text)
-        os.replace(tmp, p)
-    for p in left:
-        if os.path.exists(p):
-            os.remove(p)
+    if '--json' in argv:
+        print(json.dumps(files, ensure_ascii=False))
     return 0
 
 

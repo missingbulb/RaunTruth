@@ -23,6 +23,7 @@ import { folderImages } from "./folder_index.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { keptSizesWrong, readBodies, bodiesRead } from "./kept_sizes.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
@@ -78,31 +79,49 @@ const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at
 folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
-// kept before the page opens
-async function start({ seed = {} } = {}) {
-  const device = w.visitorWithLink(folder).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
+// kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
+async function start({ seed = {}, kept }) {
+  const visitor = w.visitorWithLink(folder), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
   return { device, page: await device.opens("teststudy", { until: "title" }) };
 }
-const { device, page } = await start();
+// thumbnails a page before 2026-11-17 kept in the settings' storage, which the page drops as it opens
+const LEGACY = ["L1", "L2", "L3"];
+const legacy = {
+  ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
+  "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
+  "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
+};
+const { device, page } = await start({ seed: legacy, kept: true });
 // how often each image was downloaded from Drive
 const downloads = new Proxy({}, { get: (_, id) => drive.calls.filter((c) => c.kind === "download" && c.id === id).length });
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 try {
+  // the legacy thumbnails are dropped when the page opens, none moved to the cache
+  await orMissed(until(page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs")));
+  const cachedLegacy = await page.evaluate(async (ids) => {
+    const c = await caches.open("rauntruth-thumbs-v1");
+    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
+  }, LEGACY);
+  const legacyLeft = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs"));
+  check(!legacyLeft.length && cachedLegacy === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cachedLegacy}`);
+
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
   // package two studies use and two only the test study does; and two images kept from Drive, one in the test study
   await page.evaluate(async ({ core, shared, own }) => {
+    // each kept as the page keeps it, its size recorded, but old.tif, kept before the page recorded sizes
+    const sized = (n) => ({ "content-length": String(n) });
     const c = await caches.open("third-party-v1"), at = { "x-rauntruth-cached-at": String(Date.now()) };
-    for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: at }));
-    await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: at }));
+    for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: { ...at, ...sized(1024) } }));
+    await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: { ...at, ...sized(300 * 1024) } }));
     const im = await caches.open("rauntruth-images-v1"), url = (id) => new URL("drive-image/" + id, location.href).href;
-    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "teststudy" } }));
+    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "teststudy", ...sized(2048) } }));
     await im.put(url("ID9"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "old.tif" } }));
     const th = await caches.open("rauntruth-thumbs-v1");
     for (const [id, name] of [["ID1", "slide%201.tif"], ["ID2", "other.tif"]])
-      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()) } }));
+      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()), ...sized(2048) } }));
   }, { core: CORE, shared: [...SHARED, VIEW], own: OWN });
 
   // req/shell/offline/mark: a study whose Python is all here is marked in the switcher, green, a state rather than a
@@ -136,6 +155,7 @@ try {
     if (!/Reading/.test($("#storage-list").textContent)) return;
     window.readingWhile = [...shellForTests.work.doing]; o.disconnect();
   }).observe($("#storage-list"), { childList: true, characterData: true, subtree: true }));
+  await readBodies(page);
   await page.click("#manage-storage");
   check((await page.evaluate(() => window.readingWhile || []))?.some((w) => /storage/.test(w)), "reading what this device keeps counts as the page's work", await page.evaluate(() => window.readingWhile));
   await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
@@ -177,6 +197,9 @@ try {
   check(!all.some((e) => ["Theme", "Last Google Drive link", "Show menu of the image view"].includes(e.name)), "no setting is listed: Settings keeps them");
   check(!all.some((e) => e.name === "acme-key"), "what nobody names is not listed");
   check(all.length === 9 && all.every((e) => /\d/.test(e.size)), `every entry, ${all.length} of 9, shows its size`);
+  // req/shell/storage/manage: sized by what each entry records, the body read only of one kept before it recorded its size
+  const read = await bodiesRead(page);
+  check(read === 1, `listing what is kept reads the body of the one entry that records no size, and no other: ${read} read`);
   const sum = await page.evaluate(() => ({ total: $("#storage-total").textContent, quota: $("#storage-total").dataset.help,
     segs: [...document.querySelectorAll("#storage-bar .seg")].map((x) => x.dataset.help), legend: [...document.querySelectorAll("#storage-legend > *")].map((x) => x.textContent.trim()),
     install: !!$("#offline-install").closest(".storage-sum"), sentences: [...document.querySelectorAll('#usage-dlg [data-tab="storage"] p')].filter((p) => !p.hidden && p.textContent.trim()).map((p) => p.textContent) }));
@@ -246,13 +269,17 @@ try {
     return r && { name: decodeURIComponent(r.headers.get("x-rauntruth-name")), type: r.headers.get("content-type"), keys: Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs") };
   });
   check(kept && kept.name === "new slide.tif" && /jpeg/.test(kept.type) && !kept.keys.length, `a thumbnail saved now is a JPEG in the cache with its image's name, and no key: ${JSON.stringify(kept)}`);
-  // only the latest 100 are kept
+  // only the latest 100 are kept: 99 older ones put beside ID3 as the page keeps a thumbnail, then two saved by the page
   const cap = await page.evaluate(async () => {
-    for (let i = 0; i < 101; i++) await shellForTests.saveThumb("CAP" + i, "cap " + i + ".tif");
-    const ids = (await (await caches.open("rauntruth-thumbs-v1")).keys()).map((q) => q.url.split("/").pop());
-    return { n: ids.length, oldest: ids.includes("CAP0") || ids.includes("ID3"), newest: ids.includes("CAP100") };
+    const c = await caches.open("rauntruth-thumbs-v1"), url = (id) => new URL("drive-thumb/" + id, location.href).href;
+    const newest = Number((await c.match(url("ID3"))).headers.get("x-rauntruth-saved-at"));
+    for (let i = 0; i < 99; i++) await c.put(url("CAP" + i), new Response(new Uint8Array(64), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": "cap%20" + i + ".tif", "x-rauntruth-saved-at": String(newest - 99 + i), "content-length": "64" } }));
+    const full = (await c.keys()).length;
+    for (let i = 99; i < 101; i++) await shellForTests.saveThumb("CAP" + i, "cap " + i + ".tif");
+    const ids = (await c.keys()).map((q) => q.url.split("/").pop());
+    return { full, n: ids.length, oldest: ids.includes("CAP0") || ids.includes("CAP1"), kept: ids.includes("CAP2") && ids.includes("ID3"), newest: ids.includes("CAP99") && ids.includes("CAP100") };
   });
-  check(cap.n === 100 && !cap.oldest && cap.newest, `saving 101 leaves the latest 100: ${JSON.stringify(cap)}`);
+  check(cap.full === 100 && cap.n === 100 && !cap.oldest && cap.kept && cap.newest, `with 100 kept, saving two more leaves the latest 100: ${JSON.stringify(cap)}`);
   await page.click("#usage-dlg button[value=close]");
 
   // ---- req/shell/drive/kept-images: the Drive dialog's options, and images kept on this device ----
@@ -305,7 +332,7 @@ try {
   const autosaved = await page.evaluate(() => localStorage.getItem("rauntruth-drive-autosave"));
   check(autosaved === JSON.stringify("off"), `unticking Auto-save images in Settings keeps it off: ${autosaved}`);
   {
-    const seeded = await start({ seed: { "rauntruth-drive-autosave": autosaved } });
+    const seeded = await start({ seed: { "rauntruth-drive-autosave": autosaved }, kept: false });
     check(!(await autosave(undefined, seeded.page))[0], "a page opened with it kept off shows it unticked in Settings");
     await seeded.device.close();
   }
@@ -358,24 +385,9 @@ try {
   check(other === 0, `another study lists none of the images opened in this one: ${other}`);
   const back = await inStudy("teststudy");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
-
-  // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache
-  const LEGACY = ["L1", "L2", "L3"];
-  const legacy = {
-    ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
-    "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
-    "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
-  };
-  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs"));
-  const dropped = await start({ seed: legacy });
-  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs")));
-  const cached = await dropped.page.evaluate(async (ids) => {
-    const c = await caches.open("rauntruth-thumbs-v1");
-    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
-  }, LEGACY);
-  const legacyLeft = await legacyKeys(dropped.page);
-  await dropped.device.close();
-  check(!legacyLeft.length && cached === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cached}`);
+  // what the page kept itself, images and thumbnails, records its true size; old.tif, seeded as kept before, does not
+  const unsized = (await keptSizesWrong(page)).filter((w) => !w.includes("drive-image/ID9"));
+  check(!unsized.length, `every image and thumbnail the page keeps records its size (${unsized.length} do not)`, unsized.slice(0, 5));
 } finally {
   await device.close(); await browser.close(); server.close();
 }
