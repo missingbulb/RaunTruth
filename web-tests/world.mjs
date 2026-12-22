@@ -75,6 +75,7 @@
 //     and databases' names; a cache's entry; a database's record
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
+//   w.nextDriveCall((call) => bool) / w.studiesOnDrive()   Drive's next such call, answered; the studies it holds folders of
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
 //   w.googleHoldsReads((read) => promise) / w.googleCalls() / w.nextGoogleCall()   the app folder's reads held back, the
 //     page's calls to Google's APIs, its next one; user.settingsFiles(): every settings file on their Drive
@@ -428,6 +429,9 @@ export function world(browser, origin) {
     driveWrites: () => [...drive.writes],
     driveFile: (id) => drive.get(id),
     driveFiles: () => [...drive.files],
+    // the next call to Drive matching match(call), once it is answered; the ids of the studies whose own folders Drive holds
+    nextDriveCall: (match) => drive.next(match),
+    studiesOnDrive: () => [...drive.studies],
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
     // Google's answers to the page's reads of the app folder held back until the promise each read ({find, token}: find, the
