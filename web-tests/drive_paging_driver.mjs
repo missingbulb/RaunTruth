@@ -5,6 +5,9 @@
 // The settings file's lookup in the user's app folder is the page's sign-in's, tested in a browser (account_driver.mjs).
 // Exits 1 on a failed check.
 //   node web-tests/drive_paging_driver.mjs
+// How it works: no browser. The Drive fake under Node (fakes/google_drive_under_node.mjs) takes Node's fetch and
+// the deploy's Google key, and only then are the page's Drive modules imported, as they read the key when they load.
+// The test calls that code itself and reads what Drive was asked from the fake's own record of its calls.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
