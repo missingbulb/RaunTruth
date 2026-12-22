@@ -2,6 +2,7 @@
 reads them (web/model/books.js, test_books.mjs, on inputs frozen through), run under Node.
 req/shell/study/model-schema: the file the page writes is a model of model.schema.json, the same model the scorer reads and the algorithm's model() makes."""
 import copy
+import importlib.util
 import json
 import os
 import re
@@ -18,7 +19,10 @@ from drivers import run_driver
 
 sys.path.insert(0, STUDY)
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
-import scorer  # noqa: E402  (found once its folder is on the path)
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('shelves_scorer', os.path.join(STUDY, 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
 import shelves  # noqa: E402  (found once its folder is on the path)
 
 with open(os.path.join(STUDY, '..', '..', 'web', 'models', 'truth_actions.js'), encoding='utf-8') as f:
