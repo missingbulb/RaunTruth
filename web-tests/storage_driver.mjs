@@ -1,3 +1,8 @@
+// How it works: what this device keeps is set up in the page's own caches and storage as the page writes them, mid-visit,
+// and read back from them, as no world intent reaches the Cache Storage entries the service worker stamps; the page's own
+// work count is watched (a MutationObserver) the moment the list says it is reading, a thumbnail is saved through the
+// shell's test hook to test the cache's cap of 100, and kept sizes are checked with the kept_sizes instrument. One
+// device for the four requirements, as each case reads what the one before kept.
 // Drives the page (web/) in headless Chromium, with a worker that never answers and a stand-in Drive API, and
 // checks req/shell/storage/manage: the header's avatar opens a menu whose Manage storage dialog lists what this device keeps, a section
 // per study, then the shared and the rest, folded at first, each entry with its size, and no setting; deleting an

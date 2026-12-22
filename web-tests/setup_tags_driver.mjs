@@ -8,15 +8,11 @@
 // with each image a rule hid hidden itself, and the rules gone.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_tags_driver.mjs ANSWERS STUDIES ROOT
+import { expecting, standIn, idle, image, card, head, openDetail, shownTags, addInDetail, tagRow, tagTool, flipKind, answerTagDialog, tagFolder, look } from "./world.mjs";
 import { createHash } from "node:crypto";
-import { expecting } from "./harness.mjs";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
-import { image } from "./images.mjs";
-import { card, head, openDetail, shownTags, addInDetail, tagRow, tagTool, flipKind, answerTagDialog, tagFolder } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, FILES, writes, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir, gt: false });
 const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
 const A = root.folder("Slides"), B = root.folder("Fields"), C = root.folder("Cohorts");
 C.folder("Day 1");
@@ -30,19 +26,19 @@ root.holdsIndex(null, { images: { [id("a1.png")]: { tags: ["group:sick"] }, [id(
 root.saysStudy({ folders: [A.id, B.id, C.id] });
 
 const INDEX = "RaunTruth-images.json";
-const indexDoc = () => JSON.parse(String(FILES.find((f) => f.id === root.study().index_file).bytes));
+const indexDoc = () => JSON.parse(String(w.driveFiles().find((f) => f.id === root.study().index_file).bytes));
 const entries = () => Object.fromEntries(indexDoc().images.map((e) => [e.name, e]));
 const tagsOf = () => indexDoc().tags;
 // the index file's replaces since a point in the writes
-const replaces = (k) => writes.slice(k).filter(([w, n]) => w === "replace" && n === INDEX).length;
+const replaces = (k) => w.driveWrites().slice(k).filter(([w, n]) => w === "replace" && n === INDEX).length;
 // what the tags pane lists: each row's tag and count, the tags and the hidden tags apart
-const panel = (p) => p.evaluate(() => {
+const panel = (p) => look(p, () => {
   const rows = (sel) => [...document.querySelectorAll(`${sel} .tag-row[data-tag]`)].map((r) => `${r.dataset.tag} ${r.querySelector(".n").textContent}`);
   return { tags: rows("#tags-list"), hidden: rows("#hidden-tags-list"), title: document.querySelector("#hidden-tags-title").checkVisibility() };
 });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // the names of the images selected, in the list's order
-const selected = (p) => p.evaluate(() => [...document.querySelectorAll('#images-rows .img-row[aria-selected="true"]')].map((c) => c.querySelector(".label .name").textContent));
+const selected = (p) => look(p, () => [...document.querySelectorAll('#images-rows .img-row[aria-selected="true"]')].map((c) => c.querySelector(".label .name").textContent));
 const select = async (p, names) => {
   await p.click(`${card(names[0])} .label .name`);
   for (const n of names.slice(1)) await p.click(`${card(n)} .label .name`, { modifiers: ["Control"] });
@@ -61,13 +57,13 @@ let page = await visit();
 const first = await panel(page);
 await check(same(first.tags, ["group:sick 2", "group:wild-type 1"]) && same(first.hidden, ["cohort:b 1"]) && first.title,
   "the pane lists the tags flat with their counts, and the hidden tags apart under their own heading", first);
-const parts = await page.evaluate(() => [...document.querySelectorAll("#tags-pane .tag-row[data-tag]")].map((r) => [...r.children].map((c) => c.className).join(" ")));
-await check(parts.every((x) => x === "tag-pick tag-tool tag-rename tag-tool tag-take-off tag-tool tag-kind") && !(await page.$("#tags-pane details, #tags-pane .tag-menu")),
+const parts = await look(page, () => [...document.querySelectorAll("#tags-pane .tag-row[data-tag]")].map((r) => [...r.children].map((c) => c.className).join(" ")));
+await check(parts.every((x) => x === "tag-pick tag-tool tag-rename tag-tool tag-take-off tag-tool tag-kind") && !(await page.locator("#tags-pane details, #tags-pane .tag-menu").count()),
   "each row is the tag, its pencil, its bin and its eye, with no ⋯ menu", parts);
-const eyes = await page.evaluate(() => [...document.querySelectorAll("#tags-pane .tag-kind")].map((b) => `${b.closest(".tag-row").dataset.tag} ${b.getAttribute("aria-pressed")} ${b.getAttribute("aria-label")}`));
+const eyes = await look(page, () => [...document.querySelectorAll("#tags-pane .tag-kind")].map((b) => `${b.closest(".tag-row").dataset.tag} ${b.getAttribute("aria-pressed")} ${b.getAttribute("aria-label")}`));
 await check(same(eyes, ["group:sick false Make group:sick hidden", "group:wild-type false Make group:wild-type hidden", "cohort:b true Make cohort:b a tag members see"]),
   "the eye makes a tag hidden, and is pressed on a hidden tag", eyes);
-await check(await page.evaluate(() => document.querySelector("#tags-list .tag-untagged .n")?.textContent === "1"), "No tags counts the one image carrying none");
+await check(await look(page, () => document.querySelector("#tags-list .tag-untagged .n")?.textContent === "1"), "No tags counts the one image carrying none");
 
 // (2) a click on a tag selects its images; with Ctrl, beside the selection; No tags selects the images carrying none
 await page.click(`${tagRow("group:sick")} .tag-pick`);
@@ -81,25 +77,25 @@ await check(same(await selected(page), ["a2.png"]), "a hidden tag's click select
 // a tag clicked again: the selection it makes is the one already made, so the detail pane keeps what it shows, never drawn anew
 await page.click(`${tagRow("group:sick")} .tag-pick`);
 await idle(page);
-const shown = await page.$("#detail-pane > .detail");
+const shown = await page.waitForSelector("#detail-pane > .detail", { state: "attached" });
 await page.click(`${tagRow("group:sick")} .tag-pick`);
 await idle(page);
-await check(await shown.evaluate((d) => d.isConnected), "a tag's click that selects what is selected keeps the detail pane as it was");
+await check(await look(page, (d) => d.isConnected, shown), "a tag's click that selects what is selected keeps the detail pane as it was");
 
 // (3) a tag typed into the detail pane's field for two images, Enter: one save, on both, a new tag a tag members see, the index entries
 // gaining it
 await select(page, ["a1.png", "b1.png"]);
-let k = writes.length;
+let k = w.driveWrites().length;
 await addInDetail(page, "stained");
 await idle(page);
-await check(replaces(k) === 1, "a tag added to two images is one write of the index file", writes.slice(k));
+await check(replaces(k) === 1, "a tag added to two images is one write of the index file", w.driveWrites().slice(k));
 let t = tagsOf(), e = entries();
 await check(["a1.png", "b1.png"].every((n) => t.images[id(n)].tags.includes("stained") && e[n].tags.includes("stained")), "the file and the index entries hold the tag on both images", { t: t.images, e });
 await check(await page.inputValue("#detail-pane .tags-add") === "", "the field is cleared once it is saved");
 
 // (4) the eye makes a tag hidden: one save, every record holding it moves it to hidden_tags, the index entries lose it, and it lists under
 // Hidden tags; pressed again it is a tag members see again
-k = writes.length;
+k = w.driveWrites().length;
 await flipKind(page, "stained");
 t = tagsOf(); e = entries();
 await check(replaces(k) === 1 && ["a1.png", "b1.png"].every((n) => t.images[id(n)].hidden_tags?.includes("stained") && !t.images[id(n)].tags?.includes("stained") && !e[n].tags.includes("stained")),
@@ -117,7 +113,7 @@ await addInDetail(page, "stained");
 await idle(page);
 await check(tagsOf().images[id("a3.png")].hidden_tags?.includes("stained") && !tagsOf().images[id("a3.png")].tags?.includes("stained"), "a held hidden tag typed is added as a hidden tag", tagsOf().images[id("a3.png")]);
 await check(same(await shownTags(page), ["group:wild-type", "hidden stained"]), "the field shows the tag and, marked off the page, the hidden tag, inside it", await shownTags(page));
-await check(!(await page.$("#detail-pane .tags-add-hidden, #detail-pane input[type=checkbox]:not(.image-hidden, .request-model)")), "the pane has no Hidden tag box");
+await check(!(await page.locator("#detail-pane .tags-add-hidden, #detail-pane input[type=checkbox]:not(.image-hidden, .request-model)").count()), "the pane has no Hidden tag box");
 
 // (6) a save that fails says so in the pane's line, as an error, and keeps what was typed; once the store is back, Enter saves
 w.driveDown();
@@ -125,7 +121,7 @@ await expecting(/Failed to fetch|ERR_FAILED|not saved|Not saved/i, async () => {
   await addInDetail(page, "late");
   await page.waitForFunction(() => document.querySelector("#detail-pane .tags-msg")?.textContent);
 });
-const failed = await page.evaluate(() => ({ text: document.querySelector("#detail-pane .tags-add").value, msg: document.querySelector("#detail-pane .tags-msg").textContent,
+const failed = await look(page, () => ({ text: document.querySelector("#detail-pane .tags-add").value, msg: document.querySelector("#detail-pane .tags-msg").textContent,
   err: document.querySelector("#detail-pane .tags-msg").classList.contains("err") }));
 await check(failed.text === "late" && /^Not saved to Google Drive: /.test(failed.msg) && failed.err, "a failed save says so in the pane's error line, keeping the tag typed", failed);
 w.driveDown(false);
@@ -141,14 +137,14 @@ await check(t.images[id("a3.png")].tags.includes("late") && ["a1.png", "b1.png",
 // (7) the pencil: a refused name says why in the dialog; group:sick to group:ill in one save, no hide rule anywhere
 await tagTool(page, "group:sick", "rename");
 await answerTagDialog(page, { text: "group:ill!" });
-await check(await page.evaluate(() => document.querySelector("#tag-dlg").open && document.querySelector("#tag-dlg-msg").textContent === "A tag is words of letters and digits joined by hyphens or colons, like damaged-slide or group:sick."),
+await check(await look(page, () => document.querySelector("#tag-dlg").open && document.querySelector("#tag-dlg-msg").textContent === "A tag is words of letters and digits joined by hyphens or colons, like damaged-slide or group:sick."),
   "a name the parser refuses keeps the dialog open, saying the parser's sentence");
-k = writes.length;
+k = w.driveWrites().length;
 await page.fill("#tag-dlg-text", "group:ill");
 await page.click("#tag-dlg-go");
 await idle(page);
 t = tagsOf(); e = entries();
-await check(replaces(k) === 1, "the rename is one write of the index file", writes.slice(k));
+await check(replaces(k) === 1, "the rename is one write of the index file", w.driveWrites().slice(k));
 await check(t.images[id("a1.png")].tags.includes("group:ill") && !JSON.stringify(t).includes("group:sick") && e["a2.png"].tags.includes("group:ill") && !JSON.stringify(e).includes("group:sick"),
   "every image's record and index entry renamed", { t, e });
 await check(!(root.study().hide || []).length, "no hide rule is written", root.study());
@@ -156,15 +152,15 @@ await check(!(root.study().hide || []).length, "no hide rule is written", root.s
 // (8) the bin: the dialog names the count; Cancel writes nothing; confirming removes it everywhere in one save
 await tagTool(page, "stained", "take-off", "hidden_tags");
 await check(await page.textContent("#tag-dlg-title") === "Take stained off all 3 images?", "the dialog names the count", await page.textContent("#tag-dlg-title"));
-k = writes.length;
+k = w.driveWrites().length;
 await page.click('#tag-dlg button[value="close"]');
 await idle(page);
-await check(writes.length === k && tagsOf().images[id("a1.png")].hidden_tags.includes("stained"), "Cancel writes nothing");
+await check(w.driveWrites().length === k && tagsOf().images[id("a1.png")].hidden_tags.includes("stained"), "Cancel writes nothing");
 await tagTool(page, "stained", "take-off", "hidden_tags");
 await page.click("#tag-dlg-go");
 await idle(page);
 t = tagsOf();
-await check(replaces(k) === 1 && !JSON.stringify(t).includes("stained"), "confirming takes it off the images and the folders in one write", { w: writes.slice(k), t });
+await check(replaces(k) === 1 && !JSON.stringify(t).includes("stained"), "confirming takes it off the images and the folders in one write", { w: w.driveWrites().slice(k), t });
 
 // (9) a folder's menu: Tag every image in this folder… writes the folder's record, its heading shows the chip; a tag made hidden, the
 // folder's record holds it under hidden_tags; a folder holding only folders is tagged from its own heading
@@ -204,13 +200,13 @@ await check(same(tagsOf().images[id("b1.png")].tags, ["bb", "cc"]) && await page
 t = tagsOf();
 root.holdsIndex(null, { ...t, images: { ...t.images, [id("a3.png")]: { ...t.images[id("a3.png")], tags: [...t.images[id("a3.png")].tags, "hidden"] } } });
 root.saysStudy({ hide: ["day:1", "hidden"] });
-await page.context().close();
+await deviceOf(page).close();
 page = await visit();
 t = tagsOf(); e = entries();
 await check(!(root.study().hide || []).length, "the rules are gone from the study file", root.study());
 await check(["a1.png", "a2.png", "a3.png"].every((n) => t.images[id(n)].hidden === true && e[n].hidden === true) && !t.images[id("b1.png")].hidden && !e["b1.png"].hidden,
   "each image a rule hid is hidden itself, in its record and its index entry; the others are not", { t: t.images, e });
 await check(!t.images[id("a3.png")].tags.includes("hidden"), "the hidden tag the Hide of before gave is taken off", t.images[id("a3.png")]);
-await check(await page.evaluate(() => [...document.querySelectorAll('#images-rows .img-row[data-hidden="true"]')].length) === 3, "their cards show them hidden");
-await page.context().close();
+await check(await look(page, () => [...document.querySelectorAll('#images-rows .img-row[data-hidden="true"]')].length) === 3, "their cards show them hidden");
+await deviceOf(page).close();
 await done(0);
