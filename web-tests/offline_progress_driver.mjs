@@ -95,6 +95,14 @@ try {
     await unsettled(page).click('#storage-list .group[data-group="study:teststudy"] .make-offline');
     await asked(gate);
   };
+  // the network back, and the popup's own reading of the folder that sets off ended, its Download there to press again
+  const backOnline = async () => {
+    await ctx.setOffline(false);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("offline") && !document.querySelector("#offline-go").disabled);
+    await idle(page);
+  };
+  // a download ended short, as the popup says once what it kept is read back, which the page does not count as its work
+  const cutShort = async () => { await orMissed(page.waitForFunction(() => /^Could not finish/.test(document.querySelector("#offline-msg").textContent))); await idle(page); };
   // the subfolder deleted as the popup reads it
   let gate = held();
   await expecting(/404/, () => covering(page, "offline.listing", "listing", "deleted", async () => {
@@ -115,7 +123,7 @@ try {
   }, { maybe: true });
   // the popup's own word on the network gone may replace the failure's, as the page learns it is offline
   check(/folder could not be read|once you are online/.test(await files()), "the network gone as the popup reads the folder: it says the folder could not be read now: " + JSON.stringify(await files()));
-  await ctx.setOffline(false);
+  await backOnline();
   // an image deleted as it is about to download, then the network gone under another's download
   await page.click("#offline-close");
   drive.hold = () => null;
@@ -128,12 +136,12 @@ try {
       await unsettled(page).click("#offline-go");
       await asked(gate);
       await ctx.setOffline(true, { cutting: true });
-      await idle(page);
+      await cutShort();
     });
     drive.hold = () => null; gate.release();
   }, { maybe: true });
   check(/^Could not finish/.test(await line()), "the network gone under a download ends it, saying it could not finish: " + JSON.stringify(await line()));
-  await ctx.setOffline(false);
+  await backOnline();
   await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   gate = held();
   drive.hold = (call) => (call.kind === "download" && call.id === five.id ? gate.hold() : null);
@@ -141,7 +149,7 @@ try {
     await unsettled(page).click("#offline-go");
     await asked(gate);
     w.removeFile(five); gate.release();
-    await idle(page);
+    await cutShort();
   }));
   check(/^Could not finish/.test(await line()), "an image deleted as it downloads ends the download, saying it could not finish: " + JSON.stringify(await line()));
   drive.hold = () => null;
