@@ -1,5 +1,10 @@
 """req/checks/quick-loop/reads: the files of the repo each test reads, recorded from its own Python, the Pythons and
-the Nodes it starts, and folded into a map."""
+the Nodes it starts, and folded into a map.
+
+How it works: it runs drawn code in a fresh Python, in a process, with reads.py's audit hooks on, reads back the
+events each worker wrote to its own file in a folder, and folds them into a map; the hooks only fire in a real
+interpreter.
+"""
 import json
 import os
 import subprocess

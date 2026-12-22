@@ -3,16 +3,12 @@
 // bar, signed in, in Public, on TestStudy, run past the window's right edge.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/phone_width_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
-import { idle } from "./page_until.mjs";
+import { testWorld, check, idle, look } from "./world.mjs";
 
 // the controls the explorer's phone world finds cut off, each by its place on the page
 const CONTROLS = ["#user-menu > summary", "#theme", "#ruler-btn", "#zoom-in", "#sb-net", "#sb-version"];
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 w.site.withGoogle();
 const owner = w.user("owner@acme.example").named("Acme Owner");
 // in Public, so the header carries the Article link as a published study's does
@@ -21,12 +17,11 @@ w.studies.atStage("teststudy", "Public");
 const page = await w.device().signedInAs(owner).with({ viewport: { width: 390, height: 844 } })
   .withStudy("teststudy", { article: "https://example.org/article", channels: ["A", "B", "C"].map((name) => ({ name, shown: true })) }).opens("teststudy", { until: "title" });
 await idle(page);
-const past = await page.evaluate((sels) => sels.flatMap((sel) => {
+const past = await look(page, (sels) => sels.flatMap((sel) => {
   const e = document.querySelector(sel);
   if (!e?.checkVisibility()) return [];
   const over = Math.round(e.getBoundingClientRect().right - innerWidth);
   return over > 1 ? [`${sel} ${over}px`] : [];
 }), CONTROLS);
 check(past.length === CONTROLS.length, "at 390px wide, the account, theme, Ruler, Zoom in, network and version controls run past the window's right edge", past);
-await browser.close();
-server.close();
+await w.end();

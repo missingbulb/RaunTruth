@@ -1,5 +1,9 @@
 """req/checks/ci-sets: the PR's Chromium run split across runners by what the tests cover, each runner a named group
-(groups.json), every test run once, on one of them."""
+(groups.json), every test run once, on one of them.
+
+How it works: the groups are held to the real tree: it globs the test folders for every test file and every path
+groups.json names; gh api, which shard.py runs, is replaced in its cases by a stand-in for subprocess.run.
+"""
 import fnmatch
 import glob
 import json

@@ -1,6 +1,11 @@
 """req/checks/test-waits/clock: the page's pacing on the test's clock (fakes/real_world_clock.mjs), under Node: the fake
 serves every name the page's pacing exports, a held quiet spell answers a burst once, when the clock reaches its
-end, counted as the page's work until then, and a cadence keeps real time until a test holds it still."""
+end, counted as the page's work until then, and a cadence keeps real time until a test holds it still.
+
+How it works: the page's pacing modules are copied into a scratch folder beside the clock fake and run under Node by
+an inline script (an inline script run through run_driver(None, node_args=...)), which drives the clock and reads what
+the pacing did.
+"""
 import json
 import os
 import shutil

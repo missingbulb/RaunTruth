@@ -1,5 +1,9 @@
 """The trick pool's two halves agree, every catalog entry is usable, and every runnable trick runs on a
-real image and keeps its shape."""
+real image and keeps its shape.
+
+How it works: besides running each trick on a real image, it lists the studies' folders to sweep every study's
+trick readings, each held to naming a trick of the pool.
+"""
 import os, sys
 
 import numpy as np

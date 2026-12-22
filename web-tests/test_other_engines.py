@@ -1,5 +1,9 @@
 """req/checks/other-engines: the nightly run on Firefox and WebKit fails the night only for an engine whose browser the page
-supports (web/browsers.json); for any other its failures are reported and the night stays green."""
+supports (web/browsers.json); for any other its failures are reported and the night stays green.
+
+How it works: it runs pytest's collection in a process, with each engine's selection and group, and reads which tests
+it lists; the verdict per engine is plain code its other cases call on drawn outcomes.
+"""
 import importlib.util
 import os
 import re

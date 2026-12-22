@@ -1,6 +1,9 @@
 // Runs a study's root (web/storage/study_root.js) under Node against an in-memory store, case by case, and prints each
 // case's outcome as one JSON object for test_study_root.py to judge.
 //   node web-tests/study_root_driver.mjs
+// How it works: most cases run against an in-memory store made here. Two (reads, rolesAsked) run the page's Drive
+// code against the Drive fake under Node (fakes/google_drive_under_node.mjs), which takes Node's fetch and the
+// deploy's key; the Drive modules are imported inside those cases, after it, as they read the key when they load.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 

@@ -1,3 +1,5 @@
+// How it works: wraps fetch inside the page before its scripts run, keeping a promise for each read of the files named,
+// settled once the page's handlers chained on it have run, for a check of what follows a read that shows nothing.
 // The page's reads of a few files of its own, waited for until the page has acted on them, for a check that needs
 // what follows a read the page shows nothing of (a verdict kept for later, a version written to localStorage).
 //   await watchReads(ctx, ["version_history.json"]);   before the page loads

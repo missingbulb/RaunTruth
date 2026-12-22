@@ -1,3 +1,5 @@
+// How it works: walks the whole document inside the page, writing a line per element (its path, attributes, own text,
+// value, scroll) and the shell's state, so two pages compare line by line; what changes by itself is left out (VOLATILE).
 // What a page shows and holds, read so two pages can be compared line by line (req/shell/study/switch-in-place):
 // every element of the document with its attributes, its own text, a form control's value, its scroll and whether it
 // is open as a popover; the focused element, the title; and the shell's own state (st, the page state). Each line

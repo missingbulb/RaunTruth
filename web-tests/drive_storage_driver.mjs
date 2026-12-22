@@ -5,25 +5,10 @@
 //   node web-tests/drive_storage_driver.mjs ANSWERS IMAGE.png STUDIES
 import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { pw, launch, check } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
-import { idle } from "./page_until.mjs";
-import { folderImages } from "./folder_index.mjs";
-import { EARLY } from "./early_messages.mjs";
-import { BOOT } from "./deadlines.mjs";
+import { testWorld, check, idle, until, orMissed, held, unsettled, timePasses, folderImages } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-};`;
-const { origin, server } = await serveSite({ "/web/worker.js": EARLY + STAND_IN, "/web/answers.json": { file: answers }, "/web/studies.json": { file: studies } });
-const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+const w = await testWorld({ answers, studies });
 
 w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
 const tagger = w.tagger("teststudy"), root = w.studyFolder("teststudy");
@@ -32,54 +17,56 @@ for (const n of ["a.png", "b.png", "c.png"]) data.holds({ name: n, mimeType: "im
 const PREVIEWS = Buffer.from("II*\0\0\0\0\0");
 const pv = data.holds({ name: "RaunTruth-previews.tiff", mimeType: "image/tiff", bytes: PREVIEWS }, { bySite: true });
 root.saysStudy({ folders: [data.id] });
-root.indexes(folderImages(drive.files, data.id, "Data").filter((im) => im.id !== pv.id));
+root.indexes(folderImages(w.driveFiles(), data.id, "Data").filter((im) => im.id !== pv.id));
 root.namesPreviews(data, pv).saysStudy({ preview_shas: { [pv.id]: createHash("sha256").update(PREVIEWS).digest("hex") } });
 
-// the page's clock, moved on by the test; and each text Drive's logo said while it turned
-const device = w.device().signedInAs(tagger);
-await (await device.context()).addInitScript(() => {
-  const now = Date.now.bind(Date); window.skew = 0; Date.now = () => now() + window.skew;
-  window.driveSaid = 0;
-  new MutationObserver(() => { if (document.querySelector('.net-call[data-server="store"].on')) window.driveSaid++; })
-    .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
-});
-const page = await device.opens("teststudy", { until: "none" });
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"), null, { timeout: BOOT });
+// the page's clock, which the test moves on
+const device = w.device().signedInAs(tagger).dated();
+const page = await device.opens("teststudy");
 await idle(page);
 
-let from = drive.calls.length;
-// the requests Drive got since the last step, by kind and file, and whether the logo turned meanwhile
-const step = async () => {
-  const got = drive.calls.slice(from).map((c) => `${c.kind}${c.piece ? " piece" : ""}${c.batched ? " batched" : ""} ${drive.files.find((f) => f.id === (c.id || c.parent))?.name ?? c.id ?? c.parent ?? ""}`);
-  from = drive.calls.length;
-  const said = await page.evaluate(() => { const n = window.driveSaid; window.driveSaid = 0; return n; });
-  return { got, said };
+let from = w.driveCalls().length;
+// the requests Drive got since the last step, by kind and file
+const step = () => {
+  const calls = w.driveCalls(), got = calls.slice(from).map((c) => `${c.kind}${c.piece ? " piece" : ""}${c.batched ? " batched" : ""} ${w.driveFile(c.id || c.parent)?.name ?? c.id ?? c.parent ?? ""}`);
+  from = calls.length;
+  return { got };
 };
-await step();
-const openImages = async () => {
-  await page.evaluate(() => document.querySelector("#load-remote").click());
+// Open Image opened and its list shown, then closed; turned: with the index's read held, whether Drive's logo turns for it
+const INDEX = root.study().index_file;
+const openImages = async ({ turned = false } = {}) => {
+  const read = held();
+  if (turned) w.driveHolds((call) => (call.kind === "download" && call.id === INDEX ? read.hold() : null));
+  await unsettled(page).click("#load-remote");
+  if (turned) {
+    await read.asked;
+    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="store"].on')));
+    w.driveHolds(null);
+    read.release();
+  }
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length > 0);
   await idle(page);
   await page.keyboard.press("Escape");
   await idle(page);
+  return turned;
 };
 
 await openImages();
-let s = await step();
+let s = step();
 check(s.got.filter((g) => g === "download RaunTruth-previews.tiff").length === 1, "Open Image downloads the folder's previews file once: " + JSON.stringify(s.got));
 
 // Open Image reads the study index afresh each time (req/shell/drive/dialog): that one read, and nothing else but the one
 // batch request searching the image folder for its models
 const indexOnly = (got) => JSON.stringify(got.filter((g) => !/^(batch|list batched) /.test(g))) === '["download RaunTruth-images.json"]'
   && got.filter((g) => g.startsWith("batch ")).length === 1;
-await openImages();
-s = await step();
+const turned = await openImages({ turned: true });
+s = step();
 check(indexOnly(s.got), "Open Image again in the same visit reads the index afresh and nothing else: " + JSON.stringify(s.got));
-check(s.said > 0, "the logo turns for that read");
+check(turned, "the logo turns for that read");
 
-await page.evaluate(() => { window.skew += 3 * 60e3; });
+await timePasses(page, 3 * 60e3);
 await openImages();
-s = await step();
+s = step();
 check(indexOnly(s.got), "three minutes on, Open Image still reads the index alone, the previews file not again: " + JSON.stringify(s.got));
 
-await done(0);
+await w.end();

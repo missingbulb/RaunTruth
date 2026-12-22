@@ -1,3 +1,6 @@
+// How it works: it arranges, acts and reads through the world, the email Send opens read through the mail program's
+// fake (mailed()); the summary line's hover help is read by help_tip.mjs, which the world does not hand on yet, and its
+// cases wrapped in covering() are store-matrix claims (store_cells.mjs).
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
 // Study Setup's Add my Study beside the switcher and the switcher's Add my Study on the study page open the one form; its
 // lines all in sight, each opening once the lines above it pass, a passed line greyed out but still editable; the root, its Data and
@@ -8,17 +11,12 @@
 // there as it is, and sends nothing when Drive refuses the write; signed out, Check stands at the root's line and signs in first. Exits
 // 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_request_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
-import { expecting } from "./harness.mjs";
-import { held } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { realWorldClock } from "./world.mjs";
+import { standIn, idle, expecting, held, unsettled, realWorldClock, look, mailed as mailsOf } from "./world.mjs";
 import { helpTip } from "./help_tip.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, open, deviceOf, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
 
 // the roots a requester points at: one holding both folders (named in any case), one with no Literature folder, one Drive does not let
 // them write
@@ -46,50 +44,44 @@ const doc = (f, name) => f.holds({ name, mimeType: "application/vnd.google-apps.
 const oursSummary = doc(ours, "Widget census summary"), theirsSummary = doc(theirs, "Their summary"), elsewhere = doc(w.folder("Elsewhere"), "Stray summary");
 const docLink = (f) => `https://docs.google.com/document/d/${f.id}/edit?usp=sharing`;
 const link = (f) => `https://drive.google.com/drive/folders/${f.id}`;
-const listings = (f) => drive.calls.filter((c) => c.kind === "list" && c.parent === f.id).length;
+const listings = (f) => w.driveCalls().filter((c) => c.kind === "list" && c.parent === f.id).length;
 
-// the email the page opens, kept where the test reads it rather than handed to the system's mail program
-const mailbox = (ctx) => ctx.addInitScript(() => {
-  window.mailed = [];
-  const click = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function () { if (this.protocol === "mailto:") window.mailed.push(this.href); else click.call(this); };
-});
 // each line of the form: waiting (its field disabled), open, or passed (greyed out, its field still editable); and the tree's verdicts
-const lines = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].filter((li) => li.querySelector("input")).map((li) => {
+const lines = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].filter((li) => li.querySelector("input")).map((li) => {
   const field = li.querySelector("input");
   return [li.dataset.line, li.dataset.state + (field.disabled ? ":disabled" : "")];
 })));
-const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li")].filter((li) => li.dataset.line !== "name").map((li) => [li.dataset.line, li.dataset.verdict])));
-const says = (page, line) => page.evaluate((line) => document.querySelector(`#request-lines [data-line="${line}"] .verdict`).textContent.trim(), line);
+const rows = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll("#request-lines > li")].filter((li) => li.dataset.line !== "name").map((li) => [li.dataset.line, li.dataset.verdict])));
+const says = (page, line) => look(page, (line) => document.querySelector(`#request-lines [data-line="${line}"] .verdict`).textContent.trim(), line);
 // what stands at the root line's end: the store's logo spinning, Check, or neither
-const rootEnd = (page) => page.evaluate(() => {
+const rootEnd = (page) => look(page, () => {
   const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
   const logo = document.querySelector('#request-lines [data-line="root"] .checking');
   return { spinning: shown(logo) && !!logo.querySelector(`use[href="#remote-logo"]`) && getComputedStyle(logo).animationName !== "none", check: shown(document.querySelector("#request-check")) };
 });
-const sendOpen = (page) => page.evaluate(() => !document.querySelector("#request-send").disabled);
+const sendOpen = (page) => look(page, () => !document.querySelector("#request-send").disabled);
 // the dialog's lines of explanation text, none expected: an explanation is hover help
-const textLines = (page) => page.evaluate(() => [...document.querySelectorAll("#request-dlg .hint")].map((h) => h.textContent.trim()));
+const textLines = (page) => look(page, () => [...document.querySelectorAll("#request-dlg .hint")].map((h) => h.textContent.trim()));
 // the summary's (?) beside its name, and what it says on hover
-const summaryHelp = (page) => page.evaluate(() => {
+const summaryHelp = (page) => look(page, () => {
   const q = document.querySelector('#request-lines [data-line="summary"] .line-name .help');
   return q && { mark: q.textContent.trim(), help: q.dataset.help };
 });
 // a row's mark: the glyph its verdict shows, standing at the row's start, left of its field or of what it says
-const mark = (page, line) => page.evaluate((line) => {
+const mark = (page, line) => look(page, (line) => {
   const li = document.querySelector(`#request-lines [data-line="${line}"]`), m = li.querySelector(".mark");
   const glyph = getComputedStyle(m, "::before").content.replace(/"/g, ""), r = m.getBoundingClientRect();
   const after = li.querySelector("input") || (li.querySelector(".verdict").textContent ? li.querySelector(".verdict") : null);
   return { glyph, start: r.left >= li.querySelector(".line-name").getBoundingClientRect().right - 1 && (!after || r.right <= after.getBoundingClientRect().left + 1), words: li.querySelector(".verdict").textContent };
 }, line);
 // Fix, where offered: a link right after the root's error, on its row
-const fixBeside = (page) => page.evaluate(() => {
+const fixBeside = (page) => look(page, () => {
   const f = document.querySelector("#request-share").getBoundingClientRect(), v = document.querySelector('#request-lines [data-line="root"] .verdict').getBoundingClientRect();
   return { link: document.querySelector("#request-share").classList.contains("link"), beside: f.left >= v.right && f.left - v.right < 16 && Math.abs((f.top + f.bottom) / 2 - (v.top + v.bottom) / 2) < 6 };
 });
 const SUMMARY_HINT = "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.";
 // how greyed a line is: 1 not at all
-const opacity = (page, line) => page.evaluate((line) => +getComputedStyle(document.querySelector(`#request-lines [data-line="${line}"]`)).opacity, line);
+const opacity = (page, line) => look(page, (line) => +getComputedStyle(document.querySelector(`#request-lines [data-line="${line}"]`)).opacity, line);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const MISSING_LIT = "Missing: add a folder named Literature, holding the papers the study builds on";
 
@@ -98,7 +90,7 @@ async function walk(page, { name, root, summary }) {
   for (const f of ["#request-summary", "#request-root", "#request-name"]) if (await page.isEnabled(f)) await page.fill(f, "");
   await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && !(await sendOpen(page)),
     "every line is in sight from the start, the first open, the others waiting with their fields disabled, Send held", await lines(page));
-  await check((await page.evaluate(() => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
+  await check((await look(page, () => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
     "one form: no steps, no Back or Next under it");
   await check(same(await textLines(page), []), "the dialog carries no line of explanation text", await textLines(page));
   await check(same(await summaryHelp(page), { mark: "?", help: SUMMARY_HINT }), "the summary's explanation is a (?) beside its name, said on hover", await summaryHelp(page));
@@ -107,7 +99,7 @@ async function walk(page, { name, root, summary }) {
   await page.mouse.move(0, 0);
   // every row: its name, (?) and all, clear of its mark, and the mark right beside the field; no field narrowed by a control
   // beside it, each running to the form's right edge
-  const layout = await page.evaluate(() => {
+  const layout = await look(page, () => {
     const at = (e) => e.getBoundingClientRect(), edge = at(document.querySelector("#request-lines")).right;
     return [...document.querySelectorAll("#request-lines > li")].map((li) => {
       const name = [...li.querySelector(".line-name").children, li.querySelector(".line-name")].reduce((m, e) => Math.max(m, at(e).right), 0);
@@ -117,7 +109,7 @@ async function walk(page, { name, root, summary }) {
     }).filter((r) => !(r.clear && r.beside && r.full));
   });
   await check(same(layout, []), "every row's name stands clear of its mark, the mark right beside its field, each field running to the form's edge", layout);
-  const fields = await page.evaluate(() => {
+  const fields = await look(page, () => {
     const at = (s) => document.querySelector(s).getBoundingClientRect();
     const inputs = ["#request-name", "#request-root", "#request-summary"].map(at);
     return { name: document.querySelector("#request-name").placeholder, root: document.querySelector("#request-root").placeholder,
@@ -127,7 +119,7 @@ async function walk(page, { name, root, summary }) {
   await check(fields.name === "e.g. Retina Layer Thickness" && fields.root === "Google Drive folder link" && fields.icon,
     "the name's field reads e.g. Retina Layer Thickness, the root's Google Drive folder link beside the Drive logo", fields);
   await check(fields.aligned, "every field shares its left and right edges", fields);
-  await check(await page.evaluate(() => !document.querySelector("#request-name-next")), "the name's line has no Next: a name passes it");
+  await check(await look(page, () => !document.querySelector("#request-name-next")), "the name's line has no Next: a name passes it");
   await page.fill("#request-name", name);
   const typing = await opacity(page, "name");
   await check(same(await lines(page), { name: "passed", root: "open", summary: "waiting:disabled" }) && same(await rows(page), { root: "pending", data: "pending", literature: "pending", summary: "pending" }) && typing === 1,
@@ -136,7 +128,7 @@ async function walk(page, { name, root, summary }) {
   await check((await opacity(page, "name")) < 1, "left, the passed name's line greys out", await opacity(page, "name"));
   // typed, the root is checked with no button pressed, the logo spinning while Drive answers
   const list = held();
-  drive.hold = (c) => (c.kind === "list" && c.parent === root.id ? list.hold() : null);
+  w.driveHolds((c) => (c.kind === "list" && c.parent === root.id ? list.hold() : null));
   await unsettled(page).fill("#request-root", link(root));
   // the typing rests: the root is checked only once it has rested 600 ms
   const clock = realWorldClock(page);
@@ -146,7 +138,7 @@ async function walk(page, { name, root, summary }) {
   await check(resting === 1 && (await clock.waiting()) === 0, "the typed root is checked once its typing has rested 600 ms, not before", { resting });
   await list.asked;
   const during = await rootEnd(page);
-  drive.hold = () => null; list.release();
+  w.driveHolds(null); list.release();
   await idle(page);
   await check(during.spinning && !during.check, "typed, the root is checked unasked, the store's logo spinning at the line's end while Drive answers", during);
   const marks = { name: await mark(page, "name"), root: await mark(page, "root"), data: await mark(page, "data") };
@@ -156,47 +148,42 @@ async function walk(page, { name, root, summary }) {
   await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && same(await lines(page), { name: "passed", root: "passed", summary: "open" }) && !(await rootEnd(page)).spinning,
     "with the root open by its link and Data and Literature found, each a green check, the root's line passes and the summary's opens", { rows: await rows(page), lines: await lines(page) });
   // a document in no root the form checked: said, Send held, Drive asked nothing
-  const before = drive.calls.length;
+  const before = w.driveCalls().length;
   await page.fill("#request-summary", docLink(elsewhere));
-  await check(!(await sendOpen(page)) && (await rows(page)).summary === "fail" && (await says(page, "summary")) === "Not a document in this root folder" && drive.calls.length === before,
+  await check(!(await sendOpen(page)) && (await rows(page)).summary === "fail" && (await says(page, "summary")) === "Not a document in this root folder" && w.driveCalls().length === before,
     "a summary that is not in the root says so on its row, holds Send and asks Drive nothing", await says(page, "summary"));
   const crossed = await mark(page, "summary");
   await check(crossed.glyph === "✗" && crossed.start && !crossed.words.includes("✗"), "the failing row's cross stands at its start", crossed);
   await page.fill("#request-summary", docLink(summary));
   await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === "" && (await lines(page)).summary === "passed" && await sendOpen(page),
     "a summary in the root passes, with no words beside it, and Send opens", await says(page, "summary"));
-  const sendButton = await page.evaluate(() => ({ words: document.querySelector("#request-send").textContent.trim(), help: document.querySelector("#request-send").dataset.help, line: !!document.querySelector("#request-send-hint") }));
+  const sendButton = await look(page, () => ({ words: document.querySelector("#request-send").textContent.trim(), help: document.querySelector("#request-send").dataset.help, line: !!document.querySelector("#request-send-hint") }));
   await check(sendButton.words === "Send Request Email" && /ariel@rauntruth\.com/.test(sendButton.help || "") && !sendButton.line,
     "Send Request Email, saying on hover what it does, with no line of its own", sendButton);
 }
-const mail = (href) => {
-  const u = new URL(href);
-  return { to: u.pathname, subject: u.searchParams.get("subject"), body: u.searchParams.get("body") };
-};
-
 // ---- Study Setup: Add my Study beside the switcher ----
-let page = await open(true, { setup: true, prepare: mailbox });
+let page = await open(true, { setup: true });
 await idle(page);
-const button = await page.evaluate(() => {
+const button = await look(page, () => {
   const b = document.querySelector("#add-study");
   return b && { text: b.textContent.trim(), after: b.previousElementSibling?.id, primary: b.classList.contains("primary"), shown: b.getBoundingClientRect().width > 0 };
 });
 await check(button?.text === "Add my Study" && button.after === "study-menu" && button.primary && button.shown, "Study Setup's top bar holds Add my Study, primary, beside the switcher", button);
 await page.click("#add-study");
-await check(await page.$eval("#request-dlg", (d) => d.open), "Add my Study opens the walk");
+await check(await look(page, () => document.querySelector("#request-dlg").open), "Add my Study opens the walk");
 await page.fill("#request-name", "Widget census");
 
 // a link that is no folder's says so, asking Drive nothing
-let before = drive.calls.length;
+let before = w.driveCalls().length;
 await page.fill("#request-root", "my folder");
-await check((await rows(page)).root === "fail" && /does not look like a .* folder link/.test(await says(page, "root")) && !drive.calls.slice(before).some((c) => c.kind === "list"),
+await check((await rows(page)).root === "fail" && /does not look like a .* folder link/.test(await says(page, "root")) && !w.driveCalls().slice(before).some((c) => c.kind === "list"),
   "a link that is no folder's says so on the root's row and asks Drive nothing", await says(page, "root"));
 // a root with no Literature folder: Data ticked, Literature not, the summary waiting; Check stands to check again
 await page.fill("#request-root", link(half));
 await check(same(await rows(page), { root: "pass", data: "pass", literature: "fail", summary: "pending" }) && (await says(page, "literature")) === MISSING_LIT && (await lines(page)).summary === "waiting:disabled" && listings(half) === 1,
   "a root without Literature: Data found by name in any case, Literature's row saying what to add, the summary waiting, from one listing", { rows: await rows(page), listings: listings(half) });
 await check((await rootEnd(page)).check, "where the root fails, Check stands to check again", await rootEnd(page));
-const again = await page.evaluate(() => {
+const again = await look(page, () => {
   const c = document.querySelector("#request-check"), at = (e) => e.getBoundingClientRect(), root = at(document.querySelector("#request-root"));
   const fields = ["#request-name", "#request-root", "#request-summary"].map((s) => at(document.querySelector(s)));
   return { words: c.textContent.trim(), icon: !!c.querySelector("svg"), help: c.dataset.help || "", inside: at(c).left >= root.left && at(c).right <= root.right && at(c).top >= root.top && at(c).bottom <= root.bottom && at(c).width > 0,
@@ -210,8 +197,8 @@ await check(same(await rows(page), { root: "pass", data: "pass", literature: "pa
   "Check lists the root again, and finds what was added since", await rows(page));
 // a passed line is greyed out, not disabled: changing it checks it again, and the lines below wait while it does not pass
 await page.focus("#request-summary");
-const look = { name: await opacity(page, "name"), root: await opacity(page, "root") };
-await check(look.name < 1 && look.root < 1, "passed lines are greyed out", look);
+const faded = { name: await opacity(page, "name"), root: await opacity(page, "root") };
+await check(faded.name < 1 && faded.root < 1, "passed lines are greyed out", faded);
 await page.fill("#request-name", "");
 await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && (await page.inputValue("#request-root")) === link(half),
   "emptying the name, a passed line, opens it again and the lines below wait, keeping what they hold", await lines(page));
@@ -227,16 +214,16 @@ await page.click("#add-study");
 await page.fill("#request-name", "");
 await page.fill("#request-name", "Closed");
 await expecting(/404/, async () => { await page.fill("#request-root", link(closed)); });
-const shareShown = () => page.evaluate(() => !document.querySelector("#request-share").hidden);
+const shareShown = () => look(page, () => !document.querySelector("#request-share").hidden);
 await check((await rows(page)).root === "fail" && (await says(page, "root")) === "Not open to anyone with the link" && await shareShown() && (await lines(page)).summary === "waiting:disabled",
   "a root closed to its link says so on its row, offers Fix and keeps the summary waiting", await says(page, "root"));
 await check(same(await fixBeside(page), { link: true, beside: true }), "Fix is a link right after the error", await fixBeside(page));
-drive.refuseSharing = true;
+w.driveRefusesSharing(true);
 await expecting(/403/, async () => { await page.click("#request-share"); });
-const refusal = await page.evaluate(() => { const v = document.querySelector('#request-lines [data-line="root"] .verdict'); return { text: v.textContent, href: v.querySelector("a")?.href }; });
+const refusal = await look(page, () => { const v = document.querySelector('#request-lines [data-line="root"] .verdict'); return { text: v.textContent, href: v.querySelector("a")?.href }; });
 await check(/refused/i.test(refusal.text) && refusal.href?.includes(closed.id) && (await lines(page)).summary === "waiting:disabled" && closed.record.access === "private" && await shareShown(),
   "a change of sharing Drive refuses says why on the root's row, links the root's sharing in Drive, and keeps Fix", refusal);
-drive.refuseSharing = false;
+w.driveRefusesSharing(false);
 await page.click("#request-share");
 await check(closed.record.access === "public" && (await rows(page)).root === "pass" && !(await shareShown()) && (await lines(page)).summary === "open" && listings(closed) === 1,
   "Fix shares the root with anyone with the link, and the summary's line opens, the root not listed again", { access: closed.record.access, rows: await rows(page) });
@@ -253,28 +240,28 @@ await idle(page);
 const made = ours.study();
 await check(made && made.format && made.data === data.id && made.stage === "Setup" && made.set_by === EMAIL && made.set_at && ours.studyFile().mine,
   "Send writes the root's study file, the page's own, with every key a new study needs", made);
-let mailed = await page.evaluate(() => window.mailed);
-let m = mailed.length === 1 && mail(mailed[0]);
+let mailed = await mailsOf(page);
+let m = mailed.length === 1 && mailed[0];
 await check(m && m.to === "ariel@rauntruth.com" && m.subject === "New study request: Widget census", "then opens one email to ariel@rauntruth.com, its subject naming the study", mailed);
 await check(m && [link(ours), link(data), link(literature), "Widget census summary", `/file/d/${oursSummary.id}`, EMAIL, "Widget census"].every((s) => m.body.includes(s)) && /written/i.test(m.body),
   "its body holds the name, the root's, Data's and Literature's links, the requester, the summary document's name and link, and that the study file was written", m?.body);
-await check(!(await page.$eval("#request-dlg", (d) => d.open)), "and the dialog closes");
-await page.context().close();
+await check(!(await look(page, () => document.querySelector("#request-dlg").open)), "and the dialog closes");
+await deviceOf(page).close();
 
 // ---- the study page: the switcher's Add my Study, to a root that already has its study file ----
-page = await open(true, { prepare: mailbox });
+page = await open(true);
 await idle(page);
-await check(!(await page.$("#add-study")), "the study page has no Add my Study button");
+await check(!(await page.locator("#add-study").count()), "the study page has no Add my Study button");
 await page.click("#study-menu summary");
 await page.click("#study-request");
-await check(await page.$eval("#request-dlg", (d) => d.open) && !(await page.$eval("#study-menu", (d) => d.open)), "Add my Study opens the walk in place, the switcher closing");
-const kept = ours.studyFile().bytes.toString(), writes = drive.writes.length;
+await check(await look(page, () => document.querySelector("#request-dlg").open) && !(await look(page, () => document.querySelector("#study-menu").open)), "Add my Study opens the walk in place, the switcher closing");
+const kept = ours.studyFile().bytes.toString(), writes = w.driveWrites().length;
 await walk(page, { name: "Widget census again", root: ours, summary: oursSummary });
 await page.click("#request-send");
 await idle(page);
-await check(ours.studyFile().bytes.toString() === kept && drive.writes.length === writes, "a study file already in the root is left as it is", drive.writes.slice(writes));
-mailed = await page.evaluate(() => window.mailed);
-m = mailed.length === 1 && mail(mailed[0]);
+await check(ours.studyFile().bytes.toString() === kept && w.driveWrites().length === writes, "a study file already in the root is left as it is", w.driveWrites().slice(writes));
+mailed = await mailsOf(page);
+m = mailed.length === 1 && mailed[0];
 await check(m && /already/i.test(m.body), "and the email says it was already there", m?.body);
 
 // a root Drive does not let the requester write: the refusal said, nothing sent, the dialog kept open
@@ -282,7 +269,7 @@ await page.click("#study-menu summary");
 await page.click("#study-request");
 await walk(page, { name: "Not mine", root: theirs, summary: theirsSummary });
 await expecting(/403/, async () => { await page.click("#request-send"); await idle(page); });
-await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.length)) === 1 && await page.$eval("#request-dlg", (d) => d.open) && /refused/i.test(await page.textContent("#request-msg")),
+await check(!theirs.studyFile() && (await mailsOf(page)).length === 1 && await look(page, () => document.querySelector("#request-dlg").open) && /refused/i.test(await page.textContent("#request-msg")),
   "a write Drive refuses says why and sends nothing", await page.textContent("#request-msg"));
 
 // ---- what the form shows when Drive changed behind it, a cell of the store matrix each (req/checks/store-matrix) ----
@@ -299,12 +286,12 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   // the root's field typed anew and checked at once, the answer to call held until the test lets it go, once asked
   async function checkedHolding(root, call) {
     const list = held();
-    drive.hold = (c) => (call(c) ? list.hold() : null);
+    w.driveHolds((c) => (call(c) ? list.hold() : null));
     await page.fill("#request-root", "");
     await unsettled(page).fill("#request-root", link(root));
     await unsettled(page).press("#request-root", "Enter");
     await list.asked;
-    drive.hold = () => null;
+    w.driveHolds(null);
     return list;
   }
   const listOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
@@ -337,7 +324,7 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
 
   // a folder deleted once the listing above it is answered, before the page lists it in turn
   const deletedAfter = async (list, above, gone) => {
-    const answered = drive.next(listOf(above));
+    const answered = w.nextDriveCall(listOf(above));
     list.release();
     await answered;
     w.removeFile(gone.record);
@@ -366,12 +353,12 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   // asked: whatever the check sends meets the network the test then takes away
   async function checkedHoldingAll(root, call, through) {
     const one = held(), rest = held();
-    drive.hold = (c) => (call(c) ? one.hold() : c.kind === "list" && through.some((f) => f.id === c.parent) ? null : rest.hold());
+    w.driveHolds((c) => (call(c) ? one.hold() : c.kind === "list" && through.some((f) => f.id === c.parent) ? null : rest.hold()));
     await page.fill("#request-root", "");
     await unsettled(page).fill("#request-root", link(root));
     await unsettled(page).press("#request-root", "Enter");
     await one.asked;
-    return { release() { drive.hold = () => null; one.release(); rest.release(); } };
+    return { release() { w.driveHolds(null); one.release(); rest.release(); } };
   }
   const away = rootOf("Away root", { sub: true }), dataHeld = await checkedHoldingAll(away.r, listOf(away.d), [away.r]);
   await cutUnder(dataHeld, () => covering(page, "request.count", "listing", "offline", async () => {
@@ -392,17 +379,17 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
 
   // Fix, the root's sharing changed by its link, meeting a root deleted
   const shut = rootOf("Shut root", { closedToLink: true });
-  const fixed = async (what) => check(!!(await page.$('#request-lines [data-line="root"] .verdict a')) && (await rows(page)).root === "fail", what, await says(page, "root"));
+  const fixed = async (what) => check(!!(await page.locator('#request-lines [data-line="root"] .verdict a').count()) && (await rows(page)).root === "fail", what, await says(page, "root"));
   // and meeting the network gone under it
   const shutAway = rootOf("Shut away", { closedToLink: true });
   await page.fill("#request-root", "");
   await expecting(/404/, () => page.fill("#request-root", link(shutAway.r)));
   const sharing = held();
-  drive.hold = (c) => (c.kind === "write" ? sharing.hold() : null);
+  w.driveHolds((c) => (c.kind === "write" ? sharing.hold() : null));
   await cutUnder(sharing, () => covering(page, "request.share", "id", "offline", async () => {
     await unsettled(page).click("#request-share");
     await sharing.asked;
-    drive.hold = () => null;
+    w.driveHolds(null);
     await cutting();
     await fixed("Fix offline says why on the root's row, beside the root's sharing in Drive");
   }));
@@ -415,7 +402,7 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   });
   // Send, its study file written into a root changed behind the form
   // read once the page is done with the Send just made, as the message a Send before it left still stands
-  const sent = async (what) => { await idle(page); await check((await page.textContent("#request-msg")) !== "" && await page.$eval("#request-dlg", (d) => d.open), what, await page.textContent("#request-msg")); };
+  const sent = async (what) => { await idle(page); await check((await page.textContent("#request-msg")) !== "" && await look(page, () => document.querySelector("#request-dlg").open), what, await page.textContent("#request-msg")); };
   const lost = rootOf("Lost root");
   await ready(lost);
   await covering(page, "request.start", "copy", "deleted", async () => {
@@ -433,11 +420,11 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   const unsent = rootOf("Unsent root");
   await ready(unsent);
   const starting = held();
-  drive.hold = () => starting.hold();
+  w.driveHolds(() => starting.hold());
   await cutUnder(starting, () => covering(page, "request.start", "copy", "offline", async () => {
     await unsettled(page).click("#request-send");
     await starting.asked;
-    drive.hold = () => null;
+    w.driveHolds(null);
     await cutting();
     await sent("Send offline says why and sends nothing");
   }));
@@ -468,17 +455,17 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
     await fixed("Fix signed out elsewhere says so on the root's row, beside the root's sharing in Drive");
   });
 }
-await page.context().close();
+await deviceOf(page).close();
 
 // ---- signed out, Check stands at the root's line and signs in first ----
-page = await open(false, { prepare: mailbox });
+page = await open(false);
 await idle(page);
 await page.click("#study-menu summary");
 await page.click("#study-request");
 await page.fill("#request-name", "Signed out");
-before = drive.calls.length;
+before = w.driveCalls().length;
 await page.fill("#request-root", link(ours));
-await check((await rootEnd(page)).check && (await rows(page)).root === "pending" && drive.calls.length === before && !(await page.$("#guide-dlg[open]")),
+await check((await rootEnd(page)).check && (await rows(page)).root === "pending" && w.driveCalls().length === before && !(await page.locator("#guide-dlg[open]").count()),
   "signed out, typing the root asks nobody to sign in: Check stands at its line's end", await rootEnd(page));
 await page.click("#request-check");
 await page.waitForSelector("#guide-dlg[open]");

@@ -3,16 +3,16 @@
 // with what opened it at each corner: an anchored one with its anchor pinned there, one opened where the user points
 // with the point there. Each popup is opened on the first page that shows it: the shell places it the same on every page.
 // Exits 1 on a failed check.
+// How it works: a sweep, not a person's path: it lists every study from the repo's tree, and on each page forces every
+// popup open in the page, unhiding what holds it, opening its dialog, pinning its anchor to each corner of a small window
+// by style (or placing it at a point through the shell's own placement), reads its box against the window's, and undoes
+// all of it before the next; one page load per study and one for Study Setup.
 //   node web-tests/popups_driver.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pw, launch, check, mustHold } from "./harness.mjs";
+import { testWorld, check, mustHold, idle, frames, look } from "./world.mjs";
 import { studyDirs } from "./repo_file.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { idle } from "./page_until.mjs";
-import { frames } from "./page_frames.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VIEW = { width: 640, height: 400 }, MARGIN = 8;
@@ -49,12 +49,11 @@ const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
 // the shell's own popups, the least the sweep counts
 const EVERY = 15;
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 w.site.withGoogle();
 
 // each popup of the page now, by the sweep's name for it, and whether the shell places it
-const inventory = (page) => page.evaluate(([sel, names]) => [...document.querySelectorAll(sel)].map((e) => ({
+const inventory = (page) => look(page, ([sel, names]) => [...document.querySelectorAll(sel)].map((e) => ({
   name: names.find((n) => e.matches(n)) ?? (e.id ? "#" + e.id : e.className), placed: e.hasAttribute("data-side") })), [POPUP, NAMES]);
 
 // the popup named opened with its anchor (or the point) at corner [right, bottom], in the state of the page that offers
@@ -141,5 +140,4 @@ for (const study of STUDIES) {
   await device.close();
 }
 mustHold(covered.size === NAMES.length && NAMES.length >= EVERY, `the sweep opened every popup of the ${NAMES.length} the pages hold`, [...covered]);
-await browser.close();
-server.close();
+await w.end();

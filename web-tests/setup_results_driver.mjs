@@ -9,15 +9,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
-import { personFile } from "./old_extractions.mjs";
-import { aspect } from "./setup_page.mjs";
-import { modelBytes } from "./world.mjs";
+import { standIn, idle, personFile, aspect, modelBytes, look, download } from "./world.mjs";
 import { writeHistory } from "../web/models/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { ROOT, w, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { ROOT, w, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 // a root of the earlier layout still holds an Analysis folder: nothing reads it
 const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const Y = "y@lab.example";
@@ -34,21 +30,22 @@ const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: await b
 studyFile({ stage: "Analyze", measures: { pixels: "Squares" }, marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
   [shaOf("img3.png")]: { gt: { file: own3.id, by: Y }, official: { file: own3.id, by: Y } } } });
 const locked = new Set([run1.id, own2.id]);
-const readsOf = (ids) => drive.calls.filter((c) => c.kind === "download" && ids.has(c.id));
-const table = (page) => page.evaluate(() => ({
+const readsOf = (ids) => w.driveCalls().filter((c) => c.kind === "download" && ids.has(c.id));
+const table = (page) => look(page, () => ({
   rows: [...document.querySelectorAll("#results-scroll table tbody tr")].map((r) => [...r.cells].map((c) => c.textContent.trim())),
   head: [...document.querySelectorAll("#results-scroll table thead th")].map((c) => c.textContent.trim()),
   total: [...(document.querySelector("#results-scroll table tfoot tr")?.cells ?? [])].map((c) => c.textContent.trim()),
 }));
 
-const page = await open(true, { setup: true });
+const heard = [];
+const page = await open(true, { setup: true, arranging: (d) => d.hears((url) => heard.push(url)) });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await aspect(page, "results");
-await check(await page.evaluate(() => document.querySelector("#results-box")?.checkVisibility() === true && !!document.querySelector("#results-box").closest("#results")), "Study Setup has Results, a section of its own");
-const show = await page.evaluate(() => [document.querySelector("#results-show")?.textContent.trim(), document.querySelector("#results-show")?.dataset.help, document.querySelectorAll("#results .hint:not(#results-msg)").length]);
+await check(await look(page, () => document.querySelector("#results-box")?.checkVisibility() === true && !!document.querySelector("#results-box").closest("#results")), "Study Setup has Results, a section of its own");
+const show = await look(page, () => [document.querySelector("#results-show")?.textContent.trim(), document.querySelector("#results-show")?.dataset.help, document.querySelectorAll("#results .hint:not(#results-msg)").length]);
 await check(show[0] === "Show results" && show[1] === "Reads each image's locked model, only when you press it." && !show[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", show);
-await check(await page.evaluate(() => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
+await check(await look(page, () => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
 await check(readsOf(locked).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(locked).map((c) => c.id));
 
 await page.click("#results-show");
@@ -59,13 +56,15 @@ await check(JSON.stringify(t.total) === JSON.stringify(["Total (2 images)", "", 
 await check(readsOf(locked).length === 2 && readsOf(new Set([own3.id])).length === 0, "the press read the two locked models and nothing else", readsOf(new Set([own3.id])).length);
 
 // the CSV is made on the page from those rows: no request goes out for it
-const before = drive.calls.length, seen = [];
-page.on("request", (r) => seen.push(r.url()));
-const [download] = await Promise.all([page.waitForEvent("download"), page.click("#results-csv")]);
-const csv = fs.readFileSync(await download.path(), "utf8");
-await check(download.suggestedFilename() === "results.csv" || /results\.csv$/.test(download.suggestedFilename()), "Download CSV saves a file named for the results", download.suggestedFilename());
+const before = w.driveCalls().length;
+let saved;
+const from = heard.length;
+saved = await download(page, () => page.click("#results-csv"));
+const seen = heard.slice(from);
+const csv = saved.text;
+await check(saved.name === "results.csv" || /results\.csv$/.test(saved.name), "Download CSV saves a file named for the results", saved.name);
 await check(csv === "Image,Algorithm,Pixels counted\nimg1.png,above abcdef01,7\nimg2.png,by hand,5\nTotal (2 images),,12\n", "the CSV holds the same rows and the totals", csv);
-await check(drive.calls.length === before && !seen.some((u) => !u.startsWith("blob:")), "downloading it asks the network for nothing", seen);
+await check(w.driveCalls().length === before && !seen.some((u) => !u.startsWith("blob:")), "downloading it asks the network for nothing", seen);
 await check(await page.textContent("#status") === "Saved results.csv.", "and the status line says the file was saved", await page.textContent("#status"));
 
 // a lock added, as the study page writes it: the next press reads the locks again and lists that image too

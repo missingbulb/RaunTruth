@@ -1,5 +1,9 @@
 """req/checks/test-waits/motion: in a page test's Chromium, the page's motions run faster than a person's
-(fakes/motion_pace.mjs): a transition starts and ends as ever, in a fraction of its time."""
+(fakes/motion_pace.mjs): a transition starts and ends as ever, in a fraction of its time.
+
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) opens a drawn page in the
+tests' Chromium with the motion pace fake and times a transition from start to end.
+"""
 import json
 import os
 

@@ -3,11 +3,14 @@
 // file is in, every file it names is asked for, the index file first, but never more than six in flight at once.
 // Exits 1 on a failed check.
 //   node web-tests/opening_read_driver.mjs
+// How it works: no browser. The Drive fake under Node (fakes/google_drive_under_node.mjs) takes Node's fetch before
+// the page's storage modules are imported; instruments/drive_log.mjs's measured() holds every answer and releases them a
+// round at a time, so how many were in flight at once and which were asked are exact counts, never timings.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
-import { measured } from "./drive_log.mjs";
+import { measured } from "./instruments/drive_log.mjs";
 import { check } from "./checks.mjs";
 
 const FOLDERS = 20, AT_ONCE = 6;

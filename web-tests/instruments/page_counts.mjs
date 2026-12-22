@@ -1,3 +1,6 @@
+// How it works: wraps the 2D canvas's and WebGL's drawing calls and watches the named regions with mutation observers
+// before the page's own scripts run, and reads Chromium's layout, style, node and listener counters over DevTools; a
+// scenario is reset, acted and counted from rest, and the counts compared with the study's recorded render_counts.json.
 // What a page draws, counted, for the render-cost tests (req/checks/render-cost): every call a 2D canvas or a 3D
 // view makes to draw or to upload, the frames in which a canvas drew and those the 3D view drew, the changes to each
 // region of the page a study names, and, from the browser itself, its layouts, style recalculations, nodes and
@@ -10,12 +13,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { idle } from "./page_until.mjs";
-import { frames } from "./page_frames.mjs";
-import { realWorldClock } from "./fakes/real_world_clock.mjs";
-import { studyDir } from "./repo_file.mjs";
+import { idle } from "../page_until.mjs";
+import { frames } from "../page_frames.mjs";
+import { realWorldClock } from "../fakes/real_world_clock.mjs";
+import { studyDir } from "../repo_file.mjs";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // run in the page before its own scripts: the drawing methods wrapped where every canvas finds them
 export function install() {

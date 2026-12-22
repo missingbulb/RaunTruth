@@ -1,3 +1,5 @@
+// How it works: opens every Cache Storage entry inside the page and compares the content-length it records with the
+// size of its body, read whole; the cost is reading every kept body.
 // What the page keeps in Cache Storage, each entry against the size it records (req/shell/storage/manage): the
 // entries whose content-length is missing or is not their body's size, as "cache url: header vs body".
 // keptSizesWrong(page) answers [] when every entry records its size truly.

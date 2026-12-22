@@ -31,7 +31,32 @@
 "studies/microglia/web/model-view-layer/layer.css",
 "studies/microglia/web/summary-box/summary.css"
 ],
-"48f239b7": [
+"591aa2c0": [
+"studies/microglia/web-tests/style_sweep.json",
+"studies/microglia/web-tests/style_sweep.py"
+],
+"5da4056f": [
+"studies/microglia/web-tests/finder_stand_in.mjs"
+],
+"5df865bf": [
+"studies/microglia/web-tests/conftest.py",
+"studies/microglia/web-tests/test_microglia_truth_tasks_page.py"
+],
+"63fab6d1": [
+"studies/microglia/web/icon.svg"
+],
+"6e737249": [
+"studies/microglia/web/context-menu/menu.js",
+"studies/microglia/web/ground-truth-tasks/tasks.js",
+"studies/microglia/web/microglia.js",
+"studies/microglia/web/model/cd68.js",
+"studies/microglia/web/model/cells.js",
+"studies/microglia/web/model/grow.js",
+"studies/microglia/web/model/masks.js",
+"studies/microglia/web/model/walk.js",
+"studies/microglia/web/summary-box/summary.js"
+],
+"7a92b71f": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -55,10 +80,10 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/page_acts.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/repo_file.mjs",
@@ -176,31 +201,6 @@
 "web/study/truth/truth_history.js",
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
-],
-"591aa2c0": [
-"studies/microglia/web-tests/style_sweep.json",
-"studies/microglia/web-tests/style_sweep.py"
-],
-"5da4056f": [
-"studies/microglia/web-tests/finder_stand_in.mjs"
-],
-"5df865bf": [
-"studies/microglia/web-tests/conftest.py",
-"studies/microglia/web-tests/test_microglia_truth_tasks_page.py"
-],
-"63fab6d1": [
-"studies/microglia/web/icon.svg"
-],
-"6e737249": [
-"studies/microglia/web/context-menu/menu.js",
-"studies/microglia/web/ground-truth-tasks/tasks.js",
-"studies/microglia/web/microglia.js",
-"studies/microglia/web/model/cd68.js",
-"studies/microglia/web/model/cells.js",
-"studies/microglia/web/model/grow.js",
-"studies/microglia/web/model/masks.js",
-"studies/microglia/web/model/walk.js",
-"studies/microglia/web/summary-box/summary.js"
 ],
 "860912eb": [
 "studies/microglia/states.json"
@@ -359,11 +359,11 @@
 "294fe493",
 "40321344",
 "42c7b8e1",
-"48f239b7",
 "5da4056f",
 "5df865bf",
 "63fab6d1",
 "6e737249",
+"7a92b71f",
 "96eebb36",
 "9d23d729",
 "bc35e978"

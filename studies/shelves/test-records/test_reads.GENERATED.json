@@ -48,7 +48,42 @@
 "dev/tools/build/pytest_ci.py",
 "dev/tools/build/wait_ledger.py"
 ],
-"416b8f26": [
+"41a1de31": [
+"studies/shelves/web/model/gt_actions.js",
+"studies/shelves/web/model/rotate.js",
+"studies/shelves/web/services/reading.js"
+],
+"42051b3a": [
+"studies/shelves/web-tests/state_samples.py"
+],
+"5a350211": [
+"studies/shelves/web/words/names.txt"
+],
+"62cb1919": [
+"studies/shelves/web/tessdata/"
+],
+"73e8cb72": [
+"studies/shelves/web/context-menu/menu.js",
+"studies/shelves/web/ground-truth-tasks/tasks.js",
+"studies/shelves/web/model/books.js",
+"studies/shelves/web/model/fields.js",
+"studies/shelves/web/model/straighten.js",
+"studies/shelves/web/shelves.js",
+"studies/shelves/web/summary-box/summary.js"
+],
+"780e6617": [
+"lab/hints.py",
+"lab/services.py",
+"lab/study.py"
+],
+"7ab60bab": [
+"studies/shelves/web-tests/model_edit_counts.json",
+"studies/shelves/web-tests/render_cost.mjs"
+],
+"8f53e1a0": [
+"studies/shelves/model.schema.json"
+],
+"8fa0ef39": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
@@ -73,12 +108,12 @@
 "web-tests/fakes/site_settings.mjs",
 "web-tests/fakes/studies.mjs",
 "web-tests/harness.mjs",
+"web-tests/instruments/page_counts.mjs",
+"web-tests/instruments/page_pixels.mjs",
 "web-tests/keys_legend.mjs",
 "web-tests/left_bar_edges.mjs",
 "web-tests/page_acts.mjs",
-"web-tests/page_counts.mjs",
 "web-tests/page_frames.mjs",
-"web-tests/page_pixels.mjs",
 "web-tests/page_until.mjs",
 "web-tests/playwright.mjs",
 "web-tests/png_fixture.mjs",
@@ -198,41 +233,6 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
-"41a1de31": [
-"studies/shelves/web/model/gt_actions.js",
-"studies/shelves/web/model/rotate.js",
-"studies/shelves/web/services/reading.js"
-],
-"42051b3a": [
-"studies/shelves/web-tests/state_samples.py"
-],
-"5a350211": [
-"studies/shelves/web/words/names.txt"
-],
-"62cb1919": [
-"studies/shelves/web/tessdata/"
-],
-"73e8cb72": [
-"studies/shelves/web/context-menu/menu.js",
-"studies/shelves/web/ground-truth-tasks/tasks.js",
-"studies/shelves/web/model/books.js",
-"studies/shelves/web/model/fields.js",
-"studies/shelves/web/model/straighten.js",
-"studies/shelves/web/shelves.js",
-"studies/shelves/web/summary-box/summary.js"
-],
-"780e6617": [
-"lab/hints.py",
-"lab/services.py",
-"lab/study.py"
-],
-"7ab60bab": [
-"studies/shelves/web-tests/model_edit_counts.json",
-"studies/shelves/web-tests/render_cost.mjs"
-],
-"8f53e1a0": [
-"studies/shelves/model.schema.json"
-],
 "8fc3a391": [
 "studies/shelves/web/",
 "studies/shelves/web/context-menu/",
@@ -333,10 +333,10 @@
 "0616bd0d",
 "10b839ad",
 "40321344",
-"416b8f26",
 "41a1de31",
 "5a350211",
 "73e8cb72",
+"8fa0ef39",
 "a2550130",
 "b9917e5a",
 "dd1009bc",
@@ -347,10 +347,10 @@
 "0616bd0d",
 "10b839ad",
 "40321344",
-"416b8f26",
 "41a1de31",
 "5a350211",
 "73e8cb72",
+"8fa0ef39",
 "a2550130",
 "b9917e5a",
 "dd1009bc",

@@ -52,7 +52,107 @@
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
 // worker gone, 1400x900, and a page that waits until the study says Ready. opens() alone is the site's own address.
 // The page's actions each end once the page has ended the work they set off (page_acts.mjs).
-import { driveIn } from "./fakes/google_drive.mjs";
+//   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
+//   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what
+//     Drive holds; w.nextDriveCall((call) => bool): its next such call, answered; w.studiesOnDrive(): the studies it
+//     holds folders of
+//   w.googleHolds((call) => promise) / w.googleHoldsReads((read) => promise)   Google's sign-in answers, or the app
+//     folder's reads, held back; w.googleAnswers("deny"): what its window answers next; w.googleScriptLoads(),
+//     w.googleAsked(), w.googleCalls(), w.nextGoogleCall(): its script's loads, what the page asked its sign-in and its APIs
+//   w.device().hears((url) => ...) / hearsConsole(({ type, text }) => ...)   each request a device's pages send, each
+//     message they log, as it goes
+// The test's own tools come from here too, so a test that arranges a world, acts and reads imports this module alone
+// (nor-finder's tests-aaa-or-explained). Every export, one line each:
+//   testWorld({ answers, studies })     the site served, a browser launched, its world; w.serves(address, file),
+//     w.requested(pattern), w.end()
+//   world(browser, origin)              the world of a browser already launched
+//   foldersOn(drive)                    Drive's folders said as a test means them, on a Drive fake of its own
+//   standIn({ answers, rootDir })       the stand-in kit: TestStudy on a stand-in Drive, its open() (stand_in_drive.mjs)
+//   standInWorker({ runs })             the stand-in worker's script, in place of the study's Python
+//   modelBytes(doc)                     a model's file as the page writes it
+//   DRIVE_FILE                          Google's drive.file scope
+//   TAGGER                              the address of someone who may save a study's ground truth
+//   realWorldClock(page)                the page's quiet spells' clock (fakes/real_world_clock.mjs)
+//   look(page, fn, arg)                 what the page shows, read by fn in the page, which only reads
+//   act(page, fn, arg)                  a person's act made in the page where no verb of Playwright's makes it
+//   check(ok, what, seen)               a check, failing the run with what was seen
+//   mustHold(ok, what, seen)            a check that stops the run where it fails
+//   expecting(pattern, fn)              the warnings and errors a case makes the page give
+//   atRest(page)                        the page come to rest
+//   NETWORK_GONE                        the pattern of the page's words for a network gone
+//   until(page, fn, arg)                until fn, run in the page, gives something, given back
+//   idle(page)                          until the page's own work has ended and been drawn
+//   orMissed(wait)                      a wait that may miss, saying so rather than failing
+//   untilHeard(fn, wake)                until fn, run in the test, gives something, looking again at each wake()
+//   unsettled(page)                     the page's acts not waiting for its work to end
+//   bounded(what, () => call, o)        a call to the browser bounded, a hang naming it (page_bound.mjs)
+//   held()                              an answer held back, released when the test says (held.mjs)
+//   image                               an image drawn for the test: png, greyPng, tiff (images.mjs)
+//   frames(page)                        frames passed
+//   viewDrawn(page)                     the view's own next draw (page_frames.mjs)
+//   begun, moved, played, ran           a motion begun, moved, played, run to its end (page_motions.mjs) ...
+//   scripted, animated                  ... a scripted or a CSS motion ...
+//   scriptedOn, scriptedEnd             ... a scripted motion on a part, its end ...
+//   stillAt, hasten                     ... a part at rest; motions hastened, on a device that recordsMotions()
+//   fromScratch                         annotating TestStudy from no model (annotating.mjs) ...
+//   defaultIs, algorithmsServed         ... the default algorithm, the algorithms served ...
+//   metricsServed, ownFile              ... the metrics served, a person's own model file ...
+//   startAgain, loadStored              ... the model started again, a stored one loaded ...
+//   leaveAnnotating, annotateIfAsked    ... annotating left, or entered when the page asks
+//   openFromDrive, unfoldTo, unfold     the Open Image dialog's acts (drive_open.mjs) ...
+//   pressDrive, pickRecent              ... the Image box's Drive button, a recent image picked
+//   card, pickOf, head, listed          Study Setup's Images & Models (setup_images_page.mjs): a card, its pick, its
+//     head, what is listed ...
+//   indexLine, openDetail, shownTags    ... an index line, a detail opened, the tags shown ...
+//   addInDetail, folderMenu             ... added in a detail, a folder's menu ...
+//   answerTagDialog, tagFolder          ... the tag dialog answered, a folder tagged ...
+//   tagRow, tagTool, flipKind           ... a row and a tool tagged, a kind flipped
+//   kit                                 TestStudy annotated on the stand-in Drive (gt_history_kit.mjs)
+//   aspect, aspectOf                    Study Setup's section chosen in its rail, the one shown (setup_page.mjs)
+//   stageAct, stageNow                  its stage changed, the stage it shows
+//   personFile                          a person's model file's name (old_extractions.mjs)
+//   folderImages, holdImages            the study index of the images a folder holds; images put in one (folder_index.mjs)
+//   filePickerOf(page)                  the browser's own file picker on that page's device (fakes/file_picker.mjs)
+//   asksWhereToSave                     whether the browser shows a save dialog
+//   googlePickerOf(page)                Google's picker there (fakes/google_picker.mjs)
+//   choosesFile(page, acting, file)     the file chosen in the file chooser an act opens
+//   copied(page)                        the texts the page copied, oldest first (fakes/clipboard.mjs)
+//   opened(page)                        the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
+//   mailed(page)                        the emails the page opened, [{to, subject, body}] (fakes/mail_program.mjs)
+//   tabHidden(page), tabShown(page)     the page's tab switched away from, and back to (fakes/tab_and_worker.mjs)
+//   workerAsks(page)                    how often the page asked a device withStandInWorker() for the site's copy;
+//     workerAskedPast(page, n): until it has asked more than n times, the count
+//   newTab(page, acting)                the tab an act opens, once loaded
+//   download(page, acting)              what the act made the browser save, {name, text, bytes}
+//   downloadsDuring(page, acting)       how many files the browser saved while acting
+//   textsSaid(page, selector)           each text a part showed, on a device that recordsTexts() it
+//   served(page, address)               what the site serves at an address, as JSON
+//   errsInPage(page, message)           an error thrown in the page, uncaught, as its own code's
+//   shot(page, dir, name, of)           a screenshot, of the part of selector of or the page, where given a directory
+//   seemsOnline(page, on)               the page told it is offline, or back, the network as it is; later visits too
+//   answersDialog(page, yes, heard)     the page's next dialog answered, its message added to heard
+//   acceptsDialogs(page)                every dialog from here on accepted
+//   dayAsSaid(at)                       a time's day in the page's words
+//   countedAt(page, points)             whether the page's summary counts inside each point
+//   clockOf(page)                       the time the page's clock says
+//   clockSkips(page, ms)                the page's clock skipped ahead, as after the computer slept
+//   timePasses(page, ms, { cutting })   the clock of a device dated() moved on, cutting under held work
+//   dateIs(page, when)                  its date set, back or ahead, firing no timer
+//   localTime(days, h, m, s)            the instant of h:m:s days before today, on the device's clock
+//   waitsUpTo(page, ms)                 how long each of the page's waits may take from here on
+//   cachedIn(page, cache)               the addresses a cache of the page's holds
+//   cacheEmptied(page, cache)           the cache emptied, as a browser may
+//   cachedOn(page, cache, url)          a cache's entry for an address, {bytes, headers}, or null
+//   keptOn(page)                        what the device keeps: its keys, caches and databases' names
+//   storedOn(page, db, store, key)      a database's record under a key
+//   recordsKept(page, db, store)        how many records a store of the page's IndexedDB holds
+//   openTask(page)                      the annotating task open and its item, as the shell holds them
+//   testStudyFile(file)                 a file of TestStudy's as the repo holds it
+//   studyModel(page, study)             the model a study's page holds, or null
+//   untilModeled(page, study, said)     that model once it holds one (and one said holds of)
+//   studySays(page, study, part)        another read of a study's own test surface
+//   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
+import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -60,10 +160,38 @@ import { githubIn } from "./fakes/github_repo.mjs";
 import { cdnServesPython } from "./fakes/cdn.mjs";
 import { logKeptInTheBrowser } from "./fakes/log_storage.mjs";
 export { realWorldClock } from "./fakes/real_world_clock.mjs";
-import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
+import { pw, launch, keptContext, worldOf, atRest } from "./harness.mjs";
+import { serveSite } from "./site_server.mjs";
+import { EARLY } from "./early_messages.mjs";
+import { record as recordMotions } from "./page_motions.mjs";
+import { CLIPBOARD } from "./engine.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
+import { googlePicker } from "./fakes/google_picker.mjs";
+export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
+export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
+export { unsettled } from "./page_acts.mjs";
+export { bounded } from "./page_bound.mjs";
+export { held } from "./held.mjs";
+export { image } from "./images.mjs";
+export { frames, viewDrawn } from "./page_frames.mjs";
+export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
+export { standIn } from "./stand_in_drive.mjs";
+export { fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, startAgain, loadStored, leaveAnnotating, annotateIfAsked }
+  from "./annotating.mjs";
+// a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
+export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
+export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
+  answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
+// TestStudy annotated on the stand-in Drive: its image opened, counted, its marks dragged (gt_history_kit.mjs)
+export { kit } from "./gt_history_kit.mjs";
+// Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
+export { aspect, stageAct, stageNow, aspectOf } from "./setup_page.mjs";
+export { personFile } from "./old_extractions.mjs";
+export { folderImages, holdImages } from "./folder_index.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
-import { settle } from "./page_acts.mjs";
-import { install as installCounts } from "./page_counts.mjs";
+import { until as untilShown } from "./page_until.mjs";
+import { settle, settled } from "./page_acts.mjs";
+import { install as installCounts } from "./instruments/page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName, areasName } from "../web/formats/image_names.js";
@@ -117,6 +245,8 @@ export function foldersOn(drive) {
       editableAgain() { drive.viewOnly.delete(record.id); return f; },
       writableBy(...users) { drive.writableBy(record, ...users.map((u) => u.email ?? u)); return f; },
       writableByAnyone() { drive.writableByAnyone(record); return f; },
+      // anyone with its link may edit it, not only read it
+      linkEditable() { drive.linkEdit.add(record.id); return f; },
       // these users alone may add to it, whoever could before
       writableOnlyBy(...users) { drive.writers.set(record.id, new Set(users.map((u) => u.email ?? u))); return f; },
       // its owner stops sharing it with these users: they neither read it nor add to it any more
@@ -264,6 +394,205 @@ export function foldersOn(drive) {
   return on;
 }
 
+// what the page shows, read in it: fn only reads (tests-aaa-or-explained holds it to that)
+export const look = (page, fn, arg) => page.evaluate(fn, arg);
+
+// a person's act made in the page, where no verb of Playwright's makes it, ending once the work it set off has
+export async function act(page, fn, arg) {
+  const r = await page.evaluate(fn, arg);
+  await settled(page);
+  return r;
+}
+
+// the browser's file pickers on the page's device (fakes/file_picker.mjs: picks, cancels, savesAs, cancelsSave, and what
+// they were asked), whether its browser shows a save dialog, and Google's picker there (fakes/google_picker.mjs)
+export const filePickerOf = (page) => filePicker(page.context());
+export { asksWhereToSave } from "./fakes/file_picker.mjs";
+export const googlePickerOf = (page) => googlePicker(page.context());
+export const copied = (page) => page.evaluate(() => [...(window.clipboardCopies ?? [])]);
+export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? [])]);
+export const mailed = (page) => page.evaluate(() => [...(window.mailed ?? [])]);
+const tabIs = async (page, hidden) => {
+  await page.evaluate((hidden) => { window.tabAndWorker.hidden = hidden; document.dispatchEvent(new Event("visibilitychange")); }, hidden);
+  await settled(page);
+};
+export const tabHidden = (page) => tabIs(page, true);
+export const tabShown = (page) => tabIs(page, false);
+export const workerAsks = (page) => page.evaluate(() => window.tabAndWorker.siteAsks);
+export const workerAskedPast = (page, n, o) => untilShown(page, (n) => window.tabAndWorker.siteAsks > n && window.tabAndWorker.siteAsks, n, o);
+
+// what an act made the browser save: its suggested name and its text
+export async function download(page, acting) {
+  const saved = page.waitForEvent("download");
+  await acting();
+  const file = await saved, bytes = fs.readFileSync(await file.path());
+  return { name: file.suggestedFilename(), text: bytes.toString("utf8"), bytes };
+}
+// how many files the browser saved while acting
+export async function downloadsDuring(page, acting) {
+  let saved = 0;
+  const count = () => saved++;
+  page.on("download", count);
+  try { await acting(); } finally { page.off("download", count); }
+  return saved;
+}
+
+// the tab an act opens (a link to a new tab), once loaded, its acts ending as a device's pages' do
+export async function newTab(page, acting) {
+  const opening = page.waitForEvent("popup");
+  await acting();
+  const tab = await opening;
+  await tab.waitForLoadState();
+  return settle(tab);
+}
+// each text a part of the page showed, shown, since the page opened, once each, on a device that recordsTexts it
+export const textsSaid = (page, selector) => page.evaluate((s) => [...new Set(window.textsSaid?.[s] ?? [])], selector);
+// what the site serves at an address, read as JSON as the page fetches it
+export const served = (page, address) => page.evaluate(async (a) => (await fetch(a)).json(), address);
+
+// an error thrown in the page, uncaught, as a fault of the page's own code throws one, in a task of its own
+export const errsInPage = (page, message) => page.evaluate((m) => {
+  const c = new MessageChannel();
+  c.port1.onmessage = () => { throw new Error(m); };
+  c.port2.postMessage(0);
+}, message);
+
+export async function shot(page, dir, name, of) {
+  if (dir) await (of ? page.locator(of) : page).screenshot({ path: path.join(dir, name + ".png") });
+}
+
+export async function seemsOnline(page, on = true) {
+  // the tab's later visits told the same, as a browser's tab stays offline over a reload
+  await page.evaluate((on) => {
+    window.deviceTraits = { ...window.deviceTraits, online: on };
+    sessionStorage.setItem("world-traits", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"), online: on }));
+    dispatchEvent(new Event(on ? "online" : "offline"));
+  }, on);
+  await settled(page);
+}
+
+// the page's next dialog (a confirm, an alert) answered as a person answers it, yes or no, its message added to heard
+export const answersDialog = (page, yes, heard = []) => {
+  page.once("dialog", (d) => { heard.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+  return heard;
+};
+// a time's day as the page says it, in its words (en-US)
+export const dayAsSaid = (at) => new Date(at).toLocaleDateString("en-US");
+// whether the page's summary counts inside each point ([x, y] in the image's pixels) as its mask stands
+export const countedAt = (page, points) => page.evaluate((ps) => ps.map(([x, y]) => shellForTests.mask.inside(x, y)), points);
+// the time the page's clock says, as Date.now() there gives it
+export const clockOf = (page) => page.evaluate(() => Date.now());
+// the addresses a cache of the page's (Cache Storage) holds; the cache emptied, as the browser may empty it
+export const cachedIn = (page, cache) => page.evaluate(async (c) => (await (await caches.open(c)).keys()).map((q) => q.url), cache);
+export const cacheEmptied = (page, cache) => page.evaluate(async (c) => { const k = await caches.open(c); for (const q of await k.keys()) await k.delete(q); }, cache);
+
+// cutting: under work the test holds back (held.mjs), which then meets the time passed, the page not let come to rest
+export async function timePasses(page, ms, { cutting = false } = {}) {
+  await page.context().clock.fastForward(ms);
+  if (!cutting) await settled(page);
+}
+// the date on a device dated() set to when, back or ahead, its clock running on from there: no timer fires for the
+// time skipped
+export async function dateIs(page, when) {
+  await page.context().clock.setSystemTime(when);
+  await settled(page);
+}
+
+// the annotating task open and its item ({task, item}), as the shell holds them, or null
+export const openTask = (page) => page.evaluate(() => window.shellForTests.tasks.current());
+// a file of TestStudy's, by its path in the study, as the repo holds it
+export const testStudyFile = (file) => fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy", file), "utf8");
+
+export async function choosesFile(page, acting, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await acting();
+  await (await chooser).setFiles(file);
+}
+
+export const recordsKept = (page, name, store) => page.evaluate(([name, store]) => new Promise((ok, no) => {
+  const q = indexedDB.open(name);
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => {
+    const count = q.result.transaction(store).objectStore(store).count();
+    count.onsuccess = () => { q.result.close(); ok(count.result); };
+  };
+}), [name, store]);
+
+// every question the page asks from here on (a confirm, an alert) accepted
+export const acceptsDialogs = (page) => page.on("dialog", (d) => d.accept());
+// the model a study's page holds, as the study's own test surface gives it (window[study].model()), null for none yet;
+// untilModeled: that model once it holds one, and, given said (a function of the model, or its source, run in the
+// page), one said holds of
+export const studyModel = (page, study) => page.evaluate((s) => window[s]?.model() ?? null, study);
+// another read of a study's own test surface (window[study][part](), e.g. its walk's place: current())
+export const studySays = (page, study, part) => page.evaluate(([s, p]) => window[s][p](), [study, part]);
+export const untilModeled = (page, study, said = () => true, o) =>
+  untilShown(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return m && (${said})(m) ? m : null; })()`, undefined, o);
+// the page's clock skipped ms ahead, as after the computer slept, its timers left as they were (Date.now)
+export const clockSkips = (page, ms) => page.evaluate((ms) => { const was = Date.now; Date.now = () => was() + ms; }, ms);
+// the instant of h:m:s on the device's clock, days before today
+export const localTime = (days, h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m, s, 0); return d.toISOString(); };
+// how long each of the page's waits may take from here on, where a case's steps are known to take longer than one step
+export const waitsUpTo = (page, ms) => page.setDefaultTimeout(ms);
+// the element holding the keyboard now; kept() then says whether that same element is still on the page and holds the
+// keyboard, with its classes and its text
+export async function focusedNow(page) {
+  const held = await page.evaluateHandle(() => document.activeElement);
+  return { kept: () => held.evaluate((e) => ({ same: e.isConnected && document.activeElement === e, classes: [...e.classList], text: e.textContent,
+    active: document.activeElement?.outerHTML.slice(0, 80) })) };
+}
+
+// The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
+// (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
+// study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
+// ANSWERS' count and mask; an image handed it is kept as self.lastOpen. opensImages: it answers an image handed it as
+// opened, with ANSWERS' opened and its planes, rather than holding it for a call of the study's Python
+export const standInWorker = ({ runs = {}, opensImages = false } = {}) => EARLY + `
+const A = await (await fetch("answers.json")).json();
+const RUNS = ${JSON.stringify(runs)};
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+let id = new URL(self.location.href).searchParams.get("study");
+postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
+onmessage = async ({ data: m }) => {
+  if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
+  else if (m.type === "open") {
+    self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
+    if (${opensImages}) { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
+    else postMessage({ type: "held" });
+  }
+  else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
+  else if (m.type === "call" && A.live?.includes(id)) try {
+    let s = ""; for (let k = 0; k < self.lastOpen.bytes.length; k += 32768) s += String.fromCharCode(...self.lastOpen.bytes.subarray(k, k + 32768));
+    const r = await (await fetch("/py", { method: "POST", body: JSON.stringify({ id, name: self.lastOpen.name, bytes: btoa(s), action: m.action, args: m.args, damaged: m.damaged }) })).json();
+    if (r.error) throw new Error(r.error);
+    const b = r.bytes == null ? null : bytes(r.bytes);
+    postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
+  } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+};`;
+
+// The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
+// a worker that never answers; studies: the list of studies the site serves, a file of the test's; runs: the stand-in's
+// answers to a run, by study; opensImages: the stand-in's, as standInWorker takes it; serves: more addresses the test answers
+// itself, as serveSite takes them
+export async function testWorld({ answers, studies, runs, opensImages, serves = {} } = {}) {
+  const asked = [], served = {
+    "/web/worker.js": answers ? standInWorker({ runs, opensImages }) : "",
+    ...(answers ? { "/web/answers.json": { file: answers } } : {}),
+    ...(studies ? { "/web/studies.json": { file: studies } } : {}),
+    ...serves,
+  };
+  const { origin, server } = await serveSite(served);
+  server.on("request", (q) => asked.push(new URL(q.url, origin).pathname));
+  const browser = await launch(pw), w = world(browser, origin);
+  return Object.assign(w, {
+    origin,
+    serves(address, file) { served[address] = { file }; return w; },
+    requested: (pattern) => asked.filter((p) => (typeof pattern === "string" ? p === pattern : pattern.test(p))),
+    async end() { await browser.close(); server.close(); },
+  });
+}
+
 export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
   const w = {
@@ -286,6 +615,56 @@ export function world(browser, origin) {
     driveThrottles(on = true) { drive.outage = on ? "throttled" : null; return w; },
     // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
     driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
+    // Drive's answers held back until the promise each call is given settles (held.mjs), or none held: null
+    driveHolds(hold) { drive.hold = hold ?? (() => null); return w; },
+    // a call Drive fails as the network may fail one, where fails(call) says so
+    driveFails(fails) { drive.fails = fails ?? (() => false); return w; },
+    // what Drive was asked ({began, answered, ...the request}), the page's every write, a file it holds by id, every file
+    driveCalls: () => [...drive.calls],
+    driveWrites: () => [...drive.writes],
+    driveFile: (id) => drive.get(id),
+    driveFiles: () => [...drive.files],
+    // the next call to Drive matching match(call), once it is answered; the ids of the studies whose own folders Drive holds
+    nextDriveCall: (match) => drive.next(match),
+    studiesOnDrive: () => [...drive.studies],
+    // Drive refusing every change of an item's sharing, as it refuses a sign-in whose scope does not reach the item, until
+    // told it no longer does
+    driveRefusesSharing(on = true) { drive.refuseSharing = on; return w; },
+    // the sharing the page gave and took off ([name, what] each)
+    driveShared: () => [...drive.shared],
+    driveUnshared: () => [...drive.unshared],
+    // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
+    // Study Directory (req/shell/study/directory)
+    studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
+    // Google's sign-in answers held back until the promise each is given settles, or none held: null
+    googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
+    // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
+    driveRefusesWrites(on = true) { drive.outage = on ? "writes" : null; return w; },
+    driveDetailsDown(on = true) { drive.outage = on ? "details" : null; return w; },
+    // Drive giving no SHA-256 for any file, as it gives none for some; (false) it gives them again
+    driveWithoutChecksums(on = true) { drive.checksums = !on; return w; },
+    // Drive's thumbnail of a PNG the picture itself, its shape kept
+    driveThumbnailsArePictures() { drive.ownThumbs = true; return w; },
+    // the files whose thumbnails the page asked Drive for, those it kept a revision of forever, the calls Drive is
+    // answering now
+    driveThumbnails: () => [...drive.thumbs],
+    driveKeptForever: () => [...drive.keptForever],
+    driveBusy: () => drive.inflight,
+    // what the page asked Google's sign-in for, oldest first
+    googleAsked: () => [...google.asked],
+    // Google taking the tokens it gave again, after a device's googleRefusesTokens()
+    googleHonoursTokens() { for (const t of google.tokens.values()) t.revoked = false; return w; },
+    // Google's answers to the page's reads of the app folder held back until the promise each read ({find, token}: find, the
+    // lookup of the settings file by its name, else the file's own body) is given settles; null for none, as the
+    // hold given may return
+    // what Google's window answers next: "grant", "deny" (the user cancels it), "blocked" (the browser blocks it), "closed"
+    googleAnswers(answer) { google.answer = answer; return w; },
+    // how often the page has loaded Google's sign-in script
+    googleScriptLoads: () => google.scriptLoads,
+    googleHoldsReads(hold) { google.holdRead = hold ?? (() => null); return w; },
+    // the page's calls to Google's APIs so far ("METHOD url"), and a promise of its next one
+    googleCalls: () => [...google.calls],
+    nextGoogleCall: () => google.next(),
 
     // a Google account, the one Google's window signs in next
     user(email) {
@@ -304,6 +683,8 @@ export function world(browser, origin) {
         savedSettings(record) { google.savedSettings(email, record); return user; },
         // the settings file on their Drive now, as the page last saved it, or null for none
         settingsSaved() { const f = google.settings.find((x) => x.owner === email); return f ? JSON.parse(f.body) : null; },
+        // every settings file on their Drive, each {id, said}: what the page saved in it
+        settingsFiles: () => google.settings.filter((x) => x.owner === email).map((x) => ({ id: x.id, said: JSON.parse(x.body) })),
         // Drive's sharing lets them add to the study's listed data folders (its study file's folders), which lets them save its
         // ground truth (req/shell/data/roles); a study that lists none is given a data folder of its own, outside its root and
         // read by anyone with the link, which its study file then lists; with no study named, every study's
@@ -334,7 +715,9 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [];
+      const cached = [], served = [], databases = [], hearing = [], logs = [], testStudyFiles = [], texts = [];
+      const answering = [];
+      let widerFont = false, traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
@@ -374,6 +757,8 @@ export function world(browser, origin) {
         // there before the page reads it; the page's window.worldCached settles once it is
         keepsDatabase(name, store, records) { databases.push({ name, store, records }); return device; },
         withWorker() { worker = true; return device; },
+        // the site's service worker stood in for, ready and answering at once (fakes/tab_and_worker.mjs: workerAsks())
+        withStandInWorker() { worker = "stand-in"; return device; },
         // what its pages draw counted from before their own scripts run (page_counts.mjs), the page's animations off,
         // as their user may set, so that no transition's frames are counted
         countsDrawing() { counted = true; kept["rauntruth-motion"] = "false"; return device; },
@@ -383,13 +768,31 @@ export function world(browser, origin) {
         // an engine that moves no display, as Firefox: what the stylesheet asks to keep on show through a transition
         // goes at once
         withoutDisplayMotion() { displayMotion = false; return device; },
+        // a font that sets buttons' text wider, as some machines' does
+        withWiderFont() { widerFont = true; return device; },
         kept() { profile = true; return device; },
+        // a device of this much memory, in gigabytes, as navigator.deviceMemory says it (fakes/device_traits.mjs)
+        withMemory(gb) { traits = { ...traits, memory: gb }; return device; },
+        // a device whose browser says it is offline from the start, its network as it is (seemsOnline() turns it)
+        seemingOffline() { traits = { ...traits, online: false }; return device; },
+        // the page's motions recorded from its first script, for the motions' readers (page_motions.mjs)
+        recordsMotions() { motions = true; return device; },
+        // the tabs the page opens open too, besides being kept (fakes/new_tabs.mjs)
+        opensTabs() { opensTabs = true; return device; },
+        // the browser lets the page write to the clipboard
+        allowsClipboard() { clipboard = true; return device; },
+        // the date is this on the device, its clock then running; timePasses() moves it on
+        dated(when) { dated = when ?? Date.now(); return device; },
         // Python's heavy files served whole from jsDelivr, for a case that keeps or runs Python; else each comes empty
         keepsPython() { python = true; return device; },
         keepsItsLog() { keepsLog = true; return device; },
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
+        // each text the parts the selectors name show, while shown, kept from the page's first script (textsSaid())
+        recordsTexts(...selectors) { texts.push(...selectors); return device; },
+        // a file of TestStudy's, by its path in the study, served to this device as body (a script)
+        servesTestStudyFile(file, body) { testStudyFiles.push([file, body]); return device; },
         // study id's study.json as this device alone is served it, with these keys; what a real study's owner sets (its
         // stage, article, channels and ground truth's areas and ring) is its settings file's, said there instead
         withStudy(id, keys) {
@@ -401,6 +804,9 @@ export function world(browser, origin) {
           served.push([id, { ...rest, ...(Object.keys(truthRest).length ? { groundTruth: truthRest } : {}) }]);
           return device;
         },
+        // an address its pages ask for (a glob, as Playwright's routes take one) answered as the test says, { status,
+        // contentType, body }, in place of the site's file
+        answers(address, answer) { answering.push([address, answer]); return device; },
         // a browser context made elsewhere, which then holds what the device keeps
         on(context) { given = context; return device; },
         // the browser context's own options (a viewport, a user agent, a clock)
@@ -421,12 +827,36 @@ export function world(browser, origin) {
             sheet.replaceSync("*, *::before, *::after { transition-behavior: normal !important; }");
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
+          if (widerFont) await ctx.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync("button { letter-spacing: 0.5px; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
           if (python) cdnServesPython(ctx);
+          await ctx.addInitScript((t) => {
+            let told = {};
+            try { told = JSON.parse(sessionStorage.getItem("world-traits") ?? "{}"); } catch { /* a page with no storage of its own keeps the device's */ }
+            window.deviceTraits = { ...t, ...told };
+          }, traits ?? {});
+          if (motions) await recordMotions(ctx);
+          if (opensTabs) await ctx.addInitScript(() => { window.opensTabs = true; });
+          if (clipboard && CLIPBOARD.length) await ctx.grantPermissions(CLIPBOARD);
+          if (dated) await ctx.clock.install({ time: dated });
           if (keepsLog) await logKeptInTheBrowser(ctx);
           if (counted) await ctx.addInitScript(installCounts);
+          if (texts.length) await ctx.addInitScript((sels) => {
+            window.textsSaid = {};
+            new MutationObserver(() => {
+              for (const s of sels) { const n = document.querySelector(s); if (n && !n.hidden) (window.textsSaid[s] ??= []).push(n.textContent); }
+            }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+          }, texts);
+          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
+          for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
+          for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));
+          for (const fn of logs) ctx.on("console", (m) => fn({ type: m.type(), text: m.text() }));
           const seed = { ...kept };
           if (directory) {
             let list = [];
@@ -446,6 +876,7 @@ export function world(browser, origin) {
           // page reads none
           await ctx.addInitScript(([seed, drafts, worker, cached, visit, databases]) => {
             if (!worker) delete Navigator.prototype.serviceWorker;
+            if (worker === "stand-in") window.tabAndWorker.standIn = true;
             if (window !== window.top || sessionStorage.getItem("world-kept")) return;
             sessionStorage.setItem("world-kept", "1");
             for (const [k, v] of Object.entries(visit)) sessionStorage.setItem(k, v);
@@ -519,6 +950,10 @@ export function world(browser, origin) {
           // done once this page has heard it: a refusal of Drive's reaching the page first would ask for sign-in again
           await page.waitForFunction(() => document.querySelector("#sign-out")?.hidden);
         },
+        // each request its pages send, its address handed to fn as it goes, from the device's first
+        hears(fn) { hearing.push(fn); return device; },
+        // each message its pages log, {type, text} handed to fn as it comes, from the device's first
+        hearsConsole(fn) { logs.push(fn); return device; },
         close: () => ctx?.close(),
       };
       return device;
@@ -526,3 +961,22 @@ export function world(browser, origin) {
   };
   return w;
 }
+
+// what the device keeps, read on a page of the site's it has open: its browser keys, the names of its caches and its
+// databases
+export const keptOn = (page) => page.evaluate(async () => ({ local: { ...localStorage }, caches: await caches.keys(),
+  databases: (await indexedDB.databases()).map((d) => d.name) }));
+// an entry a cache of the device's holds for an address, {bytes, headers}, or null: as keepsCached() says one
+export const cachedOn = (page, cache, url) => page.evaluate(async ([cache, url]) => {
+  const hit = (await caches.keys()).includes(cache) && await (await caches.open(cache)).match(url);
+  return hit ? { bytes: [...new Uint8Array(await hit.arrayBuffer())], headers: Object.fromEntries(hit.headers) } : null;
+}, [cache, url]);
+// a record a database of the device's holds under a key, or undefined: as keepsDatabase() says one
+export const storedOn = (page, name, store, key) => page.evaluate(async ([name, store, key]) => !(await indexedDB.databases()).some((d) => d.name === name) ? undefined : new Promise((ok) => {
+  const q = indexedDB.open(name);
+  q.onsuccess = () => {
+    if (!q.result.objectStoreNames.contains(store)) { q.result.close(); ok(undefined); return; }
+    const g = q.result.transaction(store).objectStore(store).get(key);
+    g.onsuccess = () => { q.result.close(); ok(g.result); };
+  };
+}), [name, store, key]);

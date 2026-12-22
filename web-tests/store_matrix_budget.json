@@ -1,5 +1,5 @@
 {
-  "about": "The store matrix's time budget (req/checks/store-matrix): the most work one cell's test may make the engine do, in seconds of CPU time, its waiting left out (Chromium's page and Node; another engine's cells are not held to it), and the most the cells' wall-clock seconds may add up to in one driver. A breach fails the test (web-tests/store_cells.mjs).",
+  "about": "The store matrix's time budget (req/checks/store-matrix): the most work one cell's test may make the engine do, in seconds of CPU time, its waiting left out (Chromium's page and Node; another engine's cells are not held to it), and the most the cells' wall-clock seconds may add up to in one driver. A breach fails the test (web-tests/instruments/store_cells.mjs).",
   "cell_seconds": 1.5,
   "total_seconds": 120
 }

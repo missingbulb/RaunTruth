@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { studyDir, studyDirs } from "./repo_file.mjs";
-import { truthActionsOf } from "./page_counts.mjs";
+import { truthActionsOf } from "./instruments/page_counts.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // the test study, and every study with a render-cost module of its own

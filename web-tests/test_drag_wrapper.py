@@ -1,5 +1,9 @@
 """req/shell/drag/escape: every drag on the page, the shell's and each study's, goes through the one wrapper that
-cancels it on Escape, so a drag written later cancels too. A drag holds its pointer: only the wrapper may capture one."""
+cancels it on Escape, so a drag written later cancels too. A drag holds its pointer: only the wrapper may capture one.
+
+How it works: it globs the page's and every study's scripts and reads their text for a drag or a pointer capture
+outside the wrapper.
+"""
 import glob
 import os
 import re

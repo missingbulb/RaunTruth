@@ -1,7 +1,11 @@
 """req/shell/study/model-schema and req/shell/study/scorer: every study that makes a model describes it in
 model.schema.json and scores one model against another in scorer.py, both at the top of its folder. The schema's own
 examples are models of it; each scores perfectly against itself, and the shell's fields change no score. A model holds
-no state, no probability and no work, and a run's output is its model with hints naming its elements."""
+no state, no probability and no work, and a run's output is its model with hints naming its elements.
+
+How it works: each study's schema, examples and scorer run in process; one case globs the study's ground-truth
+files and reads each as a model of the schema.
+"""
 import copy
 import glob
 import importlib.util

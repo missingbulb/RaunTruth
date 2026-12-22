@@ -1,14 +1,14 @@
 // How the model is drawn over the image (req/vascular/model/view), on a real canvas in headless Chromium: vessels
 // meeting at a junction are one outline with no wall inside another vessel, a vessel thin on screen is its centerline
 // alone, and one wide on screen also shows a circle at its steps. Exits 1 on a failed check.
+// How it works: the study's drawing code (overlay_look.js) is imported into a bare page holding one canvas and draws
+// vessels given as lines and radii on black; the test reads back the green of chosen pixels, where a wall, a centerline
+// or a circle must or must not be. The pixels are what is checked, so no page of the site's, and no world, is set up.
 //   node studies/vascular/web-tests/overlay_look_driver.mjs
 import assert from "node:assert/strict";
-import { pw, launch } from "../../../web-tests/harness.mjs";
-import { serveSite } from "../../../web-tests/site_server.mjs";
-import { world } from "../../../web-tests/world.mjs";
+import { testWorld } from "../../../web-tests/world.mjs";
 
-const { origin, server } = await serveSite({ "/look.html": "<!doctype html><canvas id=c width=300 height=200></canvas>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/look.html": "<!doctype html><canvas id=c width=300 height=200></canvas>" } });
 let failed = false;
 try {
   const page = await w.device().visits("/look.html", { until: "none" });
@@ -57,7 +57,6 @@ try {
     try { await t(); console.log(`ok ${name}`); } catch (e) { failed = true; console.log(`FAIL ${name}\n  ${e.message}`); }
   }
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }
 process.exit(failed ? 1 : 0);

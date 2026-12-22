@@ -23,3 +23,8 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1604
+
+## 2026-12-22 · strengthened · a missing intent is added once approved
+- **Reason:** the owner wants each new world API approved first (world-api-approved).
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

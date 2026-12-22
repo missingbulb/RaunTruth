@@ -1,3 +1,6 @@
+// How it works: sets a change to the package host's reach (the jsDelivr fake down, blocked, offline), runs the body that
+// makes the page load from a site, lifts it, and proves the cell from the fake's answers and what the page shows; the
+// census reads the claims off the calls' string arguments.
 // req/checks/host-matrix: a test's claim on one cell of the package host's matrix, proven as it is made. A cell is a place
 // the shell loads from the host (hostLoad("<site>", ...)) and a pair of what the service worker holds and a change to the
 // host's reach on which the table (host_matrix.json) says the load fails; a test claims it inside hostCovering(), which
@@ -12,11 +15,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { check } from "./checks.mjs";
-import { cdnCalls, cdnReach } from "./fakes/cdn.mjs";
+import { check } from "../checks.mjs";
+import { cdnCalls, cdnReach } from "../fakes/cdn.mjs";
 
 const HOST = "https://cdn.jsdelivr.net/";
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const HOST_MATRIX = JSON.parse(fs.readFileSync(path.join(REPO, "web-tests", "host_matrix.json"), "utf8"));
 
 // the cell's change set on the page's context, and lifted

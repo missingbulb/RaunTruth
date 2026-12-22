@@ -1,6 +1,10 @@
 // The stand-in Drive's members option (stand_in_drive.mjs): ROOT is read by the members alone, a signed-in non-member
 // and a signed-out reader refused it, and a folder in it shared with anyone with the link still read by both. Asks the
 // Drive fake as its route would, with no page. Exits 1 on a failed check, 2 when it cannot run.
+// How it works: a test of the test kit itself, with no browser. It writes a small root on disk, builds the stand-in
+// over it with the members option, and asks the Drive fake's own request handler (driveAnswers) as the page's route
+// would, by its raw Drive API addresses and tokens, then flips a folder's access in the fake's state to see the
+// sharing it adds. Arranging through the world would hide the very handler it tests.
 //   node web-tests/stand_in_members_driver.mjs
 import fs from "node:fs";
 import os from "node:os";
