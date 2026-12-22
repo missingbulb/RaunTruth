@@ -1956,7 +1956,7 @@ nobody has decided: what the page does there is not a requirement yet.
   image is dropped, its model unused, and the status line says "The algorithm's answer was not used: this image already
   has a model." A stored history of before this, holding a later run, replays that run from its output alone; where that
   is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
-  `web-tests/test_truth_actions.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
@@ -4565,7 +4565,7 @@ nobody has decided: what the page does there is not a requirement yet.
   action runs (a finder, say), a photocopier's light sweeps back and forth over the image, with
   what it is doing and the elapsed time below. Set by the owner on 2026-11-10, the light is the shell's: a
   study says only that it works and what it is doing, and over an image the shell sweeps it, in every study
-  alike. Test: `web-tests/test_status_bar_page.py`.
+  alike. Test: `web-tests/test_status_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page

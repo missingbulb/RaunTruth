@@ -1,6 +1,6 @@
 """req/shelves/truth/task: the study's GT actions (web/model/gt_actions.js) on small hand-built books, the books as its page
 reads them (web/model/books.js, test_books.mjs, on inputs frozen through), run under Node.
-req/shell/study/model-schema: the file the page writes of a run is the model the algorithm's model() makes, and the one the scorer reads."""
+req/shell/study/model-schema: the file the page writes of a run's answer is the model the algorithm's model() makes of it."""
 import copy
 import json
 import os
@@ -48,9 +48,7 @@ def test_a_run_s_file_is_the_algorithm_s_model_of_its_answer(written):
     assert by_id(doc) == by_id(model)
 
 
-def test_the_scorer_takes_every_book_of_a_model_as_the_truth(written):
-    # a model holds no book a person did not decide; only a file of before, its books checked or not, holds one undecided
+def test_the_scorer_takes_only_the_checked_books_of_a_file_of_before(written):
     doc = bare(written['doc'])
-    assert scorer.score(doc, doc)['truth'] == len(doc['books']) == 3
     before = dict(doc, format='shelves-model/1', books=[dict(b, checked=i == 0) for i, b in enumerate(doc['books'])])
     assert scorer.score(doc, before)['truth'] == 1

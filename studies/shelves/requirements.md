@@ -89,7 +89,8 @@ read for a title matcher; matching the titles is not part of it.
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
   than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
   (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
-  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`; key 2,
+  `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/shelves/books/text-toggle` The Model menu's Book text, on as the study opens, turns the books' text over the photo off and on; off, each book shows as its outline alone.
@@ -283,7 +284,9 @@ read for a title matcher; matching the titles is not part of it.
   bottom left while a book is open, the study listening to no key itself. Set by the owner on 2026-11-19 (#899),
   with the book's fields (`req/shelves/truth/fields`): Alt+↓ and Alt+↑ in a field swap it with the field below or
   above, or move only the text selected in it there; Tab moves between the fields; and the second Enter is asked
-  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`; each
+  key doing what its button does, `web-tests/test_every_study_page.py`; a key held or off, and its hint on the button,
+  `web-tests/test_keys_page.py`.
   </details>
 
 - `req/shelves/truth/menu` In edit mode, right-clicking a book offers its edits, each the GT action its task's control makes: Edit text, Approve this book, Swap title and author, Flip upside down, Delete this book.
@@ -397,11 +400,12 @@ read for a title matcher; matching the titles is not part of it.
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
-  Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  Test: `studies/shelves/web-tests/test_shelves_page.py`; Undo and Redo, and the walk to its end,
+  `web-tests/test_every_study_page.py`; the draft kept and continued, `web-tests/test_gt_history_page.py`.
 
   Set by the owner on 2026-11-29 (`req/shell/analysis/modes`): an analysis Start began counts as a model on view from
   Start on, so its photo can be edited before Find books answers; a press of Enter Edit Mode or Back to View Mode asks
-  Python nothing and keeps the study as it is. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  Python nothing and keeps the study as it is. Test: `web-tests/test_annotate_mode_page.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
