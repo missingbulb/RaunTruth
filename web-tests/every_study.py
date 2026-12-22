@@ -23,7 +23,7 @@ REPO = os.path.dirname(HERE)
 sys.path[:0] = [os.path.join(REPO, 'lab'), os.path.join(REPO, 'dev', 'tools', 'build')]
 import build  # noqa: E402  (the site build, which reads each study's layout)
 import study as lab_study  # noqa: E402  (the lab's)
-from run import Services  # noqa: E402
+from run import Services  # noqa: E402  (the lab's)
 
 DIRS = {os.path.basename(d): d for d in build.study_dirs() if build.study_layout.read(d).get('python')}
 # the site's own studies, the tests' own aside: it has no sample of its own, and its run is the shell's tests'
@@ -89,9 +89,10 @@ class Study:
         return load(f'scorer_{self.id}', os.path.join(self.dir, 'scorer.py'))
 
     def sample(self, folder):
-        """The path of the study's sample, its image or, for a study of stacks, its stack, written in folder."""
+        """The path of the study's sample, its image or, for a study of stacks, its stack, written in folder: the one
+        its shell states are walked on, or its `found` where nothing is found in that one."""
         m = load(f'{self.id}_samples', os.path.join(self.dir, self.own('states.json')['samples']))
-        return (getattr(m, 'image', None) or m.stack)(str(folder))
+        return next(getattr(m, k) for k in ('found', 'image', 'stack') if hasattr(m, k))(str(folder))
 
     @functools.cached_property
     def image(self):
