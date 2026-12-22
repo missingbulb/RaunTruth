@@ -4,6 +4,8 @@
 // keeps a part being hidden displayed, fading, as it goes, which no stylesheet can where the engine transitions no
 // display (Firefox).
 const FOLDS = "[data-fold], #gt-tasks .task-body";
+// what the stylesheet opens and closes by a clip, which it moves itself while the part is displayed: kept so as it goes
+const CLIPPED = "#edit-history";
 
 export function foldMotion() {
   if (CSS.supports("interpolate-size", "allow-keywords")) return;
@@ -19,10 +21,28 @@ export function foldMotion() {
   });
   /** @param {Node} root */
   const watch = (root) => {
-    if (/** @type {Element} */ (root).matches?.(FOLDS)) sizes.observe(/** @type {Element} */ (root));
-    for (const f of /** @type {ParentNode} */ (root).querySelectorAll?.(FOLDS) || []) sizes.observe(f);
+    if (/** @type {Element} */ (root).matches?.(`${FOLDS}, ${CLIPPED}`)) sizes.observe(/** @type {Element} */ (root));
+    for (const f of /** @type {ParentNode} */ (root).querySelectorAll?.(`${FOLDS}, ${CLIPPED}`) || []) sizes.observe(f);
   };
   watch(document);
+
+  /** @param {HTMLElement} f */
+  function hold(f) {
+    f.style.setProperty("--fold-display", shown.get(f) || "block");
+    f.dataset.foldGoing = "";
+    held.add(f);
+  }
+
+  /** @type {WeakMap<HTMLElement, object>} */
+  const clips = new WeakMap();
+  /** @param {HTMLElement} f */
+  function clip(f) {
+    const mine = {};
+    clips.set(f, mine);
+    if (!f.hidden) { if (held.delete(f)) release(f); return; }
+    hold(f);
+    Promise.allSettled(f.getAnimations().map((a) => a.finished)).then(() => { if (clips.get(f) === mine && held.delete(f)) release(f); });
+  }
 
   /** @param {HTMLElement} f */
   function fold(f) {
@@ -33,11 +53,7 @@ export function foldMotion() {
     const style = getComputedStyle(f), to = style.height, timing = heightTiming(style);
     if (!timing || from === to || !from.endsWith("px") || !to.endsWith("px")) return;
     const going = f.hidden;
-    if (going) {
-      f.style.setProperty("--fold-display", shown.get(f) || "block");
-      f.dataset.foldGoing = "";
-      held.add(f);
-    }
+    if (going) hold(f);
     const a = f.animate(going ? { height: [from, to], opacity: [fade, "0"] } : { height: [from, to] }, timing);
     runs.set(f, a);
     const over = () => {
@@ -55,6 +71,7 @@ export function foldMotion() {
       if (c.type === "childList") { for (const n of c.addedNodes) watch(n); continue; }
       const t = /** @type {HTMLElement} */ (c.target);
       if (c.attributeName === "hidden" && t.matches("[data-fold]")) moved.add(t);
+      else if (c.attributeName === "hidden" && t.matches(CLIPPED)) clip(t);
       else if (c.attributeName === "class" && t.matches("#gt-tasks li") && t.classList.contains("now") !== /(^|\s)now(\s|$)/.test(c.oldValue || "")) {
         const body = t.querySelector(":scope > .task-body");
         if (body) moved.add(body);

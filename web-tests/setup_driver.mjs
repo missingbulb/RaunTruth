@@ -116,8 +116,11 @@ await deviceOf(page).close();
 
 // offline: it says it needs the internet and asks Drive nothing
 const was = w.driveCalls().length;
-page = await open(true, { setup: true, arranging: (d) => d.seemingOffline() });
-await idle(page);
+// (the signed-in user's settings are not synced, and the page says so)
+await expecting(/settings not synced/, async () => {
+  page = await open(true, { setup: true, arranging: (d) => d.seemingOffline() });
+  await idle(page);
+});
 const off = await look(page, () => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
 await check(off[0] && !off[1] && /needs the internet/i.test(off[2]), "offline, the page says Study Setup needs the internet", off);
 await check(w.driveCalls().length === was, "and it makes no Drive call", w.driveCalls().slice(was).map((c) => [c.kind, c.id]));

@@ -30,6 +30,7 @@ import { walk } from "./explore.mjs";
 import { look } from "./page_look.mjs";
 import { kindOf, leavesTheApp } from "./actions.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
+import { screenCast } from "./screen_cast.mjs";
 
 const ME = fileURLToPath(import.meta.url), HERE = path.dirname(ME);
 const VERDICTS = ["yes", "partly", "no"];
@@ -209,7 +210,7 @@ async function serve(flags) {
   const driver = {
     async opened(o) {
       page = o.page;
-      cdp = await page.context().newCDPSession(page);
+      cdp = await screenCast(page);
       page.on("filechooser", () => chosen.push(SAMPLES[current?.action.file || "png"]));
     },
     next: () => new Promise((ok) => { give = ok; isReady(); }),

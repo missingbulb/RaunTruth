@@ -16,7 +16,7 @@
 // behind it is started in the page and waits out the browser's 5 s user activation. Google's sign-in fake is set by
 // hand to answer with a renewed token, only after a read, or by closing; its requests and Drive's are read raw; the
 // page's clock is installed and run on to the token's end; and Chromium's DevTools say where Google's window opens.
-import { testWorld, expecting, check, image, ran, played, until } from "./world.mjs";
+import { testWorld, expecting, check, image, ran, played, until, orMissed } from "./world.mjs";
 import { ENGINE } from "./engine.mjs";
 import { LOAD } from "./deadlines.mjs";
 
@@ -42,9 +42,9 @@ const answerAfterRead = () => {
 // clock moved on past it: a page opened with it run out asks at once, req/shell/account/sign-in-again); reads(): the
 // bearer of each read of the private folder; asked(): what Google's window was asked since it opened
 const OPENED = 50 * 60e3;
-async function session(left) {
+async function session(left, { clock = left < 0 } = {}) {
   const device = w.device().signedInAs(tester, { tokenLeft: left < 0 ? OPENED : left, token: OLD }).recordsMotions(), ctx = await device.context();
-  if (left < 0) await ctx.clock.install();
+  if (clock) await ctx.clock.install();
   const calls = drive.calls.length, asks = google.asked.length;
   const listings = () => drive.calls.slice(calls).filter((c) => c.kind === "list" && c.parent === PRIVATE);
   const reads = () => listings().map((c) => c.token);
@@ -54,11 +54,15 @@ async function session(left) {
     addEventListener("DOMContentLoaded", () => {
       const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
       b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
-      b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
+      // the module in before any click: the page does not count its loading as work, so a click would end with nothing read
+      const drive = import(location.origin + "/web/storage/drive.js");
+      drive.then(() => { b.dataset.ready = ""; });
+      b.onclick = () => drive.then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
       document.body.append(b);
     });
   }, PRIVATE);
   const page = await device.opens("viewer", { until: "title" });
+  await page.waitForSelector("#test-read[data-ready]");
   if (left < 0) await page.clock.fastForward(OPENED - left);
   page.asked = asked;
   return { device, ctx, page, reads, listings };
@@ -103,10 +107,10 @@ async function click(page) {
   check(!(await ran(page, slid, [{ name: "max-width" }])).missing, "having slid open");
   check(await page.evaluate(() => { const b = $("#why-flicker"); return b.previousElementSibling.id === "sb-report" && b.nextElementSibling.id === "sb-version"; }),
     "between the report icon and the version");
-  const shutFrom = await played(page);
   await page.clock.runFor(3100);
   check(!(await flickerOpen(page)), "and shut three seconds later");
-  check(!(await ran(page, shutFrom, [{ name: "max-width" }])).missing, "sliding shut");
+  // counted from the click, the slide open among them: a slow machine takes the three seconds to get here, and it is sliding shut already
+  check(!!(await orMissed(page.waitForFunction((n) => window.cssMotions.slice(n).filter((m) => m.name === "max-width" && m.ended).length > 1, slid))), "sliding shut");
   check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
   await ctx.close();
 }
@@ -175,13 +179,18 @@ async function click(page) {
 
 {
   // offline, Google's window could show only the browser's offline page: a click that would renew asks Google nothing
-  const { device, ctx, page } = await session(-3600e3);
+  // (offline before the token runs out: a test's own evaluate lends the page the user activation a click would, so a read of
+  // the page's own might renew the token before the network goes)
+  const { device, ctx, page } = await session(OPENED, { clock: true });
   // the page's ready-time work ended first: the network cut under it would fail its reads at no moment the test chose.
   // The disk bar's count, read from the studies' files, is work the page does not count, so its drawing is waited for
   await until(page, () => !!document.querySelector("#sb-disk .v")?.textContent);
   await device.goesOffline(page);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
+  const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, async () => {
+    await page.clock.fastForward(OPENED + 3600e3);
+    return click(page);
+  }, { maybe: true });
   check(asked.length === 0 && /^error: Offline/.test(got), "offline, with the token run out, a click that reads Drive opens no Google window and fails saying the page is offline", { got, asked });
   await device.backOnline(page);
   await ctx.close();

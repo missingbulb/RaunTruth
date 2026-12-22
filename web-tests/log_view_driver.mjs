@@ -3,8 +3,11 @@
 // the visit's records newest first under a line naming the visit; Errors, each error a line opening onto its whole
 // text; each empty tab saying so; Copy log and Download log; and Study Setup's item showing Study Setup's own log.
 // Exits 1 on a failed check, 2 when it cannot run.
+// How it works: a person's path, but for the stack of a thrown error, which is told by the shape the engine under test
+// writes one in (engine.mjs).
 //   node web-tests/log_view_driver.mjs
 import { testWorld, expecting, mustHold, idle, look, copied, download, errsInPage } from "./world.mjs";
+import { STACK_FRAME } from "./engine.mjs";
 
 const w = await testWorld();
 
@@ -71,7 +74,7 @@ try {
     });
     await mustHold(!!err && /Error: thrown-for-the-log-view/.test(err.summary) && /×1/.test(err.summary) && !err.open,
       "Errors lists each error as a line with its kind, message and how often, folded", err);
-    await mustHold(/Before it:/.test(err.body) && /\bat\b/.test(err.body), "opening onto its whole text, its records before it and its stack", err?.body.slice(0, 300));
+    await mustHold(/Before it:/.test(err.body) && STACK_FRAME.test(err.body), "opening onto its whole text, its records before it and its stack", err?.body.slice(0, 300));
 
     const file = await download(page, () => page.click("#log-download"));
     await mustHold(/^rauntruth-log-study-page-\d{4}-\d\d-\d\d\.jsonl$/.test(file.name), "Download log saves the whole log as the report's link does", file.name);

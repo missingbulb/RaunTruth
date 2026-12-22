@@ -54,6 +54,25 @@ const done = (/** @type {IDBTransaction} */ tx) => new Promise((ok, bad) => {
   tx.addEventListener("abort", () => bad(tx.error), { once: true });
 });
 
+// A write's steps, each request or promise they yield answered where it settles: a request in its own event, where its
+// transaction still takes writes. After an await it may not: Firefox's window.open runs events, a read's among them, before the
+// promises they settle.
+/** @param {() => Generator<IDBRequest | Promise<unknown>, void, any>} steps @returns {Promise<void>} */ // types: each yield is cast to what it asked for
+const inEvents = (steps) => new Promise((ok, bad) => {
+  const run = steps();
+  /** @param {() => IteratorResult<IDBRequest | Promise<unknown>, void>} go */
+  const step = (go) => {
+    try {
+      const { value: r, done } = go();
+      if (done || !r) return ok();
+      if (r instanceof Promise) return void r.then((v) => step(() => run.next(v)), (e) => step(() => run.throw(e)));
+      r.addEventListener("success", () => step(() => run.next(r.result)), { once: true });
+      r.addEventListener("error", () => step(() => run.throw(r.error)), { once: true });
+    } catch (e) { bad(e); }
+  };
+  step(() => run.next());
+});
+
 /** @param {IDBFactory} idb @param {string} name @returns {Promise<IDBDatabase>} */
 function openDb(idb, name) {
   const r = idb.open(name, 1);
@@ -201,7 +220,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
     const delta = counted; counted = {};
     const fresh = sizeOf(chunk) > CHUNK;
     if (fresh) { index++; chunkStart = recs.length; }
-    await track((async () => {
+    await track(inEvents(function* () {
       try {
         const tx = d.transaction(["chunks", "errors", "meta"], "readwrite");
         tx.objectStore("chunks").put(chunk);
@@ -210,13 +229,13 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
         for (const [fp, n] of adds) {
           const mine = errors.get(fp);
           if (!mine) continue;
-          const kept = /** @type {ErrorEntry | undefined} */ (await req(er.get(fp)));
+          const kept = /** @type {ErrorEntry | undefined} */ (yield er.get(fp));
           // another tab's first occurrence stays the one kept; this tab's repeats add to it
           const e = kept ? { ...kept, n: kept.n + n, last: Math.max(kept.last, mine.last) } : { ...mine, n: mine.n };
           er.put(e); errors.set(fp, e); sizes.set(`e/${fp}`, sizeOf(e));
         }
         const meta = tx.objectStore("meta");
-        const u = /** @type {Usage} */ (await req(meta.get("usage"))) || { life: {}, weeks: {} }, week = isoWeek(now());
+        const u = /** @type {Usage} */ (yield meta.get("usage")) || { life: {}, weeks: {} }, week = isoWeek(now());
         const wk = (u.weeks[week] ||= {});
         for (const [k, n] of Object.entries(delta)) { u.life[k] = (u.life[k] || 0) + n; wk[k] = (wk[k] || 0) + n; }
         for (const w of Object.keys(u.weeks).sort().slice(0, -WEEKS)) delete u.weeks[w];
@@ -224,7 +243,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
         // past the budget or the errors' number mid-session: the oldest chunks and errors go, never the chunk being written
         let total = [...sizes.values()].reduce((a, b) => a + b, 0) + sizeOf(u);
         if (total > BUDGET || errors.size > MAX_ERRORS) {
-          const ch = tx.objectStore("chunks"), chunks = /** @type {Chunk[]} */ (await req(ch.getAll())).filter((c) => !(c.s === head.session && c.i >= index - 1));
+          const ch = tx.objectStore("chunks"), chunks = /** @type {Chunk[]} */ (yield ch.getAll()).filter((c) => !(c.s === head.session && c.i >= index - 1));
           /** @type {{ at: number, key: string, del: () => unknown, fp?: string }[]} */
           const items = [...chunks.map((c) => ({ at: c.end, key: `${c.s}/${c.i}`, del: () => ch.delete([c.s, c.i]) })),
             ...[...errors.values()].map((e) => ({ at: e.last, key: `e/${e.fp}`, del: () => er.delete(e.fp), fp: e.fp }))].sort((a, b) => a.at - b.at);
@@ -234,14 +253,14 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
             if (x.fp) errors.delete(x.fp);
           }
         }
-        await done(tx);
+        yield done(tx);
       } catch (e) {
         // the device would not keep it: the next record's write tries again with what is left; the warning, which the
         // page may log, is not that record, or a device refusing every write would be asked again without end
         refused = true;
         try { console.warn("the log could not be written:", e); } finally { refused = false; }
       }
-    })());
+    }));
   }
   if (globalThis.document) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
 

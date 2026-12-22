@@ -175,6 +175,8 @@ try {
   check(cut > 0 && after === 0, `closing the dialog stops the fetches: ${cut} asked before, ${after} after`);
   asked.length = 0;
   await open();
+  // decoded, which a browser may do a moment after the picture is in place
+  await orMissed(page.waitForFunction((rows) => { const p = document.querySelectorAll("#remote-list .item:not(.folder) .pic"); return rows.every((k) => p[k].querySelector("img")?.naturalWidth); }, had, { timeout: STEP }));
   pics = await shown();
   check(had.every((k) => pics[k] === k + 1) && asked.length === 0, `reopened, the thumbnails fetched before show at once, none fetched again: ${had.filter((k) => pics[k] !== k + 1)}; asked ${asked}`);
   await page.evaluate(() => { $("#remote-list").scrollTop = $("#remote-list").scrollHeight / 2; });

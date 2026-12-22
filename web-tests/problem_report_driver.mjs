@@ -17,6 +17,7 @@ import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { idle } from "./page_until.mjs";
 import { pw, launch, expecting, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
+import { CLIPBOARD, STACK_FRAME } from "./engine.mjs";
 import { world } from "./world.mjs";
 import { githubIssues } from "./fakes/github_issues.mjs";
 
@@ -152,7 +153,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
     await page.waitForFunction(() => $("#sb-report").classList.contains("has-error"));
   });
   await mustHold(await marked(page), "an error the page met marks the report icon");
-  await mustHold((await kept(page)).errors.some((e) => /thrown-for-the-test/.test(e.msg) && /\bat\b/.test(e.stack)), "and is kept at once, with its stack");
+  await mustHold((await kept(page)).errors.some((e) => /thrown-for-the-test/.test(e.msg) && STACK_FRAME.test(e.stack)), "and is kept at once, with its stack");
   await page.click("#sb-report");
   await goOn(page);
   const q = await issue(page);
@@ -164,7 +165,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “a recent image”$/) && at(/Clicked “a recent image”$/) < at(/Clicked “Settings…”/)
     && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “Unsupported browser”$/) && /Opened Report a problem$/.test(lines.at(-1)),
     `and the log's last lines, oldest first, the error among them where it came:\n${q.actions}`);
-  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “Settings…”/.test(q.errors) && /\n\s*at /.test(q.errors),
+  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “Settings…”/.test(q.errors) && STACK_FRAME.test(q.errors),
     `the error the page met is given whole, with what came before it and its stack:\n${q.errors}`);
   await mustHold(!(await marked(page)), "reported, the icon's mark goes");
   const log = await kept(page);
@@ -182,6 +183,9 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // the log copied where the browser refuses the clipboard: the dialog says so, "download it" a link in its words, the dialog not moving
   const box = () => page.evaluate(() => { const r = $("#report-dlg").getBoundingClientRect(); return [r.top, r.height]; });
   const still = await box();
+  // Chromium refuses a page with no permission; the other engines take any press's copy, and refuse here as it does
+  const asksFirst = CLIPBOARD.includes("clipboard-write");
+  if (!asksFirst) await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError")); });
   await expecting(/could not be copied/, async () => {
     await page.click("#report-copy"); await page.waitForFunction(() => $("#report-msg").textContent);
     // asked again, the same words stay as they are
@@ -199,7 +203,8 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#sb-report");
   await mustHold(await page.textContent("#report-download") === "download it" && await page.textContent("#report-copy") === "copy it" && !(await page.textContent("#report-msg")),
     "opened again, the report's links read download it and copy it, and no message is left");
-  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await ctx.grantPermissions(CLIPBOARD);
+  if (!asksFirst) await page.evaluate(() => { delete navigator.clipboard.writeText; });
   await page.click("#report-copy");
   await page.waitForFunction(() => $("#report-copy").textContent === "Copied!");
   await mustHold(/^\{"session":/.test(await page.evaluate(() => navigator.clipboard.readText())), "the clipboard allowed, the whole log is copied and the link says Copied!");

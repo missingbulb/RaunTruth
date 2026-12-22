@@ -18,7 +18,7 @@ import { COPY } from "./instruments/page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
 import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
-import { sources as stallSources } from "./stalls.mjs";
+import { sources as stallSources, TELLS, toldBy } from "./stalls.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -160,7 +160,12 @@ const LEFT = /^NS_BINDING_ABORTED$|cancell?ed/i;
 const byWorker = (q) => /\.m?js$/.test(q.headers().referer?.replace(/[?#].*$/, "") || "");
 // the engine's own wording of a failed request, which the harness has said above as a failed load
 if (ENGINE === "firefox") declared.add({ pattern: /^error: \[JavaScript Error: "Cross-Origin Request Blocked: .*\(Reason: CORS request did not succeed\)/, seen: 0 });
-if (ENGINE === "webkit") declared.add({ pattern: /^error: Failed to load resource: (WebKit encountered an internal error|Connection terminated unexpectedly)/, seen: 0 });
+if (ENGINE === "firefox") declared.add({ pattern: /^warning: \[JavaScript Warning: "(Loading failed for the module with source|Module source URI is not allowed in this document:) /, seen: 0 });
+if (ENGINE === "webkit") declared.add({ pattern: /^error: Failed to load resource: (WebKit encountered an internal error|Connection terminated unexpectedly|Could not parse HTTP response)/, seen: 0 });
+// The addresses the server refused, each said above as Chromium says it: Firefox says a refused module a second time, as
+// one of the wrong type, and its request as failed.
+const refusedAt = new Set();
+const refusedModule = (m) => ENGINE === "firefox" && refusedAt.has(m.text().match(/Loading module from “([^”]+)” was blocked because of a disallowed MIME type/)?.[1]);
 // the addresses a worker asked for: WebKit's console says a worker's refused load as it says the page's
 const workerAsked = new Set();
 const ofWorker = (m) => ENGINE === "webkit" && /^Failed to load resource/.test(m.text()) && workerAsked.has(m.location()?.url);
@@ -222,6 +227,29 @@ function leaves(ctx) {
   ctx.close = (...a) => { for (const page of ctx.pages()) leaving.add(page); return close(...a); };
 }
 
+// Playwright's Firefox takes its pages offline and leaves their workers online, where a person's Firefox takes both: each
+// page tells its worker, whose navigator.onLine then says so. The worker's own file goes to it with what listens before it.
+const TELLS_WORKERS = () => {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const workers = new BroadcastChannel("harness: online"), tell = () => workers.postMessage(navigator.onLine);
+  for (const e of ["online", "offline"]) addEventListener(e, tell);
+  // a worker just started asks
+  workers.onmessage = (e) => { if (e.data === "?") tell(); };
+};
+const HEARS_ONLINE = `{ let on = true; const page = new BroadcastChannel("harness: online");
+  Object.defineProperty(navigator, "onLine", { get: () => on });
+  page.onmessage = (e) => { if (typeof e.data !== "boolean" || e.data === on) return; on = e.data; dispatchEvent(new Event(on ? "online" : "offline")); };
+  page.postMessage("?"); }
+`;
+async function workersGoOffline(ctx, outside) {
+  await ctx.addInitScript(TELLS_WORKERS);
+  outside.route((u) => u.pathname === "/web/worker.js", async (route) => {
+    const site = await route.fetch(), body = await site.text();
+    // a test's worker that is no code hears nothing
+    return route.fulfill({ response: !site.ok || !body ? site : { ...site, body: HEARS_ONLINE + body } });
+  });
+}
+
 // The requests the outside server cut, a fake failing one or its context offline, by address or by https host, each
 // with the failure it stands for. The browser names such a failure by how the connection ended; the harness says it
 // as what it stands for.
@@ -249,13 +277,16 @@ async function install(ctx, world, outside) {
     if (on && !cutting) await atRest();
     if (on) offlineNow.add(ctx); else outside.offline = false;
     await setOffline(on);
+    // (Playwright's Firefox answers before its pages have heard, and a request cut meanwhile fails with the page still online;
+    // a page whose test says what it reads, whatever the network, is not waited for)
+    if (ENGINE === "firefox") await Promise.all(ctx.pages().map((page) => page.waitForFunction((offline) => (window.deviceTraits && "online" in window.deviceTraits) || navigator.onLine !== offline, on).catch((e) => { if (!page.isClosed()) throw e; })));
     if (!on) offlineNow.delete(ctx);
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await timed("open", newPage, "newPage"); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  ctx.newPage = async () => { const page = await timed("open", newPage, "newPage"); onSitePages(page); ownRoutes(page); crashesHeard(page); fillsAsTyped(page); ledgered(page); return page; };
   // a kept context opens with a page of its own, which a driver uses as it is
-  for (const page of ctx.pages()) ledgered(page);
+  for (const page of ctx.pages()) { fillsAsTyped(page); ledgered(page); }
   devtoolsLedgered(ctx);
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
@@ -269,10 +300,13 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
   await ctx.addInitScript(PAGE_LEDGER);
   if (CUT) await ctx.addInitScript(SAYS_LEAVING, LEAVES);
+  if (ENGINE !== "chromium") await ctx.addInitScript(TELLS);
+  if (ENGINE === "firefox") await workersGoOffline(ctx, outside);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
+    if (m.type() === "debug" && toldBy(m.page(), m.text())) return;
     if (m.text() === LEAVES) { if (m.page()) leaving.add(m.page()); return; }
-    if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
+    if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m) || refusedModule(m)) return note(`${m.type()}: ${m.text()}`);
     heard(m);
   });
   ctx.on("weberror", (e) => {
@@ -286,17 +320,31 @@ async function install(ctx, world, outside) {
   ctx.on("requestfailed", (q) => {
     awayEnded(q);
     const why = q.failure()?.errorText || "";
+    if (why === "NS_ERROR_CORRUPTED_CONTENT" && refusedAt.has(q.url())) return note(`request failed: ${q.method()} ${q.url()}: ${why}`);
     note(`request failed: ${q.method()} ${q.url()}: ${why}`);
     // WebKit names every request a route turns away the same, the harness's own turning away while offline too
     const name = cutName(q.url()) || ((offlineNow.has(ctx) || sentOffline.has(q)) && NET[why] ? "ERR_INTERNET_DISCONNECTED" : NET[why] || why);
     if (SILENT.failed && !LEFT.test(why) && !byWorker(q) && !q.url().startsWith("blob:") && !closing.has(ctx)) said("error", `Failed to load resource: net::${name}`, q.url());
   });
   ctx.on("response", (r) => {
-    if (r.status() < 400) return;
+    if (r.status() < 400) return void refusedAt.delete(r.url());
+    refusedAt.add(r.url());
     note(`answered ${r.status()}: ${r.request().method()} ${r.url()}`);
     if (SILENT.refused && !byWorker(r.request())) said("error", `Failed to load resource: the server responded with a status of ${r.status()} (${r.statusText()})`, r.url());
   });
   return ctx;
+}
+
+// A person gives a dialog's field the keyboard by a press before typing in it, where Playwright's fill moves the
+// keyboard there by script, which a dialog still placing its first focus (web/base/dialog_start.js) takes back: in
+// Firefox and WebKit, whose fill types nothing into a field that lost it, the text is lost.
+function fillsAsTyped(page) {
+  const fill = page.fill.bind(page), press = page.click.bind(page);
+  page.fill = async (selector, value, o) => {
+    const field = await page.$(selector);
+    if (await field?.evaluate((el) => el.matches("dialog:modal :is(textarea, input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=number])") && document.activeElement !== el)) await press(selector, o);
+    return fill(selector, value, o);
+  };
 }
 
 // a page's loads, sleeps, actions and calls into it told in the run's wait ledger (wait_ledger.mjs)

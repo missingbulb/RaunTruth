@@ -60,10 +60,10 @@ let tried = 0;
 async function decoders(page, heif, openjpeg) {
   const n = ++tried;
   await expecting(DECODED, async () => {
-    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) } });
+    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) }, readsFile: true });
     // back online, the page keeps Python's files again
     await idle(page);
-    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) } });
+    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) }, readsFile: true });
     await idle(page);
   }, { maybe: true });
 }
@@ -83,7 +83,7 @@ async function count(claim, says, page) {
   await page.waitForFunction(() => /^Downloading Python/.test($("#status").textContent), null, { timeout: STEP });
   // said plainly, not as an error
   const failed = async () => { const { text, err } = await said(page); return /not on this device|did not answer/.test(text) && says(text) && !err; };
-  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly"), async () => {
+  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly|Unexpected response MIME type"), async () => {
     await claim(page, async () => {
       python.release();
       await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|Error/.test($("#status").textContent), null, { timeout: STEP });

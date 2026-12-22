@@ -257,7 +257,7 @@ try {
     await deleted.device.close();
     // Google throttling the site's downloads from before a first visit: the settings files go unread, the list's names standing
     w.driveThrottles();
-    await expecting(/throttl|ERR_FAILED/, async () => {
+    await expecting(/throttl|ERR_FAILED|Cross-Origin Request Blocked/, async () => {
       const throttled = await listingHeld(() => {}), { read: readThrottled } = throttled;
       await covering(throttled.page, "directory.settings", "id", "throttled", async () => {
         await readThrottled();
@@ -289,28 +289,26 @@ try {
         await idle(page);
       } };
     };
-    // what the page says of what the network's going stopped: its study's files, Drive's reads, the settings' sync
+    // what the page says of what the network's going stopped: its study's files, Drive's reads, the settings' sync, until
+    // the page closes, as a picture it draws last is asked for once its work has ended
     const OFFLINE_LOAD = /DISCONNECTED|not read|not asked|Google Drive/;
     const opened = async (page, what) => check(await look(page, (id) => !!document.querySelector("#title")?.textContent && location.pathname.endsWith(`/${id}`)
       && !document.querySelector("#notice:not([hidden])"), A), what, page.url());
     const kin = w.device().signedInAs(ada).keepsStudyDirectory(), members = await listHeld(kin);
-    await covering(members.page, "members.readable", "listing", "offline", async () => {
-      await expecting(OFFLINE_LOAD, members.cut);
+    await expecting(OFFLINE_LOAD, () => covering(members.page, "members.readable", "listing", "offline", async () => {
+      await members.cut();
       await opened(members.page, "who may open which study unasked offline, the study opens");
-    });
-    await kin.close();
+    }).then(() => kin.close()));
     const first = w.device().signedInAs(ada), listing = await listHeld(first);
-    await covering(listing.page, "menu.directory", "listing", "offline", async () => {
-      await expecting(OFFLINE_LOAD, listing.cut);
+    await expecting(OFFLINE_LOAD, () => covering(listing.page, "menu.directory", "listing", "offline", async () => {
+      await listing.cut();
       await opened(listing.page, "the roots' listing unasked offline, the study opens");
-    });
-    await first.close();
+    }).then(() => first.close()));
     const visitor = w.device(), open = await listHeld(visitor);
-    await covering(open.page, "menu.open", "verdict", "offline", async () => {
-      await expecting(OFFLINE_LOAD, open.cut);
+    await expecting(OFFLINE_LOAD, () => covering(open.page, "menu.open", "verdict", "offline", async () => {
+      await open.cut();
       await opened(open.page, "whether a study is open to a visitor unasked offline, the study opens");
-    });
-    await visitor.close();
+    }).then(() => visitor.close()));
   }
 } finally {
   await w.end();

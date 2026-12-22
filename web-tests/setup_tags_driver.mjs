@@ -7,6 +7,8 @@
 // card's first tag off with its other chips kept - each in the files the study keeps. A study a page of before left hide rules in opens
 // with each image a rule hid hidden itself, and the rules gone.
 // Exits 1 on a failed check, 2 when it cannot run.
+// How it works: a person's path, but for one check, which opens each folder's menu by its attribute and measures the list
+// at once, before the page can hear of it: the moment between the two is one no wait can stop at.
 //   node web-tests/setup_tags_driver.mjs ANSWERS STUDIES ROOT
 import { expecting, standIn, idle, image, card, head, openDetail, shownTags, addInDetail, tagRow, tagTool, flipKind, answerTagDialog, tagFolder, look } from "./world.mjs";
 import { createHash } from "node:crypto";
@@ -164,6 +166,13 @@ await check(replaces(k) === 1 && !JSON.stringify(t).includes("stained"), "confir
 
 // (9) a folder's menu: Tag every image in this folder… writes the folder's record, its heading shows the chip; a tag made hidden, the
 // folder's record holds it under hidden_tags; a folder holding only folders is tagged from its own heading
+// (a menu opened is out of the list's own layout from the start, before the page has placed it: WebKit may draw a frame
+// between the two, where the menu would have the list scroll; so each is measured as it opens, before the page hears)
+const opening = await look(page, () => {
+  const rows = document.querySelector("#images-rows"), size = () => [rows.clientWidth, rows.clientHeight, rows.scrollWidth, rows.scrollHeight].join();
+  return [...rows.querySelectorAll("details.folder-menu")].map((menu) => { const was = size(); menu.open = true; const now = size(); menu.open = false; return { was, now }; });
+});
+await check(opening.length === 4 && opening.every((o) => o.was === o.now), "a folder's menu opening leaves the list's size and scroll as they were", opening);
 await tagFolder(page, A.id, "day:1");
 await tagFolder(page, A.id, "mouse:7");
 await flipKind(page, "mouse:7");
