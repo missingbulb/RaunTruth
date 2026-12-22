@@ -62,6 +62,8 @@ const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-t
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
 const tips = await allTips(page);
+// a wider font, as some machines have, so the foot of a tip with Show me wraps where the others' do not
+await page.addStyleTag({ content: "#idle-tip .tip-foot button { letter-spacing: 0.5px; }" });
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
 for (const n of tips) {

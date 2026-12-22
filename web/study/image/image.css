@@ -97,7 +97,8 @@
 .tip-card h3 { margin: 4px 0 6px; font-size: var(--fs-10); }
 .tip-card p { margin: 0; line-height: 1.5; text-wrap: pretty; }
 .tip-card p a { color: var(--accent); }
-#idle-tip .tip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* Next tip keeps its place on the bottom line, whatever wraps above it */
+#idle-tip .tip-foot { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 #idle-tip .tip-nav, #idle-tip .tip-acts { display: flex; gap: 10px; align-items: center; }
 /* a tip's card over the version history (req/shell/version-history) */
 #tip-dlg .tip-card { margin-bottom: 12px; }
