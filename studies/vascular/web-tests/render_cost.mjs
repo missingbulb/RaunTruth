@@ -8,7 +8,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { idleAndLeak, centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/page_counts.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
 import { network } from "./drawn_models.mjs";
 
@@ -146,6 +146,5 @@ export const scenarios = [
     after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
   { name: "flat-pan", follows: "flat-zoom", prep: (page) => flatEmpty(page), before: async (page) => { await in2d(page); return flatEmpty(page); },
     act: (page, at) => drag(page, at, [-60, -40]), after: back },
-  { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  ...idleAndLeak({ home, undo }),
 ];

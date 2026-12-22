@@ -1,6 +1,6 @@
-"""req/shelves/books/versions: the page's list of versions (web/algorithms.json) offers exactly the versions the
-study's algorithm runs, in its order, and each one's numbers (the study's metrics file, written by
-`python3 lab/run.py shelves --write`) were measured with the scorer the study holds, on every version."""
+"""req/shelves/books/versions: each version's numbers (the study's metrics file, written by
+`python3 lab/run.py shelves --write`) were measured with the scorer the study holds, on every version. That the page
+lists the versions Python runs is asked of every study (web-tests/test_every_study_algorithm.py)."""
 import json
 import importlib.util
 import os
@@ -23,10 +23,6 @@ MANIFEST = study_layout.read(STUDY)
 
 def own(rel):
     return json.load(open(os.path.join(STUDY, rel)))
-
-
-def test_the_page_lists_exactly_the_versions_python_runs_in_its_order():
-    assert [a['key'] for a in own(MANIFEST['algorithms']['list'])] == list(shelves.VERSIONS)
 
 
 def test_each_listed_version_was_measured_with_the_scorer_the_study_holds():

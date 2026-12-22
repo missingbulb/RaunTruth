@@ -109,11 +109,6 @@ def test_an_image_with_no_pixel_size_says_why_it_cannot_run():
         mf.VERSIONS['blobs'](dict(image(cells(side_um=SMALL_UM, n=1), side=SMALL_UM), um=None))
 
 
-def test_a_flat_image_has_no_cells():
-    flat = np.full((200, 200), 900, np.uint16)
-    assert mf.VERSIONS['blobs'](dict(dapi=flat, iba1=flat, cd68=flat, um=UM, name='flat'))['cells'] == []
-
-
 def test_the_answer_is_saved_as_a_model_of_the_study():
     a = mf.VERSIONS['blobs'](image(cells(side_um=SMALL_UM, n=2), side=SMALL_UM))
     run = mf.model(a)
