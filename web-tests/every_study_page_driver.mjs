@@ -64,7 +64,6 @@ const CASES = {
       const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
       return Object.keys((await import(at)).parts);
     }, study);
-    const bare = await page.locator("#image-view").screenshot();
     await run(); await rest();
     const now = await look(page);
     const inside = (box) => now.controls.filter((c) => c.ids.includes(box));
@@ -77,8 +76,16 @@ const CASES = {
     const SHOWN = {
       "summary-box": async () => { const p = await panel("#summary-box"); return p.shown && p.wide > 0 && p.text.length > "Summary".length; },
       "ground-truth-tasks": async () => { const p = await panel("#tasks-box"); return p.shown && p.wide > 0 && inside("tasks-box").some((c) => !c.disabled && !c.ids.includes("gt-submit")); },
-      // the model is on the image: the same view without it is another picture
-      "model-view-layer": async () => !bare.equals(await page.locator("#image-view").screenshot()),
+      // the model is drawn on the image: with the markings turned off (the keys legend's 2) it is another picture,
+      // looked at above the legend, whose own tile changes
+      "model-view-layer": async () => {
+        const v = await page.locator("#view").boundingBox(), clip = { ...v, height: v.height * 0.75 };
+        const marked = await page.screenshot({ clip });
+        await page.click("#markings-key"); await rest();
+        const bare = await page.screenshot({ clip });
+        await page.click("#markings-key"); await rest();
+        return !marked.equals(bare);
+      },
       // the menu over the image offers something, each item by a name
       "context-menu": async () => {
         const v = await page.locator("#view").boundingBox();
