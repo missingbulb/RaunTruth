@@ -301,29 +301,20 @@ try {
     const opened = async (page, what) => check(await page.evaluate((id) => !!document.querySelector("#title")?.textContent && location.pathname.endsWith(`/${id}`)
       && !document.querySelector("#notice:not([hidden])"), A), what, page.url());
     const kin = w.device().signedInAs(ada).keepsStudyDirectory({}), members = await listHeld(kin);
-    await expecting(OFFLINE_LOAD, async () => {
-      await covering(members.page, "members.readable", "listing", "offline", async () => {
-        await members.cut();
-        await opened(members.page, "who may open which study unasked offline, the study opens");
-      });
-      await members.page.context().close();
-    });
+    await expecting(OFFLINE_LOAD, () => covering(members.page, "members.readable", "listing", "offline", async () => {
+      await members.cut();
+      await opened(members.page, "who may open which study unasked offline, the study opens");
+    }).then(() => members.page.context().close()));
     const first = w.device().signedInAs(ada), listing = await listHeld(first);
-    await expecting(OFFLINE_LOAD, async () => {
-      await covering(listing.page, "menu.directory", "listing", "offline", async () => {
-        await listing.cut();
-        await opened(listing.page, "the roots' listing unasked offline, the study opens");
-      });
-      await listing.page.context().close();
-    });
+    await expecting(OFFLINE_LOAD, () => covering(listing.page, "menu.directory", "listing", "offline", async () => {
+      await listing.cut();
+      await opened(listing.page, "the roots' listing unasked offline, the study opens");
+    }).then(() => listing.page.context().close()));
     const visitor = w.device().welcomed("anonymous"), open = await listHeld(visitor);
-    await expecting(OFFLINE_LOAD, async () => {
-      await covering(open.page, "menu.open", "verdict", "offline", async () => {
-        await open.cut();
-        await opened(open.page, "whether a study is open to a visitor unasked offline, the study opens");
-      });
-      await open.page.context().close();
-    });
+    await expecting(OFFLINE_LOAD, () => covering(open.page, "menu.open", "verdict", "offline", async () => {
+      await open.cut();
+      await opened(open.page, "whether a study is open to a visitor unasked offline, the study opens");
+    }).then(() => open.page.context().close()));
   }
 } finally {
   await browser.close();
