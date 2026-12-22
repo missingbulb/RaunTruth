@@ -69,6 +69,8 @@
 //   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
+//   await keptOn(page) / cachedOn(page, cache, url) / storedOn(page, db, store, key)   what the device keeps: its keys, caches
+//     and databases' names; a cache's entry; a database's record
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
@@ -691,3 +693,22 @@ export function world(browser, origin) {
   };
   return w;
 }
+
+// what the device keeps, read on a page of the site's it has open: its browser keys, the names of its caches and its
+// databases
+export const keptOn = (page) => page.evaluate(async () => ({ local: { ...localStorage }, caches: await caches.keys(),
+  databases: (await indexedDB.databases()).map((d) => d.name) }));
+// an entry a cache of the device's holds for an address, {bytes, headers}, or null: as keepsCached() says one
+export const cachedOn = (page, cache, url) => page.evaluate(async ([cache, url]) => {
+  const hit = (await caches.keys()).includes(cache) && await (await caches.open(cache)).match(url);
+  return hit ? { bytes: [...new Uint8Array(await hit.arrayBuffer())], headers: Object.fromEntries(hit.headers) } : null;
+}, [cache, url]);
+// a record a database of the device's holds under a key, or undefined: as keepsDatabase() says one
+export const storedOn = (page, name, store, key) => page.evaluate(async ([name, store, key]) => !(await indexedDB.databases()).some((d) => d.name === name) ? undefined : new Promise((ok) => {
+  const q = indexedDB.open(name);
+  q.onsuccess = () => {
+    if (!q.result.objectStoreNames.contains(store)) { q.result.close(); ok(undefined); return; }
+    const g = q.result.transaction(store).objectStore(store).get(key);
+    g.onsuccess = () => { q.result.close(); ok(g.result); };
+  };
+}), [name, store, key]);
