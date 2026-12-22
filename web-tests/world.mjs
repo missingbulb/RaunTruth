@@ -90,7 +90,7 @@ import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
 import { googlePicker } from "./fakes/google_picker.mjs";
-export { check, mustHold, expecting, atRest } from "./harness.mjs";
+export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
 export { until, idle, orMissed } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { held } from "./held.mjs";
