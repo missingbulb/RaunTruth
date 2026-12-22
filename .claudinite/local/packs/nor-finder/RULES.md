@@ -63,6 +63,10 @@ the Claudinite canon instead, where every repo gets it.
   code rarely, and put each new fake to the owner as its own approval question first.
   (fakes-for-outside-systems)
 
+- **Writing a page test or a driver** - arrange, act and read through `web-tests/world.mjs` alone (its intents, verbs,
+  readers and inspectors); a test that cannot, using an instrument, a raw page call or a process, opens its driver's header,
+  or its own docstring, with a `How it works:` block. `tests-aaa-or-explained` holds both. (tests-aaa-or-explained)
+
 - **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
   studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing
   intent there or on its fake, never by reaching into a fake's state or writing the page's records
@@ -146,6 +150,13 @@ the Claudinite canon instead, where every repo gets it.
 
   ```
   python3 dev/tools/test-image/quick.py affected
+  ```
+
+- **Fixing one failure of a test of many cases** - keep the cases together where that shortens the run, and rerun the
+  tests that failed last to reach the failure the first one hid, never the whole set: (failed-first-rerun)
+
+  ```
+  python3 dev/tools/test-image/quick.py failed
   ```
 
 - **Writing or changing a test that takes over a second** - shorten it until it takes under three

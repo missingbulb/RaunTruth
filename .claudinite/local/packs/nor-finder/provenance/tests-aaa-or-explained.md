@@ -1,7 +1,9 @@
 ## 2026-12-22 · born · a test is plain arrange-act-assert, or says how it works
 - **Source:** the owner's AAA definition, approved in the session of 2026-12-22.
 - **Reason:** the owner wants the difference between a plain test and a mechanism codified, so only
-  a mechanism owes an explanation.
+  a mechanism owes an explanation. the check names the mechanism, the rule fires where a driver is
+  written; re-export targets imported directly let a test skip the world, and test_study_runs.py's
+  fixtures are the Python side of the world.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a coded check reading imports and calls against allow-lists (world.mjs and what it
