@@ -26,6 +26,7 @@ const ANCHORED = {
   "#user-menu > .pop": "#user-menu",
   "#image-menu > .pop": "#image-menu",
   "#analysis-dl-menu": "#analysis-dl",
+  "#annotate-load-menu > .pop": "#annotate-load-menu",
   "#algorithm-pop": "#algorithm-help",
   "#model-pop": "#model",
   "#whats-new": "#sb-version",
@@ -46,7 +47,7 @@ for (const { id, dir } of studyDirs(REPO)) {
 }
 const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
 // the shell's own popups, the least the sweep counts
-const EVERY = 14;
+const EVERY = 15;
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);

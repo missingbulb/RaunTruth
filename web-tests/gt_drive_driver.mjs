@@ -220,7 +220,7 @@ page = await open(false);
 const downloads = [];
 page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("alt") === "media") downloads.push(decodeURIComponent(u.pathname.split("/").pop())); });
 await openPng(page);
-await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
+await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility() && document.querySelector("#annotate-load").dataset.loads === "common");
 const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
 await check(!beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is not shown: it waits for Start New (req/shell/processing/runner)", beforeGt);
 const indexFile = drive.w.of(ROOT).study()?.index_file;

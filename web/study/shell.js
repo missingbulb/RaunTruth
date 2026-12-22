@@ -1565,7 +1565,7 @@ function foldable() {
 // the words for the project among the empty viewer's tips (req/shell/image/idle)
 addTips([
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` } },
-  { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it." },
+  { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
 // menu apart (req/shell/image/model-preview)

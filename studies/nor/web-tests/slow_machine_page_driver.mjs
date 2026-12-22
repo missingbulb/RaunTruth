@@ -119,7 +119,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(!selector.let.held && selector.let.open, "the selector is free again once the image is open");
   await free(page, "#image-pick");
   // Start New: where the stage annotates, Run algorithm then runs; elsewhere Start runs it itself (req/shell/processing/runner)
-  const edits = await page.evaluate(() => !$("#annotate-file").hidden);
+  const edits = await page.evaluate(() => !$("#annotate-load").hidden);
   if (edits) await fromScratch(page, "#run", { run: false });
   const detected = answered(page, "run");
   await unsettled(page).click(edits ? "#run" : "#annotate-scratch");

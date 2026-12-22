@@ -89,7 +89,7 @@ await page.context().close();
 // the second manager unlocks it: the study file the first's page made, changed by the second's
 page = await open(true, { email: OTHER, name: "Second" });
 await opened(page);
-await page.waitForFunction(() => $("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+await page.waitForFunction(() => $("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common" && !$("#annotate-load").disabled);
 await page.click("#annotate-load");
 await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
 // the model the first made, worked over in edit mode (req/shell/analysis/others-model)

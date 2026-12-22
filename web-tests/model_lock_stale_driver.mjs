@@ -35,7 +35,7 @@ const opened = async (page) => {
 };
 // the image's model entered in edit mode from Load Common Model, someone else's worked over at their word, and a mark added
 const editCommon = async (page) => {
-  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common" && !$("#annotate-load").disabled);
   await page.click("#annotate-load");
   await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
   page.once("dialog", (d) => d.accept());

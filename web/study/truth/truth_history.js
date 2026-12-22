@@ -69,7 +69,7 @@ const AUTOSAVE_MS = 500;
 /** @param {GtAction} a */
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
 /** @param {number} n */
-const nameOfCount = (n) => `${n} action${n === 1 ? "" : "s"}`;
+const nameOfCount = (n) => `${n} edit${n === 1 ? "" : "s"}`;
 /** @param {GtAction} a */
 const sig = (a) => `${a.type}@${a.at}`;
 // when a stored document was saved: as a file of before says, else the time of its history's last action
@@ -180,13 +180,14 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // what is not yet in the draft written now
   const flush = () => { autosave.cancel(); return unsaved() > 0 ? save() : Promise.resolve(true); };
 
-  // a stored log and model taken as the image's, the replay checked; what: how the status line names it
-  const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string) => Promise<boolean>} */ async (record, what) => {
+  // a stored log and model taken as the image's, the replay checked; what: how the status line names it, back: what it
+  // says once the history replayed
+  const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string, back?: string) => Promise<boolean>} */ async (record, what, back = `${what} loaded`) => {
     const { replay, actions, error } = await check(/** @type {TruthModule} */ (module), record.log, record.model);
     try { /** @type {ActionLog} */ (log).load(actions); } catch (e) { notice(`${what} could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; }
     replayState = replay; markSaved(record.saved);
     // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
-    status(replay === "verified" ? `${what} loaded: replay verified, ${nameOfCount(userCount(actions))}.`
+    status(replay === "verified" ? `${back}: ${nameOfCount(userCount(actions))}.`
       : replay === "none" ? `${what} loaded.`
         : `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.`);
     if (error) console.info(`${what}: its history did not replay (${error})`);
@@ -200,7 +201,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   /** @param {Draft} record */
   async function load(record) {
     if (!module || !log || !mayReplace("the draft")) return false;
-    const taken = await take(record, "Draft");
+    const taken = await take(record, "Draft", "Your work is back");
     if (taken) { storeSigs = record.shared ? active().slice(0, record.shared).map(sig) : null; paint(); took("local"); }
     return taken;
   }
