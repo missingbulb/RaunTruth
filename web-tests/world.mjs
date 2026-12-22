@@ -118,6 +118,9 @@
 //   choosesFile(page, acting, file)     the file chosen in the file chooser an act opens
 //   copied(page)                        the texts the page copied, oldest first (fakes/clipboard.mjs)
 //   opened(page)                        the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
+//   tabHidden(page), tabShown(page)     the page's tab switched away from, and back to (fakes/tab_and_worker.mjs)
+//   workerAsks(page)                    how often the page asked a device withStandInWorker() for the site's copy;
+//     workerAskedPast(page, n): until it has asked more than n times, the count
 //   newTab(page, acting)                the tab an act opens, once loaded
 //   download(page, acting)              what the act made the browser save, {name, text, bytes}
 //   downloadsDuring(page, acting)       how many files the browser saved while acting
@@ -407,6 +410,14 @@ export { asksWhereToSave } from "./fakes/file_picker.mjs";
 export const googlePickerOf = (page) => googlePicker(page.context());
 export const copied = (page) => page.evaluate(() => [...(window.clipboardCopies ?? [])]);
 export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? [])]);
+const tabIs = async (page, hidden) => {
+  await page.evaluate((hidden) => { window.tabAndWorker.hidden = hidden; document.dispatchEvent(new Event("visibilitychange")); }, hidden);
+  await settled(page);
+};
+export const tabHidden = (page) => tabIs(page, true);
+export const tabShown = (page) => tabIs(page, false);
+export const workerAsks = (page) => page.evaluate(() => window.tabAndWorker.siteAsks);
+export const workerAskedPast = (page, n, o) => untilShown(page, (n) => window.tabAndWorker.siteAsks > n && window.tabAndWorker.siteAsks, n, o);
 
 // what an act made the browser save: its suggested name and its text
 export async function download(page, acting) {
@@ -744,6 +755,8 @@ export function world(browser, origin) {
         // there before the page reads it; the page's window.worldCached settles once it is
         keepsDatabase(name, store, records) { databases.push({ name, store, records }); return device; },
         withWorker() { worker = true; return device; },
+        // the site's service worker stood in for, ready and answering at once (fakes/tab_and_worker.mjs: workerAsks())
+        withStandInWorker() { worker = "stand-in"; return device; },
         // what its pages draw counted from before their own scripts run (page_counts.mjs), the page's animations off,
         // as their user may set, so that no transition's frames are counted
         countsDrawing() { counted = true; kept["rauntruth-motion"] = "false"; return device; },
@@ -861,6 +874,7 @@ export function world(browser, origin) {
           // page reads none
           await ctx.addInitScript(([seed, drafts, worker, cached, visit, databases]) => {
             if (!worker) delete Navigator.prototype.serviceWorker;
+            if (worker === "stand-in") window.tabAndWorker.standIn = true;
             if (window !== window.top || sessionStorage.getItem("world-kept")) return;
             sessionStorage.setItem("world-kept", "1");
             for (const [k, v] of Object.entries(visit)) sessionStorage.setItem(k, v);
