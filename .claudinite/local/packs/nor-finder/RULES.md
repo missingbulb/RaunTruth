@@ -63,9 +63,9 @@ the Claudinite canon instead, where every repo gets it.
   code rarely, and put each new fake to the owner as its own approval question first.
   (fakes-for-outside-systems)
 
-- **Writing a page test or a driver** - arrange, act and read through `web-tests/world.mjs` alone (its intents, verbs,
-  readers and inspectors); a test that cannot, using an instrument, a raw page call or a process, opens its driver's header,
-  or its own docstring, with a `How it works:` block. `tests-aaa-or-explained` holds both. (tests-aaa-or-explained)
+- **Writing a page test or a driver** - arrange, act and read through `web-tests/world.mjs` alone (its intents,
+  verbs, readers and inspectors); a test that cannot, using an instrument, a raw page call or a process, opens its
+  driver's header, or its own docstring, with a `How it works:` block. `tests-aaa-or-explained` holds both. (tests-aaa-or-explained)
 
 - **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
   studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing
