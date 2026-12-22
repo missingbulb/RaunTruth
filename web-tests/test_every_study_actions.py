@@ -105,6 +105,7 @@ def test_every_action_says_what_it_did_and_where(i):
 def test_every_action_of_the_study_is_taken_and_changes_the_file_or_the_work_done_on_it(i):
     d = walked(i)
     assert [(s['type'], s['skipped']) for s in d['steps'] if s['skipped'] or not s['changed']] == []
+    assert [s['type'] for s in d['steps'] if not s['again']] == [], 'done again it is skipped where it changes nothing'
     assert set(d['columns']) <= {s['as'] for s in d['steps']}, 'a kind of action its history names is in none of its actions.json'
 
 

@@ -82,9 +82,9 @@ async function walked() {
     const step = { type: a.type, skipped: log.act(a).skip ?? null };
     if (step.skipped) return step;
     states.push(state());
-    const as = log.actions.at(-1);
+    const as = log.actions.at(-1), again = S.run(frozen(log.model), as);
     return { ...step, as: as.type, doc: bare(plain(doc(log))), changed: states.at(-1) !== states.at(-2), readsBack: readsBack(log),
-      saidOnce: same(S.recorded ? S.recorded(log.model, as) : as, as), says: S.describe(as, 1, log.model), saysOfThree: S.describe(as, 3, log.model), where: S.where(as, log.model) };
+      again: "skip" in again || canonical({ doc: S.document(again), work: S.work(again) }) !== states.at(-1), saidOnce: same(S.recorded ? S.recorded(log.model, as) : as, as), says: S.describe(as, 1, log.model), saysOfThree: S.describe(as, 3, log.model), where: S.where(as, log.model) };
   });
   const back = [], forth = [];
   for (let k = states.length - 1; k > 0; k--) { log.undo(); back.push(state() === states[k - 1]); }
