@@ -80,8 +80,8 @@ def test_a_version_finds_nothing_where_there_is_nothing(i, version):
 
 @each_version
 def test_a_version_leaves_the_damaged_areas_out(i, version):
-    """Either half of the image damaged, or all of it: the scorer, which leaves out what lies in an area, finds nothing
-    there to leave out; or, where the study keeps the areas in its model, the area is there."""
+    """Nothing found in an image damaged all over, and less in one with either half damaged; or, where the study keeps the
+    areas in its model, the area is there."""
     s = study(i)
     assert s.takes_damaged(version), 'the version never hears of the damaged areas'
     whole, keeps = answered(i, version)['model'], [k for k in s.schema['properties'] if k.startswith('excluded')]
@@ -91,8 +91,8 @@ def test_a_version_leaves_the_damaged_areas_out(i, version):
         if keeps:
             assert any(len(model.get(k) or ()) > len(whole.get(k) or ()) for k in keeps), 'the area is not in the model'
             continue
-        every, outside = s.scorer.score(model, model), s.scorer.score(model, model, damaged=area)
-        assert outside['tp'] == pytest.approx(every['tp'], abs=1e-6), f'found in the damaged area {area}'
+        if area == [EVERYWHERE]:
+            assert not s.ids(model), 'found in an image damaged all over'
         left_out += len(s.ids(model)) < len(s.ids(whole))
     assert keeps or left_out >= 2, 'the sample held nothing in the areas to leave out'
 

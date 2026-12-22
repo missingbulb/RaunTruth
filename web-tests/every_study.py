@@ -195,26 +195,6 @@ class Study:
     def ids(self, model):
         return list(self.module.ids(model))
 
-    def place(self, model, element):
-        """The list of the model that holds the element of that id, and where in it."""
-        for key, items in model.items():
-            for k in range(len(items) if isinstance(items, list) else 0):
-                less = dict(model, **{key: items[:k] + items[k + 1:]})
-                try:
-                    if set(self.ids(model)) - set(self.ids(less)) == {element}:
-                        return key, k
-                except (KeyError, IndexError, ValueError):
-                    continue
-        raise AssertionError(f'{self.id}: no item of the model is the element {element}')
-
-    def without(self, model, *elements):
-        """The model with the elements of those ids taken out."""
-        out = copy.deepcopy(model)
-        for e in elements:
-            key, k = self.place(out, e)
-            del out[key][k]
-        return out
-
 
 VERSIONS = [(i, v) for i in STUDIES for v in Study(i).module.VERSIONS]
 

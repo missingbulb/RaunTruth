@@ -8,6 +8,7 @@ import copy
 import importlib.util
 import os
 import random
+import sys
 
 import numpy as np
 import pytest
@@ -92,6 +93,14 @@ def straight(state='accepted'):
             (line((30, 200), (330, 220), z=12, n=2), state, 6.0), (line((60, 360), (160, 370), z=18, n=2), state, 4.0)]
 
 
+def test_the_truth_itself_scores_one_and_an_empty_answer_zero():
+    truth = truth_of()
+    g = S.score(answer_of(network()), truth)
+    assert g['fp'] == 0 and g['fn'] == 0 and g['tp'] == pytest.approx(g['truth_um'], abs=0.06)
+    g = S.score(model([]), truth)
+    assert g['tp'] == 0 and g['fp'] == 0 and g['fn'] == pytest.approx(g['truth_um'], abs=0.06)
+
+
 def test_the_order_of_edges_and_nodes_does_not_matter():
     truth, answer = truth_of(), answer_of(moved(network()[:8], dx=1.0))
     base = S.score(answer, truth)
@@ -112,6 +121,11 @@ def test_how_a_model_is_cut_into_edges_changes_nothing():
         for pieces in (2, 3, 7):
             assert {k: pytest.approx(v, abs=0.05) for k, v in whole.items()} == S.score(answer_of(cut(answer, pieces)), truth)
             assert {k: pytest.approx(v, abs=0.05) for k, v in whole.items()} == S.score(answer_of(answer), truth_of(cut(straight(), pieces)))
+
+
+def test_each_vessel_missed_lowers_the_score_and_each_restored_raises_it():
+    truth, net = truth_of(), network()
+    assert falling([f(answer_of(net[:n]), truth) for n in (11, 10, 8, 5, 2, 0)])
 
 
 def test_each_vessel_invented_lowers_the_score_and_a_longer_one_lowers_it_more():

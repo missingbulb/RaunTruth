@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 _spec = importlib.util.spec_from_file_location('shelves_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
 scorer = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(scorer)
-from scorer import BOX, SLIP, TITLE, part
+BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part = (getattr(scorer, k) for k in ('BOX', 'SCORING', 'SLIP', 'TITLE', 'TITLE_MATCH', 'UNDECIDED', 'part'))
 from shelves import model
 
 
@@ -69,6 +69,35 @@ def width(c):
 
 def falls(values, strictly=True):
     return all(a > b + 1e-9 if strictly else a >= b - 1e-9 for a, b in zip(values, values[1:]))
+
+
+# ---- the fixed points
+
+def test_the_truth_itself_is_perfect(truth):
+    s = score(as_answer(truth), truth)
+    assert s['tp'] == pytest.approx(s['truth']) and s['fp'] == pytest.approx(0) and s['fn'] == pytest.approx(0)
+    assert pr(s) == pytest.approx((1, 1))
+
+
+def test_an_empty_answer_scores_nothing(truth):
+    s = score(dict(books=[]), truth)
+    assert (s['tp'], s['fp'], s['fn']) == (0, 0, s['truth'])
+
+
+def test_the_order_of_the_books_changes_nothing(truth):
+    a = as_answer(truth)
+    for k, b in enumerate(a['books']):       # an imperfect answer, so that the pairing has choices to make
+        b['corners'] = moved(b['corners'], dx=0.3 * width(b['corners']) * (k % 3 - 1))
+        if k % 4 == 0:
+            b['title'] = None
+    a['books'] += copy.deepcopy(a['books'][:2])
+    base = score(a, truth)
+    rng = random.Random(7)
+    for _ in range(5):
+        a2, t2 = copy.deepcopy(a), copy.deepcopy(truth)
+        rng.shuffle(a2['books']), rng.shuffle(t2['books'])
+        s = score(a2, t2)
+        assert (s['tp'], s['fp'], s['fn']) == pytest.approx((base['tp'], base['fp'], base['fn']))
 
 
 # ---- a book placed off
@@ -152,6 +181,13 @@ def test_two_books_merged_into_one_beats_missing_both_and_loses_to_both():
     assert f(gone, t) < f(merged, t) < f(whole, t)
     s = score(merged, t)
     assert len(s['missed']) == 1 and s['fp'] > 0
+
+
+def test_a_book_given_twice_is_one_book_and_one_invention(truth):
+    a = as_answer(truth)
+    twice = dict(books=a['books'] + [copy.deepcopy(a['books'][0])])
+    s = score(twice, truth)
+    assert s['tp'] == pytest.approx(s['truth']) and s['fp'] == pytest.approx(1) and s['fn'] == pytest.approx(0)
 
 
 # ---- the title
@@ -307,6 +343,11 @@ def test_every_single_fix_of_a_bad_answer_raises_the_score():
             assert now > was + 1e-6, name
             was = now
         assert was == pytest.approx(1)
+
+
+def test_the_outline_shows_the_scorers_own_numbers():
+    assert f'{TITLE_MATCH:g}' in SCORING and f'{BOX:g} × box' in SCORING and f'{UNDECIDED:g}' in SCORING
+    assert f'{SLIP:g}' in SCORING
 
 
 # ---- the fields (req/shelves/read/fields): each field's text against the same field's, a slip costing little

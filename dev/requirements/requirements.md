@@ -5625,11 +5625,8 @@ nobody has decided: what the page does there is not a requirement yet.
   a model holding only what the schema names, each element named once, the same when run again, the image left as it
   was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
   lies in either half when that half is damaged, or marks the area in the model.
-  Of its scorer, on that answer: a model is perfect against itself; each element missed and each invented costs more;
-  an element given twice costs and earns nothing; the order of either model's elements, the shell's fields and a
-  person's work change nothing; an error in a damaged half does not count, and one outside it does. What its counts
-  come to in a case of its own is data, in the study's `algorithm-tests/scorer_cases.json`: an answer, a truth and the
-  counts. A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
+  Its scorer is the study's own to test: no test here says how an answer is to be scored (the owner, 2026-12-22).
+  A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
   image was checked (`req/lab/gt-tasks-done`).
   Of its ground-truth actions, on that answer and on the study's own actions, kept as data in its
   `web-tests/actions.json`: the file the page saves is the model Python made; after every action it is a model of the
@@ -5648,7 +5645,7 @@ nobody has decided: what the page does there is not a requirement yet.
   made again they are as the gesture left them, a key does what its control does, and
   in view mode none of these changes anything. And the walk, each step answered
   as its own buttons offer, ends with the ground truth final and every task done, and undone is the run's again.
-  Test: `web-tests/test_every_study_algorithm.py`, `web-tests/test_every_study_scorer.py`,
+  Test: `web-tests/test_every_study_algorithm.py`,
   `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
   `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
   </details>

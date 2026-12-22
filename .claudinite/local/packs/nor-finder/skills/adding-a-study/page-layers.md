@@ -83,14 +83,13 @@ The `study-layers-apart` check refuses a file or an import outside this table. I
 ## What a study gives the tests of every study
 
 `web-tests/test_every_study_*.py` ask every study, by its id alone, what must hold of any of them
-(`req/checks/every-study`): its algorithm's versions, its scorer, its GT actions, its page. A study is held to them by
+(`req/checks/every-study`): its algorithm's versions, its GT actions, its page. A study is held to them by
 existing; it adds data, not tests:
 
 - the module `states.json` names under `samples`: the drawn image its algorithm finds something in.
 - `web-tests/actions.json`: an answer and a list of the study's own GT actions, every kind of them at least once.
-- `algorithm-tests/scorer_cases.json`: an answer, a truth and the counts the scorer gives.
 
-A test of its own is for what only it does: what a verdict means, its numbers, its drawing. What another study would
+A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What another study would
 have to test too goes into the tests of every study.
 
 ## Rendering cost: the baselines and how they move

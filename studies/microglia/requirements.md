@@ -77,7 +77,7 @@ are the study's results, so the outlines must be exact and the page gives tools 
   `scorer.py` (`req/shell/study/scorer`). Every cell of the truth is a cell and the whole image is the area; no history
   is read, so a half-tagged file is left out whole by the lab (`req/lab/gt-tasks-done`), never scored in part. Outlines: the mean
   intersection over union of the pairs both outlined. Test:
-  `algorithm-tests/scorer_cases.json`.
+  `algorithm-tests/test_scorer.py`.
   </details>
 
 - `req/microglia/files` The page opens the study's `.vsi` images, from Google Drive and from this computer.
