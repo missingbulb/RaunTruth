@@ -58,7 +58,7 @@ web-tests/explore/test_explore.py: mechanism
 web-tests/test_account_page.py: mechanism, 7 devices, 3 page loads
 web-tests/test_algorithm_choice_page.py: aaa, 4 devices, 3 page loads
 web-tests/test_annotate_mode_page.py: mechanism, 10 devices, 10 page loads
-web-tests/test_background_tab_page.py: mechanism, 1 devices, 1 page loads
+web-tests/test_background_tab_page.py: aaa, 1 devices, 1 page loads
 web-tests/test_batch_run_page.py: mechanism, 5 devices, 5 page loads
 web-tests/test_cellsens.py: mechanism, 6 devices, 6 page loads
 web-tests/test_ci_split.py: mechanism
