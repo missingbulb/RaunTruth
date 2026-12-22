@@ -5,7 +5,7 @@
 //   node web-tests/drive_storage_driver.mjs ANSWERS IMAGE.png STUDIES
 import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { testWorld, check, idle, until, held, unsettled, timePasses, folderImages } from "./world.mjs";
+import { testWorld, check, idle, until, orMissed, held, unsettled, timePasses, folderImages } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -40,7 +40,7 @@ const openImages = async ({ turned = false } = {}) => {
   await unsettled(page).click("#load-remote");
   if (turned) {
     await read.asked;
-    turned = !!await until(page, () => !!document.querySelector('.net-call[data-server="store"].on')).catch(() => false);
+    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="store"].on')));
     w.driveHolds(null);
     read.release();
   }

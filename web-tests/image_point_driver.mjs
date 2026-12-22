@@ -10,7 +10,7 @@
 // in the page through the shell's test handle, since no person's act reaches them with a chosen box or zoom; the
 // view's rest is waited for by a wait that notes the scroll and zoom frame by frame in the page; and a listener the test
 // adds notes the image point of a right click as the page moves the view.
-import { testWorld, check, expecting, look, until } from "./world.mjs";
+import { testWorld, check, expecting, look, until, orMissed } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -60,7 +60,7 @@ check(!(await menu()).shown && !/Noted/.test(await noted()), "a press off it clo
 
 await page.mouse.click(sx, sy, { button: "right" });
 await page.mouse.wheel(0, 40);
-await until(page, () => document.querySelector("#point-menu").hidden).catch(() => false);
+await orMissed(until(page, () => document.querySelector("#point-menu").hidden));
 check(!(await menu()).shown, "the user's wheel over the image closes it");
 await rest();
 

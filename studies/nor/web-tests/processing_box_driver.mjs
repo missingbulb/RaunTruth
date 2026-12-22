@@ -8,7 +8,7 @@
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { testWorld, look, until } from "../../../web-tests/world.mjs";
+import { testWorld, look, until, orMissed } from "../../../web-tests/world.mjs";
 
 const [answers] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -38,7 +38,7 @@ try {
   const k = Object.values(LISTED).find((a) => a.default === true)?.key;
   if (!k) problems.push("the study's list marks no default");
   // a miss is said here, and read by the checks after it
-  await until(page, () => !!document.querySelector("#algorithm-note strong")).catch((e) => console.error("not seen: " + e.message.split("\n")[0]));
+  await orMissed(until(page, () => !!document.querySelector("#algorithm-note strong")));
   const note = await look(page, () => {
     const n = document.querySelector("#algorithm-note"), help = document.querySelector("#algorithm-help");
     return {

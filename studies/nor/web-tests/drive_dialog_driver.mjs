@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { testWorld, look, until } from "../../../web-tests/world.mjs";
+import { testWorld, look, until, orMissed } from "../../../web-tests/world.mjs";
 
 const [shot, thumbs, ...images] = process.argv.slice(2);
 
@@ -38,7 +38,7 @@ async function start() {
 }
 const page = await start();
 await page.click("#load-remote");
-await until(page, (n) => document.querySelectorAll("#remote-list .item").length === n, files.length + 1).catch((e) => console.error("not seen: " + e.message.split("\n")[0]));
+await orMissed(until(page, (n) => document.querySelectorAll("#remote-list .item").length === n, files.length + 1));
 const rows = await look(page, () => [...document.querySelectorAll("#remote-list .item")].map((e) => e.querySelector(".name").textContent));
 console.log("rows:", rows.join(" | "));
 if (rows.length !== files.length + 1) await done(1, `expected ${files.length + 1} rows`);

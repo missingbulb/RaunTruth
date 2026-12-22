@@ -7,7 +7,7 @@
 // subject: it redraws, hides and disables the control with the keyboard on it, standing in for a list drawn again or a
 // stage's buttons while it is written, opens each dialog bare with showModal(), fills a list after its dialog opened,
 // and notes with a listener of its own which element an Escape clicked.
-import { testWorld, mustHold, expecting, frames, look, act, until } from "./world.mjs";
+import { testWorld, mustHold, expecting, frames, look, act, until, orMissed } from "./world.mjs";
 
 const w = await testWorld({ serves: { "/web/version_history.json": "[]" } });
 
@@ -54,7 +54,7 @@ await settle();
 
 // ---- req/shell/dialogs/focus-kept: the control with the keyboard redrawn, hidden or disabled ----
 // a redraw stands in as the test's own: the control replaced by a copy of itself, as a list that draws itself again does
-const kept = async (want) => !!(await until(page, (w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want).catch(() => false));
+const kept = async (want) => !!(await orMissed(until(page, (w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want)));
 await page.focus("#sb-version");
 await expecting(/rebuilt the same/, async () => {
   await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
@@ -157,7 +157,7 @@ for (const at of Object.keys(CHOSEN)) {
   await act(p, () => $("#batch-run-dlg").showModal());
   await frames(p);
   await p.evaluate(() => { const l = document.createElement("label"); l.innerHTML = '<input type="checkbox" id="came-first"> one'; $("#batch-run-list").append(l); });
-  const moved = !!(await until(p, () => document.activeElement.id === "came-first").catch(() => false));
+  const moved = !!(await orMissed(until(p, () => document.activeElement.id === "came-first")));
   await mustHold(moved, "Batch run's list filled after it opened: its first item has the keyboard", await look(p, () => document.activeElement.id));
   await p.close();
 }

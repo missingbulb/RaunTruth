@@ -5,7 +5,7 @@
 // still held; and a menu in the toolbar is greyed out whole until an image opens, and usable once one has.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_view_driver.mjs ANSWERS IMAGE.png STUDIES
-import { testWorld, check, held, look, until } from "./world.mjs";
+import { testWorld, check, held, look, until, orMissed } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -40,7 +40,7 @@ check(!at.middle, "with tips off the empty view holds nothing: " + at.middle);
 
 // the study's file read, Drive still silent: the Image box has the study's form, Drive's
 studyFile.release();
-const formed = await until(page, () => document.querySelector("#load")?.hasAttribute("data-remote")).catch(() => false);
+const formed = await orMissed(until(page, () => document.querySelector("#load")?.hasAttribute("data-remote")));
 check(formed, "the Image box takes the study's form (Google Drive) before Drive answers");
 check(await look(page, () => document.querySelector("#file").accept) === ".png", "the file chooser takes the study's types before Drive answers");
 driveAnswers.release();

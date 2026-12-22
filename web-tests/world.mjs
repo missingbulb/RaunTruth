@@ -60,7 +60,8 @@
 //   look(page, fn, arg)                                  what the page shows, read by fn in the page, which only reads
 //   act(page, fn, arg)                                   a person's act made in the page where no verb of Playwright's makes
 //     it (a scroll, an event a control listens for), ending once the page's work ends
-//   check, mustHold, expecting, atRest; until, idle; unsettled; held; image; frames, viewDrawn; the motions' readers
+//   check, mustHold, expecting, atRest; until, idle, orMissed; unsettled; held; image; frames, viewDrawn; the motions'
+//     readers
 //     (begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, stillAt, hasten) of a device that recordsMotions(); standIn
 //   copied(page)                                         the texts the page copied, oldest first (fakes/clipboard.mjs)
 //   opened(page)                                         the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
@@ -72,11 +73,14 @@
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
-//   root.indexes(folderImages(w.driveFiles(), data.id, "Data"))   the study index of the images a folder holds (folder_index.mjs)
-//   filePickerOf(page).picks("a.png", bytes)            the browser's own file picker on that page's device (fakes/file_picker.mjs)
+//   root.indexes(folderImages(w.driveFiles(), data.id, "Data"))   the study index of the images a folder holds
+//     (folder_index.mjs)
+//   filePickerOf(page).picks("a.png", bytes)            the browser's own file picker on that page's device
+//     (fakes/file_picker.mjs)
 //   await choosesFile(page, () => page.click("#load"), file)   the file chosen in the file chooser an act opens
 //   await cacheKeys(page, "rauntruth-images-v1")         the addresses a cache the page keeps holds
-//   await recordsKept(page, "rauntruth-file-handles-v1", "files")   how many records a store of the page's IndexedDB holds
+//   await recordsKept(page, "rauntruth-file-handles-v1", "files")   how many records a store of the page's IndexedDB
+//     holds
 import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -92,7 +96,7 @@ import { EARLY } from "./early_messages.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
 export { check, mustHold, expecting, atRest } from "./harness.mjs";
-export { until, idle } from "./page_until.mjs";
+export { until, idle, orMissed } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { held } from "./held.mjs";
 export { image } from "./images.mjs";
@@ -353,7 +357,8 @@ export async function choosesFile(page, acting, file) {
   await (await chooser).setFiles(file);
 }
 
-export const cacheKeys = (page, name) => page.evaluate(async (n) => (await (await caches.open(n)).keys()).map((q) => q.url), name);
+export const cacheKeys = (page, name) =>
+  page.evaluate(async (n) => (await (await caches.open(n)).keys()).map((q) => q.url), name);
 
 export const recordsKept = (page, name, store) => page.evaluate(([name, store]) => new Promise((ok, no) => {
   const q = indexedDB.open(name);

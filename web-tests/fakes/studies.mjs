@@ -22,7 +22,8 @@ const fakes = new WeakMap();
 export const studies = (ctx) => fakes.get(ctx);
 
 const making = (parent, world) => {
-  const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set(), hold: null, held: new Map() };
+  const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set(), hold: null,
+    held: new Map() };
   return {
     edit(id, fn) { own.edits.set(id, [...(own.edits.get(id) || []), fn]); },
     editList(fn) { own.list.push(fn); },

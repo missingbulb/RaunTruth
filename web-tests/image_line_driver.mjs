@@ -12,7 +12,7 @@
 //   node web-tests/image_line_driver.mjs ANSWERS STUDIES [SHOTS]
 import fs from "node:fs";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
-import { testWorld, check, until, idle, look, image, shot, filePickerOf, choosesFile, cacheKeys, recordsKept } from "./world.mjs";
+import { testWorld, check, until, orMissed, idle, look, image, shot, filePickerOf, choosesFile, cacheKeys, recordsKept } from "./world.mjs";
 
 const [answers, studies, shots] = process.argv.slice(2);
 // the studies the build lists other than the Image Viewer, each opening from Google Drive alone
@@ -221,7 +221,7 @@ try {
   await page.click("#remote-dlg button[value=close]");
   // req/shell/offline/mark: the selector lists what every device opened, so it marks the image kept on this one
   await page.click("#image-pick");
-  await until(page, () => document.querySelector("#image-menu .recent .offline-mark")).catch(() => false);
+  await orMissed(until(page, () => document.querySelector("#image-menu .recent .offline-mark")));
   r = await rows();
   check(r.find((x) => x.name === "kept.png").kept && r.filter((x) => x.name !== "kept.png").every((x) => !x.kept), "the selector marks the image kept here, the others nothing", r);
   const sel = await look(page, () => {
@@ -236,7 +236,7 @@ try {
   await device.goesOffline(page);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   await page.click("#image-pick");
-  await until(page, () => document.querySelectorAll("#image-menu .recent:disabled").length > 0).catch(() => false);
+  await orMissed(until(page, () => document.querySelectorAll("#image-menu .recent:disabled").length > 0));
   r = await rows();
   check(r.find((x) => x.name === "kept.png").grey === false && r.filter((x) => x.name !== "kept.png").every((x) => x.grey), "offline, the selector greys the images not kept here", r);
   await page.keyboard.press("Escape");
@@ -263,7 +263,7 @@ try {
   callsFrom = w.driveCalls().length;
   if (BLOBS_READ_OFFLINE) await page.click("#image-box.folded");
   await page.click("#load-remote");
-  await until(page, () => document.querySelectorAll("#remote-list .item").length === 4).catch(() => false);
+  await orMissed(until(page, () => document.querySelectorAll("#remote-list .item").length === 4));
   check(await look(page, () => document.querySelectorAll("#remote-list .item").length === 4) && calls().includes("download") && !calls().includes("list"), "online, opening the dialog reads the index again, listing no folder", calls());
   check(await look(page, (id) => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}")[id]?.index?.images?.some((f) => f.name === "new.png"), ROOT), "and keeps what it says now in place of the old one");
   await page.click("#remote-dlg button[value=close]");
