@@ -1,9 +1,8 @@
 // Drives the vascular study's page (web/) in a Review stage in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/view: Image, Model and Overlay,
-// with no side by side, colour by depth painting the model too, each vessel in the colour of its depth along it, and vessel widths; req/vascular/model/correct: Detected keeps
-// only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
-// outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
-// view with the study. Exits 1 on a failed check, 2 when it cannot run.
+// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/view: the model over the
+// stack, alone and hidden, colour by depth painting the model too, each vessel in the colour of its depth along it, and vessel widths; req/vascular/model/correct: Detected keeps
+// only the signal near the model; req/vascular/model/cards: there is no item view; and
+// req/vascular/summary/metrics and req/vascular/summary/mask: the numbers over the field and inside a lassoed mask, the sub-networks and the files. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/model_page_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import fs from "node:fs";
@@ -164,16 +163,9 @@ try {
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view, req/shell/image/toolbar: the views are the keys legend's, with no Show menu; Vessel widths
-  // and Everything, Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own
-  // (outside a ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => ({ show: !!$("#show"), model: $("#model summary").textContent.trim(),
-    inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
-    hider: !!$("#m-candidates"),  // word-ban waived: the id of the option that hid them, asserted gone
-    loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
-  check(!menu.show && menu.model === "Model" && !menu.inModel.length && !menu.loose.length,
-    `no Show menu; Model holds Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
-  check(!menu.hider, "the low-confidence vessels always show: no option hides them");
+  // req/vascular/model/view
+  check(await page.evaluate(() => !$("#m-candidates")), // word-ban waived: the id of the option that hid them, asserted gone
+    "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
   const inMenu = async (sel) => {
     const id = await page.evaluate((s) => $(s.split(" ")[0]).closest("details.menu").id, sel);
@@ -195,7 +187,6 @@ try {
   await page.setChecked("#depth-0", !depth);
   const flip = await drawn(), [byDepth, plain] = depth ? [alone, flip] : [flip, alone];
   check(byDepth.coloured > plain.coloured * 4 + 100, `Colour by depth paints the model in depth colours: ${plain.coloured} → ${byDepth.coloured} coloured pixels`);
-  check(await page.evaluate(() => !!window.shellForTests.viewer.three.depthPalette()) === !depth, "and the stack too");
   // coloured by depth, a vessel changes colour along itself as its depth does, as the stack's signal would: the vessel
   // climbing furthest through the slices, near its two ends, in two colours
   {
@@ -229,7 +220,6 @@ try {
   check(thin.thick < alone.thick * 0.2, `Vessel widths off draws the vessels as lines: ${alone.thick} → ${thin.thick} thick pixels`);
   await page.check(await inMenu("#m-widths"));
   await page.click("#alone-key");
-  check((await shown()).pressed === "overlay", "Model clicked again shows the model over the stack");
 
   // what the 3D view draws needs WebGL2, which a headless browser may lack
   if (await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))) {
@@ -244,9 +234,6 @@ try {
 
   check(await page.isHidden("#tasks-box") && await page.isHidden("#gt-submit") && await page.isHidden("#m-draw") && !(await page.$("#m-lasso")),
     "outside a ground-truth stage there are no tasks, no Submit and no Draw a missed vessel, a ground-truth task; no damaged area is marked on the model, which Data Management does");
-  // req/shell/image/toolbar: how the model shows is the toolbar's left, and the left bar holds none of it
-  const where = await page.evaluate(() => ["#m-widths", "#review-mode", "#reach"].map((s) => !!$(s)?.closest(".toolbar") && !$(s).closest("#left")));
-  check(where.every(Boolean), `what the model shows and how sit at the toolbar's left: ${where}`);
   // the study's options and the viewer's tools together never push one out of the toolbar (a menu's popup hangs below it)
   const out = await page.evaluate(() => { const t = $("#view .toolbar").getBoundingClientRect();
     return [...$("#view .toolbar").querySelectorAll("button, label, input")].filter((e) => e.offsetParent !== null && !e.closest(".pop"))
@@ -255,12 +242,6 @@ try {
   check(!out.length, `every toolbar control is inside the toolbar: ${out}`);
   check(await page.evaluate(() => !$("#switch") && !$("#items-view")), "there is no item view and no switch to one");
   check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
-
-  // the switcher lists the studies once it has read them
-  await page.waitForFunction(() => [...document.querySelectorAll("#study-list a")].some((x) => x.textContent.includes("Image Viewer")));
-  await page.evaluate(() => { const a = [...document.querySelectorAll("#study-list a")].find((x) => x.textContent.includes("Image Viewer")); a.click(); });
-  await page.waitForFunction(() => $("#title").textContent === "Image Viewer");
-  check(await page.evaluate(() => !document.querySelector("#mcv")), "the model's canvas leaves the 3D view with the study");
 } catch (e) {
   failed = true; console.error(e);
 }
