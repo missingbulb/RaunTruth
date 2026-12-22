@@ -2,7 +2,7 @@
 // setting how each channel first shows, coloured by depth or not, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
 import { channelRows } from "../../formats/channel_rows.js";
-import { depthPickers } from "../../study/image/depth_pickers.js";
+import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel

@@ -164,7 +164,13 @@
 "studies/nor/web-tests/truth_tasks_page_driver.mjs",
 "web-tests/keys_legend.mjs"
 ],
-"92f3cd9c": [
+"93b1358c": [
+"studies/nor/model.schema.json"
+],
+"97b83d76": [
+"studies/nor/study.json"
+],
+"9dbbe6f1": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "studies/",
@@ -283,11 +289,8 @@
 "web/study/analysis/summary_box.js",
 "web/study/analysis/summary_mask.js",
 "web/study/analysis/truth_tasks.js",
-"web/study/image/depth_palettes.js",
 "web/study/image/gt_area_map.js",
 "web/study/image/image.css",
-"web/study/image/image_dialog.js",
-"web/study/image/image_keeping.js",
 "web/study/image/image_layers.js",
 "web/study/image/image_menus.js",
 "web/study/image/image_study_data.js",
@@ -309,12 +312,6 @@
 "web/study/truth/truth_history.js",
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
-],
-"93b1358c": [
-"studies/nor/model.schema.json"
-],
-"97b83d76": [
-"studies/nor/study.json"
 ],
 "a4a6f212": [
 "studies/nor/web-tests/render_cost.mjs"
@@ -426,8 +423,8 @@
 "58ee3726",
 "63f81899",
 "832815f7",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
@@ -448,8 +445,8 @@
 "5c3aae28",
 "63f81899",
 "832815f7",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b6785689",
 "bbd2f01a",
 "d1013b67",
@@ -474,8 +471,8 @@
 "63f81899",
 "7a0376ba",
 "832815f7",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "aa38fe68",
 "b6785689",
 "dfe3c585",
@@ -502,8 +499,8 @@
 "4510db88",
 "58ee3726",
 "63f81899",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "a4a6f212",
 "aa648baf",
 "b1883be4",
@@ -527,8 +524,8 @@
 "5c3aae28",
 "63f81899",
 "832815f7",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b0bd09a6",
 "b6785689",
 "dfe3c585",
@@ -556,8 +553,8 @@
 "58ee3726",
 "63f81899",
 "83b8f874",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b6785689",
 "df1e9c1f",
 "dfe3c585",
@@ -574,8 +571,8 @@
 "58ee3726",
 "5c3aae28",
 "63f81899",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b2a2a3c7",
 "b6785689",
 "dfe3c585",
@@ -600,8 +597,8 @@
 "63f81899",
 "732edb21",
 "832815f7",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "b2e94530",
 "b6785689",
 "dfe3c585",
@@ -627,8 +624,8 @@
 "70985454",
 "832815f7",
 "92086337",
-"92f3cd9c",
 "97b83d76",
+"9dbbe6f1",
 "aa648baf",
 "b6785689",
 "dfe3c585",

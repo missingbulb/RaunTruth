@@ -32,3 +32,9 @@
 - **Model:** claude-opus-5-5
 - **Mechanism:** the same check, comparing the tips listed in the change's page scripts with the
   merge base's.
+
+## 2026-12-22 · scope-changed · a tip moved with its file is not an added one
+- **Source:** the dialog holding tip 15 moving to web/shell/ was refused as adding it.
+- **Reason:** the merge base was read at the changed files' new paths alone, never at the old.
+- **Actor:** Claude Code session, fixing main's checks for @missingbulb (owner).
+- **Mechanism:** the same check, also reading the paths the change deletes.

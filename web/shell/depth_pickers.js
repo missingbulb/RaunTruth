@@ -5,11 +5,11 @@
 // rows; levels() gives every row's channel, changed(channel) hears a tick or a palette chosen, and idPrefix goes before
 // each tick's id, as it does before the rows' own.
 "use strict";
-import { PALETTES, freePalette } from "./depth_palettes.js";
-import { popup } from "../../base/placement.js";
-import { el, html } from "../../base/dom.js";
-import { redrawHTML } from "../../base/redrawn.js";
-/** @import { PaletteKey, Palette } from "./depth_palettes.js" */
+import { PALETTES, freePalette } from "../formats/depth_palettes.js";
+import { popup } from "../base/placement.js";
+import { el, html } from "../base/dom.js";
+import { redrawHTML } from "../base/redrawn.js";
+/** @import { PaletteKey, Palette } from "../formats/depth_palettes.js" */
 
 /** @typedef {{ name: string, depth?: string | true | null }} DepthChannel */
 
