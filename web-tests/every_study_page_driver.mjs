@@ -273,11 +273,11 @@ const CASES = {
     }
     await rest(); const whole = await read();
     await check(whole.final && whole.progress === 1 && !whole.undone.length, `the ${answered.length} answers of its walk make the ground truth whole, every task done`, { progress: whole.progress, undone: whole.undone });
-    // one after another as fast as the page takes them, as a held Ctrl+Z does, and looked at once it is at rest
+    // one after another a frame apart, as a held Ctrl+Z does, and looked at once it is at rest
     const every = async (what) => {
       await page.evaluate(async (what) => {
         const b = document.querySelector(`#gt-${what}`);
-        while (!b.disabled) { b.click(); await new Promise((go) => setTimeout(go)); }
+        while (!b.disabled) { b.click(); await new Promise(requestAnimationFrame); }
       }, what);
       await rest(); return read();
     };
