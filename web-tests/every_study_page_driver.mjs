@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { fromScratch, startAgain } from "./annotating.mjs";
+import { SOFTWARE_3D } from "./engine.mjs";
 import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
 import { look } from "./explore/page_look.mjs";
@@ -28,7 +29,7 @@ const dir = studyDir(path.join(import.meta.dirname, ".."), study);
 const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"), "utf8"));
 const stood = own ? await import(path.join(dir, own)) : {};
 // a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
-const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: CASE === "walk" ? 2 : 4 } } });
+const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: CASE === "walk" ? 2 : 4 } } });
 
 const opened = async () => {
   await page.setInputFiles("#file", file);
