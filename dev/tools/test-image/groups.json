@@ -32,7 +32,9 @@
  {
   "name": "Studies",
   "files": [
-   "studies/*"
+   "studies/*",
+   "web-tests/test_every_study_*.py",
+   "web-tests/test_study_imports.py"
   ]
  },
  {

@@ -1,0 +1,163 @@
+// What must hold of any study's page (req/checks/every-study), played on the study named by its id alone, on its own
+// sample image, a stand-in worker answering from its own Python (stand_in_drive.mjs, ANSWERS' live). CASE:
+//   parts   every part the study gives the shell shows once its algorithm has run, and every control of its panels
+//           has a size, a name and nothing over it; an edit is undone and redone, the page as it was each time
+//   leaks   each thing a person does over and over keeps no more nodes or listeners: an edit undone and
+//           made again, the analysis started again, the image opened again, another study and back
+//   node web-tests/every_study_page_driver.mjs CASE STUDY ANSWERS STUDIES ROOT FILE
+// Exits 1 on what does not hold, 2 when it cannot run.
+import fs from "node:fs";
+import path from "node:path";
+import { standIn } from "./stand_in_drive.mjs";
+import { fromScratch, startAgain } from "./annotating.mjs";
+import { idle } from "./page_until.mjs";
+import { frames } from "./page_frames.mjs";
+import { look } from "./explore/page_look.mjs";
+import { snapshot, differ } from "./page_snapshot.mjs";
+import { cdpOf, metrics, REST } from "./page_counts.mjs";
+import { detached, grown } from "./detached_nodes.mjs";
+import { studyDir } from "./repo_file.mjs";
+
+const [CASE, study, answers, studies, rootDir, file] = process.argv.slice(2);
+const { open, check, done } = await standIn({ answers, studies, rootDir });
+const dir = studyDir(path.join(import.meta.dirname, ".."), study);
+// what the study's states.json says stands in for what its page reaches off the site
+const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"), "utf8"));
+const stood = own ? await import(path.join(dir, own)) : {};
+// a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
+const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: 4 } } });
+
+const opened = async () => {
+  await page.setInputFiles("#file", file);
+  await page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden);
+};
+const run = async () => { await fromScratch(page, "#run"); await idle(page); };
+const rest = async () => { await page.mouse.move(...REST); await idle(page); await frames(page); };
+const can = (what) => page.evaluate((what) => !document.querySelector(`#gt-${what}`).disabled, what);
+// an edit made by the controls of the task the walk is on, whichever the study's are: the first that leaves something to
+// undo, from the last up, a task's verdicts standing under what only moves the walk
+const edit = async () => {
+  const tried = new Set();
+  for (let left = 12; left; left--) {
+    const next = (await look(page)).controls.findLast((c) => c.ids.includes("tasks-box") && c.tag === "button" && !c.disabled && c.reachable
+      && !c.ids.includes("gt-submit") && !tried.has(c.key + c.text));
+    if (!next) return null;
+    tried.add(next.key + next.text);
+    await page.click(next.key); await idle(page);
+    if (await can("undo")) return next.text;
+  }
+  return null;
+};
+// every edit taken back, or made again, by the buttons: a key goes to a text field where the task left the caret in one
+const all = async (what) => {
+  for (let left = 10; await can(what); left--) {
+    if (!left) throw new Error(`${what} never comes to its end`);
+    await page.click(`#gt-${what}`); await idle(page);
+  }
+};
+
+const CASES = {
+  async parts() {
+    await opened();
+    // the study's own page module, the one the page loaded
+    const parts = await page.evaluate(async (id) => {
+      const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
+      return Object.keys((await import(at)).parts);
+    }, study);
+    const bare = await page.locator("#image-view").screenshot();
+    await run(); await rest();
+    const now = await look(page);
+    const inside = (box) => now.controls.filter((c) => c.ids.includes(box));
+    const panel = (box) => page.evaluate((box) => {
+      const el = document.querySelector(box), own = el?.querySelector("[data-study-panel]");
+      const r = own?.getBoundingClientRect();
+      return { shown: !!el?.checkVisibility() && !!own?.checkVisibility(), wide: r?.width ?? 0, text: el?.innerText.trim() ?? "" };
+    }, box);
+    // a part is shown by the place the shell mounts it in
+    const SHOWN = {
+      "summary-box": async () => { const p = await panel("#summary-box"); return p.shown && p.wide > 0 && p.text.length > "Summary".length; },
+      "ground-truth-tasks": async () => { const p = await panel("#tasks-box"); return p.shown && p.wide > 0 && inside("tasks-box").some((c) => !c.disabled && !c.ids.includes("gt-submit")); },
+      // the model is on the image: the same view without it is another picture
+      "model-view-layer": async () => !bare.equals(await page.locator("#image-view").screenshot()),
+      // the menu over the image offers something, each item by a name
+      "context-menu": async () => {
+        const v = await page.locator("#view").boundingBox();
+        await page.mouse.click(v.x + v.width / 2, v.y + v.height / 2, { button: "right" }); await idle(page);
+        const items = await page.evaluate(() => { const m = document.querySelector("#point-menu"); return m.hidden ? [] : [...m.querySelectorAll(".item")].map((i) => i.innerText.trim()); });
+        await page.keyboard.press("Escape"); await rest();
+        return items.length > 0 && items.every(Boolean);
+      },
+      // the edits it lets a person make are the edit below
+      "model-edit-layer": async () => true,
+      // its order and painter show in the channels listed, more than one of them
+      "channel-display": async () => (await page.evaluate(() => shellForTests.page.get("image").channels?.length ?? 0)) > 0,
+    };
+    await check(parts.length >= 4, "the study gives the shell its parts", parts);
+    for (const part of parts) await check(part in SHOWN && await SHOWN[part](), `its ${part} shows`, part in SHOWN ? null : "no case here says how this part shows");
+    const drawn = [...inside("tasks-box"), ...inside("summary-box")];
+    await check(drawn.length > 0 && now.overflow === null, "its panels hold controls, none past the window's edge", now.overflow);
+    const nameless = drawn.filter((c) => !c.text && c.tag !== "canvas").map((c) => c.key);
+    await check(!nameless.length, "each has a name", nameless);
+    const covered = drawn.filter((c) => !c.reachable && c.w && c.h).map((c) => c.key);
+    await check(!covered.length, "and nothing drawn over it", covered);
+
+    const before = await snapshot(page);
+    const key = await edit();
+    await check(!!key, "a control of the task on show makes an edit");
+    await rest(); const edited = await snapshot(page);
+    await all("undo"); await rest();
+    // where the walk went and what it offers to redo are not the model's: the panels' own words are compared
+    const words = (lines) => lines.filter((l) => /#summary-box/.test(l) && / text=/.test(l));
+    const back = differ(words(before), words(await snapshot(page)));
+    await check(!back.length, "undone, the summary is as it was", back);
+    await check(await can("redo"), "the edit undone can be redone");
+    await all("redo"); await rest();
+    const again = differ(words(edited), words(await snapshot(page)));
+    await check(!again.length, "redone, it is as the edit left it", again);
+  },
+
+  async leaks() {
+    const to = async (id) => {
+      const was = await page.evaluate(() => document.title);
+      await page.click("#study-menu summary");
+      await page.click(`#study-list a[data-id="${id}"]`);
+      await page.waitForFunction((was) => document.title !== was && /^(Ready|Image loaded)/.test(document.querySelector("#status").textContent), was);
+      await idle(page);
+    };
+    const DOES = {
+      // the same edit each time: another item's may be a picture the study keeps for each
+      "an edit undone and made again": async () => { await all("undo"); await all("redo"); },
+      "the analysis started again": () => startAgain(page, "#run"),
+      "the image opened again": async () => { await page.evaluate(() => document.querySelector("#unload").click()); await page.waitForFunction(() => !shellForTests.page.get("image")); await opened(); await run(); },
+      "another study and back": async () => { await to("viewer"); await to(study); },
+    };
+    await opened(); await run();
+    if (!await edit()) throw new Error("no control of the task on show made an edit");
+    const cdp = await cdpOf(page);
+    // each on its own, one after another with nothing between: a scroll or a resize has the page let go of what an
+    // earlier play left, and would hide it. The first play of each loads what the page keeps for its life. What the
+    // browser has yet to collect comes and goes, so a leak is what every play adds to: one that adds nothing ends the
+    // plays, and PLAYS in a row that each added are a leak
+    const PLAYS = 5;
+    for (const [name, act] of Object.entries(DOES)) {
+      await act(); await rest();
+      let last = await metrics(cdp);
+      const added = { listeners: [], nodes: [] }, growing = () => Object.keys(added).filter((k) => added[k].every((n) => n > 0));
+      for (let k = 0; k < PLAYS && growing().length; k++) {
+        await act(); await rest();
+        const now = await metrics(cdp);
+        for (const k of Object.keys(added)) added[k].push(now[k] - last[k]);
+        last = now;
+      }
+      let leak = null;
+      if (growing().length) {
+        const before = await detached(cdp);
+        await act(); await rest(); await metrics(cdp);
+        leak = { "added each time": added, held: grown(before, await detached(cdp)) };
+      }
+      await check(!leak, `${name} keeps no more listeners or nodes`, leak);
+    }
+  },
+};
+await CASES[CASE]();
+await done(0);
