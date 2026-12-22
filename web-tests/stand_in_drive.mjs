@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { serveSite } from "./site_server.mjs";
 import { mustHold } from "./checks.mjs";
-import { folderImages } from "./folder_index.mjs";
+import { folderImages, moveToData } from "./folder_index.mjs";
 
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
@@ -187,8 +187,10 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // the device a page of open()'s was opened on, for the world's changes made on it (world.mjs)
   const deviceOf = (page) => devices.get(page);
 
+  // the images in ROOT moved into a data folder of their own, which the study file lists and only these users may write; its id
+  const imagesInData = (...writers) => moveToData({ w, drive, root, ROOT, writers });
   // the studies' own Python holding each answer back until the promise hold() gives settles (held.mjs), or none held: null
   const pythonHolds = (hold) => { python.hold = hold ?? (() => null); };
 
-  return { w, root, drive, google, python, pythonHolds, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, pythonHolds, imagesInData, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }
