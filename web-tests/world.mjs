@@ -85,8 +85,10 @@ import { serveSite } from "./site_server.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
+import { googlePicker } from "./fakes/google_picker.mjs";
 export { check, mustHold, expecting, atRest } from "./harness.mjs";
-export { until, idle } from "./page_until.mjs";
+export { until, idle, orMissed } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { held } from "./held.mjs";
 export { image } from "./images.mjs";
@@ -310,6 +312,11 @@ export async function act(page, fn, arg) {
   return r;
 }
 
+// the browser's file pickers on the page's device (fakes/file_picker.mjs: picks, cancels, savesAs, cancelsSave, and what
+// they were asked), whether its browser shows a save dialog, and Google's picker there (fakes/google_picker.mjs)
+export const filePickerOf = (page) => filePicker(page.context());
+export { asksWhereToSave } from "./fakes/file_picker.mjs";
+export const googlePickerOf = (page) => googlePicker(page.context());
 export const copied = (page) => page.evaluate(() => [...(window.clipboardCopies ?? [])]);
 export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? [])]);
 
@@ -423,6 +430,22 @@ export function world(browser, origin) {
     driveFiles: () => [...drive.files],
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
+    // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
+    driveRefusesWrites(on = true) { drive.outage = on ? "writes" : null; return w; },
+    driveDetailsDown(on = true) { drive.outage = on ? "details" : null; return w; },
+    // Drive giving no SHA-256 for any file, as it gives none for some; (false) it gives them again
+    driveWithoutChecksums(on = true) { drive.checksums = !on; return w; },
+    // Drive's thumbnail of a PNG the picture itself, its shape kept
+    driveThumbnailsArePictures() { drive.ownThumbs = true; return w; },
+    // the files whose thumbnails the page asked Drive for, those it kept a revision of forever, the calls Drive is
+    // answering now
+    driveThumbnails: () => [...drive.thumbs],
+    driveKeptForever: () => [...drive.keptForever],
+    driveBusy: () => drive.inflight,
+    // what the page asked Google's sign-in for, oldest first
+    googleAsked: () => [...google.asked],
+    // Google taking the tokens it gave again, after a device's googleRefusesTokens()
+    googleHonoursTokens() { for (const t of google.tokens.values()) t.revoked = false; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {
