@@ -9,3 +9,12 @@
   - bmz-cellpose-cyto3
   - cellpose-sam
   next: Run cyto3 on one section and show the proposals to the owner as a marking aid.
+- id: consensus-clustering-morphology
+  kind: trick
+  state: to-try
+  added: '2026-12-20'
+  why: Monti consensus clustering (k-means over resamples, k chosen by the cleanest consensus matrix), which STED-FM
+    uses recursively to find synapse subtypes, picks the number of phenotypes from the data rather than from a
+    chosen cut.
+  next: Once outlines have owner ground truth, cluster per-cell morphology features and compare the groups found with
+    the coarse states research/morphology.md describes.
