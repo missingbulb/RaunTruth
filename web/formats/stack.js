@@ -1,7 +1,7 @@
 // What a TIFF holds, read from its first IFD and the ImageJ header in its description, and a small 3D picture of
 // a stack: its planes, sampled down, turned a little and drawn brightest-first along each line of sight.
 "use strict";
-import { stopsAt } from "../study/image/depth_palettes.js";
+import { stopsAt } from "./depth_palettes.js";
 
 export const MICRONS = ["micron", "um", "µm"];
 

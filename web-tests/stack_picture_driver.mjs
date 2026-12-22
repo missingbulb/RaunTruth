@@ -13,7 +13,7 @@ const page = await w.device().visits("/web/blank.html", { until: "none" });
 try {
   const got = await page.evaluate(async () => {
     const { drawVolume } = await import(`${location.origin}/web/formats/stack.js`);
-    const { PALETTES } = await import(`${location.origin}/web/study/image/depth_palettes.js`);
+    const { PALETTES } = await import(`${location.origin}/web/formats/depth_palettes.js`);
     // a blob on the first slice at the left, another on the last at the right, seen face on
     const Z = 8, n = 40, m = 40, vol = new Float32Array(Z * n * m);
     for (let y = 15; y < 25; y++) for (let x = 0; x < 10; x++) { vol[y * n + 4 + x] = 255; vol[(Z - 1) * n * m + y * n + 26 + x] = 255; }
