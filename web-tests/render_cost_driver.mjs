@@ -19,7 +19,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
-import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./page_counts.mjs";
+import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
 const sizes = String(timesArg ?? "").split(",").map(Number), record = mode === "record";

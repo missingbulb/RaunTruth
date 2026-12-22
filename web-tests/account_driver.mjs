@@ -216,7 +216,7 @@ try {
     gates.shift()();
     await until(() => file()?.["rauntruth-theme"] === "dark");
     // opened from the page, as a user opens another tab, which starts from this one's session
-    const [tab] = await Promise.all([a.ctx.waitForEvent("page"), a.page.evaluate(() => { window.open(location.href); })]);
+    const [tab] = await Promise.all([a.ctx.waitForEvent("page"), a.page.evaluate(() => { window.openForReal(location.href); })]);
     await tab.waitForFunction(() => document.querySelector("#sign-out")?.hidden === false);
     // its sync done: Drive's copy taken, or this device's change kept and saved
     await orMissed(Promise.race([tab.waitForFunction(() => document.documentElement.dataset.theme === "dark"), untilHeard(() => writes() > before + 2, () => google.next())]));

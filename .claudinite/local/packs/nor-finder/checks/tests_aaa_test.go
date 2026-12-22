@@ -153,6 +153,8 @@ func TestPythonTestsByWhatTheyImportAndRun(t *testing.T) {
 		"lab/tests/fixture.py":              "\"\"\"How it works: a repo in tmp_path, the check run on it as a process.\"\"\"\nimport subprocess\n",
 		"lab/tests/test_through_fixture.py": "from fixture import run_check\n",
 		"lab/tests/test_inline.py":          "from drivers import run_driver\nrun_driver(None, node_args=['-e', 'x'])\n",
+		"web-tests/test_study_runs.py":      "import subprocess\n",
+		"web-tests/test_acme_page.py":       "from test_study_runs import answers, run\n",
 	})
 	got := strings.Join(found, "\n")
 	for _, want := range []string{"lab/tests/test_spawns.py: lab/tests/test_spawns.py is not plain arrange-act-assert (imports subprocess)",
@@ -165,7 +167,7 @@ func TestPythonTestsByWhatTheyImportAndRun(t *testing.T) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
 	}
-	for _, not := range []string{"test_unit.py is not", "test_said.py is not", "test_through_fixture.py is not"} {
+	for _, not := range []string{"test_unit.py is not", "test_said.py is not", "test_through_fixture.py is not", "test_acme_page.py is not"} {
 		if strings.Contains(got, not) {
 			t.Errorf("%q in\n%s", not, got)
 		}

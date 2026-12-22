@@ -10,7 +10,7 @@ import { expecting } from "./harness.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });

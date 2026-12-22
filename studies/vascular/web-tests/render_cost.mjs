@@ -8,7 +8,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
 import { network } from "./drawn_models.mjs";
 

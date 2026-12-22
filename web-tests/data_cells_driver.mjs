@@ -11,7 +11,7 @@ import { idle, until } from "./page_until.mjs";
 import { aspect } from "./setup_page.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { held } from "./held.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { modelName } from "../web/formats/image_names.js";
 

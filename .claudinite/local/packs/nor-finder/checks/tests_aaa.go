@@ -46,7 +46,6 @@ var (
 	aaaStudyOf  = regexp.MustCompile(`^studies/([^/]+)/`)
 	aaaJSImport = regexp.MustCompile(`(?m)(?:^|[;\s])(?:import|export)\s+(?:[\w$*{}\s,]+?\s+from\s+)?["']([^"']+)["']`)
 	aaaJSDyn    = regexp.MustCompile(`\bimport\s*\(`)
-	aaaReexport = regexp.MustCompile(`(?m)^\s*export\s+(?:\*|\{[^}]*\})\s+from\s+["'](\.[^"']+)["']`)
 
 	aaaMemberCall = regexp.MustCompile(`(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*\(`)
 	aaaMemberSet  = regexp.MustCompile(`[\w$\])]\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*(?:=[^=>]|\+=|-=|\*=|/=|%=|\|\|=|&&=|\?\?=|\+\+|--)`)
@@ -103,15 +102,23 @@ readUInt8 readUInt16LE readUInt32LE readUInt16BE readUInt32BE equals alloc`)
 var aaaPageReads = aaaSet(`querySelector querySelectorAll getElementById getElementsByClassName getElementsByTagName
 getElementsByName closest matches contains getAttribute hasAttribute getAttributeNames getBoundingClientRect
 getClientRects getComputedStyle getPropertyValue checkVisibility item getItem key elementFromPoint elementsFromPoint
-getRootNode compareDocumentPosition hasFocus`)
+getRootNode compareDocumentPosition hasFocus getAnimations getComputedTiming`)
+
+// the Python side of the world: the fixtures a page test's wrapper takes its site's answers and images from, through
+// which it arranges as a driver does through world.mjs
+var aaaPyWorld = aaaSet(`web-tests/test_study_runs.py`)
 
 // a person's act made from inside the page, where no verb of Playwright's makes it
-var aaaPageActs = aaaSet(`click focus blur scrollTo scrollBy scrollIntoView dispatchEvent select setSelectionRange requestSubmit`)
+var aaaPageActs = aaaSet(`click focus blur scrollTo scrollBy scrollIntoView dispatchEvent select setSelectionRange requestSubmit
+showModal show close`)
 var aaaActSets = aaaSet(`value checked scrollTop scrollLeft selectedIndex`)
 
 // what world.mjs hands out that is not an intent: the raw browser context and its handles
 var aaaNotIntents = aaaSet(`context on newPage newContext evaluate evaluateHandle addInitScript route goto reload screenshot
 exposeFunction exposeBinding waitForTimeout newCDPSession`)
+
+// the kits world.mjs hands on whole: a world set up for a kind of test, whose every name is an intent
+var aaaKits = aaaSet(`web-tests/stand_in_drive.mjs`)
 
 var aaaNodeModules = aaaSet(`path url fs crypto assert assert/strict buffer util zlib`)
 
@@ -292,32 +299,16 @@ func aaaWriteCensus(repo checksdk.Repo, census map[string][]string) []checksdk.F
 	return out
 }
 
-// the world's API: world.mjs and the modules it hands on whole, and every name they and the fakes' knobs it hands out
-// define, each an intent a test may call, but the raw handles
+// the world's API: world.mjs alone is imported, and every name it defines or hands on, the fakes' knobs it hands out
+// define and its kits define is an intent a test may call, but the raw handles
 func (j *aaaJudge) worldAPI() {
-	todo := []string{aaaWorld}
-	var named []string
-	for len(todo) > 0 {
-		f := todo[0]
-		todo = todo[1:]
-		if j.trusted[f] {
-			continue
-		}
-		j.trusted[f] = true
-		named = append(named, f)
-		text, ok := j.repo.Read(f)
-		if !ok {
-			continue
-		}
-		code := checksdk.StripComments(text)
-		for _, m := range aaaReexport.FindAllStringSubmatch(code, -1) {
-			todo = append(todo, path.Join(path.Dir(f), m[1]))
-		}
-		if f == aaaWorld {
-			for _, m := range aaaJSImport.FindAllStringSubmatch(code, -1) {
-				if to := path.Join(path.Dir(f), m[1]); strings.HasPrefix(m[1], ".") && strings.HasPrefix(to, "web-tests/fakes/") {
-					named = append(named, to)
-				}
+	j.trusted[aaaWorld] = true
+	named := []string{aaaWorld}
+	if text, ok := j.repo.Read(aaaWorld); ok {
+		for _, m := range aaaJSImport.FindAllStringSubmatch(checksdk.StripComments(text), -1) {
+			to := path.Join(path.Dir(aaaWorld), m[1])
+			if strings.HasPrefix(m[1], ".") && (strings.HasPrefix(to, "web-tests/fakes/") || aaaKits[to]) {
+				named = append(named, to)
 			}
 		}
 	}
@@ -357,7 +348,7 @@ func (j *aaaJudge) jsVerdict(f string) *aaaVerdict {
 	return v
 }
 
-var aaaStudyWeb = regexp.MustCompile(`^studies/[^/]+/web/`)
+var aaaStudyWeb = regexp.MustCompile(`^(web-tests/)?studies/[^/]+/web/`)
 
 func aaaProduction(f string) bool { return strings.HasPrefix(f, "web/") || aaaStudyWeb.MatchString(f) }
 
@@ -733,7 +724,7 @@ func (j *aaaJudge) pyVerdict(f string) *aaaVerdict {
 		}
 	} else {
 		for _, mod := range j.pyLocalImports(f, text) {
-			if path.Base(mod) == "drivers.py" {
+			if path.Base(mod) == "drivers.py" || aaaPyWorld[mod] {
 				continue
 			}
 			if sub := j.pyVerdict(mod); len(sub.why) > 0 {

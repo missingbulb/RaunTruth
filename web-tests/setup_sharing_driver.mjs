@@ -9,7 +9,7 @@ import { aspect } from "./setup_page.mjs";
 import { idle, until } from "./page_until.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { held } from "./held.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root: studyRoot, drive, open, check, done, ROOT, studyFile, EMAIL, viewOnly } = await standIn({ answers, studies, rootDir });

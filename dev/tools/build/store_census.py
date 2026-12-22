@@ -1,6 +1,6 @@
 """The store matrix's census (req/checks/store-matrix): every place the page settles a store answer (store_sites.mjs), each
 outcome past ok it handles a cell, and each cell claimed by a test driving a held thing, a change behind the page and the
-place's request (covering(), web-tests/store_cells.mjs), or recorded as unsupported (unsupportedCell()). Table 1,
+place's request (covering(), web-tests/instruments/store_cells.mjs), or recorded as unsupported (unsupportedCell()). Table 1,
 web-tests/store_matrix.json, says which outcome a held thing and a change meet. Fails, listing each, on whatever leaves a
 cell unproven or the table undecided; prints the line to say the cells by.
 

@@ -19,7 +19,7 @@ import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import fs from "node:fs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 

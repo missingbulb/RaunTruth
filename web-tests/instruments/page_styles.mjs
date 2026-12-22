@@ -1,3 +1,5 @@
+// How it works: reads every element's computed style inside the page, again under forced :hover, :active and :focus
+// over DevTools, as sorted property lines compared with an earlier recording by style_diff.py; recording, not a gate.
 // How a page looks, read so two readings can be compared exactly: for every element, the computed style of the element
 // and of its ::before and ::after where they draw something, each as its sorted "property:value" lines. Custom properties
 // are left out: Chromium lists them in no stable order, and what they say shows in the properties that use them. What

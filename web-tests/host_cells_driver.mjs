@@ -12,7 +12,7 @@ import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { idle } from "./page_until.mjs";
-import { hostCovering } from "./host_cells.mjs";
+import { hostCovering } from "./instruments/host_cells.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";

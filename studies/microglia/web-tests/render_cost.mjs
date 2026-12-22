@@ -9,7 +9,7 @@ import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { screenOf, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 
 export const id = "microglia";
 const actions = await truthActionsOf(id);

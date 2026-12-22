@@ -10,7 +10,7 @@ import path from "node:path";
 import { launch, pw } from "./harness.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { idle } from "./page_until.mjs";
-import { tap, REST, centreOf } from "./page_counts.mjs";
+import { tap, REST, centreOf } from "./instruments/page_counts.mjs";
 import * as teststudy from "./teststudy_render_cost.mjs";
 
 const [studies] = process.argv.slice(2);

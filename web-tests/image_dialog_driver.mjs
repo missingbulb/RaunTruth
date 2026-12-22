@@ -9,7 +9,7 @@
 //   node web-tests/image_dialog_driver.mjs
 import { pressDrive } from "./drive_open.mjs";
 import { pw, launch, check, expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { serveSite } from "./site_server.mjs";

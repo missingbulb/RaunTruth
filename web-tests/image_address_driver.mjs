@@ -16,7 +16,7 @@ import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { modelBytes } from "./world.mjs";
-import { covering } from "./store_cells.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 import { held } from "./held.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);

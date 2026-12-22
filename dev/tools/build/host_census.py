@@ -1,7 +1,7 @@
 """The package host's census (req/checks/host-matrix): every place the shell loads from the package host
 (host_sites.mjs), each pair of what the service worker holds and a change to the host's reach that the table says a
 load fails on a cell of each site, and each cell claimed by a test driving the change and the site's load
-(hostCovering(), web-tests/host_cells.mjs), kept away (a `// kept away: <held> x <change>: <why>` line above the site), or
+(hostCovering(), web-tests/instruments/host_cells.mjs), kept away (a `// kept away: <held> x <change>: <why>` line above the site), or
 recorded as unsupported (unsupportedHostCell()). The table, web-tests/host_matrix.json, says what a load meets for each
 pair. Fails, listing each, on whatever leaves a cell unproven or the table undecided; prints the line to say the cells by.
 

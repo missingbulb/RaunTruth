@@ -29,7 +29,7 @@ import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
-import { keptSizesWrong } from "./kept_sizes.mjs";
+import { keptSizesWrong } from "./instruments/kept_sizes.mjs";
 import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
