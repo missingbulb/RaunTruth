@@ -6,6 +6,7 @@
 //   node web-tests/log_view_driver.mjs
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
+import { CLIPBOARD, STACK_FRAME } from "./engine.mjs";
 import { world } from "./world.mjs";
 import { idle } from "./page_until.mjs";
 
@@ -75,13 +76,13 @@ try {
     });
     await mustHold(!!err && /Error: thrown-for-the-log-view/.test(err.summary) && /×1/.test(err.summary) && !err.open,
       "Errors lists each error as a line with its kind, message and how often, folded", err);
-    await mustHold(/Before it:/.test(err.body) && /\bat\b/.test(err.body), "opening onto its whole text, its records before it and its stack", err?.body.slice(0, 300));
+    await mustHold(/Before it:/.test(err.body) && STACK_FRAME.test(err.body), "opening onto its whole text, its records before it and its stack", err?.body.slice(0, 300));
 
     const saved = page.waitForEvent("download");
     await page.click("#log-download");
     const file = await saved;
     await mustHold(/^rauntruth-log-study-page-\d{4}-\d\d-\d\d\.jsonl$/.test(file.suggestedFilename()), "Download log saves the whole log as the report's link does", file.suggestedFilename());
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.context().grantPermissions(CLIPBOARD);
     await page.click("#log-copy");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     await mustHold(/"session"/.test(copied) && /"usage"/.test(copied), "Copy log puts the whole log on the clipboard", copied.slice(0, 120));
