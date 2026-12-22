@@ -1,5 +1,5 @@
 // The Bookshelf Reader's file of a run as the page writes it, printed as JSON for test_gt_actions.py to hold to the
-// algorithm's own model of it and to the scorer: {output, doc}.
+// algorithm's own model of it: {output, doc}.
 import * as S from '../web/model/gt_actions.js';
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
