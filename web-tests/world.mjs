@@ -102,6 +102,7 @@ export { kit } from "./gt_history_kit.mjs";
 // Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
 export { aspect, stageAct, stageNow, aspectOf } from "./setup_page.mjs";
 export { personFile } from "./old_extractions.mjs";
+export { NETWORK_GONE } from "./harness.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
@@ -326,6 +327,18 @@ export async function download(page, acting) {
   return { name: file.suggestedFilename(), text: fs.readFileSync(at, "utf8") };
 }
 
+// the tab an act opens (a link to a new tab), once loaded, its acts ending as a device's pages' do
+export async function newTab(page, acting) {
+  const opening = page.waitForEvent("popup");
+  await acting();
+  const tab = await opening;
+  await tab.waitForLoadState();
+  return settle(tab);
+}
+// each text a part of the page showed, shown, since the page opened, once each, on a device that recordsTexts it
+export const textsSaid = (page, selector) => page.evaluate((s) => [...new Set(window.textsSaid?.[s] ?? [])], selector);
+// what the site serves at an address, read as JSON as the page fetches it
+export const served = (page, address) => page.evaluate(async (a) => (await fetch(a)).json(), address);
 // the addresses the page asked the network for while acting
 export async function requestsDuring(page, acting) {
   const seen = [], hear = (r) => seen.push(r.url());
@@ -439,6 +452,8 @@ export function world(browser, origin) {
     driveWrites: () => [...drive.writes],
     driveFile: (id) => drive.get(id),
     driveFiles: () => [...drive.files],
+    // the studies whose own root folder the fake holds
+    driveStudies: () => [...drive.studies],
     // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
     // Study Directory (req/shell/study/directory)
     studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
@@ -492,7 +507,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [], databases = [], testStudyFiles = [];
+      const cached = [], served = [], databases = [], testStudyFiles = [], texts = [];
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -561,6 +576,8 @@ export function world(browser, origin) {
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
+        // each text the parts the selectors name show, while shown, kept from the page's first script (textsSaid())
+        recordsTexts(...selectors) { texts.push(...selectors); return device; },
         // a file of TestStudy's, by its path in the study, served to this device as body (a script)
         servesTestStudyFile(file, body) { testStudyFiles.push([file, body]); return device; },
         // study id's study.json as this device alone is served it, with these keys; what a real study's owner sets (its
@@ -602,6 +619,12 @@ export function world(browser, origin) {
           if (dated) await ctx.clock.install({ time: dated });
           if (keepsLog) await logKeptInTheBrowser(ctx);
           if (counted) await ctx.addInitScript(installCounts);
+          if (texts.length) await ctx.addInitScript((sels) => {
+            window.textsSaid = {};
+            new MutationObserver(() => {
+              for (const s of sels) { const n = document.querySelector(s); if (n && !n.hidden) (window.textsSaid[s] ??= []).push(n.textContent); }
+            }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+          }, texts);
           for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));

@@ -130,7 +130,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // popup's answer; id: the study opened, TestStudy unless named; study: what its study.json says otherwise for this
   // page (its stage, say: a real study's is the one ROOT's study file names); scale: the screen's pixels per CSS pixel; prepare(ctx): routes of a driver's own, taking
   // precedence over these; keepSettings: the settings an earlier visit saved to Drive, kept; viewport: the window's
-  // size; name: the signed-in user's; until: when their token runs out, in place of an hour on; learned: what the
+  // size; name: the signed-in user's; until: when their token runs out, in place of an hour on, or tokenLeft: in how
+  // many ms from now (below 0: run out already); learned: what the
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
   // popup not yet answered, as on a first visit; directory: the study list's settings files read before (world.mjs's
 // keepsStudyDirectory), true for none known; setup: the study's Study Setup page, not the study; at: an address
@@ -139,7 +140,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
   async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
-    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory, device: on } = {}) {
+    viewport, name = "Tester", until, tokenLeft, learned, welcome = false, setup = false, at, directory, device: on } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
@@ -148,7 +149,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
     if (on) on(device);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
-    if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
+    if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : tokenLeft !== undefined ? { tokenLeft } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
     device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
     const ctx = await device.context();
