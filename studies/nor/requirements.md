@@ -213,7 +213,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the image selects it, as a click does. Changed by the owner on 2026-11-03: while the study makes ground truth no card hovers over the image; the
   selected node is the current task's, its card in the Analysis Tasks box
   (`req/nor/truth/tasks`), and clicking or double clicking a node on the image makes it the
-  current one there. Test: `studies/nor/web-tests/test_ground_truth_page.py`.
+  current one there. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/nodes/derived-not-mirrored` What the page lists of a model (its nodes, their order and numbers, what is checked) is computed from the model, never kept as a second copy.
@@ -364,7 +364,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
   (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
   own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
-  `studies/nor/web-tests/test_truth_tasks_page.py`.
+  the study hears no key itself, `studies/nor/web-tests/test_truth_tasks_page.py`; each key does what its button
+  does, `web-tests/test_every_study_page.py`; the layout, the held key, a field and a menu, `web-tests/test_keys_page.py`.
   </details>
 
 - `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.
