@@ -66,9 +66,13 @@
 //   opened(page)                                         the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
 //   await download(page, () => page.click("#save"))     what the act made the browser save, {name, text}
 //   await errsInPage(page, "acme-thrown")               an error thrown in the page, uncaught, as its own code's
-//   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
+//   await shot(page, dir, name, of)                      a screenshot, of the part of selector of or the page, only where the test was
+//     given a directory for them
+//   await clockOf(page)                                  the time the page's clock says
+//   await cachedIn(page, cache) / cacheEmptied(page, cache)   what a cache of the page's holds; it emptied, as a browser may
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
+//   await dateIs(page, when)                             its date set, back or ahead, firing no timer
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what Drive holds
 //   w.googleHolds((call) => promise)                     Google's sign-in answers held back
@@ -85,15 +89,23 @@ import { serveSite } from "./site_server.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
-export { check, mustHold, expecting, atRest } from "./harness.mjs";
-export { until, idle } from "./page_until.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
+import { googlePicker } from "./fakes/google_picker.mjs";
+export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
+export { until, idle, orMissed } from "./page_until.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { held } from "./held.mjs";
 export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
+export { fromScratch } from "./annotating.mjs";
+// a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
+export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
+export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
+  answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
+import { until as untilShown } from "./page_until.mjs";
 import { settle, settled } from "./page_acts.mjs";
 import { install as installCounts } from "./instruments/page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
@@ -306,6 +318,11 @@ export async function act(page, fn, arg) {
   return r;
 }
 
+// the browser's file pickers on the page's device (fakes/file_picker.mjs: picks, cancels, savesAs, cancelsSave, and what
+// they were asked), whether its browser shows a save dialog, and Google's picker there (fakes/google_picker.mjs)
+export const filePickerOf = (page) => filePicker(page.context());
+export { asksWhereToSave } from "./fakes/file_picker.mjs";
+export const googlePickerOf = (page) => googlePicker(page.context());
 export const copied = (page) => page.evaluate(() => [...(window.clipboardCopies ?? [])]);
 export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? [])]);
 
@@ -313,8 +330,16 @@ export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? []
 export async function download(page, acting) {
   const saved = page.waitForEvent("download");
   await acting();
-  const file = await saved, at = await file.path();
-  return { name: file.suggestedFilename(), text: fs.readFileSync(at, "utf8") };
+  const file = await saved, bytes = fs.readFileSync(await file.path());
+  return { name: file.suggestedFilename(), text: bytes.toString("utf8"), bytes };
+}
+// how many files the browser saved while acting
+export async function downloadsDuring(page, acting) {
+  let saved = 0;
+  const count = () => saved++;
+  page.on("download", count);
+  try { await acting(); } finally { page.off("download", count); }
+  return saved;
 }
 
 // an error thrown in the page, uncaught, as a fault of the page's own code throws one, in a task of its own
@@ -324,8 +349,8 @@ export const errsInPage = (page, message) => page.evaluate((m) => {
   c.port2.postMessage(0);
 }, message);
 
-export async function shot(page, dir, name) {
-  if (dir) await page.screenshot({ path: path.join(dir, name + ".png") });
+export async function shot(page, dir, name, of) {
+  if (dir) await (of ? page.locator(of) : page).screenshot({ path: path.join(dir, name + ".png") });
 }
 
 export async function seemsOnline(page, on = true) {
@@ -333,8 +358,43 @@ export async function seemsOnline(page, on = true) {
   await settled(page);
 }
 
+// the page's next dialog (a confirm, an alert) answered as a person answers it, yes or no, its message added to heard
+export const answersDialog = (page, yes, heard = []) => {
+  page.once("dialog", (d) => { heard.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+  return heard;
+};
+// the model TestStudy shows (its own reader for tests, window.teststudy.model()), once it shows one, with that many marks
+// where marks is given
+export const testStudyModel = (page, { marks } = {}) => untilShown(page, (n) => {
+  const m = window.teststudy?.model();
+  return m && (n == null || m.marks.length === n) ? m : null;
+}, marks ?? null);
+// a time's day as the page says it, in its words (en-US)
+export const dayAsSaid = (at) => new Date(at).toLocaleDateString("en-US");
+// a browser key the page's device keeps, as stored, or null
+export const keptKey = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+// a cache the page keeps, its entries as a device's keepsCached takes them ({ url, bytes, headers })
+export const cacheEntries = (page, cache) => page.evaluate(async (c) => {
+  const kept = await caches.open(c), out = [];
+  for (const q of await kept.keys()) { const r = await kept.match(q); out.push({ url: q.url, bytes: [...new Uint8Array(await r.arrayBuffer())], headers: Object.fromEntries(r.headers) }); }
+  return out;
+}, cache);
+// whether the page's summary counts inside each point ([x, y] in the image's pixels) as its mask stands
+export const countedAt = (page, points) => page.evaluate((ps) => ps.map(([x, y]) => shellForTests.mask.inside(x, y)), points);
+// the time the page's clock says, as Date.now() there gives it
+export const clockOf = (page) => page.evaluate(() => Date.now());
+// the addresses a cache of the page's (Cache Storage) holds; the cache emptied, as the browser may empty it
+export const cachedIn = (page, cache) => page.evaluate(async (c) => (await (await caches.open(c)).keys()).map((q) => q.url), cache);
+export const cacheEmptied = (page, cache) => page.evaluate(async (c) => { const k = await caches.open(c); for (const q of await k.keys()) await k.delete(q); }, cache);
+
 export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
+  await settled(page);
+}
+// the date on a device dated() set to when, back or ahead, its clock running on from there: no timer fires for the
+// time skipped
+export async function dateIs(page, when) {
+  await page.context().clock.setSystemTime(when);
   await settled(page);
 }
 
@@ -419,6 +479,24 @@ export function world(browser, origin) {
     driveFiles: () => [...drive.files],
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
+    // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
+    driveRefusesWrites(on = true) { drive.outage = on ? "writes" : null; return w; },
+    driveDetailsDown(on = true) { drive.outage = on ? "details" : null; return w; },
+    // Drive giving no SHA-256 for any file, as it gives none for some; (false) it gives them again
+    driveWithoutChecksums(on = true) { drive.checksums = !on; return w; },
+    // Drive's thumbnail of a PNG the picture itself, its shape kept
+    driveThumbnailsArePictures() { drive.ownThumbs = true; return w; },
+    // the files whose thumbnails the page asked Drive for, those it kept a revision of forever, the calls Drive is
+    // answering now
+    driveThumbnails: () => [...drive.thumbs],
+    driveKeptForever: () => [...drive.keptForever],
+    driveBusy: () => drive.inflight,
+    // what the page asked Google's sign-in for, oldest first
+    googleAsked: () => [...google.asked],
+    // the studies whose own folders Drive holds, by id
+    studiesOnDrive: () => [...drive.studies],
+    // Google taking the tokens it gave again, after a device's googleRefusesTokens()
+    googleHonoursTokens() { for (const t of google.tokens.values()) t.revoked = false; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {
@@ -468,6 +546,8 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [], databases = [];
+      const answering = [];
+      let requests = null;
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -547,6 +627,12 @@ export function world(browser, origin) {
           served.push([id, { ...rest, ...(Object.keys(truthRest).length ? { groundTruth: truthRest } : {}) }]);
           return device;
         },
+        // the requests its pages make kept, their addresses read back, oldest first, by requested()
+        recordsRequests() { requests ??= []; return device; },
+        requested: () => [...(requests ?? [])],
+        // an address its pages ask for (a glob, as Playwright's routes take one) answered as the test says, { status,
+        // contentType, body }, in place of the site's file
+        answers(address, answer) { answering.push([address, answer]); return device; },
         // a browser context made elsewhere, which then holds what the device keeps
         on(context) { given = context; return device; },
         // the browser context's own options (a viewport, a user agent, a clock)
@@ -578,6 +664,8 @@ export function world(browser, origin) {
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
+          if (requests) ctx.on("request", (q) => requests.push(q.url()));
+          for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
           const seed = { ...kept };
           if (directory) {
             let list = [];

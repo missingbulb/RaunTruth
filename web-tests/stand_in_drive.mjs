@@ -134,11 +134,12 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
   // popup not yet answered, as on a first visit; directory: the study list's settings files read before (world.mjs's
 // keepsStudyDirectory), true for none known; setup: the study's Study Setup page, not the study; at: an address
-  // opened in place of the study's own, its caller waiting for what it shows
+  // opened in place of the study's own, its caller waiting for what it shows; arranging(device): what the world's device
+  // (world.mjs) is told besides, before it opens
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
   async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
-    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory } = {}) {
+    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory, arranging } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
@@ -149,6 +150,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
     device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
+    if (arranging) arranging(device);
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));
     ownSettings(id, study);
@@ -184,5 +186,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // the device a page of open()'s was opened on, for the world's changes made on it (world.mjs)
   const deviceOf = (page) => devices.get(page);
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, tester, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }
