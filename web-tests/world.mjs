@@ -66,7 +66,10 @@
 //   opened(page)                                         the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
 //   await download(page, () => page.click("#save"))     what the act made the browser save, {name, text}
 //   await errsInPage(page, "acme-thrown")               an error thrown in the page, uncaught, as its own code's
-//   await shot(page, dir, name)                          a screenshot, only where the test was given a directory for them
+//   await shot(page, dir, name, of)                      a screenshot, of the part of selector of or the page, only where the test was
+//     given a directory for them
+//   await clockOf(page)                                  the time the page's clock says
+//   await cachedIn(page, cache) / cacheEmptied(page, cache)   what a cache of the page's holds; it emptied, as a browser may
 //   await seemsOnline(page, false)                       the page told it is offline, or (true) back, the network as it is
 //   await timePasses(page, ms)                           the clock of a device dated() moved on
 //   w.driveHolds((call) => promise) / w.driveFails((call) => bool)   Drive's answers held back, or failing
@@ -335,14 +338,20 @@ export const errsInPage = (page, message) => page.evaluate((m) => {
   c.port2.postMessage(0);
 }, message);
 
-export async function shot(page, dir, name) {
-  if (dir) await page.screenshot({ path: path.join(dir, name + ".png") });
+export async function shot(page, dir, name, of) {
+  if (dir) await (of ? page.locator(of) : page).screenshot({ path: path.join(dir, name + ".png") });
 }
 
 export async function seemsOnline(page, on = true) {
   await page.evaluate((on) => { window.deviceTraits = { ...window.deviceTraits, online: on }; dispatchEvent(new Event(on ? "online" : "offline")); }, on);
   await settled(page);
 }
+
+// the time the page's clock says, as Date.now() there gives it
+export const clockOf = (page) => page.evaluate(() => Date.now());
+// the addresses a cache of the page's (Cache Storage) holds; the cache emptied, as the browser may empty it
+export const cachedIn = (page, cache) => page.evaluate(async (c) => (await (await caches.open(c)).keys()).map((q) => q.url), cache);
+export const cacheEmptied = (page, cache) => page.evaluate(async (c) => { const k = await caches.open(c); for (const q of await k.keys()) await k.delete(q); }, cache);
 
 export async function timePasses(page, ms) {
   await page.context().clock.fastForward(ms);
@@ -495,6 +504,8 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [], databases = [];
+      const answering = [];
+      let requests = null;
       let traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
@@ -574,6 +585,12 @@ export function world(browser, origin) {
           served.push([id, { ...rest, ...(Object.keys(truthRest).length ? { groundTruth: truthRest } : {}) }]);
           return device;
         },
+        // the requests its pages make kept, their addresses read back, oldest first, by requested()
+        recordsRequests() { requests ??= []; return device; },
+        requested: () => [...(requests ?? [])],
+        // an address its pages ask for (a glob, as Playwright's routes take one) answered as the test says, { status,
+        // contentType, body }, in place of the site's file
+        answers(address, answer) { answering.push([address, answer]); return device; },
         // a browser context made elsewhere, which then holds what the device keeps
         on(context) { given = context; return device; },
         // the browser context's own options (a viewport, a user agent, a clock)
@@ -605,6 +622,8 @@ export function world(browser, origin) {
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
+          if (requests) ctx.on("request", (q) => requests.push(q.url()));
+          for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
           const seed = { ...kept };
           if (directory) {
             let list = [];

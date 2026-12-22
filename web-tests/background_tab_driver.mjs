@@ -3,10 +3,13 @@
 // checks that a hidden tab calls nothing on its own: req/shell/offline/default asks whether the site answers every
 // 30 s, and req/shell/site/out-of-date fetches the published page every 5 minutes, while the tab is shown alone;
 // shown again after longer, each asks at once.
+// How it works: the tab's visibility and the site's service worker have no fake in the world, so an init script stands
+// in for both: document.hidden reads a flag the test flips, and navigator.serviceWorker answers "site" at once, counting
+// each ask; a route counts the fetches of the published page. Playwright's clock, installed on the context, is run on
+// 11 minutes; the counts before and after are compared. A fake of the tab's visibility in the world would make it plain.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/background_tab_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { orMissed } from "./page_until.mjs";
+import { standIn, orMissed } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { open, check, done, origin } = await standIn({ answers, studies, rootDir });
