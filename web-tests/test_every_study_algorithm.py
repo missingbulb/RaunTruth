@@ -18,7 +18,8 @@ import hints
 
 EVERYWHERE = [[-1, -1], [10000, -1], [10000, 10000], [-1, 10000]]
 each_study = pytest.mark.parametrize('i', STUDIES)
-each_version = pytest.mark.parametrize('i, version', VERSIONS, ids=[f'{i}-{v}' for i, v in VERSIONS])
+# scope: a version's cases run one after another, so that one worker runs it on the sample once for them all
+each_version = pytest.mark.parametrize('i, version', VERSIONS, ids=[f'{i}-{v}' for i, v in VERSIONS], scope='module')
 
 
 def same(a, b):
