@@ -60,7 +60,7 @@ const imageAndModel = async (page) => {
     path.basename(second), { timeout: LOAD });
   await idle(page);
 };
-const visit = (hash, more = {}) => open(true, { email: OTHER, prepare: watching, device: motions, at: `${origin}${STUDY}${hash}`, ...more });
+const visit = (hash, more = {}) => open(true, { email: OTHER, prepare: watching, arranging: motions, at: `${origin}${STUDY}${hash}`, ...more });
 const RUN_OUT = -60e3;
 
 // ---- the address of an image and its model, with a live token: what Drive is asked, for the same load once the sign-in is renewed
@@ -156,7 +156,7 @@ const reader = (ctx) => ctx.addInitScript((folder) => addEventListener("DOMConte
   b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
   document.body.append(b);
 }), DATA);
-page = await open(true, { setup: true, device: motions, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
+page = await open(true, { setup: true, arranging: motions, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await page.clock.fastForward("01:05:00");
@@ -176,7 +176,7 @@ await check(w.driveCalls().slice(n).some((c) => c.kind === "batch") && !(await o
 await deviceOf(page).close();
 
 // ---- (f) Study Setup, the token run out: the overlay, and its checks go on once signed back in
-page = await open(true, { setup: true, scale: 2, tokenLeft: RUN_OUT, prepare: watching, device: motions });
+page = await open(true, { setup: true, scale: 2, tokenLeft: RUN_OUT, prepare: watching, arranging: motions });
 await overlayShown(page);
 await idle(page);
 await check((await overlay(page)).open && await look(page, () => !document.querySelector("#setup-note button")), "Study Setup with the sign-in run out shows the overlay, and no button of its own", await overlay(page));
