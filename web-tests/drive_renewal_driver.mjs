@@ -43,9 +43,9 @@ const answerAfterRead = () => {
 // clock moved on past it: a page opened with it run out asks at once, req/shell/account/sign-in-again); reads(): the
 // bearer of each read of the private folder; asked(): what Google's window was asked since it opened
 const OPENED = 50 * 60e3;
-async function session(left) {
+async function session(left, { clock = left < 0 } = {}) {
   const device = w.device().signedInAs(tester, { tokenLeft: left < 0 ? OPENED : left, token: OLD }), ctx = await device.context();
-  if (left < 0) await ctx.clock.install();
+  if (clock) await ctx.clock.install();
   await record(ctx);
   const calls = drive.calls.length, asks = google.asked.length;
   const listings = () => drive.calls.slice(calls).filter((c) => c.kind === "list" && c.parent === PRIVATE);
@@ -177,9 +177,12 @@ async function click(page) {
 
 {
   // offline, Google's window could show only the browser's offline page: a click that would renew asks Google nothing
-  const { ctx, page } = await session(-3600e3);
+  // (offline before the token runs out: a test's own evaluate lends the page the user activation a click would, so a read of
+  // the page's own might renew the token before the network goes)
+  const { ctx, page } = await session(OPENED, { clock: true });
   await ctx.setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+  await page.clock.fastForward(OPENED + 3600e3);
   const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
   check(asked.length === 0 && /^error: Offline/.test(got), "offline, with the token run out, a click that reads Drive opens no Google window and fails saying the page is offline", { got, asked });
   await ctx.setOffline(false);
