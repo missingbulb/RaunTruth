@@ -83,7 +83,7 @@ async function count(claim, says, page) {
   await page.waitForFunction(() => /^Downloading Python/.test($("#status").textContent), null, { timeout: STEP });
   // said plainly, not as an error
   const failed = async () => { const { text, err } = await said(page); return /not on this device|did not answer/.test(text) && says(text) && !err; };
-  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly"), async () => {
+  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly|Unexpected response MIME type"), async () => {
     await claim(page, async () => {
       python.release();
       await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|Error/.test($("#status").textContent), null, { timeout: STEP });
