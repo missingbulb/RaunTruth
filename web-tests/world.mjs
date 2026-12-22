@@ -118,6 +118,7 @@
 //   choosesFile(page, acting, file)     the file chosen in the file chooser an act opens
 //   copied(page)                        the texts the page copied, oldest first (fakes/clipboard.mjs)
 //   opened(page)                        the tabs the page opened, [{url, target}] (fakes/new_tabs.mjs)
+//   mailed(page)                        the emails the page opened, [{to, subject, body}] (fakes/mail_program.mjs)
 //   tabHidden(page), tabShown(page)     the page's tab switched away from, and back to (fakes/tab_and_worker.mjs)
 //   workerAsks(page)                    how often the page asked a device withStandInWorker() for the site's copy;
 //     workerAskedPast(page, n): until it has asked more than n times, the count
@@ -410,6 +411,7 @@ export { asksWhereToSave } from "./fakes/file_picker.mjs";
 export const googlePickerOf = (page) => googlePicker(page.context());
 export const copied = (page) => page.evaluate(() => [...(window.clipboardCopies ?? [])]);
 export const opened = (page) => page.evaluate(() => [...(window.openedTabs ?? [])]);
+export const mailed = (page) => page.evaluate(() => [...(window.mailed ?? [])]);
 const tabIs = async (page, hidden) => {
   await page.evaluate((hidden) => { window.tabAndWorker.hidden = hidden; document.dispatchEvent(new Event("visibilitychange")); }, hidden);
   await settled(page);
