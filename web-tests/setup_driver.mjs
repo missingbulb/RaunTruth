@@ -122,8 +122,11 @@ await page.context().close();
 
 // offline: it says it needs the internet and asks Drive nothing
 const was = drive.calls.length;
-page = await open(true, { setup: true, prepare: (ctx) => ctx.addInitScript(() => { window.down = true; Object.defineProperty(Navigator.prototype, "onLine", { get: () => !window.down }); }) });
-await idle(page);
+// (the signed-in user's settings are not synced, and the page says so)
+await expecting(/settings not synced/, async () => {
+  page = await open(true, { setup: true, prepare: (ctx) => ctx.addInitScript(() => { window.down = true; Object.defineProperty(Navigator.prototype, "onLine", { get: () => !window.down }); }) });
+  await idle(page);
+});
 const off = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
 await check(off[0] && !off[1] && /needs the internet/i.test(off[2]), "offline, the page says Study Setup needs the internet", off);
 await check(drive.calls.length === was, "and it makes no Drive call", drive.calls.slice(was).map((c) => [c.kind, c.id]));
