@@ -277,8 +277,9 @@ async function install(ctx, world, outside) {
     if (on && !cutting) await atRest();
     if (on) offlineNow.add(ctx); else outside.offline = false;
     await setOffline(on);
-    // (Playwright's Firefox answers before its pages have heard, and a request cut meanwhile fails with the page still online)
-    if (ENGINE === "firefox") await Promise.all(ctx.pages().map((page) => page.waitForFunction((offline) => navigator.onLine !== offline, on).catch((e) => { if (!page.isClosed()) throw e; })));
+    // (Playwright's Firefox answers before its pages have heard, and a request cut meanwhile fails with the page still online;
+    // a page whose test says what it reads, whatever the network, is not waited for)
+    if (ENGINE === "firefox") await Promise.all(ctx.pages().map((page) => page.waitForFunction((offline) => (window.deviceTraits && "online" in window.deviceTraits) || navigator.onLine !== offline, on).catch((e) => { if (!page.isClosed()) throw e; })));
     if (!on) offlineNow.delete(ctx);
     outside.offline = on;
   };
