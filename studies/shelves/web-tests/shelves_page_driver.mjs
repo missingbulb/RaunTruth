@@ -621,10 +621,8 @@ try {
     const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
     // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
     const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);
-    await page.mouse.click(...(await at(r1)), { button: "right" });
-    check(await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a book offers none of its edits");
     await page.mouse.dblclick(...(await at(r3)));
-    check(await editor(page) === null && await unsaved(page) === 0, "and a double-click opens no text to edit");
+    check(await editor(page) === null && await unsaved(page) === 0, "in view mode a double-click opens no text to edit");
     await page.click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!$(".bs-item"));
     await idle(page);

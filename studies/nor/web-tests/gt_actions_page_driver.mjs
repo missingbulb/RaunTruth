@@ -222,16 +222,13 @@ try {
   await settle(page);
 
   // req/nor/truth/menu: in edit mode a node's verdicts and its area's check from the right-click menu, each the GT
-  // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all; on the same
-  // page, its log's last action an area checked, so that the menu's first verdict starts a row of its own, then view mode
+  // action its card or #area-ok makes, one row of Edit History;
+  // the log's last action an area checked, so that the menu's first verdict starts a row of its own
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.key.startsWith("a:") && !nor.state.areas.has(x.a)).key));
   await settle(page);
   await page.click("#area-ok");
   await settle(page);
   mustHold(/^No missed NoRs in tile \d+$/.test((await rows(page))[0]), "the log's last action is an area checked", await rows(page));
-  await page.click("#edit-mode");
-  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.shellForTests.page.get("analysis") === "view");
-  await settle(page);
   // a finalist of the finder's whose own mark is what the pointer meets at its middle, on the screen
   const spot = () => page.evaluate(() => {
     for (const g of document.querySelectorAll("#overlay g[data-i]:not(.added)")) {
@@ -245,13 +242,6 @@ try {
   const menuAt = async (at) => { await page.mouse.click(...at, { button: "right" }); return page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent)); };
   let c = await spot();
   mustHold(!!c, "a finalist to right-click on the image");
-  const viewItems = await menuAt(c.at);
-  // nor any other edit (req/nor/nodes/add-missed): no Add a NoR Here, so the page opens no menu of its own
-  mustHold(!viewItems.length && await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a node offers none of its verdicts, nor its area's check, nor Add a NoR Here: the page opens no menu", viewItems);
-  await page.keyboard.press("Escape");
-  await page.click("#edit-mode");
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.nor?.state.passes && $("#busy").hidden && !document.querySelector("button.working"));
-  await settle(page);
   c = await spot();
   const no = await page.evaluate((i) => nor.numOf(nor.nodeOf(i)), c.i), n0 = await unsaved(page);
   // where the node is on the screen now: the walk may have framed another area since

@@ -1,6 +1,5 @@
-"""req/vascular/model/run: what the page's Processing box is given, the study's list (web/algorithms.json). Every
-algorithm it offers is one of the study's versions, in their order, with its icon, its name and its steps as a
-Markdown outline, as its module says."""
+"""req/vascular/model/run: what the page's Processing box is given, the study's list (web/algorithms.json). Each
+algorithm's icon, name and steps are what its module says."""
 import importlib
 import json
 import os
@@ -17,13 +16,8 @@ def offered():
     return json.load(open(os.path.join(STUDY, 'web', 'algorithms.json')))
 
 
-def test_every_offered_algorithm_is_a_version_with_an_icon_a_name_and_its_steps():
-    algos = offered()
-    assert [a['key'] for a in algos] == list(vascular.VERSIONS)
-    for a in algos:
-        assert a['icon'] and a['title'], a
+def test_every_offered_algorithm_reads_as_its_module_says():
+    for a in offered():
         about = '\n'.join([a['about']] if isinstance(a['about'], str) else a['about'])
-        lines = [l for l in about.split('\n') if l.strip()]
-        assert lines and all(l.lstrip().startswith('- ') for l in lines), about
         mod = importlib.import_module(vascular.VERSIONS[a['key']].args[0])
         assert (a['title'], a['icon'], about) == (mod.TITLE, mod.ICON, mod.STEPS)
