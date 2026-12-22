@@ -86,7 +86,8 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary::after { content: " ▾"; color: var(--dim); }
 .menu[aria-disabled=true] > summary { opacity: .45; cursor: default; }
-.menu .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: 8px; min-width: 170px;
+/* fixed before the page places it too: a frame drawn as it opens would otherwise have a list that holds it scroll */
+.menu .pop { position: fixed; top: calc(100% + 4px); left: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: 8px; min-width: 170px;
   padding: 10px 14px; background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
 .menu .pop.right { left: auto; right: 0; }
 .menu .pop label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
