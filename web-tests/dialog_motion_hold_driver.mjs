@@ -2,6 +2,9 @@
 // would grow out of is not kept once its part of the page is gone: a pressed button that leaves the document is
 // collected before any next click. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_motion_hold_driver.mjs
+// How it works: a WeakRef of the test's own is the one thing left pointing at the pressed button once its part is
+// removed; Chromium is then made to collect garbage over DevTools (instruments/page_counts.mjs's cdpOf) and the
+// WeakRef read: kept means something of the page still holds the button.
 import { pw, launch, mustHold } from "./harness.mjs";
 import { cdpOf } from "./instruments/page_counts.mjs";
 import { serveSite } from "./site_server.mjs";

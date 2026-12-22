@@ -5,6 +5,8 @@
 // history that cannot be read says so. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/version_history_driver.mjs [SHOTS]
+// How it works: the page's reads of its own files (version_history.json) are watched by instruments/page_reads.mjs, which wraps
+// fetch before the page's scripts run, so a check can follow a read the page shows nothing of until its handlers ran.
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";

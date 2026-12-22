@@ -6,6 +6,9 @@
 // meets marking the icon until it is reported or dismissed; the whole log to copy or download; the log kept on this device
 // for a second visit, listed in Settings and cleared there; and no image's name reaching the log, the report or the download. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/problem_report_driver.mjs
+// How it works: the page's reads of its own files (browsers.json) are watched by instruments/page_reads.mjs, which wraps
+// fetch before the page's scripts run, so a check can follow a read the page shows nothing of until its handlers ran.
+// The table of browsers is judged first under Node, by the page's own module imported where it lies.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";

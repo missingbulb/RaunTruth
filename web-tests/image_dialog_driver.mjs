@@ -7,6 +7,9 @@
 // its text not selectable; the models found by one batch request per open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_dialog_driver.mjs
+// How it works: a plain page test, but for the cases wrapped in covering() (instruments/store_cells.mjs): store-matrix
+// claims, each proven from the Drive fake's answers and V8's call count of the place's own handler, its CPU seconds held
+// to store_matrix_budget.json; the census reads the claims off these calls, so their arguments stay string literals.
 import { pressDrive } from "./drive_open.mjs";
 import { pw, launch, check, expecting } from "./harness.mjs";
 import { covering } from "./instruments/store_cells.mjs";

@@ -4,6 +4,10 @@
 // the open's read ahead visited again, and last each save signed out of in another tab as it goes, then signed in again here.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/data_cells_driver.mjs ANSWERS STUDIES ROOT
+// How it works: each case wrapped in covering() (instruments/store_cells.mjs) is a store-matrix claim: a change set
+// behind the page, the press that makes the place ask, then the cell proven from the Drive fake's answers and V8's call
+// count of the place's own handler, each cell's CPU seconds held to store_matrix_budget.json. The census reads the
+// claims off these calls, so their arguments stay string literals.
 import { standIn } from "./stand_in_drive.mjs";
 import { image } from "./images.mjs";
 import { modelBytes } from "./world.mjs";
