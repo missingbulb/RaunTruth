@@ -1,6 +1,6 @@
-// How it works: the email Send opens through a mailto: link is kept in the page by an init script that replaces anchors'
-// click, as no world fake stands in for the mail program yet; it is read back as window.mailed. The rest arranges, acts
-// and reads through the world, and its cases wrapped in covering() are store-matrix claims (store_cells.mjs).
+// How it works: it arranges, acts and reads through the world, the email Send opens read through the mail program's
+// fake (mailed()); the summary line's hover help is read by help_tip.mjs, which the world does not hand on yet, and its
+// cases wrapped in covering() are store-matrix claims (store_cells.mjs).
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
 // Study Setup's Add my Study beside the switcher and the switcher's Add my Study on the study page open the one form; its
 // lines all in sight, each opening once the lines above it pass, a passed line greyed out but still editable; the root, its Data and
@@ -11,7 +11,7 @@
 // there as it is, and sends nothing when Drive refuses the write; signed out, Check stands at the root's line and signs in first. Exits
 // 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_request_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, idle, expecting, held, unsettled, realWorldClock, look } from "./world.mjs";
+import { standIn, idle, expecting, held, unsettled, realWorldClock, look, mailed as mailsOf } from "./world.mjs";
 import { helpTip } from "./help_tip.mjs";
 import { covering } from "./instruments/store_cells.mjs";
 
@@ -46,12 +46,6 @@ const docLink = (f) => `https://docs.google.com/document/d/${f.id}/edit?usp=shar
 const link = (f) => `https://drive.google.com/drive/folders/${f.id}`;
 const listings = (f) => w.driveCalls().filter((c) => c.kind === "list" && c.parent === f.id).length;
 
-// the email the page opens, kept where the test reads it rather than handed to the system's mail program
-const mailbox = (ctx) => ctx.addInitScript(() => {
-  window.mailed = [];
-  const click = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function () { if (this.protocol === "mailto:") window.mailed.push(this.href); else click.call(this); };
-});
 // each line of the form: waiting (its field disabled), open, or passed (greyed out, its field still editable); and the tree's verdicts
 const lines = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].filter((li) => li.querySelector("input")).map((li) => {
   const field = li.querySelector("input");
@@ -167,13 +161,8 @@ async function walk(page, { name, root, summary }) {
   await check(sendButton.words === "Send Request Email" && /ariel@rauntruth\.com/.test(sendButton.help || "") && !sendButton.line,
     "Send Request Email, saying on hover what it does, with no line of its own", sendButton);
 }
-const mail = (href) => {
-  const u = new URL(href);
-  return { to: u.pathname, subject: u.searchParams.get("subject"), body: u.searchParams.get("body") };
-};
-
 // ---- Study Setup: Add my Study beside the switcher ----
-let page = await open(true, { setup: true, prepare: mailbox });
+let page = await open(true, { setup: true });
 await idle(page);
 const button = await look(page, () => {
   const b = document.querySelector("#add-study");
@@ -251,8 +240,8 @@ await idle(page);
 const made = ours.study();
 await check(made && made.format && made.data === data.id && made.stage === "Setup" && made.set_by === EMAIL && made.set_at && ours.studyFile().mine,
   "Send writes the root's study file, the page's own, with every key a new study needs", made);
-let mailed = await look(page, () => window.mailed);
-let m = mailed.length === 1 && mail(mailed[0]);
+let mailed = await mailsOf(page);
+let m = mailed.length === 1 && mailed[0];
 await check(m && m.to === "ariel@rauntruth.com" && m.subject === "New study request: Widget census", "then opens one email to ariel@rauntruth.com, its subject naming the study", mailed);
 await check(m && [link(ours), link(data), link(literature), "Widget census summary", `/file/d/${oursSummary.id}`, EMAIL, "Widget census"].every((s) => m.body.includes(s)) && /written/i.test(m.body),
   "its body holds the name, the root's, Data's and Literature's links, the requester, the summary document's name and link, and that the study file was written", m?.body);
@@ -260,7 +249,7 @@ await check(!(await look(page, () => document.querySelector("#request-dlg").open
 await deviceOf(page).close();
 
 // ---- the study page: the switcher's Add my Study, to a root that already has its study file ----
-page = await open(true, { prepare: mailbox });
+page = await open(true);
 await idle(page);
 await check(!(await page.locator("#add-study").count()), "the study page has no Add my Study button");
 await page.click("#study-menu summary");
@@ -271,8 +260,8 @@ await walk(page, { name: "Widget census again", root: ours, summary: oursSummary
 await page.click("#request-send");
 await idle(page);
 await check(ours.studyFile().bytes.toString() === kept && w.driveWrites().length === writes, "a study file already in the root is left as it is", w.driveWrites().slice(writes));
-mailed = await look(page, () => window.mailed);
-m = mailed.length === 1 && mail(mailed[0]);
+mailed = await mailsOf(page);
+m = mailed.length === 1 && mailed[0];
 await check(m && /already/i.test(m.body), "and the email says it was already there", m?.body);
 
 // a root Drive does not let the requester write: the refusal said, nothing sent, the dialog kept open
@@ -280,7 +269,7 @@ await page.click("#study-menu summary");
 await page.click("#study-request");
 await walk(page, { name: "Not mine", root: theirs, summary: theirsSummary });
 await expecting(/403/, async () => { await page.click("#request-send"); await idle(page); });
-await check(!theirs.studyFile() && (await look(page, () => window.mailed.length)) === 1 && await look(page, () => document.querySelector("#request-dlg").open) && /refused/i.test(await page.textContent("#request-msg")),
+await check(!theirs.studyFile() && (await mailsOf(page)).length === 1 && await look(page, () => document.querySelector("#request-dlg").open) && /refused/i.test(await page.textContent("#request-msg")),
   "a write Drive refuses says why and sends nothing", await page.textContent("#request-msg"));
 
 // ---- what the form shows when Drive changed behind it, a cell of the store matrix each (req/checks/store-matrix) ----
@@ -469,7 +458,7 @@ await check(!theirs.studyFile() && (await look(page, () => window.mailed.length)
 await deviceOf(page).close();
 
 // ---- signed out, Check stands at the root's line and signs in first ----
-page = await open(false, { prepare: mailbox });
+page = await open(false);
 await idle(page);
 await page.click("#study-menu summary");
 await page.click("#study-request");
