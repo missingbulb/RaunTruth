@@ -188,6 +188,7 @@ try {
   }
 
   // (f) signed out: the roots shared by link are read by the site's key, the study files Public listed to everyone, and the device keeps them
+  let out;
   {
     for (const id of [A, B]) roots[id].public().saysStudy({ stage: "Public" });
     const { page, calls } = await visit({ signedIn: false, study: B });
@@ -198,6 +199,7 @@ try {
       "which were read with the site's key and no token", calls.filter((c) => c.token).length);
     check(now?.[A]?.title === "Alpha renamed", "and kept on the device for the visitor who never signs in", now);
     await page.context().close();
+    out = now;
     const again = await visit({ signedIn: false, study: B, keeps: now });
     check(!listings(again.calls).length && (await names(again.page))[A]?.[0] === "Alpha renamed",
       "a signed-out visit with that copy kept reads no root and shows the names at once", listings(again.calls).length);
@@ -214,12 +216,9 @@ try {
   }
 
   // (h) signing in after a signed-out visit: what was read signed out is not what the account may see, so the first signed-in
-  // visit reads every root again; the visit after that, with the copy it kept, reads none, a root the account cannot read included
+  // visit reads every root again; the visit after that, with the copy it kept, reads none, a root the account cannot read included.
+  // The signed-out visit is (f)'s first, a fresh device in the same world
   {
-    const { page } = await visit({ signedIn: false, study: B });
-    await settled(page, Object.keys(SAYS).sort());
-    const out = await kept(page);
-    await page.context().close();
     check(out[C] && !out[C].signedIn && !out[C].title, "signed out, a study whose root is not shared keeps no name", out[C]);
     const signed = await visit({ keeps: out });
     await settled(signed.page, Object.keys(SAYS).sort());

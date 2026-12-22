@@ -61,11 +61,6 @@ await idle(page);
 await page.click("#user-menu summary");
 await check(await page.evaluate(() => !$("#open-setup") || $("#open-setup").hidden), "someone who may not write the root is offered no Study Setup");
 await page.context().close();
-page = await open(true, { email: T, setup: true });
-await idle(page);
-const note = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
-await check(note[0] && !note[1] && /may write/.test(note[2]), "and its address says it is for those who may write the root", note);
-await page.context().close();
 
 // what the note says of the account waits for Drive's answer: while Drive is asked, the note is the page's waiting control, saying
 // what is checked, with no verdict in it
@@ -81,6 +76,9 @@ await page.context().close();
   drive.hold = () => null; roles.release();
   await page.waitForFunction(() => /may not/.test($("#setup-note").textContent));
   await check(await page.evaluate(() => !$("#setup-note").hasAttribute("aria-busy") && !$("#setup-note [role=progressbar]")), "Drive's answer replaces the waiting control with the verdict");
+  await idle(page);
+  const note = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
+  await check(note[0] && !note[1] && /may write/.test(note[2]), "and its address says it is for those who may write the root", note);
   await page.context().close();
 }
 

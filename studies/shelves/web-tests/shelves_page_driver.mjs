@@ -253,11 +253,11 @@ try {
     check((await books(page)).length === 2 && (await rowsOf(page))[0] === "0/2 Books", "Ctrl+Z brings back the book deleted last", [await books(page), await rowsOf(page)]);
     await page.click("#gt-undo");
     check((await books(page)).length === 3 && (await rowsOf(page))[0] === "0/3 Books" && await unsaved(page) === 0, "and Undo the one marked not a book", [await books(page), await rowsOf(page)]);
-    await page.context().close();
 
-    // req/shelves/truth/keys: the verdicts from the keyboard, the title's text box keeping its letters
-    page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    // req/shelves/truth/keys: the verdicts from the keyboard, the title's text box keeping its letters; on the same page, all
+    // undone, the walk's first book clicked on the photo
+    await page.mouse.click(...(await toScreenOf(page, 30, 150)));
+    await page.waitForFunction(() => $(".bs-item input")?.value === "Title 260x40");
     const ENTER = { key: "Enter", code: "Enter" };
     // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's numbered views (req/shell/image/views-2d)
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
@@ -277,6 +277,7 @@ try {
     await page.keyboard.press("Enter");
     check((await rowsOf(page))[0] === "1/3 Books" && await valueOf(page) === "Title 240x35" && await confirm() === "",
       "a second Enter approves it as read and moves on, as Right does", [await rowsOf(page), await valueOf(page)]);
+    check(await page.evaluate(() => $("#gt-redo").disabled), "and leaves nothing undone before it to redo");
     const sure = await page.$$eval("#bs-list li", (l) => Object.fromEntries(l.map((x) => [x.textContent, x.dataset.help])));
     check(sure["Title 260x40"] === "spine" && sure["Title 240x35"] === "spine, 90% sure", "annotating, a book not yet approved says how sure its reading is, an approved one does not", sure);
     // the next title is selected a frame after its book is drawn: typed before then, its first letters would be typed over
@@ -454,7 +455,8 @@ try {
     };
     // zoomed in, the cover's left edge alone in view, at the view's right
     await settled();
-    for (let i = 0; i < 4; i++) await page.click("#zoom-in");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-in");
+    await idle(page);
     await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 130 * st.zoom - sc.clientWidth + 40; sc.scrollTop = 190 * st.zoom - sc.clientHeight / 2; });
     await settled(); await frames(1);
     const viewBefore = await viewOf();
@@ -466,7 +468,8 @@ try {
     check(JSON.stringify(await viewOf()) === JSON.stringify(viewBefore), "a book clicked on the photo, partly in view, leaves the view where it was", [viewBefore, await viewOf()]);
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     check(await selected(), "a book picked on the photo, not yet approved, has its title selected to retype");
-    for (let i = 0; i < 4; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.mouse.click(...(await toScreen(77, 200)));
     check(await value() === "Title 240x35", "a book already approved opens from the photo too", await value());
     await page.mouse.click(...(await toScreen(210, 190)));
@@ -474,7 +477,8 @@ try {
     // pan: the picture follows while dragging, the book is straightened and read again with the photo never covered,
     // and the photo stays where it was (req/shell/image/minimap). The pointer stays inside the window, over the left
     // bar, on whole pixels: only Chromium's Playwright carries one past the window's edge, or between two pixels.
-    for (let i = 0; i < 3; i++) await page.click("#zoom-in");
+    for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-in");
+    await idle(page);
     await page.evaluate(() => { const sc = $("#scroller"); sc.scrollLeft = 50 * st.zoom; sc.scrollTop = 100 * st.zoom - sc.clientHeight / 2; });
     const scrolled = () => page.evaluate(() => [$("#scroller").scrollLeft, $("#scroller").scrollTop]);
     const before = await scrolled();
@@ -513,7 +517,8 @@ try {
     const ringed = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'); return { box: g.dataset.box, colour: getComputedStyle(g.querySelector("ellipse")).stroke }; });
     check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the colour its settings name, round the corners as dragged", ringed);
     await page.mouse.move(5, 5);
-    for (let i = 0; i < 3; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 3; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.click('.bs-verdicts [data-do="right"]');
     check((await rows())[0] === "3/3 Books" && await page.evaluate(() => $("#gt-submit").disabled && !!document.querySelector('[data-do="none"]')),
       "every book decided, the task asks for the missed ones before Submit", await rows());
@@ -655,7 +660,8 @@ try {
     await idle(page);
     // the whole photo in view, a book added at its right and read again, its reading held: the page is never idle
     // while it is, so each step after waits for what it draws
-    for (let i = 0; i < 4; i++) await page.click("#zoom-out");
+    for (let i = 0; i < 4; i++) await unsettled(page).click("#zoom-out");
+    await idle(page);
     await page.evaluate(() => { tess.hold = true; });
     await page.mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
     await unsettled(page).click('#point-menu .item:text-is("Add a book here")');

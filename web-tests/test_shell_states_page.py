@@ -107,13 +107,15 @@ def together(expects):
 
 def walked(case, out):
     """(the expectations file the case walks, its shard), written to out: a shard of the shell's paths, a shard of
-    the paths of the studies walking their own, or every study's paths in one."""
+    the studies walking their own, each study's paths whole in one, so the run its two paths ask of the same file is
+    made once by one Python, or every study's paths in one."""
     if case == 'every path':
         expect, shard = together(EXPECTS.values()), '0/1'
+    elif case.startswith('shell-'):
+        expect, shard = EXPECTS[SHELL], f'{case.rsplit("-", 1)[1]}/{SHARDS["shell"]}'
     else:
-        kind, k = case.rsplit('-', 1)
-        expect = EXPECTS[SHELL] if kind == 'shell' else together(e for i, e in EXPECTS.items() if i != SHELL)
-        shard = f'{k}/{SHARDS[kind]}'
+        k, n = int(case.rsplit('-', 1)[1]), SHARDS['studies']
+        expect, shard = together(EXPECTS[i] for j, i in enumerate(sorted(set(EXPECTS) - {SHELL})) if j % n == k), '0/1'
     out.write_text(json.dumps(expect))
     return expect, str(out), shard
 

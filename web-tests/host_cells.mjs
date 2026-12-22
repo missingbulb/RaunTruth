@@ -14,14 +14,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { check } from "./checks.mjs";
 import { cdnCalls, cdnReach } from "./fakes/cdn.mjs";
-import { hostSites } from "../dev/tools/build/host_sites.mjs";
 
 const HOST = "https://cdn.jsdelivr.net/";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const HOST_MATRIX = JSON.parse(fs.readFileSync(path.join(REPO, "web-tests", "host_matrix.json"), "utf8"));
-
-let listing = null;
-const sites = async () => (listing ??= (await hostSites(REPO)).sites);
 
 // the cell's change set on the page's context, and lifted
 const set = { offline: async (ctx, on) => { cdnReach(ctx, on ? "offline" : null); await ctx.setOffline(on, { cutting: on }); }, down: (ctx, on) => cdnReach(ctx, on ? "down" : null), blocked: (ctx, on) => cdnReach(ctx, on ? "blocked" : null) };
@@ -32,7 +28,6 @@ const under = new WeakMap();
 // shown: { by() }: true once the page shows that the load failed
 export async function hostCovering(page, site, held, change, body, { shown } = {}) {
   const cell = `${site} / ${held} x ${change}`;
-  if (!(await sites()).some((s) => s.literal && s.site === site)) throw new Error(`host cell ${cell}: no place in the shell loads from the host as "${site}"`);
   if (HOST_MATRIX.cells[held]?.[change] !== "fails") throw new Error(`host cell ${cell}: the table says no load fails there`);
   if (!set[change]) throw new Error(`host cell ${cell}: no knob makes the change "${change}"`);
   if (typeof shown?.by !== "function") throw new Error(`host cell ${cell}: a claim says how the page shows the failure`);

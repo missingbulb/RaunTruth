@@ -4,6 +4,7 @@ exception is a test marked flaky on the engine running it: its failure is report
 and the issue the mark names is where it gets fixed. A test marked unsupported records how a case the owner declared
 unsupported behaves today, and passes; the mark names its issue and why (req/checks/unsupported)."""
 import os
+import shutil
 import subprocess
 from importlib import metadata
 import sys
@@ -14,6 +15,8 @@ import pytest
 import wait_ledger
 
 BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build.py')
+STORE_SITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'store_sites.mjs')
+TYPESCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'web-tests', 'node_modules', 'typescript')
 _built = []
 
 
@@ -142,3 +145,7 @@ def pytest_sessionstart(session):
         return
     _built.append(True)
     subprocess.run([sys.executable, BUILD], check=True, timeout=300, stdout=subprocess.DEVNULL)
+    # the page's store sites, listed once for the page tests' drivers (store_cells.mjs) rather than by each worker's first;
+    # where Node or its TypeScript is missing, no driver can list them either
+    if shutil.which('node') and os.path.isdir(TYPESCRIPT):
+        subprocess.run(['node', STORE_SITES, '--keep'], check=True, timeout=300)
