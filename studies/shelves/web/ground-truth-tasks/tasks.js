@@ -250,6 +250,12 @@ export function mount(shell, { FIELD }) {
     || opened.has(`${b.id}:${k}`) || (k === "library" && library(books())));
   /** @type {(b: Book, k: Field) => string | undefined} */
   const valueOf = (b, k) => (pending?.id === b.id && k in pending.fields ? pending.fields[k] : b.fields?.[k] ?? "");
+  // two fields of a book trade their texts; two empty ones have nothing to trade
+  /** @param {BookRef} id @param {Field} a @param {Field} b */
+  function swap(id, a, b) {
+    const { fields } = /** @type {Book} */ (bookById(books(), id));
+    if (fields[a] || fields[b]) act({ type: "swap-fields", book: id, a, b });
+  }
   // a field swapped with its neighbour below (+1) or above (-1), or only the text selected in it moved there
   /** @param {number} by */
   function moveField(by) {
@@ -264,7 +270,7 @@ export function mount(shell, { FIELD }) {
     if (s < e && !(s === 0 && e === v.length)) {
       const there = now.fields?.[other] ?? "", moved = v.slice(s, e).trim(), rest = (v.slice(0, s) + " " + v.slice(e)).replace(/\s+/g, " ").trim();
       act({ type: "set-fields", book: b.id, fields: { [k]: rest, [other]: by > 0 ? [moved, there].filter(Boolean).join(" ") : [there, moved].filter(Boolean).join(" ") } });
-    } else act({ type: "swap-fields", book: b.id, a: k, b: other });
+    } else swap(b.id, k, other);
     // drawn again here, the focus moved with the field: the card's watch then leaves it
     quiet = model();
     card(w.get());
@@ -286,7 +292,7 @@ export function mount(shell, { FIELD }) {
     list.forEach((k, i) => {
       if (i) {
         const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
-        sw.onclick = () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: list[i - 1], b: k }); };
+        sw.onclick = () => { commitTitle(); swap(b.id, list[i - 1], k); };
         rows.append(sw);
       }
       const row = /** @type {HTMLElement} */ (shell.template("bs-field").firstElementChild);
@@ -323,6 +329,7 @@ export function mount(shell, { FIELD }) {
   function missedTools(noneMissed) {
     const box = /** @type {HTMLElement} */ (shell.template("bs-missed").firstElementChild);
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).textContent = noneMissed ? "Done" : "None missed";
+    /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).disabled = noneMissed;
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="draw"]')).onclick = () => w.set({ drawing: Object.freeze([]) });
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).onclick = () => { commitTitle(); act({ type: "checked", kind: "missed", box: [0, 0, st.W, st.H] }); };
     return box;
