@@ -169,6 +169,22 @@ const TOLD_VALUE = 80;
 const TOLD_HEAD = 64 * 1024;
 const BATCH_CALL = /^(GET|POST|PATCH|DELETE) (\/drive\/v3\/\S+) HTTP\/1\.1/gm;
 
+// The network going while a request waits for its answer fails it as a lost network would: no browser promises to
+// end a request whose connection went silent, and one sent offline may wait as long
+/** @param {string | URL} url @param {RequestInit} init */
+export async function fetchOnline(url, init) {
+  const cut = new AbortController(), gone = new TypeError(OFFLINE);
+  const lost = () => cut.abort(gone), signal = init.signal ? AbortSignal.any([init.signal, cut.signal]) : cut.signal;
+  addEventListener("offline", lost);
+  try {
+    if (!navigator.onLine) lost();
+    const r = await fetch(url, { ...init, signal });
+    // WebKit still hands over an answer that came as the network went, its body cut
+    if (cut.signal.aborted) throw gone;
+    return r;
+  } catch (e) { throw cut.signal.aborted ? gone : e; } finally { removeEventListener("offline", lost); }
+}
+
 /** @typedef {(kind: StoreKind, v: string) => void} Tell */
 /** @typedef {{ kind: StoreKind, id: string, name?: string, made?: boolean, plain?: string }} Touch */
 // what one of Drive's answers, or a body the page sent, says of an item
@@ -348,24 +364,15 @@ export const remote = (() => {
       throw e;
     }
   };
-  // the network going while a request waits for its answer fails it as a lost network would: no browser promises to
-  // end a request whose connection went silent, and one sent offline may wait as long
   /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
   const sent = async (url, init = {}, missing = false) => {
-    const end = watch(!!init.method && init.method !== "GET"), cut = new AbortController(), gone = new TypeError(OFFLINE);
-    const lost = () => cut.abort(gone), signal = init.signal ? AbortSignal.any([init.signal, cut.signal]) : cut.signal;
-    addEventListener("offline", lost);
+    const end = watch(!!init.method && init.method !== "GET");
     try {
-      if (!navigator.onLine) lost();
-      const r = await fetch(url, { ...init, signal });
+      const r = await fetchOnline(url, init);
       end();
       touches.answered(url, init, r);
       return r;
-    } catch (e) {
-      const why = cut.signal.aborted ? gone : e;
-      end(missing ? undefined : why);
-      throw why;
-    } finally { removeEventListener("offline", lost); }
+    } catch (e) { end(missing ? undefined : e); throw e; }
   };
   const signedIn = () => !!signIn?.signedIn();
   /** @param {string} url @param {RequestInit} [init] @param {boolean} [missing] */
