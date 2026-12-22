@@ -248,7 +248,7 @@ export const store = (() => {
     /** @type {StoreFile | StoreFolderLink} */
     let f;
     try { f = await remote.file(id, name, onStart, onChunk).orThrow(); } catch (e) { if (/** @type {StoreError} */ (e).throttled) device.throttle(); throw e; }
-    if (!f.folder && device.keeps() && !alone(f.bytes)) keepImage(id, f.name, f.bytes, { path, study: device.study() }).then(() => device.stored());
+    if (!f.folder && device.keeps() && !alone(f.bytes)) work.during(keepImage(id, f.name, f.bytes, { path, study: device.study() }).then(() => device.stored()), "an image kept");
     return { ...f, kept: false };
   }
   // An image's open begun before anything shows it (the image an address names, as soon as the study index names it): the
