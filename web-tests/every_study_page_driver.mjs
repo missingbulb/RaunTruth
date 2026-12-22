@@ -2,6 +2,8 @@
 // sample image, a stand-in worker answering from its own Python (stand_in_drive.mjs, ANSWERS' live). CASE:
 //   parts   every part the study gives the shell shows once its algorithm has run, and every control of its panels
 //           has a size, a name and nothing over it; an edit is undone and redone, the page as it was each time
+//   gestures  each control, menu item and key the study offers a tagger is taken, twice, and taken back
+//   walk    every step is answered until the ground truth is whole, and all of it is taken back and made again
 //   leaks   each thing a person does over and over keeps no more nodes or listeners: an edit undone and
 //           made again, the analysis started again, the image opened again, another study and back
 //   node web-tests/every_study_page_driver.mjs CASE STUDY ANSWERS STUDIES ROOT FILE
@@ -25,7 +27,7 @@ const dir = studyDir(path.join(import.meta.dirname, ".."), study);
 const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"), "utf8"));
 const stood = own ? await import(path.join(dir, own)) : {};
 // a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
-const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: 4 } } });
+const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: CASE === "walk" ? 2 : 4 } } });
 
 const opened = async () => {
   await page.setInputFiles("#file", file);
@@ -54,6 +56,41 @@ const all = async (what) => {
     if (!left) throw new Error(`${what} never comes to its end`);
     await page.click(`#gt-${what}`); await idle(page);
   }
+};
+
+// where the walk stands, kept in the page (a study's own state may hold what does not cross to the driver), and gone back to
+const keepPlace = () => page.evaluate(() => { const s = shellForTests.watched.get(); window.placeKept = { task: s.ui.task, selected: s.ui.selected, area: s.ui.area, ...s.study }; });
+const home = async () => { await page.evaluate(() => shellForTests.watched.set(window.placeKept)); await rest(); };
+// what a gesture leaves: the file the model would be saved as with the work on it, the panels' words, the walk's place
+const read = () => page.evaluate(() => {
+  const G = window.studysActions, m = shellForTests.watched.get().model;
+  const sorted = (v) => v instanceof Map ? sorted(Object.fromEntries(v)) : v instanceof Set ? [...v].map(sorted) : Array.isArray(v) ? v.map(sorted)
+    : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
+  return { file: JSON.stringify(sorted({ doc: G.document(m), work: G.work(m) })), at: JSON.stringify(shellForTests.tasks.current()),
+    summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m),
+    undone: [...document.querySelectorAll('#gt-tasks > li:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
+});
+const buttons = async () => (await look(page)).controls.filter((c) => c.ids.includes("tasks-box") && c.tag === "button" && !c.disabled && c.reachable && !/^#gt-(submit|undo|redo)$/.test(c.key));
+const menu = async (at) => {
+  await page.mouse.click(...at, { button: "right" }); await idle(page);
+  return page.evaluate(() => { const m = document.querySelector("#point-menu"); return m.hidden ? [] : [...m.querySelectorAll(".item")].map((i) => ({ says: i.innerText.trim(), off: i.disabled || i.getAttribute("aria-disabled") === "true" })); });
+};
+// a control as a person finds it: one gone or off by then is not pressed
+const press = async (sel) => {
+  const b = page.locator(sel);
+  if (await b.isVisible() && await b.isEnabled()) { await b.click(); await idle(page); }
+};
+// the study run on its sample, its walk's place kept, and what that left
+const begin = async () => {
+  await opened(); await run(); await rest();
+  await page.evaluate(async (id) => {
+    const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/model/gt_actions.js`));
+    window.studysActions = await import(at);
+  }, study);
+  await keepPlace();
+  const start = await read();
+  await check(!(await can("undo")) && !start.final, "a run alone leaves nothing to undo, and is no finished ground truth");
+  return start;
 };
 
 const CASES = {
@@ -121,6 +158,103 @@ const CASES = {
     await all("redo"); await rest();
     const again = differ(words(edited), words(await snapshot(page)));
     await check(!again.length, "redone, it is as the edit left it", again);
+  },
+
+  async gestures() {
+    const start = await begin();
+    // a gesture from where the run left the page, then the same again; both taken back
+    let edits = 0;
+    const gesture = async (name, act) => {
+      await act(); await page.keyboard.press("Escape"); await rest();
+      const once = await read(), did = await can("undo");
+      if ((once.file !== start.file) !== did) await check(false, `${name}: what changes the file can be undone, and nothing else`, { did, at: once.at });
+      if (!did) { await home(); return once; }
+      edits++;
+      await all("undo"); await rest(); const back = await read();
+      if (back.file !== start.file || back.summary !== start.summary) await check(false, `${name}: undone, the file and the summary are as they were`, [start.summary, back.summary]);
+      await all("redo"); await rest(); const again = await read();
+      if (again.file !== once.file || again.summary !== once.summary) await check(false, `${name}: redone, they are as it left them`, [once.summary, again.summary]);
+      await home(); await act(); await page.keyboard.press("Escape"); await all("undo"); await home();
+      if ((await read()).file !== start.file) await check(false, `${name}: done twice, both are taken back`);
+      return once;
+    };
+    const offered = await buttons();
+    for (const b of offered) await gesture(`the button ${b.text || b.key}`, () => press(b.key));
+    await check(edits > 0, `each of the ${offered.length} buttons of the task on show is taken back and made again, ${edits} of them edits`);
+
+    const v = await page.locator("#view").boundingBox(), seen = new Set();
+    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      const at = [v.x + v.width * fx, v.y + v.height * fy], items = await menu(at);
+      await page.keyboard.press("Escape"); await idle(page);
+      for (const { says, off } of items) {
+        const kind = says.replace(/[#\d][\d.,]*/g, "#");
+        if (off || seen.has(kind)) continue;
+        seen.add(kind);
+        await gesture(`the menu's ${says}`, async () => {
+          const k = (await menu(at)).findIndex((i) => i.says === says && !i.off);
+          if (k >= 0) { await page.locator("#point-menu .item").nth(k).click(); await idle(page); }
+        });
+      }
+    }
+    await check(seen.size > 0, "and each item of the menu over the image", [...seen]);
+
+    // a key does what its control does, at once or, where the key asks first, pressed again
+    const { actions } = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
+    let keys = 0;
+    for (const a of actions.filter((a) => a.control)) {
+      const on = await page.evaluate((s) => { const e = document.querySelector(s); return !!e?.checkVisibility() && !e.disabled; }, a.control);
+      const byKeyboard = async () => { await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press(a.keys[0].replace(/^Ctrl\+/, "Control+")); await idle(page); };
+      let byKey = await gesture(`the key ${a.keys[0]}`, byKeyboard);
+      if (!on) { if (byKey.file !== start.file) await check(false, `the key ${a.keys[0]} does nothing while ${a.control} is off`); continue; }
+      const byControl = await gesture(a.control, () => press(a.control));
+      const asks = byKey.file === start.file && byKey.at === start.at && byControl.file !== start.file;
+      if (asks) byKey = await gesture(`the key ${a.keys[0]} pressed twice`, async () => { await byKeyboard(); await byKeyboard(); });
+      if (byKey.file !== byControl.file || byKey.at !== byControl.at) await check(false, `the key ${a.keys[0]} does what ${a.control} does`, [byKey.at, byControl.at]);
+      keys++;
+    }
+    await check(keys > 0, `and each key does what its control does, ${keys} of them`);
+  },
+
+  async walk() {
+    const start = await begin();
+    // the walk: an answer changes the file and brings the ground truth nearer to whole or moves the walk on; what
+    // changes the file and does neither is a tool, taken back
+    const left = new Set(), answered = [], STEPS = 150;
+    let now = await read();
+    for (let n = 0; !now.final; n++) {
+      if (n > STEPS) throw new Error(`the walk is at ${now.at} after ${STEPS} steps`);
+      await keepPlace();
+      let took = null, on = null;
+      // what answered a step before is tried first
+      for (const b of (await buttons()).sort((a, b) => answered.lastIndexOf(b.key) - answered.lastIndexOf(a.key))) {
+        // a verdict already given is taken back by its own button
+        if (left.has(now.at + b.key) || await page.locator(b.key).getAttribute("aria-pressed") === "true") continue;
+        await press(b.key);
+        const then = await read();
+        if (then.progress < now.progress) await check(false, `${b.text} at ${now.at} takes the ground truth further from whole`, [now.progress, then.progress]);
+        if (then.file !== now.file && (then.progress > now.progress || then.at !== now.at)) { took = then; answered.push(b.key); break; }
+        if (then.file === now.file && then.at !== now.at) on = b;
+        while ((await read()).file !== now.file) await press("#gt-undo");
+        await home();
+      }
+      // no answer here: the last control that moves the walk, each once from each step
+      if (!took && on) { left.add(now.at + on.key); await press(on.key); took = await read(); }
+      if (!took) { await check(false, "a control of each step's task answers it or leaves it", now.at); break; }
+      now = took;
+    }
+    await rest(); const whole = await read();
+    await check(whole.final && whole.progress === 1 && !whole.undone.length, `the ${answered.length} answers of its walk make the ground truth whole, every task done`, { progress: whole.progress, undone: whole.undone });
+    // one after another as fast as the page takes them, as a held Ctrl+Z does, and looked at once it is at rest
+    const every = async (what) => {
+      await page.evaluate(async (what) => {
+        const b = document.querySelector(`#gt-${what}`);
+        while (!b.disabled) { b.click(); await new Promise((go) => setTimeout(go)); }
+      }, what);
+      await rest(); return read();
+    };
+    const back = await every("undo"), again = await every("redo");
+    await check(back.file === start.file && back.summary === start.summary, "all of them undone, it is the run's again", [start.summary, back.summary]);
+    await check(again.file === whole.file && again.summary === whole.summary, "and redone, whole again", [whole.summary, again.summary]);
   },
 
   async leaks() {

@@ -31,6 +31,18 @@ def test_every_part_shows_and_an_edit_comes_back(i, answers, tmp_path):
     play('parts', i, answers, tmp_path)
 
 
+# over 3 s: every gesture the study offers is taken, twice, and taken back, on the page as its run left it
+@each_study
+def test_every_gesture_is_taken_back(i, answers, tmp_path):
+    play('gestures', i, answers, tmp_path)
+
+
+# over 3 s: every step of the study's walk is answered, one after another, to the ground truth's end
+@each_study
+def test_the_walk_ends_with_the_ground_truth_whole(i, answers, tmp_path):
+    play('walk', i, answers, tmp_path)
+
+
 # over 3 s: a leak is what each round of the whole page adds, so the rounds are played whole, one after another
 @pytest.mark.chromium_only
 @each_study
