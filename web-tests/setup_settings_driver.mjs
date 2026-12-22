@@ -109,6 +109,10 @@ await section("About and Article", async () => {
   // Show the article now: before Public the header's Article pill shows only while it is ticked, and the tick is written to the file
   await check(await page.evaluate(() => document.querySelector("#article-link").hidden) && !(await page.isChecked("#set-show-article")),
     "before Public, unticked, the header shows no Article pill");
+  // (scrolled to first: the Algorithm section above it is read as it comes into view, and grows, which would move the tick from
+  // under a press the scroll was part of)
+  await page.locator("#set-show-article").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector("#algorithm").dataset.read === "done"); await idle(page);
   n = writes();
   await page.check("#set-show-article"); await idle(page);
   await check(writes() === n + 1 && study().show_article === true && study().article === "https://example.org/gizmos" && await page.evaluate(() => !document.querySelector("#article-link").hidden && document.querySelector("#article-link").getAttribute("href") === "https://example.org/gizmos"),
