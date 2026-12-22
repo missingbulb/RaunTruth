@@ -147,5 +147,6 @@ try {
   check(/^Could not finish/.test(await line()), "an image deleted as it downloads ends the download, saying it could not finish: " + JSON.stringify(await line()));
   w.driveHolds(null);
 } finally {
+  await device.close();
   await w.end();
 }
