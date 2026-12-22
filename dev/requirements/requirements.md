@@ -514,7 +514,7 @@ nobody has decided: what the page does there is not a requirement yet.
   icon (`req/shell/report/bug`) is a warning sign in the warning colour instead of a bug, named Unsupported browser, its
   tooltip saying why and that clicking it reports a problem; the report it opens is titled "Unsupported browser: ". The site's landing page (`req/shell/site/landing`) lists the
   same browsers, written in by the build from `web/browsers.json`. Test: `web-tests/test_problem_report_page.py`,
-  `web-tests/test_published_site.py`.
+  `web-tests/test_published_site.py`; a phone-sized window, `web-tests/test_phone_width_page.py`.
   </details>
 
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
@@ -1145,7 +1145,8 @@ nobody has decided: what the page does there is not a requirement yet.
   back to where they were when the press began. That Escape does nothing else, no dialog closes on it,
   and letting go afterwards is no click and no drop.
   Every drag goes through one wrapper, so a new one cancels the same way. Test:
-  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`.
+  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`; the mask's lasso,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/drag/hint` While something is dragged that is not a plain change of view, a label at the bottom center of the page says "Hit 'esc' to cancel".
@@ -4429,7 +4430,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
-  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`.
+  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
@@ -4553,7 +4555,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and apps, with tips (tab groups, the shortcut that reopens closed tabs, Memory Saver) and "Don't
   show this again". The page running out of memory shows it whatever was chosen, saying so. An
   image chosen while the study's own code is still coming in opens once the study is in, as loaded,
-  the study's first step the one to do.
+  the study's first step the one to do. Test: `web-tests/test_slow_computer_page.py`.
   </details>
 
 - `req/shell/waiting/visible` Visible waiting: a spinner and the elapsed time, and a sweeping light while the study works.

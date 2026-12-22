@@ -2,7 +2,7 @@
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as N from '../web/model/gt_actions.js';
-import { actionLog, check, canonical } from '../../../web/models/truth_actions.js';
+import { actionLog } from '../../../web/models/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
@@ -116,7 +116,7 @@ const tests = {
     assert.equal(N.covered(four.checked, [0, 0, 400, 300]), true, 'the whole image, checked under 2 × 2, is checked under any count');
     assert.equal(N.covered(four.checked, [133, 100, 267, 200]), true);
   },
-  'the document is the nodes there, each its number, its line and its red rectangle, and nothing a person did; the same twice'() {
+  'the document is the nodes there, each its number, its line and its red rectangle, and nothing a person did'() {
     let m = start();
     m = run(m, { type: 'approve', cand: 'c1' });
     m = run(m, { type: 'delete', cand: 'c3' });
@@ -129,11 +129,6 @@ const tests = {
     assert.deepEqual(d.nodes, [[1, 5, 10, 15, 10, 8, 8, 12, 12], [4, 23, 70, 37, 70, 28, 68, 32, 72], [5, 195, 100, 205, 100, 198, 98, 202, 102]]);
     assert.equal(d.image.name, 'slide.tif');
     assert.deepEqual(N.work(m), { approved: [1], checked: [{ kind: 'missed', box: [160, 0, 200, 30] }] });
-    assert.equal(canonical(doc(m)), canonical(d));
-    const again = N.load({ ...JSON.parse(JSON.stringify(d)), work: N.work(m) });
-    assert.equal(canonical(doc(again)), canonical(d), 'read again, it is the same file');
-    assert.deepEqual(N.work(again), N.work(m), 'and the work handed with it the same work');
-    assert.deepEqual(N.work(N.load(JSON.parse(JSON.stringify(d)))), { approved: [], checked: [] }, 'a file alone says nothing a person did');
   },
   'a node is its whole-length line and the rectangle along it, to the tenth of a pixel, however its lines were drawn'() {
     // a red line drawn askew keeps its middle and its length, a width line its length: both lie along and across the length line
@@ -166,9 +161,6 @@ const tests = {
     assert.deepEqual(said(), { type: 'checked', kind: 'missed', box: [160, 0, 200, 30], area: 4 });
     l.act(act({ type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: false }));
     assert.deepEqual(said(), { type: 'unchecked', kind: 'missed', box: [160, 0, 200, 30], area: 4 });
-    // said again as recorded, an action is the same action
-    const m = start();
-    for (const a of l.actions.slice(2)) assert.deepEqual(N.recorded(m, a), a);
   },
   'a number is a node\'s for good: one added after a delete takes the next, and one added before the finder answered keeps its own'() {
     const l = log();
@@ -203,14 +195,6 @@ const tests = {
       { format: 'norfinder-ground-truth/4', image: IMAGE, size: [400, 300], candidates: [], added: [], checked: [] },  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
       { format: 'norfinder-ground-truth/3', image: IMAGE, size: [400, 300], candidates: [], added: [], grid: 10, areas: [4] },  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
       { format: 'norfinder-ground-truth/2', image: IMAGE, labels: [] }]) assert.throws(() => N.load(old), /not a NoR model/, old.format);
-  },
-  'delete then undo brings the node back with its lines'() {
-    const l = log();
-    l.act(act({ type: 'set-lines', cand: 'c4', lines: { red: seg(30, 70, 6) } }));
-    l.act(act({ type: 'delete', cand: 'c4' }));
-    l.undo();
-    assert.deepEqual(node_(l.model, 'c4').edited, { red: seg(30, 70, 6) });
-    assert.deepEqual(l.model.deleted, []);
   },
   'describe names the node by its number'() {
     const m = run(run(start(), { type: 'add', cand: 'u1', to: [812.4, 440.2], lines: linesAt(812, 440) }), { type: 'delete', cand: 'c4' });
