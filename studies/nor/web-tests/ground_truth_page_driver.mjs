@@ -158,7 +158,11 @@ async function markAndVote(page) {
   const cardAt = () => page.evaluate(() => { const r = document.querySelector("#task-card").getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; });
   const grip = await handle(page, "length", 1), before = await cardAt();
   const under = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && `${e.tagName.toLowerCase()}#${e.id}.${[...e.classList].join(".")}`; }, grip);
-  await drag(page, grip, 0, -40);
+  // Dropped on one place of the image whatever size this engine draws the card: a node keeps tenths of a pixel, which alone
+  // put the red ends up to a tenth off the axis, by where the drop falls; here they round to within 0.01, wherever in
+  // the pointer's own rounding it lands.
+  const other = await handle(page, "length", 0), scale = (grip[0] - other[0]) / (added.c.lines.length[1][0] - added.c.lines.length[0][0]);
+  await drag(page, grip, -0.35 * scale, -3.95 * scale);
   let L = await page.evaluate(() => nor.nodeOf("u1").lines);
   mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) < 0.05, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`,
     { grip, under, card: [before, await cardAt()], lines: L.length });
