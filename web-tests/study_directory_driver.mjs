@@ -44,7 +44,7 @@ try {
 
   async function visit({ signedIn = true, keeps, study = A } = {}) {
     const device = w.device();
-    if (signedIn) device.signedInAs(ada); else device.welcomed("anonymous");
+    if (signedIn) device.signedInAs(ada);
     if (keeps) device.keeps({ [KEPT]: JSON.stringify(keeps) });
     const n = w.driveCalls().length;
     const page = await device.opens(study, { until: "title" });
@@ -293,7 +293,7 @@ try {
     const OFFLINE_LOAD = /DISCONNECTED|not read|not asked|Google Drive/;
     const opened = async (page, what) => check(await look(page, (id) => !!document.querySelector("#title")?.textContent && location.pathname.endsWith(`/${id}`)
       && !document.querySelector("#notice:not([hidden])"), A), what, page.url());
-    const kin = w.device().signedInAs(ada).keepsStudyDirectory({}), members = await listHeld(kin);
+    const kin = w.device().signedInAs(ada).keepsStudyDirectory(), members = await listHeld(kin);
     await covering(members.page, "members.readable", "listing", "offline", async () => {
       await expecting(OFFLINE_LOAD, members.cut);
       await opened(members.page, "who may open which study unasked offline, the study opens");
@@ -305,7 +305,7 @@ try {
       await opened(listing.page, "the roots' listing unasked offline, the study opens");
     });
     await first.close();
-    const visitor = w.device().welcomed("anonymous"), open = await listHeld(visitor);
+    const visitor = w.device(), open = await listHeld(visitor);
     await covering(open.page, "menu.open", "verdict", "offline", async () => {
       await expecting(OFFLINE_LOAD, open.cut);
       await opened(open.page, "whether a study is open to a visitor unasked offline, the study opens");

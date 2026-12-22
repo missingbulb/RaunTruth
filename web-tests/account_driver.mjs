@@ -352,7 +352,7 @@ try {
     const files = () => google.settings.filter((f) => f.owner === "bea@acme.example");
     const gates = [], writes = [];
     google.hold = ({ method }) => { writes.push(method); return new Promise((ok) => gates.push(ok)); };
-    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(bea));
+    const d = await device(w.device().keepsStudyDirectory().signedInAs(bea));
     await until(() => gates.length > 0);
     await unsettled(d.page).click("#theme");
     await realWorldClock(d.page).past();
@@ -398,7 +398,7 @@ try {
     const cy = w.user("cy@acme.example").named("Cy").savedSettings({ "rauntruth-theme": "dark" });
     const files = () => google.settings.filter((f) => f.owner === "cy@acme.example");
     w.driveAnswersInPages(1);
-    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(cy));
+    const d = await device(w.device().keepsStudyDirectory().signedInAs(cy));
     check(await shows(d.page, () => document.documentElement.dataset.theme === "dark"), "with Drive answering in pages, a page signed in takes the settings file past the first page");
     await idle(d.page);
     check(files().length === 1, "and makes no second file", files().map((f) => f.id));

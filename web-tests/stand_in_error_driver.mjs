@@ -8,7 +8,7 @@ import { standIn, unsettled, expecting, held, idle, look } from "./world.mjs";
 const [answers, studies, rootDir, image, grey] = process.argv.slice(2);
 const errors = [];
 const { open, pythonHolds, check, done } = await standIn({ answers, studies, rootDir, pageError: (e) => errors.push(e.message) });
-const page = await open(true, { id: "teststudy" });
+const page = await open(true);
 // the person goes to another study while the finder runs
 await page.setInputFiles("#file", grey);
 await check(/^Image loaded/.test(await page.textContent("#status")), "the image opens", await page.textContent("#status"));

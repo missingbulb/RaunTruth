@@ -18,7 +18,7 @@ w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local",
 // each device someone of its own, so no settings file carried between them stands in for what the device holds
 let people = 0;
 w.site.withGoogle();
-const someone = () => w.user(`tagger${++people}@acme.example`).named("Acme Tagger").savedSettings(null).annotates("teststudy");
+const someone = () => w.user(`tagger${++people}@acme.example`).named("Acme Tagger").annotates("teststudy");
 const CLOSED = "rauntruth-tips-closed", OFF = "rauntruth-tips-off";
 
 const ready = (page) => until(page, () => document.querySelector("#status")?.textContent.startsWith("Ready"));

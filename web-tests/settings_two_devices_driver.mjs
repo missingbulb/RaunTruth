@@ -20,7 +20,7 @@ w.googleHoldsReads(({ find, token }) => {
   if (waiting.size === 2) { for (const ok of waiting.values()) ok(); waiting.clear(); if (++pairs === 2) release(); }
   return answered;
 });
-const signedIn = () => w.device().keepsStudyDirectory().welcomed("google").signedInAs(cy);
+const signedIn = () => w.device().keepsStudyDirectory().signedInAs(cy);
 const pages = await Promise.all([signedIn().opens("teststudy", { until: "title" }), signedIn().opens("teststudy", { until: "title" })]);
 await both;
 for (const p of pages) await idle(p);
