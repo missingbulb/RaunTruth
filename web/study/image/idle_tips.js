@@ -8,6 +8,7 @@ import { put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
+import { work } from "../../base/pending.js";
 import { random } from "../../base/random.js";
 import { drawTip } from "./tip_card.js";
 
@@ -15,6 +16,8 @@ import { drawTip } from "./tip_card.js";
 /** @import { Query } from "../../shell/page.js" */
 
 const RING_MS = 4000;
+// how long Copy link says Copied, or that it could not
+const COPIED_MS = 2000;
 
 // a tip's id among the closed tips: the page's by number, a study's by the study and its number
 /** @param {Tip} t @param {string | null} study */
@@ -65,6 +68,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put(card, { attrs: { "data-tip": String(t.n) } });
     drawTip({ n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
+    put($("#idle-tip-copy"), { hidden: !t.copy });
     put($("#idle-tip-prev"), { disabled: list.length < 2 }); put($("#idle-tip-next"), { disabled: list.length < 2 });
   }
 
@@ -90,6 +94,15 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     target.classList.add("tip-ringed"); target.scrollIntoView({ block: "nearest" });
     unring(); unring = after(RING_MS, () => target.classList.remove("tip-ringed"));
   };
+  // Copy link: the tip's address on the clipboard, the button saying so a moment
+  let uncopy = () => {};
+  $("#idle-tip-copy").onclick = work.counting("the tip's address copied", async () => {
+    const copy = shown?.copy, button = $("#idle-tip-copy");
+    if (!copy) return;
+    // the browser may refuse the clipboard: the button says so, as Copy log does
+    button.textContent = await navigator.clipboard.writeText(copy).then(() => "Copied", () => "Not copied");
+    uncopy(); uncopy = after(COPIED_MS, () => { button.textContent = "Copy link"; });
+  });
   // a control a tip teaches, used for the first time, closes that tip
   document.addEventListener("click", (e) => {
     const hit = /** @type {Element} */ (e.target).closest?.("button, summary, a, [role=button]");

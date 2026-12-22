@@ -136,7 +136,7 @@ await check(at.analysis === "none" && at.image === path.basename(second) && at.p
 const editDrafts = await storedDrafts(page);
 await check(editDrafts.length === 1 && editDrafts[0].sha256 === sha, "the edits stay on this device as the image's draft", editDrafts.map((d) => d.sha256));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility());
-await check(await page.evaluate(() => /^Resume work/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
+await check(await page.evaluate(() => /^Resume ·/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
 await goes(page, "back", "");
 await noImage(page);
 // ---- the index cannot be read: the device's kept index answers, as it does for the image Back left in the Forward entry. The
@@ -170,7 +170,7 @@ await check(drafts.length === 1 && drafts[0].sha256 === sha, "Back keeps the uns
 await goes(page, "forward", H2);
 await imageIs(page, path.basename(second));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility());
-await check(await page.evaluate(() => /^Resume work/.test($("#annotate-local").dataset.help)), "and reopening the image offers to continue them", await page.getAttribute("#annotate-local", "data-help"));
+await check(await page.evaluate(() => /^Resume ·/.test($("#annotate-local").dataset.help)), "and reopening the image offers to continue them", await page.getAttribute("#annotate-local", "data-help"));
 await page.context().close();
 
 // ---- opening an address loads what it names

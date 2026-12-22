@@ -141,7 +141,7 @@ try {
   await opened(false);
   check(await page.evaluate(() => $("#annotate-local").checkVisibility() && !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
   await page.click("#annotate-local");
-  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Continue brings the model back with its replay verified, and no Execute");
+  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).startsWith("Your work is back:") && await page.evaluate(() => !$("#vm-review").hidden), "Continue brings the model back, the status saying the work is back, and no Execute");
 
   // the edits kept before Edit History, under a key of the study's own: deleted as the study opens, nothing of them offered after Execute
   const key = "mv-model:abc123", earlier = await doc();

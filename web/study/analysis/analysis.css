@@ -113,7 +113,7 @@
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }
 /* a mask of the viewer's own, warned of on top of the summary (req/shell/data/area-of-interest) */
 #mask-warning { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--warn); font-size: var(--fs-6); color: var(--text); }
-/* the Analysis box's ways to an analysis, Resume work, Start New, Load Common Model and Load from File, icons with a
+/* the Analysis box's ways to an analysis, Resume, Start New, Load Common Model and Load from File, icons with a
    word each in one line, each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
 #annotate-choices { display: flex; gap: 6px; }
 #annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--fs-8); }

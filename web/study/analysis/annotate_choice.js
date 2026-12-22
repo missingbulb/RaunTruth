@@ -1,4 +1,4 @@
-// The Analysis box's ways to an analysis in the left bar (req/shell/annotate/choice): once an image is open, Resume work where
+// The Analysis box's ways to an analysis in the left bar (req/shell/annotate/choice): once an image is open, Resume where
 // the device keeps a draft of it, Start New, Load Common Model where the store holds the image's model, and Load from File, icons
 // in one line. It draws what the shell hands it and tells the shell what was chosen; the shell owns the mode.
 "use strict";
@@ -55,7 +55,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
       put($("#annotate-choices"), { hidden: v.annotating || v.model });
       const local = $("#annotate-local");
-      put(local, { hidden: !v.draft, attrs: { "data-help": v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work" } });
+      put(local, { hidden: !v.draft, attrs: { "data-help": v.draft ? `Resume · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume" } });
       const load = $("#annotate-load"), badge = /** @type {HTMLElement} */ (load.querySelector(".badge"));
       put(load, { hidden: !v.loads || !v.common });
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common

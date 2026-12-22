@@ -306,9 +306,9 @@ await page.click("#annotate-clear");
 await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model() === null && !!window.shellForTests.page.get("image") && !!$("#annotate-load").checkVisibility());
 const afterUnload = await choices(page);
 page.off("dialog", noted);
-await check(said === null && !(await annotating(page)) && (await model(page)) === null && afterUnload.join() === "Resume work,Start New,Load Common Model,Load from File"
+await check(said === null && !(await annotating(page)) && (await model(page)) === null && afterUnload.join() === "Resume,Start New,Load Common Model,Load from File"
   && (await storedDrafts(page)).map((d) => d.model.marks.length).join() === String(marksAtUnload) && writes.length === before,
-  "Unload analysis asks nothing: the page is back just after loading, the device's draft holds the last edits and is offered as Resume work, and Drive was not written",
+  "Unload analysis asks nothing: the page is back just after loading, the device's draft holds the last edits and is offered as Resume, and Drive was not written",
   { said, choices: afterUnload, marks: (await storedDrafts(page)).map((d) => d.model.marks.length), writes: writes.length - before });
 await check(askedStore() === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore() - askedAtReset, listed: listings(sub.id) - listedAtReset });
 await page.click("#annotate-scratch");
@@ -346,13 +346,15 @@ page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDraf
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && document.querySelector("#annotate-local").checkVisibility() && !!$("#annotate-load").checkVisibility());
 const offered = await choices(page), resumeTip = await page.getAttribute("#annotate-local", "data-help");
-await check(offered.join() === "Resume work,Start New,Load Common Model,Load from File" && /^Resume work · saved today \d\d:\d\d · \d+ edits?$/.test(resumeTip),
-  "the image the device holds a draft of offers Resume work first, its tooltip saying when it was saved and how many edits", { offered, resumeTip });
+await check(offered.join() === "Resume,Start New,Load Common Model,Load from File" && /^Resume · saved today \d\d:\d\d · \d+ edits?$/.test(resumeTip),
+  "the image the device holds a draft of offers Resume first, its tooltip saying when it was saved and how many edits", { offered, resumeTip });
 const lead = await page.evaluate(() => ({ local: $("#annotate-local").classList.contains("primary"), start: $("#annotate-scratch").classList.contains("primary"),
   shine: [...document.querySelectorAll(".shine")].map((e) => e.id).join() }));
-await check(lead.local && !lead.start && lead.shine === "annotate-local", "Resume work is the primary button and the one that shines, Start New plain", lead);
+await check(lead.local && !lead.start && lead.shine === "annotate-local", "Resume is the primary button and the one that shines, Start New plain", lead);
 await page.click("#annotate-local");
 await check(await page.evaluate(() => window.teststudy?.model()?.marks.length === 4) && await annotating(page) && !(await shown(page, "#run")), "continuing enters annotation mode with the draft loaded and no runner", { marks: (await model(page))?.marks.length });
+const backSays = await page.textContent("#status");
+await check(backSays === "Your work is back: 2 edits.", "and the status line says the work is back, counting its edits", backSays);
 await check(!(await update()).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update());
 await page.context().close();
 // a study whose first step is done only by its own run in the page: the draft's model, which carries its run, still has
