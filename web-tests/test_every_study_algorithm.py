@@ -42,6 +42,10 @@ def test_the_page_lists_exactly_the_versions_python_runs(i):
     s = study(i)
     assert [a['key'] for a in s.listed] == list(s.module.VERSIONS)
     assert sum(bool(a.get('default')) for a in s.listed) == 1
+    for a in s.listed:
+        # its steps an outline, which a paragraph may close
+        steps = '\n'.join([a['about']] if isinstance(a['about'], str) else a['about']).split('\n\n')[0].splitlines()
+        assert a['title'] and a['icon'] and steps and all(line.lstrip().startswith('- ') for line in steps), a['key']
 
 
 @each_version

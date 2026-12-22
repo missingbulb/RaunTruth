@@ -2,7 +2,8 @@
 // sample image, a stand-in worker answering from its own Python (stand_in_drive.mjs, ANSWERS' live). CASE:
 //   parts   every part the study gives the shell shows once its algorithm has run, and every control of its panels
 //           has a size, a name and nothing over it; an edit is undone and redone, the page as it was each time
-//   gestures  each control, menu item and key the study offers a tagger is taken, twice, and taken back
+//   gestures  each control, menu item and key the study offers a tagger is taken, twice, and taken back; in view mode none of them changes
+//           anything
 //   walk    every step is answered until the ground truth is whole, and all of it is taken back and made again
 //   leaks   each thing a person does over and over keeps no more nodes or listeners: an edit undone and
 //           made again, the analysis started again, the image opened again, another study and back
@@ -145,6 +146,16 @@ const CASES = {
     const covered = drawn.filter((c) => !c.reachable && c.w && c.h).map((c) => c.key);
     await check(!covered.length, "and nothing drawn over it", covered);
 
+    // the (?) beside Run: how the default version works, and how well it was measured to
+    const note = await page.evaluate(() => {
+      const n = document.querySelector("#algorithm-note");
+      return { nested: !!n.querySelector("li > ul > li, li > ol > li"), listed: !!n.querySelector("li"), raw: /(^|\n)\s*- /.test(n.textContent), bold: n.querySelector("strong")?.textContent ?? "" };
+    });
+    const offered = JSON.parse(fs.readFileSync(path.join(dir, "web", "algorithms.json"), "utf8")).find((a) => a.default);
+    const { versions } = JSON.parse(fs.readFileSync(path.join(dir, "web", "algorithm_metrics.json"), "utf8")), of = versions[offered.key];
+    await check(note.listed && !note.raw && note.nested === [offered.about].flat().some((l) => /^\s+- /m.test(l)), "the note on how the analysis works is a list of its steps", note);
+    await check(of.precision == null || of.recall == null ? !note.bold : note.bold.includes(of.precision.toFixed(2)) && note.bold.includes(of.recall.toFixed(2)), "and says in bold the precision and recall measured, nothing where none was", [note.bold, of.precision, of.recall]);
+
     const before = await snapshot(page);
     const key = await edit();
     await check(!!key, "a control of the task on show makes an edit");
@@ -183,8 +194,9 @@ const CASES = {
     await check(edits > 0, `each of the ${offered.length} buttons of the task on show is taken back and made again, ${edits} of them edits`);
 
     const v = await page.locator("#view").boundingBox(), seen = new Set();
-    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
-      const at = [v.x + v.width * fx, v.y + v.height * fy], items = await menu(at);
+    const PLACES = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].map(([fx, fy]) => [v.x + v.width * fx, v.y + v.height * fy]);
+    for (const at of PLACES) {
+      const items = await menu(at);
       await page.keyboard.press("Escape"); await idle(page);
       for (const { says, off } of items) {
         const kind = says.replace(/[#\d][\d.,]*/g, "#");
@@ -213,6 +225,20 @@ const CASES = {
       keys++;
     }
     await check(keys > 0, `and each key does what its control does, ${keys} of them`);
+
+    await press("#edit-mode"); await rest();
+    const changed = async (name) => { if ((await read()).file !== start.file || await can("undo")) await check(false, `${name} changes nothing in view mode`); };
+    for (const b of await buttons()) { await press(b.key); await changed(`the button ${b.text || b.key}`); }
+    for (const at of PLACES) {
+      for (let k = 0; k < (await menu(at)).length; k++) {
+        const item = page.locator("#point-menu .item").nth(k), says = await item.innerText();
+        if (await item.isEnabled()) { await item.click(); await idle(page); await changed(`the menu's ${says}`); }
+      }
+      await page.keyboard.press("Escape"); await idle(page);
+      await page.mouse.click(...at); await idle(page); await changed("a click on the image");
+    }
+    for (const a of actions) { await page.keyboard.press(a.keys[0].replace(/^Ctrl\+/, "Control+")); await idle(page); await changed(`the key ${a.keys[0]}`); }
+    await check(true, "in view mode no button, menu item, click or key changes the file");
   },
 
   async walk() {
