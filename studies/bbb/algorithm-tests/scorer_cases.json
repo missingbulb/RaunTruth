@@ -1,0 +1,154 @@
+{
+ "model": {"format": "bbb-model/2", "um": 0.2, "fragments": [], "added": []},
+ "cases": [
+  {
+   "name": "a vessel 2 µm across and 2 planes off is found",
+   "answer": {"fragments": [{"id": "f1", "x": 110, "y": 100, "z": 7, "vessel": true}]},
+   "truth": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}]},
+   "counts": [1, 0, 0]
+  },
+  {
+   "name": "a vessel past 2 µm across is not",
+   "answer": {"fragments": [{"id": "f1", "x": 110.5, "y": 100, "z": 5, "vessel": true}]},
+   "truth": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}]},
+   "counts": [0, 1, 1]
+  },
+  {
+   "name": "a vessel past 2 planes deep is not",
+   "answer": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 7.5, "vessel": true}]},
+   "truth": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}]},
+   "counts": [0, 1, 1]
+  },
+  {
+   "name": "a fragment the truth says is no vessel is an invention where the answer says it is one",
+   "answer": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": false},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "counts": [1, 1, 0]
+  },
+  {
+   "name": "and no miss where the answer agrees",
+   "answer": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": false},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": false},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "counts": [1, 0, 0]
+  },
+  {
+   "name": "a history and the work in the truth are not read",
+   "answer": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": false},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ],
+    "work": {"approved": []},
+    "history": {"lines": [], "snapshots": {}}
+   },
+   "counts": [1, 1, 0]
+  },
+  {
+   "name": "a vessel a person added is found whatever its plane",
+   "answer": {"fragments": [{"id": "f1", "x": 205, "y": 200, "z": 20, "vessel": true}]},
+   "truth": {"fragments": [], "added": [{"id": "u1", "x": 200, "y": 200}]},
+   "counts": [1, 0, 0]
+  },
+  {
+   "name": "an added vessel missed",
+   "answer": {"fragments": []},
+   "truth": {"fragments": [], "added": [{"id": "u1", "x": 200, "y": 200}]},
+   "counts": [0, 0, 1]
+  },
+  {
+   "name": "an added vessel in the answer finds a fragment of the truth",
+   "answer": {"fragments": [], "added": [{"id": "u1", "x": 200, "y": 200}]},
+   "truth": {"fragments": [{"id": "f1", "x": 200, "y": 200, "z": 3, "vessel": true}]},
+   "counts": [1, 0, 0]
+  },
+  {
+   "name": "two vessels each pair with their own",
+   "answer": {
+    "fragments": [
+     {"id": "f1", "x": 108, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 116, "y": 100, "z": 5, "vessel": true}
+    ]
+   },
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 115, "y": 100, "z": 5, "vessel": true}
+    ]
+   },
+   "counts": [2, 0, 0]
+  },
+  {
+   "name": "one vessel between two pairs with the nearer alone",
+   "answer": {"fragments": [{"id": "f1", "x": 108, "y": 100, "z": 5, "vessel": true}]},
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 115, "y": 100, "z": 5, "vessel": true}
+    ]
+   },
+   "pairs": ["f2"],
+   "counts": [1, 0, 1]
+  },
+  {
+   "name": "the checked areas of an old file change nothing",
+   "answer": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 400, "y": 400, "z": 5, "vessel": true}
+    ]
+   },
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}
+    ],
+    "checked_areas": [[0, 0, 150, 150]]
+   },
+   "counts": [1, 1, 0]
+  },
+  {
+   "name": "a vessel in a damaged area is no miss",
+   "answer": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}]},
+   "truth": {
+    "fragments": [
+     {"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true},
+     {"id": "f2", "x": 300, "y": 300, "z": 5, "vessel": true}
+    ]
+   },
+   "damaged": [[[250, 250], [350, 250], [350, 350], [250, 350]]],
+   "counts": [1, 0, 0]
+  },
+  {
+   "name": "with no pixel size in either model the study's own is taken",
+   "answer": {"fragments": [{"id": "f1", "x": 111, "y": 100, "z": 5, "vessel": true}], "um": null},
+   "truth": {"fragments": [{"id": "f1", "x": 100, "y": 100, "z": 5, "vessel": true}], "um": null},
+   "fields": {"um": 0.1746},
+   "counts": [1, 0, 0]
+  }
+ ]
+}

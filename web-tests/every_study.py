@@ -13,6 +13,7 @@ import importlib.util
 import inspect
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -25,6 +26,9 @@ import build  # noqa: E402  (the site build, which reads each study's layout)
 import study as lab_study  # noqa: E402  (the lab's)
 from run import Services  # noqa: E402  (the lab's)
 
+with open(os.path.join(REPO, 'web', 'models', 'truth_actions.js'), encoding='utf-8') as f:
+    # what the shell itself keeps in a model's file
+    SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
 DIRS = {os.path.basename(d): d for d in build.study_dirs() if build.study_layout.read(d).get('python')}
 # the site's own studies, the tests' own aside: it has no sample of its own, and its run is the shell's tests'
 STUDIES = sorted(i for i, d in DIRS.items() if os.path.dirname(os.path.realpath(d)) == os.path.join(REPO, 'studies'))
@@ -37,15 +41,46 @@ def load(name, path):
     return m
 
 
-def levelled(x):
-    """The image with every plane of it at its own middle level, nothing left in it to find."""
+def _across(a, bare):
+    """The axis of an array that runs across the image: an image that is one array is rows, columns and its colours,
+    and a plane or stack in a dict of them ends in its rows and columns."""
+    return 1 if bare else a.ndim - 1
+
+
+def remade(x, make, bare=True):
+    """The image with each of its planes and stacks made anew by make(array, the axis that runs across it)."""
     if isinstance(x, np.ndarray):
-        return np.full_like(x, np.median(x)) if x.ndim > 1 else x
+        return make(x, _across(x, bare)) if x.ndim > 1 else x
     if isinstance(x, dict):
-        return {k: levelled(v) for k, v in x.items()}
+        return {k: remade(v, make, False) for k, v in x.items()}
     if isinstance(x, (list, tuple)):
-        return type(x)(levelled(v) for v in x)
+        return type(x)(remade(v, make, False) for v in x)
     return x
+
+
+def _top(a):
+    return np.iinfo(a.dtype).max if a.dtype.kind in 'iu' else a.dtype.type(1)
+
+
+def _half_bright(a, across):
+    out = np.zeros_like(a)
+    out[(slice(None),) * across + (slice(a.shape[across] // 2, None),)] = _top(a)
+    return out
+
+
+def _faint_noise(a, across):
+    level = np.random.default_rng(0).random(a.shape) * 0.02
+    return np.zeros_like(a) if a.dtype.kind == 'b' else (level * _top(a)).astype(a.dtype)
+
+
+# the images with nothing in them to find, each made of the study's own sample
+NOTHING = {
+    'black': lambda a, across: np.zeros_like(a),
+    'one level': lambda a, across: np.full_like(a, np.median(a)),
+    'saturated': lambda a, across: np.full_like(a, _top(a)),
+    'half saturated': _half_bright,
+    'faint noise': _faint_noise,
+}
 
 
 class Heard(dict):
@@ -100,6 +135,16 @@ class Study:
         with tempfile.TemporaryDirectory() as d:
             return self.module.read(self.sample(d))
 
+    @functools.cached_property
+    def halves(self):
+        """The sample cut in two down its middle, each half an area as a person outlines a damaged one."""
+        im = self.image
+        bare = isinstance(im, np.ndarray)
+        a = im if bare else next(v for v in im.values() if isinstance(v, np.ndarray) and v.ndim > 1)
+        across = _across(a, bare)
+        W, H = a.shape[across], a.shape[across - 1]
+        return [[[[x0, -1], [x1, -1], [x1, H + 1], [x0, H + 1]]] for x0, x1 in ((-1, W / 2), (W / 2, W + 1))]
+
     def run(self, version, image, damaged=None, heard=None):
         """A version's answer, its services answered as the lab answers them; heard: a list each service's name and
         answer are added to, in the order they were asked."""
@@ -124,18 +169,25 @@ class Study:
     def ids(self, model):
         return list(self.module.ids(model))
 
-    def without(self, model, element):
-        """The model with the one element of that id taken out."""
+    def place(self, model, element):
+        """The list of the model that holds the element of that id, and where in it."""
         for key, items in model.items():
             for k in range(len(items) if isinstance(items, list) else 0):
-                less = copy.deepcopy(model)
-                del less[key][k]
+                less = dict(model, **{key: items[:k] + items[k + 1:]})
                 try:
                     if set(self.ids(model)) - set(self.ids(less)) == {element}:
-                        return less
+                        return key, k
                 except (KeyError, IndexError, ValueError):
                     continue
         raise AssertionError(f'{self.id}: no item of the model is the element {element}')
+
+    def without(self, model, *elements):
+        """The model with the elements of those ids taken out."""
+        out = copy.deepcopy(model)
+        for e in elements:
+            key, k = self.place(out, e)
+            del out[key][k]
+        return out
 
 
 VERSIONS = [(i, v) for i in STUDIES for v in Study(i).module.VERSIONS]

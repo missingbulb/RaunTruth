@@ -5618,17 +5618,22 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-22: "These are all generic tests that just need to take the name of the plugin, that is
   the study, and execute it on them." Each study that runs Python is found in the tree and opened on the sample its
   `states.json` names, so a study added is held to all of it with no test of its own.
-  Of its algorithm and scorer: the page lists the versions Python runs; each version finds something in the sample,
-  its answer a model of the schema, the same when run again, the image left as it was; finds nothing in the sample
-  levelled to one grey; and leaves out an area damaged all over, or marks it in the model. The scorer counts nothing
-  in an image damaged all over, an element missing as a miss and one too many as an invention, and the order of a
-  model's elements as nothing; a model nobody worked on is not finished ground truth, where the study says when one
-  is.
+  Of its algorithm: the page lists the versions Python runs, and shows the numbers the lab wrote of these versions and
+  this scorer; its Python imports only what the page installs. Each version finds something in the sample, its answer
+  a model holding only what the schema names, each element named once, the same when run again, the image left as it
+  was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
+  lies in either half when that half is damaged, or marks the area in the model.
+  Of its scorer, on that answer: a model is perfect against itself; each element missed and each invented costs more;
+  an element given twice costs and earns nothing; the order of either model's elements, the shell's fields and a
+  person's work change nothing; an error in a damaged half does not count, and one outside it does. What its counts
+  come to in a case of its own is data, in the study's `algorithm-tests/scorer_cases.json`: an answer, a truth and the
+  counts. A model nobody worked on is not finished ground truth, where the study says when one is.
   In Pyodide: every module imports, and the default version finds what the lab's Python finds.
   Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
   uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
   image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
-  Test: `web-tests/test_every_study_algorithm.py`, `web-tests/test_every_study_page.py`,
+  Test: `web-tests/test_every_study_algorithm.py`, `web-tests/test_every_study_scorer.py`,
+  `web-tests/test_every_study_page.py`,
   `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
   </details>
 

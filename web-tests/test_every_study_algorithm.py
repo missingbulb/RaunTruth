@@ -1,12 +1,17 @@
-"""req/checks/every-study: what must hold of any study's algorithm and scorer, asked of every study by its id alone, on the
+"""req/checks/every-study: what must hold of any study's algorithm, asked of every study by its id alone, on the
 sample image its states.json names (every_study.py). A case only one study needs stays in that study's own tests."""
+import ast
 import copy
+import glob
+import importlib.metadata
+import os
+import re
 
 import jsonschema
 import numpy as np
 import pytest
 
-from every_study import STUDIES, VERSIONS, answered, levelled, study
+from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, remade, study
 
 import hints  # the lab's, on the path once every_study is imported
 
@@ -24,6 +29,22 @@ def same(a, b):
     if isinstance(a, (list, tuple)):
         return len(a) == len(b) and all(map(same, a, b))
     return a == b
+
+
+def unsaid(value, schema, at=''):
+    """The keys of a value its schema does not name, at any depth: a schema leaves an object open unless told not to."""
+    if isinstance(value, dict) and 'properties' in schema:
+        for k, v in value.items():
+            if k in schema['properties']:
+                yield from unsaid(v, schema['properties'][k], f'{at}/{k}')
+            elif not schema.get('additionalProperties'):
+                yield f'{at}/{k}'
+    elif isinstance(value, list):
+        first = schema.get('prefixItems') or []
+        for n, v in enumerate(value):
+            of = first[n] if n < len(first) else schema.get('items')
+            if isinstance(of, dict):
+                yield from unsaid(v, of, f'{at}/{n}')
 
 
 def test_the_studies_are_the_ones_the_site_holds():
@@ -57,54 +78,87 @@ def test_a_version_leaves_the_image_as_it_was_and_answers_the_same_again(i, vers
 
 @each_version
 def test_a_version_finds_nothing_where_there_is_nothing(i, version):
-    s = study(i)
-    try:
-        out = s.output(s.run(version, levelled(s.image)))
-    except ValueError as e:
-        # a version may refuse an image with no signal, in words the page shows
-        assert 'signal' in str(e), e
-        return
-    assert s.ids(out['model']) == []
+    s, found = study(i), {}
+    for what, make in NOTHING.items():
+        try:
+            found[what] = len(s.ids(s.output(s.run(version, remade(s.image, make)))['model']))
+        except ValueError as e:
+            # a version may refuse an image with no signal, in words the page shows
+            assert 'signal' in str(e), (what, e)
+            found[what] = 0
+    assert found == dict.fromkeys(NOTHING, 0)
 
 
 @each_version
 def test_a_version_leaves_the_damaged_areas_out(i, version):
-    """An image damaged all over: nothing found in it, or, where the study keeps the areas in its model, the area there."""
+    """Either half of the image damaged, or all of it: the scorer, which leaves out what lies in an area, finds nothing
+    there to leave out; or, where the study keeps the areas in its model, the area is there."""
     s = study(i)
     assert s.takes_damaged(version), 'the version never hears of the damaged areas'
-    model = s.output(s.run(version, copy.deepcopy(s.image), damaged=[EVERYWHERE]))['model']
-    kept = model.get('excluded') if 'excluded' in s.schema['properties'] else None
-    assert s.ids(model) == [] or kept, f'{len(s.ids(model))} found in an image damaged all over'
+    whole, keeps = answered(i, version)['model'], [k for k in s.schema['properties'] if k.startswith('excluded')]
+    left_out = 0
+    for area in [*s.halves, [EVERYWHERE]]:
+        model = s.output(s.run(version, copy.deepcopy(s.image), damaged=area))['model']
+        if keeps:
+            assert any(len(model.get(k) or ()) > len(whole.get(k) or ()) for k in keeps), 'the area is not in the model'
+            continue
+        every, outside = s.scorer.score(model, model), s.scorer.score(model, model, damaged=area)
+        assert outside['tp'] == pytest.approx(every['tp'], abs=1e-6), f'found in the damaged area {area}'
+        left_out += len(s.ids(model)) < len(s.ids(whole))
+    assert keeps or left_out >= 2, 'the sample held nothing in the areas to leave out'
+
+
+@each_version
+def test_a_model_names_each_element_once_and_holds_nothing_its_schema_does_not_say(i, version):
+    s = study(i)
+    m = answered(i, version)['model']
+    names = s.ids(m)
+    assert len(set(names)) == len(names) and all(isinstance(n, str) for n in names)
+    assert sorted(unsaid({k: v for k, v in m.items() if k not in SHELL_KEYS}, s.schema)) == []
 
 
 @each_study
-def test_the_scorer_counts_nothing_in_an_image_damaged_all_over(i):
+def test_a_study_s_python_imports_only_what_the_page_installs(i):
+    """Every import, at a module's top or inside a function: the run in Pyodide (test_study_imports.py) is of one
+    version, and would not meet one inside another's."""
     s = study(i)
-    m = answered(i, s.default)['model']
-    whole = s.scorer.score(m, m)
-    assert whole['tp'] > 0
-    r = s.scorer.score(m, m, damaged=[EVERYWHERE])
-    assert (r['tp'], r['fp'], r['fn']) == pytest.approx((0, 0, 0), abs=1e-6), r
+    py = s.manifest['python']
+    norm = lambda n: re.sub(r'[-_.]+', '-', n).lower()
+    named = {norm(p) for p in py['packages']} | {norm(re.split('==|-', w)[0]) for w in py.get('wheels', [])}
+    owners, own, imported = importlib.metadata.packages_distributions(), set(), {}
+    for folder in py['paths']:
+        for f in glob.glob(os.path.join(s.dir, folder, '*.py')):
+            own.add(os.path.basename(f)[:-3])
+            with open(f, encoding='utf-8') as src:
+                for n in ast.walk(ast.parse(src.read())):
+                    if isinstance(n, ast.Import):
+                        imported.update({a.name.split('.')[0]: f for a in n.names})
+                    elif isinstance(n, ast.ImportFrom) and not n.level:
+                        imported[n.module.split('.')[0]] = f
+    assert {m: f for m, f in imported.items()
+            if m not in own and m in owners and not {norm(d) for d in owners[m]} & named} == {}
 
 
 @each_study
-def test_the_scorer_takes_an_element_off_and_an_element_too_many_for_what_they_are(i):
+def test_the_numbers_the_page_shows_are_the_lab_s_of_these_versions_and_this_scorer(i):
+    """The study's metrics file as `python3 lab/run.py <study> --write` writes it, nothing scored again here."""
     s = study(i)
-    m = answered(i, s.default)['model']
-    for element in s.ids(m)[:3]:
-        less = s.without(m, element)
-        missed, invented = s.scorer.score(less, m), s.scorer.score(m, less)
-        assert missed['fn'] > 0 and missed['fp'] == pytest.approx(0, abs=1e-6), (element, missed)
-        assert invented['fp'] > 0 and invented['fn'] == pytest.approx(0, abs=1e-6), (element, invented)
-
-
-@each_study
-def test_the_order_a_model_lists_its_elements_in_changes_no_score(i):
-    s = study(i)
-    m = answered(i, s.default)['model']
-    turned = {k: v[::-1] if isinstance(v, list) else v for k, v in m.items()}
-    a, b = s.scorer.score(m, m), s.scorer.score(turned, m)
-    assert [b[k] for k in ('tp', 'fp', 'fn')] == pytest.approx([a[k] for k in ('tp', 'fp', 'fn')], abs=1e-6)
+    m, again = s.own(s.manifest['algorithms']['metrics']), f'python3 lab/run.py {i} --write'
+    assert m['format'] == 'rauntruth-metrics/1'
+    assert '\n'.join(m['scoring'] or ()) == s.scorer.SCORING, f'scored otherwise than the scorer says now: {again}'
+    assert list(m['versions']) == list(s.module.VERSIONS), f'other versions than the page offers: {again}'
+    assert all(len(im[k]) == 64 for im in m['images'] for k in ('image_sha256', 'truth_sha256'))
+    settings, truths = getattr(s.module, 'SETTINGS', {}), {im['truth_sha256'] for im in m['images']}
+    for v, r in m['versions'].items():
+        assert sorted(r.get('settings', {})) == sorted(settings.get(v, {})), (v, again)
+        assert r.get('note') == getattr(s.module, 'NOTES', {}).get(v), (v, again)
+        assert set(r['truths']) == truths, (v, again)
+        for c in [r, *r.get('settings', {}).values()]:
+            # nothing measured is unknown, never a zero
+            assert (c['precision'] is None) == (c['recall'] is None) == (not truths), v
+            if truths:
+                tp, fp, fn = c['tp'], c['fp'], c['fn']
+                assert (c['precision'], c['recall']) == pytest.approx((tp / (tp + fp), tp / (tp + fn)), abs=1e-3), v
 
 
 # a study may say of a file what is left to do in it; one that does not has nothing to ask here
