@@ -7,7 +7,7 @@
 // a tip at the image selector; its × closes it for good, a page opened with it closed too, and opening the selector does too.
 // How it works: before each open the page's own record of the image open (st.fileName, st.sha) is cleared in the page, so
 // the open the test makes next is the one its checks see, the same image's being already there; the copy kept on this
-// device is read from Cache Storage and hashed in the page, and the tips closed are cleared there to show the tip again.
+// device is read from Cache Storage and hashed in the page, its write held back once at Cache.put, and the tips closed are cleared there to show the tip again.
 // The world says none of these, so they are made raw; a tip's screenshot is clipped to the selector's corner.
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_cache_driver.mjs [SHOTS]
@@ -71,11 +71,23 @@ const nextVisit = async () => {
   await device.visits(at.pathname + at.search, { in: page, until: "none" }); // visits again on purpose (a new visit is the subject): the next visit is where a change on Drive shows
   await page.waitForFunction(() => window.$ && !!$("#title").textContent);
 };
-const settle = (p = page) => p.waitForFunction(() => !!st.sha);
+const settle = async (p = page) => { await p.waitForFunction(() => !!st.sha); await idle(p); };
 const tip = (p = page) => look(p, () => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
 
 try {
-  await fromDialog();
+  // the copy's write held back: the page is at work until it is kept, so the open's own click ends only then
+  const release = await page.evaluateHandle((id) => {
+    const put = Cache.prototype.put;
+    let go;
+    const held = new Promise((ok) => { go = ok; });
+    Cache.prototype.put = async function (q, r) { if (String(q.url ?? q).includes(id)) await held; return put.call(this, q, r); };
+    return () => { Cache.prototype.put = put; go(); };
+  }, FILE.id);
+  const opening = fromDialog();
+  await page.waitForFunction(() => !!st.sha && shellForTests.work.doing.join() === "an image kept");
+  check(await look(page, async () => !(await (await caches.open("rauntruth-images-v1")).keys()).length), "an image shown and not yet kept leaves the page at work");
+  await release.evaluate((go) => go());
+  await opening;
   await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 1);
   check(downloads() === 1 && (await tip()) === null, "a first open downloads the image, and shows no tip");
 
