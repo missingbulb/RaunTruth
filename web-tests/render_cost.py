@@ -10,7 +10,7 @@ failure, which CI keeps from a failed run.
 
 Recording a baseline is asked for, never done by a run on its own:
 
-  RENDER_COUNTS=update python3 -m pytest -q <the study's test_<study>_render_cost_page.py>
+  RENDER_COUNTS=update python3 -m pytest -q web-tests/test_every_study_render_cost_page.py -k <the study>
 
 rewrites the file from the run and fails, so it is read before it passes. Time and memory, measured when asked and
 kept nowhere:
