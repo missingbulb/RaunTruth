@@ -53,7 +53,7 @@ const (
 )
 
 var (
-	aaaPyRoots  = regexp.MustCompile(`^(web-tests|studies|lab|dev/tools/test-image|\.claudinite/local/packs/nor-finder/tests)/(.*/)?test_[^/]+\.py$`)
+	aaaPyRoots  = regexp.MustCompile(`^(web-tests|studies|lab|dev/tools/test-image|dev/tools/live-site|\.claudinite/local/packs/nor-finder/tests)/(.*/)?test_[^/]+\.py$`)
 	aaaJSTests  = regexp.MustCompile(`^(web-tests|studies/[^/]+/(web|algorithm)-tests)/([^/]+_driver|test_[^/]+)\.mjs$`)
 	aaaStudyOf  = regexp.MustCompile(`^studies/([^/]+)/`)
 	aaaJSImport = regexp.MustCompile(`(?m)(?:^|[;\s])(?:import|export)\s+(?:[\w$*{}\s,]+?\s+from\s+)?["']([^"']+)["']`)

@@ -34,6 +34,8 @@
 .claudinite/local/packs/nor-finder/tests/test_timers_in_one_file.py: process
 .claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: process
 .claudinite/local/packs/nor-finder/tests/test_world_set_up.py: process
+dev/tools/live-site/test_google_writes.py: process
+dev/tools/live-site/test_released.py: process
 dev/tools/test-image/test_failures_as_they_come.py: process
 dev/tools/test-image/test_flaky_mark.py: process
 dev/tools/test-image/test_inputs.py: process

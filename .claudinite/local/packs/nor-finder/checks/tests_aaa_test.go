@@ -150,11 +150,12 @@ func TestAPythonTestIsCategorisedByWhatItImportsAndNeverJudged(t *testing.T) {
 		"lab/tests/fixture.py":              "import subprocess\n",
 		"lab/tests/test_through_fixture.py": "from fixture import run_check\n",
 		"lab/tests/test_globs.py":           "import pathlib\nfiles = pathlib.Path('.').rglob('*.py')\n",
+		"dev/tools/live-site/test_live.py":  "import subprocess\n",
 	})
 	got := strings.Join(found, "\n")
 	for _, want := range []string{"lacks the line lab/tests/test_unit.py: python-unit",
 		"lacks the line lab/tests/test_spawning_unit.py: process", "lacks the line lab/tests/test_through_fixture.py: process",
-		"lacks the line lab/tests/test_globs.py: repo-scan"} {
+		"lacks the line lab/tests/test_globs.py: repo-scan", "lacks the line dev/tools/live-site/test_live.py: process"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
