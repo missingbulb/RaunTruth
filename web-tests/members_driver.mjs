@@ -115,7 +115,7 @@ await deviceOf(page).close();
   const annotatable = async (pg) => {
     await pg.setInputFiles("#file", image);
     await check(await look(pg, () => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden), "the image opens");
-    return look(pg, () => !!document.querySelector("#annotate-file")?.checkVisibility());
+    return look(pg, () => !!document.querySelector("#annotate-load")?.checkVisibility());
   };
   const stageOn = (pg, want) => pg.waitForFunction((w) => document.documentElement.dataset.stage === w, want).then(() => true, async () => look(pg, () => document.documentElement.dataset.stage));
   const reads = () => w.driveCalls().filter((c) => !c.token && c.key && c.kind !== "batch" && c.parent === ROOT || c.id === settings.id);

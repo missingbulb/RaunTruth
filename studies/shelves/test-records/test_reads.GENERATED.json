@@ -21,6 +21,29 @@
 "20921b85": [
 "studies/shelves/algorithm-tests/conftest.py"
 ],
+"308fbd85": [
+"studies/shelves/",
+"studies/shelves/algorithm-tests/",
+"studies/shelves/algorithm-tests/test_fields.py",
+"studies/shelves/algorithm-tests/test_names.py",
+"studies/shelves/algorithm-tests/test_score.py",
+"studies/shelves/algorithm-tests/test_shelves_damaged.py",
+"studies/shelves/algorithm-tests/test_spelling.py",
+"studies/shelves/algorithm/",
+"studies/shelves/data/",
+"studies/shelves/docs/",
+"studies/shelves/docs/fields/",
+"studies/shelves/docs/literature/topics/",
+"studies/shelves/names.py",
+"studies/shelves/scorer.py",
+"studies/shelves/test-records/",
+"studies/shelves/test-records/long_test_durations.json",
+"studies/shelves/web-tests/",
+"studies/shelves/web-tests/test_book_text.py",
+"studies/shelves/web-tests/test_fields_page.py",
+"studies/shelves/web-tests/test_gt_actions.py",
+"studies/shelves/web-tests/test_straighten.py"
+],
 "40321344": [
 "dev/tools/build/pytest_ci.py",
 "dev/tools/build/wait_ledger.py"
@@ -33,17 +56,11 @@
 "42051b3a": [
 "studies/shelves/web-tests/state_samples.py"
 ],
-"46a491b2": [
-"studies/shelves/web-tests/conftest.py"
-],
 "5a350211": [
 "studies/shelves/web/words/names.txt"
 ],
 "62cb1919": [
 "studies/shelves/web/tessdata/"
-],
-"71780ad8": [
-"studies/shelves/web-tests/render_cost.mjs"
 ],
 "73e8cb72": [
 "studies/shelves/web/context-menu/menu.js",
@@ -59,52 +76,23 @@
 "lab/services.py",
 "lab/study.py"
 ],
-"7e7e2912": [
-"studies/shelves/web-tests/test_shelves_render_cost_page.py"
+"7ab60bab": [
+"studies/shelves/web-tests/model_edit_counts.json",
+"studies/shelves/web-tests/render_cost.mjs"
 ],
 "8f53e1a0": [
 "studies/shelves/model.schema.json"
 ],
-"8fc3a391": [
-"studies/shelves/web/",
-"studies/shelves/web/context-menu/",
-"studies/shelves/web/ground-truth-tasks/",
-"studies/shelves/web/model-edit-layer/",
-"studies/shelves/web/model-view-layer/",
-"studies/shelves/web/model/",
-"studies/shelves/web/services/",
-"studies/shelves/web/summary-box/",
-"studies/shelves/web/words/"
-],
-"8fc51e4b": [
-"studies/shelves/web-tests/style_sweep.json"
-],
-"911dcc18": [
-"studies/shelves/algorithm/reading.py"
-],
-"9b378879": [
-"studies/shelves/states.json"
-],
-"a2550130": [
-"studies/shelves/web-tests/reader_stand_in.mjs"
-],
-"aa9ac62b": [
-"dev/tools/test-image/by_study.py",
-"studies/shelves/web-tests/render_counts.json",
-"web-tests/drive_open.mjs",
-"web-tests/images.mjs",
-"web-tests/page_click.mjs",
-"web-tests/render_cost.py",
-"web-tests/render_cost_driver.mjs"
-],
-"b49bd35d": [
+"8fa0ef39": [
 "dev/build/site/analytics.js",
 "dev/tools/build/build.py",
 "dev/tools/build/drivers.py",
 "studies/",
+"studies/shelves/web-tests/shelves_page_driver.mjs",
 "web-tests/annotating.mjs",
 "web-tests/checks.mjs",
 "web-tests/deadlines.mjs",
+"web-tests/device_storage.mjs",
 "web-tests/engine.mjs",
 "web-tests/fakes/cdn.mjs",
 "web-tests/fakes/file_picker.mjs",
@@ -122,6 +110,8 @@
 "web-tests/harness.mjs",
 "web-tests/instruments/page_counts.mjs",
 "web-tests/instruments/page_pixels.mjs",
+"web-tests/keys_legend.mjs",
+"web-tests/left_bar_edges.mjs",
 "web-tests/page_acts.mjs",
 "web-tests/page_frames.mjs",
 "web-tests/page_until.mjs",
@@ -243,11 +233,31 @@
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
 ],
+"8fc3a391": [
+"studies/shelves/web/",
+"studies/shelves/web/context-menu/",
+"studies/shelves/web/ground-truth-tasks/",
+"studies/shelves/web/model-edit-layer/",
+"studies/shelves/web/model-view-layer/",
+"studies/shelves/web/model/",
+"studies/shelves/web/services/",
+"studies/shelves/web/summary-box/",
+"studies/shelves/web/words/"
+],
+"8fc51e4b": [
+"studies/shelves/web-tests/style_sweep.json"
+],
+"911dcc18": [
+"studies/shelves/algorithm/reading.py"
+],
+"9b378879": [
+"studies/shelves/states.json"
+],
+"a2550130": [
+"studies/shelves/web-tests/reader_stand_in.mjs"
+],
 "b9917e5a": [
 "studies/shelves/web/icon.svg"
-],
-"be99b067": [
-"studies/shelves/web-tests/test_shelves_page.py"
 ],
 "ce10b014": [
 "studies/shelves/algorithm/books.py",
@@ -256,9 +266,6 @@
 "studies/shelves/algorithm/r8_precise.py",
 "studies/shelves/algorithm/shapes.py",
 "studies/shelves/algorithm/shelves.py"
-],
-"cfe20133": [
-"studies/shelves/web-tests/model_edit_counts.json"
 ],
 "d3bfac62": [
 "studies/shelves/algorithm-tests/test_books.py"
@@ -274,6 +281,10 @@
 "studies/shelves/web/model-edit-layer/edit.css",
 "studies/shelves/web/model-view-layer/layer.css",
 "studies/shelves/web/summary-box/summary.css"
+],
+"e16aca23": [
+"studies/shelves/web-tests/conftest.py",
+"studies/shelves/web-tests/test_shelves_page.py"
 ],
 "e2c52dac": [
 "studies/shelves/docs/literature/README.md",
@@ -299,36 +310,6 @@
 "studies/shelves/web/poster.jpg",
 "studies/shelves/web/tessdata/eng.traineddata.gz",
 "studies/shelves/web/tessdata/heb.traineddata.gz"
-],
-"e69e54f8": [
-"studies/shelves/web-tests/shelves_page_driver.mjs",
-"web-tests/device_storage.mjs",
-"web-tests/keys_legend.mjs",
-"web-tests/left_bar_edges.mjs"
-],
-"ff490156": [
-"studies/shelves/",
-"studies/shelves/algorithm-tests/",
-"studies/shelves/algorithm-tests/test_fields.py",
-"studies/shelves/algorithm-tests/test_names.py",
-"studies/shelves/algorithm-tests/test_score.py",
-"studies/shelves/algorithm-tests/test_shelves_damaged.py",
-"studies/shelves/algorithm-tests/test_spelling.py",
-"studies/shelves/algorithm-tests/test_versions.py",
-"studies/shelves/algorithm/",
-"studies/shelves/data/",
-"studies/shelves/docs/",
-"studies/shelves/docs/fields/",
-"studies/shelves/docs/literature/topics/",
-"studies/shelves/names.py",
-"studies/shelves/scorer.py",
-"studies/shelves/test-records/",
-"studies/shelves/test-records/long_test_durations.json",
-"studies/shelves/web-tests/",
-"studies/shelves/web-tests/test_book_text.py",
-"studies/shelves/web-tests/test_fields_page.py",
-"studies/shelves/web-tests/test_gt_actions.py",
-"studies/shelves/web-tests/test_straighten.py"
 ]
 },
 "tests": {
@@ -353,49 +334,28 @@
 "10b839ad",
 "40321344",
 "41a1de31",
-"46a491b2",
 "5a350211",
 "73e8cb72",
+"8fa0ef39",
 "a2550130",
-"b49bd35d",
 "b9917e5a",
-"be99b067",
 "dd1009bc",
 "dd2fcd96",
-"e69e54f8"
+"e16aca23"
 ],
 "studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[2]": [
 "0616bd0d",
 "10b839ad",
 "40321344",
 "41a1de31",
-"46a491b2",
 "5a350211",
 "73e8cb72",
+"8fa0ef39",
 "a2550130",
-"b49bd35d",
 "b9917e5a",
-"be99b067",
 "dd1009bc",
 "dd2fcd96",
-"e69e54f8"
-],
-"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": [
-"0616bd0d",
-"10b839ad",
-"40321344",
-"41a1de31",
-"46a491b2",
-"5a350211",
-"71780ad8",
-"73e8cb72",
-"7e7e2912",
-"a2550130",
-"aa9ac62b",
-"b49bd35d",
-"b9917e5a",
-"dd1009bc",
-"dd2fcd96"
+"e16aca23"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
 "0616bd0d",
@@ -686,9 +646,8 @@
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
 "0616bd0d",
 "41a1de31",
-"71780ad8",
-"a2550130",
-"cfe20133"
+"7ab60bab",
+"a2550130"
 ],
 "web-tests/test_model_lock_page.py::test_the_owner_locks_and_unlocks_an_images_model": [
 "0616bd0d",
@@ -749,18 +708,16 @@
 "10b839ad",
 "2048f276",
 "20921b85",
-"46a491b2",
+"308fbd85",
 "62cb1919",
-"7e7e2912",
 "8f53e1a0",
 "8fc3a391",
 "911dcc18",
 "9b378879",
-"be99b067",
 "ce10b014",
 "d3bfac62",
 "dd1009bc",
-"ff490156"
+"e16aca23"
 ],
 "web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [
 "0616bd0d"
@@ -1067,10 +1024,6 @@
 "dd2fcd96"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"0616bd0d",
-"b9917e5a"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "0616bd0d",
 "b9917e5a"
 ],

@@ -1,8 +1,10 @@
 // For every study that runs Python, in Pyodide under Node with only the packages its study.json names (web/study/python_files.js,
 // as the worker picks them): every module of the study's own Python imports. A package a study uses and does not name
-// fails here as on the page. Runs no algorithm. Prints each study's seconds.
-// Exits 1 on a module that does not import, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
-//   node web-tests/study_imports_driver.mjs TIFFFILE_DIR [STUDY ...]
+// fails here as on the page. Then, through the page's own bridge (web/study/bridge.js), its default version runs on the
+// file RUN names, {name, file, version, heard}: heard, the answers its services give, in the order it asks
+// for them, each [service, value, bytes in base64]. Prints each study's seconds and the ids its answer names, `ids: [...]`.
+// Exits 1 on a module that does not import or a run that fails, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
+//   node web-tests/study_imports_driver.mjs TIFFFILE_DIR STUDY RUN
 // How it works: no browser. Pyodide is booted under Node from web-tests/node_modules, and its packages fetched
 // from there too (cdn_from_node_modules.mjs answers jsDelivr's addresses from disk), with only those the study's
 // study.json names; a Pyodide boot and its package loads are most of the time.
@@ -20,16 +22,12 @@ try { entry = require.resolve("pyodide/pyodide.mjs"); } catch { console.error("n
 const { loadPyodide } = await import(pathToFileURL(entry).href);
 const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "study", "python_files.js")).href);
 const lock = JSON.parse(fs.readFileSync(path.join(path.dirname(entry), "pyodide-lock.json"), "utf8"));
-const [tifffile, ...only] = process.argv.slice(2);
-
-const studies = fs.readdirSync(path.join(repo, "studies")).sort()
-  .filter((id) => fs.existsSync(path.join(repo, "studies", id, "study.json")) && (!only.length || only.includes(id)))
-  .map((id) => ({ id, dir: path.join(repo, "studies", id), m: studyManifest(path.join(repo, "studies", id)) }))
-  .filter(({ m }) => m.python?.entry);
-if (studies.length < (only.length || 4)) { console.error(`studies that run Python: ${studies.map((s) => s.id)}`); process.exit(1); }
+const { bridge } = await import(pathToFileURL(path.join(repo, "web", "study", "bridge.js")).href);
+const [tifffile, id, runFile] = process.argv.slice(2);
+const dir = path.join(repo, "studies", id), m = studyManifest(dir), run = JSON.parse(fs.readFileSync(runFile, "utf8"));
 
 const problems = [];
-for (const { id, dir, m } of studies) {
+{
   const began = performance.now();
   const py = await loadPyodide();
   const site = py.runPython("import sysconfig; sysconfig.get_path('purelib')");
@@ -57,6 +55,22 @@ for (const { id, dir, m } of studies) {
     catch (e) { problems.push(`${id}: ${name} does not import: ${String(e.message).split("\n").filter((l) => /\w+Error:/.test(l)).at(-1)?.trim()}`); }
   }
   console.log(`${id}: ${modules.length} modules imported in ${((performance.now() - began) / 1000).toFixed(1)} s`);
+  if (!problems.length) {
+    py.runPython(`import json; study = importlib.import_module(${JSON.stringify(m.python.entry)})`);
+    const ran = performance.now(), file = fs.readFileSync(run.file), heard = [...run.heard];
+    const answer = bridge(py, (said) => {
+      if (said.type !== "ask") return;
+      const [service, value, bytes] = heard.shift() ?? [];
+      queueMicrotask(() => answer.reply(service === said.service ? { value, bytes: bytes ? new Uint8Array(Buffer.from(bytes, "base64")) : null }
+        : { error: `asked for ${said.service}, where the lab's run asked for ${service ?? "nothing more"}` }));
+    }, {});
+    try {
+      await answer({ type: "open", name: run.name, bytes: file.buffer.slice(file.byteOffset, file.byteOffset + file.length) });
+      await answer({ type: "call", action: "run", args: { algorithm: run.version } });
+      console.log("ids: " + py.runPython("r = study.model(S.answer); json.dumps(study.ids(r['model'] if 'hints' in r else r))"));
+      console.log(`${id}: ${run.version} ran in ${((performance.now() - ran) / 1000).toFixed(1)} s`);
+    } catch (e) { problems.push(`${id}: ${run.version} does not run: ${e.message}`); }
+  }
 }
 for (const p of problems) console.error(p);
 process.exit(problems.length ? 1 : 0);

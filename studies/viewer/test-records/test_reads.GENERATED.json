@@ -20,6 +20,12 @@
 "5101078e": [
 "studies/viewer/states.json"
 ],
+"61e3fae3": [
+"studies/viewer/",
+"studies/viewer/test-records/",
+"studies/viewer/test-records/long_test_durations.json",
+"studies/viewer/web-tests/"
+],
 "7d6a5646": [
 "studies/viewer/web/image-browser/browser.html"
 ],
@@ -186,13 +192,6 @@
 "web/study/truth/truth_history.js",
 "web/study/truth/truth_tagger.js",
 "web/study/watched_state.js"
-],
-"fa56f8a4": [
-"studies/viewer/",
-"studies/viewer/test-records/",
-"studies/viewer/test-records/long_test_durations.json",
-"studies/viewer/web-tests/",
-"studies/viewer/web-tests/test_viewer.py"
 ]
 },
 "tests": {
@@ -560,11 +559,11 @@
 ],
 "web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [
 "5101078e",
+"61e3fae3",
 "7d6a5646",
 "d69d67f9",
 "e5b59c69",
-"f0e4cb11",
-"fa56f8a4"
+"f0e4cb11"
 ],
 "web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [
 "e5b59c69"
@@ -887,10 +886,6 @@
 "e5b59c69"
 ],
 "web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
-"398c4957",
-"e5b59c69"
-],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
 "398c4957",
 "e5b59c69"
 ],

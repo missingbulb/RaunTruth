@@ -1,11 +1,6 @@
 """req/shelves/books/open and req/shelves/books/find: the study's Python opens any single 2D photo as RGB, finds books as
 four corners clockwise from the top left, and straightens a book's corners into an upright crop. What the finder finds
-on a real shelf is scored against ground truth, not here.
-
-How it works: it lists the study's Python folders to hold that each module the finder imports is the study's own or
-one its study.json names.
-"""
-import json
+on a real shelf is scored against ground truth, not here."""
 import os
 import sys
 
@@ -106,34 +101,6 @@ def test_straightening_a_tilted_box_sets_it_upright():
     crop = books.straighten(a, corners)
     assert abs(crop.shape[0] - 200) <= 1 and abs(crop.shape[1] - 40) <= 1
     assert crop[2:-2, 2:-2, 0].min() > 200, 'the bar fills the straightened crop'
-
-
-def test_the_finder_runs_on_only_the_packages_the_page_installs():
-    """The page's Pyodide installs only study.json's packages: every module the study's Python imports, at its top or
-    inside a function, is of one of them or of Python itself."""
-    import ast
-    import importlib.metadata
-    import re
-    norm = lambda n: re.sub(r'[-_.]+', '-', n).lower()
-    here = os.path.dirname(os.path.abspath(__file__))
-    sys.path.insert(0, os.path.join(here, '..', '..', '..', 'lab'))
-    import study_layout  # the lab's, which knows where a study keeps its Python
-    py = study_layout.read(os.path.join(here, '..'))['python']
-    allowed = {norm(p) for p in py['packages']}
-    owners = importlib.metadata.packages_distributions()
-    own = {f[:-3] for d in py['paths'] for f in os.listdir(os.path.join(here, '..', d)) if f.endswith('.py')}
-    imported = set()
-    for d in py['paths']:
-        for f in os.listdir(os.path.join(here, '..', d)):
-            if f.endswith('.py'):
-                with open(os.path.join(here, '..', d, f)) as src:
-                    for n in ast.walk(ast.parse(src.read())):
-                        if isinstance(n, ast.Import):
-                            imported |= {a.name.split('.')[0] for a in n.names}
-                        elif isinstance(n, ast.ImportFrom) and not n.level:
-                            imported.add(n.module.split('.')[0])
-    missing = sorted(m for m in imported - own if m in owners and not any(norm(d) in allowed for d in owners[m]))
-    assert not missing, f'the page has no {missing}'
 
 
 def quad(x0, x1, y0, y1):

@@ -6,10 +6,9 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { atRest } from "../../../web-tests/page_motions.mjs";
-import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
+import { idleAndLeak, centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
 import { studyTag } from "../../../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -66,7 +65,7 @@ export async function open(browser, times, [studies]) {
   await data.holdsWithModel(png(), { ...doc, study: studyTag(id, doc, actions.VERSION) });
   const page = await w.device().signedInAs(tagger).countsDrawing().withStudy(id, { groundTruth: { areas: 10 } }).opens(id);
   await openFromDrive(page, png(), { in: data });
-  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility());
+  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility() && $("#annotate-load").dataset.loads === "common");
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");
@@ -103,8 +102,7 @@ const played = [
   // the first area's check: no missed NoRs here
   { name: "area", before: async (page) => { await page.evaluate(() => window.nor.goTo("a:0", { remember: false })); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
-  { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  ...idleAndLeak({ home, undo }),
 ];
 
 // the page at rest on both sides of what is counted: its work done and nothing moving that ends (the card's slide out

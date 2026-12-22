@@ -1,20 +1,15 @@
 // Drives the vascular study's GT actions in a GT stage (req/vascular/model/correct, req/vascular/model/ground-truth) in headless
 // Chromium against a stand-in worker (stand_in.mjs), annotating: a point dragged is one action at its drop and none
-// while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, and
-// Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are deleted,
+// while it moves or when Escape cancels it; Edit History shows over the 3D view, its row's ring round the point moved; a tip
+// dropped on its own vessel is one move; and the edits kept in this browser before Edit History are deleted,
 // nothing of them offered. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
 // How it works: its device draws the 3D view at engine.mjs's SOFTWARE_3D scale, whose module also holds the browser's
-// launch settings, read from the run's environment; and the drafts the page kept are read whole, straight from the
-// page's IndexedDB (device_storage.mjs), to seed a fresh device with them. Nothing is measured beyond the page's own work.
-import { fromScratch, idle, openFromDrive, viewDrawn, check, look, download } from "../../../web-tests/world.mjs";
+// launch settings, read from the run's environment. Nothing is measured beyond the page's own work.
+import { fromScratch, idle, openFromDrive, viewDrawn, check, look } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { vascularWorld, vascularModel, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
-import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory, canonical } from "../../../web/models/truth_actions.js";
-import { parseModel } from "../../../web/models/model_file.js";
-import { COLUMNS } from "../web/model/gt_actions.js";
 
 const [studies] = process.argv.slice(2);
 // one vessel in the stack's own pixels, so that a place in the image's pixels is one place in both: its two ends in the
@@ -23,9 +18,9 @@ const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [[1, 25, 25], [2,
 const w = await vascularWorld({ studies, model, stage: "Develop" });
 let failed = false;
 let device, page;
-// a page of a device of its own, ready; drafts, keys: what the device keeps before it opens
-async function open({ drafts = [], keys = {} } = {}) {
-  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D, acceptDownloads: true }).keepsDrafts(drafts).keeps(keys).withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
+// a page of a device of its own, ready; keys: what the device keeps before it opens
+async function open({ keys = {} } = {}) {
+  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D }).keeps(keys).withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
   page = await device.opens("vascular");
 }
 
@@ -39,8 +34,8 @@ const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(m
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 // Execute has run: Start's Run pressed it
 const execute = async () => check(await look(page, () => !$("#vm-review").hidden), "Execute has run, its review showing");
-// the stack opened and, unless told not to, an analysis started on it, its algorithm run
-const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); if (start) await fromScratch(page, "#run"); if (await page.isVisible("#notice")) await page.click("#notice-ok"); };
+// the stack opened and an analysis started on it, its algorithm run
+const opened = async () => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); await fromScratch(page, "#run"); if (await page.isVisible("#notice")) await page.click("#notice-ok"); };
 
 try {
   await open();
@@ -69,10 +64,6 @@ try {
   await page.mouse.move(cv[0] + px + 30, cv[1] + py + 18, { steps: 3 }); await page.mouse.up();
   const after = await nodeOf(node.id);
   check((await count()) === 1 && (after.x !== node.x || after.y !== node.y) && after.z === node.z, `a drop is exactly one action: ${await count()} action, the point at (${after.x.toFixed(1)}, ${after.y.toFixed(1)})`);
-  await page.click("#gt-undo");
-  check(JSON.stringify(await doc()) === before && (await count()) === 0, "the shell's Undo puts the point back");
-  await page.click("#gt-redo");
-  check((await nodeOf(node.id)).x === after.x && (await count()) === 1, "and its Redo moves it again");
 
   // Edit History over the stack, and its ring in the study's own colour, which the stack and the model do not carry
   const shown = await look(page, () => { const w = $("#edit-history"), r = w.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + 8);
@@ -113,34 +104,10 @@ try {
     check((await count()) === had, "and Undo takes it back");
   }
 
-  // the file: every id kept, no clock, the log with it
-  const out = parseModel((await download(page, () => page.click("#analysis-dl"))).text);
-  const logged = await readHistory(out.history, { columns: COLUMNS }), move = logged.find((a) => a.type === "move");
-  const thousandth = (v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, um = out.image.um_per_px;
-  check(!("format" in out) && out.nodes.every((n) => Array.isArray(n) && n.slice(1).every(thousandth)) && out.links.every((l) => Array.isArray(l) && l.length <= 3)
-    && Object.keys(out).sort().join() === "history,image,links,nodes,study" && out.image.size.join() === [STACK_PX, STACK_PX, model.slices].join(),
-    `the file is the study's model: a graph of points and links in pixels to the thousandth, and nothing a person did on it: ${Object.keys(out).sort()}`);
-  const moved = out.nodes.find((n) => n[0] === node.id);
-  check(out.study === "vascular/4" && move?.node === node.id && move.x === moved[1] && Math.abs(move.x * um - after.x) < um / 1000,
-    `its history is with it, and names the point by its id, where it went in pixels: ${JSON.stringify(move)}`);
-
-  // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs
-  await idle(page);
-  const saved = JSON.stringify(await doc());
-  const drafts = await storedDrafts(page), { history: filed, study: _study, ...file } = out;
-  check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && canonical(drafts[0].model) === canonical(file)
-    && canonical(await readHistory(drafts[0].log, { columns: COLUMNS })) === canonical(logged), `the stack's draft is on the device by itself: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
-  await device.close();
-  await open({ drafts });
-  await opened(false);
-  check(await look(page, () => $("#annotate-local").checkVisibility()) && !(await doc()), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
-  await page.click("#annotate-local");
-  check(!!(await doc()) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await look(page, () => !$("#vm-review").hidden), "Continue brings the model back with its replay verified, and no Execute");
-
   // the edits kept before Edit History, under a key of the study's own: deleted as the study opens, nothing of them offered after Execute
   const key = "mv-model:abc123", earlier = await doc();
   await device.close();
-  await open({ drafts, keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
+  await open({ keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
   await opened();
   await execute();
   await idle(page);

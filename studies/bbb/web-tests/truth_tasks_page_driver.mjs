@@ -1,7 +1,7 @@
 // Drives the BBB Leakage page in headless Chromium against a stand-in worker whose run finds the fragments it is given, on
 // a drawn image cut into 2 × 2 areas. Checks req/bbb/truth/tasks (one fragment at a time, area by area, the small ones
 // first, a verdict moving on, Back and Skip), req/bbb/truth/add (a click in the walk's area adding a missed vessel),
-// req/bbb/truth/keys, req/bbb/truth/summary (a missing value a dash with its flag) and the file the walk leaves. Exits 1 on
+// req/bbb/truth/keys, req/bbb/truth/summary (a missing value a dash with its flag). Exits 1 on
 // a failed check, 2 when it cannot run.
 //   node studies/bbb/web-tests/truth_tasks_page_driver.mjs STUDIES PNG FRAGMENTS METRICS
 import { testWorld, fromScratch, idle, check, mustHold, look, acceptsDialogs, studyModel, studySays } from "../../../web-tests/world.mjs";
@@ -74,14 +74,11 @@ try {
   await press("KeyS");
   check((await now()).cur === "a:0", "S skips on to the walk's next step not done", await now());
 
-  // the area's check: a click in the framed area adds the vessel the algorithm missed there; Ctrl+Z takes it back
+  // the area's check: a click in the framed area adds the vessel the algorithm missed there
   await clickAt(105, 45);
   const got = await added();
   check(got.length === 1 && Math.abs(got[0].x - 105) < 1.5 && Math.abs(got[0].y - 45) < 1.5, "a click on no fragment in the walk's area adds a vessel there", got);
   check(await look(page, (s) => ((c) => c.length)([...document.querySelectorAll(s)]), "#overlay .bbb-items .added") === 1, "and draws it as a magenta ring");
-  await press("Control+KeyZ");
-  check(!(await added()).length, "Ctrl+Z takes the added vessel back");
-  await clickAt(105, 45);
   await press("Space");
   at = await now();
   check(at.cur === "c:f3" && at.area === 1 && JSON.stringify(await frame()) === "[120,0,120,80]", "Space checks the area and the walk enters the next one, framed", [at, await frame()]);
@@ -90,13 +87,6 @@ try {
   for (const k of ["KeyF", "Space", "KeyF", "Space", "Space"]) await press(k);
   at = await now();
   check(at.cur === null && await look(page, (s) => ((b) => b.dataset.state)(document.querySelector(s)), "#gt-submit") === "done", "every step done, the walk ends at Save, which says the work is done", at);
-
-  // the file the walk leaves: every fragment with its class, the vessel added and the run's numbers; the yeses and the
-  // areas checked are its history's
-  const doc = await studySays(page, "bbb", "document");
-  check(doc.format === "bbb-model/2" && doc.fragments.map((f) => `${f.id}:${f.vessel}`).join() === "f1:false,f2:true,f3:true,f4:true"
-    && doc.fragments.every((f) => !("checked" in f)) && !("checked_areas" in doc) && doc.added.length === 1 && doc.metrics?.primary?.igg_positive_pct_inside === 49.446,
-    "the file holds every fragment with its class, the vessel added and the run's numbers", doc);
   await device.close();
 } catch (e) { failed = true; console.error(e); }
 await w.end();

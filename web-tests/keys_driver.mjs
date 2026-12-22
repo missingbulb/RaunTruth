@@ -47,13 +47,14 @@ const legend = () => look(page, (blue) => {
 }, BLUE.source);
 const ruler = () => look(page, () => $("#ruler-btn").getAttribute("aria-pressed") === "true");
 const pins = () => look(page, () => $("#fx-pins").getAttribute("aria-pressed") === "true");
-// a key pressed where the page hears it, on the element given or the page: whether the page kept it to itself
-const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = false } = {}) => act(page, ({ code, on, repeat, altKey, ctrlKey }) => {
-  const e = new KeyboardEvent("keydown", { code, key: code.replace(/^Key/, "").toLowerCase(), repeat, altKey, ctrlKey, bubbles: true, cancelable: true });
+// a key pressed where the page hears it, on the element given or the page, writing its Latin letter or the one given:
+// whether the page kept it to itself
+const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = false, writes = code.replace(/^Key/, "").toLowerCase() } = {}) => act(page, ({ code, on, repeat, altKey, ctrlKey, writes }) => {
+  const e = new KeyboardEvent("keydown", { code, key: writes, repeat, altKey, ctrlKey, bubbles: true, cancelable: true });
   (on ? document.querySelector(on) : document.body).dispatchEvent(e);
   document.body.dispatchEvent(new KeyboardEvent("keyup", { code, key: e.key, bubbles: true }));
   return e.defaultPrevented;
-}, { code, on, repeat, altKey, ctrlKey });
+}, { code, on, repeat, altKey, ctrlKey, writes });
 
 try {
   // the study's numbered view that is no hold is refused as the study comes in, with an error naming it
@@ -106,6 +107,8 @@ try {
   await page.keyboard.press("Escape");
   check(await look(page, () => !document.querySelector("details.menu").open), "Escape closes the menu");
   check(await press("KeyR") && !(await ruler()) && !(await legend())[0].lit, "R again lets Ruler go, its row grey again");
+  check(await press("KeyR", { writes: "ר" }) && (await ruler()), "on a Hebrew layout the key at R's place presses Ruler");
+  await press("KeyR");
 
   check(!(await press("KeyG")) && !(await pins()), "G alone is not Alt+G");
   check(await press("KeyG", { altKey: true }) && (await pins()), "Alt+G presses Pins");

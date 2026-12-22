@@ -182,7 +182,7 @@ owner's decisions on the stacks and the vessel model, are
   (`s1`) names none. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
   matches a model to a model, a vessel running from a tip or a junction to the next through its points. Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
-  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `web-tests/test_every_study_actions.py`,
   `studies/vascular/algorithm-tests/test_scoring.py`.
   </details>
 
@@ -217,7 +217,7 @@ owner's decisions on the stacks and the vessel model, are
   reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
   format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
-  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`, `web-tests/test_every_study_actions.py`.
 
   Its GT actions say `MODEL_ONLY_VIEW` (`req/shell/study/model-schema`, owner, 2026-12-08): a model shown read-only is
   handed no work. Test: `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
@@ -307,7 +307,7 @@ owner's decisions on the stacks and the vessel model, are
   the first Execute (owner, 2026-11-07). Test:
   `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python
   importing in Pyodide) and
-  `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
+  `web-tests/test_algorithm_choice_page.py`, `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
 
   Changed by the owner on 2026-11-30 (`req/shell/analysis/start`): Start makes the study's empty model, the stack with
   no vessel, and none where the stack records no µm per pixel, which only a run can give it.
@@ -430,7 +430,8 @@ owner's decisions on the stacks and the vessel model, are
   **Tentative**: with No markings on, Model and Side by side stay kept but the stack shows alone, as 2 held over 1 or 3
   showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
   (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
-  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/web-tests/test_model_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/web-tests/test_model_page.py`,
+  `studies/vascular/web-tests/test_vessel_keys_page.py`, `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/vascular/model/width-growth` A vessel's width grows along it no faster than half a µm of radius per µm, a tip's too.
@@ -479,7 +480,7 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/web-tests/test_model_page.py`.
 
   Changed by the owner on 2026-11-30: Summary shows the model on the image in edit mode as in view mode; it no longer
-  empties while the owner tags. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  empties while the owner tags. Test: `web-tests/test_every_study_page.py`.
 
   Asked by the study's researcher on 2026-11-27, as an initial direction only: **Tentative**, every definition below
   open to change, and none of it a choice about the analysis stage. A sub-network is a connected component of the
@@ -587,7 +588,7 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-11-16, they are the study's declared actions (`req/shell/image/keys`), each button
   showing its key and the image's keys legend listing each while it acts, its button shown and on, filled blue while
   the key is held; the number keys show the views as anywhere (`req/vascular/model/view`). Test:
-  `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  `studies/vascular/web-tests/test_vessel_keys_page.py`, `web-tests/test_keys_page.py`.
   </details>
 
 - `req/vascular/truth/marks` While tagging, the current area is framed and its item marked; nothing done is cut out of the stack.

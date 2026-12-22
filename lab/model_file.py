@@ -83,3 +83,46 @@ def work(doc):
             elif rest:
                 out.append(dict(type=kind, kind=rest[0], box=rest[1:]))
     return out
+
+
+def _covered(boxes, W, H):
+    """Whether the boxes [x0, y0, x1, y1] (x1, y1 not included) cover every pixel of a W x H image."""
+    xs = sorted({0, W, *(min(max(v, 0), W) for b in boxes for v in (b[0], b[2]))})
+    ys = sorted({0, H, *(min(max(v, 0), H) for b in boxes for v in (b[1], b[3]))})
+    for xa, xb in zip(xs, xs[1:]):
+        for ya, yb in zip(ys, ys[1:]):
+            if not any(b[0] <= xa and xb <= b[2] and b[1] <= ya and yb <= b[3] for b in boxes):
+                return False
+    return True
+
+
+def _take_out(boxes, b):
+    """The boxes with box b's pixels taken out of them."""
+    out = []
+    for x0, y0, x1, y1 in boxes:
+        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
+            out.append([x0, y0, x1, y1])
+            continue
+        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
+        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
+    return out
+
+
+def undone(model, awaits, work):
+    """The tagging task a model's file left undone, in words, or None when every one is done: each element of `awaits`,
+    the ids of those a person is to give a verdict, is approved, and the whole image is checked for missed ones. work is
+    what the file's history says was done (`work`)."""
+    approved, boxes = set(), []
+    for a in work:
+        if a['type'] in ('approve', 'unapprove'):
+            ids = a['id'] if isinstance(a['id'], list) else [a['id']]
+            (approved.update if a['type'] == 'approve' else approved.difference_update)(ids)
+        elif a['kind'] == 'missed' and len(a['box']) == 4:
+            boxes = boxes + [a['box']] if a['type'] == 'checked' else _take_out(boxes, a['box'])
+    left = [i for i in awaits if i not in approved]
+    if left:
+        return f'{left[0]} has no verdict'
+    image = model.get('image') or {}
+    if not (image.get('width') and image.get('height')):
+        return 'the image has no size to check it against'
+    return None if _covered(boxes, image['width'], image['height']) else 'part of the image is not checked for missed ones'

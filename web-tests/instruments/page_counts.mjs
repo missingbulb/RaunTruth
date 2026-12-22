@@ -140,6 +140,12 @@ export async function drag(page, from, by, phase) {
 export async function presses(page, key, n = 1) {
   for (let k = 0; k < n; k++) { await page.keyboard.press(key); await idle(page); }
 }
+// the two scenarios every study plays alike (req/checks/render-cost), home putting the page on one item, key the verdict
+// given there and undo taking it back: standing idle, and what an edit and its undo, twice, leave behind
+export const idleAndLeak = ({ home, undo, key = "KeyF" }) => [
+  { name: "idle", before: home, act: (page) => frames(page, 10) },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, key); await undo(page); } } },
+];
 // a study's GT actions module, wherever the study layout puts it
 export function truthActionsOf(id) {
   const layout = JSON.parse(fs.readFileSync(path.join(REPO, "web", "storage", "study_layout.json"), "utf8"));

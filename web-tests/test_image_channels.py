@@ -1,8 +1,6 @@
 """req/shell/image-viewer, req/shell/image/open: the Image Viewer shows any TIFF or PNG one plane per channel, with the
 names and colours the file gives its channels, and says what the file says about the image, as the page's own reader
-(web/formats/image_open.js, under Node) opens it; it offers no action of its own.
-
-Run: python3 -m pytest studies/viewer/web-tests
+(web/formats/image_open.js, under Node) opens it.
 """
 import os
 import sys
@@ -14,8 +12,6 @@ from PIL import Image
 
 pytestmark = pytest.mark.full
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'web-tests'))
 from image_open import open_image
 
 H, W = 30, 40

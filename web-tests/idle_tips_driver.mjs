@@ -5,7 +5,8 @@
 // teaches, used, closes that tip; and the card is gone once an image is open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_tips_driver.mjs ANSWERS IMAGE.png STUDIES
-import { testWorld, check, idle, until, look } from "./world.mjs";
+import { testWorld, check, idle, until, look, copied } from "./world.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -91,7 +92,7 @@ await idle(page);
 check(JSON.parse(first.settingsSaved()?.[CLOSED] ?? "[]").includes("tip-teststudy-101"), "... and saves it to the user's settings file, to follow them",
   first.settingsSaved());
 await device.close();
-device = w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(["tip-teststudy-101", "tip-1"]) });
+device = w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(["tip-teststudy-101", "tip-1"]) }).allowsClipboard();
 page = await device.opens("teststudy");
 await ready(page);
 const left = await allTips(page);
@@ -102,6 +103,20 @@ while (!(await look(page, () => !document.querySelector("#idle-tip-show").hidden
 const target = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-show");
 check(await look(page, () => !!document.querySelector(".tip-ringed")?.checkVisibility()), "Show me rings the control the tip points at", target);
+
+// tip 31's Copy link: the site's address on the clipboard, the button saying so a moment; no other tip carries it
+const copyOn = [];
+for (let i = 0; i < tips.length; i++) {
+  copyOn.push(...await look(page, () => (document.querySelector("#idle-tip-copy")?.hidden === false ? [document.querySelector("#idle-tip").dataset.tip] : [])));
+  await page.click("#idle-tip-next");
+}
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "31") await page.click("#idle-tip-next");
+check(copyOn.join() === "31", "Copy link shows on tip 31 alone", copyOn);
+await page.click("#idle-tip-copy");
+check(await page.textContent("#idle-tip-copy") === "Copied", "Copy link reads Copied once pressed", await page.textContent("#idle-tip-copy"));
+const link = (await copied(page)).at(-1);
+check(link === "https://rauntruth.com/", "and the site's address is on the clipboard", link);
+await page.waitForFunction(() => document.querySelector("#idle-tip-copy").textContent === "Copy link", null, { timeout: STEP });
 
 // a control a tip teaches, used, closes its tip: the theme switch, tip 21
 await page.click("#theme");

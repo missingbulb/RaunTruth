@@ -1,35 +1,40 @@
-"""req/shell/python/packages: every module of a study's own Python imports in Pyodide under Node with only the packages its
-study.json names, as the worker picks them (study_imports_driver.mjs), each study a case of its own. It runs no algorithm:
-what a study's Python answers is its own tests', and the shell's bridge carrying a run is test_study_runs.py's.
+"""req/shell/python/packages, req/checks/every-study: every study's own Python loads and runs in Pyodide, the page's runtime,
+under Node with only the packages its study.json names, as the worker picks them (study_imports_driver.mjs), each study a
+case of its own, known by its id alone (every_study.py). Every module of it imports, and its default version, run on its
+sample image through the shell's bridge, finds the elements the lab's own Python finds. What a service the version asks
+for answered in the lab's run answers it here.
 
-How it works: it lists the studies' folders, one case each, and study_imports_driver.mjs imports each study's modules
-in Pyodide under Node.
+How it works: one case per study, by its id (every_study.py); study_imports_driver.mjs imports each study's modules and
+runs its default version in Pyodide under Node.
 """
+import base64
+import json
 import os
 
+import numpy as np
 import pytest
 
 from drivers import run_driver
+from every_study import HERE, STUDIES, study
 
 pytestmark = pytest.mark.full
-HERE = os.path.dirname(os.path.abspath(__file__))
-STUDIES = os.path.join(HERE, '..', 'studies')
 
 
-def with_python():
-    found = []
-    for i in sorted(os.listdir(STUDIES)):
-        path = os.path.join(STUDIES, i, 'study.json')
-        if os.path.exists(path) and '"python"' in open(path, encoding='utf-8').read():
-            found.append(i)
-    return found
+def sent(said):
+    """[value, bytes] of a service's answer as the page sends it: an array as bytes, the value saying which."""
+    if isinstance(said, np.ndarray):
+        return [{'$bytes': [0, said.nbytes], 'dtype': str(said.dtype), 'shape': list(said.shape)}, base64.b64encode(said.tobytes()).decode()]
+    return [said, None]
 
 
-@pytest.mark.parametrize('study', with_python())
-def test_every_module_imports_with_only_the_named_packages(study):
+@pytest.mark.parametrize('i', STUDIES)
+def test_a_study_loads_with_only_the_named_packages_and_runs_in_pyodide(i, tmp_path):
     import tifffile
-    r = run_driver(os.path.join(HERE, 'study_imports_driver.mjs'), os.path.dirname(tifffile.__file__), study, check=False)
-    print(r.stdout, r.stderr)
-    if r.returncode == 2:
-        pytest.skip(r.stderr.strip())
-    assert r.returncode == 0, r.stdout + r.stderr
+    s, heard = study(i), []
+    file = s.sample(tmp_path)
+    found = s.ids(s.output(s.run(s.default, s.module.read(file), heard=heard))['model'])
+    run = tmp_path / 'run.json'
+    run.write_text(json.dumps(dict(name=os.path.basename(file), file=file, version=s.default, heard=[[name, *sent(said)] for name, said in heard])))
+    r = run_driver(os.path.join(HERE, 'study_imports_driver.mjs'), os.path.dirname(tifffile.__file__), i, run)
+    ids = json.loads(next(line for line in r.stdout.splitlines() if line.startswith('ids: '))[len('ids: '):])
+    assert found and ids == found

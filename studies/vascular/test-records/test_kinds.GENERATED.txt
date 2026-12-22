@@ -15,8 +15,7 @@ studies/vascular/web-tests/test_model_page.py: playwright-other, 1 devices, 1 pa
 studies/vascular/web-tests/test_overlay_look_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_stack_page.py: node-unit
 studies/vascular/web-tests/test_vascular_processing_box.py: python-unit
-studies/vascular/web-tests/test_vascular_render_cost_page.py: playwright-other, 0 devices, 0 page loads
-studies/vascular/web-tests/test_vessel_gt_actions_page.py: playwright-other, 5 devices, 5 page loads
+studies/vascular/web-tests/test_vessel_gt_actions_page.py: playwright-other, 4 devices, 4 page loads
 studies/vascular/web-tests/test_vessel_hints_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_vessel_keys_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_vessel_menu_page.py: playwright-other, 1 devices, 1 page loads

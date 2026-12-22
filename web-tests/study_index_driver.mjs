@@ -270,6 +270,17 @@ const maskNow = () => look(page, () => ({ n: window.shellForTests.mask.polygons(
 let m = await maskNow();
 await check(m.n === 1 && !m.warned && m.middle && !m.damaged && !m.out, "the summary counts inside the area of interest, the damaged area left out, with no warning", m);
 await shoot("#image-view", "viewer-areas.png");
+// a lasso Escape ends before it is let go draws no mask (req/shell/drag/escape)
+{
+  await page.click("#mask-add");
+  const r = await page.locator("#base").boundingBox(), lassoing = () => look(page, () => ({ on: $("#scroller").classList.contains("lassoing"), line: !!$("#overlay .lasso-live") }));
+  await page.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.3); await page.mouse.down();
+  await page.mouse.move(r.x + r.width * 0.7, r.y + r.height * 0.3, { steps: 4 }); await page.mouse.move(r.x + r.width * 0.7, r.y + r.height * 0.7, { steps: 4 });
+  const live = await lassoing();
+  await page.keyboard.press("Escape"); await page.mouse.up(); await idle(page);
+  const after = await lassoing(), left = await maskNow();
+  await check(live.on && live.line && !after.on && !after.line && JSON.stringify(left) === JSON.stringify(m), "Escape mid-lasso draws no mask and ends the lasso", { live, after, left });
+}
 await page.click("#mask-add"); await lasso(30, 30, 50, 50);
 m = await maskNow();
 await check(m.warned && (await page.textContent("#mask-warning")) === "This isn't the study's area of interest.", "a mask of the viewer's own is warned of on top of the summary", [m, await page.textContent("#mask-warning")]);

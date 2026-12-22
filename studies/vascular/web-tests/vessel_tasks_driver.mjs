@@ -1,26 +1,23 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/run: Processing lists the
-// algorithms with their icons, precision and recall, the default first, says how the chosen one works and how well, and Execute runs it with the spacing shown, opening
+// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/run: the (?) says how the
+// default algorithm works, and Execute runs it with the spacing shown, opening
 // its model; req/vascular/truth/tasks and req/vascular/truth/order: how many areas chosen first, a row per area, the
 // areas' map floating over the view while tagging, the stack flattened under it, req/shell/ground-truth/tagging: annotating opens the walk once the model is drawn; an area opening from above, turning in 3D, its handles kept in depth from above, a
 // tip dropped on a vessel attached there, a right-click on the image drawing a missed vessel, its junctions judged one at
-// a time and picked on the view, the Missed step and the widths, Area done, Ctrl or the Model label showing the model alone, Back to image and Back to task, a file of
-// the earlier three steps read; req/vascular/truth/marks: an area done stays in the stack, the Show menu offering no cut out; req/vascular/model/ground-truth: Submit
-// last, its export carrying every verdict. Exits 1 on a failed check, 2 when it cannot run.
+// a time and picked on the view, the Missed step and the widths, Area done, Back to image and Back to task, a file of
+// the earlier three steps read; req/vascular/truth/marks: an area done stays in the stack, the Show menu offering no cut out; req/vascular/model/ground-truth: Submit's
+// checklist says how many areas are left. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_tasks_driver.mjs STUDIES
 // How it works: besides a person's acts, it reaches into the page: it reads the views' pixels off copies of their
 // canvases (the stack flattened, an area cut out or not), watches the busy veil lift with a MutationObserver, sets the 3D
 // view's turn and the study's base model through their test surfaces to put the walk in a state a person reaches slowly,
 // and clicks through a step's verdicts in a loop inside the page; the rest arranges, acts and reads through the world and
 // the study's kit (stand_in.mjs).
-import { fromScratch, openFromDrive, frames, viewDrawn, idle, scripted, animated, check, look, act, download, ownFile }
+import { fromScratch, openFromDrive, frames, viewDrawn, idle, scripted, animated, check, look, act }
   from "../../../web-tests/world.mjs";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { vascularWorld, vascularModel, vascularTasks, ALGORITHMS, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
-import { parseModel } from "../../../web/models/model_file.js";
-import { readHistory } from "../../../web/models/truth_actions.js";
-import { COLUMNS } from "../web/model/gt_actions.js";
 
 const [studies] = process.argv.slice(2);
 // a curve point at (x, y)
@@ -51,7 +48,7 @@ const w = await vascularWorld({ studies, model: model, stage: "Develop" });
 // the z-step the owner set in Study Setup (req/setup/z-step), for stacks whose file records none
 w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 let failed = false;
-const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
+const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
 // the 3D view's brightness, the whole stack in view from above: its mean over every pixel of red, green and blue
@@ -76,20 +73,10 @@ const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_
 
 try {
   page = await device.recordsMotions().opens("vascular");
-  // the numbers the page shows are the shipped metrics file's, which the lab writes
-  const quality = ownFile("vascular", "algorithm_metrics.json");
-  const two = (x) => x.toFixed(2).replace(/^0/, "");
-  await page.waitForFunction(() => !!$("#algorithm-note strong"));
-  const algos = await look(page, () => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-help").getAttribute("aria-label"),
-    note: $("#algorithm-note").textContent, run: $("#run").disabled, own: !$("#processing-box [data-study-panel]"),
-    nested: !!$("#algorithm-note").querySelector("ul > li > ul > li"), bold: $("#algorithm-note").lastElementChild?.querySelector("strong")?.textContent || "" }));
-  check(!algos.lists, "the page lists no algorithms to choose from", algos.lists);
-  check(algos.title === "How the analysis works" && algos.note.includes("touches no junction") && algos.nested,
-    `How the analysis works gives the default algorithm's steps as a nested list: ${algos.title}`);
-  const q0 = quality.versions[ALGORITHMS[0].key], said = `precision of ${q0.precision.toFixed(2)} and recall of ${q0.recall.toFixed(2)}`;
-  check(algos.bold === `It shows ${said} ${quality.measured}`,
-    `... and ends with its precision and recall in bold, and what they were measured on: ${algos.bold}`);
-  check(algos.run && algos.own, "the runner is the shell's Run algorithm, off until a stack is open, the study adding nothing to it");
+  await page.waitForFunction(() => !!$("#algorithm-note").textContent);
+  const algos = await look(page, () => ({ note: $("#algorithm-note").textContent, run: $("#run").disabled }));
+  check(algos.note.includes("touches no junction"), `How the analysis works gives the default algorithm's steps: ${algos.note.slice(0, 200)}`);
+  check(algos.run, "Run algorithm is off until a stack is open");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
@@ -363,27 +350,6 @@ try {
     }
   }
 
-  // 1 shows the model alone while it is held, a Model tile of the keys legend under Panning saying so, its "1" in the corner
-  const peekLabel = () => look(page, () => {
-    const b = $("#alone-key"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
-    return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", rim: getComputedStyle(b.querySelector(".key-thumb")).borderTopColor,
-      key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(),
-      under: r.top >= p.bottom, corner: !!kr && (() => { const i = b.querySelector(".key-thumb").getBoundingClientRect(); return kr.top <= i.top + 8 && kr.left > i.left + i.width / 2 && kr.left < i.right; })() };
-  });
-  const free = await peekLabel();
-  check(free && free.text === "Model" && free.shown && !free.on && free.under && free.key === "1" && free.keyShown && free.corner,
-    `in an area a Model tile shows under Panning, off, its "1" in its icon's top right corner: ${JSON.stringify(free)}`);
-  await page.keyboard.down("1");
-  const held = (await view()).mode, heldLabel = await peekLabel();
-  await page.keyboard.up("1");
-  check(held === "model" && (await view()).mode === "overlay", `holding 1 shows the model alone, letting go the lines over the stack again: ${held} → ${(await view()).mode}`);
-  check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.rim) && !(await peekLabel()).on,
-    `the Model tile is rimmed blue while 1 is held, and off once it is let go: ${heldLabel.rim}`);
-  await page.click("#alone-key");
-  const clicked = (await view()).mode;
-  await page.click("#alone-key");
-  check(clicked === "model" && (await view()).mode === "overlay", `clicking the Model label shows the model alone, clicking it again the lines over the stack: ${clicked} → ${(await view()).mode}`);
-
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
   // the next doubt's card slides in over the last; with the page's animations turned off
@@ -463,7 +429,6 @@ try {
     const c = document.createElement("canvas").getContext("2d"); c.fillStyle = getComputedStyle(b).backgroundColor; c.fillRect(0, 0, 1, 1);
     const a = c.getImageData(0, 0, 1, 1).data[3]; return a > 0 && a < 0.8 * 255; }),
     "an area done is tinted, the stack still seen through it");
-  check(await look(page, () => { const ps = [...$("#gt-bar").children]; return ps.length === 4 && parseFloat(ps[0].style.getPropertyValue("--done")) === 1; }), "the bar's first part is full");
 
   // a finer choice keeps what was done over the areas it covers
   await page.selectOption("#gt-areas", "4");
@@ -490,22 +455,10 @@ try {
   v = await view(); t = await tasks();
   check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "clicked again it returns to the area alone, its row blue", { area: v.area, at: t.area });
 
-  t = await tasks();
-
   await page.click("#gt-submit");
-  check(await look(page, () => $("#gt-dlg").open && !$("#gt-export")), "Upload, the last task, opens its dialog, which has no export of its own");
   const open = await look(page, () => $("#gt-dlg").textContent);
   check(/Tiles: 3 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
   await page.click("#gt-close");
-  const out = parseModel((await download(page, () => page.click("#analysis-dl"))).text);
-  const kinds = (await readHistory(out.history, { columns: COLUMNS })).map((a) => a.type);
-  check(Object.keys(out).sort().join() === "history,image,links,nodes,study" && out.study === "vascular/4" && out.nodes.every((n) => n.length === 5 && n[4] > 0),
-    `the export is the model alone, the graph of the vessels, each point with one width: ${Object.keys(out).sort()}`);
-  check(["approve", "width", "checked"].every((t) => kinds.includes(t)) && !kinds.some((t) => /^(check-junction|unclear-junction|set-width|area-done|missed-checked|decide|move-node)$/.test(t)),
-    `the vessels and junctions found right, the widths agreed and the area done are its history's: ${[...new Set(kinds)]}`);
-
-  await page.keyboard.press("Control+z");
-  check(!(await doc()).reviewed_regions.some((g) => g.step === "area") && !(await doneRows()).length, "Undo takes the area back");
 
   // a file from the three steps: an area whose lines, missed and junctions boxes all cover it is done
   await look(page, () => { const m = window.vascular.model().model; window.vascular.base({ ...m, reviewed_regions: ["lines", "missed", "junctions"].map((step) => ({ x: [0, m.size_px[0] * m.um_per_px / 2], y: [0, m.size_px[1] * m.um_per_px / 2], z: [0, m.slices - 1], step })) }); });

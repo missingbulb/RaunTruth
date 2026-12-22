@@ -1,8 +1,0 @@
-[
- {
-  "name": "Ground truth",
-  "files": [
-   "studies/vascular/web-tests/test_model_js.py"
-  ]
- }
-]

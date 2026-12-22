@@ -8,7 +8,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
+import { idleAndLeak, centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
 import { network } from "./drawn_models.mjs";
 
@@ -37,7 +37,11 @@ export function docOf(times) {
   return { ...stack, size_px: stack.size_px.map((p) => p * TILES), nodes, edges };
 }
 
-export const sized = (times) => ({ model: actions.load(docOf(times)) });
+// the second vessel declined, for undecide to take back
+export const sized = (times) => {
+  const model = actions.load(docOf(times));
+  return { model: actions.run(model, { type: "decline", segments: [model.segments[1].id] }) };
+};
 
 // one action of each type the study's run takes, on the first tile's first vessel and point
 export const actionsOf = (model) => {
@@ -45,7 +49,7 @@ export const actionsOf = (model) => {
   return [
     { type: "review", segment: s.id, verdict: "rejected" },
     { type: "decline", segments: [s.id] },
-    { type: "undecide", segments: [s.id] },
+    { type: "undecide", segments: [model.segments[1].id] },
     { type: "approve", id: n },
     { type: "move", node: n, x: at.x / model.um_per_px + 3, y: at.y / model.um_per_px, z: at.z },
     { type: "delete-segment", segments: [s.id] },
@@ -146,6 +150,5 @@ export const scenarios = [
     after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
   { name: "flat-pan", follows: "flat-zoom", prep: (page) => flatEmpty(page), before: async (page) => { await in2d(page); return flatEmpty(page); },
     act: (page, at) => drag(page, at, [-60, -40]), after: back },
-  { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  ...idleAndLeak({ home, undo }),
 ];

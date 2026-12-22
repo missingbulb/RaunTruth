@@ -250,7 +250,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     ready(on, state, title) {
       const b = /** @type {HTMLButtonElement} */ ($("#gt-submit"));
       wants = !!on; b.disabled = !wants || !started() || !changed() || locked();
-      if (state) b.dataset.state = state; else delete b.dataset.state;
+      if (!state) delete b.dataset.state; else if (b.dataset.state !== state) b.dataset.state = state;
       said = title || ""; retitle();
       restated?.();
     },

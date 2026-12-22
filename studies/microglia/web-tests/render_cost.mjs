@@ -7,9 +7,8 @@ import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
+import { idleAndLeak, screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 
 export const id = "microglia";
 const actions = await truthActionsOf(id);
@@ -89,6 +88,5 @@ export const scenarios = [
   // the area's check: no missed microglia here
   { name: "area", before: async (page) => { await home(page); await page.click('#gt-tasks .gt-steps button[data-step="missed"]'); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
-  { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  ...idleAndLeak({ home, undo }),
 ];

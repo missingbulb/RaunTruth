@@ -72,7 +72,7 @@ await opened(page, second);
 let at = await where(page);
 await check(at.path === STUDY && at.hash === H2 && at.entries === base.entries + 1 && at.marker === "same page",
   "choosing an image in Load study images makes the address #<its number> and one more history entry, with no navigation", { base, at });
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 await modelOn(page);
 at = await where(page);
 await check(at.hash === H2 + "+model" && at.entries === base.entries + 2 && at.marker === "same page" && at.analysis === "view",
@@ -114,7 +114,7 @@ await deviceOf(page).close();
 // ---- Enter Edit Mode on the model loaded keeps the address, and Back unloads the model as Unload analysis does
 page = await open(true, { email: OTHER, prepare: recording });
 await opened(page, second);
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 await modelOn(page);
 const viewed = await where(page);
 answersDialog(page, true);
@@ -133,7 +133,7 @@ await check(at.analysis === "none" && at.image === path.basename(second) && at.p
 const editDrafts = await storedDrafts(page);
 await check(editDrafts.length === 1 && editDrafts[0].sha256 === sha, "the edits stay on this device as the image's draft", editDrafts.map((d) => d.sha256));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility());
-await check(await look(page, () => /^Resume work/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
+await check(await look(page, () => /^Resume ·/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
 await goes(page, "back", "");
 await noImage(page);
 // ---- the index cannot be read: the device's kept index answers, as it does for the image Back left in the Forward entry. The
@@ -167,7 +167,7 @@ await check(drafts.length === 1 && drafts[0].sha256 === sha, "Back keeps the uns
 await goes(page, "forward", H2);
 await imageIs(page, path.basename(second));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility());
-await check(await look(page, () => /^Resume work/.test($("#annotate-local").dataset.help)), "and reopening the image offers to continue them", await page.getAttribute("#annotate-local", "data-help"));
+await check(await look(page, () => /^Resume ·/.test($("#annotate-local").dataset.help)), "and reopening the image offers to continue them", await page.getAttribute("#annotate-local", "data-help"));
 await deviceOf(page).close();
 
 // ---- opening an address loads what it names
@@ -273,7 +273,7 @@ at = await where(page);
 await check(at.image === path.basename(image) && at.analysis === "none" && at.hash === H1, "opening /teststudy#1 loads image 1 and leaves the address", at);
 const named = w.driveCalls().slice(asked).filter((c) => c.kind === "details" && c.id === first.id);
 await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
-await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
 w.removeFile(other);
 await expecting(/not found|404|Failed to load/i, async () => {
   await look(page, (h) => { location.hash = h; }, H2);

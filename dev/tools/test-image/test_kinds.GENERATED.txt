@@ -65,9 +65,10 @@ web-tests/test_ci_split.py: repo-scan
 web-tests/test_client_log_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_compressed_tiff.py: node-unit
 web-tests/test_control_styles_page.py: playwright-aaa, 2 devices, 2 page loads
-web-tests/test_data_mode_page.py: playwright-other, 12 devices, 14 page loads
+web-tests/test_data_mode_page.py: playwright-other, 13 devices, 15 page loads
 web-tests/test_dialog_focus_page.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_dialog_motion_page.py: playwright-other, 5 devices, 5 page loads
+web-tests/test_disk_counted_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_dom_helper_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_drag_escape_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_drag_wrapper.py: process
@@ -83,6 +84,10 @@ web-tests/test_drive_throttle_page.py: playwright-other, 0 devices, 1 page loads
 web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_every_study_actions.py: process
+web-tests/test_every_study_algorithm.py: process
+web-tests/test_every_study_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_every_study_render_cost_page.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_extractions_page.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_fake_drive.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_file_info.py: node-unit
@@ -105,6 +110,7 @@ web-tests/test_image_address_page.py: playwright-other, 6 devices, 6 page loads
 web-tests/test_image_areas.py: node-unit
 web-tests/test_image_box_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_image_cards_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_image_channels.py: node-unit
 web-tests/test_image_cursor_js.py: node-unit
 web-tests/test_image_dialog_page.py: playwright-other, 1 devices, 3 page loads
 web-tests/test_image_fit_page.py: playwright-aaa, 5 devices, 5 page loads
@@ -139,6 +145,7 @@ web-tests/test_page_sheets.py: repo-scan
 web-tests/test_page_state_js.py: node-unit
 web-tests/test_page_templates.py: python-unit
 web-tests/test_phone_tips_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_phone_width_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_popups_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_previews_writer.py: node-unit
 web-tests/test_problem_report_page.py: playwright-other, 8 devices, 8 page loads
@@ -168,6 +175,7 @@ web-tests/test_shell_states_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_sign_in_again_page.py: playwright-other, 4 devices, 3 page loads
 web-tests/test_site_config.py: process
+web-tests/test_slow_computer_page.py: playwright-other, 6 devices, 6 page loads
 web-tests/test_stack_picture_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_stage_popup_page.py: playwright-aaa, 3 devices, 3 page loads
 web-tests/test_stage_table.py: node-unit
@@ -203,7 +211,6 @@ web-tests/test_tags.py: node-unit
 web-tests/test_task_selection_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_test_browser.py: process
 web-tests/test_test_census.py: process
-web-tests/test_teststudy_render_cost_page.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_tip_closed_by_use_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_tips_cover_keys.py: repo-scan
 web-tests/test_truth_actions.py: repo-scan

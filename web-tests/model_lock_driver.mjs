@@ -49,7 +49,7 @@ const press = async (page) => { await page.click("#gt-lock"); await idle(page); 
 const badge = (page) => look(page, () => { const b = document.querySelector("#annotate-load .badge"); return b?.checkVisibility() ? !!b.querySelector(".lock-icon") : null; });
 // the image's model entered in edit mode from Load Common Model
 const editCommon = async (page) => {
-  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common" && !$("#annotate-load").disabled);
   await page.click("#annotate-load");
   await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
   // someone else's model asks first whether to work over it (req/shell/analysis/others-model): they go on

@@ -1,15 +1,13 @@
 # each test file: playwright-aaa, playwright-other (with its devices and page loads by call site), node-pyodide, process, repo-scan, node-unit or python-unit (tests-aaa-or-explained)
-studies/shelves/algorithm-tests/test_books.py: repo-scan
+studies/shelves/algorithm-tests/test_books.py: python-unit
 studies/shelves/algorithm-tests/test_fields.py: python-unit
 studies/shelves/algorithm-tests/test_names.py: python-unit
 studies/shelves/algorithm-tests/test_reading.py: process
 studies/shelves/algorithm-tests/test_score.py: python-unit
 studies/shelves/algorithm-tests/test_shelves_damaged.py: python-unit
 studies/shelves/algorithm-tests/test_spelling.py: node-unit
-studies/shelves/algorithm-tests/test_versions.py: repo-scan
 studies/shelves/web-tests/test_book_text.py: node-unit
 studies/shelves/web-tests/test_fields_page.py: node-unit
 studies/shelves/web-tests/test_gt_actions.py: node-unit
-studies/shelves/web-tests/test_shelves_page.py: playwright-other, 13 devices, 13 page loads
-studies/shelves/web-tests/test_shelves_render_cost_page.py: playwright-other, 0 devices, 0 page loads
+studies/shelves/web-tests/test_shelves_page.py: playwright-other, 12 devices, 12 page loads
 studies/shelves/web-tests/test_straighten.py: node-unit

@@ -28,6 +28,8 @@ module defines:
 | `VERSIONS` | `{key: run}`, the study's algorithm versions in the order `web/algorithms.json` lists them; `run(image, **params)` returns the answer; a `run` that takes `damaged` is handed the image's damaged areas |
 | `STAGES` | `{name: stage}`, optional: a later step the page runs on an answer without running the version again, `stage(image, answer, **args)` |
 | `model(answer)` | an answer as the model the page saves of it, of the study's `model.schema.json`: what the lab scores |
+| `ids(model)` | the ids its hints name the model's elements by |
+| `awaits(model)` | optional: the ids of the elements a person is to give a verdict before a file is ground truth; the file's history says which have one, and whether the whole image was checked (`req/lab/gt-tasks-done`) |
 | `SETTINGS` | optional, `{version: {name: params}}`: settings the lab scores beside each version's default (a study's filter presets, say) |
 | `NOTES` | optional, `{version: text}`: the note the page shows beside a version's numbers |
 

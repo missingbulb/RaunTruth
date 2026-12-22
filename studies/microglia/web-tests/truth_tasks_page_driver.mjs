@@ -2,7 +2,7 @@
 // on a drawn section cut into 2 × 2 areas. Checks req/microglia/truth/tasks (the tasks in the left bar, one cell at a
 // time, area by area, its area framed, a verdict moving on, Back and Skip, a cell picked on the image opening its step),
 // req/microglia/truth/add (a click in the walk's area adding a missed cell, approved, and nowhere else), req/microglia/truth/keys
-// (F, J, Space, Backspace and S) and the model the walk leaves (final, its file). Exits 1 on a failed check, 2 when it cannot run.
+// (F, J, Space, Backspace and S). Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/microglia/web-tests/truth_tasks_page_driver.mjs STUDIES PNG CELLS MISSED [SHOTS]
 // SHOTS: a folder the walk's screenshots go to, at twice the pixels, for a person to look at
 import { testWorld, fromScratch, idle, check, mustHold, look, acceptsDialogs, studyModel, studySays, shot as shotOf }
@@ -116,7 +116,6 @@ try {
   check(await look(page, (s) => ((c) => c.length)([...document.querySelectorAll(s)]), "#overlay .mg-cells .added circle:not(.mg-centre)") === 1, "and draws it as a ring at its soma");
   check(!!(await centres())[added[0].id], "with its centre point", await centres());
   await press("Control+KeyZ");
-  check(!(await cells()).some((c) => c.id.startsWith("u")), "Ctrl+Z takes the added cell back");
   await press("Space");
   at = await now();
   check(at.cur === "c:c3" && at.area === 1 && JSON.stringify(await frame()) === "[120,0,120,80]", "Space checks the area and the walk enters the next one, framed", [at, await frame()]);
@@ -149,11 +148,6 @@ try {
   at = await now();
   check(at.cur === null && await look(page, (s) => ((b) => b.dataset.state)(document.querySelector(s)), "#gt-submit") === "done", "every step done, the walk ends at Save, which says the work is done", at);
 
-  // the model the walk leaves: its file, final
-  const doc = await studySays(page, "microglia", "document");
-  const work = (await studyModel(page, "microglia")).checked.length;
-  check(doc.format === "microglia-model/2" && doc.cells.map((c) => c.id).join() === "c1,c3,c4,u1" && doc.cells.every((c) => !("checked" in c)) && !("checked_areas" in doc) && work >= 4,
-    "the file holds the cells approved and added, the rejected one gone; the areas checked are its history's", [doc, work]);
   await shot("3-done.png");
   await device.close();
 } catch (e) { failed = true; console.error(e); }
