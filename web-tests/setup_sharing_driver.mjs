@@ -3,16 +3,11 @@
 // correction its stage needs, and changes one item's sharing only when the owner presses that correction's Fix and confirms.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_sharing_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { expecting } from "./harness.mjs";
-import { aspect } from "./setup_page.mjs";
-import { idle, until } from "./page_until.mjs";
-import { unsettled } from "./page_acts.mjs";
-import { held } from "./held.mjs";
+import { standIn, expecting, aspect, idle, until, unsettled, held, look } from "./world.mjs";
 import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root: studyRoot, drive, open, check, done, ROOT, studyFile, EMAIL, viewOnly } = await standIn({ answers, studies, rootDir });
+const { w, root: studyRoot, open, deviceOf, check, done, ROOT, studyFile, EMAIL } = await standIn({ answers, studies, rootDir });
 // the settings page shows Folders & sources beside the sharing, which reads the model format from GitHub
 w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const Y = "y@example.com", Z = "z@example.com";
@@ -22,26 +17,26 @@ const dataFolder = studyRoot.folder("Data"), DATA = dataFolder.id;
 const moreFolder = studyRoot.folder("More images"), MORE = moreFolder.id;
 const study = w.of(studyRoot.studyFile());
 studyRoot.indexes([]);
-const indexFile = w.of(drive.files.find((g) => g.name === "RaunTruth-images.json"));
+const indexFile = w.of(w.driveFiles().find((g) => g.name === "RaunTruth-images.json"));
 const link = (id) => `https://drive.google.com/drive/folders/${id}?usp=sharing`;
 
 // the sharing as a case needs it: root "named" (its members alone) or "link"; the link-readable items public or private; who writes the
 // data folders; the settings file's stage, none for a study as it is today; the tester the root's manager throughout
-const seed = ({ root = "named", others = "public", members = [EMAIL, Y], writers = [Y], writersMore = null, stage } = {}) => {
+const seed = ({ root = "named", others = "public", members = [EMAIL, Y], writing = [Y], writersMore = null, stage } = {}) => {
   studyRoot.namesNoOne().writableBy(EMAIL);
   if (root === "link") studyRoot.public(); else studyRoot.readableBy(...members);
   for (const item of [dataFolder, study, indexFile]) if (others === "public") item.public(); else item.private();
-  dataFolder.namesNoOne().writableBy(...writers);
+  dataFolder.namesNoOne().writableBy(...writing);
   if (writersMore) moreFolder.public().namesNoOne().writableBy(...writersMore);
-  drive.refuseSharing = false;
+  w.driveRefusesSharing(false);
   studyFile({ stage, folders: writersMore ? [DATA, MORE] : null });
 };
 // the sharing check an aspect's choice in the rail starts, ended
 const checked = (page) => page.waitForFunction(() => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > 0);
-const settled = async (page, was = 0) => check(await page.evaluate((n) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > n, was),
-  "the sharing check has ended, once more than before", { was, now: await page.evaluate(() => ({ ...$("#sharing-box").dataset })) });
-const checks = (page) => page.evaluate(() => +$("#sharing-box").dataset.checks);
-const shown = (page) => page.evaluate(() => ({
+const settled = async (page, was = 0) => check(await look(page, (n) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > n, was),
+  "the sharing check has ended, once more than before", { was, now: await look(page, () => ({ ...$("#sharing-box").dataset })) });
+const checks = (page) => look(page, () => +$("#sharing-box").dataset.checks);
+const shown = (page) => look(page, () => ({
   state: $("#sharing-state").textContent,
   corrections: [...document.querySelectorAll("#sharing-corrections .sharing-correction")].map((li) => ({
     item: li.querySelector(".sharing-item").textContent, change: li.querySelector(".sharing-change").textContent,
@@ -52,14 +47,13 @@ const shown = (page) => page.evaluate(() => ({
     fix: !!li.querySelector("button.sharing-fix"), refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
 }));
 // the words the panel shows that are a value's own name and nothing a person wrote: a missing part drawn as text
-const stray = (page) => page.evaluate(() => {
-  const found = [], walk = document.createTreeWalker($("#sharing-box"), NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (/^(false|null|undefined)$/.test(n.textContent.trim())) found.push(`${n.textContent} in ${n.parentElement.className || n.parentElement.id}`);
-  return found;
+const stray = (page) => look(page, () => {
+  const box = $("#sharing-box"), texts = [box, ...box.querySelectorAll("*")].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE));
+  return texts.filter((n) => /^(false|null|undefined)$/.test(n.textContent.trim())).map((n) => `${n.textContent} in ${n.parentElement.className || n.parentElement.id}`);
 });
 const clean = async (page, where) => { const found = await stray(page); await check(found.length === 0, `${where}: no missing part of the panel shows as a word`, found); };
 // the index file the page makes is shared by link as it is made (req/shell/study/one-file), which is no correction of the study's sharing
-const permissionWrites = () => drive.writes.filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
+const permissionWrites = () => w.driveWrites().filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
@@ -100,7 +94,7 @@ await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && 
   "the Data folder not readable by link: one correction naming it, with the link to its sharing dialog", s);
 
 // the settings file not readable by link, and the data folder written by no one: two corrections, the first with nothing the site can fix
-await reseeded(page, { writers: [] }, () => study.private());
+await reseeded(page, { writing: [] }, () => study.private());
 s = await shown(page);
 await check(s.corrections.length === 2 && /settings file/i.test(s.corrections[1].item) && s.corrections[1].where === `https://drive.google.com/file/d/${study.id}/view?usp=sharing`
   && /Data/.test(s.corrections[0].item) && !s.corrections[0].fix && s.corrections[0].where === link(DATA),
@@ -118,8 +112,8 @@ await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(
 
 // Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models;
 // read after Check again, which reads the settings file and its folders afresh
-await reseeded(page, { members: [EMAIL, Z, Y], writers: [Y, Z], writersMore: [Y] });
-const table = await page.evaluate(() => ({
+await reseeded(page, { members: [EMAIL, Z, Y], writing: [Y, Z], writersMore: [Y] });
+const table = await look(page, () => ({
   heads: [...document.querySelectorAll("#people-list table thead th")].map((th) => th.textContent.trim()),
   rows: Object.fromEntries([...document.querySelectorAll("#people-list table tbody tr")].map((tr) => [tr.dataset.email,
     Object.fromEntries([...tr.querySelectorAll("td[data-level]")].map((td) => [td.dataset.level, td.textContent.trim()]))])),
@@ -133,7 +127,7 @@ await check(table.links.includes(link(ROOT)) && table.links.includes(link(DATA))
 await check(table.corner === "TD", "the table's corner, over the people, is no heading", table.corner);
 await clean(page, "the table of people");
 await check(table.anyone === 0, "nobody is said to read the root by link where the root is named people only", table.anyone);
-await reseeded(page, { members: [EMAIL, Y], writers: [Y] });
+await reseeded(page, { members: [EMAIL, Y], writing: [Y] });
 await idle(page);
 
 // the promotion to Review with the root still members-only: the correction appears; the share seeded and Check again pressed, it clears
@@ -146,14 +140,14 @@ studyRoot.public();
 await recheck(page);
 s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "the root shared and Check again pressed: it clears", s);
-await check(permissionWrites().length === 0 && drive.shared.filter((x) => x[0] !== "RaunTruth-images.json").length === 0 && drive.unshared.length === 0, "through every case so far the log holds no change of sharing");
-await check(drive.calls.some((c) => /\/permissions/.test(c.url)) && drive.calls.filter((c) => /\/permissions/.test(c.url) && c.method !== "GET").length === drive.shared.filter((x) => x[0] === "RaunTruth-images.json").length, "only permission reads, bar the index file's own share", drive.calls.filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
+await check(permissionWrites().length === 0 && w.driveShared().filter((x) => x[0] !== "RaunTruth-images.json").length === 0 && w.driveUnshared().length === 0, "through every case so far the log holds no change of sharing");
+await check(w.driveCalls().some((c) => /\/permissions/.test(c.url)) && w.driveCalls().filter((c) => /\/permissions/.test(c.url) && c.method !== "GET").length === w.driveShared().filter((x) => x[0] === "RaunTruth-images.json").length, "only permission reads, bar the index file's own share", w.driveCalls().filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
 
 // Fix, then Cancel: nothing is written. Drive's refusal, below, runs on this page too, seeded and checked again
 page = await opened({ stage: "Review" });
 const review = page;
 await page.click("#sharing-corrections .sharing-fix");
-const asks = await page.evaluate(() => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
+const asks = await look(page, () => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
 await check(/anyone with the link/i.test(asks), "Fix asks to confirm, saying what will change", asks);
 await page.click("#sharing-corrections .sharing-confirm-cancel");
 s = await shown(page);
@@ -165,7 +159,7 @@ await page.click("#sharing-corrections .sharing-fix");
 await page.click("#sharing-corrections .sharing-confirm-go");
 await settled(page, n);
 s = await shown(page);
-await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && drive.shared.find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
+await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && w.driveShared().find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "and the correction clears", s);
 
 // the same for a root to make members-only: the link permission is removed
@@ -176,11 +170,11 @@ await page.click("#sharing-corrections .sharing-fix");
 await page.click("#sharing-corrections .sharing-confirm-go");
 await settled(page, m);
 s = await shown(page);
-await check(JSON.stringify(drive.unshared) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", drive.unshared);
+await check(JSON.stringify(w.driveUnshared()) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", w.driveUnshared());
 await check(s.corrections.length === 0, "and the correction clears", s);
 
 // anyone with the link may edit a data folder: a correction taking that off, not a writer; Fix removes that one permission, then a link that reads is offered
-await reseeded(page, { writers: [EMAIL] }, () => { dataFolder.public(); drive.linkEdit.add(DATA); });
+await reseeded(page, { writing: [EMAIL] }, () => { dataFolder.public(); dataFolder.linkEditable(); });
 s = await shown(page);
 await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Take off the link's edit access" && s.corrections[0].fix,
   "anyone with the link may edit the data folder: one correction, with a Fix", s);
@@ -190,7 +184,7 @@ await check(/no longer edit/i.test(await page.textContent("#sharing-corrections 
 await page.click("#sharing-corrections .sharing-confirm-go");
 await settled(page, q);
 s = await shown(page);
-await check(JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", drive.unshared);
+await check(JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", w.driveUnshared());
 await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
 dataFolder.public();
 
@@ -206,13 +200,13 @@ s = await shown(page);
 await check(JSON.stringify(permissionWrites().slice(wroteBefore)) === JSON.stringify([["unshare", "Study folder one"], ["share", "rauntruth-study.json"]]),
   "the one Confirm takes the link off the root and shares the settings file by link", permissionWrites().slice(wroteBefore));
 await check(s.corrections.length === 0, "and nothing is left to change", s);
-await page.context().close();
+await deviceOf(page).close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
 page = review;
 await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
-drive.refuseSharing = true;
+w.driveRefusesSharing(true);
 const k = await checks(page);
 await page.click("#sharing-corrections .sharing-correction:first-child .sharing-fix");
 await expecting(/403/, async () => {
@@ -226,16 +220,16 @@ await check(s.corrections.length === 2 && /root/i.test(root.item) && !root.fix &
 await check(data.fix && data.refused === null, "the other correction keeps its Fix", data);
 await check(root.inSummary === 0, "the refused correction's link stands beside its line", root);
 await check(permissionWrites().length === before, "and nothing was changed", permissionWrites());
-await page.evaluate(() => { document.querySelector("#sharing-corrections details.sharing-how").open = true; });
+if (!(await look(page, () => document.querySelector("#sharing-corrections details.sharing-how").open))) await page.click("#sharing-corrections details.sharing-how > summary");
 await recheck(page);
 s = await shown(page);
 await check(!s.corrections[0].fix && /change it/i.test(s.corrections[0].refused ?? ""), "Check again keeps the refused correction without its Fix", s.corrections[0]);
-const again = await page.evaluate(() => ({ how: document.querySelector("#sharing-corrections details.sharing-how").open, status: document.querySelector("#status").textContent }));
+const again = await look(page, () => ({ how: document.querySelector("#sharing-corrections details.sharing-how").open, status: document.querySelector("#status").textContent }));
 await check(again.how && /^Checked the study's sharing: 2 things to change\.$/.test(again.status), "Check again leaves an opened Show how open, and the status line says the check ran and what it found", again);
 // The store matrix's cells of the sharing panel (req/checks/store-matrix): one page, each change made behind it while it rests, or
 // the network cut under a request held for it, and the panel's next request meeting it. A page of its own: one open a while
 // syncs the settings as the network comes back, which the roles' cell would hold
-await page.context().close();
+await deviceOf(page).close();
 page = await opened({ stage: "Review", writersMore: [Y] });
 moreFolder.private();
 await recheck(page);
@@ -245,12 +239,12 @@ await recheck(page);
 const sharingCall = (c) => c.kind === "batch" || /\/permissions/.test(c.url);
 const cutUnder = async (act, shown, match = sharingCall) => {
   const h = held();
-  drive.hold = (c) => (match(c) ? h.hold() : null);
+  w.driveHolds((c) => (match(c) ? h.hold() : null));
   await act();
   await h.asked;
-  await page.context().setOffline(true, { cutting: true });
+  await deviceOf(page).goesOffline(page, { cutting: true });
   await shown();
-  return async () => { drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+  return async () => { w.driveHolds(null); h.release(); await deviceOf(page).backOnline(page); await idle(page); };
 };
 const recheckCut = async () => {
   const n = await checks(page);
@@ -268,13 +262,13 @@ const fixedOnly = async (key) => {
   await until(page, (was) => $("#sharing-box").dataset.state === "checking" || +$("#sharing-box").dataset.checks > was, n);
   return n;
 };
-const placesSaid = () => page.evaluate(() => [...document.querySelectorAll("#people-list .people-where a")].map((a) => a.textContent));
+const placesSaid = () => look(page, () => [...document.querySelectorAll("#people-list .people-where a")].map((a) => a.textContent));
 let back;
 // the network back: the account's roles asked again, and the network gone again under that read
-await page.context().setOffline(true);
+await deviceOf(page).goesOffline(page);
 await expecting(/not read|not synced|offline|disconnected/i, async () => {
   await covering(page, "setup.roles", "verdict", "offline", async () => {
-    back = await cutUnder(() => page.context().setOffline(false), () => idle(page), () => true);
+    back = await cutUnder(() => deviceOf(page).backOnline(page), () => idle(page), () => true);
     await check(await page.isVisible("#sharing-recheck"), "the roles not read as the network went again: the manager's controls stay as they were");
   });
   await back();
@@ -309,10 +303,10 @@ await recheck(page);
 const settingsShared = (c) => c.method === "POST" && c.id === study.id && /\/permissions/.test(c.url);
 await expecting(/not shared by link|not read|not synced|offline|disconnected/i, async () => {
   await covering(page, "sharing.follow", "id", "offline", async () => {
-    const was = drive.shared.length;
+    const was = w.driveShared().length;
     back = await cutUnder(() => fixKey(`root:${ROOT}:unshare`, { held: true }), () => idle(page), settingsShared);
-    await check(JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Study folder one", "anyoneWithLink"]) && !drive.shared.slice(was).some((x) => x[0] === "rauntruth-study.json"),
-      "the network gone as the settings file is shared after the root: the root's link is off, the file's own not made", drive.shared);
+    await check(JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Study folder one", "anyoneWithLink"]) && !w.driveShared().slice(was).some((x) => x[0] === "rauntruth-study.json"),
+      "the network gone as the settings file is shared after the root: the root's link is off, the file's own not made", w.driveShared());
   });
   await back();
 });
@@ -329,7 +323,7 @@ await expecting(/not shared by link|403/i, async () => {
   await check(s.corrections.some((c) => /settings file/i.test(c.item) && c.change === "Share it by link"),
     "the settings file only viewable here: its link is not made, and the check that follows asks for it", s);
 });
-viewOnly.delete(study.id);
+study.editableAgain();
 // a data folder's Fix, Drive letting this account only view the folder by then: refused, the correction loses its Fix
 moreFolder.viewableOnly();
 await expecting(/403|not saved/i, async () => {
@@ -340,7 +334,7 @@ await expecting(/403|not saved/i, async () => {
   const more = s.corrections.find((c) => /More images/.test(c.item) && c.change === "Share it by link");
   await check(more && !more.fix && /change it/i.test(more.refused ?? ""), "a folder only viewable here: Drive's refusal takes the Fix off its correction", s);
 });
-viewOnly.delete(MORE);
+moreFolder.editableAgain();
 // the Data folder deleted elsewhere before its Fix is pressed: the change finds nothing, and the correction loses its Fix
 dataFolder.private();
 await recheck(page);
@@ -363,14 +357,14 @@ await expecting(/not shared by link|404|not read|could not|no study|not found/i,
   await recheck(page);
   await covering(page, "sharing.follow", "id", "deleted", async () => {
     const h = held();
-    drive.hold = (c) => (settingsShared(c) ? h.hold() : null);
+    w.driveHolds((c) => (settingsShared(c) ? h.hold() : null));
     await fixKey(`root:${ROOT}:unshare`, { held: true });
     await h.asked;
     w.removeFile(study.record);
-    drive.hold = () => null; h.release();
+    w.driveHolds(null); h.release();
     await idle(page);
-    await check(!drive.files.includes(study.record) && JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Study folder one", "anyoneWithLink"]),
-      "the settings file deleted as it was to be shared: the root's change stands", drive.unshared.at(-1));
+    await check(!w.driveFiles().includes(study.record) && JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Study folder one", "anyoneWithLink"]),
+      "the settings file deleted as it was to be shared: the root's change stands", w.driveUnshared().at(-1));
   });
 }, { maybe: true });
 // last, as it signs the page out: signed out in another tab as a Fix is made, its change held for it
@@ -379,16 +373,16 @@ studyRoot.public();
 await recheck(page);
 await expecting(/signed out|not saved|webmanifest|401/i, async () => {
   await covering(page, "sharing.fix", "id", "signed-out", async () => {
-    const h = held(), was = drive.unshared.length;
-    drive.hold = (c) => (c.method !== "GET" && c.id === ROOT && /\/permissions/.test(c.url) ? h.hold() : null);
+    const h = held(), was = w.driveUnshared().length;
+    w.driveHolds((c) => (c.method !== "GET" && c.id === ROOT && /\/permissions/.test(c.url) ? h.hold() : null));
     await fixKey(`root:${ROOT}:unshare`, { held: true });
     await h.asked;
     await w.device().signedOutElsewhere(page, { cutting: true });
-    drive.hold = () => null; h.release();
+    w.driveHolds(null); h.release();
     await until(page, () => /^Not saved/.test($("#status").textContent));
     await idle(page);
     const said = await page.textContent("#status");
-    await check(/signed out/i.test(said) && drive.unshared.length === was, "signed out elsewhere as a Fix is made: the status line says why, and the root's link stays", { said, unshared: drive.unshared.slice(was) });
+    await check(/signed out/i.test(said) && w.driveUnshared().length === was, "signed out elsewhere as a Fix is made: the status line says why, and the root's link stays", { said, unshared: w.driveUnshared().slice(was) });
   });
 });
 await done(0);

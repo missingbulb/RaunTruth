@@ -159,6 +159,8 @@ export function foldersOn(drive) {
       editableAgain() { drive.viewOnly.delete(record.id); return f; },
       writableBy(...users) { drive.writableBy(record, ...users.map((u) => u.email ?? u)); return f; },
       writableByAnyone() { drive.writableByAnyone(record); return f; },
+      // anyone with its link may edit it, not only read it
+      linkEditable() { drive.linkEdit.add(record.id); return f; },
       // these users alone may add to it, whoever could before
       writableOnlyBy(...users) { drive.writers.set(record.id, new Set(users.map((u) => u.email ?? u))); return f; },
       // its owner stops sharing it with these users: they neither read it nor add to it any more
@@ -452,8 +454,15 @@ export function world(browser, origin) {
     driveWrites: () => [...drive.writes],
     driveFile: (id) => drive.get(id),
     driveFiles: () => [...drive.files],
-    // the studies whose own root folder the fake holds
-    driveStudies: () => [...drive.studies],
+    // Drive refusing every change of an item's sharing, as it refuses a sign-in whose scope does not reach the item, until
+    // told it no longer does
+    driveRefusesSharing(on = true) { drive.refuseSharing = on; return w; },
+    // the sharing the page gave and took off ([name, what] each), and the next call matching, once answered
+    driveShared: () => [...drive.shared],
+    driveUnshared: () => [...drive.unshared],
+    driveNext: (match) => drive.next(match),
+    // the studies whose own folders Drive holds, by id
+    studiesOnDrive: () => [...drive.studies],
     // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
     // Study Directory (req/shell/study/directory)
     studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
