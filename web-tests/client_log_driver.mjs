@@ -6,12 +6,13 @@
 // own, and the two pages' logs never meet; a code no one declared is not written; and a report's address stays within its
 // budget however long the stack. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/client_log_driver.mjs
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+// How it works: the log's module, and the report's address maker, are imported into a blank page of the site's and
+// called there under a clock the test passes in, as many times as a storm takes; what the log wrote is read straight
+// from the browser's IndexedDB. The log is the subject, and its budgets are what is checked: no page of the site's
+// runs, since a page would write its own lines among the test's.
+import { testWorld, check, expecting } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" } });
 const page = await w.device().keepsItsLog().visits("/web/blank.html", { until: "none" });
 let failed = false;
 const holds = (ok, what, got) => { failed ||= !ok; check(ok, what, got); };
@@ -211,5 +212,5 @@ try {
 } catch (e) {
   console.error(e); failed = true;
 }
-await browser.close(); server.close();
+await w.end();
 process.exit(failed ? 1 : 0);
