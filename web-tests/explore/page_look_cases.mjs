@@ -5,7 +5,8 @@ import { pw, launch, check } from "../harness.mjs";
 import { look } from "./page_look.mjs";
 
 const browser = await launch(pw), page = await browser.newPage({ viewport: { width: 400, height: 300 } });
-await page.setContent(`<p style="width: 180px; font: 16px/40px sans-serif">Help others by <a href="https://example.org/">starring it on the site</a>.</p>`);
+// (the link longer than its paragraph is wide, in whatever font the engine draws it, so it wraps on each)
+await page.setContent(`<p style="width: 240px; font: 16px/40px sans-serif">Help others by <a href="https://example.org/">starring it on the site every single day</a>.</p>`);
 const link = (await look(page)).controls.find((c) => c.tag === "a");
 check(link?.reachable === true && (await page.evaluate(() => document.querySelector("a").getClientRects().length)) === 2,
   "a link wrapped over two lines is one a person can press", link);
