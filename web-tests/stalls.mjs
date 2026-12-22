@@ -14,8 +14,10 @@ const EVERY = 200, STILL = 2000;
 // a request the outside server has had this long with no answer begun is one a test holds: a fake answers at once
 const HELD_MS = 100;
 
-// read with no user gesture where the engine allows, as a Playwright evaluate gives one: a stall's look keeps no user activation alive
-const LOOK = `(() => {
+// What a page is doing, read with no user gesture, as an evaluate of Playwright's gives one: a stall's look keeps no user
+// activation alive. Chromium gives a session that reads so; in the other engines each page tells it (TELLS), and a look
+// waits for what it next tells.
+const DOING = () => {
   window.__stallChanges ??= (() => {
     let n = 0;
     new MutationObserver(() => { n++; }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -24,17 +26,37 @@ const LOOK = `(() => {
   const w = window.shellForTests?.work;
   return { at: location.href, started: w?.started ?? null, doing: w ? [...w.doing] : null, wire: [...(window.callsOnTheWire || [])],
     device: window.callsOnTheDevice ?? 0, changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
-})()`;
+};
+const LOOK = `(${DOING})()`;
+// in each page, before its own code, on the clock no test has taken yet: what it is doing, said on its console
+const TOLD = "harness: the page is doing ";
+export const TELLS = `if (window === top && /^https?:$/.test(location.protocol)) setInterval(() => { if (document.documentElement) console.debug(${JSON.stringify(TOLD)} + JSON.stringify(${LOOK})); }, ${EVERY});`;
+// a console message that is a page telling so: taken here, and none of the page's own
+const awaited = new WeakMap();
+export function toldBy(page, text) {
+  if (!text.startsWith(TOLD)) return false;
+  awaited.get(page)?.told(JSON.parse(text.slice(TOLD.length)));
+  return true;
+}
+// (one a page at a time: a look given up on, its wait over, is taken up by the next)
+function nextTold(page) {
+  if (!awaited.has(page)) {
+    let ok;
+    const next = new Promise((r) => { ok = r; }), gone = () => told(null), told = (state) => { page.off("close", gone); awaited.delete(page); ok(state); };
+    awaited.set(page, { next, told });
+    page.once("close", gone);
+  }
+  return awaited.get(page).next;
+}
 const sessions = new WeakMap();
 async function look(page) {
   try {
-    if (!lookable(page)) return await page.evaluate(LOOK);
+    if (!lookable(page)) return await nextTold(page);
     if (!sessions.has(page)) sessions.set(page, page.context().newCDPSession(page));
     const r = await (await sessions.get(page)).send("Runtime.evaluate", { expression: LOOK, returnByValue: true, userGesture: false });
     return r.result?.value ?? null;
   } catch { return null; }
 }
-// only Chromium gives a session that reads without a gesture; the other engines read by an ordinary evaluate
 // a page of a persistent context has no browser to name its engine, and none of those were ever watched
 const watchable = (page) => !page.isClosed() && page.context().browser() !== null;
 const lookable = (page) => page.context().browser()?.browserType().name() === "chromium";
