@@ -162,8 +162,8 @@ def test_every_path_a_group_names_is_a_file_of_the_tree_and_every_pattern_matche
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
     files = [os.path.relpath(f, root) for d in shard.SET for f in glob.glob(os.path.join(root, d, '**', '*'), recursive=True)]
     named = [p for g in shard.groups() for key in ('first', 'files') for p in g.get(key, [])]
-    assert len(named) > 50
+    assert len(named) > 40
     literal = [p for p in named if not glob.has_magic(p)]
-    assert len(literal) > 40
+    assert len(literal) > 30
     assert [p for p in literal if not os.path.isfile(os.path.join(root, p))] == []
     assert [p for p in named if glob.has_magic(p) and not fnmatch.filter(files, p)] == []

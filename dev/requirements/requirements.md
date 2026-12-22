@@ -5541,7 +5541,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
   the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
-  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  of one area named for what it covers (named areas set by the owner on 2026-12-01, every study's own tests an area of
+  their own on 2026-12-22; `dev/tools/test-image/groups.json`,
   read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
   groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
   seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
