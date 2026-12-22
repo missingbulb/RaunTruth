@@ -5,20 +5,19 @@
 // shows whenever the page runs out of memory; the status bar shows the memory in use. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node tests/slow_machine_page_driver.mjs ANSWERS IMAGE [SHOTS]
-import { fromScratch, startAgain } from "../../../web-tests/annotating.mjs";
-import { unsettled } from "../../../web-tests/page_acts.mjs";
+// How it works: the site it serves answers late on purpose (the study's code, the page's image reading and the worker,
+// each by a fixed delay, the study's code also held by a route), a MutationObserver watches a button through its hold,
+// and a shining element planted far down the left bar shows an animation scrolled out of view paused; the rest arranges,
+// acts and reads through the world.
+import { fromScratch, startAgain, unsettled, openFromDrive, mustHold, world, TAGGER, idle, held as holding, look, act } from "../../../web-tests/world.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { studies as studiesOf } from "../../../web-tests/fakes/studies.mjs";
 import { siteSettings } from "../../../web-tests/fakes/site_settings.mjs";
-import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
-import { world, TAGGER } from "../../../web-tests/world.mjs";
-import { idle } from "../../../web-tests/page_until.mjs";
+import { pw, launch } from "../../../web-tests/harness.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
-import { held as holding } from "../../../web-tests/held.mjs";
 import { serveSite, AS_SERVED } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 
@@ -74,17 +73,16 @@ const started = (page) => page.waitForFunction(() => !!document.querySelector("#
 // page opens
 async function open(gb, seed = {}) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).keeps(seed), ctx = await device.context();
+  const device = w.device().signedInAs(tagger).keeps(seed).withMemory(gb), ctx = await device.context();
   siteSettings(ctx).withGoogle();
-  await ctx.addInitScript((gb) => { Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => gb, configurable: true }); }, gb);
   const page = await device.opens("nor", { until: "none" });
   await started(page);
   return { device, page };
 }
-const held = (page, id) => page.evaluate((id) => { const b = $(id); return b.disabled && b.classList.contains("working"); }, id);
+const held = (page, id) => look(page, (id) => { const b = $(id); return b.disabled && b.classList.contains("working"); }, id);
 // resolves once the worker's answer to this action has reached the page, after the page's own handler took it
 // the worker's next answer to an action, Python starting with the first (req/shell/python/on-run)
-const answered = (page, action) => page.evaluate((a) => new Promise((ok) => {
+const answered = (page, action) => look(page, (a) => new Promise((ok) => {
   const hook = () => {
     if (!st.worker) return requestAnimationFrame(hook);
     const w = st.worker, h = (e) => { if (e.data.type === "result" && e.data.action === a) { w.removeEventListener("message", h); ok(); } };
@@ -92,20 +90,20 @@ const answered = (page, action) => page.evaluate((a) => new Promise((ok) => {
   };
   hook();
 }), action);
-const free = async (page, id) => mustHold(await page.evaluate((id) => !$(id).classList.contains("working") && !$(id).disabled, id), `${id} is free`);
+const free = async (page, id) => mustHold(await look(page, (id) => !$(id).classList.contains("working") && !$(id).disabled, id), `${id} is free`);
 // a box folded with the steps (req/shell/tools/ruler), opened by its title as the user would
-const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
+const unfold = async (page, box) => { await act(page, (b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 
 // ---- plenty of memory: no popup; slow buttons are held until their action is done ----
 {
   const { device, page } = await open(8);
-  mustHold(!(await page.evaluate(() => $("#memory-dlg").open)), "no memory popup on a computer with 8 GB");
+  mustHold(!(await look(page, () => $("#memory-dlg").open)), "no memory popup on a computer with 8 GB");
   const mem = await page.textContent("#sb-memory");
   // before any Run, Python has not started (req/shell/python/on-run): the memory is the page's own
   mustHold(/^\d+ MB$/.test(mem) && parseInt(mem) > 0, `the status bar shows the memory in use: "${mem}"`);
   await shot(page, "status_memory", "#statusbar");
   // read in the page as the selector is taken and as it is let go, however long the test takes to ask
-  const hold = page.evaluate(() => new Promise((ok) => {
+  const hold = look(page, () => new Promise((ok) => {
     const b = $("#image-pick"), now = () => ({ held: b.disabled && b.classList.contains("working"), open: !!st.img });
     let taken;
     new MutationObserver((_, o) => {
@@ -119,7 +117,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(!selector.let.held && selector.let.open, "the selector is free again once the image is open");
   await free(page, "#image-pick");
   // Start New: where the stage annotates, Run algorithm then runs; elsewhere Start runs it itself (req/shell/processing/runner)
-  const edits = await page.evaluate(() => !$("#annotate-file").hidden);
+  const edits = await look(page, () => !$("#annotate-file").hidden);
   if (edits) await fromScratch(page, "#run", { run: false });
   const detected = answered(page, "run");
   await unsettled(page).click(edits ? "#run" : "#annotate-scratch");
@@ -127,12 +125,12 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await shot(page, "find_working", ".row:has(#run)");
   await detected;
   await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: STEP });
-  mustHold(await page.evaluate(() => nor.state.meta && !!nor.state.passes), "it lets go once the nodes are drawn");
-  const playing = () => page.evaluate(() => $("#far").getAnimations({ subtree: true })[0].playState);
-  await page.evaluate(() => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
+  mustHold(await look(page, () => nor.state.meta && !!nor.state.passes), "it lets go once the nodes are drawn");
+  const playing = () => look(page, () => $("#far").getAnimations({ subtree: true })[0].playState);
+  await look(page, () => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
   await page.waitForFunction(() => $("#far").classList.contains("offscreen"));
   mustHold(await playing() === "paused", "an animation scrolled out of view is paused");
-  await page.evaluate(() => $("#far").scrollIntoView());
+  await act(page, () => $("#far").scrollIntoView());
   await page.waitForFunction(() => !$("#far").classList.contains("offscreen"));
   mustHold(await playing() === "running", "and runs again once it is in view");
   await device.close();
@@ -141,18 +139,18 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
 // ---- little memory: the popup, until the user asks not to see it ----
 {
   const { device, page } = await open(2);
-  const why = await page.evaluate(() => $("#memory-dlg").open && $("#memory-why").textContent);
+  const why = await look(page, () => $("#memory-dlg").open && $("#memory-why").textContent);
   mustHold(why && /2 GB/.test(why) && /close other tabs/.test(why), `a computer with 2 GB gets the popup: "${why}"`);
   await shot(page, "memory_popup");
   await shot(page, "memory_popup_box", "#memory-dlg");
   await page.check("#memory-off"); await page.click("#memory-dlg button.primary");
-  const kept = await page.evaluate(() => localStorage.getItem("rauntruth-memory-tip-off"));
+  const kept = await look(page, () => localStorage.getItem("rauntruth-memory-tip-off"));
   mustHold(kept === "true", `Don't show this again is kept: ${kept}`);
   await device.close();
 }
 {
   const { device, page } = await open(2, { "rauntruth-memory-tip-off": "true" });
-  mustHold(!(await page.evaluate(() => $("#memory-dlg").open)), "a page opened with the popup turned off does not show it");
+  mustHold(!(await look(page, () => $("#memory-dlg").open)), "a page opened with the popup turned off does not show it");
   // running out of memory shows it anyway, without the opt-out
   await openFromDrive(page, image); await free(page, "#image-pick");
   // the stand-in's third run answers out of memory, which the page tells in its popup and status line
@@ -160,9 +158,9 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await startAgain(page, "#run");
   await startAgain(page, "#run", { run: false });
   await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: STEP });
-  const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
+  const oom = await look(page, () => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
-  mustHold(await page.evaluate(() => !$("#run").disabled), "Find Nodes is free again after the failure");
+  mustHold(await look(page, () => !$("#run").disabled), "Find Nodes is free again after the failure");
   await device.close();
 }
 // ---- an image opened before the study's code has come: once the study is in, the image is loaded and its first
@@ -182,7 +180,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   code.release();
   await idle(page, { timeout: STEP });
   const steps = await stepsOf(page);
-  mustHold(steps === "Load image › Run algorithm*" && await page.evaluate(() => !!st.img), `an image opened as the study came in is loaded, Run algorithm the step to do: ${steps}`);
+  mustHold(steps === "Load image › Run algorithm*" && await look(page, () => !!st.img), `an image opened as the study came in is loaded, Run algorithm the step to do: ${steps}`);
   await device.close();
 }
 await done(0);

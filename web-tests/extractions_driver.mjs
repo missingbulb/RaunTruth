@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { standIn, openFromDrive, idle, held, unsettled, fromScratch, look, act, download, answersDialog, testStudyModel,
+import { standIn, openFromDrive, idle, held, unsettled, fromScratch, look, act, download, answersDialog, untilModeled,
   dayAsSaid } from "./world.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/formats/image_names.js";
@@ -89,7 +89,7 @@ const asks = w.driveCalls().filter((c) => c.kind === "list" && !c.batched && c.n
 await check(asks.length === 1 && asks[0].parent === DATA && !w.driveCalls().some((c) => c.parent === leftover.id || c.parent === sub.id),
   "an image opening makes one request for its model, a query by name on the image's own folder, and asks nothing of the Analysis folder of before", asks.map((c) => [c.parent, c.names]));
 await fromScratch(page, "#run");
-await testStudyModel(page);
+await untilModeled(page, "teststudy");
 await page.click("#fx-add");
 const w0 = w.driveWrites().length;
 await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
@@ -107,11 +107,11 @@ await deviceOf(page).close();
 page = await open(true, { email: ME });
 await opened(page, second);
 await fromScratch(page, "#run");
-await testStudyModel(page);
+await untilModeled(page, "teststudy");
 const before = w.driveWrites().length;
 await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extraction lands");
 await page.click("#fx-add");
-const marksNow = (await testStudyModel(page)).marks.length;
+const marksNow = (await untilModeled(page, "teststudy")).marks.length;
 await check(/^Uploaded/.test(await saved(page)), "and again");
 const files = w.driveFiles().filter((f) => f.parent === DATA && f.name === modelOf(second));
 await check(files.length === 1 && !files[0].folder && !w.driveFiles().some((f) => f.parent === leftover.id && f.name.startsWith(subName(second))), "one file `<stem>_model.json` beside the image, and nothing in the Analysis folder", files.map((f) => f.name));
@@ -128,9 +128,9 @@ await opened(page, second);
 await loadCommon(page);
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
-await testStudyModel(page, { marks: marksNow });
+await untilModeled(page, "teststudy", `(m) => m.marks.length === ${marksNow}`);
 await page.click("#fx-add");
-const onScreen = await testStudyModel(page);
+const onScreen = await untilModeled(page, "teststudy");
 // yael, elsewhere, checks the count and saves
 const was = bodyOf(theModel), at = new Date().toISOString();
 const theirs = [...await readHistory(was.history), { type: "check", on: !was.checked, at, by: YAEL, session: at }];
@@ -143,7 +143,7 @@ await check(askedOver.length === 1 && askedOver[0] === `${YAEL} saved a model of
   "the upload finds yael's model there and asks, naming her and the day", askedOver);
 await check(said === "Nothing was uploaded. Your analysis was downloaded as a file." && theModel.bytes.equals(yaels) && w.driveWrites().length === w1 && /_analysis\.json$/.test(got.name),
   "No: nothing written over hers, the user's analysis downloaded", { said, writes: w.driveWrites().slice(w1), name: got.name });
-await check(JSON.stringify(await testStudyModel(page)) === JSON.stringify(onScreen), "and the model on screen is the user's, untouched");
+await check(JSON.stringify(await untilModeled(page, "teststudy")) === JSON.stringify(onScreen), "and the model on screen is the user's, untouched");
 answersDialog(page, true, askedOver);
 await check(/^Uploaded/.test(await saved(page)) && askedOver.length === 2, "Yes: it uploads", askedOver);
 const over = bodyOf(theModel), overActs = await readHistory(over.history);
@@ -171,7 +171,7 @@ await check(asked.length === 1 && asked[0] === `${YAEL} saved this model last, o
 answer(true);
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
-await testStudyModel(page);
+await untilModeled(page, "teststudy");
 await check(asked.length === 2 && await look(page, () => $("#analysis-box").dataset.edge === "red"), "going on, edit mode is entered, the Analysis box's edge red", await look(page, () => $("#analysis-box").dataset.edge));
 await page.click("#fx-add");
 await check(/^Uploaded/.test(await saved(page)) && await look(page, () => $("#analysis-box").dataset.edge !== "red"), "once the user uploads, the model is theirs last and the edge is red no more",

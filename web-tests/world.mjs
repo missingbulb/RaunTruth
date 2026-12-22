@@ -117,7 +117,8 @@ export { image } from "./images.mjs";
 export { frames, viewDrawn } from "./page_frames.mjs";
 export { begun, moved, played, ran, scripted, animated, scriptedOn, scriptedEnd, atRest as stillAt, hasten } from "./page_motions.mjs";
 export { standIn } from "./stand_in_drive.mjs";
-export { fromScratch } from "./annotating.mjs";
+export { fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, startAgain, loadStored, leaveAnnotating, annotateIfAsked }
+  from "./annotating.mjs";
 // a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
@@ -414,12 +415,6 @@ export const answersDialog = (page, yes, heard = []) => {
   page.once("dialog", (d) => { heard.push(d.message()); return yes ? d.accept() : d.dismiss(); });
   return heard;
 };
-// the model TestStudy shows (its own reader for tests, window.teststudy.model()), once it shows one, with that many marks
-// where marks is given
-export const testStudyModel = (page, { marks } = {}) => untilShown(page, (n) => {
-  const m = window.teststudy?.model();
-  return m && (n == null || m.marks.length === n) ? m : null;
-}, marks ?? null);
 // a time's day as the page says it, in its words (en-US)
 export const dayAsSaid = (at) => new Date(at).toLocaleDateString("en-US");
 // a browser key the page's device keeps, as stored, or null
@@ -469,6 +464,30 @@ export const recordsKept = (page, name, store) => page.evaluate(([name, store]) 
     count.onsuccess = () => { q.result.close(); ok(count.result); };
   };
 }), [name, store]);
+
+// every question the page asks from here on (a confirm, an alert) accepted
+export const acceptsDialogs = (page) => page.on("dialog", (d) => d.accept());
+// the model a study's page holds, as the study's own test surface gives it (window[study].model()), null for none yet;
+// untilModeled: that model once it holds one, and, given said (a function of the model, or its source, run in the
+// page), one said holds of
+export const studyModel = (page, study) => page.evaluate((s) => window[s]?.model() ?? null, study);
+// another read of a study's own test surface (window[study][part](), e.g. its walk's place: current())
+export const studySays = (page, study, part) => page.evaluate(([s, p]) => window[s][p](), [study, part]);
+export const untilModeled = (page, study, said = () => true, o) =>
+  untilShown(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return m && (${said})(m) ? m : null; })()`, undefined, o);
+// the page's clock skipped ms ahead, as after the computer slept, its timers left as they were (Date.now)
+export const clockSkips = (page, ms) => page.evaluate((ms) => { const was = Date.now; Date.now = () => was() + ms; }, ms);
+// the instant of h:m:s on the device's clock, days before today
+export const localTime = (days, h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m, s, 0); return d.toISOString(); };
+// how long each of the page's waits may take from here on, where a case's steps are known to take longer than one step
+export const waitsUpTo = (page, ms) => page.setDefaultTimeout(ms);
+// the element holding the keyboard now; kept() then says whether that same element is still on the page and holds the
+// keyboard, with its classes and its text
+export async function focusedNow(page) {
+  const held = await page.evaluateHandle(() => document.activeElement);
+  return { kept: () => held.evaluate((e) => ({ same: e.isConnected && document.activeElement === e, classes: [...e.classList], text: e.textContent,
+    active: document.activeElement?.outerHTML.slice(0, 80) })) };
+}
 
 // The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
 // (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a

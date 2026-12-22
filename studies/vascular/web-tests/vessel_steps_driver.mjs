@@ -8,23 +8,14 @@
 // carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
-import { fromScratch } from "../../../web-tests/annotating.mjs";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs";
-import path from "node:path";
-
-import { serve, atStage } from "./stand_in.mjs";
-import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
-import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { world } from "../../../web-tests/world.mjs";
+import { fromScratch, openFromDrive, frames as framesOf, check, image, look, download, shot as shotOf, waitsUpTo, focusedNow }
+  from "../../../web-tests/world.mjs";
+import { vascularWorld, vascularModel, vascularTasks } from "./stand_in.mjs";
 import { parseModel } from "../../../web/models/model_file.js";
 import { readHistory } from "../../../web/models/truth_actions.js";
 import { COLUMNS } from "../web/model/gt_actions.js";
-import { image } from "../../../web-tests/images.mjs";
 import { LOAD } from "../../../web-tests/deadlines.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const [studies, shots] = process.argv.slice(2);
 
 // The stack: 1300 pixels square at 0.55 µm, six slices; everything lies in the first area of 4 × 4 (0 to 178.75 µm
@@ -41,7 +32,8 @@ const distance = ([px, py], { a: [ax, ay], b: [bx, by] }) => {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 };
-const stack = (name) => image.tiff(name, { width: SIDE, height: SIDE, planes: Z, bps: 1, resolution: Array(2).fill([1e6, Math.round(UM * 1e6)]),
+const { tiff } = image;
+const stack = (name) => tiff(name, { width: SIDE, height: SIDE, planes: Z, bps: 1, resolution: Array(2).fill([1e6, Math.round(UM * 1e6)]),
   description: `ImageJ=1.54f\nimages=${Z}\nslices=${Z}\nunit=micron\n`,
   value(z, x, y) {
     const p = [(x + .5) * UM, (y + .5) * UM];
@@ -51,26 +43,22 @@ const stack = (name) => image.tiff(name, { width: SIDE, height: SIDE, planes: Z,
   } });
 // the model the stand-in's Execute answers with: a point per end, the junction's shared
 const at = new Map(), node = (p) => { const k = p.join(); if (!at.has(k)) at.set(k, { id: at.size + 1, x: p[0], y: p[1], z: FOCUS }); return at.get(k).id; };
+const edges = LINES.map((l, k) => ({ id: k + 1, a: node(l.a), b: node(l.b), via: [],
+  ...(l.drawn ? { drawn: true } : { ...(l.faint && { faint: true }), probability: l.faint ? .3 : .9 }) }));
 const model = {
   format: "vessel-model/2", status: "draft", source: "acme-steps.tif", slices: Z, size_px: [SIDE, SIDE], um_per_px: UM, z_step_um: 1,
-  edges: LINES.map((l, k) => ({ id: k + 1, a: node(l.a), b: node(l.b), via: [],
-    ...(l.drawn ? { drawn: true } : { ...(l.faint && { faint: true }), probability: l.faint ? .3 : .9 }) })),
-  reviewed_regions: [],
+  edges, reviewed_regions: [], nodes: [...at.values()].map((n) => ({ ...n, r: 1.5 })),
 };
-model.nodes = [...at.values()].map((n) => ({ ...n, r: 1.5 }));
 const JUNCTION = node([110, 40]);
-const site = await serve(studies, model);
-
-const browser = await launch(pw), w = world(browser, site.origin);
-atStage(browser, "Develop");
+const w = await vascularWorld({ studies, model: model, stage: "Develop" });
 let failed = false;
 const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
-const tasks = () => page.evaluate(() => window.vascular.tasks());
-const doc = () => page.evaluate(() => window.vascular.model().model);
+const tasks = () => vascularTasks(page);
+const doc = async () => (await vascularModel(page)).model;
 const frames = () => framesOf(page);
-const button = () => page.evaluate(() => ({ text: $("#area-ok").firstChild.textContent.trim(), off: $("#area-ok").disabled, shown: !$("#area-ok").hidden }));
+const button = () => look(page, () => ({ text: $("#area-ok").firstChild.textContent.trim(), off: $("#area-ok").disabled, shown: !$("#area-ok").hidden }));
 const edgeOf = (d, a, b) => d.edges.find((e) => (Math.hypot(d.nodes.find((n) => n.id === e.a).x - a[0], d.nodes.find((n) => n.id === e.a).y - a[1]) < 1
   && Math.hypot(d.nodes.find((n) => n.id === e.b).x - b[0], d.nodes.find((n) => n.id === e.b).y - b[1]) < 1)
   || (Math.hypot(d.nodes.find((n) => n.id === e.b).x - a[0], d.nodes.find((n) => n.id === e.b).y - a[1]) < 1
@@ -78,8 +66,8 @@ const edgeOf = (d, a, b) => d.edges.find((e) => (Math.hypot(d.nodes.find((n) => 
 // the width a person said at the model's point at xy, an end of a vessel
 const widthAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.width ?? null;
 const pointAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.id;
-const view = () => page.evaluate(() => { const v = window.vascular.model(), r = $("#mcv").getBoundingClientRect();
-  return { rim: v.rim, dots: v.dots.map((d) => ({ ...d, at: [r.left + d.at[0], r.top + d.at[1]] })), points: Object.fromEntries(Object.entries(v.points).map(([k, [x, y]]) => [k, [r.left + x, r.top + y]])) }; });
+const view = async () => { const v = await vascularModel(page), r = await look(page, () => { const b = $("#mcv").getBoundingClientRect(); return { left: b.left, top: b.top }; });
+  return { rim: v.rim, dots: v.dots.map((d) => ({ ...d, at: [r.left + d.at[0], r.top + d.at[1]] })), points: Object.fromEntries(Object.entries(v.points).map(([k, [x, y]]) => [k, [r.left + x, r.top + y]])) }; };
 // a dot of point id dragged by um µm out from its point, the screen's px per µm k: the width that drag stands for
 async function dragDot(id, um, k) {
   const v = await view(), dot = v.dots.find((x) => x.id === id), c = v.points[id], L = Math.hypot(dot.at[0] - c[0], dot.at[1] - c[1]);
@@ -87,43 +75,43 @@ async function dragDot(id, um, k) {
   await page.mouse.move(...dot.at.map(Math.round)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
   return 2 * Math.hypot(end[0] - c[0], end[1] - c[1]) / k;
 }
-const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
-  now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") }));
-const shot = async (name) => { if (shots) { await frames(); await page.screenshot({ path: path.join(shots, name) }); } };
+const widthCard = async () => ({ key: (await tasks()).key, ...await look(page, () => ({ measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
+  now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") })) });
+const shot = async (name) => { if (shots) { await frames(); await shotOf(page, shots, name.replace(/\.png$/, "")); } };
 const press = async (k) => { await page.keyboard.press(k); await frames(); };
 
 try {
   page = await device.opens("vascular");
-  page.setDefaultTimeout(LOAD);
+  waitsUpTo(page, LOAD);
   await openFromDrive(page, stack(model.source));
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");
-  await page.evaluate(() => { $("#notice").hidden = true; });
-  check(await page.evaluate(() => window.vascular.tasks().focused), "an analysis started, the tasks hold the focus");
+  if (await page.isVisible("#notice")) await page.click("#notice-ok");
+  check((await tasks()).focused, "an analysis started, the tasks hold the focus");
   // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)
-  const [vx, vy] = await page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
+  const [vx, vy] = await look(page, () => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await page.mouse.click(vx, vy);
   await frames();
 
   // 1. Doubts: the faint vessel, pictured; J rejects it and the step, its only item, is done
   let t = await tasks();
   check(t.area === 0 && t.step === "doubts" && t.items === 1 && !!t.key, `the area opens on its doubts, the one faint vessel: ${JSON.stringify(t)}`);
-  check(await page.evaluate(() => !!$("#task-card canvas") && /Keep/.test($("#task-card .verdict .yes").textContent) && /Reject/.test($("#task-card .verdict .no").textContent)),
+  check(await look(page, () => !!$("#task-card canvas") && /Keep/.test($("#task-card .verdict .yes").textContent) && /Reject/.test($("#task-card .verdict .no").textContent)),
     "... pictured in the box, Keep and Reject under it");
-  const steps = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks .gt-steps button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
+  const steps = () => look(page, () => [...document.querySelectorAll("#gt-tasks .gt-steps button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
   let tabs = await steps();
   check(tabs.map((x) => x.step).join() === "doubts,junctions,missed,vessels" && tabs.every((x) => !x.off) && tabs[0].on,
     `the area's four tasks are listed, each open to pick, Doubts the one on: ${JSON.stringify(tabs)}`);
   // any task at any time: Vessels picked first shows a width card, and Doubts picked again its doubt
   await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
   t = await tasks();
-  check(t.step === "vessels" && !!t.key && await page.evaluate(() => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
+  check(t.step === "vessels" && !!t.key && await look(page, () => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
   // the faint vessel clicked on the image, the Vessels step on, opens the Doubts step at it (req/shell/ground-truth/selection)
   {
     const d = await doc(), P = (await view()).points, a = P[pointAt(d, [40, 115])], b = P[pointAt(d, [100, 115])];
     await page.mouse.click(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)); await frames();
     const t = await tasks();
-    check(t.step === "doubts" && t.key === `v${edgeOf(d, [40, 115], [100, 115]).segment_ids[0]}` && await page.evaluate(() => $("#point-menu").hidden),
+    check(t.step === "doubts" && t.key === `v${edgeOf(d, [40, 115], [100, 115]).segment_ids[0]}` && await look(page, () => $("#point-menu").hidden),
       `a doubt clicked on the image is the Doubts step's item, no menu over it: ${JSON.stringify(t)}`);
   }
   await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
@@ -133,24 +121,23 @@ try {
   await shot("step-doubts.png");
   // the keyboard on the Doubts step: its button redrawn done keeps it (req/shell/kept-lists)
   await page.focus('#gt-tasks .gt-steps button[data-step="doubts"]');
-  await page.evaluate(() => { window.__step = document.activeElement; });
+  const step = await focusedNow(page);
   await press("j");
   check(edgeOf(await doc(), [40, 115], [100, 115]).verdict === "rejected", "J rejects the faint vessel");
-  const kept = await page.evaluate(() => ({ same: window.__step.isConnected && document.activeElement === window.__step,
-    done: window.__step.classList.contains("done"), text: window.__step.textContent, active: document.activeElement?.outerHTML.slice(0, 80) }));
+  const kept = await step.kept().then((k) => ({ ...k, done: k.classes.includes("done") }));
   check(kept.same && kept.done, `the Doubts step's button, done now, is the same button and keeps the keyboard: ${JSON.stringify(kept)}`);
 
   // 2. Missed before the junctions: one answer, Nothing else missing, with every slice shown as before
   t = await tasks();
   check(t.step === "junctions" && t.key === `j${JUNCTION}`, `with no doubt left the walk suggests the junctions: ${JSON.stringify(t)}`);
-  const slab = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return [S.z0, S.z1]; });
+  const slab = () => look(page, () => { const S = window.shellForTests.viewer.three.S; return [S.z0, S.z1]; });
   await page.click('#gt-tasks .gt-steps button[data-step="missed"]');
   await page.mouse.click(vx, vy);
   t = await tasks();
   let b = await button();
   check(t.step === "missed" && b.text === "Nothing else missing" && !b.off && b.shown && JSON.stringify(await slab()) === `[0,${Z - 1}]`,
     `Missed picked: Nothing else missing on at once, every slice still shown: ${JSON.stringify({ t, b, slab: await slab() })}`);
-  check(await page.evaluate(() => !$("#slice-prev") && !$("#slice-next")), "no slice to step through");
+  check(await look(page, () => !$("#slice-prev") && !$("#slice-next")), "no slice to step through");
   await shot("step-missed.png");
   await press("Space");
   let d = await doc();
@@ -160,7 +147,7 @@ try {
   // 3. Junctions: the junction of three, grey and coloured by depth, each arm's depth written; Q says can't tell
   t = await tasks();
   check(t.step === "junctions" && t.key === `j${JUNCTION}`, `the walk goes back to the junctions, the first task not done: ${JSON.stringify(t)}`);
-  const card = await page.evaluate(() => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
+  const card = await look(page, () => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
     can: /Can.t tell/.test($("#task-card .verdict").textContent) }));
   check(card.pictures === 2 && card.arms === 3 && card.can, `the junction is pictured twice, grey and by depth, its three arms' depths written, Can't tell offered: ${JSON.stringify(card)}`);
   await shot("step-junctions.png");
@@ -253,8 +240,7 @@ try {
   check(d.reviewed_regions.some((g) => g.step === "area" && g.area === 0) && t.area === 1, `Space does the area and opens the next: ${JSON.stringify({ area: t.area })}`);
 
   // the export is the model: the area done and the widths agreed on its points; a junction nobody could tell is the history's
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
+  const out = parseModel((await download(page, () => page.click("#analysis-dl"))).text);
   const said = await readHistory(out.history, { columns: COLUMNS }), widths = said.filter((a) => a.type === "width").flatMap((a) => a.points);
   check(Object.keys(out).sort().join() === "history,image,links,nodes,study" && said.filter((a) => a.type === "checked" && a.kind === "area").length === 1
     && said.some((a) => a.type === "unclear" && a.node === JUNCTION) && widths.some((w) => w.length === 2) && widths.some((w) => w[2] === "unclear" && w[1] == null),
@@ -263,5 +249,5 @@ try {
 } catch (err) {
   failed = true; console.error(err);
 }
-await browser.close(); site.close();
+await w.end();
 process.exit(failed ? 1 : 0);

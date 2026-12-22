@@ -4,33 +4,30 @@
 // page opened before a lock, by the owner's press or one of before naming its file alone, uploads nothing over the locked
 // model. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/model_lock_stale_driver.mjs ANSWERS STUDIES ROOT IMAGE
+import { standIn, openFromDrive, untilModeled, idle, fromScratch, check as holds, act, answersDialog } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn } from "./stand_in_drive.mjs";
-import { openFromDrive } from "./drive_open.mjs";
-import { until, idle } from "./page_until.mjs";
-import { fromScratch } from "./annotating.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
-import { check as holds } from "./checks.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { w, drive, ROOT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, ROOT, studyFile, root, open, deviceOf, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 const DATA = w.of(ROOT).folder("Data").public().id;
 w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
 holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
-root.indexes(folderImages(drive.files, DATA));
+root.indexes(folderImages(w.driveFiles(), DATA));
 const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
-const modelOf = () => drive.files.find((f) => f.parent === DATA && f.name === modelName(path.basename(image)));
+const modelOf = () => w.driveFiles().find((f) => f.parent === DATA && f.name === modelName(path.basename(image)));
 const marks = () => root.study()?.marks?.[sha] ?? {};
 const settingsId = root.studyFile().id, indexId = root.study().index_file;
 
+const NAME = path.basename(image);
 const opened = async (page) => {
   await openFromDrive(page, image, { in: DATA });
-  await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", path.basename(image));
+  await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", NAME);
   await idle(page);
 };
 // the image's model entered in edit mode from Load Common Model, someone else's worked over at their word, and a mark added
@@ -38,7 +35,7 @@ const editCommon = async (page) => {
   await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
   await page.click("#annotate-load");
   await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
-  page.once("dialog", (d) => d.accept());
+  answersDialog(page, true);
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
   await page.click("#fx-add");
@@ -47,7 +44,7 @@ const editCommon = async (page) => {
 };
 // Update Common Model pressed and Upload sent: what the dialog then says, the page done with its work
 const upload = async (page) => {
-  await page.evaluate(() => $("#gt-submit").click());
+  await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
   await page.waitForFunction(() => { const t = $("#gt-msg").textContent; return !!t && t !== "Uploading…" && !/^Goes beside/.test(t); });
@@ -60,10 +57,10 @@ const LOCKED = "The model is locked by the study's owner, so nothing was uploade
 let owner = await open(true);
 await opened(owner);
 await fromScratch(owner, "#run");
-await until(owner, () => !!window.teststudy.model());
-const from = drive.calls.length;
+await untilModeled(owner, "teststudy");
+const from = w.driveCalls().length;
 const said = await upload(owner);
-const asked = drive.calls.slice(from);
+const asked = w.driveCalls().slice(from);
 await check(/^Uploaded/.test(said) && !!modelOf(), "the owner's model is uploaded beside the image", said);
 const reads = { settings: asked.filter((c) => c.kind === "download" && c.id === settingsId).length, rootListed: asked.filter((c) => c.kind === "list" && c.parent === ROOT).length,
   index: asked.filter((c) => c.kind === "download" && c.id === indexId).length };
@@ -88,15 +85,15 @@ await idle(owner);
 const asLocked = Buffer.from(model.bytes), sum = createHash("sha256").update(asLocked).digest("hex");
 holds(JSON.stringify(marks()) === JSON.stringify({ locked: { file: model.id, by: EMAIL, sha256: sum } }),
   "the owner's lock records the model's file, the owner and the file's SHA-256 as it was locked", marks());
-let writes = drive.writes.length;
+let writes = w.driveWrites().length;
 let refused = await upload(other);
-holds(refused === LOCKED && drive.writes.length === writes && Buffer.compare(modelOf().bytes, asLocked) === 0,
-  "a page that read the study file before the lock uploads nothing over the locked model, saying it is locked", { refused, writes: drive.writes.slice(writes) });
-await other.context().close();
+holds(refused === LOCKED && w.driveWrites().length === writes && Buffer.from(modelOf().bytes).equals(asLocked),
+  "a page that read the study file before the lock uploads nothing over the locked model, saying it is locked", { refused, writes: w.driveWrites().slice(writes) });
+await deviceOf(other).close();
 await owner.click("#gt-lock");
 await idle(owner);
 await check(!marks().locked, "the owner unlocks the model");
-await owner.context().close();
+await deviceOf(owner).close();
 
 // a lock of before, naming the file alone, set while someone else's page has the image open: their upload writes nothing either
 other = await open(true, { email: OTHER, name: "Someone" });
@@ -105,9 +102,9 @@ await editCommon(other);
 await idle(other);
 studyFile({ marks: { [sha]: { locked: { file: model.id, by: EMAIL } } } });
 const before = Buffer.from(modelOf().bytes);
-writes = drive.writes.length;
+writes = w.driveWrites().length;
 refused = await upload(other);
-holds(refused === LOCKED && drive.writes.length === writes && Buffer.compare(modelOf().bytes, before) === 0,
-  "a lock with no SHA-256, set behind an open page, refuses its upload as a lock read at load does", { refused, writes: drive.writes.slice(writes) });
-await other.context().close();
+holds(refused === LOCKED && w.driveWrites().length === writes && Buffer.from(modelOf().bytes).equals(before),
+  "a lock with no SHA-256, set behind an open page, refuses its upload as a lock read at load does", { refused, writes: w.driveWrites().slice(writes) });
+await deviceOf(other).close();
 await done(0);

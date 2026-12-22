@@ -117,8 +117,14 @@ var aaaActSets = aaaSet(`value checked scrollTop scrollLeft selectedIndex`)
 var aaaNotIntents = aaaSet(`context on newPage newContext evaluate evaluateHandle addInitScript route goto reload screenshot
 exposeFunction exposeBinding waitForTimeout newCDPSession`)
 
-// the kits world.mjs hands on whole: a world set up for a kind of test, whose every name is an intent
-var aaaKits = aaaSet(`web-tests/stand_in_drive.mjs web-tests/images.mjs web-tests/held.mjs`)
+// the kits world.mjs hands on whole: a world set up for a kind of test, or a surface's verbs, whose every name is an
+// intent
+var aaaKits = aaaSet(`web-tests/stand_in_drive.mjs web-tests/images.mjs web-tests/drive_open.mjs web-tests/annotating.mjs
+web-tests/setup_images_page.mjs web-tests/held.mjs web-tests/gt_history_kit.mjs`)
+
+// a study's own kit, its world built on world.mjs's: its drivers import it beside world.mjs, which cannot hand on a
+// study's module
+var aaaStudyKit = regexp.MustCompile(`^studies/[^/]+/web-tests/stand_in\.mjs$`)
 
 var aaaNodeModules = aaaSet(`path url fs crypto assert assert/strict buffer util zlib`)
 
@@ -299,11 +305,24 @@ func aaaWriteCensus(repo checksdk.Repo, census map[string][]string) []checksdk.F
 	return out
 }
 
-// the world's API: world.mjs alone is imported, and every name it defines or hands on, the fakes' knobs it hands out
-// define and its kits define is an intent a test may call, but the raw handles
+// the world's API: world.mjs alone is imported, or a study's kit that imports it, and every name they define or hand
+// on, the fakes' knobs world.mjs hands out define and its kits define is an intent a test may call, but the raw handles
 func (j *aaaJudge) worldAPI() {
 	j.trusted[aaaWorld] = true
 	named := []string{aaaWorld}
+	for f := range j.tracked {
+		text, ok := j.repo.Read(f)
+		if !ok || !aaaStudyKit.MatchString(f) {
+			continue
+		}
+		for _, m := range aaaJSImport.FindAllStringSubmatch(checksdk.StripComments(text), -1) {
+			if path.Join(path.Dir(f), m[1]) == aaaWorld {
+				j.trusted[f] = true
+				named = append(named, f)
+				break
+			}
+		}
+	}
 	if text, ok := j.repo.Read(aaaWorld); ok {
 		for _, m := range aaaJSImport.FindAllStringSubmatch(checksdk.StripComments(text), -1) {
 			to := path.Join(path.Dir(aaaWorld), m[1])
