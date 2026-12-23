@@ -146,6 +146,13 @@ def test_what_was_read_under_no_test_is_read_by_all_and_kept_out_of_each():
     assert 'tools/layout.py' not in tests['t/test_a.py::test_one'] and 'app/a.js' in tests['t/test_a.py::test_one']
 
 
+def test_what_a_node_read_under_no_test_is_no_tests():
+    # the session lists the page's store sites for the browser tests' drivers, reading every page file
+    tests, found = fold((None, 'node', [['r', 'app/a.js'], ['r', 'app/b.js']]), ('t/test_a.py::test_one (call)', 'node', [['r', 'app/a.js']]))
+    assert found['all'] == []
+    assert 'app/a.js' in tests['t/test_a.py::test_one'] and 'app/b.js' not in tests['t/test_a.py::test_one']
+
+
 def test_a_file_the_build_wrote_gives_its_readers_what_the_build_read_to_write_it():
     build = (None, 'python', [['i', 'tools/layout.py'], ['l', 'studies'], ['r', 'studies/one/study.json'], ['r', 'studies/two/study.json'],
                               ['w', 'web/studies.json'], ['r', 'web/index.html'], ['w', 'out/index.html'], ['r', 'notes/notes.md'], ['w', 'web/notes.json'],
