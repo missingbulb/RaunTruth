@@ -488,7 +488,7 @@ export function imageDialog(shell) {
         stop(); rows = []; epoch++; covered = Promise.resolve(null);
         const own = remote.study(shell.manifest).thumbs ? shell.base + remote.study(shell.manifest).thumbs : null;
         if (own !== dir) { dir = own; ready = null; }
-        ready = ready || (dir ? fetch(dir + "index.json").then((r) => r.json()).then((ids) => new Set(ids)).catch(() => new Set()) : Promise.resolve(new Set()));
+        ready = ready || (dir ? work.during(fetch(dir + "index.json").then((r) => r.json()), "the ready-made thumbnails listed").then((ids) => new Set(ids)).catch(() => new Set()) : Promise.resolve(new Set()));
       };
       // the folder's previews file, once read, or for a list of several folders the image's folder's, by a function of
       // the image; an image it covers is shown from it with no read of its own

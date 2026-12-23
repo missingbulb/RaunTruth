@@ -127,7 +127,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   /** @type {Promise<StudyFiles[]> | null} */
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
-  const studyFiles = () => (listing ||= (async () => {
+  const studyFiles = () => (listing ||= work.during((async () => {
     const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
     const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
@@ -136,7 +136,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
-  })().catch((e) => { listing = null; throw e; }));
+  })(), "the studies' files listed").catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
   async function available() {
