@@ -168,8 +168,4 @@ jobs:
           name: render-traces-${{ strategy.job-index }}
           path: .pytest_cache/render-traces
           if-no-files-found: ignore
-      # a failed test the map would not have picked for this change, said on the run; it fails nothing (req/checks/quick-loop/guards)
-      - name: Name the failed tests the change would not have reached
-        if: failure()
-        run: python3 dev/tools/test-image/quick.py missed .pytest_cache/v/cache/lastfailed
 

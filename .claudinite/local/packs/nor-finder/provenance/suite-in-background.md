@@ -16,3 +16,8 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-fable-5-2
 - **Mechanism:** the same action guard, one more command in its pattern.
+
+## 2026-12-23 · scope-changed · quick.py affected is gone
+- **Reason:** the command it matched no longer exists.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the same action guard, one pattern fewer.

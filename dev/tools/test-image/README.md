@@ -8,16 +8,16 @@ pip install -r requirements.txt
 python3 dev/tools/test-image/quick.py
 ```
 
-`quick.py` is the loop to work in (req/checks/quick-loop): every test of at most 3 s by
-`dev/tools/test-image/long_test_durations.json`, and the long tests the change reaches narrowly, about a minute in
-the foreground. `--with PATTERN` adds the long tests whose name holds it, for the scenario being changed; `quick.py
-list` says what would run and why, and which long tests are nearest 3 s; its last line says how many long tests the
-change reaches that it left out, which `quick.py affected` runs with the short ones, in the background. It picks them
-by `test_reads.GENERATED.json`, the files each test read when the nightly Tests run recorded them
-(req/checks/quick-loop/reads; `reads.py record` makes it from a run here). Like the full set it needs Node, the
-page's libraries and Chromium; where none is installed, `python3 -m pytest web-tests studies -m "not full"` runs the
-tests that need neither. Neither replaces the full set before a push. Once a failure is fixed, `quick.py failed`
-reruns the tests that failed last alone (req/checks/quick-loop/failed), so the failure the first one hid shows next.
+`quick.py` is the loop to work in (req/checks/quick-loop), about ten seconds for most changes and under a minute for
+any: the tests that drive no browser and took at most 3 s by `long_test_durations.json`, and of those the ones the
+change reaches. `--with PATTERN` adds every test whose name holds it, a browser's or a long one too, for the scenario
+being changed; `quick.py list` says what would run and why, and which tests are nearest 3 s. It picks them by the map
+of the files each test reads, which the daily `test-read-map` task leaves as an artifact and `read_map.py` takes from
+there at most once a day (req/checks/quick-loop/reads); without one, as where `gh` has no sign-in, it runs all of
+them. `reads.py record MAP` makes the map from a run here. Once a failure is fixed, `quick.py failed` reruns the
+tests that failed last alone (req/checks/quick-loop/failed), so the failure the first one hid shows next. Neither
+replaces the full set, which the pull request runs. Where Node is not installed, `python3 -m pytest web-tests studies
+-m "not full"` runs the tests that need none.
 
 The full set (`PYTHONPATH=dev/tools/test-image python3 -m pytest -p shard
 $(python3 dev/tools/test-image/shard.py paths) -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`)

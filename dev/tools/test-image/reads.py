@@ -1,20 +1,22 @@
-"""The files of the repo each test reads (req/checks/quick-loop/reads), which quick.py picks the tests a change reaches
-by. Recorded while TEST_READS names a folder: by this pytest plugin (-p reads) for what a test's own Python opens and
-lists, by sitecustomize (reads_child/, put on PYTHONPATH here) for a Python it starts, and by reads_recorder.mjs for a
-Node run_driver starts. fold() turns a recording into the map, test_reads.GENERATED.json. Run from the repo root:
+"""The files of the repo each test of the quick loop reads (req/checks/quick-loop/reads), which quick.py picks the tests a
+change reaches by. Recorded while TEST_READS names a folder: by this pytest plugin (-p reads), which then runs the quick
+loop's tests alone, for what a test's own Python opens and lists, by sitecustomize (reads_child/, put on PYTHONPATH here)
+for a Python it starts, and by reads_recorder.mjs for a Node it starts (NODE_OPTIONS, set here too; run_driver, where a
+test gives it an environment). fold() turns a recording into the map, which is kept out of the repo (read_map.py). Run
+from the repo root:
 
-  python3 dev/tools/test-image/reads.py record             the map from a run of every test here, recording
-  python3 dev/tools/test-image/reads.py fold DIR [RUN]     the map from the recording a run left in DIR, cut to the long tests
-  python3 dev/tools/test-image/reads.py prune              the map without the files and tests the tree no longer holds
+  python3 dev/tools/test-image/reads.py record MAP      write to MAP the map from a run of the loop's tests here
+  python3 dev/tools/test-image/reads.py fold DIR MAP    write to MAP the map from the recording a run left in DIR
 
 What a recording cannot see: a module a test imports that an earlier test of its worker already imported opens nothing,
 so each test also takes its file's static imports, by module name, wherever in the repo a file of that name is; and a
-Python started with an environment of the test's own making records nothing.
+Python, or a Node past run_driver, started with an environment of the test's own making records nothing.
 """
 import ast
-import hashlib
+import datetime
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -22,16 +24,14 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
-MAP = os.path.join(HERE, 'test_reads.GENERATED.json')
 CHILD = os.path.join(HERE, 'reads_child')
+NODE_RECORDER = pathlib.Path(HERE, 'reads_recorder.mjs').as_uri()
 # a listing of every file there is, by git: a test that asks for one reads the whole repo
 EVERYWHERE = '**'
 NOT_THE_REPOS = ('.git', 'node_modules', '.pytest_cache')
 PYC = re.compile(r'^(.*?)__pycache__/([^/.]+)\.[^/]+\.pyc$')
 JS_IMPORT = re.compile(r'''(?:import\s+(?:[^'"()]*?\sfrom\s+)?|export\s+[^'"]*?\sfrom\s+|import\s*\(\s*)["'](\.{1,2}/[^"']+)["']''')
 LISTS = ('ls-files', 'ls-tree', 'grep')
-# folders the checks bar the rest of the repo from naming, so the map names none of their files
-BARRED = re.compile(r'^(\.claudinite|product-wiki)/')
 
 
 def within(path, root=ROOT):
@@ -152,13 +152,27 @@ def _recorder():
     if not recorder.own:
         recorder.own = recorder.collecting = True
         recorder.events = {}
+    reach_children()
+    return recorder
+
+
+def reach_children():
+    """Has every Python and Node a test starts record too, unless in an environment of the test's own making."""
     if CHILD not in os.environ.get('PYTHONPATH', '').split(os.pathsep):
         os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (CHILD, os.environ.get('PYTHONPATH')) if p)
-    return recorder
+    preload = f'--import={NODE_RECORDER}'
+    if preload not in os.environ.get('NODE_OPTIONS', '').split():
+        os.environ['NODE_OPTIONS'] = ' '.join(o for o in (os.environ.get('NODE_OPTIONS'), preload) if o)
 
 
 def pytest_load_initial_conftests(early_config):
     _recorder()
+
+
+def pytest_collection_modifyitems(config, items):
+    if os.environ.get('TEST_READS'):
+        import quick
+        quick.keep(config, items, quick.of_the_loop())
 
 
 def pytest_collection_finish(session):
@@ -250,8 +264,6 @@ def fold(records, files, edges):
     made, everyone, own, shared, written = {}, set(), {}, {}, {}
 
     def named(kind, path):
-        if BARRED.match(path):
-            return None
         if kind == 'l':
             return path if path == EVERYWHERE else path + '/' if path in dirs else None
         return path if kind in 'ri' and path in files else None
@@ -306,87 +318,11 @@ def _sets(reads, everyone):
     return {'sets': ordered, 'tests': {t: sorted({index[f] for f in reads[t]}) for t in sorted(reads)}, 'all': sorted(everyone)}
 
 
-def only(found, tests):
-    """The map of those tests alone: the rest run whatever changes, so what they read is not kept."""
-    return _sets({t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items() if t in tests}, found['all'])
-
-
-# heads the map, for whoever a check sends there over a file a change deleted or moved
-MADE = ('made by reads.py fold, from a run of every test; a change that deletes or moves a file runs '
-        'python3 dev/tools/test-image/reads.py prune')
-
-
-def pruned(found, files):
-    """The map with what the tree no longer holds taken out: a file, a folder nothing in it is tracked, a test whose
-    file went."""
-    have = set(files)
-    kept = lambda f: f == EVERYWHERE or not BARRED.match(f) and (any(t.startswith(f) for t in have) if f.endswith('/') else f in have)
-    reads = {t: {f for n in ns for f in found['sets'][n] if kept(f)} for t, ns in found['tests'].items() if t.split('::')[0] in have}
-    return _sets(reads, [f for f in found['all'] if kept(f)])
-
-
-def prune():
-    found = load()
-    write(pruned(found, tracked()), found['recorded'])
-
-
-def _expand(found):
-    return {t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items()}
-
-
-def _set_id(files):
-    """A set's name in the file: its files' own, so a set another set's coming or going leaves alone keeps it."""
-    return hashlib.sha1('\n'.join(files).encode()).hexdigest()[:8]
-
-
-def _dump(found, recorded, path):
-    """One part of the map as a file, a read file to a line, each set named by its files rather than its place among
-    the others, so a refresh changes the lines whose reads moved and no others."""
-    ids = [_set_id(fs) for fs in found['sets']]
-    assert len(set(ids)) == len(ids), 'two sets share a name'
-
-    def listed(items, close):
-        return [f'{json.dumps(i)},' for i in items[:-1]] + [json.dumps(i) for i in items[-1:]] + [close]
-
-    lines = ['{', f'"made": {json.dumps(MADE)},', f'"recorded": {json.dumps(recorded, sort_keys=True)},', '"all": [']
-    lines += listed(found['all'], '],') + ['"sets": {']
-    named = sorted(zip(ids, found['sets']))
-    for k, (i, fs) in enumerate(named):
-        lines += [f'{json.dumps(i)}: ['] + listed(fs, ']' if k == len(named) - 1 else '],')
-    lines += ['},', '"tests": {']
-    tests = list(found['tests'].items())
-    for k, (t, ns) in enumerate(tests):
-        lines += [f'{json.dumps(t)}: ['] + listed(sorted(ids[n] for n in ns), ']' if k == len(tests) - 1 else '],')
-    lines += ['}', '}']
+def write(found, recorded, path):
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(lines) + '\n')
-
-
-def write(found, recorded):
-    """The map, each read a study's where its test or its file lies in that study (req/checks/study-records)."""
-    import by_study
-    parts = {None: {}}
-    for test, read in _expand(found).items():
-        for f in read:
-            mine, theirs = by_study.owner(test), by_study.owner(f)
-            # one study's test reading another's file is kept by neither: it matters only while both are here
-            if mine and theirs and mine != theirs:
-                continue
-            parts.setdefault(mine or theirs, {}).setdefault(test, set()).add(f)
-    by_owner = {study: _sets(part, found['all'] if study is None else []) for study, part in parts.items()}
-    by_study.write(MAP, by_owner, lambda part, path: _dump(part, recorded, path))
-
-
-def load():
-    """The map, every part as one."""
-    import by_study
-    parts = by_study.read(MAP)
-    shared = parts[None]
-    reads = {}
-    for part in parts.values():
-        for test, read in _expand(part).items():
-            reads.setdefault(test, set()).update(read)
-    return {**_sets(reads, shared['all']), 'recorded': shared['recorded']}
+        json.dump({**found, 'recorded': recorded}, f)
 
 
 def records(folder):
@@ -413,46 +349,30 @@ def text(path, root=ROOT):
         return f.read()
 
 
-def fold_here(folder, run=None):
+def fold_here(folder, path):
     files, recording = tracked(), records(folder)
     for by in ('pytest', 'node'):
         if not any(r['by'] == by and r['events'] for r in recording):
             sys.exit(f'{folder} holds nothing recorded by {by}: the recorder never ran there')
     found = fold(recording, files, graph(files, text))
-    # the newest commit of main's the run held: a later checkout has it, whatever became of the branch
-    on_main = subprocess.run(['git', '-C', ROOT, 'merge-base', 'HEAD', 'origin/main'], capture_output=True, text=True)
-    commit = on_main.stdout.strip() if on_main.returncode == 0 else git('rev-parse', 'HEAD').strip()
-    write(found, {'commit': commit, 'at': git('log', '-1', '--format=%cs', commit).strip(), 'run': run})
+    write(found, {'commit': git('rev-parse', 'HEAD').strip(), 'at': datetime.datetime.now(datetime.timezone.utc).date().isoformat()}, path)
     print(f'{len(found["tests"])} tests read {sum(map(len, found["sets"]))} files in {len(found["sets"])} sets, {len(found["all"])} more read by all')
 
 
-def long_only():
-    """The map in the repo cut to the long tests, the ones a change picks among (quick.py): the rest always run."""
-    import quick
-    found = load()
-    longs = quick.long_tests(quick.took_here())
-    write(only(found, longs), found['recorded'])
-    print(f'{len(set(found["tests"]) & set(longs))} of them long, and kept')
-
-
-def record():
-    """The map from a run of every test here, recording."""
+def record(path):
+    """The map from a run of the loop's tests here, recording."""
     import shard
     with tempfile.TemporaryDirectory() as out:
         env = {**os.environ, 'TEST_READS': out, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
         if subprocess.run([sys.executable, '-m', 'pytest', '-p', 'shard', '-p', 'reads', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal'], env=env, cwd=ROOT).returncode:
             sys.exit('the run failed: a map of it would hold the reads of tests that stopped early')
-        fold_here(out)
-    long_only()
+        fold_here(out, path)
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['record']:
-        record()
-    elif sys.argv[1:2] == ['fold'] and len(sys.argv) in (3, 4):
-        fold_here(sys.argv[2], *sys.argv[3:])
-        long_only()
-    elif sys.argv[1:] == ['prune']:
-        prune()
+    if sys.argv[1:2] == ['record'] and len(sys.argv) == 3:
+        record(sys.argv[2])
+    elif sys.argv[1:2] == ['fold'] and len(sys.argv) == 4:
+        fold_here(*sys.argv[2:])
     else:
         sys.exit(__doc__)

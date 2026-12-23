@@ -41,6 +41,7 @@ dev/tools/test-image/test_flaky_mark.py: process
 dev/tools/test-image/test_inputs.py: process
 dev/tools/test-image/test_prune.py: process
 dev/tools/test-image/test_quick.py: process
+dev/tools/test-image/test_read_map.py: process
 dev/tools/test-image/test_reads_map.py: process
 dev/tools/test-image/test_shard.py: process
 dev/tools/test-image/test_study_records.py: process

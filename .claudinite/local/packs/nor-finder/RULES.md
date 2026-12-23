@@ -148,16 +148,16 @@ every repo gets it.
 
 ## The tests' speed
 
-- **Running tests while working on a change** - run the quick loop, naming with `--with` the long
-  tests of the scenario being changed, until it is green; only then every test the change reaches,
-  or the whole set, in the background, never as the loop. (quick-loop-while-working)
+- **Running tests while working on a change** - run the quick loop after each edit worth checking,
+  naming with `--with` the browser or long test of the scenario being changed, until it is green;
+  the whole set is the pull request's run, never the loop. (quick-loop-while-working)
+
+  ```
+  python3 dev/tools/test-image/quick.py
+  ```
 
   ```
   python3 dev/tools/test-image/quick.py --with PATTERN
-  ```
-
-  ```
-  python3 dev/tools/test-image/quick.py affected
   ```
 
 - **Fixing one failure of a test of many cases** - keep the cases together where that shortens the

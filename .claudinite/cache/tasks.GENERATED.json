@@ -233,7 +233,7 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/test-balance/task.json",
       "declaration": {
         "id": "test-balance",
-        "description": "Refreshes each test's time, its CPU seconds and the map of what each test read from a full run of every test on main, and takes out the waits of each page test spending over a fifth of its time waiting.",
+        "description": "Refreshes each test's time and its CPU seconds from a full run of every test on main, and takes out the waits of each page test spending over a fifth of its time waiting.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
@@ -250,6 +250,21 @@
         "agent_model": "opus",
         "agent_instructions": "task.md",
         "agent_execution_timeout": 3600
+      }
+    },
+    "local/nor-finder/test-read-map": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/test-read-map/task.json",
+      "declaration": {
+        "id": "test-read-map",
+        "description": "Records which files of the repo each test of the quick loop reads, from a run of those tests on main, and leaves the map as an artifact, which quick.py picks a change's tests by.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-daily",
+          "substantive-change"
+        ],
+        "expected_outcome": "no_code_changes",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 1200
       }
     },
     "local/nor-finder/ui-walk": {
