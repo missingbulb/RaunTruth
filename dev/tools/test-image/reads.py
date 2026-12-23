@@ -258,7 +258,9 @@ def fold(records, files, edges):
     """The map of a recording: records as the recorders wrote them, files the repo's tracked ones, edges their imports
     (graph). A test takes what was read while it ran, what its file's static imports reach, and, of a file the run
     built, what the build read to write it; what its setup or teardown read goes to every test of its file, whose
-    fixtures it may share. What was read under no test goes to all of them."""
+    fixtures it may share. What was read under no test goes to all of them, but for a Node's: the session starts one
+    only to prepare for the browser tests' drivers, which the loop holds none of."""
+    records = [r for r in records if r['test'] is not None or r['by'] != 'node']
     files = set(files)
     dirs = {'/'.join(f.split('/')[:n]) for f in files for n in range(1, f.count('/') + 1)} | {'.'}
     made, everyone, own, shared, written = {}, set(), {}, {}, {}
