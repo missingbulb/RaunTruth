@@ -117,6 +117,14 @@ every repo gets it.
   own, never under a `flaky` mark: the mark is for a failure that comes and goes.
   (engine-failure-not-flaky)
 
+- **Checking in a test a place or a size that a study's file keeps rounded** - allow what that rounding
+  can move it, worked out from the rounding, never a smaller number that happened to pass: where a drag
+  lands differs by engine, so a tighter limit fails on one of them. (allow-kept-rounding)
+
+- **A test of every study failing on one study** - look for the same case failing on the others before
+  filing it, and take it for the shell's or the test's own until shown to be that study's.
+  (shared-failure-shared-cause)
+
 - **The owner declaring a case unsupported** (a bug they will not fix, a use they do not serve) -
   record it as a test of that exact case asserting how it behaves today, passing, marked
   `unsupported(issue, why)`, and close the issue naming the test; the test census is the list of

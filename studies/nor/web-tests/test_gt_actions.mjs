@@ -139,6 +139,14 @@ const tests = {
     const along = (seg) => Math.abs((seg[1][0] - seg[0][0]) * (L.length[1][1] - L.length[0][1]) - (seg[1][1] - seg[0][1]) * (L.length[1][0] - L.length[0][0]));
     assert.ok(along(L.red) < 1e-9, 'the red line runs along the length line');
     assert.deepEqual(N.toShape(L), shape, 'and its shape read again is the same shape');
+    // drawn anywhere, the red line stays on the length line as drawn, to what two roundings to a tenth can move it
+    let far = 0;
+    for (let k = 0; k < 2000; k++) {
+      const a = k * 0.7, u = [Math.cos(a), Math.sin(a)], m = [50 + k * 0.0137, 40 + k * 0.0291], at = (d) => [m[0] + d * u[0], m[1] + d * u[1]];
+      const { length: [A, B], red } = N.fromShape(N.toShape({ length: [at(-9), at(9)], red: [at(-3), at(3)], width: [m, m] }));
+      for (const p of red) far = Math.max(far, Math.abs((B[0] - A[0]) * (A[1] - p[1]) - (A[0] - p[0]) * (B[1] - A[1])) / Math.hypot(B[0] - A[0], B[1] - A[1]));
+    }
+    assert.ok(far > 0.07 && far <= Math.SQRT2 * 0.1, `the red ends at most two roundings off the axis: ${far}`);
     // 0.25 is a tenth up, never cut
     assert.deepEqual(N.toShape({ length: [[0.25, 0.04], [9.96, 0.04]], red: seg(5, 0, 2), width: [[5, -1], [5, 1]] }).slice(0, 4), [0.3, 0, 10, 0]);
     assert.equal(N.fromShape([7, 7, 7, 7, 7, 7, 7, 7]), null, 'a place alone has no lines');

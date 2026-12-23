@@ -19,3 +19,9 @@
 - **Reason:** a study added by copying another would copy its tests too, the generic ones among them.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the skill's page-layers reference, read when a study is added.
+
+## 2026-12-23 · strengthened · what a study waits for is counted, and kept rounding allowed
+- **Reason:** both had made study tests fail now and then; the shared page test now fails on the
+  first.
+- **Actor:** @missingbulb (owner) asked for it.
+- **Landed:** #1782

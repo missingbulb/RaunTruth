@@ -44,6 +44,10 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
    counts change on drop.
 8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
    scripts. A check refuses anything else, and refuses an import that crosses these lines.
+9. **What a study waits for is counted**: a promise nothing awaits (a digest, a decoded picture, a kept file, a
+   worker's answer) goes through `shell.work.during(promise, "what it is")`, or `shell.work.counting` for a function
+   called over and over. Uncounted, it lands after the page has said it is at rest, on whatever the person or a test
+   does next. The tests of every study fail on one, naming the file.
 
 Every study's page module declares `export const viewState = {...}`, its own keys and their first values (`{}` where it
 keeps none); the shell refuses a study whose page module declares none, with a warning, and opens it with no page code
@@ -92,6 +96,9 @@ existing; it adds data, not tests:
 A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What
 another study would
 have to test too goes into the tests of every study.
+
+A test of its own that checks a place, a length or a width allows what the study's rounding can move it, written as
+that rounding: a line kept to tenths of a pixel has its ends up to `Math.SQRT2 * 0.1` off, by where a drag ends.
 
 ## Rendering cost: the baselines and how they move
 
