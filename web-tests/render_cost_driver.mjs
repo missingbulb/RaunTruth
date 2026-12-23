@@ -23,6 +23,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
@@ -52,7 +53,7 @@ function exceeding(name, got) {
     .filter((k) => typeof h[k] === "number" && g[k] > h[k]).map((k) => `${w ? w + " " : ""}${k}: ${g[k]} > ${h[k]}`));
 }
 
-const settled = async () => { await idle(page); await page.mouse.move(...REST); await idle(page); };
+const settled = async () => { await unsettled(page).mouse.move(...REST); await idle(page); };
 
 const shape = (c, m0, m1) => ({
   draws: c.watch?.draws ?? {}, items: c.watch?.items ?? {}, ...(c.watch ? { loops: c.watch.loops } : {}),

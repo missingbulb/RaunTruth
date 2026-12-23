@@ -6,7 +6,6 @@
    "web-tests/test_popups_page.py",
    "web-tests/test_left_bar_page.py",
    "web-tests/test_fold_motion_page.py",
-   "web-tests/test_every_study_render_cost_page.py",
    "web-tests/explore/*"
   ]
  },
@@ -37,6 +36,7 @@
    "studies/*",
    "web-tests/test_every_study_*.py",
    "web-tests/test_study_imports.py",
+   "web-tests/test_study_runs.py",
    "web-tests/test_model_lock_page.py",
    "web-tests/test_algorithm_choice_page.py",
    "lab/*"
