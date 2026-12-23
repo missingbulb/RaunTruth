@@ -75,4 +75,6 @@ export const work = {
   get pending() { return asking ? 0 : now.size; },
   get doing() { return asking ? [] : [...now.values()]; },
   get started() { return started; },
+  // whether any is under way, even while the person is asked
+  get busy() { return now.size > 0; },
 };

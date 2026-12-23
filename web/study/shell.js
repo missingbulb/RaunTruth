@@ -1222,12 +1222,12 @@ async function listStorage(fresh) {
   const { sections, settings, overhead } = await inventory();
   const held = () => { $("#storage-reload").hidden = false; $("#storage-msg").textContent = "The page still holds what you deleted until it reloads."; };
   /** @type {(items: StoredEntry[], ask: string | false | undefined) => Promise<void>} */
-  const act = async (items, ask) => {
+  const act = work.counting("what the device keeps deleted", async (items, ask) => {
     if (ask && !confirm(ask)) return;
     for (const e of items) await /** @type {() => unknown} */ (e.del)();
     if (items.some((e) => e.held)) held();
     storageTab(false);
-  };
+  });
   // each study's colour follows its place among the studies, never its size; Shared and Settings are greys
   const studyIds = sections.filter((x) => x.study).map((x) => x.id);
   const colour = (/** @type {StoredSection} */ x) => (x.study ? `var(--series-${(studyIds.indexOf(x.id) % 8) + 1})` : "var(--dim)");

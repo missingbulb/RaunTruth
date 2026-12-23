@@ -10,6 +10,7 @@
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
 import { keptByPage } from "../formats/accepts.js";
+import { work } from "../base/pending.js";
 import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
@@ -243,11 +244,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     await recount(s, typeof images === "string" ? [] : images);
   }
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
-  /**
-   * @param {StudyFiles} s
-   * @param {FolderImage[]} images
-   */
-  async function recount(s, images) {
+  const recount = work.counting("the download counted", async (/** @type {StudyFiles} */ s, /** @type {FolderImage[]} */ images) => {
     const asked = ++run;
     const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
@@ -263,7 +260,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     $("#offline-warn").textContent = tooMuch ? `That is more than this browser lets the site keep (${sizeText(free)}). Untick some images.` : "";
     (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = !bytes || tooMuch || isOffline() || !!ctl;
     plan = { s, python: python.urls, pythonBytes: python.bytes, images: chosen, bytes };
-  }
+  });
 
   // a row's part in a download, as its data-state: waiting, downloading (with how much of it is in) or done (marked kept);
   // none once a download ends before it

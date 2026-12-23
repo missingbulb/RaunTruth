@@ -49,6 +49,7 @@ export function analysisBox(shell) {
 
   // the image's model on the store as this page last loaded or saved it, by the image's SHA-256: {key: its historyKey, by: who
   // made its last action, or null, at: when it was saved} (req/shell/extractions/save-safe)
+  const savedBy = work.counting("who saved a model", lastBy);
   /** @type {Map<string, Known>} */
   const known = new Map();
   /**
@@ -57,7 +58,7 @@ export function analysisBox(shell) {
    */
   async function knew(sha, doc) {
     /** @type {{by: string | null, at?: string | null}} */
-    const last = await lastBy(doc?.history).catch(() => ({ by: null }));
+    const last = await savedBy(doc?.history).catch(() => ({ by: null }));
     known.set(sha, { key: historyKey(doc), by: last.by ?? null, at: last.at ?? null });
   }
   const knownKey = (sha = st.sha) => known.get(sha)?.key ?? null;
@@ -168,8 +169,7 @@ export function analysisBox(shell) {
     log.add("analysis.view", from);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
-  /** @param {File | undefined} file */
-  async function openFile(file) {
+  const openFile = work.counting("an analysis file opening", async (/** @type {File | undefined} */ file) => {
     if (!file || !st.img || shell.annotating) return;
     let doc;
     try { doc = parseModel(await file.text()); } catch (e) {
@@ -182,7 +182,7 @@ export function analysisBox(shell) {
     doc = await shell.gtSession.withWork(doc);
     if (!st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file");
-  }
+  });
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
   $("#annotate-file-input").onchange = (e) => { const f = /** @type {HTMLInputElement & {files: FileList}} */ (e.target).files[0]; /** @type {HTMLInputElement} */ (e.target).value = ""; openFile(f); };
   // annotation mode entered: the study mounted again on the same image, in it; then() runs once the image is open
@@ -457,7 +457,7 @@ export function analysisBox(shell) {
     // asked whether theirs replaces it, the one replaced kept as a past version on the store
     /** @param {Moved["moved"]} moved */
     async function mayReplace(moved) {
-      const { by, at } = await lastBy(moved.doc?.history).catch(() => ({ by: null, at: null }));
+      const { by, at } = await savedBy(moved.doc?.history).catch(() => ({ by: null, at: null }));
       const who = by && isMember() ? by : "Someone", on = at ? new Date(at).toLocaleDateString() : "an earlier day";
       return confirm(`${who} saved a model of this image on ${on}. Replace it with yours? Theirs stays in ${remote.short}'s version history.`);
     }

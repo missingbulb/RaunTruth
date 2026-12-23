@@ -4,6 +4,7 @@
 // Where the study sets neither, the controls and the preview show what a tagger gets: the whole field, and the page's own ring colour;
 // where it says nothing of who marks the areas, its owners do.
 "use strict";
+import { work } from "../../base/pending.js";
 import { COUNTS, countLabel } from "../../models/area_counts.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 import { looksOf } from "../../formats/looks.js";
@@ -50,7 +51,7 @@ export function panel(lent) {
   /** @type {{ id: string | null, at: [number, number] | null }} */
   const ringed = { id: null, at: null };
   // only a study that takes ground truth has one
-  async function readPicture(/** @type {string} */ id, /** @type {boolean} */ takesTruth) {
+  const readPicture = work.counting("the study's picture read", async (/** @type {string} */ id, /** @type {boolean} */ takesTruth) => {
     ringed.id = id; ringed.at = null; picture.replaceChildren();
     if (!takesTruth) return;
     const r = await calls.during("site", "the study's picture of an item ringed", () => fetch(`../studies/${id}/${layout.ring}`)).catch(() => null);
@@ -66,7 +67,7 @@ export function panel(lent) {
     picture.replaceChildren(svg);
     ringed.at = at;
     drawPreview();
-  }
+  });
   // the grid of n × n areas and the ring in its colour: over the study's picture, the area holding its ring framed; else the first
   // area framed and a ring at its middle
   function drawPreview() {

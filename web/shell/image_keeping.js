@@ -4,6 +4,7 @@
 // picture of the image open and the study on show.
 "use strict";
 import { shape, stackPicture, drawVolume, TURN } from "../formats/stack.js";
+import { work } from "../base/pending.js";
 import { IMAGES, IMAGE_NAME, IMAGE_AT, KEPT_SIZE, imageUrl, keepImage } from "../storage/kept_images.js";
 /** @import { Volume } from "../formats/stack.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -56,26 +57,16 @@ export function imageKeeping(shell) {
   /** @param {string} id */
   const thumbUrlOf = (id) => new URL(THUMB_PATH + encodeURIComponent(id), location.href).href;
   // the thumbnail kept for a remote image, as an object URL to revoke once shown; "" when none is kept
-  /**
-   * @param {string} id
-   * @returns {Promise<string>}
-   */
-  async function thumbUrl(id) {
+  const thumbUrl = work.counting("a thumbnail read", async (/** @type {string} */ id) => {
     try {
       const kept = await (await caches.open(THUMBS_CACHE)).match(thumbUrlOf(id));
       return kept ? URL.createObjectURL(await kept.blob()) : "";
     } catch { return ""; }
-  }
+  });
   // when each thumbnail was saved: strictly increasing, so the latest are told apart within one millisecond
   let thumbClock = 0;
   // a thumbnail for the remote files dialog to show from now on; only the latest KEEP are kept. Returns whether it was kept.
-  /**
-   * @param {string} id
-   * @param {string} name
-   * @param {string} url
-   * @returns {Promise<boolean>}
-   */
-  async function keepThumb(id, name, url) {
+  const keepThumb = work.counting("a thumbnail kept", async (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ url) => {
     const KEEP = 100;
     let kept = false;
     try {
@@ -89,7 +80,7 @@ export function imageKeeping(shell) {
     } catch (e) { console.warn("the thumbnail could not be kept:", e); }
     diskBar();
     return kept;
-  }
+  });
   // what a page before 2026-11-17 kept of the thumbnails in the settings' storage, a few MB a browser may still hold, and
   // what one before 2026-12-15 kept of what each file held
   function dropOldThumbs() {
@@ -145,10 +136,9 @@ export function imageKeeping(shell) {
   /** @param {string} url */
   const idOf = (url) => decodeURIComponent(/** @type {string} */ (new URL(url).pathname.split("/").pop()));
   // the remote ids of the images kept here
-  /** @returns {Promise<Set<string>>} */
-  async function keptIds() {
+  const keptIds = work.counting("the kept images listed", /** @returns {Promise<Set<string>>} */ async () => {
     try { return new Set((await (await caches.open(IMAGES)).keys()).map((q) => idOf(q.url))); } catch { return new Set(); }
-  }
+  });
   // copies the bytes at once, before the caller hands them to Python
   // where: {path, study}, the folders it is in under the study's link and the study it was kept in
   /**

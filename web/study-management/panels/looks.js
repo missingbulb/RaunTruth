@@ -3,6 +3,7 @@
 // in one write that keeps every other key, and a reset takes the row back to its default. Each of the part's pictures stands beside
 // the rows of the looks it draws, drawn in them as they are changed.
 "use strict";
+import { work } from "../../base/pending.js";
 import { looksOf, colourIn, widthOf, isWidth, WIDTHS } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
 import { drawingsIn } from "../../shell/look_pictures.js";
@@ -69,7 +70,7 @@ export function panel(lent, { section, part, rows: where }) {
   /** @type {{ id: string | null, got: { svg: SVGSVGElement, keys: string[] }[] }} */
   const pictures = { id: null, got: [] };
   const fileOf = (/** @type {string} */ id) => part === "areas" ? new URL("./looks_areas.svg", import.meta.url).href : `../studies/${id}/${layout.looks.replace("{part}", part)}`;
-  async function readPictures(/** @type {string} */ id) {
+  const readPictures = work.counting("the study's pictures read", async (/** @type {string} */ id) => {
     pictures.id = id; pictures.got = [];
     const r = await calls.during("site", "the study's pictures of its looks", () => fetch(fileOf(id))).catch(() => null);
     const text = r?.ok ? await r.text() : "";
@@ -78,7 +79,7 @@ export function panel(lent, { section, part, rows: where }) {
       svg,
       keys: [...new Set([...svg.outerHTML.matchAll(/var\(--look-([a-z0-9-]+?)(?:-w)?\)/g)].map((m) => m[1]))] }));
     arrange();
-  }
+  });
 
   // the looks as the pictures draw them: every look's colour and width, the study's other parts' too, which the pictures draw
   // around the ones they show
