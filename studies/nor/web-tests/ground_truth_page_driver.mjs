@@ -97,6 +97,9 @@ const offAxis = (L) => {
   const [A, B] = L.length, n = Math.hypot(B[0] - A[0], B[1] - A[1]);
   return Math.max(...L.red.map((p) => Math.abs((B[0] - A[0]) * (A[1] - p[1]) - (A[0] - p[0]) * (B[1] - A[1])) / n));
 };
+// how far that may be with the ends on the axis: a node keeps tenths of a pixel (N.toShape), so the axis and the red ends
+// are each up to half a tenth off across and down, by where on the screen a drag ends
+const KEPT = Math.SQRT2 * 0.1;
 
 // a box folded with the steps (req/shell/tools/ruler), opened by its title as the user would
 const unfold = async (page, box) => { await act(page, (b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
@@ -130,13 +133,9 @@ async function markAndVote(page) {
   const cardAt = () => look(page, () => { const r = document.querySelector("#task-card").getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; });
   const grip = await handle(page, "length", 1), before = await cardAt();
   const under = await look(page, ([x, y]) => { const e = document.elementFromPoint(x, y); return e && `${e.tagName.toLowerCase()}#${e.id}.${[...e.classList].join(".")}`; }, grip);
-  // Dropped on one place of the image whatever size this engine draws the card: a node keeps tenths of a pixel, which alone
-  // put the red ends up to a tenth off the axis, by where the drop falls; here they round to within 0.01, wherever in
-  // the pointer's own rounding it lands.
-  const other = await handle(page, "length", 0), scale = (grip[0] - other[0]) / (added.c.lines.length[1][0] - added.c.lines.length[0][0]);
-  await drag(page, grip, -0.35 * scale, -3.95 * scale);
+  await drag(page, grip, 0, -40);
   let L = await look(page, () => nor.nodeOf("u1").lines);
-  mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) < 0.05, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`,
+  mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) <= KEPT, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`,
     { grip, under, card: [before, await cardAt()], lines: L.length });
   // a width end sets the width
   const w0 = await look(page, () => nor.nodeOf("u1").m.width);
@@ -162,7 +161,7 @@ async function markAndVote(page) {
     await drag(page, await handle(page, "red", 0), 15, 20);
     const M = await look(page, () => nor.linesOf(nor.nodeOf(nor.state.sel)));
     const moved = Math.hypot(M.red[0][0] - L.red[0][0], M.red[0][1] - L.red[0][1]);
-    mustHold(offAxis(M) < 0.05 && JSON.stringify(M.length) === JSON.stringify(L.length) && moved > 0.5,
+    mustHold(offAxis(M) <= KEPT && JSON.stringify(M.length) === JSON.stringify(L.length) && moved > 0.5,
       `a red end dragged off the axis slides along it (${moved.toFixed(1)} px), the green ends unmoved (${offAxis(M).toFixed(3)} px off)`);
   }
   await page.click("#task-card .verdict .down");
