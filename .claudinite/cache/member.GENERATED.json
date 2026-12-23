@@ -26,6 +26,15 @@
               },
               "value": "web-tests/studies",
               "what": "where the tests' own studies live: the build's Python (TEST_STUDIES in dev/tools/build/build.py, which the Python tests and the states tree read) and the page tests' Node (TEST_STUDIES in web-tests/repo_file.mjs, which their servers and fakes read); two languages, so no shared import"
+            },
+            {
+              "counts": {
+                ".claudinite/local/packs/nor-finder/tasks/test-read-map/worker.mjs": 1,
+                ".github/workflows/claudinite-executor.yml": 4,
+                "dev/tools/test-image/read_map.py": 2
+              },
+              "value": "test-read-map",
+              "what": "the artifact holding the map of what each test reads: the executor's workflow uploads it by this name (in Actions YAML, beside the folder the test-read-map task leaves it in), and dev/tools/test-image/read_map.py asks GitHub for it; two languages, so no shared import"
             }
           ]
         }

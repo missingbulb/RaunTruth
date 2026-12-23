@@ -94,6 +94,17 @@ fs.readdirSync({at(HERE)!r});
         ['r', f'{HERE}/shard.py'], ['r', ME], ['l', HERE]]
 
 
+def test_a_node_a_test_starts_itself_records_too(tmp_path, monkeypatch):
+    monkeypatch.setenv('TEST_READS', str(tmp_path))
+    monkeypatch.setenv('PYTHONPATH', os.environ.get('PYTHONPATH', ''))
+    monkeypatch.setenv('NODE_OPTIONS', '--no-warnings')
+    reads.reach_children()
+    assert os.environ['NODE_OPTIONS'].startswith('--no-warnings ')
+    # as TypeScript's compiler is: a program of its own, whose code asks for fs as CommonJS does
+    subprocess.run(['node', '-e', 'require("fs").readFileSync("web/index.html")'], cwd=reads.ROOT, check=True)
+    assert [r for r in reads.records(str(tmp_path)) if r['by'] == 'node' and ['r', 'web/index.html'] in [list(e) for e in r['events']]]
+
+
 def test_run_driver_preloads_no_recorder_where_nothing_records(tmp_path, monkeypatch):
     monkeypatch.delenv('TEST_READS', raising=False)
     script = tmp_path / 'plain.mjs'
@@ -169,15 +180,6 @@ def test_files_the_same_tests_read_share_a_set():
     assert sorted(f for s in found['sets'] for f in s) == sorted(set(f for s in found['sets'] for f in s))
 
 
-def test_the_map_cut_to_some_tests_keeps_what_they_read_and_no_more():
-    _, found = fold((None, 'python', [['r', 'tools/layout.py']]),
-                    ('t/test_a.py::test_one (call)', 'node', [['r', 'app/a.js'], ['r', 'app/shared.js']]),
-                    ('t/test_b.py::test_two (call)', 'node', [['r', 'app/b.js'], ['r', 'app/shared.js']]))
-    cut = reads.only(found, {'t/test_a.py::test_one', 't/test_gone.py::test_never_recorded'})
-    assert list(cut['tests']) == ['t/test_a.py::test_one'] and cut['all'] == ['tools/layout.py']
-    assert sorted(f for s in cut['sets'] for f in s) == ['app/a.js', 'app/shared.js', 't/conftest.py', 't/helper.py', 't/test_a.py']
-
-
 def test_a_files_imports_are_a_relative_one_by_its_place_and_a_python_module_by_its_name_anywhere():
     text = {'app/a.js': 'import { x } from "./shared.js";\nexport * from "../lib/deep.js?v=2";\nconst later = await import("./lazy.mjs");\nimport fs from "node:fs";',
             'app/shared.js': '', 'lib/deep.js': '', 'app/lazy.mjs': '',
@@ -195,50 +197,7 @@ def test_a_test_file_takes_the_conftest_of_each_folder_above_it():
     assert reads.conftests('a/b/test_x.py', files) == {'conftest.py', 'a/conftest.py'}
 
 
-def test_the_map_reads_back_as_it_was_written(tmp_path, monkeypatch):
-    in_tmp(tmp_path, monkeypatch)
-    _, found = fold(('t/test_a.py::test_one (call)', 'node', [['r', 'app/a.js']]), ('t/test_b.py::test_two (call)', 'pytest', []))
-    recorded_at = {'commit': 'c0', 'at': '2026-12-01', 'run': None}
-    reads.write(found, recorded_at)
-    assert reads.load() == {**found, 'recorded': recorded_at}
-
-
-def in_tmp(tmp_path, monkeypatch):
-    import by_study
-    monkeypatch.setattr(by_study, 'ROOT', str(tmp_path))
-    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'test_reads.GENERATED.json'))
-
-
-def test_a_file_gone_from_the_tree_leaves_the_map_and_a_test_whose_file_went_leaves_with_it():
-    found = reads._sets({'web-tests/test_kept.py::t': {'web/kept.js', 'web/gone.js', 'web/folder/', '**'},
-                         'web-tests/test_gone.py::t': {'web/kept.js'}}, ['lab/gone.py', 'lab/kept.py'])
-    tree = ['web-tests/test_kept.py', 'web/kept.js', 'web/folder/a.js', 'lab/kept.py']
-    pruned = reads.pruned(found, tree)
-    assert list(pruned['tests']) == ['web-tests/test_kept.py::t']
-    assert {f for n in pruned['tests']['web-tests/test_kept.py::t'] for f in pruned['sets'][n]} == {'web/kept.js', 'web/folder/', '**'}
-    assert pruned['all'] == ['lab/kept.py']
-    # a folder emptied of what the tree tracks goes too
-    assert 'web/folder/' not in {f for s in reads.pruned(found, ['web-tests/test_kept.py'])['sets'] for f in s}
-
-
-def test_the_map_says_at_its_top_how_it_is_made_again(tmp_path, monkeypatch):
-    in_tmp(tmp_path, monkeypatch)
-    reads.write(reads._sets({'web-tests/test_a.py::t': {'web/a.js'}}, []), {'commit': 'c', 'at': 'd', 'run': None})
-    first = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()[1]
-    assert 'reads.py prune' in first and reads.load()['tests'] == {'web-tests/test_a.py::t': [0]}
-
-
-def test_a_set_added_to_the_map_leaves_the_lines_of_the_tests_that_do_not_read_it(tmp_path, monkeypatch):
-    in_tmp(tmp_path, monkeypatch)
-    at = {'commit': 'c', 'at': 'd', 'run': None}
-    before = {'web-tests/test_b.py::t': {'web/b.js', 'web/b2.js'}, 'web-tests/test_c.py::t': {'web/c.js'}}
-    reads.write(reads._sets(before, []), at)
-    old = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()
-    # a new file, read by a new test, sorts before every set there was
-    reads.write(reads._sets({**before, 'web-tests/test_a.py::t': {'web/a.js'}}, []), at)
-    new = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()
-    gone, came = sorted(set(old) - set(new)), sorted(set(new) - set(old))
-    # the new set's name and its one file, the new test's name and the set's, and nothing of what there was
-    assert gone == [] and len(came) == 4 and '"web/a.js"' in came, (gone, came)
-    assert max(len(ln) for ln in new if not ln.startswith('"made"')) < 100
-
+def test_a_test_of_the_repos_own_rules_takes_the_rules_it_read():
+    rules = '.claudinite/local/checks.json'
+    found = reads.fold([{'test': 't/test_a.py::test_one (call)', 'by': 'python', 'events': [['r', rules]]}], [*FILES, rules], EDGES)
+    assert rules in {f for n in found['tests']['t/test_a.py::test_one'] for f in found['sets'][n]}

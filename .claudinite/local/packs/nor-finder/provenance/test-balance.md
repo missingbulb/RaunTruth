@@ -108,3 +108,10 @@
 - **Mechanism:** `study-test-records` in the pack's `merge-rules.json`:
   `studies/<any>/test-records/`.
 - **Rejected:** `under:studies`, which would let a study's code land unreviewed.
+
+## 2026-12-23 · policy-changed · the read map leaves this task and the repo
+- **Source:** the owner: "we need to find a different storage for those files. I don't want them in
+  the repo."
+- **Reason:** the quick loop reads another map, recorded daily by test-read-map.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** worker.mjs records times and costs alone.

@@ -42,10 +42,10 @@ sending the subagent back for what is missing.
    too, and shown stable under load. Where a failure's fix would change what the page does on Chrome, or is the
    owner's call, leave it out and name it in the pull request as a question.
 
-4. **Keep Chrome green**: run the quick loop with the changed tests, then every test the change reaches:
+4. **Keep Chrome green**: run the quick loop, naming each test you changed; the pull request's own run holds the rest:
 
    ```
-   python3 dev/tools/test-image/quick.py affected
+   python3 dev/tools/test-image/quick.py --with PATTERN
    ```
 
 5. **Open the pull request** and never merge it. Its body names the run, then each test that failed with its engine,

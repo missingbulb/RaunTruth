@@ -32,3 +32,7 @@
 - **Rejected:** starting a new run and waiting on it, since the night's failed run already stands.
 - **Retire when:** the hand-off carries the reason, and a session starts on its task's
   `agent_model`.
+
+## 2026-12-23 · reworded · checks Chrome by the quick loop with the changed tests named
+- **Reason:** `quick.py affected` is gone; the pull request's own run holds the rest.
+- **Actor:** @missingbulb (owner).

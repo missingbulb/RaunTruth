@@ -5578,8 +5578,8 @@ nobody has decided: what the page does there is not a requirement yet.
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
   machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
-  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time, its CPU
-  seconds and what each test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and its CPU
+  seconds come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
   every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
@@ -5757,19 +5757,20 @@ nobody has decided: what the page does there is not a requirement yet.
   fails so the change is read. Test: `web-tests/test_page_loads_page.py`.
   </details>
 
-- `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
+- `req/checks/quick-loop` One command runs the short browserless tests a change reaches, in under a minute.
   <details>
 
-  Set by the owner on 2026-12-11, in place of `-m "not full"` as the loop a session runs while it works: the whole
-  set takes seven minutes, nearly all of it in under a hundred long tests. `python3 dev/tools/test-image/quick.py`
-  runs every test that took at most 3 s in `long_test_durations.json`, a test that file does not name among them
-  (about 40 s on four cores), and adds the long tests the change reaches narrowly (`req/checks/quick-loop/reads`), up
-  to 40 summed seconds of them; `--with PATTERN` adds the long tests whose name holds it, however long. It ends by
-  saying how many long tests the change reaches that it left out, which `quick.py affected` runs with the short
-  ones, in the background; `quick.py list` says what each would run and why, and runs nothing. Neither replaces the
-  whole set before a push. A green quick loop that took over a minute ends by saying it should be optimized (set by
-  the owner on 2026-12-16, in place of a CI job judging the short tests' summed seconds against a budget). Test:
-  `dev/tools/test-image/test_quick.py`.
+  Set by the owner on 2026-12-23, in place of the loop of 2026-12-11, which ran every short test and a few long ones
+  and took two minutes: a session runs what takes seconds after nearly every edit, and what takes minutes is worth no
+  more than the pull request's own run, which takes five. `python3 dev/tools/test-image/quick.py` runs, of the tests
+  whose file drives no browser (`test_kinds.GENERATED.txt`) and which took at most 3 s in `long_test_durations.json`,
+  a test that file does not name among them, those the change reaches (`req/checks/quick-loop/reads`); a test marked
+  `every_loop` is held to no time, and runs where the change reaches it. `--with PATTERN` adds every test whose name
+  holds it, a browser's or a long one too. Where a changed test file holds tests the loop leaves out, it ends by
+  naming them. `quick.py list` says what would run and why, and runs nothing. It does not replace the whole set,
+  which runs on the pull request. A green quick loop that took over a minute ends by saying it should be optimized
+  (set by the owner on 2026-12-16, in place of a CI job judging the short tests' summed seconds against a budget).
+  Test: `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/quick-loop/failed` One command reruns the tests that failed last alone, whatever each takes.
@@ -5781,33 +5782,24 @@ nobody has decided: what the page does there is not a requirement yet.
   Test: `dev/tools/test-image/test_quick.py`.
   </details>
 
-- `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
+- `req/checks/quick-loop/reads` The quick loop picks by a map of what each test reads, kept out of the repo.
   <details>
 
-  Set by the owner on 2026-12-11. Every pull request still runs every test, so a miss costs nothing there and shows
-  what the map cannot see: after a runner's tests fail, `quick.py missed` names each failed test that
-  `quick.py affected` would have left out for the pull request's change, as a warning on the run and in its summary,
-  and fails nothing. Test:
+  Set by the owner on 2026-12-23, in place of a map in the repo of what the long tests read, which every pull request
+  moving a file had to carry. The daily `test-read-map` task (`nor-finder`) runs the loop's tests in main's Chromium
+  image while `TEST_READS` names a folder: a test's own Python, each Python and each Node it starts write there the
+  files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and `reads.py fold` makes the map
+  of it, adding each test file's imports as its text names them and, for a file the session's build wrote, what the
+  build read to write it. The run's workflow keeps it as the `test-read-map` artifact for 90 days. `read_map.py`
+  takes the newest one a run on main left, asking GitHub through `gh` at most once a day on each machine, a refusal
+  counting as asked (approved by the owner on 2026-12-23), and the loop says how old the map is; with no map, it says
+  why and runs every test it holds. The change is what differs from where the branch left main, committed or not, and
+  the files not yet tracked. A changed file reaches the tests that read it or that read a file importing it now; a
+  new file, those that listed its folder, and failing those, the readers of its nearest neighbours; a changed test
+  file, its own tests; any change, a test that asks git for every file; and a change to what the run itself reads, or
+  to `requirements.txt`, all of them. A test the map has not met always runs. Test:
+  `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_read_map.py`,
   `dev/tools/test-image/test_quick.py`.
-  </details>
-
-- `req/checks/quick-loop/reads` A generated map names the repo's files each test read, and the long tests a change reaches are picked by it.
-  <details>
-
-  Set by the owner on 2026-12-11. `dev/tools/test-image/test_reads.GENERATED.json` is recorded, never written by
-  hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
-  starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
-  `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
-  session's build wrote, what the build read to write it. The weekly `test-balance` task records it, running every
-  test in main's Chromium image, folds it and lands it with the tests' times every week (set by the owner on
-  2026-12-16, in place of the nightly Tests run recording it for the task to download); `reads.py record` makes it from a
-  run here, and `reads.py prune` takes out of it what a change deleted or moved, in that change. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
-  tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
-  listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
-  long test the map does not name is always reached; and a change to what every test runs on (the build's and the
-  test image's tools, the workflows, a file at the repo's top that is not a document) reaches them all. The quick
-  loop adds a reached long test only where a changed file reaches at most five of them, or its own file changed.
-  Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/render-cost` Each study's page is held to counts of what one action redraws, the same for a model ten times larger, and none may rise unseen.
@@ -5982,13 +5974,12 @@ nobody has decided: what the page does there is not a requirement yet.
   folder, and the tools read every part as one record.
   <details>
 
-  Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times, the files they
-  read, and the runner groups its tests join go with it. Each record keeps the shell's part where it
+  Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times
+  and the runner groups its tests join go with it. Each record keeps the shell's part where it
   was (`dev/tools/test-image/`, `dev/tools/perf/`) and a study's part under `studies/<id>/test-records/`, by the same
-  file name: what a test of the study measured, what any test read of the study's files, and a group's files under the
-  study; one study's test reading another study's file is kept by neither, mattering only
-  while both are here. Writing a record splits it, a study left with no part losing its file; reading
-  joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
+  file name: what a test of the study measured, and a group's files under the study. Writing a record splits it, a
+  study left with no part losing its file; reading
+  joins the parts, so `shard.py` and `quick.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.
   </details>
 
@@ -6067,7 +6058,8 @@ nobody has decided: what the page does there is not a requirement yet.
   so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
   (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
   `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
-  (`req/shell/site/published-files`). The check is incremental and runs in every quick loop, marked `every_loop`,
+  (`req/shell/site/published-files`). The check is incremental and runs in the quick loop of every change it reads a
+  file of, marked `every_loop`,
   whatever it takes (`req/checks/quick-loop`), with no time bound of its own. Test: `web-tests/test_types.py`.
   </details>
 
