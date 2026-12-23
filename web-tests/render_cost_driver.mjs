@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
 import { unsettled } from "./page_acts.mjs";
-import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
+import { counting, fromRest, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
 const sizes = String(timesArg ?? "").split(",").map(Number), record = mode === "record";
@@ -66,9 +66,8 @@ const chained = (a, b) => !!a && b?.follows === a.name;
 
 async function counted(s, prev, next) {
   const ctx = chained(prev, s) ? await s.prep?.(page) : await s.before?.(page);
-  await settled();
   if (base) await browser.startTracing(page, { categories: TRACED });
-  await resetCounts(page);
+  await fromRest(page);
   // nodes and listeners, and the collection they need, are the leak scenario's alone
   const collected = s.name === "leak";
   let m0 = await metrics(cdp, { collected });

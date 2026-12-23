@@ -7,6 +7,7 @@
 // listeners. Counts are exact: the same action on the same page counts the same, run after run.
 //   device.countsDrawing()                       (world.mjs) the counters in the page before any script of its own
 //   await counting(page, { layer: "#overlay", summary: "#summary-box" })   the regions to watch, by selector
+//   await fromRest(page);                        the page at rest, its cadences held, every count at zero
 //   await resetCounts(page);                     every count back to zero, the regions looked up again
 //   const c = await counts(page);                once the page is idle and drawn: what it drew since the reset
 //   const cdp = await cdpOf(page); await metrics(cdp)   the browser's own counts (Chromium alone)
@@ -15,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { idle } from "../page_until.mjs";
 import { frames } from "../page_frames.mjs";
+import { unsettled } from "../page_acts.mjs";
 import { realWorldClock } from "../fakes/real_world_clock.mjs";
 import { studyDir } from "../repo_file.mjs";
 
@@ -60,10 +62,17 @@ export async function counting(page, regions) {
   }, regions);
 }
 
-export async function resetCounts(page) {
-  // the page's cadences held still from the first reset on: what a tick redraws (the status bar's numbers each second)
-  // is the clock's, not an action's, and lands in a scenario or not by chance
+// the page brought to rest, the pointer off it, and every count at zero: where a scenario starts. Its cadences are held
+// first, so that the rest draws the last tick (the status bar's numbers each second): one after the rest would be drawn
+// with the action, and counted as the action's or not by chance
+export async function fromRest(page) {
   await realWorldClock(page).stillCadences();
+  await unsettled(page).mouse.move(...REST);
+  await idle(page);
+  await resetCounts(page);
+}
+
+export async function resetCounts(page) {
   await page.evaluate(() => {
     const c = window.__counts;
     for (const o of c.observers ?? []) o.observer.disconnect();
