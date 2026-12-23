@@ -544,7 +544,8 @@ const ON_THE_WIRE = () => {
 // each counted until it ends: answered by the browser, never by a fake, so no test holds one, and while one is under way
 // the page's work waiting on it is moving, however long a loaded machine takes (stalls.mjs). callsUncounted: those that
 // ended with the page counting no work, so that what they were waited for could come after it said it was at rest, each as
-// the call and the page's lines that made it, the innermost first; idle() fails on one (page_until.mjs)
+// the call and the page's lines that made it, the innermost first; idle() fails on one (page_until.mjs). Only a call
+// nothing waits for, persist(), which asks the person, is never one
 const ON_THE_DEVICE = () => {
   let under = 0;
   const uncounted = (window.callsUncounted = new Set());
@@ -560,7 +561,7 @@ const ON_THE_DEVICE = () => {
         const made = new Error();
         const end = () => {
           under--;
-          if (window.shellForTests?.work.busy === false) {
+          if (window.shellForTests?.work.busy === false && name !== "persist") {
             const by = [...made.stack.matchAll(/\/((?:web|studies)\/[^\s?:)]+\.js)[^\s:)]*:(\d+)/g)].slice(0, 3).map((m) => `${m[1]}:${m[2]}`);
             if (by.length) uncounted.add(`${name} by ${by.join(" < ")}`);
           }
