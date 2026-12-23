@@ -82,12 +82,13 @@ async function readingStorage(wait) {
     console.log("waited " + (Date.now() - t0));
   }
 }
-// a file of the page's, by the name the browser gives it, reading the kept files, its work counted or not
+// a file of the page's reading the kept files, its work counted or not
 const waitedFor = async (counted) => {
+  await page.route("**/web/planted.js", (r) => r.fulfill({ contentType: "text/javascript", body: "caches.keys().then(() => answered());" }));
   await page.evaluate((counted) => {
     window.shellForTests = { work: { pending: +counted, busy: counted, started: 0, doing: [] } };
     window.answered = () => { Object.assign(shellForTests.work, { pending: 0, busy: false }); window.over = true; };
-    document.head.append(Object.assign(document.createElement("script"), { textContent: `caches.keys().then(() => answered());\n//# sourceURL=${location.origin}/web/planted.js` }));
+    document.head.append(Object.assign(document.createElement("script"), { src: "/web/planted.js" }));
   }, counted);
   await page.waitForFunction(() => window.over);
   await idle(page);
