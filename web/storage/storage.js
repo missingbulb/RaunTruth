@@ -279,8 +279,8 @@ export const store = (() => {
   // A folder's previews file (req/shell/drive/previews), file its entry: the copy kept on this device while the store gives it the same
   // SHA-256, else downloaded and kept; offline, or with no entry to go by (undefined), the copy kept here. null for none.
   /** @param {PreviewsFolder} folder @param {PreviewsFile | null | undefined} file */
-  const previews = (folder, file) => (file === undefined || device.offline() ? keptPreviews(folder, device.spacing(), look)
-    : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null));
+  const previews = (folder, file) => work.during(file === undefined || device.offline() ? keptPreviews(folder, device.spacing(), look)
+    : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null), "a folder's previews read");
 
   // an image's open as a read's answer (req/shell/drive/outcomes), counted as the page's work while under way
   /** @param {Promise<StoreImage>} p @returns {Pending<ReadOutcome<StoreImage>>} */

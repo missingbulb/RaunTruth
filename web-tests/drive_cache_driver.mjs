@@ -75,12 +75,13 @@ const settle = async (p = page) => { await p.waitForFunction(() => !!st.sha); aw
 const tip = (p = page) => look(p, () => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
 
 try {
-  // the copy's write held back: the page is at work until it is kept, so the open's own click ends only then
+  // the copy's write held back, its thumbnail's let through: the page is at work until it is kept, so the open's own click
+  // ends only then
   const release = await page.evaluateHandle((id) => {
     const put = Cache.prototype.put;
     let go;
     const held = new Promise((ok) => { go = ok; });
-    Cache.prototype.put = async function (q, r) { if (String(q.url ?? q).includes(id)) await held; return put.call(this, q, r); };
+    Cache.prototype.put = async function (q, r) { if (String(q.url ?? q).includes(id) && !String(q.url ?? q).includes("drive-thumb/")) await held; return put.call(this, q, r); };
     return () => { Cache.prototype.put = put; go(); };
   }, FILE.id);
   const opening = fromDialog();

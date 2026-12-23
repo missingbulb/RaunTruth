@@ -3,6 +3,7 @@
 // flat image's preview is a colour picture of its pages, a stack's a mini-volume drawn by drawVolume, both drawn with
 // the study's channel settings.
 "use strict";
+import { work } from "../base/pending.js";
 import { drawVolume, depthOf, TURN } from "../formats/stack.js";
 import { previewedHere } from "../formats/accepts.js";
 import { resolve, ramp } from "../formats/channels.js";
@@ -93,8 +94,7 @@ export function readPreviews(buf, spacing = null, look = () => null) {
   if (!index || !Array.isArray(index.images)) return null;
 
   // a page's pixels, samples interleaved
-  /** @param {number} p @returns {Promise<PreviewPage>} */
-  const pixels = async (p) => {
+  const pixels = work.counting("a preview read", /** @returns {Promise<PreviewPage>} */ async (/** @type {number} */ p) => {
     // a page's tags but its description are numbers
     const t = /** @type {Record<number, number[]>} */ (pages[p]), W = t[256][0], H = t[257][0], spp = (t[277] || [1])[0];
     const parts = t[273].map((o, i) => new Uint8Array(buf, o, t[279][i]));
@@ -106,7 +106,7 @@ export function readPreviews(buf, spacing = null, look = () => null) {
     for (const s of strips) { out.set(s.subarray(0, out.length - at), at); at += s.length; }
     if ((t[317] || [1])[0] === 2) for (let y = 0; y < H; y++) for (let i = y * W * spp + spp; i < (y + 1) * W * spp; i++) out[i] = (out[i] + out[i - spp]) & 255;
     return { W, H, spp, data: out };
-  };
+  });
   return {
     index,
     // the TIFF's entry when the file was made, by this page's version of it, from the bytes the store has for it now; a

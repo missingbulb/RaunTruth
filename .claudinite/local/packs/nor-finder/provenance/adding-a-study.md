@@ -25,3 +25,8 @@
   first.
 - **Actor:** @missingbulb (owner) asked for it.
 - **Landed:** #1782
+
+## 2026-12-23 · reworded · any page test fails on an uncounted wait, not the shared study test alone
+- **Reason:** the check moved into every rest, the shell's own code held to it too.
+- **Actor:** @missingbulb (owner) asked for #1781.
+- **Landed:** #1787

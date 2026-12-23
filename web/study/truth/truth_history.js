@@ -46,12 +46,7 @@ import { addTips } from "../../base/tips.js";
 const replayed = work.counting("the stored history's replay", withWork);
 // whether a document shown read-only is final (req/shell/ground-truth/final): its model as stored, with the areas its
 // history checked and unchecked run on it, the history's other actions and its snapshots unread
-/**
- * @param {TruthModule} module
- * @param {ModelDoc} doc
- * @returns {Promise<boolean>}
- */
-async function finalByAreas(module, doc) {
+const finalByAreas = work.counting("whether a model is final", async (/** @type {TruthModule} */ module, /** @type {ModelDoc} */ doc) => {
   try {
     const { history, ...plain } = doc;
     let m = module.load(plain);
@@ -61,7 +56,7 @@ async function finalByAreas(module, doc) {
     }
     return !!module.final?.(m);
   } catch (e) { console.warn("whether the model is final could not be told:", e); return false; }
-}
+});
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;
@@ -74,7 +69,7 @@ const nameOfCount = (n) => `${n} edit${n === 1 ? "" : "s"}`;
 const sig = (a) => `${a.type}@${a.at}`;
 // when a stored document was saved: as a file of before says, else the time of its history's last action
 /** @type {(doc: ModelDoc | null | undefined) => Promise<string | null>} */
-const savedAt = async (doc) => doc?.created ?? (await lastBy(doc?.history).catch(() => null))?.at ?? null;
+const savedAt = async (doc) => doc?.created ?? (await work.during(lastBy(doc?.history), "when a model was saved").catch(() => null))?.at ?? null;
 
 // drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions

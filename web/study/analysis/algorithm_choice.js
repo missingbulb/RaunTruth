@@ -2,6 +2,7 @@
 // is the one the page runs, with no choice of it on the page. A (?) beside Run algorithm opens a popup saying how it works,
 // how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
 // one it is; whoever runs each of them in turn (a batch, req/setup/batch) chooses through the same reading.
+import { work } from "../../base/pending.js";
 import { redraw } from "../../base/redrawn.js";
 /** @import { StudyAlgorithm, StudyManifest } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -74,7 +75,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
       box.hidden = !named;
       if (!named) { ready = Promise.resolve([]); return; }
       /** @param {string} rel */
-      const json = (rel) => (asked[rel] ?? fetch(base + rel)).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); });
+      const json = (rel) => work.during((asked[rel] ?? fetch(base + rel)).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); }), "the study's algorithms read");
       ready = Promise.all([json(named.list), named.metrics ? json(named.metrics) : {}])
         .then(/** @type {(got: [StudyAlgorithm[], Metrics]) => StudyAlgorithm[] | Promise<never>} */ ([own, m]) => {
           if (signal.aborted) return new Promise(() => {});

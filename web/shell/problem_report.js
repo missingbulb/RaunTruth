@@ -3,6 +3,7 @@
 // submit themselves; the page sends nothing. Each page says what its own state is; the browser, whether the page supports it
 // (req/shell/browsers/supported), where the page is, and the actions kept are said alike on both.
 "use strict";
+import { work } from "../base/pending.js";
 import { identify, verdict } from "./browsers.js";
 import { after } from "../base/pacing.js";
 /** @import { SupportedBrowser } from "./browsers.js" */
@@ -88,7 +89,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
   }
   log.onChange(mark);
   log.ready.then(mark);
-  calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()).then((/** @type {{ supported: SupportedBrowser[] }} */ { supported }) => {
+  work.during(calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()), "the supported browsers read").then((/** @type {{ supported: SupportedBrowser[] }} */ { supported }) => {
     browserVerdict = verdict(thisBrowser, supported);
     if (browserVerdict.ok) return;
     icon.classList.add("unsupported");

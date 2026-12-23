@@ -145,7 +145,7 @@ export function loadBox(shell) {
     if (wantsEts && /\.ets$/i.test(name)) {
       const { name: vsiName, vsi } = wantsEts;
       wantsEts = null; /** @type {HTMLInputElement} */ ($("#file")).accept = shell.manifest.files.accept;
-      return pairBytes(vsiName, vsi, b).then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
+      return work.during(pairBytes(vsiName, vsi, b), "a pair of files put together").then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
     }
     peek()(bytes, bytes.byteLength);
     shell.openBytes(name, bytes, { kind: "local" });
@@ -165,7 +165,7 @@ export function loadBox(shell) {
         return;
       }
       const file = await ets.getFile();
-      return openLocalBytes(file.name, await file.arrayBuffer());
+      return openLocalBytes(file.name, await work.during(file.arrayBuffer(), "a file of this computer read"));
     }
     if (!remembersFiles() || !fromRemote()) return $("#file").click();
     let /** @type {FileSystemFileHandle} */ handle;
@@ -274,14 +274,10 @@ export function loadBox(shell) {
   }
   // a file opened from this computer, by the browser's reference to it: one entry however often it is opened, the
   // references the recents no longer list let go
-  /**
-   * @param {FileSystemFileHandle} handle
-   * @param {string} [known]
-   */
-  async function openLocal(handle, known) {
+  const openLocal = work.counting("a file of this computer opening", async (/** @type {FileSystemFileHandle} */ handle, /** @type {string | undefined} */ known = undefined) => {
     let /** @type {File} */ file;
     try {
-      if ((await handle.queryPermission({ mode: "read" })) !== "granted" && (await handle.requestPermission({ mode: "read" })) !== "granted")
+      if ((await handle.queryPermission({ mode: "read" })) !== "granted" && (await work.asking(handle.requestPermission({ mode: "read" }))) !== "granted")
         return notice(`${handle.name} was not opened: the browser was not allowed to read it again.`);
       file = await handle.getFile();
     } catch (e) {
@@ -303,7 +299,7 @@ export function loadBox(shell) {
     } catch (e) { console.warn("this file is not kept among the recent ones:", e); }
     showRecent();
     openLocalBytes(file.name, bytes, handle);
-  }
+  });
   /** @param {Recent} r */
   async function openLocalRecent(r) {
     const h = /** @type {FileSystemFileHandle | null | undefined} */ (await handles("readonly", (s) => s.get(r.id)).catch(() => null));

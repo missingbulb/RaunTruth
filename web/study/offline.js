@@ -10,6 +10,7 @@
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
 import { keptByPage } from "../formats/accepts.js";
+import { work } from "../base/pending.js";
 import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
@@ -120,13 +121,13 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   /** @type {(url: string) => number | null | Promise<number | null>} */
   const sizeOf = (url) => sizes.has(url) ? /** @type {number | null} */ (sizes.get(url)) : fetch(url, { method: "HEAD" })
     .then((r) => +(/** @type {string} */ (r.headers.get("content-length"))) || null, () => null).then((n) => (sizes.set(url, n), n));
-  const here = async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null));
+  const here = work.counting("whether a file is kept looked up", async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null)));
   // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   /** @type {Promise<StudyFiles[]> | null} */
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
-  const studyFiles = () => (listing ||= (async () => {
+  const studyFiles = () => (listing ||= work.during((async () => {
     const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
     const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
@@ -135,7 +136,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
-  })().catch((e) => { listing = null; throw e; }));
+  })(), "the studies' files listed").catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
   async function available() {
@@ -243,11 +244,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     await recount(s, typeof images === "string" ? [] : images);
   }
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
-  /**
-   * @param {StudyFiles} s
-   * @param {FolderImage[]} images
-   */
-  async function recount(s, images) {
+  const recount = work.counting("the download counted", async (/** @type {StudyFiles} */ s, /** @type {FolderImage[]} */ images) => {
     const asked = ++run;
     const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
@@ -263,7 +260,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     $("#offline-warn").textContent = tooMuch ? `That is more than this browser lets the site keep (${sizeText(free)}). Untick some images.` : "";
     (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = !bytes || tooMuch || isOffline() || !!ctl;
     plan = { s, python: python.urls, pythonBytes: python.bytes, images: chosen, bytes };
-  }
+  });
 
   // a row's part in a download, as its data-state: waiting, downloading (with how much of it is in) or done (marked kept);
   // none once a download ends before it
@@ -378,7 +375,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
     stored();
     const soFar = images ? ` ${images === 1 ? "1 image" : images + " images"} kept so far.` : "";
-    const persisted = await navigator.storage?.persisted?.().catch(() => false);
+    const persisted = await work.during(navigator.storage?.persisted?.().catch(() => false), "whether the browser keeps it asked");
     const keptFor = persisted ? "The browser keeps it until you delete it here." : "The browser may clear it if this device runs low on space.";
     if (error) {
       // what is kept stays kept: the popup counts again, Download offered for the rest once the network allows

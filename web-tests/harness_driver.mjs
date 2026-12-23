@@ -82,6 +82,18 @@ async function readingStorage(wait) {
     console.log("waited " + (Date.now() - t0));
   }
 }
+// a file of the page's reading the kept files, its work counted or not
+const waitedFor = async (counted) => {
+  await page.route("**/web/planted.js", (r) => r.fulfill({ contentType: "text/javascript", body: "caches.keys().then(() => answered());" }));
+  await page.evaluate((counted) => {
+    window.shellForTests = { work: { pending: +counted, busy: counted, started: 0, doing: [] } };
+    window.answered = () => { Object.assign(shellForTests.work, { pending: 0, busy: false }); window.over = true; };
+    document.head.append(Object.assign(document.createElement("script"), { src: "/web/planted.js" }));
+  }, counted);
+  await page.waitForFunction(() => window.over);
+  await idle(page);
+};
+
 const CASES = {
   // a wait nothing left can end (req/checks/test-waits/stalls): the test holding the call the page's work waits on, or
   // the page's work waiting on nothing on its way; and one a page timer ends, with and without a call held
@@ -174,6 +186,9 @@ const CASES = {
       await idle(page);
     });
   },
+  // the page's file waits for what the browser keeps, counted as its work or not, and rests once it is answered
+  countedwait: () => waitedFor(true),
+  uncountedwait: () => waitedFor(false),
   // the page went to a new document between the wait seeing the old one at rest and the next read, the new one's shell
   // not yet there, as a click that navigates leaves it on WebKit (missingbulb/RaunTruth#1467): idle waits for the new
   // document's work, never failing on the shell's absence

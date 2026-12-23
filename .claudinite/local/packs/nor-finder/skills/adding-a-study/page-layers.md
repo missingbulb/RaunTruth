@@ -47,7 +47,7 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
 9. **What a study waits for is counted**: a promise nothing awaits (a digest, a decoded picture, a kept file, a
    worker's answer) goes through `shell.work.during(promise, "what it is")`, or `shell.work.counting` for a function
    called over and over. Uncounted, it lands after the page has said it is at rest, on whatever the person or a test
-   does next. The tests of every study fail on one, naming the file.
+   does next. Any page test fails on one at its next rest, naming the line.
 
 Every study's page module declares `export const viewState = {...}`, its own keys and their first values (`{}` where it
 keeps none); the shell refuses a study whose page module declares none, with a warning, and opens it with no page code
