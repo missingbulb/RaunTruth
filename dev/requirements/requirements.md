@@ -5661,6 +5661,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
   uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
   image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
+  What the study's own code waits for of the browser (a kept file, a digest, a decoded picture) is counted as the page's
+  work, so that nothing of it lands once the page says it is at rest (asked for by the owner on 2026-12-23).
   Every button of the task on show, every kind of item in the menu over the image and every key the study declares is
   taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
   made again they are as the gesture left them, a key does what its control does, and
@@ -5826,14 +5828,16 @@ nobody has decided: what the page does there is not a requirement yet.
   action
   recorded as scaling, the counts are equal at both sizes, but for the Summary's text, held to each size's own record
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
-  behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
+  behind.
+  The page's cadences are held before it comes to rest, so that a tick is drawn before the counts start.
+  A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
   Time and memory are
   measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
   rows a week of changes should have added). Test:
   `web-tests/test_every_study_render_cost_page.py`,
-  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
+  `web-tests/test_render_cost.py`, `web-tests/test_counts_from_rest_page.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; each state's expectations are computed from it, and a browser walks the paths to check it.
