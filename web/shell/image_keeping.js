@@ -148,7 +148,7 @@ export function imageKeeping(shell) {
    * @param {KeptWhere} [where]
    */
   async function saveImage(id, name, bytes, where = {}) {
-    await keepImage(id, name, bytes, where);
+    await work.during(keepImage(id, name, bytes, where), "an image kept");
     diskBar();
   }
   return { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, turning, imageUrl };

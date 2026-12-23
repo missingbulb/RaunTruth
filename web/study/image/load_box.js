@@ -145,7 +145,7 @@ export function loadBox(shell) {
     if (wantsEts && /\.ets$/i.test(name)) {
       const { name: vsiName, vsi } = wantsEts;
       wantsEts = null; /** @type {HTMLInputElement} */ ($("#file")).accept = shell.manifest.files.accept;
-      return pairBytes(vsiName, vsi, b).then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
+      return work.during(pairBytes(vsiName, vsi, b), "a pair of files put together").then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
     }
     peek()(bytes, bytes.byteLength);
     shell.openBytes(name, bytes, { kind: "local" });
@@ -165,7 +165,7 @@ export function loadBox(shell) {
         return;
       }
       const file = await ets.getFile();
-      return openLocalBytes(file.name, await file.arrayBuffer());
+      return openLocalBytes(file.name, await work.during(file.arrayBuffer(), "a file of this computer read"));
     }
     if (!remembersFiles() || !fromRemote()) return $("#file").click();
     let /** @type {FileSystemFileHandle} */ handle;

@@ -121,7 +121,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   /** @type {(url: string) => number | null | Promise<number | null>} */
   const sizeOf = (url) => sizes.has(url) ? /** @type {number | null} */ (sizes.get(url)) : fetch(url, { method: "HEAD" })
     .then((r) => +(/** @type {string} */ (r.headers.get("content-length"))) || null, () => null).then((n) => (sizes.set(url, n), n));
-  const here = async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null));
+  const here = work.counting("whether a file is kept looked up", async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null)));
   // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   /** @type {Promise<StudyFiles[]> | null} */
@@ -375,7 +375,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
     stored();
     const soFar = images ? ` ${images === 1 ? "1 image" : images + " images"} kept so far.` : "";
-    const persisted = await navigator.storage?.persisted?.().catch(() => false);
+    const persisted = await work.during(navigator.storage?.persisted?.().catch(() => false), "whether the browser keeps it asked");
     const keptFor = persisted ? "The browser keeps it until you delete it here." : "The browser may clear it if this device runs low on space.";
     if (error) {
       // what is kept stays kept: the popup counts again, Download offered for the rest once the network allows
