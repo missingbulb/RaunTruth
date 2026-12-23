@@ -13,7 +13,7 @@ import path from "node:path";
 
 import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
-import { world } from "./world.mjs";
+import { world, unsettled } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { frames } from "./page_frames.mjs";
 import { held } from "./held.mjs";
@@ -68,7 +68,7 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("data-help") }));
   await mustHold(box.text === "v" + VERSION && !box.title, `the version box shows "${box.text}" with no tooltip`);
   const slow = gate = held();
-  await page.click("#sb-version");
+  await unsettled(page).click("#sb-version");
   await slow.asked;
   await mustHold(await page.evaluate(() => $("#history-dlg").open && $("#history-title").textContent === "Version history"), "clicking it opens Version history");
   slow.release();
@@ -192,7 +192,7 @@ const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
     const { ctx, page } = await open("0.10928.2");
     await mustHold(!(await bubble(page)) && await stored(page) === "0.10928.2", "no history: no bubble, and the version seen is kept for next time");
     const slow = gate = held();
-    await page.click("#sb-version");
+    await unsettled(page).click("#sb-version");
     await slow.asked;
     slow.release();
     await readsDone(page);

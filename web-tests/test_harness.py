@@ -31,7 +31,7 @@ def run(case):
 
 
 # the cases whose run passes, each in a world and on a page of its own
-PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
+PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'countedwait', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
 
 
 @pytest.fixture(scope='session')
@@ -109,6 +109,13 @@ def test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_cal
     r = run('uncounted')
     assert r.returncode == 1 and 'GET https://www.googleapis.com/drive/v3/files?q=slow' in r.stderr, r.stdout + r.stderr
     r = ran(passing, 'countedcall')
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_a_page_that_waited_for_the_browser_uncounted_fails_naming_its_file(passing):
+    r = run('uncountedwait')
+    assert r.returncode == 1 and 'keys by web/planted.js:1' in r.stderr, r.stdout + r.stderr
+    r = ran(passing, 'countedwait')
     assert r.returncode == 0, r.stdout + r.stderr
 
 

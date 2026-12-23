@@ -94,7 +94,7 @@ try {
     await page.waitForFunction(() => !document.documentElement.classList.contains("offline") && !document.querySelector("#offline-go").disabled);
     await idle(page);
   };
-  // a download ended short, as the popup says once what it kept is read back, which the page does not count as its work
+  // a download ended short, as the popup says once what it kept is read back
   const cutShort = async () => { await orMissed(page.waitForFunction(() => /^Could not finish/.test(document.querySelector("#offline-msg").textContent))); await idle(page); };
   // the subfolder deleted as the popup reads it
   let gate = held();

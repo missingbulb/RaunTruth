@@ -543,8 +543,8 @@ const ON_THE_WIRE = () => {
 // the page's calls to what the browser keeps for it alone (Cache Storage, a body read out of it, the storage estimate),
 // each counted until it ends: answered by the browser, never by a fake, so no test holds one, and while one is under way
 // the page's work waiting on it is moving, however long a loaded machine takes (stalls.mjs). callsUncounted: those that
-// ended with the page counting no work, so that what they were waited for came after it said it was at rest, each as the
-// call and the page's file that made it
+// ended with the page counting no work, so that what they were waited for could come after it said it was at rest, each as
+// the call and the page's lines that made it, the innermost first; idle() fails on one (page_until.mjs)
 const ON_THE_DEVICE = () => {
   let under = 0;
   const uncounted = (window.callsUncounted = new Set());
@@ -560,7 +560,10 @@ const ON_THE_DEVICE = () => {
         const made = new Error();
         const end = () => {
           under--;
-          if (window.shellForTests?.work.pending === 0) uncounted.add(`${name} by ${/\/(?:web|studies)\/[^\s?:)]+\.js/.exec(made.stack)?.[0] ?? "no file of the page's"}`);
+          if (window.shellForTests?.work.busy === false) {
+            const by = [...made.stack.matchAll(/\/((?:web|studies)\/[^\s?:)]+\.js)[^\s:)]*:(\d+)/g)].slice(0, 3).map((m) => `${m[1]}:${m[2]}`);
+            if (by.length) uncounted.add(`${name} by ${by.join(" < ")}`);
+          }
         };
         asked.then(end, end);
         return asked;

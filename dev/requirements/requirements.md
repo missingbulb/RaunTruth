@@ -5627,7 +5627,11 @@ nobody has decided: what the page does there is not a requirement yet.
   it exits on a warning or error the page or the browser wrote that no case declared with `expecting()`, by a loose
   pattern; a case declaring one that never came fails too. A case's declaration stands until every open page of the
   site has ended the work the case set off (`web/base/pending.js`, which counts a save waiting to go as work), so a failure
-  of that work is heard inside it; a page left working for good fails the case, naming the work. A driver still running
+  of that work is heard inside it; a page left working for good fails the case, naming the work.
+  A page that says it is at rest while a call to an outside system is on its way, or that waited for the browser (a kept
+  file, a body read, a digest) while it counted no work, fails the test at its next rest, naming the call and the page's
+  lines that made it (asked for by the owner on 2026-12-23, missingbulb/RaunTruth#1781).
+  A driver still running
   at its test's bound is asked to stop, and says what the page did lately before it ends. Each context it opens reaches the network through a server
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and
   turns away every other request leaving the machine; the run fails when a test's own route answers what a fake does.
@@ -5661,8 +5665,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
   uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
   image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
-  What the study's own code waits for of the browser (a kept file, a digest, a decoded picture) is counted as the page's
-  work, so that nothing of it lands once the page says it is at rest (asked for by the owner on 2026-12-23).
+  What the study's own code waits for of the browser is counted as the page's work, as the page's own is
+  (`req/checks/clean-console`).
   Every button of the task on show, every kind of item in the menu over the image and every key the study declares is
   taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
   made again they are as the gesture left them, a key does what its control does, and
