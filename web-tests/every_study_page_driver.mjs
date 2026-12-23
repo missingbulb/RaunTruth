@@ -6,6 +6,7 @@
 //           all of it is taken back and made again; in view mode nothing offered changes anything
 //   leaks   each thing a person does over and over keeps no more nodes or listeners: an edit undone and
 //           made again, the analysis started again, the image opened again, another study and back
+// and in both, what the study's own code waits for is work the page counts
 //   node web-tests/every_study_page_driver.mjs CASE STUDY ANSWERS STUDIES ROOT FILE
 // Exits 1 on what does not hold, 2 when it cannot run.
 // How it works: it knows nothing of the study but its id, so it reads the study's controls off the page itself (the
@@ -163,6 +164,13 @@ const begin = async () => {
   const start = await read();
   await check(!start.did && !start.final, "a run alone leaves nothing to undo, and is no finished ground truth");
   return start;
+};
+
+// what the study began of its own and the page did not count: its answer lands after the page has said it is at rest, on
+// whatever a person, or a test, does next
+const counted = async () => {
+  const own = await page.evaluate((id) => [...window.callsUncounted].filter((c) => c.includes(`/${id}/web/`)), study);
+  await check(!own.length, "what the study's own code waits for is counted as the page's work (shell.work)", own);
 };
 
 const CASES = {
@@ -357,4 +365,5 @@ const CASES = {
   },
 };
 await CASES[CASE]();
+await counted();
 await done(0);

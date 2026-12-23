@@ -542,9 +542,12 @@ const ON_THE_WIRE = () => {
 
 // the page's calls to what the browser keeps for it alone (Cache Storage, a body read out of it, the storage estimate),
 // each counted until it ends: answered by the browser, never by a fake, so no test holds one, and while one is under way
-// the page's work waiting on it is moving, however long a loaded machine takes (stalls.mjs)
+// the page's work waiting on it is moving, however long a loaded machine takes (stalls.mjs). callsUncounted: those that
+// ended with the page counting no work, so that what they were waited for came after it said it was at rest, each as the
+// call and the page's file that made it
 const ON_THE_DEVICE = () => {
   let under = 0;
+  const uncounted = (window.callsUncounted = new Set());
   Object.defineProperty(window, "callsOnTheDevice", { get: () => under });
   const count = (proto, names) => {
     for (const name of names) {
@@ -554,7 +557,11 @@ const ON_THE_DEVICE = () => {
         const asked = own.apply(this, a);
         if (!(asked instanceof Promise)) return asked;
         under++;
-        const end = () => { under--; };
+        const made = new Error();
+        const end = () => {
+          under--;
+          if (window.shellForTests?.work.pending === 0) uncounted.add(`${name} by ${/\/(?:web|studies)\/[^\s?:)]+\.js/.exec(made.stack)?.[0] ?? "no file of the page's"}`);
+        };
         asked.then(end, end);
         return asked;
       };
@@ -564,6 +571,10 @@ const ON_THE_DEVICE = () => {
   count(window.Cache?.prototype, ["match", "matchAll", "keys", "put", "add", "addAll", "delete"]);
   count(window.Response?.prototype, ["blob", "arrayBuffer", "text", "json", "formData", "bytes"]);
   count(window.StorageManager?.prototype, ["estimate", "persist", "persisted"]);
+  count(window.Blob?.prototype, ["arrayBuffer", "text", "bytes"]);
+  count(window.SubtleCrypto?.prototype, ["digest"]);
+  count(window.HTMLImageElement?.prototype, ["decode"]);
+  count(window, ["createImageBitmap"]);
 };
 
 // A fake's knob a test turns as a plain step, which cannot wait: turned under work a page has under way, the work
