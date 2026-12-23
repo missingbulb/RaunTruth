@@ -6,7 +6,7 @@ import pytest
 from drivers import run_driver
 from render_cost import HERE, studies_list
 
-pytestmark = pytest.mark.chromium_only
+pytestmark = [pytest.mark.full, pytest.mark.chromium_only]
 
 
 def test_a_tick_is_never_counted_against_an_action(tmp_path):
