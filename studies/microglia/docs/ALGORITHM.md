@@ -19,7 +19,7 @@ place) of one plane, every size in µm from the `.vsi`'s own pixel size:
 3. Each cell's radius: the area around its peak above half its height over a 12 µm background, smoothed at 0.7 µm,
    as a disc; left unmeasured (no `r`) where that area runs out of an 8 µm window, so a process or a haze patch is
    not given a radius.
-4. Cells inside the image's damaged areas are left out.
+4. Cells inside the image's damaged areas are left out (since M3, no pixel of them is read).
 
 The two versions differ only in `level`: `blobs` at 6σ, `bright` at 8σ, the default (the owner chose 8σ on 2026-12-08: fewer candidates, mostly sharp somata). DATA-REVIEW found ≥ 8σ marks
 almost all on somata and about half of the 6–8σ marks too, by eye, on one image; 6σ was chosen as the default to
@@ -114,3 +114,18 @@ halo (see below), which puts CD68 at a cell's rim inside it; the median cell hol
 
 **Next, once outlines are tagged:** the outline IoU per version (`scorer.py`), then the low level and the blur
 against it; the Sholl and shell profiles against the tagged outlines' own.
+
+## M3 — no pixel of a damaged area is read (2026-12-24)
+
+**What was wrong.** Cells inside a damaged area were left out, but its pixels still set the plane's noise and haze, so
+what a fold or a tear held changed the cells found elsewhere (missingbulb/RaunTruth#1773, decided by the owner on
+2026-12-22).
+
+**What changed** ([`../algorithm/undamaged.py`](../algorithm/undamaged.py)). The damaged pixels of every plane are put
+at the median of the others before any step, and every median and spread of a whole plane is taken of the others alone:
+the blob response, the haze and ridge noise, the DAPI gate and the CD68 noise.
+
+**Delta** (`bright`, section 112-3, no truth, so counts only; an area over about a quarter of it marked, 95 of its 123 cells
+outside). With a bright fold drawn in the area: 74 found before, 92 now. With the area's own tissue in it: 95 before,
+92 now, the same 92 whatever it holds. The three let go stand far from the area: the DAPI gate's sigma is now the
+remaining tissue's, and their nuclei were just over it. With nothing marked, every answer is bit-identical.

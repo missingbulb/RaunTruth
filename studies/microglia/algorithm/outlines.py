@@ -8,6 +8,7 @@ import numpy as np
 from scipy import ndimage as ndi
 
 import somata
+import undamaged
 
 EIGHT = np.ones((3, 3), bool)
 # [scale] the haze's scale: anything broader than a cell's arbor is background
@@ -38,19 +39,20 @@ def robust(x):
     return somata.robust_spread(x)
 
 
-def flat(plane, um):
+def flat(plane, um, bad=None):
     """The plane over its haze: the plane less its broad background, smoothed under a process's width; and the
     robust sigma of its noise."""
     a = plane.astype(np.float32)
     s = ndi.gaussian_filter(a, FOREGROUND_UM / um) - ndi.gaussian_filter(a, BACKGROUND_UM / um)
     # the noise's spread from the pixels at or below the haze, mirrored: the bright side is the signal's
-    low = s[s <= np.median(s)]
-    med = float(np.median(s))
+    v = undamaged.sound(s, bad)
+    low = v[v <= np.median(v)]
+    med = float(np.median(v))
     spread = 1.4826 * float(np.median(med - low)) if low.size else 1.0
     return s - med, max(spread, 1e-6)
 
 
-def ridges(plane, um):
+def ridges(plane, um, bad=None):
     """How much each pixel lies on a bright thin line, a process, in robust sigmas: the Hessian's most negative
     eigenvalue, scale-normalised, at the processes' widths, the larger of the scales."""
     a = plane.astype(np.float32)
@@ -63,14 +65,13 @@ def ridges(plane, um):
         lam = 0.5 * (xx + yy - np.sqrt((xx - yy) ** 2 + 4 * xy * xy))
         r = np.maximum(-lam, 0) * s * s
         best = r if best is None else np.maximum(best, r)
-    med = float(np.median(best))
-    spread = 1.4826 * float(np.median(np.abs(best - med)))
+    med, spread = robust(undamaged.sound(best, bad))
     return (best - med) / max(spread, 1e-6)
 
 
-def foreground(iba1, um):
-    s, spread = flat(iba1, um)
-    z, rz = s / spread, ridges(iba1, um)
+def foreground(iba1, um, bad=None):
+    s, spread = flat(iba1, um, bad)
+    z, rz = s / spread, ridges(iba1, um, bad)
     weak = (z > LOW) | ((rz > RIDGE_LOW) & (z > 0))
     strong = z > HIGH
     lab, n = ndi.label(weak, EIGHT)
@@ -80,11 +81,11 @@ def foreground(iba1, um):
     return keep[lab], s, spread
 
 
-def nuclei_at(dapi, um, at):
+def nuclei_at(dapi, um, at, bad=None):
     """Each soma centre's DAPI over the haze, in robust sigmas, the best within NUCLEUS_REACH_UM; and where."""
     a = dapi.astype(np.float32)
     s = ndi.gaussian_filter(a, NUCLEUS_UM / um) - ndi.gaussian_filter(a, BACKGROUND_UM / um)
-    med, spread = robust(s)
+    med, spread = robust(undamaged.sound(s, bad))
     spread = max(spread, 1e-6)
     z = (s - med) / spread
     w = max(1, int(round(NUCLEUS_REACH_UM / um)))
@@ -151,17 +152,17 @@ def markers_of(cells, shape, um):
     return markers
 
 
-def find(planes, um, level=6.0, damaged=()):
+def find(planes, um, level=6.0, damaged=(), bad=None):
     """The cells: [{x, y, r, strength, nucleus, dapi, box, mask}], strongest first, box [x0, y0, x1, y1] in the image's
     pixels and mask the cell's pixels in it; and the Iba1 foreground. A soma counts only with a nucleus at its centre;
     each cell is the foreground its soma reaches first, within REACH_UM of it, the piece joined to the soma."""
     dapi, iba1 = planes[0], planes[1]
-    found = somata.find(iba1, um, level, damaged)
+    found = somata.find(iba1, um, level, damaged, bad)
     cells = []
-    for c, (z, p) in zip(found, nuclei_at(dapi, um, [(c['y'], c['x']) for c in found])):
+    for c, (z, p) in zip(found, nuclei_at(dapi, um, [(c['y'], c['x']) for c in found], bad)):
         if z >= NUCLEUS_LEVEL:
             cells.append(dict(c, dapi=round(z, 2), nucleus=[int(p[0]), int(p[1])]))
-    fg, s, spread = foreground(iba1, um)
+    fg, s, spread = foreground(iba1, um, bad)
     H, W = fg.shape
     reach = REACH_UM / um
     lab = grow(markers_of(cells, (H, W), um), s / spread, fg, int(np.ceil(reach)))

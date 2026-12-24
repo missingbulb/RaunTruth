@@ -40,8 +40,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
 - `req/microglia/algorithm/finds-somata` Each version finds each soma once, at its centre, with its half-height radius, whatever the image's pixel size or orientation.
   <details>
 
-  None on the processes, and none in the image's damaged areas (`req/shell/data/damaged`); every size in µm, from the
-  file's own pixel size. On drawn cells: it says nothing of the finder's quality on the sections. Test:
+  None on the processes, and none in the image's damaged areas (`req/shell/data/damaged`), no pixel of which is read,
+  so what they hold changes nothing found elsewhere (the owner, 2026-12-22); every size in µm, from the file's own
+  pixel size. On drawn cells: it says nothing of the finder's quality on the sections. Test:
   `algorithm-tests/test_finder.py`.
   </details>
 
