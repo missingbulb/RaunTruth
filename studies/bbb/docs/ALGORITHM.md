@@ -42,6 +42,16 @@ outside).
 **Rejected**: the median ratio (0.017) as α, since it would subtract true vessel signal wherever vessels hold
 intravascular IgG.
 
+## B3 — no pixel of a damaged area is read (2026-12-24)
+
+**What was wrong**: fragments and metrics left the damaged areas out, but their pixels still set each plane's noise,
+the IgG levels, the bleed's α and which planes are valid (missingbulb/RaunTruth#1773, decided by the owner on 2026-12-22).
+**What changed**, in every version: the damaged columns are put at each plane's median of the others before any step, and
+every statistic of a plane is taken of the others alone.
+**Delta** (`v1`, a 900 px, 12-plane crop of the first stack, no truth; an area over about a quarter of it marked): with a bright
+fold drawn in the area, 17 fragments before and 35 now, IgG-positive outside 0.11% before and 1.18% now; with the area's own
+tissue in it, 34 before and 35 now, 1.55% before and 1.18% now. With nothing marked, every answer is bit-identical.
+
 ## `mip` — the lab's Fiji protocol as a 2D baseline
 
 `IMAGEJ-PROTOCOL.md` automated: max projections of the valid planes, CD31 over 4 robust sigmas of its own

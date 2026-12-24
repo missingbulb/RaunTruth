@@ -56,18 +56,33 @@ def read(path):
                 igg=np.ascontiguousarray(stack[IGG]), um=um, spacing=spacing, name=os.path.basename(path))
 
 
-def _tissue(image, damaged):
-    """T: the valid planes, less the damaged areas ([[x, y], ...] polygons in the stack's pixels) through every plane."""
-    import compartments as C
-    shape = image['cd31'].shape
-    planes = C.valid_planes(image['dapi'])
-    t = np.zeros(shape, bool)
-    t[planes] = True
+def _undamaged(image, damaged):
+    """The stack with its damaged columns ([[x, y], ...] polygons in its pixels, through every plane) at each plane's
+    level outside them, so that nothing they held reaches a step; and those columns [Y, X], None for none."""
+    bad = np.zeros(image['cd31'].shape[1:], bool)
     for poly in damaged or ():
         from skimage.draw import polygon
         p = np.asarray(poly, dtype=float)
-        rr, cc = polygon(p[:, 1], p[:, 0], shape[1:])
-        t[:, rr, cc] = False
+        bad[polygon(p[:, 1], p[:, 0], bad.shape)] = True
+    if not bad.any():
+        return image, None
+    stacks = {}
+    for k in ('dapi', 'cd31', 'igg'):
+        stacks[k] = image[k].copy()
+        for plane in stacks[k]:
+            plane[bad] = 0 if bad.all() else np.median(plane[~bad])
+    return dict(image, **stacks), bad
+
+
+def _tissue(image, bad):
+    """T: the valid planes, less the damaged columns."""
+    import compartments as C
+    shape = image['cd31'].shape
+    planes = C.valid_planes(image['dapi'], bad=bad)
+    t = np.zeros(shape, bool)
+    t[planes] = True
+    if bad is not None:
+        t[:, bad] = False
     return t, planes
 
 
@@ -86,12 +101,13 @@ def run_3d(image, z_step=None, damaged=(), low=3.0, high=6.0, igg_k=4.0, max_lum
         raise ValueError('The file records no pixel size in µm, which every size the algorithm uses is measured in.')
     t0, um = time.time(), image['um']
     z_step = z_step if z_step is not None else image.get('spacing')
-    t, planes = _tissue(image, damaged)
-    cd31, alpha = C.unmix(image['cd31'], image['igg']) if unmix else (image['cd31'], None)
-    contrast = C.cd31_contrast(cd31, um)
+    image, bad = _undamaged(image, damaged)
+    t, planes = _tissue(image, bad)
+    cd31, alpha = C.unmix(image['cd31'], image['igg'], bad=bad) if unmix else (image['cd31'], None)
+    contrast = C.cd31_contrast(cd31, um, bad=bad)
     e = C.hysteresis(contrast, low, high)
     v = C.fill_lumens(e, um, max_lumen_um=max_lumen_um)
-    g, levels = C.igg_positive(image['igg'], um, k=igg_k)
+    g, levels = C.igg_positive(image['igg'], um, k=igg_k, bad=bad)
     frags, _ = C.fragments(e & t, contrast, um, z_step)
     m = M.measure(t, e, v, g, image['igg'], um, z_step)
     return dict(format=FORMAT, um=um, z_step=z_step, planes=[int(i) for i in np.nonzero(planes)[0]],
@@ -108,18 +124,19 @@ def run_mip(image, z_step=None, damaged=(), igg_k=4.0, k=4.0, min_area_um2=2.0, 
     import metrics as M
     from scipy import ndimage as ndi
     t0, um = time.time(), image['um']
-    t, planes = _tissue(image, damaged)
+    image, bad = _undamaged(image, damaged)
+    t, planes = _tissue(image, bad)
     sel = planes if planes.any() else slice(None)
     cd = image['cd31'][sel].max(0).astype(np.float32)[None]
     ig = image['igg'][sel].max(0)[None]
-    contrast = C.cd31_contrast(cd, um)
+    contrast = C.cd31_contrast(cd, um, bad=bad)
     e = contrast > k
     lab, n = ndi.label(e[0])
     if n:
         area = np.bincount(lab.ravel())[1:] * um * um
         e[0] = np.concatenate([[False], area >= min_area_um2])[lab]
     v = C.fill_lumens(e, um, max_lumen_um=max_lumen_um)
-    g, levels = C.igg_positive(ig, um, k=igg_k)
+    g, levels = C.igg_positive(ig, um, k=igg_k, bad=bad)
     t2 = t.any(0)[None]
     frags, _ = C.fragments(e & t2, contrast, um, um)
     m = M.measure(t2, e, v, g, ig, um, None)
