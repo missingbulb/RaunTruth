@@ -5650,6 +5650,8 @@ nobody has decided: what the page does there is not a requirement yet.
   a model holding only what the schema names, each element named once, the same when run again, the image left as it
   was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
   lies in either half when that half is damaged, or marks the area in the model.
+  Of a study that keeps no areas in its model, the answer is the same whatever the pixels inside a damaged area hold (the
+  owner, 2026-12-22).
   Its scorer is the study's own to test: no test here says how an answer is to be scored (the owner, 2026-12-22).
   A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
   image was checked (`req/lab/gt-tasks-done`).
