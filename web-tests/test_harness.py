@@ -31,7 +31,7 @@ def run(case):
 
 
 # the cases whose run passes, each in a world and on a page of its own
-PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'countedwait', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
+PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'countedwait', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'cutmany', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
 
 
 @pytest.fixture(scope='session')
@@ -149,6 +149,16 @@ def test_a_warning_says_the_values_the_page_gave_it():
 def test_a_refused_and_a_failed_load_are_declared_in_the_same_words_on_every_engine(passing):
     r = ran(passing, 'refused')
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_every_cut_request_among_many_is_said_as_a_failed_load(passing):
+    r = ran(passing, 'cutmany')
+    assert r.returncode == 0 and 'failed 200' in r.stdout, r.stdout + r.stderr
+
+
+def test_an_answer_with_a_doubled_cors_header_fails_the_run():
+    r = run('doubledheader')
+    assert r.returncode == 1 and 'refused' in r.stdout and '/twice' in r.stderr, r.stdout + r.stderr
 
 
 def test_a_failed_run_says_what_the_page_did_before_it():
