@@ -97,7 +97,7 @@ function heard(m) {
   const where = m.location()?.url, among = [...declared], going = CUT && m.page() && leaving.has(m.page());
   const dark = !BLOBS_READ_OFFLINE && m.page() && offlineNow.has(m.page().context());
   // read: whether the text is the values' own, read from the page
-  const say = (text, read) => said(m.type(), where ? asCut(text, where) : text, where && !text.includes(where) ? where : "", among,
+  const say = (text, read) => said(m.type(), reasonAsCut(where ? asCut(text, where) : text), where && !text.includes(where) ? where : "", among,
     going && (CUT.test(text) || !read) ? "as its page was left" : dark && /Blob/.test(text) ? "a blob Playwright's offline refused" : "");
   const args = m.args();
   // the browser's own messages carry no values
@@ -256,6 +256,10 @@ async function workersGoOffline(ctx, outside) {
 const cuts = new Map();
 const cutName = (href) => cuts.get(href) || cuts.get(href.match(/^https:\/\/[^/]+/)?.[0]);
 const asCut = (text, href) => (cutName(href) ? text.replace(/net::ERR_\w+/, "net::" + cutName(href)) : text);
+// Firefox gives now and then, of a cross-origin request cut before any answer, the reason of an answer whose header came
+// twice: said with the reason it gives of every other cut one. The same reason of a request nothing cut stays as it is.
+const MISREASONED = /(remote resource at (\S+)\. \(Reason: )Multiple CORS header [^)]*\)/;
+const reasonAsCut = (text) => text.replace(MISREASONED, (whole, before, href) => (cutName(href) ? `${before}CORS request did not succeed)` : whole));
 
 // the contexts a test has taken offline: there, on an engine whose offline refuses the page its own blobs
 // (engine.mjs), what the page writes of a blob it could not read is the harness's doing, not the page's
