@@ -19,3 +19,10 @@
 - **Reason:** the weekly explorer run now files one issue for all its findings.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-6
+
+## 2026-12-29 · strengthened · a misunderstanding is a class of its own, and accepting one refines its requirement
+- **Source:** the owner: "there might be nothing to fix"; and of remembering what they accept, "if
+  that means refining requirements spec - that's ok."
+- **Reason:** with nothing written down, an accepted finding came back the next week.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6

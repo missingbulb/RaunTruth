@@ -1,33 +1,61 @@
 # Walk the page and file what it finds
 
 Follow the [exploring-the-ui](../../skills/exploring-the-ui/SKILL.md) skill over the whole page, not one change:
-its steps 1 to 5 choose, walk and triage, and this run files one issue where the skill would hand over.
+its steps 1 to 6 choose, walk and triage, and this run files one issue where the skill would hand over. The page is
+not touched here: only `web-tests/explore/` is, where a finding was the explorer's own mistake.
 
-1. Set up the page tests as the repo's environment does, then walk **every** world in `web-tests/explore/worlds/`,
-   focused on what changed in the last week:
+1. Set up the page tests as the repo's environment does. Then the personas first, so that time never cuts them:
+   cast them over all worlds, start each session, and hand each to a fresh subagent, as the skill's steps 3 to 5 say.
+
+   ```
+   node web-tests/explore/cast.mjs --seed "$(( $(date +%s) / 604800 ))" --out /tmp/explore/cast
+   ```
+
+2. While they walk, walk **every** world in `web-tests/explore/worlds/` as QA, focused on what changed in the last week:
 
    ```
    node web-tests/explore/explore.mjs --world WORLD --seed SEED --steps 200 --focus-diff "$(git rev-list -1 --before='8 days ago' origin/main)" --out /tmp/explore/WORLD-SEED
    ```
 
-   Seeds start at the ISO week number (`date +%V`), so each week walks new ground, and go on as the skill's step 3
+   Seeds start at the ISO week number (`date +%V`), so each week walks new ground, and go on as the skill's step 2
    says, until two seeds in a row add no new finding.
-2. Triage each finding as the skill's step 5 says - a bug, a gap, a call, or an unexpected change that is right -
-   shrink it to its fewest steps, and generalize it to the cause its steps share with their siblings. Fix nothing
-   here, and change no file: an unexpected change that is right, or a finding that is the fake's, is listed too, as
-   work on the tests.
-3. Before filing, search the repo's open and closed issues for each finding's `sig`. One already filed is not filed
-   again: its issue gets a comment saying which of its findings recurred this week (world, seed, step), one comment
-   an issue however many recurred. One the owner declined, its issue closed as not planned or its entry struck
-   through, is left alone.
-4. File **one issue for the whole run**, holding every new finding, only once all are triaged; a run with none files
+3. Triage every finding, QA's and the personas', as the skill's step 6 says: made sure of now, thought over by a fresh
+   judge, then shrunk and generalized to the cause its steps share with their siblings.
+4. Fix the explorer's own mistakes in `web-tests/explore/`, each with a test that failed on it, and run
+   `web-tests/explore/test_explore.py` whole. Never quiet a check to be rid of a finding: teach it what tells right from
+   wrong, or leave the finding to the owner. One whose fix lies elsewhere (a fake, the shell-states rules) goes in the
+   issue as work on the tests.
+5. Before filing, search the repo's open and closed issues for each finding's `sig`, or for a persona's finding its
+   place and cause. One already filed is not filed again: its issue gets a comment saying which of its findings
+   recurred this week (world, seed, step), one comment an issue however many recurred. One the owner declined, its
+   issue closed as
+   not planned or its entry struck through, or accepted in its requirement, is left alone.
+6. File **one issue for the whole run**, holding every new finding, only once all are triaged; a run with none files
    no issue. Title it "Explorer findings, week WW: N new" and label it `explorer`. Its body:
-   - First a checklist, one line a finding, numbered, the bugs first, then gaps, calls and tests: the class and the
-     finding's general cause as a person sees it, in a few words.
+   - First a checklist, one line a finding, numbered, the bugs first, then gaps, misunderstandings, calls and tests:
+     the class and the finding's general cause as a person sees it, in a few words.
+   - Then two lines: how many of the week's findings were the explorer's own mistakes, or not found again, and so are
+     not here; and what `node web-tests/explore/tally.mjs` says of all runs so far.
    - Then a line for whoever fixes one: tick its box and write `Refs` this issue, closing it only with the last.
-   - Then a section a finding, under the same number and words: the `sig`, the world, seed and step, the shrunk steps
-     and the command that replays them, the variations tried and which of them find it, what the page did and what
-     was expected, and for a bug the requirement it breaks (`dev/requirements/requirements.md`). A call says the
-     choice the owner has to make, as one question.
-5. End with a summary comment on this run's work item: the worlds and seeds walked, the steps, the issue filed with
-   its findings counted by class, and each issue commented on.
+   - Then a section a finding, under the same number and words: who found it and as which character, or the `sig`,
+     world, seed and step; the steps and the command that replays them; that it was made sure of, and how; the
+     variations tried and which of them find it; what the page did and what was expected; and for a bug the
+     requirement it breaks (`dev/requirements/requirements.md`). A call says the choice the owner has to make, as
+     one question.
+   - A misunderstanding's section says instead what the person was trying to do, what they expected and what on the
+     screen led them to it, what happened, that it is meant to and by which requirement, quoted; then the three
+     choices, each in its best form: accept it, change the words or the look, change what the page does.
+7. A weakness the security persona proved, or thinks likely, goes in no issue, comment, commit or pull request, all
+   public here. Write each in a private draft advisory, as the skill's step 5 says, and only say in the run's summary
+   how many there are. Where the advisory is refused, report the weakness in this session, and say in the summary
+   that this session holds it for the owner.
+8. Write the run's counts by its day, a persona's findings with QA's, the owner's to decide as `waiting`, and deliver
+   them with step 4's fixes in one pull request, a commit of it saying `Version-history: none`:
+
+   ```
+   node web-tests/explore/tally.mjs YYYY-MM-DD waiting=N mistakes=N unconfirmed=N
+   ```
+
+9. End with a summary comment on this run's work item: the worlds and seeds walked and the steps, each persona's
+   character and world, the issue filed with its findings counted by class, the explorer's mistakes and which were
+   fixed, how many weaknesses, and each issue commented on.

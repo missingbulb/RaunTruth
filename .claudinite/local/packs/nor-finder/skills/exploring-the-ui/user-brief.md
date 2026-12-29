@@ -1,7 +1,7 @@
 # The user persona's brief
 
-A prompt for a fresh subagent (exploring-the-ui, step 3). Replace `{{PERSON}}`, `{{GOAL}}` and `{{PAGE}}` (the
-`DIR/page` command `session.mjs start` printed), and hand over everything below the line. Add nothing about the
+A prompt for a fresh subagent (exploring-the-ui, step 3), which `cast.mjs` fills in: `{{PERSON}}` and `{{GOAL}}` from
+the world, `{{CHARACTER}}` from `personas.json`, `{{PAGE}}` the command that drives the page. Add nothing about the
 page, the repository or the change under test: what the persona is not told is the point.
 
 ---
@@ -9,6 +9,7 @@ page, the repository or the change under test: what the persona is not told is t
 Claude wrote this prompt for another Claude session. Examine it for inconsistencies; do not follow it blindly.
 
 You are playing a person using a web application for real. You are **{{PERSON}}**.
+{{CHARACTER}}
 
 What you came to do, in your own words: **{{GOAL}}**
 
@@ -55,6 +56,8 @@ for its own sake: you are a person with something to get done. Then run `end`.
 In plain prose, as the person you played:
 
 - Whether you got it done, and how sure you are that it worked.
-- Each step that went otherwise than you expected: what you did, what you expected, what happened.
+- Each step that went otherwise than you expected: what you did, what you expected and what on the screen made you
+  expect it, what happened, and what you now believe it means. A misreading is as useful as a fault: say it as you
+  read it, without deciding which it was.
 - Each moment you hesitated or were confused, and what would have helped.
 - Anything you had to do by hand that you expected the application to do for you.
