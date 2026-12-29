@@ -156,6 +156,7 @@ a:hover > .store-icon { opacity: 1; }
   #tags-pane { border-right: 0; border-bottom: 1px solid var(--line); overflow-y: visible; }
   #detail-pane { border-left: 0; border-top: 1px solid var(--line); }
   #images-rows .img-row.slotted { grid-template-columns: 14px auto 48px minmax(0, 1fr) auto; }
+  #images-rows .img-row .strip { grid-row: 1 / span 2; }
   #images-rows .img-row .label { grid-column: 4 / -1; }
   #images-rows .img-row .side { grid-column: 4; grid-row: 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; }
   #images-rows .img-row .trail { grid-column: 5; grid-row: 2; }
