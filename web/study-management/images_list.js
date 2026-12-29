@@ -329,10 +329,12 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
         return b;
       }));
     },
-    // the chips' and the rail's own clicks, and the name filter's typing; Esc in it clears it
+    // the chips' and the rail's own clicks, and the name filter's typing; Esc in it, or its ×, clears it
     wire() {
       filterEl.oninput = () => on.filter();
-      filterEl.onkeydown = (e) => { if (e.key !== "Escape" || !filterEl.value) return; e.preventDefault(); filterEl.value = ""; on.filter(); };
+      const empty = () => { filterEl.value = ""; on.filter(); };
+      filterEl.onkeydown = (e) => { if (e.key !== "Escape" || !filterEl.value) return; e.preventDefault(); empty(); };
+      $("#images-filter-clear").onclick = () => { empty(); filterEl.focus(); };
       for (const [name] of CHIPS) /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`)).onclick = () => on.chip(name);
       rail.onclick = (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-folder]")); if (b) on.rail(/** @type {string} */ (b.dataset.folder)); };
     },

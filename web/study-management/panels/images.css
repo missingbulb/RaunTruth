@@ -48,7 +48,9 @@
 #images-chips button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--accent); }
 #images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
 /* as tall as the detail pane's tag field, its border around the control */
-#images-head .search { flex: 1 1 100%; min-width: 0; height: calc(var(--ctl-h) + 2px); }
+#images-head .images-find { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; }
+#images-head .images-find .search { flex: 1; min-width: 0; height: calc(var(--ctl-h) + 2px); }
+#images-filter:placeholder-shown + .x { display: none; }
 #batch-select { display: inline-flex; align-items: center; }
 #images-rows { min-width: 0; min-height: 0; }
 

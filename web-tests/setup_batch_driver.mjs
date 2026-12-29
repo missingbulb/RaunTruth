@@ -157,6 +157,16 @@ await page.focus("#images-filter");
 await page.keyboard.press("Escape");
 await check(await look(page, () => document.querySelector("#images-filter").value) === "" && await counts(page) === "6,1,0,5", "Esc in it clears it, every image listed again", await counts(page));
 await is(page, [], "with none selected again");
+const x = "#images-filter-clear";
+await check(!(await page.isVisible(x)), "with nothing typed the field has no ×");
+await filter(page, "b1");
+await page.click(pickOf("b1.png"));
+await check(await page.isVisible(x), "with a name typed the × stays, the keyboard elsewhere");
+await page.click(x);
+await check(await look(page, () => document.querySelector("#images-filter").value === "" && document.activeElement?.id === "images-filter") && await counts(page) === "6,1,0,5" && !(await page.isVisible(x)),
+  "the × clears the field, lists every image, goes, and leaves the keyboard in the field", await counts(page));
+await is(page, ["b1.png"], "and what was selected stays selected");
+await clear(page);
 
 // the selection survives a rail folder's click, and the bar shows inside the window with the list at its end
 await click(page, "a1.png"); await click(page, "b2.png", ["Control"]);
