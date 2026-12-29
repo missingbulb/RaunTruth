@@ -98,3 +98,10 @@ def test_tip_numbers_are_unique():
     for path in STUDIES:
         own = [t['n'] for t in json.load(open(path)).get('tips', [])]
         assert len(own) == len(set(own)) and all(n >= 101 for n in own), (path, own)
+
+
+def test_every_tip_says_who_it_is_for():
+    tips = page_tips() + [t for p in STUDIES for t in json.load(open(p)).get('tips', [])]
+    assert len(tips) >= 40, len(tips)
+    unsaid = [t['n'] for t in tips if t.get('for') not in ('everyone', 'view', 'tag', 'manage')]
+    assert not unsaid, f'tips that do not say who they are for: {unsaid}'
