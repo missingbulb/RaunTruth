@@ -55,6 +55,7 @@ const notOpened = (page, name) => async () => !(await opened(page, name)) && (aw
 
 // Each section takes its cells' claims, one per change, each naming its cell where the census reads it
 const DECODED = new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|decoder");
+const DOWN = new RegExp(NETWORK_GONE.source + "|503|not kept yet|could not be read");
 let tried = 0;
 // a HEIC and a cellSens pair opened under one change, on the same page
 async function decoders(page, heif, openjpeg) {
@@ -208,6 +209,23 @@ try {
     kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o),
     offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o),
     count: (p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), says: (t) => !NO_INTERNET.test(t) });
+  // the host down, a file of the site's own read beside the host's is still the page's work until it comes
+  {
+    const device = w.device(), ctx = await device.context(), wheels = held();
+    await ctx.route("**/web/vendor/wheels.json", async (route) => { await wheels.hold(); await route.continue(); });
+    cdnReach(ctx, "down");
+    await expecting(DOWN, async () => {
+      const page = await device.opens("teststudy", { until: "title" });
+      const failed = { keep: held(), list: held() };
+      page.on("console", (m) => { if (/not kept yet/.test(m.text())) failed.keep.hold(); if (/studies could not be read/.test(m.text())) failed.list.hold(); });
+      await wheels.asked; await failed.keep.asked; await failed.list.asked;
+      const said = await idle(page, { timeout: 1000 }).then(() => "idle", (e) => String(e.message));
+      check(/still working/.test(said) && /studies' lists/.test(said) && /Python's files/.test(said),
+        "the host's file failed, the page still counts the site's own file it is reading", said);
+      wheels.release(); await idle(page);
+      await page.context().close();
+    }, { maybe: true });
+  }
 } finally {
   await browser.close(); server.close();
 }
