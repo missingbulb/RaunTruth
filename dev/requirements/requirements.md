@@ -5015,6 +5015,20 @@ nobody has decided: what the page does there is not a requirement yet.
   the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
   the share checked; of its counts, those tallied; of its regions, those done. Tests: `web-tests/test_setup_images_page.py`.
   </details>
+- `req/setup/images-models/name-filter` A field over the images lists those whose name holds what is typed.
+  <details>
+
+  Asked by the owner on 2026-12-29, to pick images by name and tag them. What is typed is a part of the name, in either
+  case, spaces around it left out, `*` standing for anything; the list follows each letter. It is a filter as the chips
+  are, never a selection of its own: with a chip on, an image is listed when both let it through; the chips count the
+  images the name lets through; a folder left with none loses its heading, unless it holds folders; an image taken out
+  of the list leaves the selection, and Select all, a folder's checkbox, a Shift-click and a click on a tag take the
+  images listed (`req/setup/batch`, `req/setup/tags-panel`). The tags' own counts stay the study's. Esc in the field,
+  or the × it shows while something is typed, clears it, and another study starts with it empty. Nothing typed is kept, sent or logged. Test:
+  `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`. Approved by the owner on 2026-12-29: the (?)
+  beside the field, "Part of a name. * stands for anything, as in treated*20x."
+  </details>
+
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 

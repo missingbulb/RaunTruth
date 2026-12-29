@@ -1,7 +1,7 @@
 // Study Setup's list of images (req/setup/images-models, req/shell/image-cards): the study's images as Open Image's cards, under a sticky
 // heading per folder (its checkbox, tags, access, stale previews and menu); each card with its checkbox, the
 // model's last edit and count, and two grey icon links, Open on the study page and Show in the store; the chips that filter them by model
-// state; and the rail's folders with their progress. It draws what Data Management hands it and says what the person did through `on`.
+// state and the field that filters them by name; and the rail's folders with their progress. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
 import { el, html, setHTML } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
@@ -58,7 +58,7 @@ import { imageCards } from "../shell/image_cards.js";
  * What the person did in the list
  * @typedef {{ choose(id: string, e: MouseEvent): void, check(id: string, e: MouseEvent): void, folderCheck(id: string): void,
  *   untag(target: TagTarget, tag: string, o?: { hidden?: boolean }): void, update(folderId: string, button: HTMLButtonElement): void,
- *   folderTag(id: string): void, rail(id: string): void, chip(name: Chip): void }} ListActions
+ *   folderTag(id: string): void, rail(id: string): void, chip(name: Chip): void, filter(): void }} ListActions
  */
 
 const NONE = "—";
@@ -68,6 +68,16 @@ const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : Strin
 export const CHIPS = [["all", "All"], ["locked", "Locked"], ["unlocked", "Unlocked"], ["none", "No model"]];
 /** @type {(row: Pick<ImageRow, "model">) => Chip} */
 export const lockState = (row) => (row.model ? row.model.lock : "none");
+// whether a name holds what was typed, in either case, * standing for anything; nothing typed, every name does
+/** @type {(typed: string) => (name: string) => boolean} */
+export function nameFilter(typed) {
+  const plain = (/** @type {string} */ s) => s.normalize().toLowerCase(), parts = plain(typed.trim()).split("*");
+  return (name) => {
+    const n = plain(name);
+    let from = 0;
+    return parts.every((p) => { const at = n.indexOf(p, from); from = at + p.length; return at >= 0; });
+  };
+}
 const OPEN_ICON = html`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-8a.5.5 0 0 1 .5-.5H7"/></svg>`;
 const STORE_ICON = html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>`;
 export const day = (/** @type {string | null} */ iso) => { const d = new Date(/** @type {string} */ (iso)); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
@@ -112,7 +122,7 @@ const cardTag = (kind, tag, from = "") => `${kind}|${tag}|${from}`;
  * @param {Pick<Lent, "$"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
  */
 export function imagesList({ $, short, menus, selected, pictured, on }) {
-  const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
+  const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), filterEl = /** @type {HTMLInputElement} */ ($("#images-filter")), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
   const pictures = new Map(), /** @type {Set<string>} */ asked = new Set();
@@ -270,6 +280,8 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
         /** @type {HTMLElement} */ (b.querySelector(".n")).textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));
       }
     },
+    // what is typed in the name filter
+    typed: () => filterEl.value.trim(),
     // the ids listed now, in order
     order: () => order,
     // the selection drawn on the cards and on each folder's checkbox: all, some or none of its images listed
@@ -317,14 +329,18 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
         return b;
       }));
     },
-    // the chips' and the rail's own clicks
+    // the chips' and the rail's own clicks, and the name filter's typing; Esc in it, or its ×, clears it
     wire() {
+      filterEl.oninput = () => on.filter();
+      const empty = () => { filterEl.value = ""; on.filter(); };
+      filterEl.onkeydown = (e) => { if (e.key !== "Escape" || !filterEl.value) return; e.preventDefault(); empty(); };
+      $("#images-filter-clear").onclick = () => { empty(); filterEl.focus(); };
       for (const [name] of CHIPS) /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`)).onclick = () => on.chip(name);
       rail.onclick = (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-folder]")); if (b) on.rail(/** @type {string} */ (b.dataset.folder)); };
     },
     clear() {
       cards.clear(); marked.clear(); rows = new Map(); folders = new Map(); order = [];
-      rail.replaceChildren(); rail.hidden = true;
+      rail.replaceChildren(); rail.hidden = true; filterEl.value = "";
       for (const [name] of CHIPS) { const b = /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`)); /** @type {HTMLElement} */ (b.querySelector(".n")).textContent = "0"; b.setAttribute("aria-pressed", String(name === "all")); }
     },
     forget() { pictures.clear(); asked.clear(); },

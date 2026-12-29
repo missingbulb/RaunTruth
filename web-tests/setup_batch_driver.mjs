@@ -1,10 +1,10 @@
-// Drives req/setup/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs: two folders, four images and
+// Drives req/setup/batch and req/setup/images-models/name-filter in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs: two folders, four images and
 // two, one locked. The owner on Study Setup's Images & Models selects cards as a file list does - a click alone, Ctrl to toggle, Shift for a
 // range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the detail pane: Hidden from members and Request a model, each a flag on the images.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
-import { standIn, idle, image, card, pickOf, head, look } from "./world.mjs";
+import { standIn, idle, image, card, pickOf, head, listed, look } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -122,6 +122,50 @@ await page.click("#batch-all");
 await page.click('#images-chips [data-chip="locked"]');
 await is(page, ["a2.png"], "every image selected, the Locked chip on: the detail pane shows the one image listed");
 await page.click('#images-chips [data-chip="all"]');
+await clear(page);
+
+// the name filter over the list: a part of the name, in either case, * standing for anything, lists as the chips do, together with
+// them; the chips count what it lists, a folder it empties goes, and the selection, Select all, a tag and a folder's checkbox act on what is left
+const filter = (p, text) => p.fill("#images-filter", text);
+const names = async (p) => (await listed(p)).map((c) => c.name).join();
+const counts = (p) => look(p, () => [...document.querySelectorAll("#images-chips .n")].map((n) => +n.textContent).join());
+const heads = (p) => look(p, () => [...document.querySelectorAll("#images-rows .folder-head")].filter((h) => h.checkVisibility()).map((h) => h.dataset.id).join());
+await page.click("#batch-all");
+await filter(page, "B");
+await check(await names(page) === "b1.png,b2.png" && await heads(page) === B.id, "a part of a name typed, in the other case, lists the images whose name holds it, and their folder alone", [await names(page), await heads(page)]);
+await is(page, ["b1.png", "b2.png"], "the images it takes out of the list leave the selection, as with a chip");
+await filter(page, "2.p");
+await check(await names(page) === "a2.png,b2.png" && await counts(page) === "2,1,0,1", "the dot is a dot, and the chips count the images the name lists", [await names(page), await counts(page)]);
+await is(page, ["b2.png"], "the selection narrows with what is typed");
+await page.click('#images-chips [data-chip="locked"]');
+await check(await names(page) === "a2.png" && await counts(page) === "2,1,0,1", "a chip and a name together list the images both let through", [await names(page), await counts(page)]);
+await page.click('#images-chips [data-chip="all"]');
+await filter(page, " a*g ");
+await page.click("#batch-all");
+await is(page, ["a1.png", "a2.png", "a3.png", "a4.png"], "* stands for anything, spaces around are no part of it, and Select all selects what is listed");
+await clear(page);
+await filter(page, "1");
+await page.click("#tags-pane .tag-none");
+await is(page, ["a1.png", "b1.png"], "a click in the tags pane selects its images among those listed");
+await clear(page);
+await page.click(`${head(A.id)} .pick-folder`);
+await is(page, ["a1.png"], "a folder's checkbox selects its images listed");
+await filter(page, "nothing-has-this");
+await check(await names(page) === "" && await heads(page) === "" && await counts(page) === "0,0,0,0", "a name no image has lists none", [await names(page), await counts(page)]);
+await is(page, [], "and nothing stays selected");
+await page.focus("#images-filter");
+await page.keyboard.press("Escape");
+await check(await look(page, () => document.querySelector("#images-filter").value) === "" && await counts(page) === "6,1,0,5", "Esc in it clears it, every image listed again", await counts(page));
+await is(page, [], "with none selected again");
+const x = "#images-filter-clear";
+await check(!(await page.isVisible(x)), "with nothing typed the field has no ×");
+await filter(page, "b1");
+await page.click(pickOf("b1.png"));
+await check(await page.isVisible(x), "with a name typed the × stays, the keyboard elsewhere");
+await page.click(x);
+await check(await look(page, () => document.querySelector("#images-filter").value === "" && document.activeElement?.id === "images-filter") && await counts(page) === "6,1,0,5" && !(await page.isVisible(x)),
+  "the × clears the field, lists every image, goes, and leaves the keyboard in the field", await counts(page));
+await is(page, ["b1.png"], "and what was selected stays selected");
 await clear(page);
 
 // the selection survives a rail folder's click, and the bar shows inside the window with the list at its end

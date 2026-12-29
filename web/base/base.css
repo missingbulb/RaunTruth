@@ -153,7 +153,7 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .tag-chip .untag { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; padding: 0;
   color: var(--dim); font-size: 0; line-height: 0; --x-size: 8px; }
 /* every × that closes or takes off: drawn centred on its button, its character kept for what reads the button */
-:is(.tag-chip .untag, #recent .forget, #storage-list .del, .tip-bubble .x, #whats-new .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
+:is(.tag-chip .untag, #recent .forget, #storage-list .del, .tip-bubble .x, #whats-new .x, .search .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
   background: currentColor; -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; }
 .tag-chip .untag:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
 /* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */
