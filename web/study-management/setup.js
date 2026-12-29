@@ -12,6 +12,7 @@ import { menusIn } from "../base/placement.js";
 import { account, FLICKER_WHY } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { STORE_CODES } from "../base/log_codes.js";
+import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -80,17 +81,21 @@ log.watch();
 /**
  * @param {string} text
  * @param {boolean} [err]
+ * @param {import("../shell/status_line.js").More} [more]
  */
-function status(text, err) {
-  const s = $("#status");
-  s.textContent = text; s.classList.toggle("err", !!err);
-  if (err) log.toldRed(text);
+function status(text, err, more) {
+  line(text, !!err, more);
+  if (err) log.toldRed(more?.full ?? text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  store: { name: remote.label, words: remote.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   github: { name: githubLabel, logo: html`<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
-}, say: (text, err) => status(text, err) });
+}, setup: true, say: (text, err, more) => status(text, err, more) });
+const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status(READY) });
+// what failed, with why (req/shell/status-bar/short)
+/** @param {string} lead @param {unknown} e */
+function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }
 $("#logos").prepend(fragment(html`${remote.logo.symbol}${githubLogo.symbol}`, "svg"));
 
 // ---------- settings: the user's, as the account keeps them ----------
@@ -392,7 +397,7 @@ async function sha256(bytes) {
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
 remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
 /** @type {Lent} */
-const lent = { $, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
+const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id

@@ -572,7 +572,9 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   readonly watched: Watched<View, Model, Action, Keys>;
   readonly drag: typeof drag;
   readonly still: typeof still;
-  status(text: string, err?: boolean): void;
+  status(text: string, err?: boolean, more?: import("../shell/status_line.js").More): void;
+  /** a failure said on the status line: what failed, and why, the store's in the page's words (req/shell/status-bar/short) */
+  failed(lead: string, e: unknown): void;
   // req/shell/report/action-log: the page's log, for a code the study's study.json declares in logCodes
   readonly log: { log(code: string, value?: string | number): void; count(code: string): void };
   busy(on: boolean, text?: string): void;

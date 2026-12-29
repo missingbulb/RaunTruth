@@ -46,7 +46,7 @@ import { throttle } from "./drive_throttle.js";
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
  * @typedef {(sending: boolean, what?: string) => CallEnd} StoreWatch
- * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean }} StoreError
+ * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean, binned?: boolean, unpermitted?: boolean }} StoreError
  * @typedef {{ name: string, bytes: ArrayBuffer, folder?: undefined }} StoreFile
  * @typedef {{ folder: true, id: string, name: string }} StoreFolderLink
  * @typedef {(name: string) => void} OnStart
@@ -95,7 +95,8 @@ export function classify(e) {
   if (e instanceof TypeError || x?.offline || message === OFFLINE) return { kind: "unknown", why: "offline", message, error: e };
   if (message === NOT_PICKED) return { kind: "denied", why: "not-picked", message, error: e };
   if (message === SIGNED_OUT || x?.status === 401) return { kind: "denied", why: "signed-out", message, error: e };
-  if (x?.status === 404) return { kind: "missing", message, error: e };
+  if (x?.status === 404) return { kind: "missing", ...(x.binned ? { binned: true } : {}), message, error: e };
+  if (x?.unpermitted) return { kind: "denied", why: "unpermitted", message, error: e };
   if (x?.status === 403) return { kind: "denied", why: "view", message, error: e };
   return { kind: "unknown", why: "failed", message, error: e };
 }
@@ -108,7 +109,7 @@ const answered = (what, run) => new Pending(work.during(Promise.resolve().then(r
 const answering = (what, fn) => (...a) => answered(what, () => fn(...a));
 // a file Drive's bin holds is not there for the page (req/shell/drive/outcomes)
 /** @param {string} what */
-const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`), { status: 404, noAccess: true });
+const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`), { status: 404, noAccess: true, binned: true });
 // a save's answer, Drive saying there whether what it wrote is in its bin, which a save into the bin meets as missing (S9);
 // what: what would be binned, the file or the folder it went into
 /** @template {{ trashed?: boolean }} W @param {W} w @param {string} what @returns {W} */
@@ -725,7 +726,9 @@ export const remote = (() => {
       if (r.ok) return r;
       let why = "";
       try { why = (await r.json()).error?.message || ""; } catch { /* no words */ }
-      throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status });
+      throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status,
+        // the sign-in's box for adding files unticked
+        unpermitted: r.status === 403 && !account.writes() });
     }
     // the files a save writes together, so one pick gives them all (req/shell/data/drive-access)
     /** @type {string[][]} */
@@ -733,7 +736,7 @@ export const remote = (() => {
     // a change Google refused because this person's page did not make the file: the picker opened on its group, through
     // the sign-in, and the change made again once it was picked
     /** @param {unknown} e */
-    const ungranted = (e) => /** @type {StoreError} */ (e)?.status === 403 && /not granted the app/i.test(/** @type {StoreError} */ (e).message);
+    const ungranted = (e) => /** @type {StoreError} */ (e)?.status === 403 && !/** @type {StoreError} */ (e).unpermitted && /not granted the app/i.test(/** @type {StoreError} */ (e).message);
     /**
      * @template T
      * @param {string} id
@@ -855,6 +858,9 @@ export const remote = (() => {
       unready: "Needs this site's Google API key (issue #234)",
       noKey: "needs this site's Google API key",
       throttling: THROTTLING,
+      // why a save failed, as the status line says it (req/shell/status-bar/short)
+      signedOut: "you are signed out of Google",
+      notPicked: "file not selected in Google's window",
       throttled: THROTTLING + ". Try again in 15 minutes.",
     },
     // where a person changes an item's sharing in the store themselves, and the words and pictures of doing it there

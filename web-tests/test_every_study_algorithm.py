@@ -11,7 +11,7 @@ import jsonschema
 import numpy as np
 import pytest
 
-from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, remade, study, unsaid
+from every_study import NOTHING, SHELL_KEYS, STUDIES, VERSIONS, answered, left_half_noise, remade, study, unsaid
 
 import fetch  # the lab's, on the path once every_study is imported
 import hints
@@ -20,6 +20,7 @@ EVERYWHERE = [[-1, -1], [10000, -1], [10000, 10000], [-1, 10000]]
 each_study = pytest.mark.parametrize('i', STUDIES)
 # scope: a version's cases run one after another, so that one worker runs it on the sample once for them all
 each_version = pytest.mark.parametrize('i, version', VERSIONS, ids=[f'{i}-{v}' for i, v in VERSIONS], scope='module')
+LEAVING_OUT = [(i, v) for i, v in VERSIONS if not any(k.startswith('excluded') for k in study(i).schema['properties'])]
 
 
 def same(a, b):
@@ -96,6 +97,16 @@ def test_a_version_leaves_the_damaged_areas_out(i, version):
             assert not s.ids(model), 'found in an image damaged all over'
         left_out += len(s.ids(model)) < len(s.ids(whole))
     assert keeps or left_out >= 2, 'the sample held nothing in the areas to leave out'
+
+
+# a study that finds the whole image and keeps its areas in its model is not asked
+@pytest.mark.parametrize('i, version', LEAVING_OUT, ids=[f'{i}-{v}' for i, v in LEAVING_OUT], scope='module')
+def test_what_a_damaged_area_holds_changes_no_answer_outside_it(i, version):
+    s = study(i)
+    left, other = s.halves[0], remade(copy.deepcopy(s.image), left_half_noise)
+    assert not same(other, s.image)
+    told, again = (s.output(s.run(version, image, damaged=left)) for image in (copy.deepcopy(s.image), other))
+    assert same(told, again)
 
 
 @each_version

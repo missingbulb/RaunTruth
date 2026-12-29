@@ -20,6 +20,7 @@ import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
 import { put, redraw, redrawHTML } from "../../base/redrawn.js";
 import { html } from "../../base/dom.js";
+import { ofFile } from "../../shell/status_line.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Moved } from "../../models/truth_folders.js" */
 /** @import { TruthSubmission } from "../study_contract.js" */
@@ -45,7 +46,7 @@ export function analysisBox(shell) {
     // Update Common Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
     changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore(), locked: () => !!commonOf()?.locked, held: (patch) => shell.held(patch) });
 
-  const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
+  const algorithms = algorithmChoice({ $, outline, failed: shell.failed, repo: REPO });
 
   // the image's model on the store as this page last loaded or saved it, by the image's SHA-256: {key: its historyKey, by: who
   // made its last action, or null, at: when it was saved} (req/shell/extractions/save-safe)
@@ -145,7 +146,7 @@ export function analysisBox(shell) {
     // the read held over the image, and said beside the store's logo while it is under way
     let doc;
     holdView(true, `Loading the common model from ${remote.short}…`);
-    try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return status(`The common model could not be read: ${/** @type {Error} */ (e).message || e}`, true); } finally { holdView(false); }
+    try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return shell.failed("Common model not read", e); } finally { holdView(false); }
     doc = await shell.gtSession.withWork(doc);
     if (mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored");
@@ -174,11 +175,11 @@ export function analysisBox(shell) {
     let doc;
     try { doc = parseModel(await file.text()); } catch (e) {
       // a file that is not JSON at all says so plainly; the page's own reasons, a format or a newer version, are told
-      return status(e instanceof SyntaxError ? `${file.name} is not an analysis file.` : `${file.name} is not an analysis file: ${/** @type {Error} */ (e).message || e}`, true);
+      return status(ofFile(file.name, "not loaded: not a readable analysis file"), true, { full: e instanceof SyntaxError ? `${file.name} is not an analysis file.` : `${file.name} is not an analysis file: ${/** @type {Error} */ (e).message || e}` });
     }
-    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(ofFile(file.name, "not loaded: not a readable analysis file"), true);
     const of = doc.image?.sha256;
-    if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.`, true);
+    if (of && of !== st.sha) return status(ofFile(file.name, "not loaded: it is for another image"), true, { full: `${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.` });
     doc = await shell.gtSession.withWork(doc);
     if (!st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file");
@@ -327,7 +328,7 @@ export function analysisBox(shell) {
       await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id, sum));
       if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
       log.add(c.locked ? "model.unlock" : "model.lock");
-    } catch (e) { status(`The model's lock was not changed: ${/** @type {Error} */ (e).message || e}`, true); }
+    } catch (e) { shell.failed("Model lock not changed", e); }
     locking = false; drawAnnotate();
   })(), "the model locked or unlocked");
   // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; the work
@@ -369,18 +370,18 @@ export function analysisBox(shell) {
         shell.listedFor = null;
         if (r.locked) {
           log.add("upload.waiting.refused", "its model is locked");
-          status(`The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.`, true);
+          status(ofFile(w.name, "not uploaded: the study owner locked its model"), true, { full: `The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.` });
           continue;
         }
         if (r.refused) {
           log.add("upload.waiting.refused", "its name repeats in its folder");
-          status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
+          status(ofFile(w.name, "not uploaded: another image has the same name"), true, { full: `The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.` });
           continue;
         }
         // another's model on the store is left as it is, asked of only in the Upload dialog; the draft kept on this device holds this one
         if (r.moved) {
           log.add("upload.waiting.refused", "a newer model is on the store");
-          status(`The waiting analysis of ${w.name} was not uploaded: someone saved a model of it on ${remote.short}. It is kept on this device: Continue it and upload to choose which stays.`, true);
+          status(ofFile(w.name, "not uploaded: someone saved a newer model"), true, { full: `The waiting analysis of ${w.name} was not uploaded: someone saved a model of it on ${remote.short}. It is kept on this device: Continue it and upload to choose which stays.` });
           continue;
         }
         noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
@@ -398,7 +399,7 @@ export function analysisBox(shell) {
   function submitTruth(gt) {
     if (!makesTruth()) return;
     // a locked model is never updated: Update Common Model is disabled, and nothing else opens the upload
-    if (commonOf()?.locked) return status(LOCKED, true);
+    if (commonOf()?.locked) return status("Not uploaded: the study owner locked this model", true, { full: LOCKED });
     const n = gt.count, send = /** @type {HTMLButtonElement} */ ($("#gt-send")), why = () => truth.blocked();
     redraw($("#gt-problems"), ...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
@@ -437,7 +438,7 @@ export function analysisBox(shell) {
         $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "upload.late" : "upload.done");
-        status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
+        status(late ? ofFile(st.fileName, "uploaded after the freeze: not counted") : `Uploaded the model of ${st.fileName}.`);
         done(true);
       } catch (e) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click

@@ -52,7 +52,9 @@ export interface AnalysisShell {
   readonly $: Query;
   icon(name: string, cls?: string): SVGSVGElement;
   outline(text: string | string[]): DocumentFragment;
-  status(text: string, err?: boolean): void;
+  status(text: string, err?: boolean, more?: import("../../shell/status_line.js").More): void;
+  /** a failure said on the status line: what failed, and why, the store's in the page's words (req/shell/status-bar/short) */
+  failed(lead: string, e: unknown): void;
   readonly REPO: string;
   readonly signIn: Account;
   readonly st: Readonly<ShellState>;

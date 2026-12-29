@@ -9,6 +9,8 @@ another kind (a z-projection, a 40x objective, another species).
 import numpy as np
 from scipy import ndimage as ndi
 
+import undamaged
+
 # [scale] the soma's blob scale: an inner Gaussian near a soma's own sigma (a 6.8 µm median half-maximum diameter,
 # docs/DATA-REVIEW.md), an outer one about twice as wide, so processes (≈2 µm wide) and haze cancel
 INNER_UM, OUTER_UM = 2.0, 4.7
@@ -32,10 +34,10 @@ def blob_response(iba1, um):
     return ndi.gaussian_filter(a, INNER_UM / um) - ndi.gaussian_filter(a, OUTER_UM / um)
 
 
-def peaks(response, um, level):
+def peaks(response, um, level, bad=None):
     """(y, x, strength) of every local maximum of the response standing `level` robust sigmas above its median;
     strength in those sigmas. A flat-topped maximum is one peak, at its centre."""
-    med, spread = robust_spread(response)
+    med, spread = robust_spread(undamaged.sound(response, bad))
     if spread <= 0:
         return np.zeros((0, 3))
     sep = max(1, int(round(SEPARATION_UM / um)))
@@ -107,10 +109,10 @@ def inside(poly, x, y):
     return bool(np.count_nonzero(cross & (x < at)) % 2)
 
 
-def find(iba1, um, level, damaged=()):
+def find(iba1, um, level, damaged=(), bad=None):
     """The somata: [{x, y, r, strength}] in pixels (x across, y down), strongest first; r None where unmeasured.
     damaged: areas ([[x, y], ...] in the image's pixels) whose cells are left out."""
-    found = peaks(blob_response(iba1, um), um, level)
+    found = peaks(blob_response(iba1, um), um, level, bad)
     keep = [p for p in found if not any(inside(d, p[1], p[0]) for d in damaged or ())]
     found = np.array(keep).reshape(-1, 3)
     found = found[np.argsort(-found[:, 2], kind='stable')]

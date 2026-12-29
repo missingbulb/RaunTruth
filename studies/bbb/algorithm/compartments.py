@@ -1,7 +1,8 @@
 """The 3D compartments of one CD31 + IgG z-stack (docs/BRIEF.md, workflow steps 1-4): E the CD31-positive mask, V the
 vascular compartment (E with its lumens filled), T the valid tissue, X = T - V the extravascular space, and G the
 IgG-positive mask. Every size is in µm, from the file's pixel size; every level is a multiple of a plane's own robust
-noise, so no constant is an intensity the samples happen to have. Masks are [Z, Y, X] booleans."""
+noise, so no constant is an intensity the samples happen to have. Masks are [Z, Y, X] booleans; bad, the stack's
+damaged columns [Y, X] or None, is what no statistic counts."""
 import numpy as np
 from scipy import ndimage as ndi
 
@@ -12,21 +13,27 @@ def robust_sigma(a):
     return float(1.4826 * np.median(np.abs(a - np.median(a))))
 
 
-def valid_planes(dapi, share=0.25):
+def _sample(plane, bad):
+    """Every fourth pixel each way of a plane, the damaged ones left out: enough for its statistics."""
+    p = plane[::4, ::4]
+    return p if bad is None or bad[::4, ::4].all() else p[~bad[::4, ::4]]
+
+
+def valid_planes(dapi, share=0.25, bad=None):
     """The planes whose DAPI 99.5th percentile reaches `share` of the brightest plane's: the stack's top and bottom
     planes, past the section's faces, fall below it. DAPI is the tissue reference (docs/BRIEF.md, Input)."""
-    p = np.array([np.percentile(z[::4, ::4], 99.5) - np.median(z[::4, ::4]) for z in dapi], dtype=float)
+    p = np.array([np.percentile(q, 99.5) - np.median(q) for q in (_sample(z, bad) for z in dapi)], dtype=float)
     return p >= share * p.max()
 
 
-def cd31_contrast(cd31, um, smooth_um=0.4, background_um=8.0):
+def cd31_contrast(cd31, um, smooth_um=0.4, background_um=8.0, bad=None):
     """CD31 over its plane's background in robust sigmas: smoothed by `smooth_um` (a capillary wall is ~1 µm) and by
     one plane in z, minus a blur `background_um` wide (wider than any vessel at 60×), each plane divided by its own
     noise, so a dimmer deep plane is judged on its own terms."""
     v = np.asarray(cd31, dtype=np.float32)
     s = ndi.gaussian_filter(v, (0.7, smooth_um / um, smooth_um / um))
     d = s - ndi.gaussian_filter(v, (0, background_um / um, background_um / um))
-    sig = np.array([robust_sigma(p[::4, ::4]) for p in d], dtype=np.float32)
+    sig = np.array([robust_sigma(_sample(p, bad)) for p in d], dtype=np.float32)
     return d / np.maximum(sig, 1e-6)[:, None, None]
 
 
@@ -59,7 +66,7 @@ def fill_lumens(e, um, close_um=0.5, max_lumen_um=10.0):
     return v | e
 
 
-def igg_positive(igg, um, k=4.0, smooth_um=0.3):
+def igg_positive(igg, um, k=4.0, smooth_um=0.3, bad=None):
     """G: IgG smoothed by `smooth_um` standing `k` robust sigmas above its plane's median. The median is the plane's
     background since IgG-positive voxels are a small minority; a per-plane level follows the stack's loss of signal
     with depth. Never fed by CD31 (docs/BRIEF.md, step 4)."""
@@ -68,7 +75,7 @@ def igg_positive(igg, um, k=4.0, smooth_um=0.3):
     g = np.zeros(v.shape, bool)
     levels = []
     for z, p in enumerate(s):
-        q = p[::4, ::4]
+        q = _sample(p, bad)
         level = float(np.median(q) + k * robust_sigma(q))
         g[z] = p > level
         levels.append(round(level, 1))
@@ -97,16 +104,18 @@ def fragments(e, contrast, um, z_step, small_um3=5.0):
     return out, lab
 
 
-def unmix(cd31, igg, floor_counts=800, share=25):
+def unmix(cd31, igg, floor_counts=800, share=25, bad=None):
     """CD31 less the IgG that bleeds into it: alpha × IgG over its plane's median, alpha the `share`th percentile of
     CD31's excess over IgG's among voxels where IgG stands `floor_counts` over its median. A low percentile, since many
     bright-IgG voxels are true vessel wall holding intravascular IgG and their ratio is higher than the bleed alone
     (docs/ALGORITHM.md, B2). Returns the corrected CD31 and alpha."""
     c = np.asarray(cd31, dtype=np.float32)
     g = np.asarray(igg, dtype=np.float32)
-    gi = g - np.median(g[:, ::4, ::4], axis=(1, 2))[:, None, None]
-    ci = c - np.median(c[:, ::4, ::4], axis=(1, 2))[:, None, None]
+    level = lambda a: np.array([np.median(_sample(p, bad)) for p in a], np.float32)[:, None, None]
+    gi, ci = g - level(g), c - level(c)
     bright = gi > floor_counts
+    if bad is not None:
+        bright &= ~bad
     if bright.sum() < 1000:
         return c, 0.0
     alpha = max(0.0, float(np.percentile(ci[bright] / gi[bright], share)))

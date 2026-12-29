@@ -24,7 +24,7 @@ for (const ext of formats) {
   await page.click("#image-pick");
   await page.click(`#recent .recent[data-id="${fileOf(s.name).id}"]`);
   const ended = await orMissed(until(page, (name) => window.shellForTests?.page.get("image")?.name === name
-    || /could not be read|Error|cannot/.test(document.querySelector("#status")?.textContent || ""), s.name, { timeout: STEP * 2 })) !== null;
+    || /could not be opened|Error|cannot/.test(document.querySelector("#status")?.textContent || ""), s.name, { timeout: STEP * 2 })) !== null;
   const got = await look(page, (ended) => {
     const i = window.shellForTests?.page.get("image");
     return { ended, name: i?.name, W: i?.W, H: i?.H, Z: i?.Z, status: document.querySelector("#status")?.textContent };

@@ -89,6 +89,14 @@ def _faint_noise(a, across):
     return np.zeros_like(a) if a.dtype.kind == 'b' else (level * _top(a)).astype(a.dtype)
 
 
+def left_half_noise(a, across):
+    """The left half painted over with noise as strong as the image can hold, the pixels s.halves[0] covers."""
+    out, at = a.copy(), (slice(None),) * across + (slice(a.shape[across] // 2),)
+    noise = np.random.default_rng(0).random(out[at].shape)
+    out[at] = noise > 0.5 if a.dtype.kind == 'b' else (noise * _top(a)).astype(a.dtype)
+    return out
+
+
 # the images with nothing in them to find, each made of the study's own sample
 NOTHING = {
     'black': lambda a, across: np.zeros_like(a),

@@ -28,7 +28,7 @@ import { addTips } from "../../base/tips.js";
  * @property {ReturnType<typeof truthDrafts>} drafts
  * @property {{add(spec: ViewerActionSpec): void}} keys
  * @property {() => boolean} dragging
- * @property {(text: string, err?: boolean) => void} status
+ * @property {(text: string, err?: boolean, more?: import("../../shell/status_line.js").More) => void} status
  * @property {(text: string) => void} notice
  * @property {(text: string) => boolean} [confirmBox]
  * @property {() => OpenImage | null} image
@@ -184,7 +184,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
     status(replay === "verified" ? `${back}: ${nameOfCount(userCount(actions))}.`
       : replay === "none" ? `${what} loaded.`
-        : `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.`);
+        : `${what} loaded. Its earlier edits cannot be undone`, false, replay === "verified" || replay === "none" ? {}
+      : { full: `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.` });
     if (error) console.info(`${what}: its history did not replay (${error})`);
     mutated("load");
     return true;
@@ -223,7 +224,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       paint(); notify(null, "open");
       if (!img.sha256) { lookup("done"); return false; }
       const device = drafts.get(studyId(), img.sha256).catch((e) => {
-        console.warn("the draft was not looked up:", e); status(`The draft of this image on this device could not be read: ${e?.message || e}`, true);
+        console.warn("the draft was not looked up:", e); status("Draft not read" + (String(e?.message || e).length <= 40 ? `: ${e?.message || e}` : ""), true, { full: `The draft of this image on this device could not be read: ${e?.message || e}` });
         return null;
       });
       const d = await device;
@@ -330,7 +331,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       /** @param {GtRun} run */
       ran(run) {
         if (!log) return;
-        if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
+        if (!log.runnable) { status("Answer not used: this image already has a model", true, { full: "The algorithm's answer was not used: this image already has a model." }); return; }
         log.ran({ ...run, output: checked(run.output, module?.ids), version: run.version ?? version() }); mutated("run");
       },
       // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked

@@ -10,6 +10,8 @@ definitions are in docs/research/cd68.md.
 import numpy as np
 from scipy import ndimage as ndi
 
+import undamaged
+
 EIGHT = np.ones((3, 3), bool)
 # [scale] the local background's window: wider than the largest punctum, narrow enough to follow a soma's own halo
 # (a median over ~10 µm, docs/research/cd68.md)
@@ -33,11 +35,12 @@ def background(a, um):
     return big[:H, :W]
 
 
-def positive(cd68, um):
+def positive(cd68, um, bad=None):
     a = cd68.astype(np.float32)
     d = a - background(a, um)
-    med = float(np.median(d))
-    sigma = max(1.4826 * float(np.median(np.abs(d - med))), 1e-6)
+    v = undamaged.sound(d, bad)
+    med = float(np.median(v))
+    sigma = max(1.4826 * float(np.median(np.abs(v - med))), 1e-6)
     pos = d - med > LEVEL * sigma
     lab, n = ndi.label(pos, EIGHT)
     if n:

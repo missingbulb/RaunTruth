@@ -27,7 +27,7 @@ const DASH = "—";
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {
+export function panel({ $, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
   const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
@@ -175,7 +175,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   async function read({ fresh = false } = {}) {
     const mine = ++epoch;
     const done = [
-      readStore(fresh).catch((e) => { if (mine === epoch) status(`The study's places in the store could not be read: ${/** @type {Error} */ (e).message || e}`, true); }),
+      readStore(fresh).catch((e) => { if (mine === epoch) failed("Folders not read", e); }),
       ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).id, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { if (mine === epoch) drawGithub(format); })]),
     ];
     await work.during(Promise.all(done), "the study's sources");

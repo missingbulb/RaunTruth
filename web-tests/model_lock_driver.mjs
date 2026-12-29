@@ -93,7 +93,7 @@ await check(s.disabled && /locked by the study's owner/.test(s.help), "while the
 await act(page, () => { const b = $("#gt-submit"); b.disabled = false; b.click(); });
 await idle(page);
 const forced = await look(page, () => ({ open: $("#gt-dlg").open, status: $("#status").textContent }));
-await check(!forced.open && forced.status === "The model is locked by the study's owner, so nothing was uploaded.", "and a locked model's upload is never opened, the status line saying why", forced);
+await check(!forced.open && forced.status === "Not uploaded: the study owner locked this model", "and a locked model's upload is never opened, the status line saying why", forced);
 await look(page, () => { window.shellForTests.tasks.stepped?.(); });
 
 // unlocked: the lock opens, the mark goes, and Update Common Model is enabled for the edit again
@@ -105,11 +105,11 @@ await press(page);
 await check(marks().locked?.file === model.id, "and locked once more");
 // req/shell/drive/outcomes: unlocked once the study file is renamed elsewhere, then once the network goes under the write: the lock
 // stays, and the status says it was not changed
-const name = settings.name, stays = async () => ({ locked: marks().locked?.file === model.id, pressed: (await lock(page)).pressed, said: await page.textContent("#status") });
+const name = settings.name, stays = async () => ({ locked: marks().locked?.file === model.id, pressed: (await lock(page)).pressed, said: await page.textContent("#status"), whole: await page.getAttribute("#status", "data-help") });
 await covering(page, "tagger.lock", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await press(page); });
 w.renameFile(settings, name);
 let kept = await stays();
-await check(kept.locked && kept.pressed === "true" && /lock was not changed: .*renamed or moved/.test(kept.said), "unlocked once the study file is renamed elsewhere, the lock stays and the status says why", kept);
+await check(kept.locked && kept.pressed === "true" && kept.said === "Model lock not changed" && /renamed or moved/.test(kept.whole), "unlocked once the study file is renamed elsewhere, the lock stays and the status says why", kept);
 const writing = held();
 w.driveHolds(() => writing.hold());
 await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async () => {
@@ -122,7 +122,7 @@ await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async ()
   w.driveHolds(null); writing.release();
 }, { maybe: true });
 kept = await stays();
-await check(kept.locked && kept.pressed === "true" && /lock was not changed/.test(kept.said), "unlocked as the network goes, the lock stays and the status says it was not changed", kept);
+await check(kept.locked && kept.pressed === "true" && kept.said === "Model lock not changed: you are offline", "unlocked as the network goes, the lock stays and the status says it was not changed", kept);
 await deviceOf(page).backOnline(page);
 // unlocked, and signed out in another tab while the write is under way: the lock stays, and the status says it was not changed
 const unlocking = held();
@@ -137,7 +137,7 @@ await expecting(/401|webmanifest|sign/i, async () => {
   });
 }, { maybe: true });
 kept = await stays();
-await check(kept.locked && kept.pressed === "true" && /lock was not changed: .*sign/i.test(kept.said), "unlocked as the sign-in goes elsewhere, the lock stays and the status says it was not changed for want of a sign-in", kept);
+await check(kept.locked && kept.pressed === "true" && kept.said === "Model lock not changed: you are signed out of Google", "unlocked as the sign-in goes elsewhere, the lock stays and the status says it was not changed for want of a sign-in", kept);
 await deviceOf(page).close();
 
 // someone else, the model locked: the lock shown closed and disabled, Load Common Model's badge showing it

@@ -14,13 +14,13 @@
 // and the store cells it claims are proven by the store_cells instrument, which says how it measures them.
 import { createHash } from "node:crypto";
 import { standIn, unfoldTo, unfold, idle, check, asksWhereToSave, filePickerOf, expecting, NETWORK_GONE, held, unsettled, look,
-  answersDialog, download, downloadsDuring, keptOn, cachedIn, cachedOn, countedAt } from "./world.mjs";
+  answersDialog, download, downloadsDuring, DRIVE_FILE, keptOn, cachedIn, cachedOn, countedAt } from "./world.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, ROOT, EMAIL, studyFile, settings, open, deviceOf, done } = await standIn({ answers, studies, rootDir });
+const { w, tester, root, ROOT, EMAIL, studyFile, settings, open, deviceOf, done } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com", TAGGER = "tagger@example.com";
 const fileOf = (name) => w.driveFiles().find((f) => f.name === name);
 const idOf = (name) => fileOf(name).id;
@@ -289,11 +289,13 @@ check(!/damaged|interest/.test(JSON.stringify([record(), entry()])), "and neithe
 // req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
 // taken off the image again
 const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
-const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status") });
+const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status"),
+  whole: await page.getAttribute("#status", "data-help"), fix: await look(page, () => { const b = $("#status-fix"); return b.checkVisibility() ? b.textContent : null; }) });
 const name = settings.name;
 await covering(page, "images.save", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await addTag("Lost one"); });
 let gone = await lost("lost-one");
-check(!gone.kept && !gone.shown && /renamed or moved/.test(gone.said), "a tag added once the study file is renamed elsewhere is not saved, is taken off again, and the status says why", gone);
+check(!gone.kept && !gone.shown && gone.said === "Not saved: the study owner can fix it in Study Setup" && /renamed or moved/.test(gone.whole) && !gone.fix,
+  "a tag added once the study file is renamed elsewhere is not saved, is taken off again, and the status says who can put it right, the whole of it in its help", gone);
 w.renameFile(settings, name);
 const saving = held();
 w.driveHolds(() => saving.hold());
@@ -307,7 +309,7 @@ await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async ()
   w.driveHolds(null); saving.release();
 }, { maybe: true });
 gone = await lost("lost-two");
-check(!gone.kept && !gone.shown && /offline|internet/i.test(gone.said), "a tag added offline is not saved, is taken off again, and the status says so", gone);
+check(!gone.kept && !gone.shown && gone.said === "Not saved: you are offline", "a tag added offline is not saved, is taken off again, and the status says so", gone);
 await deviceOf(page).backOnline(page);
 // a tag added, and signed out in another tab while its save is under way: not saved, and taken off the image again
 const signing = held();
@@ -322,7 +324,39 @@ await expecting(/401|webmanifest|sign/i, async () => {
   });
 }, { maybe: true });
 gone = await lost("lost-three");
-check(!gone.kept && !gone.shown && /sign/i.test(gone.said), "a tag added as the sign-in goes elsewhere is not saved, is taken off again, and the status says it needs a sign-in", gone);
+check(!gone.kept && !gone.shown && gone.said === "Not saved: you are signed out of Google" && gone.fix === "Sign in", "a tag added as the sign-in goes elsewhere is not saved, is taken off again, and the status offers to sign in", gone);
+const throughGuide = async () => { await page.waitForSelector("#guide-dlg[open]"); await page.click("#guide-go"); await idle(page); };
+await page.click("#status-fix"); await throughGuide();
+check(await look(page, () => !$("#sign-out").hidden && !$("#status-fix").checkVisibility() && !$("#status").classList.contains("err")), "Sign in there signs in, through the guide, and the message goes");
+await deviceOf(page).close();
+
+// the index file put in Drive's bin, Drive not answering, and the permission to add files left out as the sign-in is renewed
+page = await open(true, { study: masked });
+await opened(page, "acme.png");
+const index = () => w.driveFile(JSON.parse(settings.bytes.toString()).index_file);
+w.trashFile(index()); await addTag("Lost four");
+gone = await lost("lost-four");
+check(!gone.shown && gone.said === "Not saved: the file was deleted" && /bin/.test(gone.whole), "a tag added once the index file is in Drive's bin says the file was deleted", gone);
+w.restoreFile(index());
+w.driveFails(() => true);
+await expecting(/50\d|fetch|ERR_/i, () => addTag("Lost five"), { maybe: true });
+w.driveFails(null);
+gone = await lost("lost-five");
+check(!gone.shown && gone.said === "Not saved: Google Drive did not answer", "a tag added while Drive answers nothing, the browser online, says Drive did not answer", gone);
+tester.without(DRIVE_FILE);
+await deviceOf(page).googleRefusesTokens();
+await expecting(/401|403/, async () => {
+  // the click renews the sign-in by itself
+  await addTag("Lost six");
+}, { maybe: true });
+gone = await lost("lost-six");
+check(!gone.kept && !gone.shown && gone.said === "Not saved: no permission to add files to Google Drive" && gone.fix === "Allow", "a tag added with the box for adding files left unticked says so, and offers to allow it", gone);
+tester.without();
+await page.click("#status-fix"); await throughGuide();
+check(await look(page, () => !$("#status-fix").checkVisibility()), "Allow asks Google again, and the message goes once it is given");
+await addTag("Kept seven");
+check(record().tags?.includes("kept-seven"), "and the next tag is saved", record());
+await answered(page, true, () => untag("kept-seven")); await idle(page);
 await deviceOf(page).close();
 
 // a tagger, where the study's owner marks the areas: what anyone sees, the rows with their eyes and counts, no Add Area, bin or tag field

@@ -455,7 +455,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(after.every((x, k) => x === before[k]), "unfolding moves neither the icon, the online icon, the report icon nor the version", { before, after });
   // too little room: what the page is doing and the four give way; the icons and version stay whole, none
   // overlapping the next, the resources icon inside its block
-  await look(page, () => { document.querySelector("#status").textContent = "Loading the study's Python packages, a long message that cannot fit"; });
+  await look(page, () => { document.querySelector("#status").textContent = "Loading the study's Python packages: wide enough to be cut"; });
   for (const width of [620, 520, 480]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForFunction(() => ["#sb-res-items", "#sb-res-icon"].every((id) => !document.querySelector(id).getAnimations().length));

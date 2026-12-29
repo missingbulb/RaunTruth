@@ -28,7 +28,7 @@ async function opensWhole(page, how) {
   const rows = await look(page, () => [...document.querySelectorAll("#remote-list .item .name")].map((x) => x.textContent));
   check(rows.length === 1 && rows[0] === "scan.vsi", `${how}: the dialog lists the pair as one image row, not its folder (${JSON.stringify(rows)})`);
   await page.dblclick("#remote-list .item");
-  await page.waitForFunction(() => shellForTests.page.get("image") || /could not be read/.test(document.querySelector("#status").textContent));
+  await page.waitForFunction(() => shellForTests.page.get("image") || /could not be opened/.test(document.querySelector("#status").textContent));
   const im = await look(page, () => {
     const i = shellForTests.page.get("image");
     return i ? { W: i.W, H: i.H, Z: i.Z, spacing: i.spacing, names: (i.channels || []).map((c) => c.name) } : { status: document.querySelector("#status").textContent };
@@ -50,7 +50,7 @@ const recents = { "rauntruth-drive-recent": JSON.stringify([{ id: vsi.id, name: 
 async function opensFromRecents(page, how) {
   await until(page, () => window.worldCached.then(() => true));
   await pickRecent(page, 1);
-  await page.waitForFunction(() => shellForTests.page.get("image") || /could not be read/.test(document.querySelector("#status").textContent));
+  await page.waitForFunction(() => shellForTests.page.get("image") || /could not be opened/.test(document.querySelector("#status").textContent));
   const got = await look(page, () => { const i = shellForTests.page.get("image"); return i ? { W: i.W, H: i.H, Z: i.Z } : { status: document.querySelector("#status").textContent }; });
   check(got.W === 32 && got.H === 32 && got.Z === 3, `${how}: the pair opens whole (${JSON.stringify(got)})`);
 }

@@ -444,7 +444,7 @@ const indexWrite = (c) => c.kind === "write" && c.id === root.study().index_file
 const signedOut = (site, go, says = false) => async () => {
   const wrote = await go();
   await check(!wrote.length, `${site}: signed out in another tab as it saves, nothing reaches Drive`, wrote);
-  if (says) await check(/Not saved.*Signed out/.test(await status()), `${site}: and the status line says it was not saved, signed out`, await status());
+  if (says) await check(/^Not saved: you are signed out of Google$/.test(await status()), `${site}: and the status line says it was not saved, signed out`, await status());
 };
 
 await aspect(page, "sources");

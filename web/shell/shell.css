@@ -118,6 +118,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 #statusbar .grow ~ .sb-item, #statusbar #sb-res-icon, #sb-res-items > .sb-item:first-child, #statusbar #sb-calls:not(:empty) { --sep: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
 #sb-now { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 #sb-now #status { overflow: hidden; text-overflow: ellipsis; }
+#status-fix { flex: none; padding: 2px 10px; }
 #statusbar .sb-item, #statusbar .sb-item svg { transition: color 1s; }
 #statusbar .sb-item.spike, #statusbar .sb-item.spike svg { animation: spike 4s; }
 @keyframes spike { 0%, 75% { color: var(--warn); } }

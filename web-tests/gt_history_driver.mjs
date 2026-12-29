@@ -212,7 +212,7 @@ await expecting(/storage refused/, async () => {
     IDBFactory.prototype.open = function (name, ...rest) { if (name === "gt-drafts") throw new Error("storage refused"); return real.call(this, name, ...rest); };
   }) });
   await openImage(page);
-  await page.waitForFunction(() => /could not be read/.test($("#status").textContent));
+  await page.waitForFunction(() => /^Draft not read/.test($("#status").textContent));
   await check(true, "a draft that cannot be looked up is said on the status line", await page.textContent("#status"));
   await fromScratch(page, "#run");
   await counted(page);

@@ -296,7 +296,7 @@ export function sharingPanel(ctx) {
     await check();
     if (!last) return;
     const n = corrections(last.stage, last.items, remote.sharing).length;
-    ctx.status(n ? `Checked the study's sharing: ${n} thing${n === 1 ? "" : "s"} to change.` : "Checked the study's sharing: it is as this stage needs.");
+    ctx.status(n ? `Sharing checked: ${n} thing${n === 1 ? "" : "s"} to change` : "Checked the study's sharing: it is as this stage needs.");
   };
   addEventListener(CONNECTION, (e) => { if (e.detail.online && shownOn && !last) check(); });
 

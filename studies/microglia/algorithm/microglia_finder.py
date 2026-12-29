@@ -4,7 +4,7 @@ image's CD68 puncta, which the page counts inside and outside the cells.
 
   read(path)                       the image's DAPI, Iba1 and CD68 planes and its pixel size, from the page's stored
                                    pair or a .vsi
-  VERSIONS[key](image, damaged=()) the cells a version finds, leaving out those in the damaged areas
+  VERSIONS[key](image, damaged=()) the cells a version finds, no pixel of the damaged areas read
   STAGES['measure'](image, answer, cells=[...])  the shape and CD68 of cells as a person outlined them
   model(answer)                    an answer as its run's output, {model, hints}: the model the page saves of it
                                    (model.schema.json), with no hint
@@ -28,6 +28,7 @@ import masks
 import morphology
 import outlines
 import somata
+import undamaged
 
 FORMAT = 'microglia-model/2'
 # the channel each of the study's planes is, by place, as study.json lists them and the files store them
@@ -62,8 +63,10 @@ def run(level, image, damaged=()):
     if not image['um']:
         raise ValueError('The file records no pixel size, which every size the finder looks for is measured in.')
     t, um = time.time(), image['um']
-    found, fg = outlines.find([image['dapi'], image['iba1']], um, level, damaged)
-    signal, sigma = cd68.positive(image['cd68'], um)
+    bad = undamaged.mask(damaged, image['iba1'].shape)
+    image = undamaged.levelled(image, bad)
+    found, fg = outlines.find([image['dapi'], image['iba1']], um, level, damaged, bad)
+    signal, sigma = cd68.positive(image['cd68'], um, bad)
     cells = []
     for n, c in enumerate(found):
         cell = dict(id=f'c{n + 1}', x=c['x'], y=c['y'], strength=c['strength'], nucleus=c['nucleus'],
@@ -76,10 +79,12 @@ def run(level, image, damaged=()):
                 cd68_sigma=round(sigma, 2), cd68=signal, iba1=fg.astype(np.uint8))
 
 
-def measure(image, answer, cells=()):
+def measure(image, answer, cells=(), damaged=()):
     """Each cell's shape and CD68 as a person outlined it: [{id, shape}] for the cells given ({id, x, y, nucleus?,
     mask}), on the CD68 puncta of the last run, else of the image."""
-    signal = answer['cd68'] if answer and 'cd68' in answer else cd68.positive(image['cd68'], image['um'])[0]
+    bad = undamaged.mask(damaged, image['iba1'].shape)
+    image = undamaged.levelled(image, bad)
+    signal = answer['cd68'] if answer and 'cd68' in answer else cd68.positive(image['cd68'], image['um'], bad)[0]
     return dict(cells=[dict(id=c.get('id'), shape=shape_of(c, image, signal)) for c in cells if c.get('mask')])
 
 

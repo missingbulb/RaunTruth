@@ -97,7 +97,7 @@ export function mount(shell) {
       if (action !== "run") return;
       shell.busy(false);
       ran = running; running = null;
-      shell.status(`The vessel model is drawn: ${/** @type {RunMeta} */ (meta).edges.length} vessels, in ${/** @type {RunMeta} */ (meta).score?.seconds ?? "?"} s.`);
+      shell.status(`${/** @type {RunMeta} */ (meta).edges.length} vessels drawn in ${/** @type {RunMeta} */ (meta).score?.seconds ?? "?"} s`);
       shell.gt.ran({ algorithm: { key: /** @type {string} */ (ran), params: { z_step: zStep } }, output: meta });
       steps();
       // drawn before the busy veil's lift is heard, so the keyboard falls on the run's model, not the empty one's controls

@@ -917,7 +917,12 @@
                 {"is": "hidden"}
               ]
             },
-            {"name": "Status", "select": "#status", "req": "req/shell/status-bar", "steady": "always shown"}
+            {"name": "Status", "select": "#status", "req": "req/shell/status-bar", "steady": "always shown"},
+            {"name": "Status's fix", "select": "#status-fix", "control": true, "req": "req/shell/status-bar/short", "unwalked": "shown only while the status line says a save failed for want of a sign-in or a permission",
+              "rule": [
+                {"is": "hidden"}
+              ]
+            }
           ]
         },
         {"name": "Calls in flight", "select": "#sb-calls", "req": "req/shell/status-bar/calls", "steady": "always there, empty while no call is in flight"},

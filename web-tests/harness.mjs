@@ -299,6 +299,7 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
   await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
   await ctx.addInitScript(PAGE_LEDGER);
+  await ctx.addInitScript(SHORT_STATUS);
   if (CUT) await ctx.addInitScript(SAYS_LEAVING, LEAVES);
   if (ENGINE !== "chromium") await ctx.addInitScript(TELLS);
   if (ENGINE === "firefox") await workersGoOffline(ctx, outside);
@@ -421,6 +422,23 @@ export const siteOf = (browser) => ({ settings: settingsIn(worlds.get(browser)),
 export const keptContext = async (pw, options, world = {}) => {
   const outside = await opening();
   return install(await timed("launch", () => pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions })), world, outside);
+};
+
+// every message the page's status line shows is short (req/shell/status-bar/short): a longer one is a warning, which fails the run as
+// any other does; Python's own words of an error, which no one wrote for the line, are let by
+const SHORT_STATUS = () => {
+  const LONGEST = 60;
+  let last = "";
+  addEventListener("DOMContentLoaded", () => {
+    const line = document.querySelector("#status");
+    if (!line) return;
+    new MutationObserver(() => {
+      const text = line.textContent;
+      if (text === last || text.startsWith("Error: ")) return;
+      last = text;
+      if (text.length > LONGEST) console.warn(`the status line says more than ${LONGEST} characters: ${text}`);
+    }).observe(line, { childList: true, characterData: true, subtree: true });
+  });
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the

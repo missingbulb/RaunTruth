@@ -1519,7 +1519,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
   published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`). Nobody
   can try to update a locked model: Update Common Model is disabled, and the upload never opens however it is reached,
-  the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
+  the status line saying "Not uploaded: the study owner locked this model"; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
   `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
 
@@ -1972,8 +1972,8 @@ nobody has decided: what the page does there is not a requirement yet.
   list." A run lands where the history holds only the image's opening, or the study's empty model with nothing marked on
   it, which it takes the place of. Run algorithm is offered only then: once anything is marked on the image alone, the
   person tags by hand, and running the algorithm is Unload analysis, then Start New (the owner's choice of the same day); a run that answers once anything else is on the
-  image is dropped, its model unused, and the status line says "The algorithm's answer was not used: this image already
-  has a model." A stored history of before this, holding a later run, replays that run from its output alone; where that
+  image is dropped, its model unused, and the status line says "Answer not used: this image already
+  has a model". A stored history of before this, holding a later run, replays that run from its output alone; where that
   is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
   `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
@@ -3740,11 +3740,30 @@ nobody has decided: what the page does there is not a requirement yet.
   ("Saved your settings."), Save Draft and Upload (each said as before), a batch run ("Batch run over: saved 3 Analysis
   Files to the study."), and the downloads: Download Summary, Download Analysis and its tables, the results' CSV, a study's
   own files. The sentence comes when the write has been taken, not when it was asked. A write the store refuses says "Not
-  saved to Google Drive: <why>" there, beside what the box it belongs to says. They go through one function of the page's
-  network calls (`req/shell/status-bar/calls`), which also shows the write in flight; no dialog is added and no call. What
-  the page writes without being asked (the study index on reading a folder, the settings that follow the account) is not
-  said. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`, `web-tests/setup_stage_driver.mjs`
-  and `web-tests/setup_results_driver.mjs`.
+  saved: <why>" there (`req/shell/status-bar/short`), beside what the box it belongs to says. They go through one
+  function of the page's network calls (`req/shell/status-bar/calls`), which also shows the write in flight; no
+  dialog is added and no call. What the page writes without being asked (the study index on reading a folder, the
+  settings that follow the account) is not said. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_layout_driver.mjs`, `web-tests/setup_stage_driver.mjs` and `web-tests/setup_results_driver.mjs`.
+  </details>
+
+- `req/shell/status-bar/short` A message on the status line is at most 60 characters: what happened and why, the
+  whole of it in its hover help, with a button where one click puts it right.
+  <details>
+
+  Set by the owner on 2026-12-29 (missingbulb/RaunTruth#1742): a long message is cut short and read by no one, so
+  the bar holds no instructions. A save the store refuses says "Not saved: <why>", why being the outcome
+  (`req/shell/drive/outcomes`) in the page's words: "the file was deleted" for one in Drive's bin, "file deleted or
+  no longer shared with you", "view only. Ask the study owner for edit access", "no permission to add files to
+  Google Drive", "file not selected in Google's window", "you are signed out of Google", "you are offline", "Google
+  Drive did not answer" and "Google Drive is busy for about 15 minutes". Nothing says to try again. The page's users
+  are not taken for the study's owners: a study file renamed, moved or not made by this site reads "the study owner
+  can fix it in Study Setup", and only Study Setup says what is wrong with it. "Sign in" and "Allow" stand beside
+  the two a click puts right, shining: each opens the guide to Google's window (`req/shell/account/consent-guide`),
+  Allow asking again for the permission left out, and the message goes once Google gave it. A reason that does not
+  fit beside what failed is left to the help, which keeps the store's own words, and a long file name is shortened
+  in its middle. Python's own words of an
+  error are let be longer. Test: `web-tests/test_status_words.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
 - `req/shell/steps` A study's steps live in one state in the shell, and the button of the step to do now shines: Start, while the study's step waits behind it.
@@ -5672,6 +5691,8 @@ nobody has decided: what the page does there is not a requirement yet.
   a model holding only what the schema names, each element named once, the same when run again, the image left as it
   was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
   lies in either half when that half is damaged, or marks the area in the model.
+  Of a study that keeps no areas in its model, the answer is the same whatever the pixels inside a damaged area hold
+  (the owner, 2026-12-22).
   Its scorer is the study's own to test: no test here says how an answer is to be scored (the owner, 2026-12-22).
   A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
   image was checked (`req/lab/gt-tasks-done`).

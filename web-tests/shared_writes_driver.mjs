@@ -103,7 +103,7 @@ await expecting(/status of 403/, async () => {
   await throughGuide(page);
   await idle(page);
   let status = await look(page, () => $("#status").textContent);
-  await check(marks().locked?.by === EMAIL && /not picked/.test(status), "the picker closed, the lock stays, the status saying the file was not picked", { marks: marks(), status });
+  await check(marks().locked?.by === EMAIL && /not selected/.test(status), "the picker closed, the lock stays, the status saying the file was not picked", { marks: marks(), status });
   await check(picker.shown.length === 1 && JSON.stringify([...picker.shown[0].ids].sort()) === JSON.stringify(studyIds) && picker.shown[0].email === OTHER,
     "the picker showed the study's two files together, to the second manager", { shown: picker.shown, studyIds });
   // picked: the unlock goes through
@@ -146,7 +146,7 @@ await expecting(/status of 403/, async () => {
   status = await look(page, () => $("#status").textContent);
   await check(JSON.stringify(pickerAgain.shown.at(-1)?.ids) === JSON.stringify([areas.id]) && pickerAgain.shown.at(-1)?.email === OTHER,
     "a damaged area marked in the areas file the first's page made opens the picker on that one file", pickerAgain.shown);
-  await check(JSON.stringify(areasOf()) === JSON.stringify(areasBefore) && /not picked/.test(status) && (await count()) === "(1)",
+  await check(JSON.stringify(areasOf()) === JSON.stringify(areasBefore) && /not selected/.test(status) && (await count()) === "(1)",
     "the picker closed, the file is as it was and the area is taken off again, the status saying the file was not picked", { areas: areasOf(), status, count: await count() });
   pickerAgain.picks();
   await page.click("#areas-damaged-mark"); await lasso(page, 30, 30, 40, 40);
