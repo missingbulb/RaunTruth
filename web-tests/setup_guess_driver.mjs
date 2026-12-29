@@ -69,7 +69,7 @@ await page.click("#view-pixel button"); await idle(page);
 await until(page, () => !document.querySelector("#images-view").hidden);
 const picked = await look(page, () => [...document.querySelectorAll("#images-rows [aria-selected=true], #images-rows .selected")].map((r) => r.textContent.includes("s3.tif")));
 await check(picked.length >= 1 && picked.every(Boolean), "a click on the pixel size selects the images that differ, in Images & Models", picked);
-await page.context().close();
+await page.close();
 
 // ---------- an image Drive does not give ----------
 page = await opened({ spacing: { um: 2, by: EMAIL } });
@@ -80,6 +80,7 @@ await expecting(/could not be read|failed/i, async () => {
   await page.click("#view-guess"); await idle(page);
 });
 p = await panel(page);
+await shot(page, shots, "failed", "#image-view");
 await check(p.rows === 2 && p.msg === "1 of 4 images could not be read.", "an image that cannot be read is said, and the rest are used", p);
 await check(study().spacing?.um === 2, "the z-distance that was set stays", study().spacing);
 await done();

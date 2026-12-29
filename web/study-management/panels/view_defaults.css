@@ -4,5 +4,12 @@
 .view-channels:empty { display: none; }
 .view-channels > .channel { grid-template-columns: subgrid; }
 .view-fields { display: grid; gap: 6px; }
+#view-guess { justify-self: start; }
+/* a z-distance no file and no person gave, asked for and never refused */
+#view-zstep.wanted { outline: 2px solid var(--err); }
+#view-pixel button { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+#view-pixel button[aria-disabled=true] { cursor: default; }
+#view-pixel .share { flex: 0 1 150px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--warn); }
+#view-pixel .share i { display: block; height: 100%; background: var(--yes); }
 .view-field { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
