@@ -36,7 +36,7 @@ w.site.withGoogle();
 w.studies.editList((list) => [...list, { id: "teststudy", title: "TestStudy", stage: "Develop", icon: "web/icon.svg", root: w.drive.rootOf("teststudy").id }]);
 w.studyFolder("teststudy").holds(image.png("one.png", { width: 50, height: 50, seed: 1 }));
 // whatever the page said last on its status bar, and whether as an error
-const said = (page) => page.evaluate(() => ({ text: document.querySelector("#status").textContent, err: document.querySelector("#status").classList.contains("err") }));
+const said = (page) => page.evaluate(() => ({ text: document.querySelector("#status").dataset.help || document.querySelector("#status").textContent, err: document.querySelector("#status").classList.contains("err") }));
 const ready = (page) => page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
 // a visit of TestStudy's on a device of its own, nothing of the host's kept on it, that opens HEIC and cellSens files
 async function visit(device = w.device()) {
@@ -86,7 +86,7 @@ async function count(claim, says, page) {
   await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly|Unexpected response MIME type"), async () => {
     await claim(page, async () => {
       python.release();
-      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|Error/.test($("#status").textContent), null, { timeout: STEP });
+      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|did not load|Error/.test($("#status").textContent), null, { timeout: STEP });
     }, { shown: { by: failed } });
     await idle(page);
     // the host answering again, a start of Python still under way meets the fake's empty wasm and says so as it ends
