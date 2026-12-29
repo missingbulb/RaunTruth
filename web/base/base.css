@@ -152,6 +152,17 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
 .tag-chip .untag { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; padding: 0;
   color: var(--dim); font-size: 0; line-height: 0; --x-size: 8px; }
+/* a control whose whole face is a symbol: drawn in its middle, its character kept for what reads the control */
+/* important: the character stays hidden whatever type size a control's own kind sets in a later layer */
+[data-glyph] { position: relative; font-size: 0 !important; line-height: 0; }
+[data-glyph]::before { content: ""; position: absolute; inset: 0; margin: auto; width: var(--glyph-size, 10px); height: var(--glyph-size, 10px); background: currentColor;
+  -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+/* words beside a drawn symbol: their box is their capitals alone, so centring the box centres what is seen */
+.beside-glyph { text-box: trim-both cap alphabetic; }
+[data-glyph=left] { --glyph: var(--left-mark); } [data-glyph=right] { --glyph: var(--right-mark); }
+[data-glyph=minus] { --glyph: var(--minus-mark); } [data-glyph=plus] { --glyph: var(--plus-mark); }
+[data-glyph=up] { --glyph: var(--up-mark); } [data-glyph=down] { --glyph: var(--down-mark); }
+[data-glyph=close] { --glyph: var(--x-mark); }
 /* every × that closes or takes off: drawn centred on its button, its character kept for what reads the button */
 :is(.tag-chip .untag, #recent .forget, #storage-list .del, .tip-bubble .x, #whats-new .x, .search .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
   background: currentColor; -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; }

@@ -93,6 +93,11 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await mustHold(c.open && c.n !== "Tip #34" && /^Tip #\d+$/.test(c.n), "Next tip shows another tip of the page", c);
   await page.click("#tip-dlg-prev");
   await mustHold((await card()).n === "Tip #34", "and Previous tip the one before");
+  await mustHold(await page.evaluate(() => document.querySelector("#tip-dlg .tip-head").innerText.replace(/\s/g, "").endsWith("‹Tip#34›")), "‹ and › stand on the two sides of its number");
+  await page.keyboard.press("Escape");
+  c = await card();
+  await mustHold(!c.open && c.under, "Esc closes the tip, the history still open", c);
+  await page.click("#history-list button:text('Tip #34')");
   await page.click("#tip-dlg-close");
   c = await card();
   await mustHold(!c.open && c.under, "Close closes the tip, the history still open", c);

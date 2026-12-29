@@ -572,5 +572,19 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "typed-glyph-control",
+    "on_fail": "block",
+    "failureMessage": "a symbol typed as a control's whole face sits where its font puts it, below the middle of the words and numbers beside it, however well the boxes are centred",
+    "fix": "draw it with data-glyph on the control (web/base/base.css), the character kept for what reads it; a shape not there yet is a mark in web/base/tokens.css",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/<(?:button|span|a|summary)\\b(?![^<>]*(?:data-glyph=|class=\\\"(?:x|untag|forget|del)\\\"))[^<>]*>\\s*[‹›«»−+×✕▴▾▸◂]\\s*<\\//",
+        "what": "types a control's symbol instead of drawing it: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]

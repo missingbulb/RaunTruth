@@ -32,6 +32,7 @@
 .claudinite/local/packs/nor-finder/tests/test_swallowed_wait.py: process
 .claudinite/local/packs/nor-finder/tests/test_test_reads_study_data.py: process
 .claudinite/local/packs/nor-finder/tests/test_timers_in_one_file.py: process
+.claudinite/local/packs/nor-finder/tests/test_typed_glyph_control.py: process
 .claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: process
 .claudinite/local/packs/nor-finder/tests/test_world_set_up.py: process
 dev/tools/live-site/test_google_writes.py: process
