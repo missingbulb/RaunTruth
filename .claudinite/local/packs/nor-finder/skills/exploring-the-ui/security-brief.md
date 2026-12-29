@@ -60,7 +60,8 @@ something from your own Drive, then go and meet it as the page shows it.
 ## What to report
 
 At most **five** findings, the most serious first, each as one of: **proved** (you made it happen here), **likely**
-(the code allows it and the world could not show it, say why), or **smell** (a weak spot with no way in that you found). For each:
+(the code allows it and the world could not show it, say why), or **smell** (a weak spot with
+no way in that you found). For each:
 
 - who attacks, who is hurt, and what the victim has to do;
 - the steps, as commands, and the evidence: a screenshot, a request, a line of what is kept, a file and line of code;
@@ -71,4 +72,5 @@ Then what you tried that held, a line each: that is worth as much. Do not pad: n
 
 Before a finding is likely, try to knock it down yourself. A script a link or a file would run: run it in Chromium with
 the page's own markup round it, since an attribute such as `rel="noopener"` can stop it. A thing left open: look for it
-in `dev/requirements/requirements.md`, where the owner may have accepted it, and say so, quoting the line.
+in `dev/requirements/requirements.md`. What the owner has accepted there, or what the live site means to do and
+discloses, is no finding: give it a line among what held, with the requirement's id.
