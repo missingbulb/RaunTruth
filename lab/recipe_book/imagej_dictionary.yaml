@@ -1612,11 +1612,16 @@
   op: image-arithmetic
   python: 'v = f(v, x, y, z, w, h, a, d)   # per-pixel expression'
   gotchas:
-    - Evaluates an expression per pixel with variables v (value), x, y, z, w, h, a (angle), d (distance from centre); integer types
-      clip and round the result.
-  java_ref: ij/plugin/filter/ImageMath.java
+    - Evaluates an expression per pixel with variables v (value), x, y, z, w, h, a (angle), d (distance from centre).
+    - 'Integer types TRUNCATE toward zero, they do not round: 8- and 16-bit take (int)v then clip to 0..255 / 0..65535; 32-bit keeps
+      the float. An expression without "=" is read as "v=<expr>". RGB runs the expression on each of red, green, blue in turn (v is the
+      channel), unless it names getPixel, when v is the packed int. Read from the Java, not run.'
+    - 'd = sqrt((x-w/2)^2 + (y-h/2)^2) and a = atan2((h-y-1)-h/2, x-w/2) wrapped to 0..2pi, with w/2 and h/2 integer divisions; a is
+      measured counter-clockwise with y up. z is the 0-based slice. x, a and d are set only when the expression names them.'
+    - An expression naming getPixel reads the pre-run image (results go to a copy), otherwise v is written in place.
+  java_ref: ij/plugin/filter/ImageMath.java (applyMacro, getA, getD)
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Invert
   kind: run
   plugin: core
