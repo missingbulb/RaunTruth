@@ -1,10 +1,12 @@
-// Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step): the study page's own channel control,
+// Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step, req/setup/guess): the study page's own channel control,
 // setting how each channel first shows, coloured by depth or not, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
 import { channelRows } from "../../formats/channel_rows.js";
 import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
+import { HEAD, guessFrom, headFacts } from "../../formats/image_guess.js";
+import { AT_ONCE, limiter } from "../../storage/in_flight.js";
 // el is the panel's own element, as in every panel
 import { el as el_ } from "../../base/dom.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
@@ -12,6 +14,7 @@ import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
+/** @import { Guess, HeadFacts } from "../../formats/image_guess.js" */
 /** @import { Spacing } from "../../storage/study_root.js" */
 
 /**
@@ -22,22 +25,29 @@ import { redraw } from "../../base/redrawn.js";
 // how long after the last change the channels are written, so that a drag is one write
 const SAVE_AFTER = 600;
 const NO_STEP = "A z-step is a number of µm above 0.";
+const NOTHING = "None of the images is a TIFF saved by ImageJ, so there is nothing to guess from.";
 // what a row changes, as the settings file names it and as the row keeps it
 /** @type {[key: "shown" | "black" | "white" | "colour" | "depth", own: keyof Shown][]} */
 const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colour", "colour"], ["depth", "depth"]];
 
 /**
  * @param {Lent} lent
- * @returns {Panel}
+ * @returns {Panel & { imagesRead(): void }}
  */
 export function panel(lent) {
-  const { $, stageAllows, account } = lent;
+  const { $, stageAllows, account, images, remote } = lent;
   const el = $('[data-panel="view_defaults"]');
   const write = settingsWriter(lent);
   // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
-  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
-  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#view-msg")));
+  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
+  const guess = /** @type {HTMLButtonElement} */ (el.querySelector("#view-guess")), zrow = /** @type {HTMLElement} */ (el.querySelector("#view-zrow")),
+    pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
+  // what the images said when they were last asked, for as long as the study is on show
+  let /** @type {Guess | null} */ guessed = null;
+  // each channel's block, in their order: its control, and its name and description under it
+  const /** @type {{ block: HTMLElement, control: HTMLElement, fields: HTMLElement }[]} */ blocks = [];
+  const say = refusal(msg);
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
     /** @type {Spacing | null} */ spacing = null;
 
@@ -48,11 +58,11 @@ export function panel(lent) {
   const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour, depth: c.depth ?? null }));
   // The channels written as `next`, held as the study's from the moment the write is asked for, so that the next change, made before
   // this one is saved, is made over it; one that is not saved leaves the study's as they were.
-  /** @param {StudyChannel[]} next @param {string} said */
-  async function keep(next, said, shown = started) {
+  /** @param {StudyChannel[]} next @param {string} said @param {Shown[]} [shown] @param {{ spacing?: Spacing }} [more] written with them */
+  async function keep(next, said, shown = started, more = {}) {
     const was = { declared, started };
     declared = next; started = shown;
-    const saved = await write({ channels: next }, said);
+    const saved = await write({ channels: next, ...more }, said);
     if (saved) /** @type {SetupStudy} */ (manifest).channels = next; else if (declared === next) ({ declared, started } = was);
     return saved;
   }
@@ -66,43 +76,116 @@ export function panel(lent) {
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
   });
-  /** @param {RowChannel} c @param {number} k */
-  const fieldsOf = (c, k) => {
+  /** @param {number} k */
+  const fieldsOf = (k) => {
     const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
     const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
     name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
+    if (guessed?.words.length) name.setAttribute("list", "view-words");
     name.placeholder = "Name"; about.placeholder = "Description";
     for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
       input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
       // the field on the page, which a later draw may keep in place of this one
+      input.oninput = (e) => tell(k, { [key]: /** @type {HTMLInputElement} */ (e.currentTarget).value.trim() });
       input.onchange = async (e) => {
         const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
-        if (value === was || (key === "name" && !value)) { field.value = was; return; }
+        if (value === was || (key === "name" && !value)) { field.value = was; tell(k); return; }
         const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) field.value = was;
+        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) { field.value = was; tell(k); }
       };
     }
-    const r = Object.assign(document.createElement("div"), { className: "set-row view-field" });
-    r.append(name, about);
-    return r;
+    return [name, about];
   };
+  // channel k's control naming and describing it as the study says, or as typed so far
+  /** @param {number} k @param {StudyChannel} [typed] */
+  function tell(k, typed = {}) {
+    const { name, about } = resolve(declared.map((d, j) => (j === k ? { ...d, ...typed } : d)), null, declared.length)[k];
+    if (chans[k].name === name && chans[k].about === about) return;
+    Object.assign(chans[k], { name, about });
+    row(k);
+  }
   // the rows, drawn again when a channel is coloured by depth or not, its colour picker then a palette picker
-  function rows() {
-    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
-    for (const i of host.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
+  const rows = () => chans.forEach((_, k) => row(k));
+  /** @param {number} k */
+  function row(k) {
+    const { control } = blocks[k];
+    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
+    for (const i of control.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
+  }
+  // a block for each channel, those there kept
+  function layOut() {
+    while (blocks.length > chans.length) blocks.pop()?.block.remove();
+    while (blocks.length < chans.length) {
+      const control = el_("div", { className: "view-control" }), fields = el_("div", { className: "set-row view-field" }), block = el_("div", { className: "view-channel" });
+      block.append(control, fields); host.append(block);
+      blocks.push({ block, control, fields });
+    }
   }
   function draw() {
     declared = Array.isArray(manifest?.channels) ? manifest.channels : [];
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
+    layOut();
     // drawn first, so that a channel's depth the study leaves to the page is started as the palette the row shows
     rows();
     started = asShown();
-    redraw(fields, ...chans.map(fieldsOf));
+    blocks.forEach(({ fields }, k) => redraw(fields, ...fieldsOf(k)));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
-    for (const i of [step, ...fields.querySelectorAll("input")]) i.disabled = !editable();
+    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll(".view-field input"))]) i.disabled = !editable();
     say.clear(step);
+    drawImages();
+  }
+  // what is known of the images: the z-distance shown where the study has a stack or states one, and the pixel sizes
+  function drawImages() {
+    zrow.hidden = !(guessed ? guessed.stacks : images.stacks()) && !spacing;
+    redraw(words, ...(guessed?.words ?? []).map((w) => el_("option", { value: w })));
+    const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
+    pixel.hidden = !sizes.some((s) => s.um);
+    if (pixel.hidden) return;
+    const button = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
+    const says = [most.um ? `${most.ids.length} ${most.ids.length === 1 ? "image is" : "images are"} ${most.um} µm a pixel` : `${most.ids.length} ${most.ids.length === 1 ? "image gives" : "images give"} no pixel size`,
+      ...others.map(({ um, ids }) => `${ids.length} ${um ? `${are(ids.length)} ${um}` : `${ids.length === 1 ? "gives" : "give"} none`}`)].join(", ");
+    button.dataset.help = `${says}.${odd ? ` Click to select the ${odd}.` : ""}`;
+    button.setAttribute("aria-disabled", String(!odd));
+    /** @type {HTMLElement} */ (button.querySelector("i")).style.width = `${(100 * most.ids.length) / all}%`;
+    /** @type {HTMLElement} */ (button.querySelector(".um")).textContent = most.um ? String(most.um) : "?";
+  }
+  /** @type {HTMLButtonElement} */ (pixel.querySelector("button")).onclick = () => {
+    const ids = (guessed?.sizes ?? []).slice(1).flatMap((s) => s.ids);
+    if (ids.length) images.pick(ids);
+  };
+  // the start of each image read, and what the study leaves unset filled in from them, in one write; nothing read is kept
+  guess.onclick = () => lent.working(guess, async () => {
+    const of = manifest, limit = limiter(AT_ONCE);
+    say.clear(step);
+    const files = await images.tiffs(), /** @type {((HeadFacts & { id: string }) | null)[]} */ read = files.map(() => null);
+    let unread = 0;
+    const missed = (/** @type {string} */ name, /** @type {unknown} */ error) => { unread++; console.warn(`${name} could not be read:`, error); };
+    // holds: id, sign-in
+    await Promise.all(files.map(({ id, name }, k) => limit(() => remote.head(id, HEAD).settle("view.guess", {
+      ok: ({ value }) => { const facts = headFacts(value); if (facts) read[k] = { ...facts, id }; },
+      missing: ({ error }) => missed(name, error), denied: ({ error }) => missed(name, error), unknown: ({ error }) => missed(name, error) }))));
+    if (manifest !== of || !of) return;
+    const said = read.filter((r) => r !== null);
+    guessed = said.length ? guessFrom(said) : null;
+    if (guessed && editable()) await fill(guessed);
+    if (manifest !== of) return;
+    draw();
+    const why = unread ? `${unread} of ${files.length} images could not be read.` : said.length ? "" : NOTHING;
+    msg.textContent = why; msg.hidden = !why;
+  });
+  /** @param {Guess} g */
+  async function fill(g) {
+    const hidden = (manifest?.view?.hide || []).includes("channels");
+    const next = hidden ? declared : Array.from({ length: Math.max(declared.length, g.channels.length) }, (_, k) => {
+      const { name, colour } = g.channels[k] ?? {}, d = declared[k] ?? {};
+      return { ...d, ...(name && !d.name ? { name } : {}), ...(colour && !d.colour ? { colour } : {}) };
+    });
+    const step = g.spacing && !spacing ? { um: g.spacing, by: account.email() } : null;
+    if (JSON.stringify(next) === JSON.stringify(declared) && !step) return;
+    const saved = await keep(next, "Saved the values guessed from the images to the study.", started, step ? { spacing: step } : {});
+    if (saved && step) /** @type {SetupStudy} */ (manifest).spacing = step;
   }
   step.onchange = async () => {
     const text = step.value.trim(), um = Number(text.replace(",", "."));
@@ -116,7 +199,8 @@ export function panel(lent) {
   };
   return {
     el,
-    mount(m) { manifest = m; draw(); },
+    mount(m) { if (m !== manifest) guessed = null; manifest = m; draw(); },
+    imagesRead() { if (manifest) drawImages(); },
     open() {},
     stageChanged() { if (manifest) draw(); },
     show() {},

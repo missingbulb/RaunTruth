@@ -7,7 +7,7 @@
 // file's own samples], images: one buffer, the viewers' whole image: planes, the channels' 8-bit flattened planes
 // one after another, then volume, every slice of every channel, channel by channel, 8-bit, for a stack (Z > 1);
 // planes and volume (null for a flat image) are views into it}.
-import { readTiff, fromPlanes } from "./tiff_file.js";
+import { readTiff, fromPlanes, seriesIn } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
 import { headerUnits } from "./length_units.js";
@@ -282,8 +282,8 @@ export async function openTiff(b, view = {}) {
   info.push(["Field", x && y ? `${(W * x).toFixed(1)} × ${(H * y).toFixed(1)} µm (${W} × ${H} px)` : `${W} × ${H} px`]);
   if (x && y) info.push(["Pixel", x === y ? `${x.toFixed(4)} µm` : `${x.toFixed(4)} × ${y.toFixed(4)} µm`]);
   info.push(["Depth", `${t.bps * 8}-bit`]);
-  const series = new Set((t.meta.labels || []).filter((l) => l.includes(" - ")).map((l) => l.split(" - ").slice(1).join(" - ")));
-  if (series.size === 1) info.push(["Series", [...series][0]]);
+  const series = seriesIn(t.meta.labels);
+  if (series != null) info.push(["Series", series]);
   const scope = [text(271), text(272)].filter(Boolean).join(" ");
   if (scope) info.push(["Microscope", scope]);
   if (text(306)) info.push(["Date", text(306)]);

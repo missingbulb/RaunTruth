@@ -142,6 +142,22 @@ await covering(page, "data.index", "copy", "trashed", async () => {
 });
 w.restoreFile(indexRecord());
 
+// ---------- Image View Defaults: Guess values from images ----------
+await aspect(page, "view_defaults");
+await idle(page);
+const guessSays = () => page.evaluate(() => document.querySelector("#view-msg").textContent);
+await expecting(/404|could not be read/, () => covering(page, "view.guess", "id", "deleted", async () => {
+  w.removeFile(t1Image);
+  await page.click("#view-guess"); await idle(page);
+  await check(/^1 of 7 images/.test(await guessSays()), "an image deleted in Drive before its start is read: the section says one could not be read", await guessSays());
+}));
+w.restoreFile(t1Image);
+await expecting(new RegExp(NETWORK_GONE.source + "|could not be read"), () => covering(page, "view.guess", "id", "offline", async () => {
+  await cutAt((c) => c.piece && c.id === t1Image.id, () => unsettled(page).click("#view-guess"));
+  await check(/of 7 images could not be read/.test(await guessSays()), "offline as the images' starts are read: the section says so", await guessSays());
+}));
+await online();
+
 // ---------- Images & Models: a tag, a model asked for, Update previews ----------
 await aspect(page, "images");
 await idle(page);

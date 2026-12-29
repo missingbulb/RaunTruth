@@ -198,6 +198,9 @@ Silent cases, each with the owner's decision:
 | `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | denied | copy x signed-out | web-tests/model_lock_driver.mjs |
 | `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | changed | copy x renamed, copy x edited | web-tests/model_lock_driver.mjs |
 | `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | unknown | copy x offline | web-tests/model_lock_driver.mjs |
+| `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | missing | id x deleted, id x unshared | web-tests/data_cells_driver.mjs |
+| `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | unknown | id x offline, id x throttled, sign-in x offline | web-tests/data_cells_driver.mjs |
+| `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | denied |  | cannot arise |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | unknown(offline) | listing x offline, id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | denied |  | cannot arise |

@@ -37,7 +37,18 @@ export interface Lent {
   throttle: typeof throttle;
   folderPreviews: typeof store.previews;
   foldersChanged: (names: ReadonlyMap<string, string>) => Promise<void> | undefined;
+  /** the study's images, as Images & Models lists them */
+  images: StudyImages;
   imageAddress: (image: { sha?: string | null }, options?: { model?: boolean }) => string | null;
+}
+
+export interface StudyImages {
+  /** the TIFFs, once the study's folders are listed */
+  tiffs(): Promise<{ id: string; name: string }[]>;
+  /** whether the previews know of a stack */
+  stacks(): boolean;
+  /** the images selected, in Images & Models */
+  pick(ids: string[]): void;
 }
 
 // what the page tells each part, each only where the part listens for it

@@ -237,6 +237,29 @@ function readIJ(counts, data, little) {
 
 const keyed = (/** @type {string} */ text) => Object.fromEntries(unescaped(text).split("\n").map((l) => l.match(/^([^=]+)=(.*)$/)).filter(Boolean).map((m) => [/** @type {RegExpMatchArray} */ (m)[1].trim(), /** @type {RegExpMatchArray} */ (m)[2].trim()]));
 
+// each channel's name as its first plane's label gives it, null for a label ImageJ made up
+const channelNames = (/** @type {string[] | undefined} */ labels, /** @type {number} */ C) => (labels || []).slice(0, C).map((l) => (/^c:\d+\/\d+\b/.test(l.trim()) ? null : l.trim() || null));
+
+// the series name every label carries after its place in the stack, null where they carry none or not one alone
+/** @param {string[] | undefined} labels */
+export function seriesIn(labels) {
+  const names = new Set((labels || []).filter((l) => l.includes(" - ")).map((l) => l.split(" - ").slice(1).join(" - ")));
+  return names.size === 1 ? [...names][0] : null;
+}
+
+// what the first bytes of a TIFF ImageJ saved say of it, its pixels not needed: null for another file, or where its header lies
+// further on
+/** @param {Uint8Array} buf */
+export function readHead(buf) {
+  if (buf.length < 8) return null;
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), little = v.getUint16(0) === 0x4949;
+  if ((!little && v.getUint16(0) !== 0x4d4d) || v.getUint16(2, little) !== 42) return null;
+  const tags = ifdAt(v, v.getUint32(4, little), little), desc = tags[270];
+  if (typeof desc !== "string" || !desc.startsWith("ImageJ=")) return null;
+  const ij = keyed(desc), meta = readIJ(tags[50838], tags[50839], little);
+  return { tags, ij, meta, names: channelNames(meta.labels, +ij.channels || 1) };
+}
+
 // What a TIFF holds and how to read any one plane of it: {W, H, bps, sampleFormat, C, Z, T, names, xres, yres,
 // resUnit, ij (the ImageJ header's fields), meta (ImageJ's metadata), plane(c, z, t) -> its pixels, little-endian}
 /**
@@ -277,7 +300,7 @@ export function readTiff(input) {
       pages = Array.from({ length: n }, (_, i) => ({ ...p0, offsets: [p0.offsets[0] + i * step], counts: [step] }));
     }
     index = (c, z, t) => [(t * Z + z) * C + c, 0];
-    names = (meta.labels || []).slice(0, C).map((l) => (/^c:\d+\/\d+\b/.test(l.trim()) ? null : l.trim() || null));
+    names = channelNames(meta.labels, C);
   } else if (desc.includes("<OME") && p0.spp === 1) {
     const px = desc.match(/<Pixels\b[^>]*>/)?.[0] || "", at = (/** @type {string} */ k) => +(px.match(new RegExp(`\\b${k}="(\\d+)"`))?.[1] || 1);
     const order = px.match(/\bDimensionOrder="(\w+)"/)?.[1] || "XYCZT";

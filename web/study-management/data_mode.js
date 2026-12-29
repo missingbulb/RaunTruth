@@ -38,8 +38,8 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**
- * What Study Setup does with what Data Management does: the index or marks written, the study left, a folder of the rail chosen
- * @typedef {{ indexed(): void, leave(): void, viewChosen(): void }} SetupHooks
+ * What Study Setup does with what Data Management does: the index or marks written, the images' previews read, the study left, a folder of the rail chosen
+ * @typedef {{ indexed(): void, imagesRead(): void, leave(): void, viewChosen(): void }} SetupHooks
  */
 /**
  * What the page lends Data Management
@@ -264,6 +264,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       slot.done();
       draw();
+      ctx.setup?.imagesRead();
       await index(of, cut);
       await catchUp(of);
     } finally { slot.done(); } })(), "the study's folders listed"));
@@ -831,6 +832,7 @@ export function dataMode(ctx) {
         previews.set(n.id, await previewsOf(n, true));
         if (filed) summaries.set(n.id, filed.entries);
         list.forget();
+        ctx.setup?.imagesRead();
         const parts = [];
         if (todo.length || !wanted.read.length) parts.push(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept`);
         if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
@@ -945,6 +947,13 @@ export function dataMode(ctx) {
     },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); draw(); },
+    // the study's TIFFs, once its folders are listed
+    async tiffs() { await load(); return [...nodes.values()].flatMap(imagesOf).filter((f) => /\.tiff?$/i.test(f.name)).map(({ id, name }) => ({ id, name })); },
+    // whether the previews know of a stack
+    stacks: () => [...nodes.values()].some((n) => states(n, previews.get(n.id) ?? null).some(({ entry }) => entry?.kind === "stack")),
+    // these images selected in the list, which shows
+    /** @param {string[]} ids */
+    pick(ids) { ctx.setup?.viewChosen(); chip = "all"; draw(); batch.pick(ids, false); if (ids[0]) list.focus(ids[0]); },
     // Images & Models shown again: drawn as the study now stands, the channels it draws the previews in included
     shown() { draw(); },
     // whoever is signed in may have changed: the study's roles again, if so
