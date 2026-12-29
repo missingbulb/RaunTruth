@@ -3347,19 +3347,6 @@ nobody has decided: what the page does there is not a requirement yet.
   controls that show a name are still logged by what they are.
   </details>
 
-- `req/shell/report/control-names` The log names each control by a fixed name saying where it is and which it is
-  there, as `account.open-settings` or `resources.tab.memory`, never by the words it shows.
-  <details>
-
-  Set by the owner on 2026-12-29: a control's words change with the data ("Junctions 4/4"), do not say where it is
-  ("Show"), and one, the account's, was the signed-in user's name, which a problem report quoted in a public issue. The
-  name comes from the page's code: the dialog, menu or section the control is in, then its id, the setting it holds, its
-  tab, or a mark. The items of a list that shows the user's own content (images, folders, tags) share the list's mark,
-  as do the edits in the menu at the pointer, which the log tells as edits. A control with no name is a mistake the page
-  warns of, which fails the page test that uses it. A log kept from before has the user's name taken out as it is read.
-  Tests: `web-tests/test_control_names.py`, `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
-  </details>
-
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
   <details>
 
@@ -3404,6 +3391,19 @@ nobody has decided: what the page does there is not a requirement yet.
   reads what was filled in and submits it themselves; the page sends nothing. The title starts "Problem: ",
   or "Unsupported browser: " in a browser not supported. Offline both are held, as everything that
   needs the internet (`req/shell/offline/default`). Test: `web-tests/test_problem_report_page.py`.
+  </details>
+
+- `req/shell/report/control-names` The log names each control by a fixed name saying where it is and which it is
+  there, as `account.open-settings` or `resources.tab.memory`, never by the words it shows.
+  <details>
+
+  Set by the owner on 2026-12-29: a control's words change with the data ("Junctions 4/4"), do not say where it is
+  ("Show"), and one, the account's, was the signed-in user's name, which a problem report quoted in a public issue. The
+  name comes from the page's code: the dialog, menu or section the control is in, then its id, the setting it holds, its
+  tab, or a mark. The items of a list that shows the user's own content (images, folders, tags) share the list's mark,
+  as do the edits in the menu at the pointer, which the log tells as edits. A control with no name is a mistake the page
+  warns of, which fails the page test that uses it. A log kept from before has the user's name taken out as it is read.
+  Tests: `web-tests/test_control_names.py`, `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
   </details>
 
 - `req/shell/report/drive-log` The log tells every request the page makes to Google Drive, by what it did and the exact item, so the user can see that the page touches nothing else; the Timeline's Drive only shows them alone.
