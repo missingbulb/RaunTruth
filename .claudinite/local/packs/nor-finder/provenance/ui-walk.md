@@ -44,11 +44,14 @@
   draft advisory, refused; an issue in a private repository, which needs one made and reached.
 - **Retire when:** `tally.mjs` shows the share of real findings no better after two months.
 
-## 2026-12-29 · policy-changed · two designers walk each week
-- **Source:** the owner, told that one designer a week takes fourteen weeks over the worlds: "I will
-  appreciate adding one to the designer." the owner: "I want the Explorer subagents to use Opus."
+## 2026-12-29 · policy-changed · all twenty-two people walk each week, 25 actions each
+- **Source:** the owner, who first asked for a second designer, then "Why can't we have all of them
+  run every week?"; shown four sizes with their cost: "All 22, 25 actions".
+- **Reason:** a walk's cost grows faster than its length, everything before each step being read
+  again, so many short walks cost less than few long ones and bring more minds.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-6
-- **Mechanism:** the default count in `cast.mjs`; the worlds take seven weeks. named in the skill,
-  which the task follows.
-- **Rejected:** more users and security sessions; walking the real studies.
+- **Mechanism:** `cast.mjs` casts every character unless told a count, and `session.mjs` refuses an
+  action past the walk's length; `goals.mjs` keeps how each user's goal really went.
+- **Rejected:** eight people at 40 actions a week; walking the real studies.
+- **Retire when:** a run's cost or its four hours are overrun.

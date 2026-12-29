@@ -1,6 +1,6 @@
 ---
 name: exploring-the-ui
-description: The page's final check before hand-off, by QA, user, designer and security personas walking it in worlds on the tests' fakes, each finding judged. Use when finishing feature work.
+description: The page's final check before hand-off: users with goals and wandering testers walk it in made-up worlds. Use when finishing feature work.
 metadata:
   body: workflow
   usage:
@@ -9,28 +9,27 @@ metadata:
 
 # Exploring the UI before hand-off
 
-Four personas walk the page in a world, a scenario of `web-tests/explore/worlds/` (the study and its stage, the
-Drive tree, who Drive lets read and write it, who is signed in and as what, the window). Each sees what the others
-cannot:
+One pool of differently minded people walks the page, each in a world: a scenario of `web-tests/explore/worlds/` (the
+study and its stage, the Drive tree, who Drive lets read and write it, who is signed in and as what, the window). The
+world decides what can happen, the person what is noticed. Each is a fresh subagent playing a character of
+`web-tests/explore/personas.json`, with its own interest, peeve and habit, and has 25 actions on the page. They differ
+in what they know and what they are there for:
 
-- **QA** knows the spec. The explorer (`explore.mjs`) does one thing a person could do at each step, at random, and
-  checks what the step changed against the page's rules.
-- **User** knows nothing of the page. A fresh subagent is given a person and a goal, says what it expects before each
-  step and whether that happened after it. Its findings are the mismatches and the hesitations.
-- **Designer** looks. A fresh subagent walks the same flows with the owner's design questions, answering each from a
-  screenshot, an action's frames or a count of how the controls look.
-- **Security** attacks. A fresh subagent, signed in as an ordinary account with its own Google Drive, looks for what
-  someone could exploit on the live site.
+- **Users** know only the screen, and come for something: a goal of the world's. What is learned is whether they
+  understood, whether they got it, and whether they know that they did.
+- **QA** know every requirement, so nothing the page is meant to do surprises them. They wander.
+- **Designers** have an eye, and the owner's design questions in mind. They wander.
+- **Security testers** have an ordinary account, its Google Drive and the page's published code. They wander, looking
+  for what someone could exploit on the live site.
+
+A character is data: add one where a kind of person is missing. They drive `web-tests/explore/session.mjs`, one
+command at a time; the page's rules are checked after each of their actions too.
+
+Beside them runs the **random walk** (`explore.mjs`), a script and no person: at each step it does one thing a person
+could do, at random, and checks what that changed against the page's rules. It costs no tokens, so it goes far.
 
 **Every subagent here, a persona or a judge, runs on Opus**, whatever model you run on: pass `model: "opus"` to the
 Agent tool each time. A scheduled session, and the subagents it starts unnamed, run on a weaker one.
-
-Within its kind each persona is a character of `web-tests/explore/personas.json`, with its own interest, peeve and
-habit, so that no two walks notice the same things. A character is data: add one where a kind of person is missing.
-
-The user, the designer and the security persona drive `web-tests/explore/session.mjs`, the same walk taken one
-command at a time; the
-header of each script says what it takes.
 
 ## 1. Choose the worlds
 
@@ -42,7 +41,7 @@ fields as its neighbours, its `goals` the person and what they came to do, in th
 do what it cannot yet is a knob on that fake, and a system no fake answers is the owner's call
 (fakes-for-outside-systems).
 
-## 2. QA: the seeded walk
+## 2. The random walk
 
 Weight up what the change touched, never restrict the walk to it: how it works beside the unchanged parts is half
 of what the walk is for. `--focus-diff` takes the ids the change's own lines in `web/` and the studies' `web/` name;
@@ -57,50 +56,40 @@ outside the repo (the default), never into a commit.
 for s in 1 2 3; do node web-tests/explore/explore.mjs --world owner --seed $s --steps 200 --focus-diff origin/main --out /tmp/explore/owner-$s; done
 ```
 
-## 3. User: someone who does not know the page
+## 3. The people
 
-Cast this step's sessions and the next two's at once, over the chosen worlds; another seed casts other characters
-and goals:
+Cast them over the chosen worlds; another seed moves each to another place. A count left out is every character of
+that kind, all twenty-two; for one change a few do, the kinds it touches:
 
 ```
-node web-tests/explore/cast.mjs --seed 1 --worlds annotator,visitor --users 3 --designers 1 --security 2 --out /tmp/explore/cast
+node web-tests/explore/cast.mjs --seed 1 --worlds annotator,visitor --users 3 --qa 1 --designers 1 --security 1 --out /tmp/explore/cast
 ```
 
-For each session it prints the command that starts it and the path of its brief, filled in from
-[user-brief.md](user-brief.md). Run the command, then tell a **fresh** subagent (the Agent tool's general-purpose
-type, never a fork: a fork carries this session's knowledge of the page) to read that brief and do what it says, and
-nothing more; one session a subagent, several in parallel. When it reports, run `DIR/page end` if it did not, and
-read `DIR/session.md`.
+For each it prints the command that starts the page and the path of its brief, filled in from
+[user](user-brief.md), [QA](qa-brief.md), [designer](designer-brief.md) or [security](security-brief.md). Run the
+command, then tell a **fresh** subagent (the Agent tool's general-purpose type, never a fork: a fork carries this
+session's knowledge of the page) to read that brief and do what it says, and nothing more; to a QA or a security tester
+say also where the repository is. One session a subagent, four at a time, each page started only as its walker is:
+one left idle for half an hour closes. When it reports, run `DIR/page end` if it did not, and read `DIR/session.md`.
 
-The tool holds the order: an action is refused without what the persona expects, and the next is refused until it
-has said how the last went. What the isolation cannot hold: the subagent knows how software usually works, as a
-real newcomer does, and it has file tools it is only asked not to use. The tell that it read more than the screen
-is an expectation in words only the code has; `session.md` lists those it finds under "Words only the code has",
-and a session with any is run again with a fresh subagent.
+The tool holds the order: an action is refused without what the persona expects, the next until it has said how the
+last went, and any past the walk's length.
 
-## 4. Designer: someone who looks
+**A user's isolation** the tool cannot hold: the subagent knows how software usually works, as a real newcomer does,
+and it has file tools it is only asked not to use. The tell that it read more than the screen is an expectation in
+words only the code has; `session.md` lists those it finds under "Words only the code has", and a session with any is
+run again with a fresh subagent.
 
-Cast and handed over the same way, from [designer-brief.md](designer-brief.md), each action also naming what the page
-animated. It answers the owner's questions from evidence: a screenshot, an action's contact
-sheet (its frames in order, with how long after the action each was drawn), or `styles`, which gathers the controls
-on show by how they look and names the odd one out.
+**What a security tester finds is never written where the public reads it**: no issue, pull request, commit message or
+test name, this repository being public, until the fix is live. The session holds it for the owner: end its last
+message with each weakness whole, in plain words, who could do what to whom first, then the evidence and the smallest
+fix. Where an issue is filed, it says only how many there are and links the session, which opens for the owner alone. A
+change that shows what one person wrote to another, reads an address, or asks for a permission is walked by one.
 
-## 5. Security: someone looking for a way in
-
-Cast and handed over the same way, from [security-brief.md](security-brief.md), as an account that does not run the
-study. It may do what it likes with its own Drive, craft links and files, and read the page's published code; it looks
-only for what the live site would suffer, never for holes in the fakes or the harness, and reaches no real service.
-A change that shows what one person wrote to another, reads an address, or asks for a permission runs it.
-
-**What it finds is never written where the public reads it**: no issue, pull request, commit message or test name,
-this repository being public, until the fix is live. The session holds it for the owner: end its last message with each
-weakness whole, in plain words, who could do what to whom first, then the evidence and the smallest fix. Where an
-issue is filed, it says only how many there are and links the session, which opens for the owner alone.
-
-## 6. Triage each finding
+## 4. Triage each finding
 
 **Make sure of it, now.** A finding goes on only where it was real when it was recorded; that it cannot be found again
-later, once other changes merged, is no fault of it. For a QA run:
+later, once other changes merged, is no fault of it. For a random walk's:
 
 ```
 node web-tests/explore/explore.mjs --confirm RUN/steps.json
@@ -112,7 +101,8 @@ node web-tests/explore/explore.mjs --confirm RUN/steps.json
 
 A session's finding is replayed from its `steps.json`, and `shots/final.png` looked at for what it says it saw.
 
-**Think it over.** Hand every finding left, a session's too, to a fresh subagent with [judge-brief.md](judge-brief.md):
+**Think it over.** Hand every finding left, a session's too, and every user's session whole, for how its goal really
+went, to a fresh subagent with [judge-brief.md](judge-brief.md):
 someone who did not walk weighs the screenshots, the steps before and the requirement. *Unfamiliar* is not a
 finding, only that no rule of the explorer's speaks of what it saw: the judge names it or it is a mistake. Read each
 answer against its evidence before taking it.
@@ -148,7 +138,7 @@ the shell does around it stays a finding. Then act on what the judge named it:
   what on the screen led them to it, what the page did and the requirement that means it to, and the choices: accept
   it, people being expected to know this; change the words or the look; change what the page does.
 - **A call** (taste or policy, as nearly every designer's finding) - ask it, one question an item, with its
-  screenshot at two device pixels to a CSS pixel (a QA finding's `owner/` one; a session's are all so); never decide
+  screenshot at two device pixels to a CSS pixel (a random walk's `owner/` one; a session's are all so); never decide
   it by changing the page.
 - **Accepted before** - drop it. What the owner accepts is written in the requirement it is about, in
   `dev/requirements/requirements.md`, as a sentence of its own: "Accepted by the owner on DATE: a person may ...,
@@ -157,15 +147,17 @@ the shell does around it stays a finding. Then act on what the judge named it:
   tell the owner only how many there were: a change that is right is declared in its family's `may` (or `must`,
   where the action always makes it) in `effects.json`; a fake that answers unlike the system it fakes is fixed; a
   check that cannot tell right from wrong is taught what it lacks, or goes.
-- **Security** - as step 5 says.
+- **A goal** that a user missed, or got without knowing it - what stopped or misled them is a finding, named as above.
+  One they thought they had and had not comes first of its class: they leave with work they do not know is lost.
+- **Security** - as step 3 says.
 
-Then run again what found something: the QA seeds, and the goal with a fresh user. Each fixed finding is gone, and
-nothing new came.
+Then run again what found something: the random walk's seeds, and the goal with a fresh user. Each fixed finding is
+gone, and nothing new came.
 
-## 7. Hand it over
+## 5. Hand it over
 
-Say in the pull request, persona by persona: QA's worlds, seeds and steps; the user's persons and goals, how many
-steps went otherwise than expected and each hesitation; the designer's findings in its own order, the most
+Say in the pull request: the random walk's worlds, seeds and steps; each user's goal, whether they got it and whether
+they knew, with each hesitation; what QA found and the requirement it breaks; the designers' findings, the most
 bothersome first; that security walked, and how many weaknesses, never which. Then what was fixed, how many findings
 were the explorer's mistakes, and which misunderstandings and calls wait on the owner, with their screenshots.
 

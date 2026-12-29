@@ -75,10 +75,16 @@
   check: it is evidence for the judge.
 - **Retire when:** the explorer runs on every page pull request and its findings need no judge.
 
-## 2026-12-29 · reworded · every persona and judge runs on Opus
-- **Source:** the owner: "I want the Explorer subagents to use Opus."
-- **Reason:** the first weekly run with personas started its session on the routine's Sonnet,
-  whatever the task's `agent_model` says, and its subagents on Sonnet too.
+## 2026-12-29 · reworded · one pool: users come with a goal, everyone else wanders; all on Opus
+- **Source:** the owner: "reconsider how we should let all of the personas be in the same pool of
+  differently minded users. The QA is also a user. It's just a user that knows all of the
+  requirements"; that goals show whether users "understand what they're doing and are they
+  achieving it", and matter less for a tester; and "I want the Explorer subagents to use Opus."
+- **Reason:** every persona was sent on an errand and told not to explore, so the only wandering was
+  a script's, which has no mind; what a user said they got done was never held against what was
+  really saved; and a scheduled session starts on the routine's Sonnet, its subagents with it.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-6
-- **Retire when:** a session starts on its task's `agent_model`, and its subagents inherit it.
+- **Rejected:** everyone wandering, which loses whether a person can get a thing done; QA reading all
+  the requirements first, long and reread at every step: they read each view's before acting there.
+- **Retire when:** wanderers find no more than the random walk does over two months.
