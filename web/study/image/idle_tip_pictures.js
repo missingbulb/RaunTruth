@@ -4,6 +4,7 @@
 // off each is still on its most telling frame, the act done. Their stylesheet plays them.
 "use strict";
 import { html } from "../../base/dom.js";
+import { store as remote } from "../../storage/storage.js";
 
 /** @import { Markup } from "../../base/dom.js" */
 /** @import { Tip } from "../../base/tips.js" */
@@ -213,8 +214,8 @@ ${thumb(190, 10, 1.25)}<g class="tp-before">${marks(190, 10, 1.25)}</g><g class=
     : html`${hideRow(12, y, i)}${i ? html`<g class="tp-before">${hideRow(262, y, i)}</g>` : hideRow(262, y, i)}`))}
 <rect class="tp-field" x="13" y="93" width="10" height="10" rx="2"/><path class="tp-check tp-after" transform="translate(14.5 95)" d="${CHECK}"/>${say(30, 102, "Hidden from members")}${pointer(18, 98)}`),
 
-  // someone added to the Drive folder's sharing, and in the study from then on
-  sharing: () => wide(html`${panel(0.5, 8, 160, 94)}<path class="tp-folder" transform="translate(12 20)" d="${FOLDER}"/>${say(34, 30, "Google Drive", "tp-title")}<circle class="tp-blue" cx="22" cy="54" r="8"/>${line(38, 52, 70)}<g class="tp-r1"><circle class="tp-orange" cx="22" cy="82" r="8"/>${line(38, 80, 84)}</g>
+  // someone added to the sharing of the study's folder, and in the study from then on
+  sharing: () => wide(html`${panel(0.5, 8, 160, 94)}<path class="tp-folder" transform="translate(12 20)" d="${FOLDER}"/>${say(34, 30, remote.label, "tp-title")}<circle class="tp-blue" cx="22" cy="54" r="8"/>${line(38, 52, 70)}<g class="tp-r1"><circle class="tp-orange" cx="22" cy="82" r="8"/>${line(38, 80, 84)}</g>
 <rect class="tp-primary" x="112" y="16" width="40" height="20" rx="5"/>${say(132, 30, "Share", "tp-primary-text")}<g class="tp-sent">${arrow(172, 55, 206, 55)}</g>
 ${panel(220, 8, 179, 94)}${say(232, 30, "People & sharing", "tp-title")}<circle class="tp-blue" cx="242" cy="54" r="8"/>${line(258, 52, 70)}<path class="tp-check" transform="translate(372 51)" d="${CHECK}"/><g class="tp-r2"><circle class="tp-orange" cx="242" cy="82" r="8"/>${line(258, 80, 84)}<path class="tp-check" transform="translate(372 79)" d="${CHECK}"/></g><g transform="translate(138 28)"><g class="tp-once"><circle class="tp-click" r="7"/><path class="tp-pointer" d="${POINTER}"/></g></g>`),
 
