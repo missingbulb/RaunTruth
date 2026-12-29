@@ -2639,13 +2639,17 @@ nobody has decided: what the page does there is not a requirement yet.
   A tip about something a user may not have noticed, or that its words
   alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
-  what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
-  teaches an act worth watching (a key held, a drag, a right-click, a scroll); one that only points stands still.
+  what the tip names (tip 16's address bar, with arrows to the study and the image).
+  The owner, 2026-12-29, of tip 6 (the stack turned, slid and seen from the top, each key lit as it is pressed): "The
+  animation is fantastic and helpful. If this helps you consider how other tips should be, use this." So every tip that
+  teaches an act plays it: the pointer comes and clicks, or the key goes down, and what it does shows. One that only
+  names a thing stands still (tip 16), and one with nothing to show has no picture (tip 31).
+  The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
+  Next tip stays put; the picture takes the room the words leave.
   Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
   picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
   way over the 3D view. While animations
-  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it
-  helps; a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the
+  are off, each stands still on its most telling frame, the act done. Closed tips are the
   list the other tips keep ("Tips you have seen"); tips turned off is
   Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
   loads. Each key a study or the page declares is named by a tip that retires on it. Tests:

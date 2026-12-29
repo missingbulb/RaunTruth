@@ -87,7 +87,7 @@
 /* the cursor a study declares (req/shell/image/cursor) wins over the viewer's and over its own marks', whose rules sit in
    the later studies layer: important is how an earlier layer's declaration wins there */
 #scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
-#empty { place-self: center; width: min(38em, 100%); padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
+#empty { place-self: safe center; width: min(38em, 100%); padding: 12px 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 /* the tip card of the empty viewer (req/shell/image/tips) */
 #idle-tip { width: min(30em, 100%); margin: 0 auto; padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
   box-shadow: var(--shadow); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }

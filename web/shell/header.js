@@ -40,5 +40,5 @@ export function header({ $, signIn }) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 21, title: "Dark page", text: "The switch at the header's right turns the page dark, kinder in a dim microscope room.", show: "#theme", retires: { clicks: ["#theme"] } },
+  { n: 21, title: "Dark page", text: "The switch at the header's right turns the page dark, kinder in a dim microscope room.", show: "#theme", retires: { clicks: ["#theme"] }, demo: "dark" },
 ]);

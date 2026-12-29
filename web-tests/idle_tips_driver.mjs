@@ -56,6 +56,7 @@ for (const n of tips) {
     return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
       off: [c.left + c.right - v.left - v.right, c.top + c.bottom - v.top - v.bottom].map((x) => Math.round(x / 2)),
       next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
+      plays: d.getAnimations({ subtree: true }).length > 0,
       arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
       wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
   }));
@@ -69,6 +70,9 @@ check(nexts.length === 1, "Next tip stays where it is from tip to tip, whatever 
 // a pixel each way is the browser's rounding
 const astray = pictures.filter((p) => p.off.some((x) => Math.abs(x) > 1));
 check(!astray.length, "every tip's card stands in the viewer's middle, across and down", astray.map((p) => [p.n, ...p.off]));
+// a tip teaching an act plays it; tip 16 only names the address's parts, and tip 31 has nothing to show
+const still = pictures.filter((p) => Number(p.n) < 101 && !p.plays).map((p) => p.n).sort();
+check(still.join() === "16,31", "every tip of the page that teaches an act plays it", still);
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
