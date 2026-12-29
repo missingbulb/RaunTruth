@@ -146,8 +146,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
   // what the page says of Google's window answering otherwise than granting, while it does (the googleAnswers event)
   const DECLINED = /sign-in window|popup_failed_to_open|popup_closed|access_denied/;
-  // what the page says, offline, of Google's sign-in script it could not fetch: the script's load event, no network error
-  const SCRIPT_GONE = /Google sign-in did not load/;
+  // what the page says, offline, of a script of Google's it could not fetch: the script's load event, no network error
+  const SCRIPT_GONE = /Google('s)? (sign-in|picker) did not load/;
   // each link out of the app the page shows, whether it leads somewhere, as the site serves a page at its address with
   // or without .html
   const leads = new Map();
