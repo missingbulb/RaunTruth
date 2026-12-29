@@ -21,7 +21,7 @@ import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
 import { parseTag, addTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
-import { imagesList, lockState } from "./images_list.js";
+import { imagesList, lockState, nameFilter } from "./images_list.js";
 import { tagsPanel } from "./tags_panel.js";
 import { detailPane } from "./detail_pane.js";
 import { tagDialog } from "./tag_dialog.js";
@@ -622,7 +622,7 @@ export function dataMode(ctx) {
   let rowsById = new Map();
   function draw() {
     if (!on() || !manifest) return;
-    const writable = (/** @type {FolderNode} */ n) => n.access === "write", filtering = chip !== "all";
+    const writable = (/** @type {FolderNode} */ n) => n.access === "write", typed = list.typed(), named = nameFilter(typed), filtering = chip !== "all" || !!typed;
     const built = ordered().map(/** @returns {{ n: FolderNode, rows: ImageRow[], section: FolderSection }} */ ({ n, path }) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
       const stale = st.filter(unpreviewed).length, a = accessSays(n.access, remote.label, n.unread);
@@ -637,11 +637,11 @@ export function dataMode(ctx) {
     rowsById = new Map(all.map((r) => [r.id, r]));
     /** @type {Record<Chip, number>} */
     const counts = { all: 0, locked: 0, unlocked: 0, none: 0 };
-    for (const r of all) { counts.all++; counts[kinds(r)]++; }
+    for (const r of all) if (named(r.name)) { counts.all++; counts[kinds(r)]++; }
     // each string listed once, under the kind the study holds it as (req/shell/data/hidden-tags)
     const either = tagCounts(all.map((r) => ({ tags: [...r.visible, ...r.hiddenAll] }))), untagged = all.filter((r) => !r.visible.length).length;
     const visible = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) !== HIDDEN_TAGS)), hidden = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) === HIDDEN_TAGS));
-    const pass = (/** @type {ImageRow} */ r) => chip === "all" || kinds(r) === chip;
+    const pass = (/** @type {ImageRow} */ r) => named(r.name) && (chip === "all" || kinds(r) === chip);
     const groups = built.map((b) => ({ key: b.n.id, label: b.section.path, flat: false, rows: b.rows, folder: b.section }));
     list.draw({ groups, pass, chip, counts });
     $("#images-count").textContent = images(all.length); $("#rail-count").textContent = String(all.length);
@@ -669,6 +669,7 @@ export function dataMode(ctx) {
     folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t }) => tag({ kind: "folder", id }, t) }); },
     rail(id) { scrollTo(id); ctx.setup?.viewChosen(); },
     chip(name) { chip = name; draw(); },
+    filter() { draw(); },
   } });
   list.wire();
   const tags = tagsPanel({ $, on: {

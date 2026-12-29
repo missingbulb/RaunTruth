@@ -727,7 +727,14 @@
                                     }
                                   ]
                                 },
-                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"}
+                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"},
+                                {"name": "The name filter", "select": "#images-filter", "control": true, "req": "req/setup/images-models/name-filter"},
+                                {"name": "The name filter's ×", "select": "#images-filter-clear", "control": true, "req": "req/setup/images-models/name-filter",
+                                  "steady": "shown only while something is typed in the name filter, which no path does",
+                                  "rule": [
+                                    {"is": "hidden", "about": "nothing typed in the name filter, and so not shown, until something is"}
+                                  ]
+                                }
                               ]
                             },
                             {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
