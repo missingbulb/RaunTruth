@@ -40,7 +40,6 @@ declare global {
 
   interface Window {
     RAUNTRUTH_CONFIG: SiteConfig;
-    renamedStorage?: { done: Promise<unknown>, record: (r: Record<string, unknown>) => Record<string, unknown> };
     // for the page's tests, which drive it from outside: the study page's state, and either page's lookup and parts
     st?: ShellState;
     $?: Query;

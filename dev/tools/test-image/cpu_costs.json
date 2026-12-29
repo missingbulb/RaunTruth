@@ -208,7 +208,6 @@
 "web-tests/test_problem_report_page.py::test_problem_report": 10.4,
 "web-tests/test_redrawn_page.py::test_a_redraw_keeps_what_stands_the_same_and_changes_only_what_differs": 0.6,
 "web-tests/test_reload_page.py::test_a_reload_hands_the_page_its_controls_as_the_markup_starts_them": 2.5,
-"web-tests/test_renamed_storage_page.py::test_what_a_device_kept_under_an_earlier_name_is_kept": 3.3,
 "web-tests/test_requirement_tags.py::test_every_cited_tag_exists": 0.3,
 "web-tests/test_ruler_page.py::test_the_ruler_measures_on_each_axis_own_scale": 3.9,
 "web-tests/test_settings_noted_page.py::test_settings_the_page_writes_by_itself_wait_for_the_users_next_save": 3.6,

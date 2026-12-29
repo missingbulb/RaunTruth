@@ -3813,11 +3813,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A browser key, a cache or a database the page keeps under one name keeps what it holds when the name changes, so a
   person's settings, decisions and measurements survive a release. The thumbnails' keys left for cache storage (owner,
   2026-11-17), their pictures carried over. The shell's own names carry the site's, `rauntruth-`, never a study's
-  (owner, 2026-12-16): what a device kept under the earlier `nor-` ones (its browser keys, its caches and their entries'
-  headers, the database of files opened from this computer) is moved on the first visit after, before the page reads
-  any of it, and the settings a user's Drive file holds under them are read as theirs and saved back under the new; a
-  name already in use keeps its own value, and the earlier name is gone. The move is retired on 2026-12-30 (#1617).
-  Test: `web-tests/test_renamed_storage_page.py`.
+  (owner, 2026-12-16).
   </details>
 
 - `req/shell/storage/manage` The user sees, and can clear, what this device keeps, study by study.
@@ -5648,7 +5644,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
-  machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
+  machine's load cannot fail it). A download of the repo that stands still for 20 s is given up and asked for again, the
+  second time with no such limit (asked for by the owner on 2026-12-29, after a checkout stood for five minutes).
+  The workflow holds the build and the tests alone; a job of any other kind joins it
   only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and its CPU
   seconds come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
   every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
