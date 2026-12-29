@@ -45,7 +45,7 @@ function matches({ code, mods }, e) {
 }
 const FIELD = 'input, select, textarea, [contenteditable=""], [contenteditable="true"]';
 // a menu, a popover, a dialog or a context menu open takes the keys
-const busy = () => !!document.querySelector("dialog[open], details.menu[open], :popover-open")
+export const busy = () => !!document.querySelector("dialog[open], details.menu[open], :popover-open")
   || [...document.querySelectorAll('[role="menu"]:not([hidden])')].some((m) => m.checkVisibility());
 const shown = (/** @type {HTMLElement | null} */ el) => !!el && !(/** @type {HTMLButtonElement} */ (el)).disabled && el.checkVisibility() && !el.closest("[inert]");
 
