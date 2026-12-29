@@ -125,7 +125,7 @@ what a fold or a tear held changed the cells found elsewhere (missingbulb/RaunTr
 at the median of the others before any step, and every median and spread of a whole plane is taken of the others alone:
 the blob response, the haze and ridge noise, the DAPI gate and the CD68 noise.
 
-**Delta** (`bright`, section 112-3, no truth, so counts only; an area over about a quarter of it marked, 95 of its 123 cells
-outside). With a bright fold drawn in the area: 74 found before, 92 now. With the area's own tissue in it: 95 before,
-92 now, the same 92 whatever it holds. The three let go stand far from the area: the DAPI gate's sigma is now the
-remaining tissue's, and their nuclei were just over it. With nothing marked, every answer is bit-identical.
+**Delta** (`bright`, section 112-3, no truth, so counts only; an area over about a quarter of it marked, 95 of its
+123 cells outside). With a bright fold drawn in the area: 74 found before, 92 now. With the area's own tissue in it:
+95 before, 92 now, the same 92 whatever it holds. The three let go stand far from the area: the DAPI gate's sigma is
+now the remaining tissue's, and their nuclei were just over it. With nothing marked, every answer is bit-identical.

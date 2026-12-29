@@ -33,8 +33,8 @@ vessels a person added and the stack's numbers; what a person approved and the a
   on the raw signal. The run's output is `{model, hints}` (`req/shell/study/model-schema`): a `bbb-model/2` model and,
   by a fragment's id, `{"reason": "small"}` for one under a capillary's piece, with no probability, since the
   algorithm measures none. No pixel of a damaged area is read (`req/shell/data/damaged`), so what it holds changes
-  nothing found or measured elsewhere (the owner, 2026-12-22). On a drawn stack: it says nothing of the algorithm's quality on the study's stacks. Test:
-  `algorithm-tests/test_bbb_finder.py`.
+  nothing found or measured elsewhere (the owner, 2026-12-22). On a drawn stack: it says nothing of the algorithm's
+  quality on the study's stacks. Test: `algorithm-tests/test_bbb_finder.py`.
   </details>
 
 - `req/bbb/algorithm/scored-by-place` A model is scored against ground truth by pairing the vessels of each one-to-one, nearest first, within 2 µm across and 2 planes deep.
