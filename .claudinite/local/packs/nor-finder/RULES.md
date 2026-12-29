@@ -217,6 +217,15 @@ every repo gets it.
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
+- **Placing icons, words or numbers beside each other in a row** (a button by a label, a checkbox by
+  its text) - before showing it, measure on a screenshot at `deviceScaleFactor` 4 that the middles
+  of what is drawn agree within 1 CSS px, since centred boxes do not centre what is in them;
+  `beside-glyph` centres a line of words on its capitals. (row-drawn-middles)
+
+  ```
+  python3 web-tests/explore/ink_middles.py SHOT.png LEFT TOP RIGHT BOTTOM
+  ```
+
 - **Fixing something the owner flagged on the page** (a control skewing a layout, two items
   clashing, a stray label) - name its cause, find every other place in the change where the same
   cause shows, and fix them all in that change, saying which; the owner reporting one cause twice is
