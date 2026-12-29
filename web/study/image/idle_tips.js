@@ -1,7 +1,7 @@
 // The tips in the empty viewer (req/shell/image/tips, req/shell/image/idle): one tip at a time on the card in the viewer's
 // middle, from the page's tips and the study's own, those that fit the study and the device and are not closed; paged
-// with Next tip, closed for good, turned off whole, a key or a control's first use closing its tip; with tips off,
-// nothing. It needs of the shell the settings' storage, what the study and the device have, and
+// with ‹ and ›, put away by Esc for this visit, kept from the next ones by its box, a key or a control's first use
+// closing its tip; with tips off, nothing. It needs of the shell the settings' storage, what the study and the device have, and
 // what Show me rings.
 "use strict";
 import { put } from "../../base/redrawn.js";
@@ -10,6 +10,7 @@ import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
 import { work } from "../../base/pending.js";
 import { random } from "../../base/random.js";
+import { busy } from "../actions.js";
 import { drawTip } from "./tip_card.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
@@ -38,12 +39,15 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   const off = () => readJSON(TIPS_OFF, false) === true;
   const all = () => [...pageTips().map((t) => ({ t, id: idOf(t, null) })), ...studyTips.map((t) => ({ t, id: idOf(t, study) }))];
 
-  // a tip closed by its button is saved for the user at once; one closed by using what it teaches waits for their next save
-  /** @param {string} id @param {boolean} follows */
-  function close(id, follows) {
+  // put away: by Esc, until the next visit or tips are turned on again; ticked: turned off by the card's own box, which stays
+  let putAway = false, ticked = false, wasOff = off();
+
+  // a tip closed by using what it teaches waits for the user's next save
+  /** @param {string} id */
+  function close(id) {
     const was = closed();
     if (was.has(id)) return;
-    (follows ? writeJSON : noteJSON)(TIPS, [...was, id]);
+    noteJSON(TIPS, [...was, id]);
   }
   // the tips that fit now, in their order, paged round and round: what each needs is asked afresh each time, as a
   // sign-in may end after the card is drawn
@@ -62,11 +66,15 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     const card = $("#idle-tip");
     const list = fits();
     if (shown && !list.includes(shown)) shown = list[0] ?? null;
-    const t = off() ? null : shown;
+    const isOff = off();
+    if (wasOff && !isOff) putAway = false;
+    wasOff = isOff;
+    const t = putAway || (isOff && !ticked) ? null : shown;
     put(card, { hidden: !t });
     if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
     drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
+    put(/** @type {HTMLInputElement} */ ($("#idle-tip-off")), { checked: isOff });
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-copy"), { hidden: !t.copy });
     put($("#idle-tip-prev"), { disabled: list.length < 2 }); put($("#idle-tip-next"), { disabled: list.length < 2 });
@@ -80,11 +88,17 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   }
   $("#idle-tip-prev").onclick = () => step(-1);
   $("#idle-tip-next").onclick = () => step(1);
-  $("#idle-tip-close").onclick = () => {
-    const t = shown; if (!t) return;
-    step(1); close(idOf(t, studyTips.includes(t) ? study : null), true); draw();
+  $("#idle-tip-off").onchange = (/** @type {Event} */ e) => {
+    ticked = /** @type {HTMLInputElement} */ (e.target).checked;
+    writeJSON(TIPS_OFF, ticked); draw();
   };
-  $("#idle-tip-off").onclick = () => { writeJSON(TIPS_OFF, true); draw(); };
+  // what else is open is asked before Esc closes it, so one press never closes both
+  let esc = false;
+  addEventListener("keydown", (e) => { esc = e.key === "Escape" && !busy(); }, true);
+  addEventListener("keydown", (e) => {
+    if (!esc || e.key !== "Escape" || e.defaultPrevented || !$("#idle-tip").checkVisibility({ visibilityProperty: true })) return;
+    e.preventDefault(); putAway = true; ticked = false; draw();
+  });
   // Show me: the control rung for a few seconds, nothing darkened
   let unring = () => {};
   $("#idle-tip-show").onclick = () => {
@@ -107,7 +121,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   document.addEventListener("click", (e) => {
     const hit = /** @type {Element} */ (e.target).closest?.("button, summary, a, [role=button]");
     if (!hit || hit.closest("#idle-tip")) return;
-    for (const { t, id } of all()) if (t.retires?.clicks?.some((s) => hit.matches(s))) close(id, false);
+    for (const { t, id } of all()) if (t.retires?.clicks?.some((s) => hit.matches(s))) close(id);
   }, true);
 
   return {
@@ -117,7 +131,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     study(m) { study = m?.id ?? null; studyTips = m?.tips ? [...m.tips] : []; if (!shown || !fits().includes(shown)) choose(); draw(); },
     // a key acted: the tips it retires are closed (the card on show keeps its tip until the next visit)
     /** @param {string} key */
-    used(key) { for (const { t, id } of all()) if (t.retires?.keys?.includes(key)) close(id, false); },
+    used(key) { for (const { t, id } of all()) if (t.retires?.keys?.includes(key)) close(id); },
     // what the tips read changed (Settings, a sign-in): the tip on show stays while it still fits
     redraw() { if (!shown) choose(); draw(); },
   };

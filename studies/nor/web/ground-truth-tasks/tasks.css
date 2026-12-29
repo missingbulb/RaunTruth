@@ -49,7 +49,7 @@
 #selected-box { position: relative; max-width: 100%; box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
 #selected .card { background: var(--panel); margin: 0; }
 .stepper { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
-.stepper button { border: 0; border-radius: 0; background: transparent; width: 32px; padding: 2px 0; font-size: 16px; line-height: 1.2; }
+.stepper button { border: 0; border-radius: 0; background: transparent; width: 32px; height: 25px; padding: 0; }
 .stepper button + button { border-left: 1px solid var(--line); }
 .stepper button:not(:disabled):hover { background: var(--bg); border-color: var(--dim); }
 #selected .crop-wrap .stepper { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: .85; box-shadow: 0 2px 8px #0008; }
@@ -58,7 +58,7 @@
 .card.added { border-color: color-mix(in srgb, var(--look-card-added) 50%, transparent); }
 .card .num.added { display: inline-flex; align-items: center; gap: 2px; color: var(--look-card-added); }
 .card .num.added svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.card .verdict .remove { font-size: 18px; line-height: 1; color: var(--dim); }
+.card .verdict .remove { color: var(--dim); }
 .card .verdict .remove:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }
 /* the open ground-truth task's tools on its row, and its item's card under it */
 #area-ok { width: 100%; margin-top: 6px; }
@@ -82,7 +82,7 @@
 .card.task .side .verdict { display: flex; width: 100%; margin: 0; border-radius: var(--r-ctl); }
 .card.task .side .verdict button { flex: 1; height: 44px; }
 .card.task .side .verdict svg { width: 24px; height: 24px; }
-.card.task .side .verdict .remove { height: 32px; font-size: 16px; }
+.card.task .side .verdict .remove { height: 32px; }
 .card.task .reset-lines { display: block; margin: 6px auto 0; font-size: 12px; }
 /* the Show menu's rows for the tasks' markings */
 #overlay.gt.no-gt-pass g.pass.todo, #overlay.gt.no-gt-added .added-marks,

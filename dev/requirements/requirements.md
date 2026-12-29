@@ -591,6 +591,10 @@ nobody has decided: what the page does there is not a requirement yet.
   one button left reads Close. A row of actions keeps its buttons' widths when a count appears beside them. Rows of a
   list, tabs, the cells of a map, the rail's entries, the zoom's pair and the status bar's items are not buttons of a
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
+  What stands in a row lines up as it is seen, not as its boxes are: a control whose face is a symbol draws it in its
+  middle (`data-glyph`), and words beside one are centred on their capitals (`beside-glyph`), after the owner on
+  2026-12-29: "You repeatedly make a graphic design mistake of misaligning controls. Mostly on the horizontal."
+  Check: `typed-glyph-control`.
   </details>
 
 - `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; its tags are edited there by the study's owner, its areas by whoever the study lets mark them, and an image with neither adds nothing for anyone else.
@@ -2555,7 +2559,10 @@ nobody has decided: what the page does there is not a requirement yet.
   JPEG), and opens it in
   the study's viewer: its channels in the file's own order, each under the name the file gives it and in the
   colour the file displays it in, a z-stack flattened (each pixel the brightest of every slice) and slice by
-  slice. Each channel's contrast is set once over the whole stack, never per slice, so signal that fades with
+  slice. An ImageJ file's pixel size and z-step are read in µm whichever length they were saved in: µm as ImageJ and
+  others spell it, nm, mm or cm, and a z-step in a unit of its own (owner, 2026-12-29), and the metre and inch ImageJ
+  also knows; one in no known length gives no scale.
+  Each channel's contrast is set once over the whole stack, never per slice, so signal that fades with
   depth still looks faded: between its 0.5% quantile and its 99.8% one, or the upper quantile the study's
   `view.upper` sets, its black point then lifted where its black-point method measures the background on the
   channel's histogram in that window (set by the owner on 2026-11-08). The method is a preference the viewer takes
@@ -2630,7 +2637,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_contract.py`.
   </details>
 
-- `req/shell/image/tips` While no image is open, the viewer's middle shows one tip, chosen from the page's tips and the study's own, which anyone can page through, close for good or turn off.
+- `req/shell/image/tips` While no image is open, the viewer's middle shows one tip,
+  the page's or the study's own, which anyone can page through, put away or keep from showing on startup.
   <details>
 
   Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
@@ -2639,14 +2647,17 @@ nobody has decided: what the page does there is not a requirement yet.
   says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, images opened
   there lately, a keyboard, being signed out), and shows only where that holds.
   A tip about a feature retires on its own the first time the feature is
-  used (a key, a control), which, unlike a tip closed by its button, waits for the user's next save of their settings
+  used (a key, a control), which waits for the user's next save of their settings
   (`req/shell/account/sign-in`), so another device may still show it (unsupported, issue 1693:
   `web-tests/test_tip_closed_by_use_page.py`). The tip on show when the page opens stays while it still fits as the
-  study arrives, so the card never changes under the reader. The card says "Tip #n" at the end of its top row (never how many there are: they page round and round), the
-  tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
-  me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
-  "Don't show this again" and "Turn tips off". Tip 31's foot also offers "Copy link", putting the site's address on
-  the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753).
+  study arrives, so the card never changes under the reader. The card says "Tip #n" at the end of its top row (never
+  how many there are: they page round and round), a small ‹ and › on its two sides paging through the tips that fit,
+  and the tip's title and text, keys drawn as key caps. Its foot starts with the box "Don't show tips on startup",
+  kept for the user as it is ticked, the card staying; no button closes one tip for good, "too complicated to
+  explain" (the owner, 2026-12-29). Esc puts the card away until the next visit, unless a menu or a dialog is open
+  for it to close. The foot ends with "Show me" where the tip points at a control on screen, which rings that
+  control for a few seconds and darkens nothing. Tip 31's foot also offers "Copy link", putting the site's address
+  on the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753).
   A tip about something a user may not have noticed, or that its words
   alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
@@ -2660,7 +2671,9 @@ nobody has decided: what the page does there is not a requirement yet.
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
   mark, the title and the number share the card's top row.
   The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
-  Next tip stays put; the picture takes the room the words leave.
+  ‹ and › stay put; the picture takes the room the words leave. It must be clear that it is "not a regular part of
+  the system UI" (the owner, 2026-12-29): it floats on a shadow, tinted in the accent unlike any panel, a light bulb
+  on its top edge.
   Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
   picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
   way over the 3D view. While animations
@@ -4544,7 +4557,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
   A change that a tip of the empty viewer teaches ends with a link reading "Tip #N" (owner, 2026-12-21): it opens a
   popup over the history holding that tip's card, its number, title, picture and words as the empty viewer draws
-  them, with Previous and Next tip paging through every tip of the page and Close. The `Version-history:` line names
+  them, ‹ and › beside its number paging through every tip of the page, and Close, which Esc does too. The
+  `Version-history:` line names
   its tips at its end, `(tip 34)` or `(tips 6, 34)`, words the 20 do not count; a change told before then names them
   in [`web/version_history_tips.md`](../../web/version_history_tips.md), by its pull request.
   </details>

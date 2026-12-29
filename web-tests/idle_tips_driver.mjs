@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, and checks the tips of the empty
 // viewer (req/shell/image/tips): the card shows one tip, numbered, and pages through those that fit the study and the
-// device, the study's own among them, never saying how many; Don't show this again keeps the tip closed, in the user's settings too, Turn tips off leaves the viewer empty,
-// each as stored and as a fresh device holding that finds it; Show me rings its control; a control or a key a tip
+// device, the study's own among them, never saying how many; Don't show tips on startup is kept, the card staying until
+// Esc puts it away, and a fresh device holding that shows none; Show me rings its control; a control or a key a tip
 // teaches, used, closes that tip; and the card is gone once an image is open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_tips_driver.mjs ANSWERS IMAGE.png STUDIES
@@ -45,7 +45,7 @@ const card = await look(page, () => ({ shown: document.querySelector("#idle-tip"
   n: document.querySelector("#idle-tip-n").textContent, title: document.querySelector("#idle-tip-title").textContent, role: document.querySelector("#idle-tip-for").textContent,
   head: document.querySelector("#idle-tip .tip-head").textContent }));
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
-check(/^Tip #\d+$/.test(card.n) && card.head === card.role + card.title + card.n, "the card's one top row says the role the tip is for, its title and its number, and not how many tips there are", card);
+check(/^Tip #\d+$/.test(card.n) && card.head === `${card.role}${card.title}‹${card.n}›`, "the card's one top row says the role the tip is for, its title and its number, ‹ and › on its two sides, and not how many tips there are", card);
 const tips = await allTips(page);
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
@@ -56,7 +56,7 @@ for (const n of tips) {
     const c = document.querySelector("#idle-tip").getBoundingClientRect(), v = document.querySelector("#scroller").getBoundingClientRect();
     return { n: document.querySelector("#idle-tip").dataset.tip, role: ((e) => (e.checkVisibility() ? e.textContent : null))(document.querySelector("#idle-tip-for")), named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
       off: [c.left + c.right - v.left - v.right, c.top + c.bottom - v.top - v.bottom].map((x) => Math.round(x / 2)),
-      next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
+      next: ["#idle-tip-prev", "#idle-tip-next"].map((s) => document.querySelector(s).getBoundingClientRect()).map((b) => [Math.round(b.left), Math.round(b.top)]).join(),
       plays: d.getAnimations({ subtree: true }).length > 0,
       arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
       wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
@@ -70,7 +70,7 @@ check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows
 const p34 = pictures.find((p) => p.n === "34");
 check(p34?.shown && p34.wheel.join() === "up-down,sideways", "tip 34 shows the mouse wheel scrolled up and down, then sideways, in the 3D view", p34);
 const nexts = [...new Set(pictures.map((p) => p.next))];
-check(nexts.length === 1, "Next tip stays where it is from tip to tip, whatever each tip holds", pictures.map((p) => [p.n, p.next]));
+check(nexts.length === 1, "‹ and › stay where they are from tip to tip, whatever each tip holds", pictures.map((p) => [p.n, p.next]));
 // a pixel each way is the browser's rounding
 const astray = pictures.filter((p) => p.off.some((x) => Math.abs(x) > 1));
 check(!astray.length, "every tip's card stands in the viewer's middle, across and down", astray.map((p) => [p.n, ...p.off]));
@@ -90,20 +90,32 @@ check(await look(page, () => document.querySelector("#idle-tip-text a")?.href) =
 await page.click("#idle-tip-next");
 const after = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-prev");
-check(await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== after, "‹ goes back the way Next tip came");
+check(await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== after, "‹ goes back the way › came");
 const kbd = await look(page, () => { const t = document.querySelector("#idle-tip"); return [...t.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent); });
 // the study's tip, reached again, draws [K] as a key
 while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "101") await page.click("#idle-tip-next");
 check(JSON.stringify(await look(page, () => [...document.querySelectorAll("#idle-tip-text kbd")].map((k) => k.textContent))) === '["K"]',
   "a tip's [Key] is drawn as a key cap", kbd);
 
-// Don't show this again: the tip on show is stored as closed and leaves the card
-await page.click("#idle-tip-close");
-check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-teststudy-101"), "Don't show this again stores the tip as closed");
-check(!(await allTips(page)).includes(101), "the closed tip leaves the card at once");
+// Don't show tips on startup: a box at the card's bottom left, kept for the user, the card staying as it is
+const cardShown = () => look(page, () => document.querySelector("#idle-tip").checkVisibility());
+const box = await look(page, () => { const b = document.querySelector("#idle-tip-off"), f = document.querySelector("#idle-tip .tip-foot");
+  return { type: b.type, checked: b.checked, says: b.closest("label")?.textContent.trim(), left: Math.round(b.closest("label")?.getBoundingClientRect().left - f.getBoundingClientRect().left) }; });
+check(box.type === "checkbox" && !box.checked && box.says === "Don't show tips on startup" && box.left === 0, "the card's foot starts with the box Don't show tips on startup, clear", box);
+await page.click("#idle-tip-off");
+check(await stored(page, OFF) === "true" && await cardShown(), "ticking it is kept, and the card stays");
 await idle(page);
-check(JSON.parse(first.settingsSaved()?.[CLOSED] ?? "[]").includes("tip-teststudy-101"), "... and saves it to the user's settings file, to follow them",
-  first.settingsSaved());
+check(first.settingsSaved()?.[OFF] === "true", "... and is saved to the user's settings file, to follow them", first.settingsSaved());
+await page.click("#idle-tip-off");
+check(await stored(page, OFF) === "false" && await cardShown(), "cleared, tips show on startup again");
+
+// Esc puts the card away for this visit, once nothing over the page is there for it to close
+await page.click("#user-menu > summary");
+await page.keyboard.press("Escape");
+check(await cardShown() && !(await look(page, () => document.querySelector("#user-menu").open)), "Esc in an open menu closes the menu alone");
+await page.keyboard.press("Escape");
+check(!(await cardShown()) && await stored(page, OFF) === "false", "Esc puts the card away, tips still on for the next visit");
+await idle(page);
 await device.close();
 device = w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(["tip-teststudy-101", "tip-1"]) }).allowsClipboard();
 page = await device.opens("teststudy");
@@ -132,14 +144,17 @@ check(link === "https://rauntruth.com/", "and the site's address is on the clipb
 await page.waitForFunction(() => document.querySelector("#idle-tip-copy").textContent === "Copy link", null, { timeout: STEP });
 
 // a control a tip teaches, used, closes its tip: the theme switch, tip 21
+const drawn = () => look(page, () => {
+  const css = (s, part) => getComputedStyle(document.querySelector(s), part), t = css("#idle-tip"), bulb = css("#idle-tip", "::before");
+  return { shadow: t.boxShadow, tint: t.backgroundColor, panel: css("#image-box").backgroundColor, bulb: bulb.content !== "none" && bulb.backgroundImage };
+});
+const looks = [await drawn()];
 await page.click("#theme");
+looks.push(await drawn());
+check(looks[0].panel !== looks[1].panel && looks.every((l) => l.shadow !== "none" && l.tint !== l.panel && /url/.test(l.bulb)),
+  "in either theme the card floats on a shadow, tinted unlike the page's panels, a light bulb on its top edge", looks);
 check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-21"), "using the control a tip teaches closes that tip");
 
-// Turn tips off: stored, and the card gone, nothing in its place
-await page.click("#idle-tip-off");
-check(await stored(page, OFF) === "true", "Turn tips off stores that tips are off");
-check(await look(page, () => !document.querySelector("#idle-tip").checkVisibility() && !document.querySelector("#empty").innerText.trim()),
-  "with tips off, the card goes and the empty viewer holds nothing");
 await idle(page);
 await device.close();
 device = w.device().signedInAs(someone()).keeps({ [OFF]: "true" });

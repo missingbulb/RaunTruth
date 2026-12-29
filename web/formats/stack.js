@@ -2,16 +2,16 @@
 // a stack: its planes, sampled down, turned a little and drawn brightest-first along each line of sight.
 "use strict";
 import { stopsAt } from "./depth_palettes.js";
+import { headerUnits, unescaped } from "./length_units.js";
 
-export const MICRONS = ["micron", "um", "µm"];
-
-// {W, H, bits, spp, little, offset, compression, um (in unit, ImageJ's), unit, images, channels, slices, frames, spacing} from the start of
+// {W, H, bits, spp, little, offset, compression, um (a pixel's width) and spacing (between slices), both in µm where
+// scaled, else in a unit that is no known length, images, channels, slices, frames} from the start of
 // a TIFF (an ArrayBuffer, the whole file or its first bytes); the ImageJ fields are null when it has no ImageJ
 // header; null when it is not a TIFF
 /**
  * @typedef {{
  *   W: number, H: number, bits: number, spp: number, little: boolean, offset: number, compression: number,
- *   um: number | null, unit: string, images: number | null, channels: number | null, slices: number | null,
+ *   um: number | null, scaled: boolean, images: number | null, channels: number | null, slices: number | null,
  *   frames: number | null, spacing: number | null,
  * }} TiffShape
  */
@@ -44,12 +44,13 @@ export function shape(buf) {
     }
   }
   const ij = typeof tags[270] === "string" && tags[270].startsWith("ImageJ=") ? tags[270] : "";
-  const unit = (ij.match(/^unit=(.*)$/m)?.[1] || "").trim().toLowerCase();
+  const says = (/** @type {string} */ k) => unescaped(ij.match(new RegExp(`^${k}=(.*)$`, "m"))?.[1] || "");
+  const units = headerUnits({ unit: says("unit"), zunit: says("zunit") }), step = Math.abs(Number(says("spacing"))) || null;
   const field = (/** @type {string} */ k) => { const m = ij.match(new RegExp(`^${k}=([\\d.]+)$`, "m")); return m ? +m[1] : null; };
   return {
     W: /** @type {number} */ (tags[256]), H: /** @type {number} */ (tags[257]), bits: /** @type {number} */ (tags[258]) || 1, spp: /** @type {number} */ (tags[277]) || 1, little, offset: /** @type {number} */ (tags[273]), compression: /** @type {number} */ (tags[259]) || 1,
-    um: tags[282] ? 1 / /** @type {number} */ (tags[282]) : null, unit,
-    images: ij ? field("images") || 1 : null, channels: field("channels"), slices: field("slices"), frames: field("frames"), spacing: field("spacing"),
+    um: tags[282] ? 1 / /** @type {number} */ (tags[282]) * (units.across || 1) : null, scaled: !!units.across,
+    images: ij ? field("images") || 1 : null, channels: field("channels"), slices: field("slices"), frames: field("frames"), spacing: step && (units.across ? units.deep && step * units.deep : step),
   };
 }
 
@@ -91,7 +92,7 @@ export function stackPicture(buf, s, spacing = null, SIDE = 96) {
       if (q > out[k]) out[k] = q;
     }
   }
-  const z = s.spacing || (MICRONS.includes(s.unit) ? spacing : null);
+  const z = s.spacing || (s.scaled ? spacing : null);
   return drawVolume({ vol, Z, n, m, depth: depthOf(Z, z, s.um, step) }, TURN, SIDE).toDataURL("image/jpeg", 0.85);
 }
 
