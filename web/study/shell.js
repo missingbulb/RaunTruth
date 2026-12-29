@@ -694,7 +694,8 @@ async function keepPythonNow() {
   st.unkept = false;
   try {
     const stopped = await hostLoad("python.keep", async () => {
-      const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
+      // each counted by itself: one that fails ends the keeping with the other still being read
+      const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map((r) => work.during(r.then((x) => x.json()), "a list of Python's files read")));
       const urls = [...CORE, ...packagesOf(/** @type {NonNullable<StudyManifest["python"]>} */ (python), lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
       for (const u of urls) {
         if (manifest?.id !== id || st.worker) return true;
