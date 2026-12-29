@@ -137,7 +137,8 @@ export const ORACLES = {
     // undo puts back the last change to the history, which a step that made none (a view toggle) is not
     const made = s.previous.change?.controls ?? { added: [], removed: [], changed: [] };
     if (s.family.after && ![...made.added, ...made.removed, ...made.changed].some((k) => new RegExp(s.family.after).test(k))) return [];
-    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved/.test(c.key)).map((c) => `${c.key} ${c.pressed} ${c.value}`).sort();
+    // a list rebuilt puts a row at another place, which is not a control lost: places in a list are not part of a key
+    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved/.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
     const was = keys(s.previous.before), is = keys(s.after);
     const lost = was.filter((k) => !is.includes(k)), more = is.filter((k) => !was.includes(k));
     if (!lost.length && !more.length) return [];
