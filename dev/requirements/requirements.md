@@ -2367,6 +2367,9 @@ nobody has decided: what the page does there is not a requirement yet.
   any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
   hidden instead. Test: `web-tests/test_image_layers_page.py`.
 
+  Changed by the owner on 2026-12-29: Model and Markings never show in a study that keeps no GT actions, as the Image
+  Viewer, which has no models; until then they always showed there. Test: `studies/viewer/web-tests/test_image_browser.py`.
+
   Set by the owner on 2026-11-16: every study's shortcuts are the shell's, each study saying what it supports and the
   shell wiring the keys, drawing the controls and adapting them. A study's `study.json` lists its `actions`, in the
   order the legend shows them, each with:
