@@ -77,7 +77,7 @@ page = await visit(H2 + "+model", { scale: 2, tokenLeft: RUN_OUT });
 await overlayShown(page);
 await idle(page);
 let o = await overlay(page);
-await check(o?.open && o.modal && o.title === "Sign-in expired" && o.button === "Click in to sign back in" && o.logo && o.out === "Log Out" && !o.close && !o.lines.length,
+await check(o?.open && o.modal && o.title === "Sign-in expired" && o.button === "Sign back in" && o.logo && o.out === "Log Out" && !o.close && !o.lines.length,
   "opening an image's address with the sign-in run out shows the overlay: Sign-in expired, one button with Google's logo, Log Out, nothing else", o);
 await check(/blur/.test(o.blur), "the page behind it is blurred", o.blur);
 await check(await look(page, () => !shownDialogs.includes("remote-dlg") && !$("#remote-dlg").open && !st.fileName), "and not the Open Image dialog, nor an image yet",

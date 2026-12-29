@@ -282,7 +282,7 @@ for (const [study, kind] of MODELS) {
         await verdicts(page, study, name);
         await read(page, `${name}~verdicts`);
       }
-      // Upload Analysis, which a model made ready to save opens
+      // the Update Common Model dialog, which a model made ready to save opens
       if (edit && study === "teststudy") {
         await page.evaluate(() => document.querySelector("#fx-done").click());
         await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);

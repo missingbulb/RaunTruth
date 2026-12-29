@@ -97,7 +97,7 @@ await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled)
 await page.click("#gt-submit");
 await check(await look(page, () => document.querySelector("#gt-dlg").open), "Upload opens its dialog");
 await atRest(page, "#gt-dlg");
-await held(page, "Upload Analysis");
+await held(page, "Update Common Model");
 await deviceOf(page).close();
 
 // ---- Study Setup ----

@@ -47,7 +47,7 @@ const upload = async (page) => {
   await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
-  await page.waitForFunction(() => { const t = $("#gt-msg").textContent; return !!t && t !== "Uploading…" && !/^Goes beside/.test(t); });
+  await page.waitForFunction(() => { const t = $("#gt-msg").textContent; return !!t && t !== "Updating…" && !/^Saves your model/.test(t); });
   await idle(page);
   return page.textContent("#gt-msg");
 };
@@ -61,7 +61,7 @@ await untilModeled(owner, "teststudy");
 const from = w.driveCalls().length;
 const said = await upload(owner);
 const asked = w.driveCalls().slice(from);
-await check(/^Uploaded/.test(said) && !!modelOf(), "the owner's model is uploaded beside the image", said);
+await check(/^Updated/.test(said) && !!modelOf(), "the owner's model is uploaded beside the image", said);
 const reads = { settings: asked.filter((c) => c.kind === "download" && c.id === settingsId).length, rootListed: asked.filter((c) => c.kind === "list" && c.parent === ROOT).length,
   index: asked.filter((c) => c.kind === "download" && c.id === indexId).length };
 holds(reads.settings === 1 && reads.rootListed === 0 && reads.index === 0,

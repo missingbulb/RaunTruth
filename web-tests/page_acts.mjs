@@ -3,7 +3,7 @@
 // The World's device settles each page it opens; unsettled(page) is the same page acting without waiting, for a case
 // that reads what shows while the work is under way.
 //   await page.click("#gt-send");                         ends with the upload done and its message shown
-//   check(/Uploaded/.test(await page.textContent("#gt-msg")), "...");
+//   check(/Updated/.test(await page.textContent("#gt-msg")), "...");
 //   await unsettled(page).click("#count");                ends as soon as the click is made
 import { idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
