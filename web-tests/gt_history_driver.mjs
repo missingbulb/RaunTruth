@@ -32,7 +32,7 @@ const submit = async (page) => {
   await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
-  await page.waitForFunction(() => /Uploaded|not uploaded/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /Updated|not updated/.test($("#gt-msg").textContent));
   const msg = await page.textContent("#gt-msg");
   await page.click("#gt-close");
   return msg;
@@ -125,7 +125,7 @@ await moved(page, "m2", -10, -10); await moved(page, "m1", 8, -6);
 await page.click("#gt-undo");
 const draftBefore = recs[0].saved;
 const msg = await submit(page);
-await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
+await check(/^Updated/.test(msg), "Save says the file landed", msg);
 const file = w.driveFiles().find((f) => f.parent === ROOT && f.name === modelName(png.name));
 const written = JSON.parse(file.bytes.toString()), doc = parseModel(file.bytes.toString());
 await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "teststudy/1"

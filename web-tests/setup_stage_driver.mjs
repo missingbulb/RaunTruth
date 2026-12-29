@@ -185,7 +185,7 @@ const before = w.driveWrites().length;
 await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");
-await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+await page.waitForFunction(() => /^Updated/.test($("#gt-msg").textContent));
 const said = await text(page, "#gt-msg");
 await check(/after the freeze, not counted/.test(said), "the main app's Save still works after the freeze and says it is after the freeze, not counted", said);
 await check(w.driveWrites().slice(before).some((w) => w[0] === "create" && /_model\.json$/.test(w[1])), "and the extraction is written", w.driveWrites().slice(before));

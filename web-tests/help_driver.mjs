@@ -130,4 +130,24 @@ await page.mouse.move(342, 416);
 const moved = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: STEP }));
 await mustHold(!!moved, "once the pointer moves on it, it does", await look(page, () => ({ el: document.elementFromPoint(342, 416)?.id, hover: document.querySelector("#slid")?.matches(":hover"), tip: document.querySelector("#tip").textContent, help: document.querySelector("#slid")?.dataset.help })));
 
+// a (?) that only explains: a press on it shows its help at once, a press on it shown keeps it, and one elsewhere closes it;
+// a control that does something of its own still closes its help as it is pressed
+await look(page, () => {
+  document.querySelector("#slid").remove();
+  for (const [id, cls, left] of [["only-help", "help", 300], ["does-more", "", 500]]) {
+    const b = Object.assign(document.createElement("button"), { id, className: cls, textContent: "?" });
+    b.style.cssText = `position: fixed; left: ${left}px; top: 400px; z-index: 5;`; b.dataset.help = `The help of ${id}.`;
+    document.body.append(b);
+  }
+});
+await page.click("#only-help");
+await mustHold(await tip() === "The help of only-help.", "a press on a (?) shows its help", await tip());
+await page.click("#only-help");
+await mustHold(await tip() === "The help of only-help.", "pressed again, it still shows", await tip());
+await page.mouse.click(2, 2);
+await mustHold(await tip() === null, "a press elsewhere closes it", await tip());
+await hovered("#does-more");
+await page.click("#does-more");
+await mustHold(await tip() === null, "a control that is no (?) closes its help as it is pressed", await tip());
+
 await w.end(); process.exit(0);

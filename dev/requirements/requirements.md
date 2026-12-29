@@ -134,8 +134,8 @@ nobody has decided: what the page does there is not a requirement yet.
   upload, a batch run, Study Setup's checks and saves). Work in the background (keeping the site offline, reading
   the study list) shows no overlay: it waits, the status bar's Drive call saying so, and goes on once the user is
   signed in again. The page behind is blurred; centered, the heading "Sign-in expired" and one big button with
-  Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
-  and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
+  Google's "G" on it, "Sign back in" (the owner, 2026-12-29), and no other line; below it a small Log Out, which
+  signs out and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
   button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
   it would have with a live token, making the same requests (a request Google refused for a run-out sign-in, read or
   write, the page's own settings file's included, waits the same way and is sent once more: approved by the owner on
@@ -1603,6 +1603,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/save` Upload writes the image's one model beside the image in its folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
 
+  Changed by the owner on 2026-12-29: handing in has one name. Update Common Model opens a dialog of that title, whose
+  button is Update; it says "Saves your model as the common model of <image>, beside it in its folder", and "adding to
+  the one there" where the page knows of one; then the dialog and the status line say "Updated the common model of
+  <image>.". Not written, it says "The common model was not updated" and why. A model waiting on the device, and one
+  refused before the dialog, are still said to be uploaded or not. Test: `web-tests/test_gt_drive_page.py`,
+  `web-tests/test_extractions_page.py`.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update Common Model writes
   `<stem>_model.json` into the image's own folder, which Drive must let the person write (`req/shell/data/roles`), and
   refuses for an image whose name repeats in its folder (`req/shell/extractions/unique-names`). The batch run writes
@@ -2185,7 +2192,8 @@ nobody has decided: what the page does there is not a requirement yet.
   2.2 SC 1.4.13:
   - it shows while the control is hovered or has the keyboard's focus, and on a tap on a touch screen, which the next
     tap anywhere else closes; a hover shows it once the pointer has rested about 400 ms, as the browser's tooltip
-    waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
+    waited, or at once while another control's help already shows (set by the owner on 2026-12-01); a press closes it,
+    but on a (?) that only explains it shows the help at once, and keeps it (asked by the owner on 2026-12-29);
   - the pointer may move from the control onto the box and rest there without it closing;
   - Escape closes it without moving the pointer or the focus;
   - over a control in an open dialog, the box shows above the dialog, not under it;

@@ -69,7 +69,7 @@ await check(!(await lock(page)).shown, "with no model on the image there is no l
 await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");
-await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+await page.waitForFunction(() => /^Updated/.test($("#gt-msg").textContent));
 await page.click("#gt-close");
 await idle(page);
 const model = modelOf();
