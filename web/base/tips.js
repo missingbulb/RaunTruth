@@ -10,13 +10,13 @@ import { html, setHTML } from "./dom.js";
 /** @import { Anchor } from "./placement.js" */
 
 // a tip of the empty viewer: numbered for good, the page's 1 to 100; its text writes a key as [Key]
-//   for: who it is for, which its card says and which hides it from no one; needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
+//   for: the role it is for, where it is not for everyone, which its card says and which hides it from no one; needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
 //   use closes it for good; show: the control "Show me" rings; demo: the picture its card draws; link: the words of the
 //   text that link, and where; copy: the address its Copy link puts on the clipboard
 /** @typedef {"model" | "areas" | "annotating" | "store" | "recents" | "keyboard" | "signed-out"} TipNeed */
-/** @typedef {"everyone" | "view" | "tag" | "manage"} TipFor */
+/** @typedef {"taggers" | "owners"} TipFor */
 /**
- * @typedef {{ n: number, for: TipFor, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
+ * @typedef {{ n: number, for?: TipFor, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
  *   show?: string, demo?: "alone" | "markings" | "blink" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
  *   | "leftbar" | "stack" | "whole" | "turn3d" | "scroll3d" | "undo" | "resume" | "recents" | "filter" | "properties" | "download" | "offline"
  *   | "dark" | "travel" | "addstudy" | "looks" | "tagfolder" | "hide" | "sharing" | "star", link?: { words: string, href: string }, copy?: string }} Tip

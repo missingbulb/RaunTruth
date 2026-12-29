@@ -1476,7 +1476,7 @@ function drawBoxes() {
 // green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
 // red where the area it counts is not the study's, green otherwise; none where there is nothing to say
 addTips([
-  { n: 23, for: "view", title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why.", demo: "edges" },
+  { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why.", demo: "edges" },
 ]);
 function drawEdges() {
   if (!manifest) return;
@@ -1565,8 +1565,8 @@ function foldable() {
 }
 // the words for the project among the empty viewer's tips (req/shell/image/idle)
 addTips([
-  { n: 30, for: "everyone", text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
-  { n: 31, for: "everyone", text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
+  { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
+  { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
 // menu apart (req/shell/image/model-preview)
@@ -1589,7 +1589,7 @@ function showImage() { /** @type {StudyViewer} */ (view).minimapView(); }
   if (foot) new ResizeObserver(() => $("#left").style.setProperty("--foot", `${foot.offsetHeight}px`)).observe(foot);
 }
 addTips([
-  { n: 22, for: "everyone", title: "Room for the left bar", text: "Drag the left bar's edge to widen it; double-click the edge to put it back.", demo: "leftbar" },
+  { n: 22, title: "Room for the left bar", text: "Drag the left bar's edge to widen it; double-click the edge to put it back.", demo: "leftbar" },
 ]);
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
 // It stays open (req/shell/left-bar/static).
@@ -2051,13 +2051,13 @@ const area = (() => {
 })();
 // the view keys' tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 1, for: "view", title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
-  { n: 2, for: "view", title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
-  { n: 3, for: "view", title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
-  { n: 4, for: "tag", title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
-  { n: 7, for: "view", title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
-  { n: 8, for: "view", title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
-  { n: 9, for: "tag", title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 1, title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
+  { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
+  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
+  { n: 4, for: "taggers", title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
+  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
+  { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
+  { n: 9, for: "taggers", title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
 ]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)

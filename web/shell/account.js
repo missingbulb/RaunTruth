@@ -542,6 +542,6 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 24, for: "everyone", title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
-  { n: 29, for: "manage", title: "Who is in a study", text: "Who sees a study, submits models to it or manages it is decided by sharing its Google Drive folder, shown in Study Setup under People & sharing; there is no other list.", demo: "sharing" },
+  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
+  { n: 29, for: "owners", title: "Who is in a study", text: "Who sees a study, submits models to it or manages it is decided by sharing its Google Drive folder, shown in Study Setup under People & sharing; there is no other list.", demo: "sharing" },
 ]);

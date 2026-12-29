@@ -1,4 +1,4 @@
-// A tip's card (req/shell/image/tips): who it is for, its number, title, picture and words, [Key] drawn as a key cap and its link's
+// A tip's card (req/shell/image/tips): its title, the role it is for, its number, picture and words, [Key] drawn as a key cap and its link's
 // words as the link; drawn alike on the empty viewer's card and in the popup a change of the version history opens
 // (req/shell/version-history), which pages through every tip of the page.
 "use strict";
@@ -11,13 +11,11 @@ import { PICTURES } from "./idle_tip_pictures.js";
 /** @import { Markup } from "../../base/dom.js" */
 /** @import { Query } from "../../shell/page.js" */
 
-// who a tip is for, each with its icon
+// the roles a tip may be for, each with its icon
 /** @type {Record<TipFor, { label: string, icon: Markup }>} */
 const FOR = {
-  everyone: { label: "Everyone", icon: html`<circle cx="6" cy="5.5" r="2.4"/><path d="M1.5 13.5 a4.5 4.5 0 0 1 9 0 M10.5 3.3 a2.4 2.4 0 0 1 0 4.4 M12 9.6 a4.5 4.5 0 0 1 2.5 3.9"/>` },
-  view: { label: "Viewing images", icon: html`<path d="M1 8 C4 2.8 12 2.8 15 8 C12 13.2 4 13.2 1 8 Z"/><circle cx="8" cy="8" r="2.2"/>` },
-  tag: { label: "Tagging images", icon: html`<path d="M2.5 13.5 L3.3 10.2 L10.8 2.7 a1.4 1.4 0 0 1 2 0 L13.3 3.2 a1.4 1.4 0 0 1 0 2 L5.8 12.7 Z M9.3 4.2 L11.8 6.7"/>` },
-  manage: { label: "Managing a study", icon: html`<path d="M2 4.5 H8 M12 4.5 H14 M2 11.5 H4 M8 11.5 H14"/><circle cx="10" cy="4.5" r="1.9"/><circle cx="6" cy="11.5" r="1.9"/>` },
+  taggers: { label: "Taggers", icon: html`<path d="M2.5 13.5 L3.3 10.2 L10.8 2.7 a1.4 1.4 0 0 1 2 0 L13.3 3.2 a1.4 1.4 0 0 1 0 2 L5.8 12.7 Z M9.3 4.2 L11.8 6.7"/>` },
+  owners: { label: "Owners", icon: html`<path d="M2 4.5 H8 M12 4.5 H14 M2 11.5 H4 M8 11.5 H14"/><circle cx="10" cy="4.5" r="1.9"/><circle cx="6" cy="11.5" r="1.9"/>` },
 };
 
 /** @param {Tip} t */
@@ -35,8 +33,7 @@ function words(t) {
 // the card's parts drawn with tip t; study: the study on show, which a picture may name
 /** @param {{ role: HTMLElement, n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {string} study */
 export function drawTip(card, t, study) {
-  const who = FOR[t.for];
-  // a study's file kept on the device from before its tips said who they are for
+  const who = t.for && FOR[t.for];
   put(card.role, { hidden: !who, attrs: { "data-for": t.for ?? null } });
   if (who) redrawHTML(card.role, html`<svg viewBox="0 0 16 16" aria-hidden="true">${who.icon}</svg>${who.label}`);
   put(card.n, { textContent: `Tip #${t.n}` });

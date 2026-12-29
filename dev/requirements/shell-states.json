@@ -530,7 +530,8 @@
                       "children": [
                         {"name": "The tip card", "select": "#idle-tip", "req": "req/shell/image/tips",
                           "children": [
-                            {"name": "Who the tip is for", "select": "#idle-tip-for", "req": "req/shell/image/tips"},
+                            {"name": "The tip's role", "select": "#idle-tip-for", "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only a tip for taggers or owners shows it, and the tip is chosen at random"}]},
                             {"name": "The tip's number", "select": "#idle-tip-n", "req": "req/shell/image/tips"},
                             {"name": "The tip's title", "select": "#idle-tip-title", "req": "req/shell/image/tips",
                               "rule": [{"is": "shown", "req": "req/shell/image/tips", "why": "the project's own lines have none, and the tip is chosen at random", "about": "approved by the owner on 2026-12-20"}]},

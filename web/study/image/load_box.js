@@ -368,7 +368,7 @@ export function loadBox(shell) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 14, for: "view", title: "Your recent images", text: "Open the Image box: the images you opened lately are listed under the image's name, with how long ago. [↑] [↓] and [Enter] work there too.", needs: ["recents"], show: "#image-pick", retires: { clicks: ["#image-pick"] }, demo: "recents" },
-  { n: 17, for: "view", title: "What the file says", text: "Open the Image box and choose Image Properties... to see what the image's file says about it: its size, and for a microscope's file its channels and pixel size.", retires: { clicks: ["#file-name"] }, demo: "properties" },
-  { n: 18, for: "view", title: "The original file", text: `Open the Image box: its download icon saves the image's own file, exactly as it is in the study's ${remote.label}.`, needs: ["store"], demo: "download" },
+  { n: 14, title: "Your recent images", text: "Open the Image box: the images you opened lately are listed under the image's name, with how long ago. [↑] [↓] and [Enter] work there too.", needs: ["recents"], show: "#image-pick", retires: { clicks: ["#image-pick"] }, demo: "recents" },
+  { n: 17, title: "What the file says", text: "Open the Image box and choose Image Properties... to see what the image's file says about it: its size, and for a microscope's file its channels and pixel size.", retires: { clicks: ["#file-name"] }, demo: "properties" },
+  { n: 18, title: "The original file", text: `Open the Image box: its download icon saves the image's own file, exactly as it is in the study's ${remote.label}.`, needs: ["store"], demo: "download" },
 ]);
