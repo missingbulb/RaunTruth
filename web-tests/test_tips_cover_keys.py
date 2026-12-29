@@ -98,3 +98,11 @@ def test_tip_numbers_are_unique():
     for path in STUDIES:
         own = [t['n'] for t in json.load(open(path)).get('tips', [])]
         assert len(own) == len(set(own)) and all(n >= 101 for n in own), (path, own)
+
+
+def test_a_tip_for_one_role_names_a_role_the_card_knows():
+    tips = page_tips() + [t for p in STUDIES for t in json.load(open(p)).get('tips', [])]
+    said = [(t['n'], t['for']) for t in tips if 'for' in t]
+    assert len(said) >= 12, said
+    unknown = [(n, who) for n, who in said if who not in ('taggers', 'owners')]
+    assert not unknown, f'tips for a role the card has no mark for: {unknown}'

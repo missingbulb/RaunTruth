@@ -71,17 +71,6 @@ export const work = {
     asking++;
     return Promise.resolve(promise).finally(() => { asking--; });
   },
-  // what every promise settles to, as Promise.all gives it, but one failing is told only once the others have ended: work
-  // that fails then leaves nothing of its own still under way, uncounted
-  /**
-   * @template {readonly unknown[]} T
-   * @param {T} promises
-   * @returns {Promise<{ -readonly [P in keyof T]: Awaited<T[P]> }>}
-   */
-  async allEnded(promises) {
-    await Promise.allSettled(promises);
-    return Promise.all(promises);
-  },
   // how much is under way, and what; how much has begun since the page loaded
   get pending() { return asking ? 0 : now.size; },
   get doing() { return asking ? [] : [...now.values()]; },

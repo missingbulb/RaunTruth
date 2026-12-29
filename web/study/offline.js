@@ -128,8 +128,9 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
   const studyFiles = () => (listing ||= work.during((async () => {
-    const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
-    const [listed, lock, vendored] = await work.allEnded([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
+    // each counted by itself: one that fails ends the listing with the others still being read
+    const json = work.counting("one of the studies' lists read", async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
+    const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
     return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
       const m = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json()), s.id));
@@ -396,5 +397,5 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online" },
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", demo: "offline" },
 ]);

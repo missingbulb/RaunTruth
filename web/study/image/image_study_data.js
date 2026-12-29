@@ -329,5 +329,5 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 19, title: "Torn or out of focus?", text: "Where the study lets you, mark a torn or blurred part with the + beside Damaged areas in the Image box: no algorithm reads it, and everyone sees it marked.", needs: ["store"], demo: "damaged" },
+  { n: 19, for: "taggers", title: "Torn or out of focus?", text: "Where the study lets you, mark a torn or blurred part with the + beside Damaged areas in the Image box: no algorithm reads it, and everyone sees it marked.", needs: ["store"], demo: "damaged" },
 ]);

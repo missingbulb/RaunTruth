@@ -17,9 +17,8 @@ import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { idle } from "./page_until.mjs";
-import { frames } from "./page_frames.mjs";
 import { hostCovering } from "./instruments/host_cells.mjs";
-import { BOOT, STEP } from "./deadlines.mjs";
+import { BOOT, PAST_REST, STEP } from "./deadlines.mjs";
 import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";
 import { image } from "./images.mjs";
@@ -56,6 +55,7 @@ const notOpened = (page, name) => async () => !(await opened(page, name)) && (aw
 
 // Each section takes its cells' claims, one per change, each naming its cell where the census reads it
 const DECODED = new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|decoder");
+const DOWN = new RegExp(NETWORK_GONE.source + "|503|not kept yet|could not be read");
 let tried = 0;
 // a HEIC and a cellSens pair opened under one change, on the same page
 async function decoders(page, heif, openjpeg) {
@@ -182,26 +182,6 @@ try {
     check(await opened(page, "kept.heic"), "the host down, the expired copy kept opens the HEIC", await said(page));
     await page.context().close();
   }
-  // a loading that fails is under way until each of its reads has ended: the host down answers first, the site's own list late
-  {
-    const device = w.device(), ctx = await device.context(), wheels = held();
-    // the host's answers to Python's keeping and to the studies' listing, both read whole
-    let left = 2;
-    const answered = new Promise((ok) => ctx.on("response", (r) => { if (r.url().endsWith("/pyodide-lock.json")) r.finished().then(() => { if (!--left) ok(); }); }));
-    cdnReach(ctx, "down");
-    await ctx.route("**/vendor/wheels.json", async (route) => { await wheels.hold(); await route.continue(); });
-    await expecting(/503|not kept yet|could not be read/, async () => {
-      const page = await device.opens("teststudy", { until: "title" });
-      await wheels.asked;
-      await answered;
-      await frames(page, 3);
-      const doing = await page.evaluate(() => window.shellForTests.work.doing);
-      check(["Python's files kept", "the studies' files listed"].every((x) => doing.includes(x)), "Python's keeping and the studies' listing are under way while a read of theirs is", doing);
-      wheels.release();
-      await idle(page);
-      await ctx.close();
-    });
-  }
   // Table 1's uncached x slow: the JPEG 2000 decoder, not kept, waits on the slow host and opens the pair once it answers
   {
     const { page } = await visit();
@@ -229,6 +209,23 @@ try {
     kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o),
     offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o),
     count: (p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), says: (t) => !NO_INTERNET.test(t) });
+  // the host down, a file of the site's own read beside the host's is still the page's work until it comes
+  {
+    const device = w.device(), ctx = await device.context(), wheels = held();
+    await ctx.route("**/web/vendor/wheels.json", async (route) => { await wheels.hold(); await route.continue(); });
+    cdnReach(ctx, "down");
+    await expecting(DOWN, async () => {
+      const page = await device.opens("teststudy", { until: "title" });
+      const failed = { keep: held(), list: held() };
+      page.on("console", (m) => { if (/not kept yet/.test(m.text())) failed.keep.hold(); if (/studies could not be read/.test(m.text())) failed.list.hold(); });
+      await wheels.asked; await failed.keep.asked; await failed.list.asked;
+      const said = await idle(page, { timeout: PAST_REST }).then(() => "idle", (e) => String(e.message));
+      check(/still working/.test(said) && /studies' lists/.test(said) && /Python's files/.test(said),
+        "the host's file failed, the page still counts the site's own file it is reading", said);
+      wheels.release(); await idle(page);
+      await page.context().close();
+    }, { maybe: true });
+  }
 } finally {
   await browser.close(); server.close();
 }

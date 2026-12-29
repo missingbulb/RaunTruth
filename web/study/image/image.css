@@ -87,14 +87,24 @@
 /* the cursor a study declares (req/shell/image/cursor) wins over the viewer's and over its own marks', whose rules sit in
    the later studies layer: important is how an earlier layer's declaration wins there */
 #scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
-/* the tip card stands on its foot, so Next tip stays put whatever a tip holds */
-#empty { place-self: end center; margin-bottom: 12vh; max-width: 34em; padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
+#empty { place-self: safe center; width: min(38em, 100%); padding: 12px 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 /* the tip card of the empty viewer (req/shell/image/tips) */
-#idle-tip { width: min(30em, 100%); padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
+#idle-tip { width: min(30em, 100%); margin: 0 auto; padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
   box-shadow: var(--shadow); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
 #empty.opening #idle-tip { visibility: hidden; }
-.tip-card .tip-head { font-size: var(--fs-6); color: var(--dim); }
-.tip-card h3 { margin: 4px 0 6px; font-size: var(--fs-10); }
+/* one size for every tip, so the card is centred and Next tip stays put whatever a tip holds: the picture takes the room
+   the words leave */
+.tip-card { display: flex; flex-direction: column; height: 285px; box-sizing: border-box; }
+.tip-card .tip-demo { flex: 1 1 0; min-height: 0; }
+.tip-card .tip-demo[hidden] + p { margin-block: auto; }
+.tip-card .tip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--fs-6); color: var(--dim); }
+.tip-head .tip-n { margin-left: auto; white-space: nowrap; }
+/* the role a tip is for: a colour and an icon each */
+.tip-for { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; font-weight: 600;
+  color: color-mix(in srgb, var(--text) var(--ink-amt), var(--c)); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.tip-for[data-for=taggers] { --c: var(--series-2); } .tip-for[data-for=owners] { --c: var(--series-7); }
+.tip-for svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tip-card h3 { margin: 0; color: var(--text); font-size: var(--fs-10); }
 .tip-card p { margin: 0; line-height: 1.5; text-wrap: pretty; }
 .tip-card p a { color: var(--accent); }
 /* Next tip keeps its place on the bottom line, whatever wraps above it */
