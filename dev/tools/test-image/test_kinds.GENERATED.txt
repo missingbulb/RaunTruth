@@ -49,6 +49,7 @@ dev/tools/test-image/test_tested.py: process
 dev/tools/test-image/test_unsupported_mark.py: process
 dev/tools/test-image/test_waits.py: python-unit
 lab/improvement/test_improvement.py: repo-scan
+lab/improvement/test_round_gate.py: node-unit
 lab/recipe_book/test_ij_oracle.py: python-unit
 lab/recipe_book/test_ij_semantics.py: python-unit
 lab/recipe_book/test_recipe_book.py: process
