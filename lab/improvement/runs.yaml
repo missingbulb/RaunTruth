@@ -11,7 +11,6 @@
     dictionary_source: 197
     dictionary_docs: 67
     dictionary_unverified: 3
-    oracle_cases: 21
     frontier_to_try: 14
     frontier_trying: 0
     frontier_tried: 8
@@ -32,7 +31,6 @@
     dictionary_source: 198
     dictionary_docs: 66
     dictionary_unverified: 3
-    oracle_cases: 21
     frontier_to_try: 15
     frontier_trying: 0
     frontier_tried: 8
@@ -54,7 +52,6 @@
     dictionary_source: 199
     dictionary_docs: 65
     dictionary_unverified: 3
-    oracle_cases: 21
     frontier_to_try: 16
     frontier_trying: 0
     frontier_tried: 11
@@ -76,7 +73,6 @@
     dictionary_source: 200
     dictionary_docs: 64
     dictionary_unverified: 3
-    oracle_cases: 21
     frontier_to_try: 16
     frontier_trying: 0
     frontier_tried: 11
@@ -95,7 +91,6 @@
     dictionary_source: 201
     dictionary_docs: 63
     dictionary_unverified: 3
-    oracle_cases: 21
     frontier_to_try: 26
     frontier_trying: 0
     frontier_tried: 11

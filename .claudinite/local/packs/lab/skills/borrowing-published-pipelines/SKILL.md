@@ -106,12 +106,9 @@ history, as [image-algorithm-development](../image-algorithm-development/SKILL.m
    and `ij_version`, as `verified: source`, then use it: no row is added from documentation alone.
    A macro option key that matches no dialog label in the Java is silently ignored, and a choice
    spelled otherwise than its Java stops the macro, so check both. Where a port must match
-   ImageJ's numbers, add a case to `ij_oracle/generate.py`, record it by hand and name it in the
-   entry's `oracle`; never run a third-party macro there.
-
-   ```
-   python3 lab/recipe_book/ij_oracle/generate.py --ij-source <imagej/ImageJ checkout at the pinned commit> --case NAME
-   ```
+   ImageJ's numbers, run both once on a small drawn image in the scratchpad and correct the port.
+   The conversion is done once: commit the Python and its gotchas, never the comparison or a test of
+   it. Never run a third-party macro.
 2. Before translating, write down the state the macro inherits and never sets: black background
    (`Options...`), `Set Measurements...` and its `redirect`, the display range before a bit-depth
    conversion, a `global` scale, a leftover selection. Write the value you assumed for each. Trace which
