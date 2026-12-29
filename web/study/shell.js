@@ -700,7 +700,7 @@ async function keepPythonNow() {
   st.unkept = false;
   try {
     const stopped = await hostLoad("python.keep", async () => {
-      const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
+      const [lock, vendored] = await work.allEnded([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
       const urls = [...CORE, ...packagesOf(/** @type {NonNullable<StudyManifest["python"]>} */ (python), lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
       for (const u of urls) {
         if (manifest?.id !== id || st.worker) return true;

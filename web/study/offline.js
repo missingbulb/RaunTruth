@@ -129,7 +129,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   /** @returns {Promise<StudyFiles[]>} */
   const studyFiles = () => (listing ||= work.during((async () => {
     const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
-    const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
+    const [listed, lock, vendored] = await work.allEnded([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
     return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
       const m = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json()), s.id));
