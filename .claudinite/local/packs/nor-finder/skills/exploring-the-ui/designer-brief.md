@@ -20,10 +20,11 @@ You are signed in, if at all, as **{{PERSON}}** would be.
 
 {{COMMANDS}}
 
-Two things more, for you:
+Three things more, for you:
 
 - Each action reports how long the page took to be still, what it animated, and a **contact sheet**: the frames of the
   change in order, each under how long after the action it was drawn. Open every contact sheet.
+- Look closely with `zoom` before you call anything misaligned, blurred or cut off: the screenshots are small.
 - `{{PAGE}} styles` gathers the controls now on show by how they look (height, padding, corners, border, type,
   colours, words) and names the odd one out. Run it on each distinct view you reach: it costs no action.
 
@@ -52,7 +53,7 @@ loses what moved, is "missing".
 
 ## What to report
 
-At most **five** findings, the most bothersome to a person first: many others walk this week, and each finding is
+At most **five** findings, numbered, the most bothersome to a person first: many others walk this week, and each finding is
 weighed by someone. Each one:
 
 - what is wrong, in a sentence, and whether it is a fault most would see or your taste;

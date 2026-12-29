@@ -8,6 +8,7 @@
 //       boots the world and prints the first look and DIR/page, the command a persona drives the session with; after
 //       --steps actions on the page it takes no more:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
+//   DIR/page zoom N                                 the part of the last screenshot round N, at two device pixels to a CSS pixel
 //   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
 //                  [--right | --double] [--by 80,0] [--holding Shift]
 //       --right and --double a right-click and a double-click; --by drags an edge so many pixels across and down;
@@ -27,8 +28,8 @@
 //   DIR/page visit "/web/..." --expect "..."        an address of the site's
 //   DIR/page kept                                   what the page keeps in this browser
 //   DIR/page traffic                                each request the browser sent since this was last asked
-//   DIR/page end [--done yes|no|unsure "how I know"]  writes DIR/session.json and DIR/session.md, beside the walk's steps.json: the
-//       steps, what was said to be done (asked of a user who came for a goal), and what Drive and the browser were left with
+//   DIR/page end [--done yes|no|unsure "how I know"] [--findings N]  writes DIR/session.json and DIR/session.md, beside the walk's steps.json: the
+//       steps, what was said to be done (asked of a user who came for a goal), how many findings are reported (of a tester), and what Drive and the browser were left with
 //   node web-tests/explore/session.mjs goals --world annotator     the world's person and their goals
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -45,6 +46,9 @@ import { screenCast } from "./screen_cast.mjs";
 
 const ME = fileURLToPath(import.meta.url), HERE = path.dirname(ME);
 const VERDICTS = ["yes", "partly", "no"], DONE = ["yes", "no", "unsure"];
+const TESTERS = ["qa", "designer", "security"];
+// device pixels to a CSS pixel, as the page is photographed
+const SHARP = 2;
 // the sample a file picker is given, as a person would call it
 const SAMPLES = { png: "a small grey picture", tif: "a two-channel microscope image", stack: "a z-stack", photo: "a photo", large: "a large scan", broken: "a file cut short" };
 // the most frames of one action a contact sheet shows
@@ -362,9 +366,11 @@ async function serve(flags) {
     const numbered = usable.map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x))
       .map((x) => ({ n: numbers.get(x.c.key) ?? numbers.set(x.c.key, numbers.size + 1).get(x.c.key), ...x }));
     const id = String(++looksTaken).padStart(3, "0"), shot = path.join(seenDir, `look-${id}.png`), marked = path.join(seenDir, `look-${id}-numbered.png`);
-    await page.screenshot({ path: shot });
-    const scale = await page.evaluate(() => devicePixelRatio);
-    const hasMarks = marks && sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x * scale, y: d.y * scale, w: d.w * scale, h: d.h * scale })) } });
+    // the sharp one is kept for a closer look and for whoever judges what was seen: a model pays by the pixel for each picture
+    const sharp = path.join(seenDir, `look-${id}-sharp.png`);
+    await page.screenshot({ path: sharp });
+    sheet({ halved: { image: sharp, out: shot } });
+    const hasMarks = marks && sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x, y: d.y, w: d.w, h: d.h })) } });
     const dialog = now.modal && await page.evaluate((key) => {
       const d = document.querySelector(key);
       return d ? (d.querySelector("h1, h2, h3")?.innerText || d.getAttribute("aria-label") || "").trim() || "(untitled)" : null;
@@ -379,7 +385,7 @@ async function serve(flags) {
     lines.push("", numbered.length ? "You can use (a control keeps its number while the session lasts):" : "Nothing on the page can be used right now.", ...numbered.map(({ n, d }) => `  ${n}. ${line(d)}`));
     if (grey.length) lines.push("", "Greyed out, cannot be used now:", ...grey.map(of).filter(Boolean).map((d) => `  - ${line(d)}`));
     if (out.length) lines.push("", "Links that leave the app, not followed in this session:", ...out.map(of).filter(Boolean).map((d) => `  - ${line(d)}`));
-    shown = { numbered, shot, marked: hasMarks ? marked : null, text: lines.join("\n") };
+    shown = { numbered, shot, sharp, marked: hasMarks ? marked : null, text: lines.join("\n") };
     for (const id of await page.evaluate(() => [...document.querySelectorAll("[id]")].map((e) => e.id))) pageIds.add(id.toLowerCase());
     printed += "\n" + shown.text.toLowerCase();
     fs.writeFileSync(path.join(seenDir, `look-${id}.txt`), shown.text + "\n");
@@ -458,6 +464,12 @@ async function serve(flags) {
   const point = (s) => { const [x, y] = String(s).split(",").map(Number); return [x, y].every((v) => v >= 0 && v <= 1) ? [x, y] : null; };
   const commands = {
     look: async () => ({ code: 0, text: (await see()).text }),
+    async zoom({ words }) {
+      const x = control(words[0]);
+      if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
+      const out = shown.sharp.replace("-sharp.png", `-near-${x.n}.png`), [left, top, w, h] = [x.d.x, x.d.y, x.d.w, x.d.h].map((v) => v * SHARP);
+      return sheet({ near: { image: shown.sharp, out, x: left, y: top, w, h } }) ? { code: 0, text: `Closer, as the last screenshot had it: ${out}` } : { code: 1, text: "No picture could be made." };
+    },
     async act({ flags, words }) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
@@ -542,6 +554,10 @@ async function serve(flags) {
         if (!DONE.includes(flags.done) || !words[0]?.trim()) return refuse(`first say whether you got done what you came for, and how you know: end --done ${DONE.join("|")} "<how you know>"`);
         log.done = { said: flags.done, words: words.join(" ") };
       }
+      if (TESTERS.includes(log.persona) && !leftIdle) {
+        if (!/^\d+$/.test(flags.findings ?? "")) return refuse("first say how many findings you will report, none being a fine answer: end --findings N");
+        log.reported = Number(flags.findings);
+      }
       ended = true;
       await ready;
       log.left = leftBehind(out, atStart, { drive: onDrive(drive), browser: await inBrowser(page) });
@@ -600,7 +616,7 @@ async function serve(flags) {
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   fs.writeFileSync(path.join(out, "port"), String(server.address().port));
-  const walking = walk({ world, worldPath, seed: 0, budget: Infinity, focus: [], plants: flags.plant || [], out, driver, scale: 2 });
+  const walking = walk({ world, worldPath, seed: 0, budget: Infinity, focus: [], plants: flags.plant || [], out, driver, scale: SHARP });
   walking.catch((e) => { console.error(e); process.send?.({ failed: String(e.message ?? e) }); process.exit(1); });
   await ready;
   process.send?.({ ready: true });

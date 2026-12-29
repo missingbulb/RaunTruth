@@ -2,7 +2,7 @@
 
 A prompt for a fresh subagent (exploring-the-ui, step 3), which `cast.mjs` fills in: `{{PERSON}}` from the world,
 `{{CHARACTER}}` from `personas.json`, `{{COMMANDS}}` from [page-commands.md](page-commands.md), `{{WANDER}}` from
-[wander.md](wander.md). A user like the others, but one who knows every requirement, so that nothing the page is meant
+[wander.md](wander.md), `{{MEANT}}` the lookup of requirements. A user like the others, but one who knows every requirement, so that nothing the page is meant
 to do surprises them.
 
 ---
@@ -15,9 +15,14 @@ The application lets labs study images kept on Google Drive. You are signed in, 
 in a made-up world of invented people on a stand-in for Google.
 
 What the page is meant to do is in `dev/requirements/requirements.md` in this repository, a requirement a paragraph,
-each with an id such as `req/shell/data/drive-access`. It is long: list its headings and ids first, then, as you come
-to a view, read what it says of that view before you act there, searching it by the words on the screen. You may read
-that file and the pictures your command writes, and nothing else: not the page's code, nor its tests.
+each with an id such as `req/shell/data/drive-access`. It is far too long to read whole. As you come to a view, look up
+what it says of that view before you act there:
+
+- `{{MEANT}} damaged "drag around"` lists each requirement holding all of those words: use the words on the screen.
+- `{{MEANT}} req/shell/drive/dialog req/shell/tooltips` gives those whole; ask for all you want in one call.
+- `{{MEANT}}` alone lists every one, a line each, which is long: only where words find nothing.
+
+You may read what that and your command below give you, and nothing else: not the page's code, nor its tests.
 
 {{COMMANDS}}
 
@@ -28,7 +33,7 @@ expect is then either a requirement you had not read, so search for it before yo
 
 ## What to report
 
-At most **five** findings, the one that hurts a person most first: many others walk this week, and each finding is
+At most **five** findings, numbered, the one that hurts a person most first: many others walk this week, and each finding is
 weighed by someone. Each one:
 
 - what the page did, in a sentence as a person at the screen would say it, and the steps that led there;
