@@ -15,6 +15,7 @@ import path from "node:path";
 import { pw, launch, expecting, siteOf, worldOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
+import { ENGINE } from "./engine.mjs";
 import { until, idle, untilHeard } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { bounded } from "./page_bound.mjs";
@@ -129,6 +130,31 @@ const CASES = {
     await expecting(/status of 404/, () => page.evaluate(() => fetch("/missing").then((r) => r.status)));
     await page.route("**/cut", (r) => r.abort("failed"));
     await expecting(/ERR_FAILED/, () => page.evaluate(() => fetch("/cut").catch(() => 0)));
+  },
+  // Drive answering nothing to many requests at once: Firefox words a few of the cut ones as answers with a doubled
+  // header, each told a while after the request has failed
+  cutmany: async () => {
+    googleDrive(page.context()).outage = "down";
+    const ROUNDS = 10, AT_ONCE = 20, blocked = [];
+    page.on("console", (m) => { if (/Cross-Origin Request Blocked/.test(m.text())) blocked.push(m.text()); });
+    await expecting(/ERR_FAILED/, async () => {
+      let failed = 0;
+      // a call into the page for each round: in one call for them all, Firefox words every one right
+      for (let round = 0; round < ROUNDS; round++) failed += await page.evaluate(async ([round, n]) => (await Promise.all(Array.from({ length: n }, (_, i) =>
+        fetch(`https://www.googleapis.com/drive/v3/files?q=${round}-${i}`, { headers: { authorization: "Bearer nobody" } }).then(() => 0, () => 1)))).reduce((a, b) => a + b), [round, AT_ONCE]);
+      console.log("failed " + failed);
+      if (ENGINE === "firefox") await check(await untilHeard(() => blocked.length === failed, () => page.waitForEvent("console")), "Firefox tells of each", blocked.length);
+      console.log("as a doubled header " + blocked.filter((t) => /Multiple CORS header/.test(t)).length);
+    });
+  },
+  // an answer that came, its header doubled, is no cut request
+  doubledheader: async () => {
+    const other = await serveSite({ "/twice": () => ({ type: "text/plain", body: "x", headers: { "access-control-allow-origin": ["*", "*"] } }) });
+    const told = page.waitForEvent("console", (m) => /\/twice/.test(m.text()));
+    try {
+      console.log(await page.evaluate((u) => fetch(u).then(() => "read", () => "refused"), other.origin + "/twice"));
+      await told;
+    } finally { other.server.close(); }
   },
   // what came before a failure, of every kind, is printed with it
   lately: async () => { await page.evaluate(() => { console.log("a step the page took"); return fetch("/missing"); }); },
