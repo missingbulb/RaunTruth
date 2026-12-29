@@ -106,7 +106,7 @@ web-tests/test_help_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_hidden_rule.py: repo-scan
 web-tests/test_hidden_tags_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_hints.py: node-unit
-web-tests/test_host_cells_page.py: playwright-other, 9 devices, 8 page loads
+web-tests/test_host_cells_page.py: playwright-other, 10 devices, 9 page loads
 web-tests/test_host_census.py: process
 web-tests/test_idle_tips_page.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_idle_view_page.py: playwright-aaa, 1 devices, 1 page loads

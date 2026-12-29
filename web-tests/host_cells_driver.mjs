@@ -18,7 +18,7 @@ import { serveSite } from "./site_server.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { idle } from "./page_until.mjs";
 import { hostCovering } from "./instruments/host_cells.mjs";
-import { BOOT, STEP } from "./deadlines.mjs";
+import { BOOT, PAST_REST, STEP } from "./deadlines.mjs";
 import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";
 import { image } from "./images.mjs";
@@ -219,7 +219,7 @@ try {
       const failed = { keep: held(), list: held() };
       page.on("console", (m) => { if (/not kept yet/.test(m.text())) failed.keep.hold(); if (/studies could not be read/.test(m.text())) failed.list.hold(); });
       await wheels.asked; await failed.keep.asked; await failed.list.asked;
-      const said = await idle(page, { timeout: 1000 }).then(() => "idle", (e) => String(e.message));
+      const said = await idle(page, { timeout: PAST_REST }).then(() => "idle", (e) => String(e.message));
       check(/still working/.test(said) && /studies' lists/.test(said) && /Python's files/.test(said),
         "the host's file failed, the page still counts the site's own file it is reading", said);
       wheels.release(); await idle(page);
