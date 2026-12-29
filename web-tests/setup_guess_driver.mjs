@@ -2,6 +2,9 @@
 // TestStudy, against the stand-in Google serving ROOT: three ImageJ stacks, one of another pixel size, and a flat image, no file
 // stating a z-step. Exits 1 on a failed check, 2 when it cannot run. Optional SHOTS: a directory for screenshots.
 //   node web-tests/setup_guess_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
+import fs from "node:fs";
+import path from "node:path";
+import { guessFrom, headFacts } from "../web/formats/image_guess.js";
 import { standIn, check, idle, aspect, until, look, shot, expecting } from "./world.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
@@ -25,6 +28,12 @@ const opened = async (said) => {
   await aspect(page, "view_defaults"); await idle(page);
   return page;
 };
+
+// ---------- a z-step the files state ----------
+const facts = (file) => ({ ...headFacts(new Uint8Array(fs.readFileSync(file)).buffer), id: file });
+const stated = facts(path.join(rootDir, "..", "stated.tif")), silent = facts(path.join(rootDir, "s1.tif"));
+await check(guessFrom([silent, silent, stated]).spacing === 0.4, "a z-step a stack states is taken over the guess, however many state none", stated);
+await check(guessFrom([facts(path.join(rootDir, "flat.tif"))]).spacing === null, "with no stack, no z-distance is guessed");
 
 // ---------- a study that says nothing of its channels ----------
 let page = await opened({ kept: { other: "key" } });

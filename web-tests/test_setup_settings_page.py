@@ -32,20 +32,21 @@ def test_the_settings_sections_write_the_settings_file(answers, three):
 
 @pytest.fixture
 def exports(tmp_path):
-    """Images as ImageJ saves them: three stacks, one with another pixel size and one of a z-step in the file, and a flat image."""
+    """Images as ImageJ saves them: three stacks, one of another pixel size, and a flat image; beside them, one stating its z-step."""
     root = tmp_path / 'exports'
     root.mkdir()
     lut = lambda *rgb: np.stack([np.arange(256) * k for k in rgb]).astype(np.uint8)
 
-    def save(name, um, z, words, **more):
+    def save(name, um, z, words, at=root, **more):
         labels = [f'c:{c}/2 z:{k}/{z} - {words}' for k in range(1, z + 1) for c in (1, 2)]
         rng = np.random.default_rng(len(name))
-        tifffile.imwrite(root / name, rng.integers(0, 900, (z, 2, 40, 50)).astype(np.uint16), imagej=True, resolution=(1 / um, 1 / um),
+        tifffile.imwrite(at / name, rng.integers(0, 900, (z, 2, 40, 50)).astype(np.uint16), imagej=True, resolution=(1 / um, 1 / um),
                          metadata={'axes': 'ZCYX', 'unit': 'micron', 'LUTs': [lut(1, 0, 0), lut(0, 1, 0)], 'Labels': labels, **more})
     save('s1.tif', 0.55, 3, 'CD31_488_IGG_555_194-1')
     save('s2.tif', 0.55, 3, 'CD31_488_IGG_555_194-2')
     save('s3.tif', 0.2, 3, 'CD31_488_IGG_555_201-7')
     save('flat.tif', 0.55, 1, 'CD31_488_IGG_555_201-8')
+    save('stated.tif', 0.55, 3, 'CD31_488_IGG_555_202-1', at=tmp_path, spacing=0.4)
     return root
 
 
