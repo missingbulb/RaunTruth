@@ -2185,7 +2185,8 @@ nobody has decided: what the page does there is not a requirement yet.
   2.2 SC 1.4.13:
   - it shows while the control is hovered or has the keyboard's focus, and on a tap on a touch screen, which the next
     tap anywhere else closes; a hover shows it once the pointer has rested about 400 ms, as the browser's tooltip
-    waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
+    waited, or at once while another control's help already shows (set by the owner on 2026-12-01); a press closes it,
+    but on a (?) that only explains it shows the help at once, and keeps it (asked by the owner on 2026-12-29);
   - the pointer may move from the control onto the box and rest there without it closing;
   - Escape closes it without moving the pointer or the focus;
   - over a control in an open dialog, the box shows above the dialog, not under it;
