@@ -98,7 +98,9 @@ the finding needs. Name it by that cause ("a dialog opened a second time loses f
 then Open from Drive"), with the variations tried, those that find it and those that do not.
 
 A user's mismatch or hesitation, and a designer's finding, come with their step's screenshots in `session.md`; a
-session's `steps.json` replays the same way. Each finding, whoever found it, is one of:
+session's `steps.json` replays the same way. First drop, unreported, any finding about what a made-up study brings of
+its own (TestStudy's marks, its Add a mark, its summary's words, all under `web-tests/studies/`): no user meets it. What
+the shell does around it stays a finding. Each finding left, whoever found it, is one of:
 
 - **A bug** (a check failed, or the page did what no reading of it promises) - first decide whose it is. A
   shell-states finding is what the unreviewed harness says (shell-states-unreviewed): check it against
