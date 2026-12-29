@@ -3,7 +3,8 @@
 Run by hand, once per ImageJ version the dictionary pins; the tests read only the recorded fixtures and need no Java:
 
     python3 lab/recipe_book/ij_oracle/generate.py --ij-source <checkout of imagej/ImageJ at the pinned commit> \
-        [--plugins-dir <folder holding the plugin jars a case names, e.g. MorphoLibJ_-1.6.5.jar and jama-1.0.3.jar>]
+        [--plugins-dir <folder holding the plugin jars a case names, e.g. MorphoLibJ_-1.6.5.jar and jama-1.0.3.jar>] \
+        [--case <name of a case to record, the others kept as they were; may be repeated>]
 
 It compiles ImageJ from that checkout, runs one macro of ours per case under a virtual display (xvfb-run; plain ImageJ
 cannot build its menus headless), and writes fixtures/<case>.npz plus fixtures/manifest.json. A case that names a plugin
@@ -127,6 +128,9 @@ def cases():
          ' run("Analyze Particles...", "display clear"); for (i=0; i<nResults; i++)'
          ' print("@@"+d2s(getResult("Area", i), 9)+" "+d2s(getResult("Perim.", i), 9)+" "+d2s(getResult("Circ.", i), 9));', 'numbers'),
         ('to_8bit_display_range', ramp16, 16, 'setMinAndMax(500, 3000); run("8-bit");', 'image'),
+        ('bin_median_8bit', noise8, 8, 'run("Bin...", "x=2 y=2 bin=Median");', 'image'),
+        ('bin_median_8bit_x3_y3', noise8, 8, 'run("Bin...", "x=3 y=3 bin=Median");', 'image'),
+        ('bin_average_8bit', noise8, 8, 'run("Bin...", "x=2 y=2 bin=Average");', 'image'),
     ] + _morpholibj_cases()
 
 
@@ -178,6 +182,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ij-source', required=True)
     ap.add_argument('--plugins-dir')
+    ap.add_argument('--case', action='append')
     a = ap.parse_args()
     os.makedirs(FIXTURES, exist_ok=True)
     path = os.path.join(FIXTURES, 'manifest.json')
@@ -187,6 +192,10 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         jar = build_jar(a.ij_source, work)
         for name, arr, depth, body, kind, *plugin in cases():
+            if a.case and name not in a.case:
+                if name in old:
+                    manifest['cases'][name] = old[name]
+                continue
             plugin_jars = [j for j in jars if plugin and j.startswith(plugin[0] + '-')]
             if plugin and not plugin_jars:
                 if name in old:

@@ -22,7 +22,7 @@ def case(name):
 def test_every_recorded_case_has_a_test_here():
     recorded = set(json.load(open(os.path.join(FIXTURES, 'manifest.json')))['cases'])
     tested = {n[len('test_'):] for n in globals() if n.startswith('test_') and n[len('test_'):] in recorded}
-    assert len(recorded) >= 21
+    assert len(recorded) >= 24
     assert recorded == tested
 
 
@@ -206,3 +206,23 @@ def test_mlj_analyze_regions_3d():
     assert np.allclose(got[:, 1], t['area'])
     for col, axis in ((2, 2), (3, 1), (4, 0)):
         assert np.allclose(got[:, col], t['centroid-%d' % axis] + 0.5 * spacing[axis], atol=1e-6)
+
+
+def _blocks(img, n):
+    h, w = img.shape[0] // n, img.shape[1] // n
+    return img[:h * n, :w * n].reshape(h, n, w, n).swapaxes(1, 2).reshape(h, w, n * n)
+
+
+def test_bin_median_8bit():
+    d = case('bin_median_8bit')
+    assert (_blocks(d['input'], 2).min(-1) == d['output']).all()
+
+
+def test_bin_median_8bit_x3_y3():
+    d = case('bin_median_8bit_x3_y3')
+    assert (np.sort(_blocks(d['input'], 3), -1)[..., 3] == d['output']).all()
+
+
+def test_bin_average_8bit():
+    d = case('bin_average_8bit')
+    assert (np.floor(_blocks(d['input'], 2).mean(-1) + 0.5) == d['output']).all()

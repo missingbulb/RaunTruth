@@ -81,24 +81,24 @@
     F, never by PSNR or SSIM, which STED-FM found to reward blurry restorations.
 - id: dictionary-docs-to-source
   kind: verify
-  state: to-try
+  state: tried
   added: '2026-12-09'
   why: 67 dictionary rows rest on docs alone.
-  next: 'Continue by recipe count: rank the remaining docs rows by recipe count again (Macro... done 2026-12-27, FFT done 2026-12-20, Threshold... done 2026-12-13); Bin... is done
-    (2026-12-09); add oracle cases where a plugin jar is reachable.'
+  outcome: All read in the Java on 2026-12-29 and most corrected; a row is now added only once its Java is read, and the
+    three left unverified name a trained model file no port can restate.
 - id: weekly-process-review
   kind: process
-  state: to-try
+  state: dropped
   added: '2026-12-09'
   why: 'The improvement process itself is the target: which step finds the most per hour?'
-  next: At each weekly run, log the census and the run's process change in runs.yaml, and judge last week's
-    change.
+  outcome: The owner ended the standing review on 2026-12-29; a round changes the process only where its own work showed how.
 - id: imagej-bin-median-oracle
   kind: verify
-  state: to-try
+  state: tried
   added: '2026-12-09'
   why: Reading Binner.java shows bin=median returns a value below the median (the 2x2 minimum); that is from the source, not an ImageJ run.
-  next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.
+  outcome: Run in ImageJ 1.54u on 2026-12-29 - the 2x2 median is the block minimum, the 3x3 one the 4th smallest, and the
+    8-bit average rounds a half upwards. The option names need their capital.
 - id: seeded-crop-screen-command
   kind: process
   state: tried
@@ -125,12 +125,11 @@
     53 of 420 recipes run (were 162 and 0). A new study's first version timed with it is still to do.
 - id: improvement-cost-per-round
   kind: process
-  state: to-try
+  state: dropped
   added: '2026-12-10'
   why: The census counts what the process built, not what a kept gain cost; session minutes, cost and human turns
     are readable through each commit's Claude-Session trailer and get_session.
-  next: Fill the weekly round's cost sentence (evolving-algorithm-improvement step 7) by hand for three rounds, then
-    decide whether it earns a script.
+  outcome: Dropped with the standing process review; no round had filled it in.
 - id: scorer-chance-and-naive-floor
   kind: process
   state: to-try
