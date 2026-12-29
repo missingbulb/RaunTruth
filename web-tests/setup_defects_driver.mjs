@@ -78,7 +78,7 @@ const stuck = await look(page, (sel) => ({ head: Math.round(document.querySelect
 await check(stuck.scrolled > 0 && Math.abs(stuck.head - stuck.list) <= 1, "scrolled inside a folder, its heading stands at the list's top", stuck);
 
 // a card selected shows in the detail pane, and no card moves
-await page.setViewportSize({ width: 1200, height: 640 });
+await page.setViewportSize({ width: 1200, height: 690 });
 await idle(page);
 const rects = () => look(page, () => [...document.querySelectorAll("#images-rows .img-row")].map((c) => { const r = c.getBoundingClientRect(); return [c.dataset.id, Math.round(r.top), Math.round(r.left), Math.round(r.width), Math.round(r.height)].join(); }));
 // a card in full view, so that the click itself scrolls nothing

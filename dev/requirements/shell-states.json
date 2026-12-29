@@ -727,7 +727,8 @@
                                     }
                                   ]
                                 },
-                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"}
+                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"},
+                                {"name": "The name filter", "select": "#images-filter", "control": true, "req": "req/setup/images-models/name-filter"}
                               ]
                             },
                             {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",

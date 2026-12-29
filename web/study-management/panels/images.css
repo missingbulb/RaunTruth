@@ -40,13 +40,15 @@
 .folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
 .folder-menu .pop .item:hover { background: var(--bg); }
 
-/* the list's pane: the chips and Select all above, the cards scrolling */
+/* the list's pane: Select all and the chips above, the name filter under them, the cards scrolling */
 #list-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 #images-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 #images-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 #images-chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--dim); font-size: var(--fs-8); }
 #images-chips button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--accent); }
 #images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
+/* as tall as the detail pane's tag field, its border around the control */
+#images-head .search { flex: 1 1 100%; min-width: 0; height: calc(var(--ctl-h) + 2px); }
 #batch-select { display: inline-flex; align-items: center; }
 #images-rows { min-width: 0; min-height: 0; }
 
