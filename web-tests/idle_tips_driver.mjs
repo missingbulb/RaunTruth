@@ -46,6 +46,19 @@ const card = await look(page, () => ({ shown: document.querySelector("#idle-tip"
   head: document.querySelector("#idle-tip .tip-head").textContent }));
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.role + card.title + card.n, "the card's one top row says the role the tip is for, its title and its number, and not how many tips there are", card);
+// apart from the page's own panels, in either theme
+const looks = [];
+for (const theme of ["dark", "light"]) {
+  looks.push({ theme, ...await look(page, (theme) => {
+    const was = document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = theme;
+    const css = (s, part) => getComputedStyle(document.querySelector(s), part), t = css("#idle-tip"), bulb = css("#idle-tip", "::before");
+    const said = { shadow: t.boxShadow, tint: t.backgroundColor, panel: css("#image-box").backgroundColor, bulb: bulb.content !== "none" && bulb.backgroundImage };
+    if (was) document.documentElement.dataset.theme = was; else delete document.documentElement.dataset.theme;
+    return said;
+  }, theme) });
+}
+check(looks.every((l) => l.shadow !== "none" && l.tint !== l.panel && /url/.test(l.bulb)), "the card floats on a shadow, tinted unlike the page's panels, a light bulb on its top edge", looks);
 const tips = await allTips(page);
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
