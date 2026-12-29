@@ -25,17 +25,17 @@ in what they know and what they are there for:
 A character is data: add one where a kind of person is missing. They drive `web-tests/explore/session.mjs`, one
 command at a time; the page's rules are checked after each of their actions too.
 
-Beside them runs the **random walk** (`explore.mjs`), a script and no person: at each step it does one thing a person
-could do, at random, and checks what that changed against the page's rules. It costs no tokens, so it goes far.
+Beside them runs the **random walk** (`explore.mjs`), a script and no person: at each step it uses one of the page's
+controls, or has the world do something, with no goal in mind, and checks what that changed against the page's rules. It costs no tokens, so it goes far.
 
-**Every subagent here, a persona or a judge, runs on Opus**, whatever model you run on: pass `model: "opus"` to the
-Agent tool each time. A scheduled session, and the subagents it starts unnamed, run on a weaker one.
+**Every subagent here, a persona or a judge, is of the `page-explorer` type** (`.claude/agents/page-explorer.md`): on Opus,
+whatever model you run on, with two tools and none of this project's rules or skills. Any other type starts by reading
+all of those, some 85,000 tokens that cost a third of the walk and tell a user what no user knows.
 
 ## 1. Choose the worlds
 
 Take every world whose person the change reaches, and one it should not: a change for annotators runs `annotator`
-and `offline-tagger`, and `visitor` too, to see what the change shows someone it is not for. A layout change runs
-`phone`, whose findings are calls, the page supporting no phone. A change to signing in or to what Drive lets someone do runs `first-visit`, `expired-token`, `member` and
+and `offline-tagger`, and `visitor` too, to see what the change shows someone it is not for. A change to signing in or to what Drive lets someone do runs `first-visit`, `expired-token`, `member` and
 `stranger`. A situation no world sets up gets a world of its own: a new file in `worlds/`, data alone, the same
 fields as its neighbours, its `goals` the person and what they came to do, in their words; a world needing a fake to
 do what it cannot yet is a knob on that fake, and a system no fake answers is the owner's call
@@ -67,16 +67,17 @@ node web-tests/explore/cast.mjs --seed 1 --worlds annotator,visitor --users 3 --
 
 For each it prints the command that starts the page and the path of its brief, filled in from
 [user](user-brief.md), [QA](qa-brief.md), [designer](designer-brief.md) or [security](security-brief.md). Run the
-command, then tell a **fresh** subagent (the Agent tool's general-purpose type, never a fork: a fork carries this
+command, then tell a **fresh** `page-explorer` subagent (never a fork, which carries this
 session's knowledge of the page) to read that brief and do what it says, and nothing more; to a QA or a security tester
 say also where the repository is. One session a subagent, four at a time, each page started only as its walker is:
-one left idle for half an hour closes. When it reports, run `DIR/page end` if it did not, and read `DIR/session.md`.
+one left idle for half an hour closes. When it reports, run `DIR/page end --findings N` if it
+did not, and read `DIR/session.md`. A walker that declines or dies is replaced by a fresh one, once.
 
 The tool holds the order: an action is refused without what the persona expects, the next until it has said how the
 last went, and any past the walk's length.
 
 **A user's isolation** the tool cannot hold: the subagent knows how software usually works, as a real newcomer does,
-and it has file tools it is only asked not to use. The tell that it read more than the screen is an expectation in
+and it can read files it is only asked not to. The tell that it read more than the screen is an expectation in
 words only the code has; `session.md` lists those it finds under "Words only the code has", and a session with any is
 run again with a fresh subagent.
 
@@ -106,6 +107,15 @@ went, to a fresh subagent with [judge-brief.md](judge-brief.md):
 someone who did not walk weighs the screenshots, the steps before and the requirement. *Unfamiliar* is not a
 finding, only that no rule of the explorer's speaks of what it saw: the judge names it or it is a mistake. Read each
 answer against its evidence before taking it.
+
+Keep every answer whole as `OUT/judged/K.md`, OUT being the folder the cast was given, and in a file there of your own
+a heading for each finding set aside as known (`## WALK finding N: known #ISSUE`) and each walk that could not be had
+(`## WALK not walked: WHY`). Before anything is filed or handed over, this must pass; what it names is judged first,
+never waved through:
+
+```
+node web-tests/explore/account.mjs OUT
+```
 
 **Then the details**, for what is a bug or a gap. Shrink it to the fewest steps that still find it:
 
@@ -138,7 +148,7 @@ the shell does around it stays a finding. Then act on what the judge named it:
   what on the screen led them to it, what the page did and the requirement that means it to, and the choices: accept
   it, people being expected to know this; change the words or the look; change what the page does.
 - **A call** (taste or policy, as nearly every designer's finding) - ask it, one question an item, with its
-  screenshot at two device pixels to a CSS pixel (a random walk's `owner/` one; a session's are all so); never decide
+  screenshot at two device pixels to a CSS pixel (a random walk's `owner/` one, a session's `-sharp` one); never decide
   it by changing the page.
 - **Accepted before** - drop it. What the owner accepts is written in the requirement it is about, in
   `dev/requirements/requirements.md`, as a sentence of its own: "Accepted by the owner on DATE: a person may ...,

@@ -24,6 +24,7 @@ dev/build/site/       the built site, which the release uploads to Cloudflare; n
 product-wiki/         agent research on the field; only product-requirements/ is reviewed and may be relied on
 .claudinite/          the working rules, checks, skills and tasks: local/packs/nor-finder/ for the page and the repo,
                       local/packs/lab/ for improving algorithms
+.claude/agents/       who the explorer's walkers and judges are: a subagent that starts with none of those rules
 ```
 
 Build and preview the site as it is published:

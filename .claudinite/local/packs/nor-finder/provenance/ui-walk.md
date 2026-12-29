@@ -59,3 +59,9 @@
 - **Rejected:** eight people at 40 actions a week; walking the real studies; everything each person
   noticed, a designer alone bringing fourteen findings: three from a user and five from a tester.
 - **Retire when:** a run's cost or its four hours are overrun.
+
+## 2026-12-29 · strengthened · nothing is filed while a walk is lost, and the issue names the walks not had
+- **Source:** the owner: "Make all those fixes".
+- **Reason:** the first run with people in it lost one user's failure and one tester who declined.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
