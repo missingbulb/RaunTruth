@@ -203,7 +203,7 @@ const PAGE_GB = 1, LOW_GB = 4;
 const UNREAD_MB = 190;
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  store: { name: remote.label, words: remote.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   python: { name: "jsDelivr", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, say: (text, err, more) => status(text, err, more) });
@@ -360,7 +360,7 @@ function status(text, err, more = {}) {
 }
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
-function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label }); status(text, true, more); }
+function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words }); status(text, true, more); }
 // the spinner and elapsed time shown while Python loads or works. look "scan": work over an image shows a
 // photocopier's light sweeping across it instead of the spinner; "peek": the image painting as it arrives
 // stays in view, the text in a pill below it

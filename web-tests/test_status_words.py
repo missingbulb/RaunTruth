@@ -5,9 +5,10 @@ import glob
 import json
 import os
 import re
-import subprocess
 
 import pytest
+
+from drivers import run_driver
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # what a value put into a message counts for: a file's name, a number, a tag
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.full
 
 @pytest.fixture(scope='module')
 def words():
-    return json.loads(subprocess.run(['node', os.path.join(ROOT, 'web-tests', 'status_words_driver.mjs')], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return json.loads(run_driver(os.path.join(ROOT, 'web-tests', 'status_words_driver.mjs')).stdout)
 
 
 def test_each_outcome_is_said_shortly_and_its_help_keeps_the_store_s_own_words(words):

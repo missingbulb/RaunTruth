@@ -124,7 +124,7 @@ web-tests/test_image_names.py: node-unit
 web-tests/test_image_open.py: node-unit
 web-tests/test_image_point_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_image_scaling_page.py: playwright-other, 1 devices, 1 page loads
-web-tests/test_image_study_data_page.py: playwright-other, 9 devices, 7 page loads
+web-tests/test_image_study_data_page.py: playwright-other, 10 devices, 8 page loads
 web-tests/test_kept_children_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_keys_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_left_bar_page.py: playwright-other, 1 devices, 1 page loads
@@ -186,6 +186,7 @@ web-tests/test_stage_table.py: node-unit
 web-tests/test_stage_table_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_stand_in_error_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_status_bar_page.py: playwright-other, 9 devices, 9 page loads
+web-tests/test_status_words.py: process
 web-tests/test_storage_page.py: playwright-other, 0 devices, 2 page loads
 web-tests/test_storage_read_cost.py: node-unit
 web-tests/test_store_census.py: process

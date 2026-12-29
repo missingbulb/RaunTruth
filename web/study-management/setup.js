@@ -88,14 +88,14 @@ function status(text, err, more) {
   if (err) log.toldRed(more?.full ?? text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  store: { name: remote.label, words: remote.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   github: { name: githubLabel, logo: html`<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, setup: true, say: (text, err, more) => status(text, err, more) });
 const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status(READY) });
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
-function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, setup: true }); status(text, true, more); }
+function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }
 $("#logos").prepend(fragment(html`${remote.logo.symbol}${githubLogo.symbol}`, "svg"));
 
 // ---------- settings: the user's, as the account keeps them ----------

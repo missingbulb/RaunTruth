@@ -8,6 +8,7 @@ import { refusalKnown } from "../storage/outcomes.js";
 
 /** @typedef {"sign-in" | "allow"} Fix what the button beside a message does: signs in, or asks for the permission to add files */
 /** @typedef {{ full?: string, fix?: Fix, logged?: boolean }} More */
+/** @typedef {{ signedOut: string, notPicked: string }} StoreWords the store's own words of why a save failed */
 /** @typedef {{ text: string, full: string, fix?: Fix }} Told */
 
 // the longest a message of the page's own may be: what fits a narrow window's bar with its icons beside it
@@ -16,14 +17,14 @@ export const LONGEST = 60;
 const FIXES = /** @type {const} */ ({ "sign-in": "Sign in", allow: "Allow" });
 const message = (/** @type {unknown} */ e) => /** @type {Error | undefined} */ (e)?.message || String(e);
 
-/** @param {Refusal} o @param {{ label: string, setup: boolean, offline: boolean }} at @returns {{ why: string, fix?: Fix }} */
-function whyOf(o, { label, setup, offline }) {
+/** @param {Refusal} o @param {{ label: string, words: StoreWords, setup: boolean, offline: boolean }} at @returns {{ why: string, fix?: Fix }} */
+function whyOf(o, { label, words, setup, offline }) {
   if (o.kind === "missing") return { why: o.binned ? "the file was deleted" : "file deleted or no longer shared with you" };
   if (o.kind === "changed") return { why: setup ? "the study's file was renamed or moved" : "the study owner can fix it in Study Setup" };
   if (o.kind === "denied") {
-    if (o.why === "signed-out") return { why: "you are signed out of Google", fix: "sign-in" };
+    if (o.why === "signed-out") return { why: words.signedOut, fix: "sign-in" };
     if (o.why === "unpermitted") return { why: `no permission to add files to ${label}`, fix: "allow" };
-    if (o.why === "not-picked") return { why: "file not selected in Google's window" };
+    if (o.why === "not-picked") return { why: words.notPicked };
     if (o.why === "not-ours") return { why: setup ? "this site did not make the study's file" : "the study owner can fix it in Study Setup" };
     return { why: "view only. Ask the study owner for edit access" };
   }
@@ -38,11 +39,11 @@ function whyOf(o, { label, setup, offline }) {
 /**
  * @param {string} lead
  * @param {unknown} e
- * @param {{ label: string, setup?: boolean, offline?: boolean }} at
+ * @param {{ label: string, words: StoreWords, setup?: boolean, offline?: boolean }} at
  * @returns {Told}
  */
-export function failure(lead, e, { label, setup = false, offline = !navigator.onLine || document.documentElement.classList.contains("offline") }) {
-  const o = refusalKnown(e), { why, fix } = o ? whyOf(o, { label, setup, offline }) : { why: message(e) };
+export function failure(lead, e, { label, words, setup = false, offline = !navigator.onLine || document.documentElement.classList.contains("offline") }) {
+  const o = refusalKnown(e), { why, fix } = o ? whyOf(o, { label, words, setup, offline }) : { why: message(e) };
   const text = `${lead}: ${why}`;
   return { text: text.length > LONGEST ? lead : text, full: `${lead}: ${message(e)}`, ...(fix ? { fix } : {}) };
 }

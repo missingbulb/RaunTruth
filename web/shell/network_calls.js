@@ -10,7 +10,7 @@ import { failure } from "./status_line.js";
 
 const RECORDED = 200;
 
-/** @typedef {{ name: string, logo: import("../base/dom.js").Markup, own?: boolean }} Server */
+/** @typedef {{ name: string, logo: import("../base/dom.js").Markup, own?: boolean, words?: import("./status_line.js").StoreWords }} Server */
 /** @typedef {"painted" | "superseded" | "failed"} Outcome */
 /** @typedef {{ server: string, what: string, into: string, outcome: Outcome }} Filled */
 // what ends a call, with the error it failed with if it did; says(what) renames what it reads
@@ -183,7 +183,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
    */
   function saving(key, said, run) {
     return during(key, "", run, { sending: true }).then((v) => { say(said); return v; },
-      (e) => { const { text, ...more } = failure("Not saved", e, { label: servers[key].name, setup }); say(text, true, more); throw e; });
+      (e) => { const { text, ...more } = failure("Not saved", e, { label: servers[key].name, words: servers[key].words ?? { signedOut: "", notPicked: "" }, setup }); say(text, true, more); throw e; });
   }
   // a file handed to the person's computer
   /** @param {string} name */

@@ -858,6 +858,9 @@ export const remote = (() => {
       unready: "Needs this site's Google API key (issue #234)",
       noKey: "needs this site's Google API key",
       throttling: THROTTLING,
+      // why a save failed, as the status line says it (req/shell/status-bar/short)
+      signedOut: "you are signed out of Google",
+      notPicked: "file not selected in Google's window",
       throttled: THROTTLING + ". Try again in 15 minutes.",
     },
     // where a person changes an item's sharing in the store themselves, and the words and pictures of doing it there
