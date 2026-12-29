@@ -975,7 +975,7 @@ def test_the_weeks_cast_every_character_and_every_goal_in_turn():
 
 
 def test_a_cast_session_comes_with_its_brief_filled_in_and_the_command_that_starts_it(tmp_path):
-    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--users', '1', '--worlds', 'annotator', '--out', str(tmp_path), check=False)
+    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--users', '1', '--designers', '1', '--security', '2', '--worlds', 'annotator', '--out', str(tmp_path), check=False)
     assert r.returncode == 0, r.stderr
     briefs = sorted(p for p in tmp_path.glob('*/brief.md'))
     assert [b.parent.name.split('-')[0] for b in briefs] == ['designer', 'security', 'security', 'user'], r.stdout

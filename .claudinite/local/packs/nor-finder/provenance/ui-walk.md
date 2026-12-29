@@ -43,3 +43,11 @@
 - **Rejected:** a weakness described in the weekly issue, this repository being public; a private
   draft advisory, refused; an issue in a private repository, which needs one made and reached.
 - **Retire when:** `tally.mjs` shows the share of real findings no better after two months.
+
+## 2026-12-29 · policy-changed · two designers walk each week
+- **Source:** the owner, told that one designer a week takes fourteen weeks over the worlds: "I will
+  appreciate adding one to the designer."
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Mechanism:** the default count in `cast.mjs`; the worlds take seven weeks.
+- **Rejected:** more users and security sessions; walking the real studies.

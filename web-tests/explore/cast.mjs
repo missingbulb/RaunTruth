@@ -2,7 +2,7 @@
 // persona, each in a world as one of the characters of personas.json, whose interests, peeves and habits differ. A seed,
 // the week's number say, picks them in turn, so that weeks one after another go through every character and every goal.
 // Each session's folder is given its brief filled in, and the command that starts the session is printed.
-//   node web-tests/explore/cast.mjs --seed 53 [--users 3] [--designers 1] [--security 2] [--worlds owner,annotator] [--out DIR]
+//   node web-tests/explore/cast.mjs --seed 53 [--users 3] [--designers 2] [--security 2] [--worlds owner,annotator] [--out DIR]
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRIEFS = path.join(HERE, "..", "..", ".claudinite", "local", "packs", "nor-finder", "skills", "exploring-the-ui");
-const COUNTS = { user: 3, designer: 1, security: 2 };
+const COUNTS = { user: 3, designer: 2, security: 2 };
 
 export const personas = () => JSON.parse(fs.readFileSync(path.join(HERE, "personas.json"), "utf8"));
 export const worlds = () => Object.fromEntries(fs.readdirSync(path.join(HERE, "worlds")).filter((f) => f.endsWith(".json")).sort()
