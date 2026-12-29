@@ -115,7 +115,7 @@
     {"id": "reset", "keys": ["Backspace"], "control": "#w-reset", "when": ["tagging", "area"]}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
-    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "retires": {"keys": ["narrower", "wider", "reset"]}}
+    {"n": 101, "for": "taggers", "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
+    {"n": 102, "for": "taggers", "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "retires": {"keys": ["narrower", "wider", "reset"]}}
   ]
 }

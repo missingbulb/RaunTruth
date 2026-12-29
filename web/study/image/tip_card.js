@@ -1,14 +1,22 @@
-// A tip's card (req/shell/image/tips): its number, title, picture and words, [Key] drawn as a key cap and its link's
+// A tip's card (req/shell/image/tips): the role it is for, its title, its number, picture and words, [Key] drawn as a key cap and its link's
 // words as the link; drawn alike on the empty viewer's card and in the popup a change of the version history opens
 // (req/shell/version-history), which pages through every tip of the page.
 "use strict";
-import { el } from "../../base/dom.js";
+import { el, html } from "../../base/dom.js";
 import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { pageTips } from "../../base/tips.js";
 import { PICTURES } from "./idle_tip_pictures.js";
 
-/** @import { Tip } from "../../base/tips.js" */
+/** @import { Tip, TipFor } from "../../base/tips.js" */
+/** @import { Markup } from "../../base/dom.js" */
 /** @import { Query } from "../../shell/page.js" */
+
+// the roles a tip may be for, each with its icon
+/** @type {Record<TipFor, { label: string, icon: Markup }>} */
+const FOR = {
+  taggers: { label: "Taggers", icon: html`<path d="M2.5 13.5 L3.3 10.2 L10.8 2.7 a1.4 1.4 0 0 1 2 0 L13.3 3.2 a1.4 1.4 0 0 1 0 2 L5.8 12.7 Z M9.3 4.2 L11.8 6.7"/>` },
+  owners: { label: "Owners", icon: html`<path d="M2 4.5 H8 M12 4.5 H14 M2 11.5 H4 M8 11.5 H14"/><circle cx="10" cy="4.5" r="1.9"/><circle cx="6" cy="11.5" r="1.9"/>` },
+};
 
 /** @param {Tip} t */
 function words(t) {
@@ -23,8 +31,11 @@ function words(t) {
 }
 
 // the card's parts drawn with tip t; study: the study on show, which a picture may name
-/** @param {{ n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {string} study */
+/** @param {{ role: HTMLElement, n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {string} study */
 export function drawTip(card, t, study) {
+  const who = t.for && FOR[t.for];
+  put(card.role, { hidden: !who, attrs: { "data-for": t.for ?? null } });
+  if (who) redrawHTML(card.role, html`<svg viewBox="0 0 16 16" aria-hidden="true">${who.icon}</svg>${who.label}`);
   put(card.n, { textContent: `Tip #${t.n}` });
   put(card.title, { textContent: t.title || "", hidden: !t.title });
   redraw(card.text, ...words(t));
@@ -36,7 +47,7 @@ export function drawTip(card, t, study) {
 /** @param {{ $: Query, study: () => string }} shell */
 export function tipPopup({ $, study }) {
   const dlg = /** @type {HTMLDialogElement} */ ($("#tip-dlg"));
-  const card = { n: $("#tip-dlg-n"), title: $("#tip-dlg-title"), demo: $("#tip-dlg-demo"), text: $("#tip-dlg-text") };
+  const card = { role: $("#tip-dlg-for"), n: $("#tip-dlg-n"), title: $("#tip-dlg-title"), demo: $("#tip-dlg-demo"), text: $("#tip-dlg-text") };
   let at = 0;
   /** @param {number} i */
   const show = (i) => { const all = pageTips(); at = (i + all.length) % all.length; drawTip(card, all[at], study()); };

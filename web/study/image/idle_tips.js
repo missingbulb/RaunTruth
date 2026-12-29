@@ -66,7 +66,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put(card, { hidden: !t });
     if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
-    drawTip({ n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
+    drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-copy"), { hidden: !t.copy });
     put($("#idle-tip-prev"), { disabled: list.length < 2 }); put($("#idle-tip-next"), { disabled: list.length < 2 });

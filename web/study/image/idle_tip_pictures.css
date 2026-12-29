@@ -4,7 +4,7 @@
 @layer image {
 /* a demo: one picture, each loop a key pressed and what it shows; still, with the markings on, while animations are off */
 .tip-demo { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
-.tip-pic { width: 160px; height: 96px; border-radius: 6px; flex: none; }
+.tip-pic { width: auto; height: min(100%, 120px); aspect-ratio: 5 / 3; border-radius: 6px; flex: none; }
 .tip-bg { fill: var(--key-bg); }
 .tip-cells { fill: var(--key-cell); }
 .tip-marks { fill: none; stroke: var(--mark); stroke-width: 1.4; }
@@ -21,7 +21,7 @@
 @keyframes tip-on { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tip-off { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes tip-press { 0%, 45% { transform: none; background: none; } 50%, 95% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
-.tp-wide { width: 100%; height: auto; }
+.tp-wide { width: 100%; height: 100%; }
 .tip-demo:has(.tp-wide, .tp-browser) { display: block; }
 .tp-pic text { font-family: inherit; }
 .tp-stage, .tp-page { fill: var(--bg); stroke: var(--line); }
@@ -51,10 +51,10 @@
 .tp-arrow .tp-head { fill: var(--accent); stroke: none; }
 /* the key tiles */
 .tp-tile { fill: var(--key-bg); stroke: var(--key-thumb-edge); }
-.tp-tile-on { stroke: var(--blue); stroke-width: 2; }
+.tp-tile-on { fill: none; stroke: var(--blue); stroke-width: 2; }
 .tp-ring circle { fill: none; stroke: var(--pink); stroke-width: 1.2; }
 .tp-dots circle { fill: var(--yes); }
-.tp-tile-label { fill: var(--key-bg); } .tp-tile-label.tp-on, .tp-badge.tp-on { fill: var(--blue); }
+.tp-tile-label { fill: var(--key-bg); }
 .tp-tile-text { font-size: var(--fs-1); fill: var(--white); text-anchor: middle; }
 .tp-badge { fill: var(--key-thumb-edge); } .tp-badge-text { font-size: var(--fs-1); font-weight: 700; fill: var(--white); text-anchor: middle; }
 /* the area map */
@@ -70,9 +70,9 @@
 .tp-tab { display: flex; align-items: center; gap: 6px; width: 9em; padding: 5px 10px; border-radius: 7px 7px 0 0; background: var(--panel); }
 .tp-favicon { width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
 .tp-skel { flex: 1; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--dim) 40%, transparent); }
-.tp-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px 34px; }
+.tp-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px 34px; }
 .tp-nav { color: var(--dim); letter-spacing: .4em; white-space: nowrap; }
-.tp-url { flex: 1; min-width: 0; padding: 5px 12px; border-radius: 999px; background: var(--bg); color: var(--text); white-space: nowrap; overflow: visible; }
+.tp-url { flex: 1; min-width: 0; padding: 5px 12px; border-radius: 999px; background: var(--bg); color: var(--text); font-size: var(--fs-6); white-space: nowrap; overflow: visible; }
 .tp-lock { width: 9px; height: 11px; margin-right: 6px; vertical-align: -1px; fill: var(--dim); }
 .tp-lock path { fill: none; stroke: var(--dim); stroke-width: 1.4; }
 .tp-host { color: var(--dim); }
@@ -82,6 +82,78 @@
 /* the key pictures: a key cap beside a small picture, pressed with each turn of the loop */
 .tp-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
 .tp-keys { display: flex; flex-direction: column; gap: 6px; }
+/* the parts the pictures share */
+.tp-label, .tp-faint, .tp-link { font-size: var(--fs-4); fill: var(--text); } .tp-faint { fill: var(--dim); } .tp-link { fill: var(--accent); }
+.tp-ago { font-size: var(--fs-1); fill: var(--dim); text-anchor: end; }
+.tp-marks { fill: none; stroke: var(--mark); stroke-width: 1.4; }
+.tp-chosen .tp-marks { stroke: var(--pink); }
+.tp-mark-fill { fill: var(--mark); } .tp-pink-fill { fill: var(--pink); }
+.tp-dim { fill: var(--dim); } .tp-folder { fill: var(--light-yellow); }
+.tp-field { fill: color-mix(in srgb, var(--dim) 14%, var(--panel)); stroke: var(--line); }
+.tp-primary { fill: var(--accent); } .tp-primary-text { font-size: var(--fs-4); font-weight: 600; fill: var(--on-accent); text-anchor: middle; }
+.tp-tag { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: color-mix(in srgb, var(--accent) 50%, transparent); }
+.tp-tag-text { font-size: var(--fs-1); fill: var(--text); text-anchor: middle; }
+.tp-tag-on .tp-tag { fill: var(--accent); } .tp-tag-on .tp-tag-text { fill: var(--on-accent); }
+.tp-check { fill: none; stroke: var(--yes); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tp-icon.tp-off { stroke: var(--orange); }
+.tp-hidden { opacity: .4; }
+.tp-cloud { fill: var(--accent); }
+.tp-star { fill: none; stroke: var(--dim); stroke-width: 1.2; stroke-linejoin: round; } .tp-star-on { fill: var(--light-yellow); stroke: var(--light-yellow); }
+.tp-screen { fill: var(--dim); }
+.tp-day { --p-bg: color-mix(in srgb, var(--white) 90%, var(--black)); --p-panel: var(--white); --p-line: color-mix(in srgb, var(--white) 55%, var(--black)); }
+.tp-night { --p-bg: color-mix(in srgb, var(--white) 8%, var(--black)); --p-panel: color-mix(in srgb, var(--white) 18%, var(--black)); --p-line: color-mix(in srgb, var(--white) 65%, var(--black)); }
+.tp-p-bg { fill: var(--p-bg); } .tp-p-panel { fill: var(--p-panel); } .tp-p-line { fill: var(--p-line); }
+/* one act: the pointer comes and clicks, what was there goes and what it does shows; still, the act done */
+.tp-before { opacity: 0; animation: tp-before 3.6s infinite; }
+.tp-after { animation: tp-menu 3.6s infinite; }
+.tip-demo:has(.tp-after) :is(.tp-moving, .tp-moving .tp-click) { animation-duration: 3.6s; }
+@keyframes tp-before { 0%, 34% { opacity: 1; } 36%, 92% { opacity: 0; } 100% { opacity: 1; } }
+/* two acts, or one and what follows from it: r1 after the first, r2 after the second, b2 until the second */
+.tp-two { animation: tp-two 6s infinite; } .tp-once { animation: tp-once 6s infinite; }
+.tp-two .tp-click { animation: tp-rings 6s infinite; } .tp-once .tp-click { animation: tp-ring1 6s infinite; }
+.tp-r1 { animation: tp-r1 6s infinite; } .tp-r2 { animation: tp-r2 6s infinite; }
+.tp-b2 { opacity: 0; animation: tp-b2 6s infinite; } .tp-sent { animation: tp-sent 6s infinite; }
+/* the first click's place, from the second's */
+.tip-demo[data-demo="recents"] .tp-two { --ax: 46px; --ay: -48px; }
+.tip-demo[data-demo="addstudy"] .tp-two { --ax: 26px; --ay: -86px; }
+.tip-demo[data-demo="offline"] .tp-once { --ay: -40px; }
+@keyframes tp-two { 0% { transform: translate(calc(var(--ax) + 50px), calc(var(--ay) + 40px)); } 18%, 32% { transform: translate(var(--ax), var(--ay)); } 50%, 100% { transform: none; } }
+@keyframes tp-once { 0% { transform: translate(-60px, var(--ay, 40px)); } 18%, 100% { transform: none; } }
+@keyframes tp-rings { 0%, 19% { opacity: 0; } 20% { opacity: 1; } 26%, 51% { opacity: 0; } 52% { opacity: 1; } 58%, 100% { opacity: 0; } }
+@keyframes tp-ring1 { 0%, 19% { opacity: 0; } 20% { opacity: 1; } 26%, 100% { opacity: 0; } }
+@keyframes tp-r1 { 0%, 20% { opacity: 0; } 22%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tp-r2 { 0%, 52% { opacity: 0; } 55%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tp-b2 { 0%, 52% { opacity: 1; } 55%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tp-sent { 0%, 26% { opacity: 0; transform: translateX(-10px); } 34% { opacity: 1; } 50%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* undo and redo: the last edit gone with [Ctrl]+[Z], back with [Ctrl]+[Y] */
+.tp-keyrow { display: flex; gap: 6px; }
+.tp-undone { animation: tp-undone 6s infinite; }
+.tp-ctrl { animation: tp-ctrl 6s infinite; } .tp-z { animation: tp-z 6s infinite; } .tp-y { animation: tp-y 6s infinite; }
+@keyframes tp-undone { 0%, 19% { opacity: 1; } 21%, 61% { opacity: 0; } 63%, 100% { opacity: 1; } }
+@keyframes tp-ctrl { 0%, 13%, 32%, 55%, 74%, 100% { transform: none; background: none; } 15%, 30%, 57%, 72% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+@keyframes tp-z { 0%, 18%, 32%, 100% { transform: none; background: none; } 20%, 30% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+@keyframes tp-y { 0%, 60%, 74%, 100% { transform: none; background: none; } 62%, 72% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+/* edits left as the image closes, and brought back by Resume */
+.tip-demo[data-demo="resume"] :is(.tp-moving, .tp-click) { animation-duration: 6s; }
+.tp-closing { animation: tp-closing 6s infinite; } .tp-kept { animation: tp-kept 6s infinite; }
+.tip-demo[data-demo="resume"] .tp-moving { animation-name: tp-resume; } .tip-demo[data-demo="resume"] .tp-click { animation-name: tp-resumed; }
+@keyframes tp-closing { 0%, 16% { opacity: 1; } 20%, 32% { opacity: 0; } 38%, 100% { opacity: 1; } }
+@keyframes tp-kept { 0%, 16% { opacity: 1; } 20%, 62% { opacity: 0; } 65%, 100% { opacity: 1; } }
+@keyframes tp-resume { 0%, 38% { transform: translate(60px, 14px); } 58%, 100% { transform: none; } }
+@keyframes tp-resumed { 0%, 60% { opacity: 0; } 62% { opacity: 1; } 69%, 100% { opacity: 0; } }
+/* the file coming down to the computer */
+.tp-fly { animation: tp-fly 3.6s infinite; }
+.tip-demo[data-demo="download"] :is(.tp-moving, .tp-click) { animation-duration: 3.6s; }
+@keyframes tp-fly { 0%, 36% { opacity: 0; transform: translate(-110px, 4px); } 42% { opacity: 1; } 64%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* a damaged part lassoed after the +, then darkened */
+.tp-lasso { fill: none; stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0; animation: tp-lasso 6s linear infinite; }
+.tp-then { animation: tp-then 6s infinite; }
+.tp-lassoing { animation: tp-lassoing 6s linear infinite; } .tp-lassoing .tp-click { animation: tp-ring1 6s infinite; }
+@keyframes tp-lasso { 0%, 38% { opacity: 1; stroke-dashoffset: 1; } 66% { opacity: 1; stroke-dashoffset: 0; } 68%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes tp-then { 0%, 66% { opacity: 0; } 69%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tp-lassoing { 0% { transform: translate(-190px, 50px); } 16%, 26% { transform: translate(-138px, 3px); } 38% { transform: none; }
+  43% { transform: translate(50px, -7px); } 48% { transform: translate(90px, 16px); } 54% { transform: translate(72px, 56px); } 58% { transform: translate(36px, 72px); }
+  62% { transform: translate(-6px, 56px); } 64% { transform: translate(-14px, 28px); } 66%, 100% { transform: none; } }
 /* a right-click: the pointer comes, clicks, and the menu opens where it clicked */
 .tp-click { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
 .tp-moving { animation: tp-come 3.2s infinite; }

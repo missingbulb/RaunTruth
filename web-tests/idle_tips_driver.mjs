@@ -14,8 +14,8 @@ const w = await testWorld({ answers, studies });
 // TestStudy, with a model and annotating and no areas, opening from this computer and Drive, and one tip of its own
 w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] },
   actions: [{ id: "acme-key", label: "Acme", keys: ["KeyK"], kind: "press", legend: false }],
-  tips: [{ n: 101, title: "Its own", text: "A tip of the study's own, its key [K] drawn as a key." },
-    { n: 102, title: "Its key", text: "[K] does what the study says.", retires: { keys: ["acme-key"] } }] }));
+  tips: [{ n: 101, for: "taggers", title: "Its own", text: "A tip of the study's own, its key [K] drawn as a key." },
+    { n: 102, for: "taggers", title: "Its key", text: "[K] does what the study says.", retires: { keys: ["acme-key"] } }] }));
 // each device someone of its own, so no settings file carried between them stands in for what the device holds
 let people = 0;
 w.site.withGoogle();
@@ -42,9 +42,10 @@ const first = someone();
 let device = w.device().signedInAs(first).withWiderFont(), page = await device.opens("teststudy");
 await ready(page);
 const card = await look(page, () => ({ shown: document.querySelector("#idle-tip").checkVisibility(),
-  n: document.querySelector("#idle-tip-n").textContent, head: document.querySelector("#idle-tip .tip-head").textContent }));
+  n: document.querySelector("#idle-tip-n").textContent, title: document.querySelector("#idle-tip-title").textContent, role: document.querySelector("#idle-tip-for").textContent,
+  head: document.querySelector("#idle-tip .tip-head").textContent }));
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
-check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
+check(/^Tip #\d+$/.test(card.n) && card.head === card.role + card.title + card.n, "the card's one top row says the role the tip is for, its title and its number, and not how many tips there are", card);
 const tips = await allTips(page);
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
@@ -52,18 +53,30 @@ for (const n of tips) {
   while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
   pictures.push(await look(page, () => {
     const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
-    return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
+    const c = document.querySelector("#idle-tip").getBoundingClientRect(), v = document.querySelector("#scroller").getBoundingClientRect();
+    return { n: document.querySelector("#idle-tip").dataset.tip, role: ((e) => (e.checkVisibility() ? e.textContent : null))(document.querySelector("#idle-tip-for")), named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
+      off: [c.left + c.right - v.left - v.right, c.top + c.bottom - v.top - v.bottom].map((x) => Math.round(x / 2)),
       next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
+      plays: d.getAnimations({ subtree: true }).length > 0,
       arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
       wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
   }));
 }
+const roles = Object.fromEntries(pictures.map((p) => [p.n, p.role]));
+check(roles[12] === "Taggers" && roles[101] === "Taggers" && roles[27] === "Owners" && roles[1] === null && roles[21] === null,
+  "a tip for taggers or for owners says so, the study's own too, and one for everyone says nothing", roles);
 const p16 = pictures.find((p) => p.n === "16");
 check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows the address bar, the open study in it, with an arrow to the study and one to the image", p16);
 const p34 = pictures.find((p) => p.n === "34");
 check(p34?.shown && p34.wheel.join() === "up-down,sideways", "tip 34 shows the mouse wheel scrolled up and down, then sideways, in the 3D view", p34);
 const nexts = [...new Set(pictures.map((p) => p.next))];
 check(nexts.length === 1, "Next tip stays where it is from tip to tip, whatever each tip holds", pictures.map((p) => [p.n, p.next]));
+// a pixel each way is the browser's rounding
+const astray = pictures.filter((p) => p.off.some((x) => Math.abs(x) > 1));
+check(!astray.length, "every tip's card stands in the viewer's middle, across and down", astray.map((p) => [p.n, ...p.off]));
+// a tip teaching an act plays it; tip 16 only names the address's parts, and tip 31 has nothing to show
+const still = pictures.filter((p) => Number(p.n) < 101 && !p.plays).map((p) => p.n).sort();
+check(still.join() === "16,31", "every tip of the page that teaches an act plays it", still);
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
