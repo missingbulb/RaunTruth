@@ -66,6 +66,21 @@
    "macro": "setMinAndMax(500, 3000); run(\"8-bit\");",
    "recorded": "image"
   },
+  "bin_median_8bit": {
+   "input_depth": 8,
+   "macro": "run(\"Bin...\", \"x=2 y=2 bin=Median\");",
+   "recorded": "image"
+  },
+  "bin_median_8bit_x3_y3": {
+   "input_depth": 8,
+   "macro": "run(\"Bin...\", \"x=3 y=3 bin=Median\");",
+   "recorded": "image"
+  },
+  "bin_average_8bit": {
+   "input_depth": 8,
+   "macro": "run(\"Bin...\", \"x=2 y=2 bin=Average\");",
+   "recorded": "image"
+  },
   "mlj_remove_border_labels": {
    "input_depth": 16,
    "macro": "run(\"Remove Border Labels\", \"left right top bottom\");",

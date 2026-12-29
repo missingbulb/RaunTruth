@@ -12,3 +12,12 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the same carrier and trigger, in the lab pack.
+
+## 2026-12-29 · policy-changed · runs only when a person added something to build on
+- **Source:** the owner on #1814: let the run "only add new things based on things that were
+  meaningfully added between runs, and not just do random housekeeping for us".
+- **Reason:** three rounds in a row could fetch no images and each raised one dictionary row.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** a task-local term, `improvement-material-added`, over the commits since the last
+  round; `substantive-change` holds on almost every week's page work.
+- **Rejected:** keeping a calendar-only scouting round, whose finds were patch-level releases.

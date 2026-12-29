@@ -1,7 +1,8 @@
 # Run one round of algorithm improvement
 
 Follow the [evolving-algorithm-improvement](../../skills/evolving-algorithm-improvement/SKILL.md)
-skill, one round, start to finish.
+skill, one round, start to finish. The work item's context lists what was added since the last round:
+that is what the round builds on.
 
 1. Set up:
 
@@ -19,5 +20,5 @@ skill, one round, start to finish.
 3. Never change a study's default version or a finder the page shows; a try that earns one goes on
    the live list as a next step.
 
-4. Open a pull request as the skill's last step, and never merge it. Say beside every number which
+4. Finish as the skill's last step says, and never merge the pull request. Say beside every number which
    labels it was scored on and whose they are.
