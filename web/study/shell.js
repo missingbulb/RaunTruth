@@ -35,6 +35,7 @@ import { watchedState } from "./watched_state.js";
 import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { STORE_CODES } from "../base/log_codes.js";
+import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -63,7 +64,7 @@ import { studyPlace, readFolders } from "../storage/study_root.js";
 import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
-import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
+import { CORE, PYODIDE, NOT_HERE, SHORT, packagesOf } from "./python_files.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
 import { imageCursor } from "./image/cursor.js";
@@ -122,7 +123,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  */
 /**
  * What went wrong in Python: its text for the status line; pyType, trace: a Python error's class and traceback; stack: the worker's; logged: already in the log
- * @typedef {{ type: "error", text: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
+ * @typedef {{ type: "error", text: string, short?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
  */
 /**
  * An error the worker met that nothing caught, described there
@@ -205,7 +206,7 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   python: { name: "jsDelivr", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
-}, say: (text, err) => status(text, err) });
+}, say: (text, err, more) => status(text, err, more) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
 const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
 const signIn = account({
@@ -340,21 +341,26 @@ let studyCode = null;
 // ---------- status ----------
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
-let /** @type {{ text: string, err: boolean } | null} */ said = null, loading = "";
+let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
+const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
 const say = () => {
-  const s = $("#status"); said ||= { text: s.textContent, err: false };
-  s.textContent = loading && !said.err ? loading : said.text; s.classList.toggle("err", said.err);
+  said ||= { text: $("#status").textContent, err: false };
+  if (loading && !said.err) line(loading, false); else line(said.text, said.err, said.more);
 };
 /**
  * @param {string} text
  * @param {boolean} [err]
+ * @param {import("../shell/status_line.js").More} [more]
  */
-function status(text, err, logged = false) {
-  said = { text, err: !!err }; say();
-  if (err && !logged) log.toldRed(text);
+function status(text, err, more = {}) {
+  said = { text, err: !!err, more }; say();
+  if (err && !more.logged) log.toldRed(more.full ?? text);
   if (st.busySince) $("#busy-text").textContent = text;
   if (err) busy(false);
 }
+// what failed, with why (req/shell/status-bar/short)
+/** @param {string} lead @param {unknown} e */
+function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label }); status(text, true, more); }
 // the spinner and elapsed time shown while Python loads or works. look "scan": work over an image shows a
 // photocopier's light sweeping across it instead of the spinner; "peek": the image painting as it arrives
 // stays in view, the text in a pill below it
@@ -711,7 +717,7 @@ async function keepPythonNow() {
     else console.warn("Python's files are not kept yet:", e);
   }
 }
-const notHere = () => { st.notHere = true; status(NOT_HERE); };
+const notHere = () => { st.notHere = true; status(SHORT[NOT_HERE], false, { full: NOT_HERE }); };
 // Python's thread, on the study the address names, in place of any before it
 function pythonWorker() {
   st.worker?.terminate();
@@ -857,7 +863,7 @@ function handle(m) {
     // what being offline stops is said plainly: the online icon already says why (req/shell/offline/default)
     // what failed, whole: Python's traceback or the worker's stack, the study's part where it was the study's
     if (!m.offline && !m.logged) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
-    if (m.offline) status(m.text); else status("Error: " + m.text, true, true);
+    if (m.offline) status(SHORT[m.text] ?? m.text, false, { full: m.text }); else status(m.short ?? "Error: " + m.text, true, { logged: true, full: "Error: " + m.text });
     if (OUT_OF_MEMORY.test(m.text)) memoryTip(true);
   } else if (m.type === "ready") {
     st.ready = true; st.readyInfo = m.info; studyCode = m.code ?? null; pythonLoads(false);
@@ -948,7 +954,7 @@ async function openNow(name, bytes, source) {
   let im;
   try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
     busy(false); page.set({ opening: null });
-    return onWorker({ type: "error", text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}` });
+    return onWorker({ type: "error", short: ofFile(name, "could not be opened"), text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}` });
   }
   if (st.kept !== kept) return; // another image came meanwhile, or none is open
   const images = im.images;
@@ -1393,7 +1399,7 @@ async function saveFile(name, text, type) {
     if (handle) {
       try {
         await work.during((async () => { const w = await handle.createWritable(); await w.write(blob); await w.close(); })(), `saving ${handle.name}`);
-      } catch (e) { return status(`${handle.name} could not be saved: ${/** @type {Error} */ (e).message || e}`, true); }
+      } catch (e) { return failed(ofFile(handle.name, "not saved"), e); }
       return calls.downloaded(handle.name);
     }
   }
@@ -1412,7 +1418,7 @@ const icon = (/** @type {string} */ name, /** @type {string} */ cls = "") => {
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
-const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, failed, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => { if ("tagging" in patch) menus.framing(framing()); watched?.setByShell(patch); }, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -2108,7 +2114,7 @@ const looksStyle = Object.assign(document.createElement("style"), { id: "study-l
 /** @satisfies {Omit<StudyShell<{}, object, GtAction, ModelDoc>, "watched">} */
 const shell = {
   $, state: st,
- page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, saveFile, submitTruth, icon, remote,
+ page, drag, still, status, failed, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, html, attrs, setHTML, nodeOf, timing,
   // the Ring colour, the item being judged's, as the page draws it now (req/setup/settings/tagging)
   ring() {

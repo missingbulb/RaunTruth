@@ -132,7 +132,7 @@ const KEPT = seed;
 
 try {
   let page;
-  const found = () => look(page, () => $("#status").textContent);
+  const found = () => look(page, () => $("#status").dataset.help);
   const rowsOf = (page) => page.$$eval("#gt-tasks > li:not([data-task=edits]) .t", (h) => h.map((x) => x.textContent.trim()));
   // the GT actions made, newest first, as Edit History words them, and how many of them are not yet saved
   const history = (page) => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
@@ -149,7 +149,7 @@ try {
     // a viewer: the books found and read, and the file for the matcher
     page = await open("viewer", KEPT);
     check(await look(page, () => !$("#bs-reader") && !$("#bs-read")), "the page offers no reader to choose and no Read titles: the runner is the shell's (req/shell/processing/runner)");
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent));
     const lines = await page.$eval('#overlay g.bs-book .over', (p) => { const s = getComputedStyle(p); return { effect: s.vectorEffect, width: parseFloat(s.strokeWidth) }; });
     check(lines.effect === "non-scaling-stroke" && lines.width >= 2, "a book's outline keeps its screen width at any zoom, thick enough to see", lines);
     const drawn = await books(page);
@@ -196,7 +196,7 @@ try {
 
     // the edge-only finder, where the study's list marks it default, finds without the text finder
     page = await open("viewer", KEPT, {}, [], (ctx) => defaultIs(ctx, "shelves", "r5"));
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && $("#bs-list").children.length === 2);
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent) && $("#bs-list").children.length === 2);
     check((await books(page)).length === 2 && !(await look(page, () => window.textRuns)) && / edge-only: 2 books found;/.test(await found()),
       "the edge-only finder runs without the text finder, and the status names it", [await look(page, () => window.textRuns), await found()]);
     await page.context().close();
@@ -204,9 +204,9 @@ try {
     // the text finder out of reach: the books are found without it, and Find says so
     await expecting(/text finder|status of 404|onnxruntime/, async () => {
       page = await open("viewer", KEPT, { textFinder: false });
-      await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+      await page.waitForFunction(() => /titles? read$/.test($("#status").textContent));
     });
-    const without = await look(page, () => $("#status").textContent);
+    const without = await look(page, () => $("#status").dataset.help);
     check((await books(page)).length === 3 && /without the text finder/.test(without), "with the text finder out of reach, Find books finds without it and says so", without);
     await page.context().close();
 
@@ -214,7 +214,7 @@ try {
 
     // a tagger taking books off the photo: Not a book and Delete this book leave nothing behind on it
     page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent));
     await page.click('.bs-verdicts [data-do="wrong"]');
     check((await books(page)).length === 2 && (await rowsOf(page))[0] === "0/2 Books" && await valueOf(page) === "Title 240x35",
       "Not a book takes the box off the photo and out of the walk, and moves on", [await books(page), await rowsOf(page)]);
@@ -292,7 +292,7 @@ try {
 
     // req/shelves/truth/fields: a book's text set field by field
     page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent));
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
     const fieldsShown = () => page.$$eval(".bs-item input[data-field]", (l) => l.map((x) => `${x.dataset.field}=${x.value}`));
     const adds = () => page.$$eval(".bs-item .bs-add a", (l) => l.map((x) => x.textContent));
@@ -340,7 +340,7 @@ try {
   {
     // a tagger: one book at a time, in the order the books stand, the missed ones added, then Submit
     page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent));
     const rows = () => rowsOf(page);
     check((await rows()).join() === "0/3 Books" && await look(page, () => !$("#summary-box").hidden && !$("#tasks-box").hidden),
       "Ground Truth Tasks has one task, Books, found and missed alike, and Summary shows beside it", await rows());
@@ -560,7 +560,7 @@ try {
     // req/shelves/truth/corner-preview: a corner dragged shows the book as the drop would leave it, its outline following
     // and the Summary as it was; a reading that lands mid-drag waits for the drop, the drag going on as it was
     page = await open("tagger", KEPT);
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && !!$(".bs-item canvas"));
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent) && !!$(".bs-item canvas"));
     await idle(page);
     // the whole photo in view, a book added at its right and read again, its reading held: the page is never idle
     // while it is, so each step after waits for what it draws
@@ -599,7 +599,7 @@ try {
     // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along
     // a tall spine; in view mode and in edit mode alike
     page = await open("tagger", KEPT, {}, [], null, { edit: false });
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
+    await page.waitForFunction(() => /titles? read$/.test($("#status").textContent) && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
     const labels = (page) => page.$$eval('#overlay > g[data-kind="model"] g[data-layer="bs"] g.bs-label', (gs) => gs.map((g) => {
       const r = g.querySelector("rect"), s = r && getComputedStyle(r), t = g.querySelector("text");
       return { lines: [...g.querySelectorAll("text")].map((x) => x.textContent), angle: +(/rotate\((-?[\d.]+)/.exec(g.getAttribute("transform"))?.[1] ?? NaN),

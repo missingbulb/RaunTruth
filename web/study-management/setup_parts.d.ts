@@ -23,7 +23,9 @@ export interface Lent {
   $: Query;
   sizeText: typeof sizeText;
   still: typeof still;
-  status: (text: string, err?: boolean) => void;
+  status: (text: string, err?: boolean, more?: import("../shell/status_line.js").More) => void;
+  /** a failure said on the status line: what failed, and why (req/shell/status-bar/short) */
+  failed: (lead: string, e: unknown) => void;
   remote: typeof store;
   account: Account;
   place: StudyPlace;

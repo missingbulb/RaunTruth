@@ -6,6 +6,7 @@
 import { after } from "../base/pacing.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML } from "../base/dom.js";
+import { failure } from "./status_line.js";
 
 const RECORDED = 200;
 
@@ -22,8 +23,8 @@ const RECORDED = 200;
 // each of its requests itself (begin), so that what the page waits on from it shows only while a request is out
 // (req/shell/drive/storage), not while an answer comes from memory or this device; failedFor: how long a failure stays said, ms;
 // say(text, err): the page's status line
-/** @param {{ bar: HTMLElement, servers: Record<string, Server>, failedFor?: number, say?: (text: string, err?: boolean) => void }} options */
-export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} }) {
+/** @param {{ bar: HTMLElement, servers: Record<string, Server>, failedFor?: number, setup?: boolean, say?: (text: string, err?: boolean, more?: import("./status_line.js").More) => void }} options setup: the page is Study Setup */
+export function networkCalls({ bar, servers, failedFor = 6000, setup = false, say = () => {} }) {
   // per server: its calls in flight, oldest first, its chip in the bar, and what cancels the wait of a failure still said
   const /** @type {Map<string, { what: string, sending: boolean }[]>} */ flying = new Map(), /** @type {Map<string, HTMLSpanElement>} */ chips = new Map(),
     /** @type {Map<string, () => void>} */ fading = new Map();
@@ -172,7 +173,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     return slot;
   }
   // A change a person made, written to `key`'s server by run(): shown as a call that saves and, once it is in, said on the status line
-  // in `said`'s words; one that fails is said not to have been saved, and fails as run() did
+  // in `said`'s words; one that fails is said not to have been saved, with why, and fails as run() did
   /**
    * @template T
    * @param {string} key
@@ -182,7 +183,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
    */
   function saving(key, said, run) {
     return during(key, "", run, { sending: true }).then((v) => { say(said); return v; },
-      (e) => { say(`Not saved to ${servers[key].name}: ${e?.message || e}`, true); throw e; });
+      (e) => { const { text, ...more } = failure("Not saved", e, { label: servers[key].name, setup }); say(text, true, more); throw e; });
   }
   // a file handed to the person's computer
   /** @param {string} name */

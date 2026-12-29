@@ -225,7 +225,7 @@ await recheck(page);
 s = await shown(page);
 await check(!s.corrections[0].fix && /change it/i.test(s.corrections[0].refused ?? ""), "Check again keeps the refused correction without its Fix", s.corrections[0]);
 const again = await look(page, () => ({ how: document.querySelector("#sharing-corrections details.sharing-how").open, status: document.querySelector("#status").textContent }));
-await check(again.how && /^Checked the study's sharing: 2 things to change\.$/.test(again.status), "Check again leaves an opened Show how open, and the status line says the check ran and what it found", again);
+await check(again.how && /^Sharing checked: 2 things to change$/.test(again.status), "Check again leaves an opened Show how open, and the status line says the check ran and what it found", again);
 // The store matrix's cells of the sharing panel (req/checks/store-matrix): one page, each change made behind it while it rests, or
 // the network cut under a request held for it, and the panel's next request meeting it. A page of its own: one open a while
 // syncs the settings as the network comes back, which the roles' cell would hold

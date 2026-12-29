@@ -384,6 +384,22 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
       });
     } finally { if (first) guide.done(); }
   };
+  // in the user's click: a permission left out when they signed in asked for again, through the guide to Google's screens, whose
+  // boxes Google shows anew; settles as signIn does
+  const allow = async () => {
+    ready();
+    await guide.open(SIGN_IN_GUIDE);
+    try {
+      await new Promise((ok, fail) => {
+        answered("fail", "asked again");
+        waiting = { ok: () => (holds(DRIVE_FILE) ? ok(undefined) : fail(new Error("the box was left unticked"))), fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
+        ready().then(() => {
+          if (!client) return answered("fail", "Google's sign-in did not load");
+          client.requestAccessToken({ prompt: "consent", login_hint: me?.user?.email });
+        });
+      });
+    } finally { guide.done(); }
+  };
   const signOut = () => {
     saving.cancel();
     me = null; keep(); show(); menu.open = false;
@@ -503,7 +519,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     offered: !!clientId,
     // the user is reaching for Sign in: Google's script, so their click can ask at once
     preload() { if (clientId) ready(); },
-    signIn, signOut,
+    signIn, signOut, allow,
     // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
     /** @param {string[]} ids */
     async permit(ids) {

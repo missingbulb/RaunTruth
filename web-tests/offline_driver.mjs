@@ -141,9 +141,9 @@ try {
       // soon takes the network as back and tries the Python again, which is its own, later state
       const seen = await first.waitForFunction(() => {
         const s = document.querySelector("#status");
-        return /not on this device|Error/.test(s.textContent) && { said: s.textContent, red: s.classList.contains("err"), spin: document.querySelector("#spin").classList.contains("on") };
+        return /not on this device|did not answer|Error/.test(s.textContent) && { said: s.textContent, red: s.classList.contains("err"), spin: document.querySelector("#spin").classList.contains("on") };
       }, null, { timeout: FIRST_RUN }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
-      check(/not on this device/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
+      check(/did not answer/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
       check(!seen.spin, "and the spinner stops: nothing is loading any more");
       await firstVisit.close(); pyDown = false;
     });

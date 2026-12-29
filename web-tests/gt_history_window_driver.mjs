@@ -236,8 +236,8 @@ const log = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1
 page = await openKept({ drafts: [draft(log, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })], start: false });
 await loaded(page);
 await shown(page);
-await check(/can't be undone one by one/.test(await page.textContent("#status")) && !(await page.locator("#status.err").count()),
-  "the status says, not as an error, that the edits are not undone one by one", await page.textContent("#status"));
+await check(/Its earlier edits cannot be undone$/.test(await page.textContent("#status")) && !(await page.locator("#status.err").count()),
+  "the status says, not as an error, that the edits cannot be undone", await page.textContent("#status"));
 rows = await rowsOf(page);
 const text = rows.map((r) => r.text);
 await check(JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]) && /^Ground truth/.test(text[0]) && text.includes("Earlier history, not replayable in this version")

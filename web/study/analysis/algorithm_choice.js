@@ -26,10 +26,10 @@ const stampOf = (v) => {
  * @param {object} deps
  * @param {Query} deps.$
  * @param {(text: string | string[]) => DocumentFragment} deps.outline
- * @param {(text: string, err?: boolean) => void} deps.status
+ * @param {(lead: string, e: unknown) => void} deps.failed says on the status line what failed, and why
  * @param {string} deps.repo
  */
-export function algorithmChoice({ $, outline, status, repo }) {
+export function algorithmChoice({ $, outline, failed, repo }) {
   const box = $("#algorithm-help"), scoring = $("#scoring-note"), heard = /** @type {((key: string) => void)[]} */ ([]);
   let list = /** @type {StudyAlgorithm[]} */ ([]), doc = /** @type {{measured?: string} | null} */ (null), ready = /** @type {Promise<StudyAlgorithm[]>} */ (Promise.resolve([])), key = /** @type {string | null} */ (null);
   const chosen = () => list.find((a) => a.key === key);
@@ -88,7 +88,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
           scoring.replaceChildren(...(m.scoring ? [outline(m.scoring)] : []));
           key = defaults[0].key; about();
           return list;
-        }).catch((e) => { if (signal.aborted) return new Promise(() => {}); status(`The study's algorithm could not be read: ${e.message || e}`, true); return []; });
+        }).catch((e) => { if (signal.aborted) return new Promise(() => {}); failed("Algorithm not read", e); return []; });
     },
     // the study leaving: as before any study came in
     leave() {

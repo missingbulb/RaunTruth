@@ -171,7 +171,7 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
   await check(await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")), "an analysis file of another image is refused, saying so, and nothing is loaded", await page.textContent("#status"));
   await page.setInputFiles("#annotate-file-input", fileOf("squares.png", [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]));
   await page.waitForFunction(() => /squares\.png/.test(document.querySelector("#status").textContent));
-  await check(await page.textContent("#status") === "squares.png is not an analysis file.", "a file that is no analysis at all is refused in words, not the parser's", await page.textContent("#status"));
+  await check(await page.textContent("#status") === "squares.png not loaded: not a readable analysis file", "a file that is no analysis at all is refused in words, not the parser's", await page.textContent("#status"));
   await page.setInputFiles("#annotate-file-input", fileOf("mine_analysis.json", await doc(sha)));
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   await check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
@@ -345,7 +345,7 @@ await page.waitForFunction(() => !!window.sendCall && !document.querySelector("#
 await check(await page.evaluate(() => $("#busy").classList.contains("scan")), "while the algorithm works, the shell sweeps its light over the image, the study not asking (req/shell/waiting/visible)");
 await page.evaluate(() => $("#fx-add").click());
 await page.evaluate(() => window.sendCall());
-await page.waitForFunction(() => /^The algorithm's answer was not used/.test($("#status").textContent));
+await page.waitForFunction(() => /^Answer not used/.test($("#status").textContent));
 await check((await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent))).some((t) => /^Algorithm ran/.test(t)),
   "an answer that comes once something is marked is dropped: the mark stays alone, and no run joins the history (req/shell/ground-truth/run-first)", await model(page));
 await idle(page);

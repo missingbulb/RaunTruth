@@ -141,12 +141,12 @@ export function mount(shell) {
   let truthShown = null;
   w.watch('model', (s) => modelOf(s), (m, was, s) => {
     const fresh = !!m && (!was || s.why === 'run' || s.why === 'load' || s.study.truth !== truthShown);
-    if (s.study.truth !== truthShown && s.study.truth && !m) shell.status(`Could not read curated ground truth: ${truthModel(s.study.truth).error}.`, true);
+    if (s.study.truth !== truthShown && s.study.truth && !m) shell.failed("Ground truth not read", truthModel(s.study.truth).error);
     truthShown = s.study.truth;
     V.place(m ? cv : null);
     if ($('vm-review')) /** @type {HTMLElement} */ ($('vm-review')).hidden = !m;
     if (!m) { focused = null; outside = { ...BASE3D }; return; }
-    if (fresh && V.meta && m.slices !== V.meta.shape[0]) shell.status(`This model has ${m.slices} slices and the stack has ${V.meta.shape[0]}: they are probably not the same stack.`, true);
+    if (fresh && V.meta && m.slices !== V.meta.shape[0]) shell.status(`Model has ${m.slices} slices, stack has ${V.meta.shape[0]}: wrong stack?`, true, { full: `This model has ${m.slices} slices and the stack has ${V.meta.shape[0]}: they are probably not the same stack.` });
   });
 
   // ---------- the area alone in view ----------
