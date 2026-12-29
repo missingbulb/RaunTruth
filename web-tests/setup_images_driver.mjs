@@ -1,5 +1,5 @@
 // How it works: the gap between a tag and its count is measured on the text itself, a Range over the tag's last letter
-// and the count's first digit; Show in Drive's new page is kept from opening by a capturing click listener, and Open on
+// and the count's first digit, and Wanted against its strip the same way; Show in Drive's new page is kept from opening by a capturing click listener, and Open on
 // the study page's tab is followed, its study page answered blank by a route, the tab's opening being the case; the
 // clipboard's permission is granted and taken back mid-visit, for a copy and for a copy refused. The rest arranges, acts
 // and reads through the world.
@@ -256,6 +256,19 @@ await check(asked.filter(([k, n]) => k === "replace" && n === "RaunTruth-images.
 await check(!w.driveWrites().some(([, n]) => /\.needs_gt$/.test(n)), "and creates no marker file", w.driveWrites());
 const wanted = await look(page, () => [...document.querySelectorAll("#images-rows .img-row.wanted")].filter((r) => r.querySelector(".strip")?.textContent === "Wanted").map((r) => r.querySelector(".label .name").textContent).sort().join());
 await check(wanted === "a3.png,b2.png", "and their cards read Wanted, as the members' Open Image shows an image whose ground truth is wanted", wanted);
+// the word against its strip, in a wide window and in a narrow one, whose cards have columns of their own
+const wideWindow = page.viewportSize();
+for (const width of [wideWindow.width, 600]) {
+  await page.setViewportSize({ width, height: wideWindow.height });
+  const fit = await look(page, () => [...document.querySelectorAll("#images-rows .img-row.wanted .strip")].map((s) => {
+    const word = document.createRange(); word.selectNodeContents(s);
+    const w = word.getBoundingClientRect(), b = s.getBoundingClientRect();
+    return { word: [w.left, w.right, w.top, w.bottom], strip: [b.left, b.right, b.top, b.bottom],
+      inside: w.left >= b.left - 0.5 && w.right <= b.right + 0.5 && w.top >= b.top - 0.5 && w.bottom <= b.bottom + 0.5 };
+  }));
+  await check(fit.length === 2 && fit.every((f) => f.inside), `and in a window ${width} px wide the word is whole inside its strip`, fit);
+}
+await page.setViewportSize(wideWindow);
 await clearSelection();
 // the index rebuilt by another change keeps what an entry carries beside what it computes
 await page.click(pickOf("a2.png"));
