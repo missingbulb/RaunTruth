@@ -99,7 +99,9 @@ const describe = (page, keys) => page.evaluate((keys) => {
     const edge = !el.matches("button, a[href], input, select, textarea, canvas, summary, [role], [tabindex]") && /(col|row|ew|ns)-resize/.test(getComputedStyle(el).cursor);
     const kind = edge ? "edge" : tag === "CANVAS" ? "picture" : tag === "A" ? "link" : tag === "SELECT" ? "list" : tag === "TEXTAREA" ? "field"
       : tag === "SUMMARY" ? "fold" : role === "tab" ? "tab" : /^(option|menuitem|treeitem)/.test(role) ? "row"
-        : tag === "INPUT" ? ({ checkbox: "checkbox", radio: "choice", range: "slider", color: "colour", file: "file" }[type] || (/^(button|submit|reset)$/.test(type) ? "button" : "field")) : "button";
+        : tag === "INPUT" ? ({ checkbox: "checkbox", radio: "choice", range: "slider", color: "colour", file: "file" }[type] || (/^(button|submit|reset)$/.test(type) ? "button" : "field"))
+          // words that take the focus for their hover help alone, as the page's own underlined ones do
+          : !role && el.matches("[tabindex]") && !el.matches("button") && getComputedStyle(el).cursor === "help" ? "words with help" : "button";
     const state = [];
     if (kind === "checkbox" || kind === "choice") state.push(el.checked ? "ticked" : "not ticked");
     if (el.getAttribute("aria-pressed")) state.push(el.getAttribute("aria-pressed") === "true" ? "pressed in" : "not pressed in");

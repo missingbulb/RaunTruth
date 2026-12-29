@@ -25,13 +25,16 @@ sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'dev', 
 
 
 def squares(path):
-    """A grey PNG with two bright squares, which TestStudy counts, and a third placed by the file's name: two
-    images are one to the page only where they share their bytes, as two of a name in two folders do."""
+    """A grey PNG with two bright squares, and a small third, which TestStudy counts, all where they are in
+    every such image, since the stand-in worker answers each with one image's count; and a dim square placed by the file's
+    name, which it does not count: two images are one to the page only where they share their bytes, as two of a name in
+    two folders do."""
     a = np.zeros((60, 80), np.uint8)
     a[10:20, 10:20] = 200
     a[30:45, 50:70] = 250
+    a[52:57, 57:62] = 220
     at = zlib.crc32(os.path.basename(path).encode()) % 60
-    a[52:57, 5 + at:10 + at] = 220
+    a[2:7, 5 + at:10 + at] = 60
     Image.fromarray(a).save(path, format='PNG')
 
 

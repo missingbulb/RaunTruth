@@ -64,6 +64,12 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const s = await standIn({ answers: prepared.answers, studies: prepared.studies, rootDir: prepared.rootDir, gt: d.gt !== false,
     members: d.access === "private" ? d.members || [] : undefined, pageError });
   const { drive, google, w, root } = s;
+  // the study walked by someone who runs it is on the list of studies with its root, as every study the site publishes is
+  if (world.user && (d.writers || []).includes(world.user.email)) w.studies.editList((list) => {
+    if (!Array.isArray(list)) return list;
+    const own = list.find((m) => m.id === world.study) || { id: world.study, title: world.study === "teststudy" ? "TestStudy" : world.study, stage: world.stage || "Develop" };
+    return [...list.filter((m) => m.id !== world.study), { ...own, root: s.ROOT }];
+  });
   // the public repo holds every study's model schema, the tests' own studies' too
   for (const { id, dir } of studyDirs(path.join(STUDIES, ".."))) {
     const file = path.join(dir, "model.schema.json");
@@ -80,7 +86,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     const images = [], walk = (folder, at) => {
       const held = drive.files.filter((g) => g.parent === folder.id);
       for (const f of held) if (!f.folder && accept.some((e) => f.name.toLowerCase().endsWith(e))) images.push({ id: f.id, name: f.name, folder: folder.id,
-        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: null });
+        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: f.modified || null, tags: [] });
       for (const f of held) if (f.folder) walk(f, [...at, f.name]);
     };
     for (const f of listed) walk(f, [f.name]);

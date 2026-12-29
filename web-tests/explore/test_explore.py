@@ -656,13 +656,19 @@ def test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out(tmp
 
 def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     """The page names an image by its bytes (a mark, an Analysis File's subfolder), so three images of one folder are three."""
-    import hashlib
     import sys
+
+    import numpy as np
+    from PIL import Image
     sys.path.insert(0, HERE)
     import prepare
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+    # what is counted is where the stand-in worker's one answer says it is, whatever the image's name
+    prepare.squares(str(tmp_path / 'squares.png'))
+    bright = lambda p: (np.asarray(Image.open(p)) > 128).tolist()
+    assert all(bright(p) == bright(tmp_path / 'squares.png') for p in acme.iterdir())
 
 
 def a_world(at, names):
@@ -1009,5 +1015,20 @@ def test_a_persona_goes_on_in_the_tab_the_page_opened(tmp_path):
         s.page('saw', '--as-expected', 'yes', 'a new tab opened')
         code, said = s.page('tab', '--expect', 'the study page')
         assert code == 0 and 'Open from Google Drive' in said, said
+    finally:
+        s.page('end')
+
+
+@pytest.mark.chromium_only
+def test_a_study_opened_by_its_second_manager_is_as_the_first_left_it(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'co-manager', '--persona', 'user')
+    try:
+        code, said = s.page('look')
+        assert code == 0 and re.search(r'words with help "\d+ images"', said), said
+        assert 'Saving over someone else' not in s.first + said, said
+        # the study walked is on the list its switcher opens, as every published one is
+        code, said = s.page('act', re.search(r'^\s+(\d+)\. .*"TestStudy', said, re.M).group(1), '--expect', 'the list of studies')
+        assert code == 0 and re.search(r'^\s+\d+\. (row|link|button|choice) "TestStudy', said, re.M), said
     finally:
         s.page('end')
