@@ -291,7 +291,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     const who = me, id = await fileId();
     if (!id) return save();
     let record;
-    try { const got = await (await google(`${FILES}/${id}?alt=media`)).json(); record = window.renamedStorage?.record(got) ?? got; }
+    try { record = await (await google(`${FILES}/${id}?alt=media`)).json(); }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
     const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
     for (const k of [...changed, .../** @type {SignedIn} */ (me).noted || []]) { if (k in mine) record[k] = mine[k]; else delete record[k]; }

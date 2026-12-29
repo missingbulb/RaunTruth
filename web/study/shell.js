@@ -170,8 +170,6 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  *   readonly viewer: StudyViewer | null, readonly watched: Watched<object, unknown> | null, readonly steps: { key: string, name: string, done: boolean }[] }} ShellForTests
  */
 
-// what this device kept under the shell's earlier names, moved before the page opens any of it
-await window.renamedStorage?.done;
 const $ = /** @type {Query} */ ((s) => document.querySelector(s));
 // the status line with nothing under way
 const READY = "Ready. Load an image.";
