@@ -2,13 +2,13 @@
 // and how often each thing was done. Each page keeps its own (the Study page's, Study Setup's), the same code over a
 // database of its own; nothing leaves the device but what the user copies, downloads or sends in a problem report.
 //
-// A record, short-keyed: {q, t, s, c, v?, n?, t2?}: q its number in the session, t ms since the session began, s the scope
-// ("sh" the shell, "st" the study on show), c its code, v one value the code allows, n how many times it ran in a row and
-// t2 when it last did. Each page load is a session, its records chunked under [session, index], so two tabs never write
-// into one another's. An error is kept once per fingerprint, in full, with the records before it; a repeat counts.
-// The counts are one record, every code's total, over the device's life and by week.
-// Records map onto the OpenTelemetry log data model (the session's head its resource, c its event name, q its sequence)
-// for an uploader to read with readSince; none is built.
+// A record, short-keyed: {t, s?, c, v?, n?, t2?}: t ms since the session began, s "st" where the study on show did it and
+// absent where the shell did, c its code, v what the code allows (a list where one request asked of several items), n how
+// many times it ran in a row and t2 when it last did. Their order is the order they are kept in: the clock may tie or step
+// back. Each page load is a session, its records chunked under [session, index], so two tabs never write into one
+// another's. An error is kept once per fingerprint, in full, with the records before it; a repeat counts.
+// The counts are one record, every code's total by week, and as `older` those of the weeks since let go.
+// Records map onto the OpenTelemetry log data model (the session's head its resource, c its event name).
 import { describeError } from "./error_capture.js";
 import { random } from "./random.js";
 
@@ -28,14 +28,42 @@ const WEEKS = 8;
 const DAY = 24 * 3600 * 1000;
 
 /** @typedef {"sh" | "st"} Scope */
-/** @typedef {{ q: number, t: number, s: Scope, c: string, v?: string | number, n?: number, t2?: number }} LogRecord */
+/** @typedef {string | number | string[]} LogValue */
+/** @typedef {{ t: number, s?: "st", c: string, v?: LogValue, n?: number, t2?: number }} LogRecord */
 /** @typedef {{ session: string, page: LogPage, at: number, version: string, browser: string }} SessionHead */
 /** @typedef {{ s: string, i: number, head: SessionHead, recs: LogRecord[], end: number }} Chunk */
 /**
- * @typedef {{ fp: string, session: string, at: number, last: number, n: number, s: Scope, src: string, type: string, msg: string,
+ * @typedef {{ fp: string, session: string, at: number, last: number, n: number, s?: "st", src: string, type: string, msg: string,
  *   stack: string, cause: string[], study?: string, before: LogRecord[], head: SessionHead }} ErrorEntry
  */
-/** @typedef {{ life: { [code: string]: number }, weeks: { [week: string]: { [code: string]: number } } }} Usage */
+/** @typedef {{ [code: string]: number }} Counts */
+/** @typedef {{ older: Counts, weeks: { [week: string]: Counts } }} Usage */
+
+// adds each of the counts more holds to into's own
+/** @param {Counts} into @param {Counts} more */
+const addTo = (into, more) => { for (const [k, n] of Object.entries(more)) into[k] = (into[k] || 0) + n; return into; };
+const totalOf = (/** @type {Usage} */ u) => Object.values(u.weeks).reduce(addTo, { ...u.older });
+// the counts as kept: a device that kept each code's total over its life keeps what of it no week holds
+/** @param {(Partial<Usage> & { life?: Counts }) | undefined} kept @returns {Usage} */
+function usageOf(kept) {
+  const weeks = kept?.weeks ?? {};
+  if (kept?.older || !kept?.life) return { older: kept?.older ?? {}, weeks };
+  const inWeeks = totalOf({ older: {}, weeks });
+  return { older: Object.fromEntries(Object.entries(kept.life).map(([k, n]) => [k, n - (inWeeks[k] || 0)]).filter(([, n]) => +n > 0)), weeks };
+}
+// a record as kept, in today's form: one kept with a number and the shell's scope loses both, and one that named the
+// account's control by its label, which held the user's name, names it by the control
+const ACCOUNT_LABEL = /“[^”]*, signed in”/;
+/** @param {LogRecord & { q?: number }} r @returns {LogRecord} */
+function recordOf({ q: _, s, ...r }) {
+  if (typeof r.v === "string") r.v = r.v.replace(ACCOUNT_LABEL, "“account.open”");
+  return s === "st" ? { ...r, s } : r;
+}
+/** @param {Chunk} c @returns {Chunk} */
+const chunkOf = (c) => ({ ...c, recs: c.recs.map(recordOf) });
+/** @param {ErrorEntry} e @returns {ErrorEntry} */
+const errorOf = ({ s, ...e }) => ({ ...e, ...(s === "st" ? { s } : {}), before: e.before.map(recordOf) });
+const same = (/** @type {LogValue | undefined} */ a, /** @type {LogValue | undefined} */ b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.join("\n") === b.join("\n"));
 
 // a week's name, ISO: 2026-W51
 export function isoWeek(/** @type {number} */ ms) {
@@ -99,7 +127,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   const head = { session: random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
   /** @type {LogRecord[]} */
   let recs = [];
-  let index = 0, q = 0, chunkStart = 0, dirty = false, due = false, refused = false;
+  let index = 0, chunkStart = 0, dirty = false, due = false, refused = false;
   // the earlier sessions' last records, newest session last, read once at the start
   /** @type {{ head: SessionHead, recs: LogRecord[] }[]} */
   let past = [];
@@ -107,10 +135,10 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   const errors = new Map();
   /** @type {Map<string, number>} */
   const errorAdds = new Map();
-  /** @type {{ [code: string]: number }} */
+  /** @type {Counts} */
   let counted = {};
   /** @type {Usage} */
-  let usage = { life: {}, weeks: {} };
+  let usage = usageOf(undefined);
   let reported = 0, stormMinute = 0, stormN = 0, /** @type {Map<string, number>} */ sizes = new Map();
   /** @type {Set<() => void>} */
   const listeners = new Set();
@@ -124,7 +152,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
     if (!d) return;
     const prune = async () => {
       const tx = d.transaction(["chunks", "errors", "meta"], "readwrite"), ch = tx.objectStore("chunks"), er = tx.objectStore("errors");
-      const chunks = /** @type {Chunk[]} */ (await req(ch.getAll())), errs = /** @type {ErrorEntry[]} */ (await req(er.getAll()));
+      const chunks = /** @type {Chunk[]} */ (await req(ch.getAll())).map(chunkOf), errs = /** @type {ErrorEntry[]} */ (await req(er.getAll())).map(errorOf);
       const old = now() - KEEP_DAYS * DAY;
       /** @type {{ at: number, size: number, del: () => unknown, chunk?: Chunk, error?: ErrorEntry }[]} */
       const items = [...chunks.map((c) => ({ at: c.end, size: sizeOf(c), del: () => ch.delete([c.s, c.i]), chunk: c })),
@@ -134,15 +162,16 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
       for (const x of items) {
         if (x.at < old || total > BUDGET || (x.error && nErr > MAX_ERRORS)) { x.del(); total -= x.size; if (x.error) nErr--; } else kept.push(x);
       }
-      usage = /** @type {Usage} */ (await req(tx.objectStore("meta").get("usage"))) || usage;
+      usage = usageOf(await req(tx.objectStore("meta").get("usage")));
       reported = /** @type {number} */ (await req(tx.objectStore("meta").get("reported"))) || 0;
       await done(tx);
       for (const x of kept) if (x.chunk) sizes.set(`${x.chunk.s}/${x.chunk.i}`, x.size); else if (x.error) { sizes.set(`e/${x.error.fp}`, x.size); errors.set(x.error.fp, x.error); }
       /** @type {Map<string, { head: SessionHead, recs: LogRecord[] }>} */
       const sessions = new Map();
-      for (const x of kept) if (x.chunk && x.chunk.s !== head.session) { const s = sessions.get(x.chunk.s) || { head: x.chunk.head, recs: [] }; s.recs.push(...x.chunk.recs); sessions.set(x.chunk.s, s); }
+      // each session's chunks in the order they were begun
+      for (const x of kept.sort((a, b) => (a.chunk?.i ?? 0) - (b.chunk?.i ?? 0))) if (x.chunk && x.chunk.s !== head.session) { const s = sessions.get(x.chunk.s) || { head: x.chunk.head, recs: [] }; s.recs.push(...x.chunk.recs); sessions.set(x.chunk.s, s); }
       past = [...sessions.values()].sort((a, b) => a.head.at - b.head.at);
-      for (const s of past) { s.recs.sort((a, b) => a.q - b.q); s.recs = s.recs.slice(-BEFORE); }
+      for (const s of past) s.recs = s.recs.slice(-BEFORE);
     };
     try { await (locks ? locks.request(dbName(page), prune) : prune()); } catch (e) { console.warn("the log could not be pruned:", e); }
     tell();
@@ -166,15 +195,16 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   // a record, run together with the last where it says the same again
   /**
    * @param {string} c
-   * @param {string | number} [v]
+   * @param {LogValue} [v]
    * @param {Scope} [s]
    */
   function add(c, v, s = "sh") {
     if (!known(s, c)) return;
     countCode(keyOf(s, c));
     const t = now() - start, last = recs.at(-1);
-    if (last && last.s === s && last.c === c && last.v === v) { last.n = (last.n || 1) + 1; last.t2 = t; }
-    else recs.push(v === undefined ? { q: ++q, t, s, c } : { q: ++q, t, s, c, v: typeof v === "string" ? v.slice(0, 80) : v });
+    const kept = typeof v === "string" ? v.slice(0, 80) : Array.isArray(v) ? v.map((x) => x.slice(0, 100)) : v;
+    if (last && (last.s ?? "sh") === s && last.c === c && same(last.v, kept)) { last.n = (last.n || 1) + 1; last.t2 = t; }
+    else recs.push({ t, ...(s === "st" ? { s } : {}), c, ...(kept === undefined ? {} : { v: kept }) });
     later();
   }
   // a code counted, never written to the log: what happens too often to tell one by one
@@ -196,13 +226,13 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
       const minute = Math.floor(t / 60000);
       if (minute !== stormMinute) { stormMinute = minute; stormN = 0; }
       if (++stormN > STORM) { countCode("error.storm"); later(); return; }
-      errors.set(fp, { fp, session: head.session, at: t, last: t, n: 1, s, src, type: d.type, msg: d.msg, stack: d.stack, cause: d.cause,
+      errors.set(fp, { fp, session: head.session, at: t, last: t, n: 1, ...(s === "st" ? { s } : {}), src, type: d.type, msg: d.msg, stack: d.stack, cause: d.cause,
         ...(study ? { study } : {}), before: recs.slice(-BEFORE).map((r) => ({ ...r })), head });
     }
     errorAdds.set(fp, (errorAdds.get(fp) || 0) + 1);
     const last = recs.at(-1);
     if (last && last.c === "error" && last.v === fp) { last.n = (last.n || 1) + 1; last.t2 = t - start; }
-    else recs.push({ q: ++q, t: t - start, s, c: "error", v: fp });
+    else recs.push({ t: t - start, ...(s === "st" ? { s } : {}), c: "error", v: fp });
     dirty = true;
     flush();
     tell();
@@ -229,16 +259,15 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
         for (const [fp, n] of adds) {
           const mine = errors.get(fp);
           if (!mine) continue;
-          const kept = /** @type {ErrorEntry | undefined} */ (yield er.get(fp));
+          const was = /** @type {ErrorEntry | undefined} */ (yield er.get(fp)), kept = was && errorOf(was);
           // another tab's first occurrence stays the one kept; this tab's repeats add to it
           const e = kept ? { ...kept, n: kept.n + n, last: Math.max(kept.last, mine.last) } : { ...mine, n: mine.n };
           er.put(e); errors.set(fp, e); sizes.set(`e/${fp}`, sizeOf(e));
         }
         const meta = tx.objectStore("meta");
-        const u = /** @type {Usage} */ (yield meta.get("usage")) || { life: {}, weeks: {} }, week = isoWeek(now());
-        const wk = (u.weeks[week] ||= {});
-        for (const [k, n] of Object.entries(delta)) { u.life[k] = (u.life[k] || 0) + n; wk[k] = (wk[k] || 0) + n; }
-        for (const w of Object.keys(u.weeks).sort().slice(0, -WEEKS)) delete u.weeks[w];
+        const u = usageOf(yield meta.get("usage"));
+        addTo(u.weeks[isoWeek(now())] ||= {}, delta);
+        for (const w of Object.keys(u.weeks).sort().slice(0, -WEEKS)) { addTo(u.older, u.weeks[w]); delete u.weeks[w]; }
         meta.put(u, "usage"); usage = u;
         // past the budget or the errors' number mid-session: the oldest chunks and errors go, never the chunk being written
         let total = [...sizes.values()].reduce((a, b) => a + b, 0) + sizeOf(u);
@@ -264,12 +293,14 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   }
   if (globalThis.document) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
 
+  // a code's words with its value in them; a value kept with its own quotes, as they once were, is not quoted again
+  const inWords = (/** @type {string} */ words, /** @type {string} */ v) => words.replace(v.startsWith("“") ? "“{v}”" : "{v}", () => v).replace("{v}", () => v);
   // a record as a line a person reads: its time, its words, how often
   /** @param {LogRecord} r @param {SessionHead} h */
   function line(r, h) {
     const at = new Date(h.at + r.t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const words = r.c === "error" ? `An error (${String(r.v).split(":")[0]}): ${errors.get(String(r.v))?.msg.split("\n")[0].slice(0, 120) ?? ""}`
-      : (r.s === "st" ? studyCodes[r.c] ?? r.c : codes[r.c] ?? r.c).replace("{v}", r.v === undefined ? "" : String(r.v));
+      : inWords(r.s === "st" ? studyCodes[r.c] ?? r.c : codes[r.c] ?? r.c, Array.isArray(r.v) ? r.v.join(", ") : String(r.v ?? ""));
     return `${at} ${r.s === "st" ? "[study] " : ""}${words}${r.n ? ` (×${r.n})` : ""}`;
   }
   // the errors kept, newest last
@@ -277,8 +308,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   // the counts, those not yet written with them
   function usageNow() {
     const u = /** @type {Usage} */ (JSON.parse(JSON.stringify(usage)));
-    const week = (u.weeks[isoWeek(now())] ||= {});
-    for (const [k, n] of Object.entries(counted)) { u.life[k] = (u.life[k] || 0) + n; week[k] = (week[k] || 0) + n; }
+    addTo(u.weeks[isoWeek(now())] ||= {}, counted);
     return u;
   }
   const visitLine = (/** @type {SessionHead} */ h) => `— an earlier visit, ${new Date(h.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, version ${h.version || "unknown"} —`;
@@ -290,7 +320,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
     /** @param {string} id @param {{ [code: string]: string }} [declared] */
     study(id, declared = {}) { study = id; studyCodes = { ...declared }; },
     // the study's own log, bound to its scope
-    forStudy: () => Object.freeze({ log: (/** @type {string} */ c, /** @type {string | number} */ v) => add(c, v, "st"), count: (/** @type {string} */ c) => count(c, "st") }),
+    forStudy: () => Object.freeze({ log: (/** @type {string} */ c, /** @type {string | number | undefined} */ v = undefined) => add(c, v, "st"), count: (/** @type {string} */ c) => count(c, "st") }),
     // the last n records as lines, this session's last; an earlier session's, newest first, fill what it lacks, each headed
     /** @param {number} n */
     lines(n) {
@@ -332,7 +362,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
       let chunks = [{ s: head.session, i: 0, head, recs, end: now() }];
       if (d) {
         const tx = d.transaction(["chunks"], "readonly");
-        chunks = /** @type {Chunk[]} */ (await req(tx.objectStore("chunks").getAll()));
+        chunks = /** @type {Chunk[]} */ (await req(tx.objectStore("chunks").getAll())).map(chunkOf);
       }
       /** @type {Map<string, Chunk[]>} */
       const by = new Map();
@@ -342,7 +372,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
         for (const c of cs.sort((a, b) => a.i - b.i)) for (const r of c.recs) out.push(JSON.stringify(r));
       }
       for (const e of errorList()) out.push(JSON.stringify({ error: e }));
-      out.push(JSON.stringify({ usage: usageNow(), codes, studyCodes }));
+      out.push(JSON.stringify({ usage: usageNow() }));
       return out.join("\n") + "\n";
     },
     // every visit the device keeps, whole, the newest first, each one's records as lines, the newest first
@@ -350,42 +380,30 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
       await flush();
       const d = await db;
       /** @type {Chunk[]} */
-      const chunks = d ? /** @type {Chunk[]} */ (await req(d.transaction(["chunks"], "readonly").objectStore("chunks").getAll())) : [{ s: head.session, i: 0, head, recs, end: now() }];
+      const chunks = d ? /** @type {Chunk[]} */ (await req(d.transaction(["chunks"], "readonly").objectStore("chunks").getAll())).map(chunkOf) : [{ s: head.session, i: 0, head, recs, end: now() }];
       /** @type {Map<string, { head: SessionHead, recs: LogRecord[] }>} */
       const by = new Map();
-      for (const c of chunks) { const s = by.get(c.s) || { head: c.head, recs: [] }; s.recs.push(...c.recs); by.set(c.s, s); }
+      for (const c of chunks.sort((a, b) => a.i - b.i)) { const s = by.get(c.s) || { head: c.head, recs: [] }; s.recs.push(...c.recs); by.set(c.s, s); }
       if (!by.has(head.session)) by.set(head.session, { head, recs: [...recs] });
       return [...by.values()].sort((a, b) => b.head.at - a.head.at)
-        .map((s) => ({ head: s.head, lines: s.recs.sort((a, b) => b.q - a.q).map((r) => ({ q: r.q, s: r.s, c: r.c, text: line(r, s.head) })) }));
+        .map((s) => ({ head: s.head, lines: s.recs.map((r) => ({ t: r.t, s: r.s, c: r.c, text: line(r, s.head) })).reverse() }));
     },
     // the counts as rows: each code in its words without its value, a study's named with it, the most done first
     usageRows() {
       const u = usageNow(), week = u.weeks[isoWeek(now())] || {};
-      /** @type {{ [code: string]: number }} */
-      const eight = {};
-      for (const w of Object.values(u.weeks)) for (const [k, n] of Object.entries(w)) eight[k] = (eight[k] || 0) + n;
-      const bare = (/** @type {string} */ t) => t.replace(/[:\s]*\{v\}/, "").trim();
+      const eight = totalOf({ older: {}, weeks: u.weeks });
+      const bare = (/** @type {string} */ t) => t.replace(/[:\s]*“?\{v\}”?/, "").trim();
       const label = (/** @type {string} */ k) => {
         const st = k.match(/^st:([^:]*):(.*)$/);
         if (st) return `${st[1]}: ${st[1] === study && studyCodes[st[2]] ? bare(studyCodes[st[2]]) : st[2]}`;
         return codes[k] ? bare(codes[k]) : k;
       };
-      return Object.entries(u.life).map(([k, life]) => ({ code: k, label: label(k), week: week[k] || 0, weeks: eight[k] || 0, life }))
+      return Object.entries(totalOf(u)).map(([k, life]) => ({ code: k, label: label(k), week: week[k] || 0, weeks: eight[k] || 0, life }))
         .sort((a, b) => b.life - a.life || a.label.localeCompare(b.label));
-    },
-    // the records of a session after the q given, for an uploader to resume from
-    /** @param {string} session @param {number} after */
-    async readSince(session, after) {
-      await flush();
-      const d = await db;
-      if (!d) return session === head.session ? recs.filter((r) => r.q > after) : [];
-      const tx = d.transaction(["chunks"], "readonly");
-      const chunks = /** @type {Chunk[]} */ (await req(tx.objectStore("chunks").getAll(IDBKeyRange.bound([session, 0], [session, Infinity]))));
-      return chunks.flatMap((c) => c.recs).filter((r) => r.q > after).sort((a, b) => a.q - b.q);
     },
     // everything forgotten, this session's records too
     async clear() {
-      recs = []; chunkStart = 0; index++; past = []; errors.clear(); errorAdds.clear(); counted = {}; usage = { life: {}, weeks: {} }; sizes = new Map(); reported = 0; dirty = false;
+      recs = []; chunkStart = 0; index++; past = []; errors.clear(); errorAdds.clear(); counted = {}; usage = usageOf(undefined); sizes = new Map(); reported = 0; dirty = false;
       const d = await db;
       if (d) await track((async () => {
         const tx = d.transaction(["chunks", "errors", "meta"], "readwrite");

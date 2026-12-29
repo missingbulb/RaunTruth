@@ -20,7 +20,7 @@ export function logView({ $, log, page, store }) {
   const file = logFile(log, page);
   // the Timeline showing only what the page asked of the remote store (req/shell/report/drive-log)
   let storeOnly = false;
-  const isStore = (/** @type {{ s: string, c: string }} */ l) => l.s === "sh" && l.c.startsWith("store.");
+  const isStore = (/** @type {{ s?: "st", c: string }} */ l) => !l.s && l.c.startsWith("store.");
   const when = (/** @type {number} */ ms, /** @type {Intl.DateTimeFormatOptions} */ o) => new Date(ms).toLocaleString(undefined, o);
 
   /** @type {{ [t in LogTab]: () => Promise<import("../base/dom.js").Markup> }} */

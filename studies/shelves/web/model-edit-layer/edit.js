@@ -72,7 +72,7 @@ export function mount(shell, { FIELD }) {
     form.className = "bs-text-edit";
     for (const k of FIELDS.filter((k) => k === "title" || b.fields?.[k])) {
       const t = Object.assign(document.createElement("input"), { type: "text", dir: "auto", value: b.fields?.[k] ?? (k === "title" ? b.text ?? "" : "") });
-      t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
+      t.dataset.field = k; t.dataset.log = `field.${k}`; t.setAttribute("aria-label", FIELD[k].name);
       form.append(t);
     }
     form.addEventListener("keydown", (e) => {

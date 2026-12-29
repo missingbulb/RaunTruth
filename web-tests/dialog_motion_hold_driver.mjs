@@ -23,7 +23,7 @@ await page.waitForFunction(() => $("#sb-version").textContent);
 await page.evaluate(() => {
   const part = document.createElement("div");
   part.id = "replaced";
-  part.innerHTML = "<button type=button>Press</button>";
+  part.innerHTML = "<button type=button data-log=press>Press</button>";
   document.body.append(part);
 });
 await page.click("#replaced button");

@@ -3,19 +3,19 @@
 // Append only: a code once shipped keeps its name, for the counts kept under it on users' devices.
 /** @type {{ readonly [code: string]: string }} */
 export const SHELL_CODES = Object.freeze({
-  // what the user does with the page's controls, by the control's name as the page shows it, never what they type
-  "click": "Clicked {v}",
-  "tick": "Ticked {v}",
-  "untick": "Unticked {v}",
-  "choose": "Chose {v}",
-  "set": "Set {v}",
-  "file": "Chose a file to open{v}",
-  "change": "Changed {v}",
+  // what the user does with the page's controls, by the control's own fixed name (control_name.js), never what they type
+  "click": "Clicked “{v}”",
+  "tick": "Ticked “{v}”",
+  "untick": "Unticked “{v}”",
+  "choose": "Chose “{v}”",
+  "set": "Set “{v}”",
+  "file": "Chose a file to open: {v}",
+  "change": "Changed “{v}”",
   // counted alone: too many to tell one by one
   "click.image": "Clicked the image",
   "contextmenu.image": "Right-clicked the image",
   // a key of the study's or the shell's actions, by its id
-  "key": "Pressed the key of {v}",
+  "key": "Pressed the key of “{v}”",
   // the page's own steps
   "study.open": "Opened the study {v}",
   "image.open": "Opened an image from {v}",
@@ -81,10 +81,12 @@ export const SHELL_CODES = Object.freeze({
   "store.share": "{store}: shared {v} with anyone with its link",
   "store.unshare": "{store}: took a sharing off {v}",
   "store.picture": "{store}: sent its small picture of {v}",
+  // several items asked about in one request, each by what was asked of it
+  "store.batch": "{store}: asked in one request: {v}",
 });
 
 // the log's code for each kind of request the remote store tells of
 export const STORE_CODES = /** @type {const} */ ({ list: "store.list", details: "store.details", read: "store.read", sharing: "store.sharing",
   create: "store.create", write: "store.write", mark: "store.mark", trash: "store.trash", delete: "store.delete", share: "store.share",
-  unshare: "store.unshare", picture: "store.picture" });
+  unshare: "store.unshare", picture: "store.picture", batch: "store.batch" });
 /** @typedef {keyof typeof STORE_CODES} StoreKind */

@@ -495,7 +495,7 @@ export function analysisBox(shell) {
     if (all.length < 2 || !dlMenu.hidden) { shutDownloads(); if (all.length === 1) all[0].save(); return; }
     redraw(dlMenu, ...all.map((d) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "item", textContent: d.label });
-      b.setAttribute("role", "menuitem"); b.dataset.key = d.key;
+      b.setAttribute("role", "menuitem"); b.dataset.key = d.key; b.dataset.log = `download.${d.key}`;
       b.onclick = () => { shutDownloads(); d.save(); };
       return b;
     }));

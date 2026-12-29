@@ -119,7 +119,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.waitForFunction(() => $("#status").classList.contains("err"));
   await idle(page);
   const told = await kept(page);
-  await mustHold(!(await marked(page)) && !told.errors.length && told.recs.some((r) => r.c === "status.red"),
+  await mustHold(!(await marked(page)) && !told.errors.length && told.recs.some((r) => r.c === "status.red" && r.v && !/^Error$/.test(r.v)),
     "a red status line is kept as a line of the log, not as an error, and marks nothing", { status: await page.textContent("#status"), errors: told.errors.map((e) => e.msg) });
   await page.click("#report-cancel");
   await mustHold(await page.evaluate(() => !$("#report-dlg").open && (window.opened ?? null) === null), "Cancel closes it and opens nothing");
@@ -162,10 +162,10 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(/^- Page: Study page\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
   const lines = q.actions.split("\n"), at = (re) => lines.findIndex((l) => re.test(l));
-  await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “a recent image”$/) && at(/Clicked “a recent image”$/) < at(/Clicked “Settings…”/)
-    && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “Unsupported browser”$/) && /Opened Report a problem$/.test(lines.at(-1)),
+  await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “image\.recent-image”$/) && at(/Clicked “image\.recent-image”$/) < at(/Clicked “account\.open-settings”/)
+    && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “statusbar\.sb-report”$/) && /Opened Report a problem$/.test(lines.at(-1)),
     `and the log's last lines, oldest first, the error among them where it came:\n${q.actions}`);
-  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “Settings…”/.test(q.errors) && STACK_FRAME.test(q.errors),
+  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “account\.open-settings”/.test(q.errors) && STACK_FRAME.test(q.errors),
     `the error the page met is given whole, with what came before it and its stack:\n${q.errors}`);
   await mustHold(!(await marked(page)), "reported, the icon's mark goes");
   const log = await kept(page);
@@ -232,7 +232,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#report-problem");
   await goOn(page);
   const again = await issue(page);
-  await mustHold(again.title === "Unsupported browser: " && /Clicked “Report a problem…”/.test(again.actions) && /— an earlier visit/.test(again.actions) && /Clicked “Unsupported browser”/.test(again.actions),
+  await mustHold(again.title === "Unsupported browser: " && /Clicked “account\.report-problem”/.test(again.actions) && /— an earlier visit/.test(again.actions) && /Clicked “statusbar\.sb-report”/.test(again.actions),
     `a page opened again still has the earlier visit's lines, headed as such, and Report a problem in the avatar's menu opens the same report:\n${again.actions}`);
 
   // listed in Settings, kept on this device only, and cleared there
@@ -285,7 +285,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await form.waitForSelector('[data-field="title"]');
   const sent = githubIssues(ctx).opened;
   await mustHold(sent.length === 1 && sent[0].template === "bug-report.yml" && /\//.test(sent[0].repo) && (await form.textContent('[data-field="title"]')) === "Problem: "
-    && (await form.textContent('[data-field="actions"]')).includes("Clicked “Report a problem”"),
+    && (await form.textContent('[data-field="actions"]')).includes("Clicked “statusbar.sb-report”"),
     "Continue opens one new tab on the repo's new-issue form, filled in with the title and the last actions", sent.map((o) => [o.repo, o.template, o.title]));
   await ctx.close();
 }

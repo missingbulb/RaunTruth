@@ -117,7 +117,7 @@ try {
   await page.click('#log-dlg [role=tab][data-tab="timeline"]');
   await page.click("#log-store");
   const pictured = await look(page, () => [...document.querySelectorAll('#log-dlg [data-tab="timeline"] li')].map((l) => l.textContent.trim()).filter((l) => / small picture /.test(l)));
-  check(["e photo.jpg", "f covered.png"].every((n) => pictured.some((l) => l.includes(`small picture of “${n}”`))) && pictured.every((l) => !/\.tif/.test(l)),
+  check(["e photo.jpg", "f covered.png"].every((n) => pictured.some((l) => l.includes(`small picture of ${n} (`))) && pictured.every((l) => !/\.tif/.test(l)),
     "the log tells each of Drive's small pictures the page showed, by its file's name", pictured);
   await page.click("#log-close");
 

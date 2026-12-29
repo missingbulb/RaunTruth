@@ -1255,12 +1255,14 @@ async function listStorage(fresh) {
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
+      make.dataset.log = "make-offline";
       setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
       make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
       /** @type {HTMLElement} */ (box.firstChild).append(make);
     }
     if (gone.length) {
       const clear = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn clear" });
+      clear.dataset.log = "clear-cache";
       setHTML(clear, icon(BIN)); clear.setAttribute("aria-label", "Clear cache"); clear.dataset.help = "Clear cache: delete what this device keeps here";
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
@@ -1270,7 +1272,7 @@ async function listStorage(fresh) {
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       setHTML(row, html`<span class="label"><span class="name"></span>${e.what ? html`<span class="what"></span>` : ""}</span><span class="size">${sizeText(e.size)}</span>${
-        e.del ? html`<button type="button" class="del" data-help="Delete from this device" aria-label="Delete ${e.name} from this device">×</button>` : html`<span class="del-none"></span>`}`);
+        e.del ? html`<button type="button" class="del" data-log="delete-entry" data-help="Delete from this device" aria-label="Delete ${e.name} from this device">×</button>` : html`<span class="del-none"></span>`}`);
       /** @type {HTMLElement} */ (row.querySelector(".name")).textContent = e.name;
       if (e.what) /** @type {HTMLElement} */ (row.querySelector(".what")).textContent = e.what;
       if (e.del) /** @type {HTMLElement} */ (row.querySelector(".del")).onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);

@@ -46,7 +46,7 @@ export function tips({ readJSON, writeJSON }) {
     if (!t) {
       t = Object.assign(document.createElement("div"), { className: "tip-bubble" });
       t.dataset.tip = id; t.dataset.screen = "menu"; t.setAttribute("role", "status");
-      setHTML(t, html`<span></span><button type="button" class="x" aria-label="Close">×</button>`);
+      setHTML(t, html`<span></span><button type="button" class="x" data-log="tip-close" aria-label="Close">×</button>`);
       /** @type {HTMLElement} */ (t.querySelector(".x")).onclick = () => closeTip(id);
       document.body.append(t);
       // a press elsewhere puts it away for this visit; only its × closes it for good
