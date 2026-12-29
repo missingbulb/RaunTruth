@@ -14,9 +14,10 @@ const wholes = () => w.driveCalls().filter((c) => c.kind === "download" && !c.pi
 const calls = (kind) => w.driveCalls().filter((c) => c.kind === kind);
 const panel = (page) => look(page, () => {
   const q = (s) => document.querySelector(`[data-panel=view_defaults] ${s}`), z = q("#view-zstep"), px = q("#view-pixel");
-  return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value, wanted: z.classList.contains("wanted"),
+  return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value,
     pixel: px.getClientRects().length ? px.querySelector("button").textContent.trim() : null, help: px.querySelector("button").dataset.help ?? "",
-    words: [...document.querySelectorAll("#view-words option")].map((o) => o.value), offered: q(".view-fields input")?.getAttribute("list") ?? null, msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
+    words: [...document.querySelectorAll("#view-words option")].map((o) => o.value), offered: q(".view-channel input[type=text]")?.getAttribute("list") ?? null,
+    blocks: [...document.querySelectorAll("[data-panel=view_defaults] .view-channel")].map((b) => [b.querySelectorAll(".channel").length, b.querySelector(".ch-name label").textContent, ...[...b.querySelectorAll("input[type=text]")].map((i) => i.placeholder)].join()), msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
 });
 const opened = async (said) => {
   studyFile(said);
@@ -37,27 +38,36 @@ await check(pieces().length === 4 && pieces().every((c) => c.range === "bytes=0-
   "a press reads the first 64 KB of each image, and no image whole", pieces().map((c) => c.range));
 await check(p.rows === 2 && study().channels?.map((c) => c.colour).join() === "#ff0000,#00ff00" && study().channels.every((c) => !c.name),
   "a channel for each the images hold, in their colours, unnamed as the files name none", study().channels);
-await check(study().kept?.other === "key" && !study().spacing, "the rest of the settings kept, and no z-distance made up", study());
+await check(study().kept?.other === "key" && study().spacing?.um === 1 && typeof study().spacing.by === "string", "the rest of the settings kept, and 1 µm guessed between slices whose files do not say", study());
 await check(p.offered === "view-words" && p.words.join() === "CD31,488,IGG,555", "the words the images' series names share are offered as channel names, an animal's own left out", p);
-await check(p.zShown && p.z === "" && p.wanted, "stacks that state no z-step: the z-distance shows, empty and marked", p);
+await check(p.zShown && p.z === "1", "with stacks, the z-distance shows", p);
+await check(p.blocks.join("|") === "1,Red,Name,Description|1,Green,Name,Description", "each channel has a block of its own: its control, then its name and description", p.blocks);
 await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2. Click to select the 1.", "the pixel size the images share, and how many differ", p);
 await shot(page, shots, "after", "#image-view");
+
+// ---------- a channel's name, in its control as it is typed ----------
+const NAME = '[data-panel=view_defaults] input[aria-label="Name of channel 1"]';
+const labels = async () => (await panel(page)).blocks.map((b) => b.split(",")[1]).join();
+await page.fill(NAME, "Vess");
+await check(await labels() === "Vess,Green" && await look(page, () => document.activeElement?.getAttribute("aria-label")) === "Name of channel 1", "a name shows in its own channel's control as it is typed, the field kept", await labels());
+await page.fill(NAME, "");
+await check(await labels() === "Red,Green", "emptied, the control calls it by its colour again", await labels());
 
 // ---------- the z-distance ----------
 const writes = () => calls("write").length;
 let n = writes();
-await page.fill('[data-panel=view_defaults] input[aria-label="Name of channel 1"]', "CD31"); await page.press('[data-panel=view_defaults] input[aria-label="Name of channel 1"]', "Enter"); await idle(page);
-await check(study().channels?.[0]?.name === "CD31" && study().channels[0].colour === "#ff0000" && writes() === n + 1, "a setting is saved while the z-distance is marked", study().channels);
+await page.fill(NAME, "CD31"); await page.press(NAME, "Enter"); await idle(page);
+await check(study().channels?.[0]?.name === "CD31" && study().channels[0].colour === "#ff0000" && writes() === n + 1, "and is saved once entered", study().channels);
 n = writes();
 await page.fill("#view-zstep", "1.5"); await page.press("#view-zstep", "Enter"); await idle(page);
 await check(study().spacing?.um === 1.5 && typeof study().spacing?.by === "string" && writes() === n + 1 && study().kept?.other === "key",
   "the z-distance is written into the settings file with who set it, the rest kept", study());
-await check(!(await panel(page)).wanted, "and is marked no more");
 await page.fill("#view-zstep", "0"); await page.press("#view-zstep", "Enter"); await idle(page);
 await check(study().spacing?.um === 1.5 && writes() === n + 1 && (await panel(page)).msg === "A z-step is a number of µm above 0.", "a value not above 0 is refused, saying why", await panel(page));
 await page.fill("#view-zstep", ""); await page.press("#view-zstep", "Enter"); await idle(page);
 p = await panel(page);
-await check(!study().spacing && p.wanted, "emptied, the study states none, and it is marked again", study().spacing);
+await check(!study().spacing && p.zShown, "emptied, the study states none, and the field stays", study().spacing);
+await page.fill("#view-zstep", "2"); await page.press("#view-zstep", "Enter"); await idle(page);
 
 // ---------- what was set stays ----------
 n = writes();

@@ -38,14 +38,23 @@ def squares(path):
     Image.fromarray(a).save(path, format='PNG')
 
 
+def exported(axes, um, slices):
+    """What ImageJ writes of a two-channel image of its microscope's: its pixels' µm, its colours and its series' name."""
+    labels = [f'c:{c}/2 z:{z}/{slices} - CD31_488_IGG_555' for z in range(1, slices + 1) for c in (1, 2)]
+    ramp = np.arange(256, dtype=np.uint8)
+    lut = lambda *on: np.stack([ramp * k for k in on])
+    return dict(imagej=True, resolution=(1 / um, 1 / um),
+                metadata={'axes': axes, 'unit': 'micron', 'Labels': labels, 'LUTs': [lut(1, 0, 0), lut(0, 1, 0)]})
+
+
 def two_channels(path):
     y, x = np.mgrid[0:60, 0:80]
-    tifffile.imwrite(path, np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
+    tifffile.imwrite(path, np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), **exported('CYX', 0.2, 1))
 
 
 def stack(path):
     z, y, x = np.mgrid[0:6, 0:40, 0:50]
-    tifffile.imwrite(path, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
+    tifffile.imwrite(path, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), **exported('ZCYX', 0.55, 6))
 
 
 def photo(path):

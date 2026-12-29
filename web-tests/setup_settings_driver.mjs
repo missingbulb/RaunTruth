@@ -196,7 +196,7 @@ await section("Image View Defaults", async () => {
   await check(writes() === n + 1 && study().channels?.[1]?.depth === "turbo" && study().channels?.[1]?.name === "Gamma" && !study().channels?.[0]?.depth
     && JSON.stringify(without(study(), "channels")) === JSON.stringify(without(before, "channels")),
     "Colour by depth ticked writes the channel's depth, the palette its row shows, and keeps the rest", study().channels);
-  await check(await page.getAttribute('[data-panel=view_defaults] .channel:nth-child(2) .v3-palette', "data-palette") === "turbo", "and the row's colour picker is that palette's picker");
+  await check(await page.getAttribute('[data-panel=view_defaults] .view-channel:nth-child(2) .v3-palette', "data-palette") === "turbo", "and the row's colour picker is that palette's picker");
   await page.click('[data-panel=view_defaults] .v3-palette'); await page.click('.v3-palettes [data-palette="viridis"]'); await idle(page);
   await check(writes() === n + 2 && study().channels?.[1]?.depth === "viridis", "another palette chosen is written in its place", study().channels?.[1]);
   await page.uncheck("#view-depth-1"); await idle(page);

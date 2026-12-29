@@ -1,0 +1,59 @@
+{
+ "about": "The owner of a study of ImageJ's exports, z-stacks and a flat image of another pixel size, on Study Setup's page, with no setting of how they show yet.",
+ "goals": {
+  "person": "the researcher who runs this study, on its management page",
+  "goals": [
+   "Your images were saved from ImageJ: set how they show, typing in only what the images do not say.",
+   "Find which of your images was taken at another magnification than the rest."
+  ]
+ },
+ "page": "setup",
+ "study": "teststudy",
+ "stage": "Develop",
+ "studyJson": {
+  "channels": [],
+  "files": {
+   "from": [
+    "drive"
+   ],
+   "accept": ".tif"
+  }
+ },
+ "user": {
+  "email": "owner@acme.example",
+  "name": "Acme Owner"
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example"
+  ],
+  "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "tree": [
+   {
+    "name": "Lab images",
+    "children": [
+     {
+      "name": "mouse01 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "mouse02 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "mouse03 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "2026-03-14 overview.tif",
+      "sample": "tif"
+     }
+    ]
+   }
+  ]
+ }
+}
