@@ -3,8 +3,7 @@
 What the field that RaunTruth serves rewards in a new tool or method, read from what its journals
 publish and how those papers are built: what a paper must show, which claims reviewers and readers
 expect, and where a tool's own users are cited. The page covers the field's publishing and adoption
-practice, not its biology, and what each finding means for RaunTruth: what to highlight, what to
-drop or reword, and what is missing.
+practice, not its biology.
 
 Seeded 2026-12-20 from one paper read end to end: Bilodeau, Beaupré et al., "A self-supervised
 foundation model for robust and generalizable representation learning in STED microscopy",
@@ -19,8 +18,7 @@ below about "the field" are what this paper shows and cites, unless a second sou
 - Experts judging outputs side by side is accepted evidence. Pixel scores like SSIM were shown to reward blurry results.
 - A tool paper needs a biological finding the tool made possible, checked against real data afterwards.
 - Released datasets get their own DOIs and citations: the paper cites seven of its own on Zenodo.
-- Ground truth made by Claude cannot be presented as ground truth: the field validates against experts and crowds.
-- RaunTruth has no DOI or citation file yet, so a lab using it in a paper cannot cite it.
+- Labels from many people are accepted when combined by vote and honestly called weak.
 
 ## What the paper is
 
@@ -31,16 +29,16 @@ super-resolution, image generation and choosing where and how to image on the mi
 4 July 2025, accepted 23 October 2026, published online 2 December 2026, as the PDF's first page reads
 (open access) [1].
 
-The content itself is far from RaunTruth: a GPU-trained model, a microscope modality none of our
-studies uses. What transfers is how the paper is built and argued.
+The content itself is a GPU-trained model for one microscope modality. What transfers to other tools
+is how the paper is built and argued.
 
 ## How a methods paper in this field is built
 
 The paper's evidence, by kind, as the field's reviewers accepted it [1]:
 
-| Kind of evidence | What STED-FM did | Note for RaunTruth |
+| Kind of evidence | What STED-FM did | What it tells a tool's authors |
 |---|---|---|
-| Breadth of datasets | 15 downstream classification and segmentation sets, labelled in-domain, out-of-domain STED and other microscopy; 20 super-resolution and 7 confocal sets in all | One study on one lab's images would read as a case study, not a method |
+| Breadth of datasets | 15 downstream classification and segmentation sets, labelled in-domain, out-of-domain STED and other microscopy; 20 super-resolution and 7 confocal sets in all | A tool tested on one lab's images reads as a case study, not a method |
 | Baselines | The same backbone pretrained on ImageNet, JUMP Cell Painting, HPA and SIM; CARE, Noise2Void, Pix2Pix and UNet-RCAN for restoration | Every claim is relative to the field's known tools |
 | Small-data curves | Fine-tuning with 10, 25, 50 and 100 labels; restoration with 50 to 3,000 training images | "Works with few labels" is shown as a curve, not asserted |
 | Expert user studies | Experts chose preferred attention maps (6 experts), ranked retrieved patches (4), picked the most faithful generated image (8), named the structure in real and synthetic images | A blind expert preference is primary evidence, not decoration |
@@ -79,81 +77,20 @@ In the paper's own framing [1]:
 - **Weak labels are named, not hidden.** The F-actin masks are polygons around a structure, and the
   paper says so.
 
-## What this means for RaunTruth
+## Where tools like this are published
 
-### To highlight
+From the nearest to the farthest, each with what it asks for:
 
-- **Ground truth as the check.** The field is betting on methods that need fewer labels, and every
-  such method is judged against expert-labelled sets. RaunTruth collects corrections as ground truth
-  and scores each version against it in the open: validation and benchmark data, a stronger pitch
-  than "a free counter" and not a rival to label-free methods.
-- **The person keeps the final say.** The field treats expert judgement as evidence. RaunTruth's
-  accept, reject or correct on each candidate is the same act, recorded.
-- **Public, versioned scoring as a benchmark.** The paper presents its released results as "a
-  benchmark [that] paves the way" for others. Each RaunTruth study's ground truth and scores could be
-  offered the same way.
-- **No install.** The paper cites ZeroCostDL4Mic and DL4MicEverywhere, tools whose pitch is making
-  deep learning usable without setup [1]. A browser page with nothing to install sits in that lane.
-- **Few labels.** The paper's most quotable number is a detector at F1 above 0.75 from 5% of an image
-  annotated. A claim of the same shape for a study, so many accepts and rejects to a scored detector,
-  fits what the field rewards.
-- **The owner's version review as an expert study.** RaunTruth already shows the owner old and new
-  answers side by side before a version merges. Run blind and counted, that is the paper's user study.
-
-### To drop or reword
-
-- **Claude-made labels called ground truth.** Next to a paper whose evidence is experts and
-  10-volunteer consensus, scores on labels made by Claude or Fable read as self-validation. The repo
-  already leans this way: one point study leaves its Claude-made labels out of scoring, the
-  bookshelf study scores six human-tagged photos, and the improvement list's `owner-ground-truth`
-  item asks for owner labels. Any public claim should quote human ground truth only, per study.
-- **A score without a floor.** The lab already compares a version with its base (a null-mutant bar,
-  a paired bootstrap). What a reader of a paper also wants is each version's precision and recall
-  with n against an absolute floor: chance and a naive threshold method.
-- **Competing with deep learning.** The field's frontier is foundation models. RaunTruth's
-  lightweight, classical studies are better placed as the layer that makes and checks ground truth
-  for any method than as a rival to one.
-- **"Nothing is uploaded" as the whole data story.** It stays true and valuable, but the paper asks
-  for shared public data. Saying that a lab may also share its ground truth, by choice, matches both.
-- **AI-written code in a software paper.** JOSS, the usual venue for research software, stated in
-  its pre-2026 policy that a codebase generated through AI prompts alone "does not necessarily
-  constitute the scholarly contribution" it publishes, and has since changed its scope rules [3].
-  A paper about RaunTruth must state how it was built and what the human contribution is.
-
-### To decide: what to cut
-
-The paper is one modality, one lab, one deep study across many datasets. Two product choices it
-raises, both the owner's:
-
-- **A study outside neuroscience** (the bookshelf reader) sits beside a pitch to neuroscientists.
-  Keep it out of the public pitch, or out of the public list.
-- **Breadth against depth.** A paper needs one study with human ground truth, baselines and a
-  finding more than it needs another study.
-
-### Missing
-
-- **A way to cite it.** No DOI, no citation file, no suggested methods sentence. A lab that uses a
-  study in a paper has nothing to cite, so RaunTruth earns no citations from the papers it serves.
-- **Released datasets.** STED-FM's own datasets each carry a DOI. A study's ground truth, once it is
-  human-made, could be released the same way and cited apart from the tool.
-- **Expert agreement figures.** No study yet reports how far two human annotators agree, the ceiling
-  any algorithm score should be read against.
-
-## Routes to publication
-
-Ordered from the nearest to the farthest, each with what it would need:
-
-1. **A partner lab's paper.** The nearest route: a lab's biology paper whose methods use a study,
-   with RaunTruth in the methods section, and its builders as authors where they contributed. The
-   tutorial already walks a lab from adding a study to publishing its results; a DOI is what turns
-   each such paper into a citation.
-2. **A preprint first.** With about 16 months from submission to acceptance at this level, a
-   bioRxiv preprint is how any of the routes below is seen in the meantime (the paper's own preprint
-   status was not checked).
-3. **A dataset or benchmark paper** from one study's human ground truth with its scores across
-   versions. *Scientific Data* publishes such benchmarks: the paper cites MedSegBench there [1].
+1. **Inside a lab's biology paper**, named in its methods section, and citable where the tool has a
+   DOI.
+2. **A preprint.** With about 16 months from submission to acceptance at this level, a bioRxiv
+   preprint is how work is seen in the meantime (the paper's own preprint status was not checked).
+3. **A dataset or benchmark paper.** *Scientific Data* publishes such benchmarks: the paper cites
+   MedSegBench there [1].
 4. **A software paper.** JOSS asks for a substantial scholarly effort (about three months of one
    person's work, by its reviewer guide) shown in the commit history, and reviews the code [3][4].
+   Its pre-2026 policy said a codebase generated through AI prompts alone "does not necessarily
+   constitute the scholarly contribution" it publishes; it has since changed its scope rules [3].
 5. **A methods paper in a journal like *Nature Methods*.** By this example: many datasets from
    several labs, the field's tools as baselines, a blind expert study, a biological finding, and
    code a referee can run. *Nature Methods*' editors ask referees to test code that is central to
@@ -208,6 +145,11 @@ is in the repo's algorithm-improvement list, which this page does not duplicate:
   ideas went to the repo's algorithm-improvement list. A review then corrected the author count, the
   reading of the annotation bottleneck, the scope of the pixel-metric and complexity findings, and
   dropped an unchecked licence comparison.
+- **2026-12-29** — the sections on what the findings mean for RaunTruth (what to highlight, reword,
+  cut or add) and its own publication routes moved out of the public wiki at the owner's request, as
+  product strategy rather than research; the routes became the field's venues. The key insight on
+  Claude-made labels and the one on RaunTruth's missing DOI left with them, and one on crowd labels
+  came in from the body. No field claim changed.
 
 ## Open questions
 
@@ -221,8 +163,6 @@ is in the repo's algorithm-improvement list, which this page does not duplicate:
 - Do labs cite the tools they use in a methods section, and how often a free tool without a DOI is
   cited at all, is not known.
 - How many human annotators per item does a reviewer in this field expect for a ground-truth set?
-- What would the labs who use RaunTruth themselves count as a reason to cite it? Nothing on this page
-  comes from them.
 
 ## Gaps / not verified
 
