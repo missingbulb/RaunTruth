@@ -138,8 +138,8 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
         ["Made by", "maker", cur ? dash(cur.made_by) : NONE], ["Last saved", "saved", m ? day(m.modified) : NONE], ["Started", "started", cur ? dash(cur.started) : NONE],
         ["Reviewed", "reviewed", cur && typeof cur.reviewed === "boolean" ? (cur.reviewed ? "Yes" : "No") : NONE],
         ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE]]),
-      field(chips, "Add a tag", (text) => on.tag(r.id, text), typed),
-      el("label", { className: "desc-row" }, el("span", { className: "hint" }, "Description"), desc), acts([r]), says, links);
+      field(chips, "Add a tag", (text) => on.tag(r.id, text), typed), says,
+      el("label", { className: "desc-row" }, el("span", { className: "hint" }, "Description"), desc), acts([r]), links);
     return box;
   }
   // an icon link with its words beside it
@@ -172,7 +172,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const pics = el("div", { className: "detail-pics" }, ...rs.slice(0, 3).map((r) => big(r.id)));
     box.append(el("h3", { className: "detail-name" }, `${n} images`), pics, ...(all.childElementCount ? [el("h4", {}, `Tags on all ${n}`), all] : []),
       ...(some.childElementCount ? [el("h4", {}, "On some"), some] : []),
-      field([], `Add a tag to the ${n} images`, (text) => on.tagMany(ids, text), typed), acts(rs), msg);
+      field([], `Add a tag to the ${n} images`, (text) => on.tagMany(ids, text), typed), msg, acts(rs));
     return box;
   }
 
