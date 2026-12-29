@@ -382,5 +382,5 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 5, title: "Undo, redo", text: "[Ctrl]+[Z] undoes your last edit, [Ctrl]+[Y] redoes it, all the way back to the algorithm's run.", needs: ["annotating", "keyboard"], retires: { keys: ["gt-undo", "gt-redo"] }, demo: "undo" },
+  { n: 5, for: "tag", title: "Undo, redo", text: "[Ctrl]+[Z] undoes your last edit, [Ctrl]+[Y] redoes it, all the way back to the algorithm's run.", needs: ["annotating", "keyboard"], retires: { keys: ["gt-undo", "gt-redo"] }, demo: "undo" },
 ]);

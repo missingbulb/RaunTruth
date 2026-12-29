@@ -28,5 +28,5 @@ export function areaMap(body, { n, state, now, pick }) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 13, title: "The tile map", text: "While you annotate, the tile map in the Analysis Tasks shows each tile as done, begun or not started; click a tile to go there.", needs: ["areas"], demo: "areas" },
+  { n: 13, for: "tag", title: "The tile map", text: "While you annotate, the tile map in the Analysis Tasks shows each tile as done, begun or not started; click a tile to go there.", needs: ["areas"], demo: "areas" },
 ]);
