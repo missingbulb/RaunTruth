@@ -89,7 +89,7 @@
 #scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
 #empty { place-self: safe center; width: min(38em, 100%); padding: 12px 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 /* the tip card of the empty viewer (req/shell/image/tips): tinted and afloat, so it reads as a tip and not a panel */
-#idle-tip { position: relative; width: min(30em, 100%); margin: 0 auto; padding: 24px 18px 10px; background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+#idle-tip { position: relative; width: min(30em, 100%); height: 293px; margin: 0 auto; padding: 24px 18px 10px; background: color-mix(in srgb, var(--accent) 9%, var(--panel));
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 16px;
   box-shadow: 0 2px 6px var(--shadow-soft), 0 18px 48px var(--tip-shadow), 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
 #idle-tip::before { content: ""; position: absolute; left: calc(50% - 18px); top: -19px; width: 36px; height: 36px; border-radius: 50%;
@@ -98,7 +98,6 @@
 /* one size for every tip, so the card is centred and Next tip stays put whatever a tip holds: the picture takes the room
    the words leave */
 .tip-card { display: flex; flex-direction: column; height: 285px; box-sizing: border-box; }
-#idle-tip { height: 293px; }
 .tip-card .tip-demo { flex: 1 1 0; min-height: 0; }
 .tip-card .tip-demo[hidden] + p { margin-block: auto; }
 .tip-card .tip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--fs-6); color: var(--dim); }
