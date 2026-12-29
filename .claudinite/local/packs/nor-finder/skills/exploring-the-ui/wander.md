@@ -16,4 +16,5 @@ follow what catches it:
 - When something looks wrong, stay with it: do it again, do it another way, find what it takes. When it does not,
   move on after two or three actions; do not work through a view control by control.
 - Do some things out of their usual order, leave some half done, and come back to them.
-- Use all {{STEPS}} actions. A walk that ends early has not looked. Then end with `{{PAGE}} end`.
+- Use all {{STEPS}} actions. A walk that ends early has not looked. Then end with
+  `{{PAGE}} end --findings N`, N how many you will report, none being a fine answer.

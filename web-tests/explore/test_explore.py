@@ -122,10 +122,14 @@ def test_the_browsers_404_for_a_file_removed_behind_the_page_is_no_finding_of_it
 @pytest.mark.chromium_only
 def test_a_screenshot_for_the_owner_has_two_device_pixels_to_a_css_pixel(tmp_path):
     from PIL import Image
-    run = explore(tmp_path, '--world', 'phone', '--seed', '1', '--steps', '4', '--plant', 'style:#user-menu summary { position: relative; left: 300px !important }')
-    shots = [f['ownerShot'] for f in run['findings'] if f.get('ownerShot') and 'user-menu' in f['what']]
+    # an address the site does not have never settles, which no rule names: a person judges it, by its picture
+    plan = {'world': {'name': 'visitor', 'path': os.path.join(HERE, 'worlds', 'visitor.json')}, 'seed': 1, 'focus': [], 'plants': [],
+            'steps': [{'i': 0, 'action': {'kind': 'event', 'event': 'visit', 'to': '/web/none', 'family': 'an address'}}]}
+    (tmp_path / 'plan.json').write_text(json.dumps(plan))
+    run = explore(tmp_path, '--replay', str(tmp_path / 'plan.json'))
+    shots = [f['ownerShot'] for f in run['findings'] if f['class'] == 'unfamiliar']
     assert shots, run['findings']
-    assert Image.open(tmp_path / shots[0]).size[0] == 2 * 390
+    assert Image.open(tmp_path / shots[0]).size[0] == 2 * 1400
 
 
 def test_a_press_repeated_that_answers_as_before_is_not_a_dead_control(tmp_path):
@@ -386,11 +390,14 @@ def test_a_row_that_moves_in_its_list_is_not_a_control_lost_by_undo():
         change: { controls: { added: [], removed: [], changed: ['#eh-list'] } } } });
     const found = (before, after) => ORACLES.reverts(step(before, after)).length;
     console.log(JSON.stringify([found([row(2)], [row(1)]), found([row(2)], []),
-      found([row(1), row(2)], [row(1)]), found([row(1)], [row(1), row(2)])]));
+      found([row(1), row(2)], [row(1)]), found([row(1)], [row(1), row(2)]),
+      found([row(1), { key: '#point-menu > button:nth-of-type(1)', pressed: null, value: null }], [row(1)])]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    moved, lost, one_of_two_lost, one_too_many = json.loads(r.stdout)
+    moved, lost, one_of_two_lost, one_too_many, menu_closed = json.loads(r.stdout)
+    # a right-click menu open before the step closed at the next press, which no undo opens again
+    assert menu_closed == 0
     assert moved == 0 and lost == 1
     assert one_of_two_lost == 1 and one_too_many == 1
 
@@ -472,6 +479,7 @@ def test_what_a_look_reads_of_a_wrapped_link_and_a_dialog_over_a_dialog():
 
 
 SESSION = os.path.join(HERE, 'session.mjs')
+BRIEFS = os.path.join(HERE, '..', '..', '.claudinite', 'local', 'packs', 'nor-finder', 'skills', 'exploring-the-ui')
 
 
 class Session:
@@ -488,7 +496,7 @@ class Session:
         return r.returncode, r.stdout + r.stderr
 
     def log(self):
-        code, said = self.page('end')
+        code, said = self.page('end', '--findings', '0')
         assert code == 0, said
         with open(os.path.join(self.out, 'session.json'), encoding='utf-8') as f:
             return json.load(f)
@@ -991,7 +999,7 @@ def test_everyone_walks_every_week_the_security_testers_in_turn_and_meets_every_
         assert len({(s['world'], s['goal']) for s in users}) == len(users)
         # only a user comes for something; the rest wander
         assert all(s.get('goal') for s in users) and not any(s.get('goal') for s in week if s['persona'] != 'user')
-    desks = {n: w for n, w in got['worlds'].items() if not w.get('viewport') or w['viewport']['width'] >= 600}
+    desks = got['worlds']
     goals = {(n, g) for n, w in desks.items() for g in w['goals']['goals']}
     walks = [s for week in got['weeks'] for s in week]
     # every goal is tried by every kind of user, not by the same few each time
@@ -1122,3 +1130,164 @@ def test_a_study_opened_by_its_second_manager_is_as_the_first_left_it(tmp_path):
         assert code == 0 and re.search(r'^\s+\d+\. (row|link|button|choice) "TestStudy', said, re.M), said
     finally:
         s.page('end')
+
+
+@pytest.mark.chromium_only
+def test_a_walker_reads_pictures_of_the_pages_own_size_and_zooms_on_the_sharp_one(tmp_path):
+    from PIL import Image
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
+    try:
+        shot = re.search(r'^Screenshot: (.*)$', s.first, re.M).group(1)
+        marked = re.search(r'(/\S+-numbered\.png)', s.first).group(1)
+        plain = Image.open(shot)
+        # a model pays by the pixel: one a CSS pixel for each look, two kept beside it for who judges the finding
+        assert plain.size == Image.open(marked).size == (1400, 900)
+        assert Image.open(shot.replace('.png', '-sharp.png')).size == (2800, 1800)
+        version = numbered(s.first, 'button "v')
+        code, said = s.page('zoom', version)
+        assert code == 0, said
+        near = Image.open(re.search(r'(/\S+\.png)', said).group(1))
+        # the control is drawn at the sharp one's size, with what is round it, and never the whole screen again
+        assert near.width >= 400 and near.width * near.height <= 1400 * 900 / 2, near.size
+        code, said = s.page('zoom', '999')
+        assert code == 2 and 'Refused' in said, said
+        log = s.log()
+    finally:
+        s.page('end')
+    assert log['steps'] == [], 'a closer look is no action'
+
+
+@pytest.mark.chromium_only
+def test_a_tester_says_how_many_findings_it_reports_before_its_walk_ends(tmp_path):
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'qa')
+    try:
+        for said_so in ([], ['--findings', 'some'], ['--findings', '-1']):
+            code, said = s.page('end', *said_so)
+            assert code == 2 and '--findings' in said, said
+        code, said = s.page('end', '--findings', '2')
+        assert code == 0, said
+    finally:
+        s.page('end', '--findings', '0')
+    assert json.loads((tmp_path / 's' / 'session.json').read_text(encoding='utf-8'))['reported'] == 2
+
+
+def test_a_run_is_not_to_be_filed_until_every_walk_is_accounted_for(tmp_path):
+    cast = tmp_path / 'cast'
+    walks = {'user-careful-tagged': 'user', 'qa-forms-owner': 'qa', 'qa-idle-owner': 'qa', 'security-links-tagged': 'security', 'designer-access-tiles': 'designer'}
+
+    def write(name, said):
+        (cast / name).mkdir(parents=True, exist_ok=True)
+        (cast / name / 'session.json').write_text(json.dumps(said), encoding='utf-8')
+        (cast / name / 'seen').mkdir(exist_ok=True)
+        (cast / name / 'seen' / 'look-001.png').write_bytes(b'png')
+
+    def judged(text):
+        (cast / 'judged').mkdir(exist_ok=True)
+        (cast / 'judged' / '1.md').write_text(text, encoding='utf-8')
+
+    def account():
+        r = run_driver(os.path.join(HERE, 'account.mjs'), str(cast), check=False)
+        return r.returncode, r.stdout + r.stderr
+
+    cast.mkdir()
+    (cast / 'cast.json').write_text(json.dumps([{'walk': n, 'persona': p} for n, p in walks.items()]), encoding='utf-8')
+    code, said = account()
+    assert code == 1 and all(f'{n}: ' in said for n in walks), said
+    write('user-careful-tagged', {'persona': 'user', 'steps': []})
+    write('qa-forms-owner', {'persona': 'qa', 'reported': 2, 'steps': []})
+    write('qa-idle-owner', {'persona': 'qa', 'reported': 0, 'steps': []})
+    write('designer-access-tiles', {'persona': 'designer', 'steps': []})
+    whole = """## qa-forms-owner finding 1: bug
+Pictures opened: {cast}/qa-forms-owner/seen/look-001.png
+## qa-forms-owner finding 2: known #1840 item 10
+## user-careful-tagged goal: gave-up
+Pictures opened: {cast}/user-careful-tagged/seen/look-001.png
+## designer-access-tiles not walked: the page closed under it
+## security-links-tagged not walked: its walker declined
+""".format(cast=cast)
+    judged(whole)
+    code, said = account()
+    assert code == 0, said
+    # who did not walk is told, for the issue to say
+    assert '5 walks: 3 walked, 2 not' in said and 'its walker declined' in said, said
+    # each way a walk is lost: its goal unjudged, a finding unjudged, a verdict with no picture opened or one that is not the walk's
+    picture = f'{cast}/user-careful-tagged/seen/look-001.png'
+    for broken, names in (
+        (whole.replace('## user-careful-tagged goal: gave-up', '## something else'), 'its goal'),
+        (whole.replace('qa-forms-owner finding 2', 'qa-forms-owner finding 3'), 'finding 2'),
+        (whole.replace(f'Pictures opened: {cast}/qa-forms-owner/seen/look-001.png\n', ''), 'finding 1'),
+        (whole.replace(picture, picture.replace('001', '099')), 'its goal'),
+        (whole.replace('goal: gave-up', 'goal: fine'), 'its goal'),
+        (whole.replace('not walked: its walker declined', 'not walked:'), 'security-links-tagged'),
+    ):
+        judged(broken)
+        code, said = account()
+        assert code == 1 and names in said, (names, said)
+    # who gave no count of what they report cannot be held to one
+    judged(whole.replace('## designer-access-tiles not walked: the page closed under it\n', ''))
+    code, said = account()
+    assert code == 1 and 'designer-access-tiles' in said, said
+
+
+def test_what_the_page_is_meant_to_do_is_found_by_the_words_on_the_screen():
+    script = os.path.join(HERE, 'meant.mjs')
+
+    def meant(*args):
+        r = run_driver(script, *args, check=False)
+        return r.returncode, r.stdout + r.stderr
+
+    code, everything = meant()
+    ids = re.findall(r'^(req/\S+)  ', everything, re.M)
+    with open(os.path.join(HERE, '..', '..', 'dev', 'requirements', 'requirements.md'), encoding='utf-8') as f:
+        written = re.findall(r'^- `(req/[^`]+)`', f.read(), re.M)
+    assert code == 0 and ids == written and len(ids) > 100
+    # by words, whatever their case, wherever in a requirement they stand; each named with its first sentence
+    code, said = meant('damaged', 'LASSO')
+    found = re.findall(r'^(req/\S+)  ', said, re.M)
+    assert code == 0 and 0 < len(found) < len(ids) / 4, said
+    # an id gives its paragraph whole, details too, and not the next one's
+    code, said = meant('req/shell/study/members')
+    assert code == 0 and "A study's root is members-only on Drive" in said and 'req/shell/study/directory` The site deploys' not in said, said
+    assert meant('req/' + 'none-such')[0] == 1 and meant('zqxjk')[0] == 1
+
+
+@pytest.mark.chromium_only
+def test_a_study_whose_members_do_not_name_you_is_closed_to_you_on_drive(tmp_path):
+    s = Session(tmp_path / 's', '--world', 'stranger', '--persona', 'security')
+    try:
+        with open(os.path.join(HERE, '..', '..', 'studies', 'nor', 'study.json'), encoding='utf-8') as f:
+            root = re.search(r'/folders/([\w-]+)', json.load(f)['root']).group(1)
+        code, said = s.page('drive', 'read', root)
+        assert code == 2 and 'Drive refuses' in said and 'there is nothing' in said, said
+        # the site's own pages, by the addresses the brief gives
+        with open(os.path.join(BRIEFS, 'security-brief.md'), encoding='utf-8') as f:
+            addresses = re.findall(r'`(/web/[^`\s]*)`', f.read())
+        assert len(addresses) >= 3
+        for at in addresses:
+            code, said = s.page('visit', at, '--expect', 'it opens')
+            assert code == 0 and 'did not take it' not in said and 'Not found' not in said, (at, said)
+            s.page('saw', '--as-expected', 'yes', 'it did')
+    finally:
+        s.page('end', '--findings', '0')
+
+
+def test_a_checkout_that_has_not_built_the_site_is_built_before_its_walk(tmp_path):
+    script = """
+    import sys
+    sys.path.insert(0, sys.argv[1])
+    import prepare
+    made = []
+    prepare.built(sys.argv[2], lambda: made.append(1))
+    print(len(made))
+    """
+    import textwrap
+
+    def builds():
+        r = subprocess.run(['python3', '-c', textwrap.dedent(script), HERE, str(tmp_path)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return int(r.stdout)
+
+    for name in ('version_history.json', 'studies.json', 'literature.json'):
+        assert builds() == 1, name
+        (tmp_path / name).write_text('[]', encoding='utf-8')
+    assert builds() == 0

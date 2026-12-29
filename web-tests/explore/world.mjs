@@ -76,6 +76,9 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     if (fs.existsSync(file)) w.github.serves(id, { schema: fs.readFileSync(file, "utf8") });
   }
   root.writableOnlyBy(...(d.writers || []));
+  // every other study's folder is its members' alone, as each study's is on the live Drive (req/shell/study/members): who
+  // runs this world's study is a member of them all, and no one else is
+  for (const id of drive.studies.filter((id) => id !== world.study)) w.of(drive.rootOf(id)).readableBy(...(d.writers || [])).writableOnlyBy(...(d.writers || []));
   // folders: the study file's listed data folders, by their names in the root, and the index of the images they hold
   // that the study accepts, as Study Setup writes it; taggers: who Drive lets write them besides the writers, which
   // lets them hand in models (req/shell/data/roles)

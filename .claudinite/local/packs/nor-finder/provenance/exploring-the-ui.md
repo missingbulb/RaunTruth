@@ -88,3 +88,19 @@
 - **Rejected:** everyone wandering, which loses whether a person can get a thing done; QA reading all
   the requirements first, long and reread at every step: they read each view's before acting there.
 - **Retire when:** wanderers find no more than the random walk does over two months.
+
+## 2026-12-29 · strengthened · walkers and judges start empty; a lost walk stops the filing; the judge names its pictures
+- **Source:** the owner, shown what the week's subagents did and cost: "Is it possible to spin up
+  sessions without the 89,000 tokens?", then "Make all those fixes".
+- **Reason:** each subagent began by reading 89,000 tokens of rules written for developers, which
+  cost about a third of its walk and spoiled a user's ignorance; a user who never found how to mark
+  a damaged area was passed to no judge and reached no issue; a judge named six things and opened
+  pictures for two, blaming the made-up study for what the page itself hides.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Mechanism:** `.claude/agents/page-explorer.md`, two tools and no project rules, measured at
+  3,900 tokens; `account.mjs`, exit 1 while a walk is lost; `meant.mjs` in place of a requirements
+  file too long to read; pictures of one pixel to a CSS pixel, the sharp ones beside them.
+- **Rejected:** the phone world, whose every finding was accepted already
+  (`req/shell/browsers/supported`).
+- **Retire when:** subagents start without the project's rules by themselves.

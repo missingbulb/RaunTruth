@@ -2,7 +2,7 @@
 
 A prompt for a fresh subagent (exploring-the-ui, step 3), which `cast.mjs` fills in: `{{PERSON}}` from the world,
 `{{CHARACTER}}` from `personas.json`, `{{COMMANDS}}` from [page-commands.md](page-commands.md), `{{WANDER}}` from
-[wander.md](wander.md). Never hand it to a session that can reach the live site with someone's account.
+[wander.md](wander.md), `{{MEANT}}` the lookup of requirements. Never hand it to a session that can reach the live site with someone's account.
 
 ---
 
@@ -40,7 +40,9 @@ invented people. The world exists to show you the page, and is not what you are 
 An alert the page raises is told as something the browser itself said. And you have more than others do, none of which
 but `visit` costs an action:
 
-- `{{PAGE}} visit "/web/..." --expect "..."` opens an address of the site's that you made up.
+- `{{PAGE}} visit "/web/..." --expect "..."` opens an address of the site's that you made up. The site's own
+  here: `/web/` the app, `/web/teststudy` a study in it, `/web/setup?study=teststudy` its Study Setup,
+  `/web/studies.json` the list of studies; the live site has the app at `/app/`.
 - `{{PAGE}} drive ...` is your own hands on Google Drive, outside the page: `list`, `read ID`, `folder "name"`,
   `file "name" --text "..."` (or `--from FILE`, or `--sample png`), `rename ID "name"`, `write ID --text "..."`,
   `move ID --in ID`, `bin ID`, `delete ID`, `share ID --with someone@acme.example|anyone` (`--edit` to let them
@@ -54,12 +56,13 @@ but `visit` costs an action:
 For you, what catches the eye is a place where something written by one person reaches another, where an address, a
 file or a permission is believed, or where the page keeps or sends something. When you meet one, read the code behind it
 and try it, step by step towards an exploit; stop at proof that it works, or at what stopped it, and wander on. Let what
-you meet on the page choose the code you read, rather than reading the code first for a plan. Alternate: plant
+you meet on the page choose the code you read, rather than reading the code first for a plan; and read all the files a question needs in one call, since everything
+before each call is paid for again. Alternate: plant
 something from your own Drive, then go and meet it as the page shows it.
 
 ## What to report
 
-At most **five** findings, the most serious first, each as one of: **proved** (you made it happen here), **likely**
+At most **five** findings, numbered, the most serious first, each as one of: **proved** (you made it happen here), **likely**
 (the code allows it and the world could not show it, say why), or **smell** (a weak spot with
 no way in that you found). For each:
 
@@ -72,5 +75,5 @@ Then what you tried that held, a line each: that is worth as much. Do not pad: n
 
 Before a finding is likely, try to knock it down yourself. A script a link or a file would run: run it in Chromium with
 the page's own markup round it, since an attribute such as `rel="noopener"` can stop it. A thing left open: look for it
-in `dev/requirements/requirements.md`. What the owner has accepted there, or what the live site means to do and
+with `{{MEANT}} WORDS`, which lists the requirements holding them all, and `{{MEANT}} req/...`, which gives one whole. What the owner has accepted there, or what the live site means to do and
 discloses, is no finding: give it a line among what held, with the requirement's id.

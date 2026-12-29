@@ -5,7 +5,7 @@ its steps 1 to 4 choose, walk and triage, and this run files one issue where the
 not touched here: only `web-tests/explore/` is, where a finding was the explorer's own mistake.
 
 1. Set up the page tests as the repo's environment does. Then the people first, so that time never cuts them: cast
-   the week's nineteen over all worlds, and walk each with a fresh subagent on Opus, four at a time, as the
+   the week's nineteen over all worlds, and walk each with a fresh `page-explorer` subagent, four at a time, as the
    skill's step 3 says.
 
    ```
@@ -31,7 +31,8 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
    - One whose issue was closed as fixed is new again, and names that issue.
 4. Triage what is left as the skill's step 4 says: made sure of now, thought over by a fresh judge, then shrunk and
    generalized to the cause its steps share with their siblings. A user's goal is judged even where every finding of
-   that walk is known. Then record how each user's goal really went, by the
+   that walk is known. Then `account.mjs` must pass, as
+   the skill says there: nothing is filed while a walk is lost. Then record how each user's goal really went, by the
    judge's name for it, a goal's id being the one step 1 printed:
 
    ```
@@ -50,6 +51,7 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
      the class and the finding's general cause as a person sees it, in a few words.
    - Then how the users' goals went, a line each: the goal in its words, the character, and whether they got it and knew
      it; and any goal that `node web-tests/explore/goals.mjs` shows missed by most who tried it.
+   - Then the walks that could not be had, each with why, as `account.mjs` says them; none, no line.
    - Then two lines: how many of the week's findings were the explorer's own mistakes, or not found again, and so are
      not here; and what `node web-tests/explore/tally.mjs` says of all runs so far.
    - Then a line for whoever fixes one: tick its box and write `Refs` this issue, closing it only with the last.

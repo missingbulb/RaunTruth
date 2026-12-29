@@ -93,7 +93,7 @@ export const ORACLES = {
   },
   overflow(s) {
     if (!s.after.overflow || (s.before.overflow && s.before.overflow.past[0] === s.after.overflow.past[0])) return [];
-    return [{ class: s.width < 600 ? "call" : "bug", sig: `overflow ${s.width} ${s.after.overflow.past[0]}`,
+    return [{ class: "bug", sig: `overflow ${s.width} ${s.after.overflow.past[0]}`,
       what: `the page scrolls sideways at ${s.width}px wide, by ${s.after.overflow.by}px, after ${where(s.action)}: ${s.after.overflow.past.join(", ")} past the edge` }];
   },
   linksLead(s) {
@@ -103,13 +103,6 @@ export const ORACLES = {
   stayInTheApp(s) {
     if (!s.before.app || s.after.app || s.action.kind === "event") return [];
     return [{ class: "call", sig: `left the app ${s.action.key || s.action.press}`, what: `${where(s.action)} left the app for ${s.after.url} (${s.after.title || "no title"})` }];
-  },
-  // in a window narrower than a laptop's, a control cut off at its right edge, which the page clips rather than
-  // scrolls to: the page supports no phone or tablet (req/shell/browsers/supported), so the owner's call
-  cutOff(s) {
-    if (s.width >= 600) return [];
-    return s.after.controls.filter((c) => c.right > s.after.width + 1)
-      .map((c) => ({ class: "call", sig: `cut off ${s.width} ${c.key}`, what: `${c.key} ("${c.text}") is cut off at the window's right edge at ${s.width}px wide, ${c.right - s.after.width}px past it, after ${where(s.action)}` }));
   },
   settles(s) {
     return s.settled === true ? [] : [{ class: "unfamiliar", sig: `unsettled ${s.family.family}`, what: `the page had not settled after ${where(s.action)}: ${s.settled}` }];
@@ -139,7 +132,7 @@ export const ORACLES = {
     if (s.family.after && ![...made.added, ...made.removed, ...made.changed].some((k) => new RegExp(s.family.after).test(k))) return [];
     // a list rebuilt puts a row at another place, which is not a control lost: a key leaves its place out,
     // and rows then alike are told by how many there are
-    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved/.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
+    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved|^#point-menu /.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
     const was = keys(s.previous.before), is = keys(s.after);
     const beyond = (these, those) => { const left = [...those]; return these.filter((k) => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); return i < 0; }); };
     const lost = beyond(was, is), more = beyond(is, was);

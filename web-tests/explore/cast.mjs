@@ -1,7 +1,8 @@
 // Who walks the page this time (nor-finder's exploring-the-ui skill): one pool, every character of personas.json, each in
 // a world. A user comes for one of the world's goals; a QA tester, a designer and a security tester wander. A seed, the
 // week's number say, moves everyone on to other places, so that in time each character meets each world, and each user
-// each goal. Each session's folder is given its brief filled in, and the command that starts the session is printed.
+// each goal. Each session's folder is given its brief filled in, and the command that starts the session is printed;
+// DIR/cast.json lists them all, which account.mjs holds the run to.
 //   node web-tests/explore/cast.mjs --seed 53 [--users N] [--qa N] [--designers N] [--security N] [--steps 25] [--worlds owner,annotator] [--out DIR]
 //       a count left out is every character of that kind, and two security testers, who go in turn
 import fs from "node:fs";
@@ -20,13 +21,11 @@ export const personas = () => JSON.parse(fs.readFileSync(path.join(HERE, "person
 export const worlds = () => Object.fromEntries(fs.readdirSync(path.join(HERE, "worlds")).filter((f) => f.endsWith(".json")).sort()
   .map((f) => [f.slice(0, -5), JSON.parse(fs.readFileSync(path.join(HERE, "worlds", f), "utf8"))]));
 
-// the page supports no phone, whose layout is the seeded walk's to look at
-const atADesk = (w) => !w.viewport || w.viewport.width >= 600;
 // someone with an account who does not run the study: who does has nothing left to take
 const mayAttack = (w) => !!w.user && !(w.drive.writers || []).includes(w.user.email);
 
 export function cast({ seed, counts = {}, only = null }) {
-  const all = Object.entries(worlds()).filter(([name, w]) => (!only || only.includes(name)) && w.goals && atADesk(w)), people = personas();
+  const all = Object.entries(worlds()).filter(([name, w]) => (!only || only.includes(name)) && w.goals), people = personas();
   // each world's first goal, then each one's second: neighbours in the list are different people
   const most = Math.max(0, ...all.map(([, w]) => w.goals.goals.length));
   const errands = Array.from({ length: most }, (_, k) => all.filter(([, w]) => w.goals.goals[k])
@@ -52,7 +51,7 @@ const part = (name) => fs.readFileSync(path.join(BRIEFS, `${name}.md`), "utf8").
 export function brief(session, page, steps = STEPS) {
   const who = personas()[session.persona].find((p) => p.id === session.character);
   const character = `${who.about} You care most about ${who.interest}. What annoys you: ${who.peeve}. Your way: ${who.habit}.`;
-  const filled = { PERSON: session.person, GOAL: session.goal, CHARACTER: character, PAGE: page, STEPS: steps, START: session.start };
+  const filled = { PERSON: session.person, GOAL: session.goal, CHARACTER: character, PAGE: page, MEANT: `node ${path.join(HERE, "meant.mjs")}`, STEPS: steps, START: session.start };
   return part(`${session.persona}-brief`).replace("{{COMMANDS}}", () => part("page-commands")).replace("{{WANDER}}", () => part("wander"))
     .replace(/\{\{(\w+)\}\}/g, (_, k) => filled[k]) + "\n";
 }
@@ -66,8 +65,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const counts = Object.fromEntries([["user", args.users], ["qa", args.qa], ["designer", args.designers], ["security", args.security]].filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
   const steps = Number(args.steps ?? STEPS);
   if (!(Number.isInteger(steps) && steps > 0)) { console.error("--steps takes how many actions each walk may have."); process.exit(2); }
-  for (const s of cast({ seed: Number(args.seed), counts, only })) {
-    const dir = path.join(out, `${s.persona}-${s.character}-${s.world}`);
+  const walks = cast({ seed: Number(args.seed), counts, only }).map((s) => ({ ...s, walk: `${s.persona}-${s.character}-${s.world}` }));
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, "cast.json"), JSON.stringify(walks, null, 1) + "\n");
+  for (const s of walks) {
+    const dir = path.join(out, s.walk);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "brief.md"), brief(s, path.join(dir, "page"), steps));
     console.log(`${s.persona}, ${s.character}, in ${s.world}${s.goalId ? `, for goal ${s.goalId}` : ", wandering"}: hand a fresh subagent ${path.join(dir, "brief.md")} once this has started its page:`);

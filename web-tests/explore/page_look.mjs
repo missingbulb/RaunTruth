@@ -103,7 +103,7 @@ export const look = (page) => page.evaluate(() => {
   const notice = document.querySelector("#notice");
   if (notice) vars.notice = !notice.hidden;
   const focused = document.activeElement;
-  // what lies past the window's right edge, the page scrolling sideways: phone width's first failure
+  // what lies past the window's right edge, the page scrolling sideways
   const wide = html.scrollWidth > html.clientWidth + 1;
   return {
     url: location.pathname + location.search + location.hash, title: document.title, html: { ...html.dataset }, classes: [...html.classList].sort(),

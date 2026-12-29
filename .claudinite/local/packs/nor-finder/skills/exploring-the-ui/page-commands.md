@@ -12,6 +12,8 @@ A part of each brief (`{{COMMANDS}}`), which `cast.mjs` puts in; `{{PAGE}}` is t
 - `{{PAGE}} look` writes a screenshot and prints what you can use, each thing with a number. Open the screenshot
   with your image-reading tool and look at it: the page says more than the list does. A second picture has each
   number drawn on the thing it names.
+- `{{PAGE}} zoom N` writes a closer picture of what is round thing number N, from the last screenshot, for small print
+  or a fine edge.
 - `{{PAGE}} act N --expect "<what I think will happen>"` presses thing number N. Other forms, each with `--expect`:
   `type N "text"` (add `--enter` to press Enter), `key Escape`, `key ArrowRight --on N` for a slider,
   `hover N`, `act N --choose "an option"` for a list, `act N --at 0.3,0.6` to click a place on a picture (across,
@@ -28,4 +30,4 @@ A part of each brief (`{{COMMANDS}}`), which `cast.mjs` puts in; `{{PAGE}}` is t
 **Before each action, commit to a guess**: what will it do? Say it concretely ("a window opens listing my images", not
 "something happens"). "Partly" and "no" are the valuable answers afterwards: be honest.
 
-The walk has {{STEPS}} actions; looking, judging and noting cost none.
+The walk has {{STEPS}} actions; looking, zooming, judging and noting cost none.
