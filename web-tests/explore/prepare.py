@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import sys
+import tempfile
 import zlib
 
 import numpy as np
@@ -100,6 +101,21 @@ def prepare(world_path, out):
     return {'answers': answers, 'studies': studies, 'rootDir': str(root), 'files': files}
 
 
+def built(web, build):
+    """Has the build write what the page reads and a checkout does not carry, where it is not there yet: without it
+    every world finds the same missing file."""
+    if not all(os.path.exists(os.path.join(web, f)) for f in ('version_history.json', 'studies.json', 'literature.json')):
+        build()
+
+
+def build_lists():
+    import build
+    import version_history
+    build.write_json(version_history.OUT, version_history.history(build.ROOT), indent=1)
+    build.write_json(os.path.join(build.WEB, 'studies.json'), build.studies(build.ROOT), indent=1)
+    build.write_json(os.path.join(build.WEB, 'literature.json'), build.literature(build.ROOT), indent=1)
+
+
 def kept(world_path, folder):
     """What prepare gives for the world, made in folder by the first to ask for its Drive tree and given as made to
     each one after, those asking meanwhile waiting for it."""
@@ -118,4 +134,8 @@ def kept(world_path, folder):
 if __name__ == '__main__':
     world_path, out = sys.argv[1:3]
     folder = os.environ.get('EXPLORE_PREPARED')
+    # walks start side by side: one builds, the others wait for it
+    with open(os.path.join(tempfile.gettempdir(), 'explore-building'), 'w') as building:
+        fcntl.flock(building, fcntl.LOCK_EX)
+        built(os.path.join(HERE, '..', '..', 'web'), build_lists)
     print(json.dumps(kept(world_path, folder) if folder else prepare(world_path, out)))
