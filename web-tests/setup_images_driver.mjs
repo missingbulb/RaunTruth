@@ -262,11 +262,13 @@ for (const width of [wideWindow.width, 600]) {
   await page.setViewportSize({ width, height: wideWindow.height });
   const fit = await look(page, () => [...document.querySelectorAll("#images-rows .img-row.wanted .strip")].map((s) => {
     const word = document.createRange(); word.selectNodeContents(s);
-    const w = word.getBoundingClientRect(), b = s.getBoundingClientRect();
+    const w = word.getBoundingClientRect(), b = s.getBoundingClientRect(), c = s.closest(".img-row").getBoundingClientRect();
     return { word: [w.left, w.right, w.top, w.bottom], strip: [b.left, b.right, b.top, b.bottom],
+      full: Math.abs(b.top - c.top) <= 1 && Math.abs(b.bottom - c.bottom) <= 1,
       inside: w.left >= b.left - 0.5 && w.right <= b.right + 0.5 && w.top >= b.top - 0.5 && w.bottom <= b.bottom + 0.5 };
   }));
   await check(fit.length === 2 && fit.every((f) => f.inside), `and in a window ${width} px wide the word is whole inside its strip`, fit);
+  await check(fit.every((f) => f.full), `and in a window ${width} px wide the strip runs the card's whole height`, fit);
 }
 await page.setViewportSize(wideWindow);
 await clearSelection();
