@@ -2,6 +2,7 @@
 // is the one the page runs, with no choice of it on the page. A (?) beside Run algorithm opens a popup saying how it works,
 // how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
 // one it is; whoever runs each of them in turn (a batch, req/setup/batch) chooses through the same reading.
+import { work } from "../../base/pending.js";
 import { redraw } from "../../base/redrawn.js";
 /** @import { StudyAlgorithm, StudyManifest } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -25,10 +26,10 @@ const stampOf = (v) => {
  * @param {object} deps
  * @param {Query} deps.$
  * @param {(text: string | string[]) => DocumentFragment} deps.outline
- * @param {(text: string, err?: boolean) => void} deps.status
+ * @param {(lead: string, e: unknown) => void} deps.failed says on the status line what failed, and why
  * @param {string} deps.repo
  */
-export function algorithmChoice({ $, outline, status, repo }) {
+export function algorithmChoice({ $, outline, failed, repo }) {
   const box = $("#algorithm-help"), scoring = $("#scoring-note"), heard = /** @type {((key: string) => void)[]} */ ([]);
   let list = /** @type {StudyAlgorithm[]} */ ([]), doc = /** @type {{measured?: string} | null} */ (null), ready = /** @type {Promise<StudyAlgorithm[]>} */ (Promise.resolve([])), key = /** @type {string | null} */ (null);
   const chosen = () => list.find((a) => a.key === key);
@@ -74,7 +75,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
       box.hidden = !named;
       if (!named) { ready = Promise.resolve([]); return; }
       /** @param {string} rel */
-      const json = (rel) => (asked[rel] ?? fetch(base + rel)).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); });
+      const json = (rel) => work.during((asked[rel] ?? fetch(base + rel)).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); }), "the study's algorithms read");
       ready = Promise.all([json(named.list), named.metrics ? json(named.metrics) : {}])
         .then(/** @type {(got: [StudyAlgorithm[], Metrics]) => StudyAlgorithm[] | Promise<never>} */ ([own, m]) => {
           if (signal.aborted) return new Promise(() => {});
@@ -83,10 +84,11 @@ export function algorithmChoice({ $, outline, status, repo }) {
           doc = { measured: m.measured };
           list = own.map((a) => { const v = m.versions?.[a.key]; return v ? { ...a, precision: v.precision, recall: v.recall, note: v.note, stamp: stampOf(v) } : a; });
           $("#scoring-part").hidden = !m.scoring;
+          // redrawn whole: drawn once, as the study opens
           scoring.replaceChildren(...(m.scoring ? [outline(m.scoring)] : []));
           key = defaults[0].key; about();
           return list;
-        }).catch((e) => { if (signal.aborted) return new Promise(() => {}); status(`The study's algorithm could not be read: ${e.message || e}`, true); return []; });
+        }).catch((e) => { if (signal.aborted) return new Promise(() => {}); failed("Algorithm not read", e); return []; });
     },
     // the study leaving: as before any study came in
     leave() {

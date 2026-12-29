@@ -184,11 +184,12 @@
       "path": ".claudinite/local/packs/lab/tasks/improvement-round/task.json",
       "declaration": {
         "id": "improvement-round",
-        "description": "Grows the repo's means of improving algorithms - new tools, tricks, verified dictionary rows and uses of them, tried on the studies and kept on a live list - logs what the round gained, and improves the improvement process itself from it.",
+        "description": "Builds on what people added since the last round - ground truth, algorithm versions, tricks, recipes, articles, live-list items - by trying it where it could help the studies' algorithms, and logs what that gained. It does no upkeep of its own.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
-          "last-run-not-parked"
+          "last-run-not-parked",
+          "improvement-material-added"
         ],
         "expected_outcome": "fresh_pr",
         "automerge": "nothing",
@@ -233,7 +234,7 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/test-balance/task.json",
       "declaration": {
         "id": "test-balance",
-        "description": "Refreshes each test's time, its CPU seconds and the map of what each test read from a full run of every test on main, and takes out the waits of each page test spending over a fifth of its time waiting.",
+        "description": "Refreshes each test's time and its CPU seconds from a full run of every test on main, and takes out the waits of each page test spending over a fifth of its time waiting.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
@@ -243,12 +244,7 @@
         "expected_outcome": "fresh_pr",
         "automerge": [
           "under:dev/tools/test-image",
-          "under:studies/bbb/test-records",
-          "under:studies/microglia/test-records",
-          "under:studies/nor/test-records",
-          "under:studies/shelves/test-records",
-          "under:studies/vascular/test-records",
-          "under:studies/viewer/test-records"
+          "study-test-records"
         ],
         "code_worker_mjs": "worker.mjs",
         "code_work_timeout": 2700,
@@ -257,11 +253,26 @@
         "agent_execution_timeout": 3600
       }
     },
+    "local/nor-finder/test-read-map": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/test-read-map/task.json",
+      "declaration": {
+        "id": "test-read-map",
+        "description": "Records which files of the repo each test of the quick loop reads, from a run of those tests on main, and leaves the map as an artifact, which quick.py picks a change's tests by.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-daily",
+          "substantive-change"
+        ],
+        "expected_outcome": "no_code_changes",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 1200
+      }
+    },
     "local/nor-finder/ui-walk": {
       "path": ".claudinite/local/packs/nor-finder/tasks/ui-walk/task.json",
       "declaration": {
         "id": "ui-walk",
-        "description": "Walks the built page at random in every world of the explorer, on the tests' fakes, and files one issue for each new problem it finds: a bug, a gap a person would expect filled, or a call for the owner, each with the shrunk steps that find it.",
+        "description": "Walks the built page at random in every world of the explorer, on the tests' fakes, and files one issue a run listing the new problems found: a bug, a gap a person would expect filled, or a call for the owner, each with its shrunk steps.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",

@@ -55,3 +55,8 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the same carrier and trigger, in the lab pack.
+
+## 2026-12-29 · strengthened · a dictionary row is added only once its Java is read
+- **Reason:** rows added from documentation became a weekly backlog, and most were wrong or
+  incomplete in some gotcha when read.
+- **Actor:** @missingbulb (owner), through the session that cleared the backlog.

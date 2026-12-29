@@ -6,6 +6,9 @@
 // drawn with the study channels LOOK (JSON), each flat preview's picture {W, H, rgb: base64} and each stack's volume
 // {channels, colours, windows, palettes}.
 //   node web-tests/previews_writer_driver.mjs IMAGES OUT [OLD|-] [TIFFS|-] [SPACING|-] [LOOK|-] [STUDY|-]
+// How it works: no browser. The decoders the page takes from jsDelivr resolve, through a Node loader hook, to their
+// files in web-tests/node_modules (cdn_from_node_modules.mjs), imported before the page's modules; the pixels
+// made are written to the files the test gives, which it compares.
 import fs from "node:fs";
 import "./cdn_from_node_modules.mjs";
 import path from "node:path";

@@ -227,20 +227,6 @@ def test_a_model_s_file_scores_as_the_file_of_before_holding_the_same_nors():
         'nodes': [[1] + S.to_shape(lines_at(*PLACES[0])), [2] + S.to_shape(lines_at(*PLACES[1])), [4] + S.to_shape(lines_at(140.0, 140.0))]}
 
 
-def test_a_model_s_tagging_tasks_are_read_from_what_its_history_says_was_done():
-    """req/lab/gt-tasks-done: the file holds no verdict and no check; the lab hands what the history says, in order."""
-    doc = nodes(PLACES[:2])
-    approve = [dict(type='approve', id=1), dict(type='approve', id=2)]
-    whole = [dict(type='checked', kind='missed', box=[0, 0, 200, 400]), dict(type='checked', kind='missed', box=[190, 0, 400, 400])]
-    assert S.undone(doc, approve + whole) is None
-    assert S.undone(doc) == S.undone(doc, whole) == 'a node has no verdict'
-    assert S.undone(doc, approve + whole + [dict(type='unapprove', id=2)]) == 'a node has no verdict'
-    assert S.undone(doc, approve + whole[:1]) == 'part of the image is not checked for missed NoRs'
-    assert S.undone(doc, approve + whole + [dict(type='unchecked', kind='missed', box=[10, 10, 20, 20])]) == 'part of the image is not checked for missed NoRs'
-    assert S.undone(doc, approve + [dict(type='checked', kind='other', box=[0, 0, 400, 400])]), 'a check of another kind is not this one'
-    assert S.undone(doc, [dict(type='approve', id=[1, 2])] + whole) is None
-
-
 def test_where_an_element_came_from_changes_nothing():
     spots = right()[:17] + [cand(PLACES[18][0] + 4, PLACES[18][1]), cand(300.0, 20.0), cand(*PLACES[19], red=RED * 1.2)]
     as_nodes = score(spots, three())

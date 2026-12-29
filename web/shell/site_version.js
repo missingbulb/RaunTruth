@@ -2,6 +2,7 @@
 // it lights up once a newer one is published, opens the version history, and after an update a bubble points at it. readJSON and
 // writeJSON: the page's settings, under the key that follows the user, and noteJSON those the page writes by itself; calls, the page's network calls.
 "use strict";
+import { work } from "../base/pending.js";
 import { every } from "../base/pacing.js";
 import { popup } from "../base/placement.js";
 import { CONNECTION } from "../base/connection.js";
@@ -26,7 +27,7 @@ export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips }) {
   // lights up the version box, which then reloads the page when clicked
   {
     const v = $("#sb-version");
-    const check = async () => {
+    const check = work.counting("the published version read", async () => {
       try {
         const html = await (await fetch(location.pathname, { cache: "no-store" })).text();
         const live = ((html.match(/id="site-version" title="version ([^"]*)"/) || [])[1]);
@@ -34,7 +35,7 @@ export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips }) {
         v.classList.add("stale"); v.textContent = "Refresh for v" + live;
         v.dataset.help = `This page is v${VERSION}; v${live} is out. Click to refresh.`;
       } catch { /* offline: try again next time */ }
-    };
+    });
     every(5 * 60 * 1000, check);
     addEventListener(CONNECTION, (e) => { if (e.detail.online) check(); });
   }
@@ -50,8 +51,8 @@ export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips }) {
   /** @type {Promise<Release[]> | null} */
   let historyLoad = null;
   /** @returns {Promise<Release[]>} */
-  const loadHistory = () => historyLoad ||= calls.during("site", "the version history", () => fetch("version_history.json", { cache: "no-cache" }))
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+  const loadHistory = () => historyLoad ||= work.during(calls.during("site", "the version history", () => fetch("version_history.json", { cache: "no-cache" }))
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }), "the version history read");
   /** @param {string | null} since */
   async function showHistory(since) {
     const list = $("#history-list");

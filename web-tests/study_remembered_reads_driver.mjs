@@ -6,20 +6,18 @@
 // fails quietly, Drive's logo never saying a failure; another account's ids are never used. Study Setup reads by the same
 // ids in its first round, under the same checks, and a returning manager's open of files already current reads each once
 // and writes nothing. Exits 1 on a failed check.
+// How it works: the Drive fake holds every answer, each named by what it reads; the test releases them round by
+// round and asserts what each round asks for. Scripts of its own run before the page's record, frame by frame or by a
+// mutation observer, whether a stale title was ever drawn or Drive's logo ever said a failure: moments no state shows.
 //   node web-tests/study_remembered_reads_driver.mjs
 import { createHash } from "node:crypto";
-import { idle, untilHeard, orMissed } from "./page_until.mjs";
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world, modelBytes } from "./world.mjs";
-import { image } from "./images.mjs";
+import { testWorld, check, expecting, modelBytes, image, idle, untilHeard, orMissed } from "./world.mjs";
 import { STEP, BOOT } from "./deadlines.mjs";
 import { learnedOn } from "./device_storage.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
 const TITLE = "Root's own title", STALE = "A title from before";
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
+const w = await testWorld(), drive = w.drive;
 try {
   w.site.withGoogle();
   const ada = w.user("ada@acme.example").named("Ada"), bob = w.user("bob@acme.example").named("Bob");
@@ -198,6 +196,5 @@ try {
     await otherSetup.page.context().close();
   }, { maybe: true });
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

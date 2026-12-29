@@ -1,11 +1,26 @@
 {
  "format": "rauntruth-metrics/1",
  "measured": "on no ground truth yet: precision and recall are unknown",
- "dataset_sha256": null,
+ "dataset_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
  "images": [],
- "scoring": null,
+ "scoring": [
+  "- A cell of either is a soma centre its model lists",
+  "- Two cells are the same cell when their centres lie within one soma radius: the truth cell's own, else the median radius either model measured",
+  "- Pair them one-to-one, the nearest first",
+  "- tp: the truth's cells paired; fn: those left unpaired; fp: the answer's cells paired with no truth cell",
+  "- Cells in the image's damaged areas are left out, on both sides",
+  "- Outlines: for each pair whose cells both carry one, the pixels both hold over the pixels either holds (IoU); `outline_iou` is their mean, the overlap of the outlines alone, which precision and recall do not count"
+ ],
  "versions": {
-  "blobs": {"precision": null, "recall": null},
-  "bright": {"precision": null, "recall": null}
+  "blobs": {
+   "precision": null,
+   "recall": null,
+   "truths": {}
+  },
+  "bright": {
+   "precision": null,
+   "recall": null,
+   "truths": {}
+  }
  }
 }

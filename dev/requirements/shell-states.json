@@ -332,25 +332,26 @@
                         {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
-                        {"name": "Resume work", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Resume", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden"},
                             {"when": {"hasDraft": [false]}, "is": "hidden"}
                           ]
                         },
-                        {"name": "Load Common Model", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Load an analysis", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                            {"when": {"image": ["local"]}, "is": "hidden", "req": "req/shell/annotate/choice", "about": "only an image from the store has a common model there (approved by the owner on 2026-12-20)"},
-                            {"is": "shown", "about": "every image of the paths' store has a common model; signed out it shows unasked, the store asked at its press (approved by the owner on 2026-12-20)"}
+                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"}
+                          ]
+                        },
+                        {"name": "Ways to load an analysis", "select": "#annotate-load-menu", "req": "req/shell/annotate/choice",
+                          "rule": [
+                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"}
+                          ],
+                          "children": [
+                            {"name": "Ways to load an analysis, its face", "select": "#annotate-load-more", "req": "req/shell/annotate/choice"}
                           ]
                         },
                         {"name": "Start New", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
-                        {"name": "Load from File", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "about": "beside Open saved analysis, there where it is (approved by the owner on 2026-12-20)"}
-                          ]
-                        },
                         {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Load from File, never shown itself",
                           "rule": [
                             {"is": "hidden"}
@@ -529,6 +530,8 @@
                       "children": [
                         {"name": "The tip card", "select": "#idle-tip", "req": "req/shell/image/tips",
                           "children": [
+                            {"name": "The tip's role", "select": "#idle-tip-for", "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only a tip for taggers or owners shows it, and the tip is chosen at random"}]},
                             {"name": "The tip's number", "select": "#idle-tip-n", "req": "req/shell/image/tips"},
                             {"name": "The tip's title", "select": "#idle-tip-title", "req": "req/shell/image/tips",
                               "rule": [{"is": "shown", "req": "req/shell/image/tips", "why": "the project's own lines have none, and the tip is chosen at random", "about": "approved by the owner on 2026-12-20"}]},
@@ -539,6 +542,8 @@
                             {"name": "Next tip", "select": "#idle-tip-next", "control": true, "req": "req/shell/image/tips"},
                             {"name": "Show me", "select": "#idle-tip-show", "control": true, "req": "req/shell/image/tips",
                               "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only a tip whose control is on view shows it, and the tip is chosen at random"}]},
+                            {"name": "Copy link", "select": "#idle-tip-copy", "control": true, "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only tip 31 shows it, and the tip is chosen at random"}]},
                             {"name": "Don't show this again", "select": "#idle-tip-close", "control": true, "req": "req/shell/image/tips"},
                             {"name": "Turn tips off", "select": "#idle-tip-off", "control": true, "req": "req/shell/image/tips"}
                           ]
@@ -724,7 +729,14 @@
                                     }
                                   ]
                                 },
-                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"}
+                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"},
+                                {"name": "The name filter", "select": "#images-filter", "control": true, "req": "req/setup/images-models/name-filter"},
+                                {"name": "The name filter's ×", "select": "#images-filter-clear", "control": true, "req": "req/setup/images-models/name-filter",
+                                  "steady": "shown only while something is typed in the name filter, which no path does",
+                                  "rule": [
+                                    {"is": "hidden", "about": "nothing typed in the name filter, and so not shown, until something is"}
+                                  ]
+                                }
                               ]
                             },
                             {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
@@ -905,7 +917,12 @@
                 {"is": "hidden"}
               ]
             },
-            {"name": "Status", "select": "#status", "req": "req/shell/status-bar", "steady": "always shown"}
+            {"name": "Status", "select": "#status", "req": "req/shell/status-bar", "steady": "always shown"},
+            {"name": "Status's fix", "select": "#status-fix", "control": true, "req": "req/shell/status-bar/short", "unwalked": "shown only while the status line says a save failed for want of a sign-in or a permission",
+              "rule": [
+                {"is": "hidden"}
+              ]
+            }
           ]
         },
         {"name": "Calls in flight", "select": "#sb-calls", "req": "req/shell/status-bar/calls", "steady": "always there, empty while no call is in flight"},

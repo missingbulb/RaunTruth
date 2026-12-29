@@ -42,6 +42,7 @@
  "set",
  "status.red",
  "step.done",
+ "store.batch",
  "store.create",
  "store.delete",
  "store.details",

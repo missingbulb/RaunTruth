@@ -103,13 +103,14 @@ history, as [image-algorithm-development](../image-algorithm-development/SKILL.m
 1. Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
    miss, or a row marked `unverified` (written from memory), read the command's Java source once
    (`imagej/ImageJ`, or the Fiji plugin that owns it). Write or correct its entry with `java_ref`
-   and `ij_version`, then use it. A macro option key that matches no
-   dialog label in the Java is silently ignored, so check the keys too. Where a port must match
+   and `ij_version`, as `verified: source`, then use it: no row is added from documentation alone.
+   A macro option key that matches no dialog label in the Java is silently ignored, and a choice
+   spelled otherwise than its Java stops the macro, so check both. Where a port must match
    ImageJ's numbers, add a case to `ij_oracle/generate.py`, record it by hand and name it in the
    entry's `oracle`; never run a third-party macro there.
 
    ```
-   python3 lab/recipe_book/ij_oracle/generate.py --ij-source <imagej/ImageJ checkout at the pinned commit>
+   python3 lab/recipe_book/ij_oracle/generate.py --ij-source <imagej/ImageJ checkout at the pinned commit> --case NAME
    ```
 2. Before translating, write down the state the macro inherits and never sets: black background
    (`Options...`), `Set Measurements...` and its `redirect`, the display range before a bit-depth
@@ -130,8 +131,8 @@ history, as [image-algorithm-development](../image-algorithm-development/SKILL.m
    ```
 
 2. Add its row to `sources.yaml` (URL, licence, `git rev-parse HEAD`). In its `gaps`, name the
-   ImageJ commands it uses that the dictionary lacks or marks `unverified`, so Java reading goes to
-   the commands met most. Write
+   ImageJ commands it uses that the dictionary lacks, and add the ones its recipes turn on in the same
+   change, read from the Java (§3). Write
    `recipes/<source-id>.yaml`, one recipe per end-to-end chain from image to model, skipping UI
    helpers and wrappers around a single command.
 3. Write in your own words and link the source. No third-party code goes into the book beyond

@@ -7,10 +7,15 @@
 // decides the exit. Several cases run one after the other, each in a world and on a page of its own, after a line
 // naming it; a browser is launched only for a case that has a page.
 //   node web-tests/harness_driver.mjs CASE...
+// How it works: the harness is the subject, so each case works it from below: a page of the test's own makes the
+// warnings, failures, requests and waits a case names, the fakes are built and held by hand, the page's work is set in
+// it directly, and the harness's own verdict, its exit and stderr, is what test_harness.py reads, cases expected to
+// fail among them. Several cases share one run, so one launch serves them all.
 import path from "node:path";
 import { pw, launch, expecting, siteOf, worldOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
+import { ENGINE } from "./engine.mjs";
 import { until, idle, untilHeard } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { bounded } from "./page_bound.mjs";
@@ -78,6 +83,18 @@ async function readingStorage(wait) {
     console.log("waited " + (Date.now() - t0));
   }
 }
+// a file of the page's reading the kept files, its work counted or not
+const waitedFor = async (counted) => {
+  await page.route("**/web/planted.js", (r) => r.fulfill({ contentType: "text/javascript", body: "caches.keys().then(() => answered());" }));
+  await page.evaluate((counted) => {
+    window.shellForTests = { work: { pending: +counted, busy: counted, started: 0, doing: [] } };
+    window.answered = () => { Object.assign(shellForTests.work, { pending: 0, busy: false }); window.over = true; };
+    document.head.append(Object.assign(document.createElement("script"), { src: "/web/planted.js" }));
+  }, counted);
+  await page.waitForFunction(() => window.over);
+  await idle(page);
+};
+
 const CASES = {
   // a wait nothing left can end (req/checks/test-waits/stalls): the test holding the call the page's work waits on, or
   // the page's work waiting on nothing on its way; and one a page timer ends, with and without a call held
@@ -113,6 +130,31 @@ const CASES = {
     await expecting(/status of 404/, () => page.evaluate(() => fetch("/missing").then((r) => r.status)));
     await page.route("**/cut", (r) => r.abort("failed"));
     await expecting(/ERR_FAILED/, () => page.evaluate(() => fetch("/cut").catch(() => 0)));
+  },
+  // Drive answering nothing to many requests at once: Firefox words a few of the cut ones as answers with a doubled
+  // header, each told a while after the request has failed
+  cutmany: async () => {
+    googleDrive(page.context()).outage = "down";
+    const ROUNDS = 10, AT_ONCE = 20, blocked = [];
+    page.on("console", (m) => { if (/Cross-Origin Request Blocked/.test(m.text())) blocked.push(m.text()); });
+    await expecting(/ERR_FAILED/, async () => {
+      let failed = 0;
+      // a call into the page for each round: in one call for them all, Firefox words every one right
+      for (let round = 0; round < ROUNDS; round++) failed += await page.evaluate(async ([round, n]) => (await Promise.all(Array.from({ length: n }, (_, i) =>
+        fetch(`https://www.googleapis.com/drive/v3/files?q=${round}-${i}`, { headers: { authorization: "Bearer nobody" } }).then(() => 0, () => 1)))).reduce((a, b) => a + b), [round, AT_ONCE]);
+      console.log("failed " + failed);
+      if (ENGINE === "firefox") await check(await untilHeard(() => blocked.length === failed, () => page.waitForEvent("console")), "Firefox tells of each", blocked.length);
+      console.log("as a doubled header " + blocked.filter((t) => /Multiple CORS header/.test(t)).length);
+    });
+  },
+  // an answer that came, its header doubled, is no cut request
+  doubledheader: async () => {
+    const other = await serveSite({ "/twice": () => ({ type: "text/plain", body: "x", headers: { "access-control-allow-origin": ["*", "*"] } }) });
+    const told = page.waitForEvent("console", (m) => /\/twice/.test(m.text()));
+    try {
+      console.log(await page.evaluate((u) => fetch(u).then(() => "read", () => "refused"), other.origin + "/twice"));
+      await told;
+    } finally { other.server.close(); }
   },
   // what came before a failure, of every kind, is printed with it
   lately: async () => { await page.evaluate(() => { console.log("a step the page took"); return fetch("/missing"); }); },
@@ -170,6 +212,9 @@ const CASES = {
       await idle(page);
     });
   },
+  // the page's file waits for what the browser keeps, counted as its work or not, and rests once it is answered
+  countedwait: () => waitedFor(true),
+  uncountedwait: () => waitedFor(false),
   // the page went to a new document between the wait seeing the old one at rest and the next read, the new one's shell
   // not yet there, as a click that navigates leaves it on WebKit (missingbulb/RaunTruth#1467): idle waits for the new
   // document's work, never failing on the shell's absence

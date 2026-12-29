@@ -6,14 +6,18 @@
 // meets marking the icon until it is reported or dismissed; the whole log to copy or download; the log kept on this device
 // for a second visit, listed in Settings and cleared there; and no image's name reaching the log, the report or the download. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/problem_report_driver.mjs
+// How it works: the page's reads of its own files (browsers.json) are watched by instruments/page_reads.mjs, which wraps
+// fetch before the page's scripts run, so a check can follow a read the page shows nothing of until its handlers ran.
+// The table of browsers is judged first under Node, by the page's own module imported where it lies.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-import { watchReads, readsDone } from "./page_reads.mjs";
+import { watchReads, readsDone } from "./instruments/page_reads.mjs";
 import { idle } from "./page_until.mjs";
 import { pw, launch, expecting, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
+import { CLIPBOARD, STACK_FRAME } from "./engine.mjs";
 import { world } from "./world.mjs";
 import { githubIssues } from "./fakes/github_issues.mjs";
 
@@ -64,7 +68,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a page in a browser saying it is `ua` (the engine's own when null), with one image from Drive among the recents;
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
-  const device = w.device().keepsItsLog().with(ua ? { userAgent: ua } : {})
+  const device = (stubbed ? w.device() : w.device().opensTabs()).keepsItsLog().with(ua ? { userAgent: ua } : {})
     .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
@@ -115,7 +119,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.waitForFunction(() => $("#status").classList.contains("err"));
   await idle(page);
   const told = await kept(page);
-  await mustHold(!(await marked(page)) && !told.errors.length && told.recs.some((r) => r.c === "status.red"),
+  await mustHold(!(await marked(page)) && !told.errors.length && told.recs.some((r) => r.c === "status.red" && r.v && !/^Error$/.test(r.v)),
     "a red status line is kept as a line of the log, not as an error, and marks nothing", { status: await page.textContent("#status"), errors: told.errors.map((e) => e.msg) });
   await page.click("#report-cancel");
   await mustHold(await page.evaluate(() => !$("#report-dlg").open && (window.opened ?? null) === null), "Cancel closes it and opens nothing");
@@ -149,7 +153,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
     await page.waitForFunction(() => $("#sb-report").classList.contains("has-error"));
   });
   await mustHold(await marked(page), "an error the page met marks the report icon");
-  await mustHold((await kept(page)).errors.some((e) => /thrown-for-the-test/.test(e.msg) && /\bat\b/.test(e.stack)), "and is kept at once, with its stack");
+  await mustHold((await kept(page)).errors.some((e) => /thrown-for-the-test/.test(e.msg) && STACK_FRAME.test(e.stack)), "and is kept at once, with its stack");
   await page.click("#sb-report");
   await goOn(page);
   const q = await issue(page);
@@ -158,10 +162,10 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(/^- Page: Study page\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
   const lines = q.actions.split("\n"), at = (re) => lines.findIndex((l) => re.test(l));
-  await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “a recent image”$/) && at(/Clicked “a recent image”$/) < at(/Clicked “Settings…”/)
-    && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “Unsupported browser”$/) && /Opened Report a problem$/.test(lines.at(-1)),
+  await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “image\.recent-image”$/) && at(/Clicked “image\.recent-image”$/) < at(/Clicked “account\.open-settings”/)
+    && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “statusbar\.sb-report”$/) && /Opened Report a problem$/.test(lines.at(-1)),
     `and the log's last lines, oldest first, the error among them where it came:\n${q.actions}`);
-  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “Settings…”/.test(q.errors) && /\n\s*at /.test(q.errors),
+  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “account\.open-settings”/.test(q.errors) && STACK_FRAME.test(q.errors),
     `the error the page met is given whole, with what came before it and its stack:\n${q.errors}`);
   await mustHold(!(await marked(page)), "reported, the icon's mark goes");
   const log = await kept(page);
@@ -179,6 +183,9 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // the log copied where the browser refuses the clipboard: the dialog says so, "download it" a link in its words, the dialog not moving
   const box = () => page.evaluate(() => { const r = $("#report-dlg").getBoundingClientRect(); return [r.top, r.height]; });
   const still = await box();
+  // Chromium refuses a page with no permission; the other engines take any press's copy, and refuse here as it does
+  const asksFirst = CLIPBOARD.includes("clipboard-write");
+  if (!asksFirst) await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError")); });
   await expecting(/could not be copied/, async () => {
     await page.click("#report-copy"); await page.waitForFunction(() => $("#report-msg").textContent);
     // asked again, the same words stay as they are
@@ -196,7 +203,8 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#sb-report");
   await mustHold(await page.textContent("#report-download") === "download it" && await page.textContent("#report-copy") === "copy it" && !(await page.textContent("#report-msg")),
     "opened again, the report's links read download it and copy it, and no message is left");
-  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await ctx.grantPermissions(CLIPBOARD);
+  if (!asksFirst) await page.evaluate(() => { delete navigator.clipboard.writeText; });
   await page.click("#report-copy");
   await page.waitForFunction(() => $("#report-copy").textContent === "Copied!");
   await mustHold(/^\{"session":/.test(await page.evaluate(() => navigator.clipboard.readText())), "the clipboard allowed, the whole log is copied and the link says Copied!");
@@ -224,7 +232,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#report-problem");
   await goOn(page);
   const again = await issue(page);
-  await mustHold(again.title === "Unsupported browser: " && /Clicked “Report a problem…”/.test(again.actions) && /— an earlier visit/.test(again.actions) && /Clicked “Unsupported browser”/.test(again.actions),
+  await mustHold(again.title === "Unsupported browser: " && /Clicked “account\.report-problem”/.test(again.actions) && /— an earlier visit/.test(again.actions) && /Clicked “statusbar\.sb-report”/.test(again.actions),
     `a page opened again still has the earlier visit's lines, headed as such, and Report a problem in the avatar's menu opens the same report:\n${again.actions}`);
 
   // listed in Settings, kept on this device only, and cleared there
@@ -277,7 +285,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await form.waitForSelector('[data-field="title"]');
   const sent = githubIssues(ctx).opened;
   await mustHold(sent.length === 1 && sent[0].template === "bug-report.yml" && /\//.test(sent[0].repo) && (await form.textContent('[data-field="title"]')) === "Problem: "
-    && (await form.textContent('[data-field="actions"]')).includes("Clicked “Report a problem”"),
+    && (await form.textContent('[data-field="actions"]')).includes("Clicked “statusbar.sb-report”"),
     "Continue opens one new tab on the repo's new-issue form, filled in with the title and the last actions", sent.map((o) => [o.repo, o.template, o.title]));
   await ctx.close();
 }

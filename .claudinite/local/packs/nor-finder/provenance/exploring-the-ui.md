@@ -50,3 +50,12 @@
 - **Reason:** the session gained those acts; the brief is where a persona learns them.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-29 · strengthened · findings about a made-up study's own parts are dropped at triage
+- **Source:** the owner, asked whether to change TestStudy's Add a mark: "mention that we don't care
+  about fake studies in the explorer walks."
+- **Reason:** two personas reported it and it reached the owner as a page problem, though no user
+  can meet it.
+- **Actor:** @missingbulb (owner).
+- **Rejected:** telling the personas; their briefs say nothing of the page, by design.
+- **Retire when:** the walks run on a real study.

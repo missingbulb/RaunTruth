@@ -1,6 +1,11 @@
 """The async-wait-predicate check, run by the engine on a violating tree and a clean one.
 
     python3 -m pytest .claudinite/local/packs/nor-finder/tests
+
+How it works: findings() copies this repo's .claudinite into a scratch folder beside the files a case draws, commits
+them to a new git repo and runs the cn engine's check on it in a process, reading back the findings it prints as
+path:line; every check's test here takes findings() from this file. The engine and a real repo are what is under test:
+a check cannot be run in process.
 """
 import os
 import shutil

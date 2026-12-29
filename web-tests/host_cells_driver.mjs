@@ -6,14 +6,19 @@
 // Once the host answers again, the next HEIC and cellSens pair opened decode; and a decoder the service worker kept past
 // its age opens a HEIC while the host is down. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/host_cells_driver.mjs HEIC PAIR      PAIR: a cellSens pair, as the page keeps one (a stored zip)
+// How it works: each case is a claim on a cell of the host matrix, made through the host cells instrument, which sets
+// the change to the jsDelivr fake's reach, runs the load and proves the cell from the fake's answers and what the page
+// shows. Around the claims the driver works the fakes by hand (the host's answers held, the service worker served with
+// the host's scope header, a decoder kept past its age by a dated cache entry) and reads the page's own state and
+// console, since what fails is a load the page makes on its own, not a person's act.
 import fs from "node:fs";
 import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { idle } from "./page_until.mjs";
-import { hostCovering } from "./host_cells.mjs";
-import { BOOT, STEP } from "./deadlines.mjs";
+import { hostCovering } from "./instruments/host_cells.mjs";
+import { BOOT, PAST_REST, STEP } from "./deadlines.mjs";
 import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";
 import { image } from "./images.mjs";
@@ -31,7 +36,7 @@ w.site.withGoogle();
 w.studies.editList((list) => [...list, { id: "teststudy", title: "TestStudy", stage: "Develop", icon: "web/icon.svg", root: w.drive.rootOf("teststudy").id }]);
 w.studyFolder("teststudy").holds(image.png("one.png", { width: 50, height: 50, seed: 1 }));
 // whatever the page said last on its status bar, and whether as an error
-const said = (page) => page.evaluate(() => ({ text: document.querySelector("#status").textContent, err: document.querySelector("#status").classList.contains("err") }));
+const said = (page) => page.evaluate(() => ({ text: document.querySelector("#status").dataset.help || document.querySelector("#status").textContent, err: document.querySelector("#status").classList.contains("err") }));
 const ready = (page) => page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
 // a visit of TestStudy's on a device of its own, nothing of the host's kept on it, that opens HEIC and cellSens files
 async function visit(device = w.device()) {
@@ -50,15 +55,16 @@ const notOpened = (page, name) => async () => !(await opened(page, name)) && (aw
 
 // Each section takes its cells' claims, one per change, each naming its cell where the census reads it
 const DECODED = new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|decoder");
+const DOWN = new RegExp(NETWORK_GONE.source + "|503|not kept yet|could not be read");
 let tried = 0;
 // a HEIC and a cellSens pair opened under one change, on the same page
 async function decoders(page, heif, openjpeg) {
   const n = ++tried;
   await expecting(DECODED, async () => {
-    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) } });
+    await heif(page, () => open(page, `photo-${n}.heic`, HEIC), { shown: { by: notOpened(page, `photo-${n}.heic`) }, readsFile: true });
     // back online, the page keeps Python's files again
     await idle(page);
-    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) } });
+    await openjpeg(page, () => open(page, `scan-${n}.vsi`, PAIR), { shown: { by: notOpened(page, `scan-${n}.vsi`) }, readsFile: true });
     await idle(page);
   }, { maybe: true });
 }
@@ -78,10 +84,10 @@ async function count(claim, says, page) {
   await page.waitForFunction(() => /^Downloading Python/.test($("#status").textContent), null, { timeout: STEP });
   // said plainly, not as an error
   const failed = async () => { const { text, err } = await said(page); return /not on this device|did not answer/.test(text) && says(text) && !err; };
-  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly"), async () => {
+  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly|Unexpected response MIME type"), async () => {
     await claim(page, async () => {
       python.release();
-      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|Error/.test($("#status").textContent), null, { timeout: STEP });
+      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|did not load|Error/.test($("#status").textContent), null, { timeout: STEP });
     }, { shown: { by: failed } });
     await idle(page);
     // the host answering again, a start of Python still under way meets the fake's empty wasm and says so as it ends
@@ -203,6 +209,23 @@ try {
     kept: (p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o), listed: (p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o),
     offline: (p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o),
     count: (p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), says: (t) => !NO_INTERNET.test(t) });
+  // the host down, a file of the site's own read beside the host's is still the page's work until it comes
+  {
+    const device = w.device(), ctx = await device.context(), wheels = held();
+    await ctx.route("**/web/vendor/wheels.json", async (route) => { await wheels.hold(); await route.continue(); });
+    cdnReach(ctx, "down");
+    await expecting(DOWN, async () => {
+      const page = await device.opens("teststudy", { until: "title" });
+      const failed = { keep: held(), list: held() };
+      page.on("console", (m) => { if (/not kept yet/.test(m.text())) failed.keep.hold(); if (/studies could not be read/.test(m.text())) failed.list.hold(); });
+      await wheels.asked; await failed.keep.asked; await failed.list.asked;
+      const said = await idle(page, { timeout: PAST_REST }).then(() => "idle", (e) => String(e.message));
+      check(/still working/.test(said) && /studies' lists/.test(said) && /Python's files/.test(said),
+        "the host's file failed, the page still counts the site's own file it is reading", said);
+      wheels.release(); await idle(page);
+      await page.context().close();
+    }, { maybe: true });
+  }
 } finally {
   await browser.close(); server.close();
 }

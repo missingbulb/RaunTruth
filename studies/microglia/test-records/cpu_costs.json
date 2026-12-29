@@ -15,6 +15,5 @@
 "studies/microglia/algorithm-tests/test_finder.py::test_the_soma_radius_is_its_half_maximum_radius": 0.9,
 "studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[0]": 0.6,
 "studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[1]": 0.6,
-"studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": 9.0,
 "studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": 3.5
 }

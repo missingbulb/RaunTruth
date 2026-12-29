@@ -40,8 +40,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
 - `req/microglia/algorithm/finds-somata` Each version finds each soma once, at its centre, with its half-height radius, whatever the image's pixel size or orientation.
   <details>
 
-  None on the processes, and none in the image's damaged areas (`req/shell/data/damaged`); every size in µm, from the
-  file's own pixel size. On drawn cells: it says nothing of the finder's quality on the sections. Test:
+  None on the processes, and none in the image's damaged areas (`req/shell/data/damaged`), no pixel of which is read,
+  so what they hold changes nothing found elsewhere (the owner, 2026-12-22); every size in µm, from the file's own
+  pixel size. On drawn cells: it says nothing of the finder's quality on the sections. Test:
   `algorithm-tests/test_finder.py`.
   </details>
 
@@ -75,7 +76,8 @@ are the study's results, so the outlines must be exact and the page gives tools 
   <details>
 
   `scorer.py` (`req/shell/study/scorer`). Every cell of the truth is a cell and the whole image is the area; no history
-  is read, so a half-tagged file is left out whole by the lab (`undone`), never scored in part. Outlines: the mean
+  is read, so a half-tagged file is left out whole by the lab (`req/lab/gt-tasks-done`), never scored in part.
+  Outlines: the mean
   intersection over union of the pairs both outlined. Test:
   `algorithm-tests/test_scorer.py`.
   </details>
@@ -100,9 +102,10 @@ are the study's results, so the outlines must be exact and the page gives tools 
   u1, u2, …, approved as it is added, and their no removes it; a no on a finder's cell leaves it out of the file (the
   history keeps it). A yes is the shell's `approve` and an area checked the shell's `checked`, kept in the history and
   handed back as `work` (`req/shell/study/model-schema`). The lab leaves out a ground-truth file with a finder's cell
-  not approved, or part of the image not checked (`microglia_finder.py`'s `undone`). The model is final
+  not approved, or part of the image not checked (`microglia_finder.py`'s `awaits`). The model is final
   (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every pixel of the image is checked for
-  missed cells, whatever the areas. Tests: `web-tests/test_microglia_gt_actions.py`, `algorithm-tests/test_undone.py`.
+  missed cells, whatever the areas. Tests: `web-tests/test_microglia_gt_actions.py`,
+  `web-tests/test_every_study_algorithm.py`.
   </details>
 
 - `req/microglia/truth/add` While annotating, a click on no cell in the walk's area adds a cell the finder missed there; the right-click menu adds one anywhere.
@@ -171,6 +174,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
   verdict moves on to the walk's next step not done, and once none is left to Save. The walk's area is framed on the
   image and zoomed to as the walk enters it; a cell clicked on the image opens its step. Test:
   `web-tests/test_microglia_truth_tasks_page.py`.
+
+  Set by the owner on 2026-12-21: the walk begins once an algorithm has run on the image, as NOR's does. Before that, on
+  the empty model Start gives, no area is open, framed or on the minimap, and a cell is added anywhere on the image.
   </details>
 
 - `req/microglia/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.

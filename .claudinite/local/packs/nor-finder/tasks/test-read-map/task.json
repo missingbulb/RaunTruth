@@ -1,0 +1,12 @@
+{
+  "id": "test-read-map",
+  "description": "Records which files of the repo each test of the quick loop reads, from a run of those tests on main, and leaves the map as an artifact, which quick.py picks a change's tests by.",
+  "trigger": "schedule",
+  "preconditions": [
+    "schedule:at-most-daily",
+    "substantive-change"
+  ],
+  "expected_outcome": "no_code_changes",
+  "code_worker_mjs": "worker.mjs",
+  "code_work_timeout": 1200
+}

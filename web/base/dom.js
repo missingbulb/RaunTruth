@@ -301,9 +301,10 @@ export function nodeOf(markup, within = "template") {
 }
 
 /**
- * parseDocument(markup): a whole document parsed from the markup, scripts inert.
+ * parseDocument(markup, type): a whole document parsed from the markup, scripts inert.
  * @param {Markup} markup
+ * @param {DOMParserSupportedType} [type]
  */
-export function parseDocument(markup) {
-  return new DOMParser().parseFromString(textOfMarkup(markup), "text/html");
+export function parseDocument(markup, type = "text/html") {
+  return new DOMParser().parseFromString(textOfMarkup(markup), type);
 }

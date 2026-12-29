@@ -1,5 +1,9 @@
 """req/shell/python/on-run: Python's importer asks the site only for a module the study's folders hold on the
-release, as its offline list names them (studyModules, web/study/python_files.js), run under Node."""
+release, as its offline list names them (studyModules, web/study/python_files.js), run under Node.
+
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) runs the page's importer
+against a drawn offline list and reads what it asks the site for.
+"""
 import json
 import os
 

@@ -83,7 +83,7 @@ const SCRIPT = `(() => {
     window.tokenClient = { client: o.client_id, scope: o.scope, asked: [] };
     return { requestAccessToken(opts) {
       window.tokenClient.asked.push(opts || {});
-      const win = window.open("about:blank", "g_auth_token_window_" + ++n, features());
+      const win = (window.openForReal ?? window.open)("about:blank", "g_auth_token_window_" + ++n, features());
       window.__fakeSignIn({ client: o.client_id, scope: (opts && opts.scope) || o.scope, prompt: opts && opts.prompt, login_hint: opts && opts.login_hint })
         .then((a) => { win?.close(); return a.error_type ? o.error_callback && o.error_callback({ type: a.error_type }) : o.callback(a); });
     } };

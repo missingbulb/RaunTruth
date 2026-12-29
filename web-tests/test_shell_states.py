@@ -1,6 +1,10 @@
 """req/checks/shell-states: the shell's element tree and its rules (dev/requirements/shell-states.json) turn into the
 browser test's expectations as the requirement says, written nowhere; every element the tree names is on the page, and
-every element of the shell's page is in the tree."""
+every element of the shell's page is in the tree.
+
+How it works: one case replaces builtins.open with a watcher to record which files turning the tree into expectations
+reads, and holds it to reading none it does not name.
+"""
 import copy
 import importlib.util
 import json

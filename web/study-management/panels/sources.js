@@ -27,7 +27,7 @@ const DASH = "—";
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {
+export function panel({ $, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
   const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
@@ -37,6 +37,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="sources"]')).content.cloneNode(true));
   const store = /** @type {HTMLElement} */ (el.querySelector('[data-section="store"]')), github = /** @type {HTMLElement} */ (el.querySelector('[data-section="github"]'));
 
@@ -51,9 +52,9 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   };
 
   const message = el_("p", { className: "hint", role: "status" });
-  const link = el_("input", { type: "url", placeholder: "A folder's link" });
+  const link = el_("input", { type: "url", "data-log": "folder-link", placeholder: "A folder's link" });
   link.setAttribute("aria-label", "A folder's link, to add it to the study"); link.dataset.needsNetwork = "";
-  const add = el_("button", { type: "button", textContent: "Add folder" });
+  const add = el_("button", { type: "button", "data-log": "folder-add", textContent: "Add folder" });
   add.dataset.needsNetwork = "";
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { message.textContent = text; message.classList.toggle("err", !!err); };
@@ -97,7 +98,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const can = editable();
     for (const li of rows) {
       if (li.dataset.row !== "data" || !can || li.dataset.id === d.data) continue;
-      const b = el_("button", { type: "button", className: "unlist icon" });
+      const b = el_("button", { type: "button", className: "unlist icon", "data-log": "folder-remove" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       setHTML(b, html`<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`);
       b.onclick = () => change(d.listed.filter((id) => id !== li.dataset.id));
@@ -105,7 +106,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     }
     const out = can ? (d.unlisted ?? []).map((f) => {
       const li = item("unlisted", "Not in the study", f.name, f.id);
-      const b = el_("button", { type: "button", className: "link add", textContent: "Add to study" });
+      const b = el_("button", { type: "button", className: "link add", "data-log": "folder-add-unlisted", textContent: "Add to study" });
       b.dataset.needsNetwork = ""; b.onclick = () => change([...d.listed, f.id]);
       li.append(b);
       return li;
@@ -174,7 +175,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   async function read({ fresh = false } = {}) {
     const mine = ++epoch;
     const done = [
-      readStore(fresh).catch((e) => { if (mine === epoch) status(`The study's places in the store could not be read: ${/** @type {Error} */ (e).message || e}`, true); }),
+      readStore(fresh).catch((e) => { if (mine === epoch) failed("Folders not read", e); }),
       ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).id, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { if (mine === epoch) drawGithub(format); })]),
     ];
     await work.during(Promise.all(done), "the study's sources");

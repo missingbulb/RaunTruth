@@ -11,3 +11,22 @@
   beside it as reference files.
 - **Rejected:** a new lab/intake.py reading the root (declined by the owner); the skill drives
   lab/fetch.py's reader instead.
+
+## 2026-12-22 · reworded · the page layers say what data a study gives the tests of every study
+- **Source:** the owner: "These are all generic tests that just need to take the name of the plugin,
+  that is the study, and execute it on them", and "all tests that examine generic elements should be
+  extracted".
+- **Reason:** a study added by copying another would copy its tests too, the generic ones among them.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the skill's page-layers reference, read when a study is added.
+
+## 2026-12-23 · strengthened · what a study waits for is counted, and kept rounding allowed
+- **Reason:** both had made study tests fail now and then; the shared page test now fails on the
+  first.
+- **Actor:** @missingbulb (owner) asked for it.
+- **Landed:** #1782
+
+## 2026-12-23 · reworded · any page test fails on an uncounted wait, not the shared study test alone
+- **Reason:** the check moved into every rest, the shell's own code held to it too.
+- **Actor:** @missingbulb (owner) asked for #1781.
+- **Landed:** #1787

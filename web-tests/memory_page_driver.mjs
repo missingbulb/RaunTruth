@@ -4,6 +4,11 @@
 // and the study left for the Image Viewer and come back to, so what the shell loads of a study goes with it.
 // Prints what it measured; exits 1 on growth, 2 when it cannot run. THROTTLE=n slows its CPU n times over.
 //   node web-tests/memory_page_driver.mjs ANSWERS IMAGE.png STUDIES
+// How it works: each scenario is played 10 times to warm the page's caches, then 8 more rounds; every second round
+// Chromium is made to collect garbage over DevTools (twice) and its counts of heap, buffers, DOM nodes and listeners
+// are read. Heap, buffers and listeners are judged by the median growth between readings, nodes first to last; only
+// when nodes grew are two heap snapshots diffed (instruments/detached_nodes.mjs) to name what holds them. A stand-in
+// worker answers, so Python's memory is not in it; the repeats are the time.
 import { EARLY } from "./early_messages.mjs";
 import fs from "node:fs";
 import { ENGINE } from "./engine.mjs";
@@ -12,7 +17,7 @@ import { fromScratch } from "./annotating.mjs";
 import { pw, launch } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { detached, grown } from "./detached_nodes.mjs";
+import { detached, grown } from "./instruments/detached_nodes.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -142,15 +147,10 @@ const problems = [];
 for (const [name, act] of Object.entries({ use, swap })) {
   // the heap climbs by steps over the first eight or so opens, as the page's caches and compiled code fill, then holds
   for (let r = 0; r < 10; r++) await act();
-  // what holds the nodes outside the document, read before the base so its own reading is in it
-  const held = await detached(cdp), readings = [await measure()];
-  let after;
+  const readings = [await measure()];
   for (let r = 1; r <= ROUNDS; r++) {
     await act();
-    if (r % EVERY) continue;
-    // the last read after the same snapshot as the base, so work the last round left running has ended in both or neither
-    if (r === ROUNDS) after = await detached(cdp);
-    readings.push(await measure());
+    if (!(r % EVERY)) readings.push(await measure());
   }
   const base = readings[0], m = readings.at(-1);
   console.log(name.padEnd(5), Object.keys(LIMITS).map((k) => `${k} ${readings.map((x) => x[k]).join(" -> ")}`).join(", "), `(collections ${base.sweeps}, ${m.sweeps})`);
@@ -164,8 +164,13 @@ for (const [name, act] of Object.entries({ use, swap })) {
     const a = base.where.by, b = m.where.by;
     const grew = Object.keys({ ...a, ...b }).filter((k) => (a[k] || 0) !== (b[k] || 0)).map((k) => `${k} ${a[k] || 0} -> ${b[k] || 0}`);
     problems.push(`${name}: in the document ${grew.join(", ") || "nothing changed"}; outside it ${base.nodes - base.where.all} -> ${m.nodes - m.where.all}`);
-    // and, outside it, which nodes and what holds them
-    if (m.nodes - m.where.all > base.nodes - base.where.all) for (const d of grown(held, after)) problems.push(`${name}: outside the document, ${d}`);
+    // and, outside it, which nodes and what holds them: the rounds again between two heap snapshots, which cost too much
+    // to take on a run that passes; a growth that shows only sometimes may not show again, and then names nothing here
+    if (m.nodes - m.where.all > base.nodes - base.where.all) {
+      const held = await detached(cdp);
+      for (let r = 1; r <= ROUNDS; r++) await act();
+      for (const d of grown(held, await detached(cdp))) problems.push(`${name}: outside the document, again with snapshots, ${d}`);
+    }
   }
 }
 await browser.close(); server.close();

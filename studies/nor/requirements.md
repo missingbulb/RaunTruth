@@ -87,7 +87,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   much of the precision back for almost no recall (changed by the owner on 2026-11-20, every filter off having cost
   too much precision; [lab/ledger.md](lab/ledger.md) §7). The
   filters stay in the algorithm, the lab's to tune ([docs/requirements.md](docs/requirements.md) R11). Test:
-  `studies/nor/web-tests/test_processing_box.py`, `studies/nor/algorithm-tests/test_algorithm.py`.
+  `web-tests/test_every_study_page.py`, `studies/nor/algorithm-tests/test_algorithm.py`.
   </details>
 
 - `req/nor/find/one-slow-step` One image, one slow step: the finder runs only on the shell's Run algorithm.
@@ -122,7 +122,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   now chosen, titled "<finder> executed"; and Summary, which opens once the nodes are
   found, keeping its name whatever is done. Changed by the owner on 2026-11-20: Processing holds no settings and no filters
   (`req/nor/find/nors-only`). Test:
-  `studies/nor/web-tests/test_processing_box.py`. The main area has a toolbar over two views: the image and the
+  `web-tests/test_every_study_page.py`. The main area has a toolbar over two views: the image and the
   items, a card for each node, with the shell's switch between them at its left (`req/shell/views/second`).
   Changed by the owner on 2026-11-03: while the study makes ground truth, Analysis Tasks
   (`req/nor/truth/tasks`) takes Summary's place, and the main area is the image alone, with no
@@ -173,7 +173,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   and `unapprove` of a node's id; `checked` and `unchecked` of kind `missed` with the box checked for a missed NoR;
   and the study's own `add` and `move` (a node's id and its shape), `reset` and `delete` (its id). Whether every node
   has a verdict and the whole image was checked is asked of the history, never of the model
-  (`req/lab/gt-tasks-done`, `undone` in `algorithm/truth.py`), and the scorer compares model with model
+  (`req/lab/gt-tasks-done`, `awaits` in `algorithm/truth.py`), and the scorer compares model with model
   ([`docs/scoring.md`](docs/scoring.md)). A file of before is refused (the owner, 2026-12-13; the store held none on
   2026-12-08 or since). Tests: `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`,
   `studies/nor/algorithm-tests/test_truth.py`.
@@ -213,7 +213,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the image selects it, as a click does. Changed by the owner on 2026-11-03: while the study makes ground truth no card hovers over the image; the
   selected node is the current task's, its card in the Analysis Tasks box
   (`req/nor/truth/tasks`), and clicking or double clicking a node on the image makes it the
-  current one there. Test: `studies/nor/web-tests/test_ground_truth_page.py`.
+  current one there. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/nodes/derived-not-mirrored` What the page lists of a model (its nodes, their order and numbers, what is checked) is computed from the model, never kept as a second copy.
@@ -364,7 +364,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
   (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
   own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
-  `studies/nor/web-tests/test_truth_tasks_page.py`.
+  the study hears no key itself, `studies/nor/web-tests/test_truth_tasks_page.py`; each key does what its button
+  does, `web-tests/test_every_study_page.py`; the layout, a held key, a field, a menu, `web-tests/test_keys_page.py`.
   </details>
 
 - `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.

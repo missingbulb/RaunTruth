@@ -5,12 +5,15 @@
 // nobody declared refused, the shell's el, html and timing lent to it, and a template of a part's panels file cloned by
 // shell.template while the study is on show, gone once it leaves. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
+// How it works: what each action draws is read from the shell's own watch statistics (shellForTests.watched.stats),
+// reset before the action; the model view layer and the summary are served through a route, a line added at the
+// start of their mount() recording what the shell handed them.
 import fs from "node:fs";
 import path from "node:path";
 import { launch, pw } from "./harness.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { idle } from "./page_until.mjs";
-import { tap, REST, centreOf } from "./page_counts.mjs";
+import { tap, REST, centreOf } from "./instruments/page_counts.mjs";
 import * as teststudy from "./teststudy_render_cost.mjs";
 
 const [studies] = process.argv.slice(2);

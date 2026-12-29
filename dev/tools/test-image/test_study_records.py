@@ -6,7 +6,6 @@ import os
 import pytest
 
 import by_study
-import reads
 import shard
 
 STUDY_TEST = 'studies/acme/web-tests/test_acme.py::t'
@@ -20,7 +19,6 @@ def root(tmp_path, monkeypatch):
     monkeypatch.setattr(by_study, 'ROOT', str(tmp_path))
     monkeypatch.setattr(shard, 'TOOK', str(tmp_path / 'dev' / 'long_test_durations.json'))
     monkeypatch.setattr(shard, 'GROUPS', str(tmp_path / 'dev' / 'groups.json'))
-    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'dev' / 'test_reads.GENERATED.json'))
     return tmp_path
 
 
@@ -41,28 +39,6 @@ def test_a_study_left_with_no_times_loses_its_part(root):
     shard.write_took({SHARED_TEST: 1.5})
     assert not os.path.exists(root / 'studies' / 'acme' / 'test-records' / 'long_test_durations.json')
     assert shard.took() == {SHARED_TEST: 1.5}
-
-
-def test_what_any_test_read_of_a_study_is_kept_in_its_folder(root):
-    found = reads._sets({SHARED_TEST: {'web/a.js', 'studies/acme/web/acme.js'}, STUDY_TEST: {'web/a.js', 'studies/acme/web/acme.js'}},
-                        ['lab/everyone.py'])
-    reads.write(found, {'at': '2026-12-16', 'commit': 'c', 'run': None})
-    assert 'acme' not in text(reads.MAP)
-    part = json.loads(text(root / 'studies' / 'acme' / 'test-records' / 'test_reads.GENERATED.json'))
-    assert set(part['tests']) == {SHARED_TEST, STUDY_TEST}
-    back = reads.load()
-    assert back['recorded']['commit'] == 'c' and back['all'] == ['lab/everyone.py']
-    assert {t: {f for n in ns for f in back['sets'][n]} for t, ns in back['tests'].items()} == \
-        {t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items()}
-
-
-def test_a_study_s_test_reading_another_study_s_file_is_kept_by_neither(root):
-    os.makedirs(root / 'studies' / 'zet')
-    found = reads._sets({STUDY_TEST: {'web/a.js', 'studies/zet/study.json'}}, [])
-    reads.write(found, {'at': '2026-12-16', 'commit': 'c', 'run': None})
-    assert not os.path.exists(root / 'studies' / 'zet' / 'test-records' / 'test_reads.GENERATED.json')
-    back = reads.load()
-    assert {f for n in back['tests'][STUDY_TEST] for f in back['sets'][n]} == {'web/a.js'}
 
 
 def test_a_group_s_files_under_a_study_are_matched_before_the_shared_patterns(root):

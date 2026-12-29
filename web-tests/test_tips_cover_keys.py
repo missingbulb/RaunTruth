@@ -1,6 +1,10 @@
 """req/shell/image/tips: each key the page or a study declares is named by a tip that retires on it, so a key added
 later comes with its tip; and the tips' numbers are unique, the page's under 101 and each study's from 101 up. The
-page's tips are read from the addTips([...]) beside each feature, a literal array each."""
+page's tips are read from the addTips([...]) beside each feature, a literal array each.
+
+How it works: the page's tips are read by a Node script (an inline script run through run_driver(None,
+node_args=...)); the keys are read from the page's and the studies' scripts, globbed, as text.
+"""
 import glob
 import json
 import os
@@ -94,3 +98,11 @@ def test_tip_numbers_are_unique():
     for path in STUDIES:
         own = [t['n'] for t in json.load(open(path)).get('tips', [])]
         assert len(own) == len(set(own)) and all(n >= 101 for n in own), (path, own)
+
+
+def test_a_tip_for_one_role_names_a_role_the_card_knows():
+    tips = page_tips() + [t for p in STUDIES for t in json.load(open(p)).get('tips', [])]
+    said = [(t['n'], t['for']) for t in tips if 'for' in t]
+    assert len(said) >= 12, said
+    unknown = [(n, who) for n, who in said if who not in ('taggers', 'owners')]
+    assert not unknown, f'tips for a role the card has no mark for: {unknown}'

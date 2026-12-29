@@ -44,13 +44,14 @@ const dimLine = (/** @type {string} */ text) => cell("small", text, "dim");
 
 // ctx: what the page lends its parts ($, the calls in flight, the status line, among them)
 /**
- * @param {Pick<Lent, "$" | "calls" | "status">} lent
+ * @param {Pick<Lent, "$" | "calls" | "failed">} lent
  * @returns {Panel}
  */
-export function panel({ $, calls, status }) {
+export function panel({ $, calls, failed }) {
   const el = $('[data-panel="algorithm"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0;
 
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="algorithm"]')).content.cloneNode(true));
   const scores = /** @type {HTMLTableElement} */ (el.querySelector("table.scores")), timeline = /** @type {HTMLTableElement} */ (el.querySelector("table.timeline"));
   const pre = { algorithm: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="algorithm"]')), scorer: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="scorer"]')) };
@@ -110,7 +111,7 @@ export function panel({ $, calls, status }) {
       try {
         const [history, metrics, list] = await Promise.all([named.history ? fetched(named.history) : null, named.metrics ? fetched(named.metrics) : null, named.list ? fetched(named.list) : null]);
         if (mine === epoch) draw(/** @type {AlgorithmPages} */ ({ history, metrics, list }));
-      } catch (e) { if (mine === epoch) status(`The study's algorithm could not be read: ${/** @type {Error} */ (e).message || e}`, true); }
+      } catch (e) { if (mine === epoch) failed("Algorithm not read", e); }
     }
     if (mine === epoch) el.dataset.read = "done";
   }

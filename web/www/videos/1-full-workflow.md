@@ -10,8 +10,8 @@ the other without an email.
 **Length:** whatever its moments take (see [how a scene is built](README.md#how-a-scene-is-built)); each chapter
 stands alone and is also published as its own clip.
 
-The study shown is **Vascular Measurements**: CD31 confocal z-stacks of mouse frontal cortex and hippocampus CA1,
-whose vessels the algorithm finds, counts and measures in 3D. Every **[UI]** moment names a screenshot of the page as
+The study shown finds, counts and measures blood vessels in 3D, in CD31 confocal z-stacks of mouse frontal cortex
+and hippocampus CA1. Every **[UI]** moment names a screenshot of the page as
 built (site 0.11217.265), captured on the tests' stand-in Google: the study's own stacks on its Drive, its own Python
 answering, **Dana** the owner and **Omer** a tagger each in their own browser. **[MG]** is a motion graphic, **[B]**
 real-world footage or illustration, **[C]** the chat with the AI software engineer, never named as a product.

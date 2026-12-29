@@ -163,10 +163,10 @@ export function mount(shell, { FIELD }) {
     if (pending && !bookById(m?.books, pending.id)) pending = null;
   });
   // how far the task has come
-  w.watch("counts", (s) => ({ ...progress(s.model), truth: truth() }), ({ decided, total, whole, truth: t }) => {
+  w.watch("counts", (s) => ({ ...progress(s.model), truth: truth() }), ({ decided, total, whole, state, truth: t }) => {
     if (!t) return;
     shell.tasks.count("books", decided, total, whole);
-    shell.tasks.ready(whole);
+    shell.tasks.ready(whole, state);
   }, { same: w.shallow });
   // what the keys the shell gives the open book's buttons may press now
   w.watch("keys", (s) => (truth() ? { tagging: !!s.ui.tagging, book: s.ui.selected !== null, drawing: !!s.study.drawing } : { tagging: false, book: false, drawing: false }),
@@ -250,6 +250,12 @@ export function mount(shell, { FIELD }) {
     || opened.has(`${b.id}:${k}`) || (k === "library" && library(books())));
   /** @type {(b: Book, k: Field) => string | undefined} */
   const valueOf = (b, k) => (pending?.id === b.id && k in pending.fields ? pending.fields[k] : b.fields?.[k] ?? "");
+  // two fields of a book trade their texts; two empty ones have nothing to trade
+  /** @param {BookRef} id @param {Field} a @param {Field} b */
+  function swap(id, a, b) {
+    const { fields } = /** @type {Book} */ (bookById(books(), id));
+    if (fields[a] || fields[b]) act({ type: "swap-fields", book: id, a, b });
+  }
   // a field swapped with its neighbour below (+1) or above (-1), or only the text selected in it moved there
   /** @param {number} by */
   function moveField(by) {
@@ -264,7 +270,7 @@ export function mount(shell, { FIELD }) {
     if (s < e && !(s === 0 && e === v.length)) {
       const there = now.fields?.[other] ?? "", moved = v.slice(s, e).trim(), rest = (v.slice(0, s) + " " + v.slice(e)).replace(/\s+/g, " ").trim();
       act({ type: "set-fields", book: b.id, fields: { [k]: rest, [other]: by > 0 ? [moved, there].filter(Boolean).join(" ") : [there, moved].filter(Boolean).join(" ") } });
-    } else act({ type: "swap-fields", book: b.id, a: k, b: other });
+    } else swap(b.id, k, other);
     // drawn again here, the focus moved with the field: the card's watch then leaves it
     quiet = model();
     card(w.get());
@@ -285,8 +291,8 @@ export function mount(shell, { FIELD }) {
     const list = shown(b), rows = /** @type {Element} */ (box.querySelector(".bs-fields"));
     list.forEach((k, i) => {
       if (i) {
-        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
-        sw.onclick = () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: list[i - 1], b: k }); };
+        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.log = "swap-fields"; sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
+        sw.onclick = () => { commitTitle(); swap(b.id, list[i - 1], k); };
         rows.append(sw);
       }
       const row = /** @type {HTMLElement} */ (shell.template("bs-field").firstElementChild);
@@ -294,15 +300,16 @@ export function mount(shell, { FIELD }) {
       /** @type {Element} */ (row.querySelector(".bs-chip")).textContent = FIELD[k].letter;
       const t = /** @type {HTMLInputElement} */ (row.querySelector("input"));
       Object.assign(t, { value: valueOf(b, k), placeholder: k === "title" ? "The title, as printed" : `${FIELD[k].name}, as printed` });
-      t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
+      t.dataset.field = k; t.dataset.log = `field.${k}`; t.setAttribute("aria-label", FIELD[k].name);
       t.oninput = () => { pending = { id: b.id, fields: { ...(pending?.id === b.id ? pending.fields : {}), [k]: t.value } }; asked = null; /** @type {HTMLElement} */ (box.querySelector(".bs-confirm")).hidden = true; };
       t.onblur = () => { if (!rightDown) commitTitle(); };
       t.onfocus = () => repaint();
       rows.append(row);
     });
+    // redrawn whole: links, a click on which moves the keyboard to its field
     /** @type {Element} */ (box.querySelector(".bs-add")).replaceChildren(...FIELDS.filter((k) => !list.includes(k)).map((k) => {
       const a = Object.assign(document.createElement("a"), { textContent: `+ ${FIELD[k].name}`, tabIndex: -1 });
-      a.dataset.open = k;
+      a.dataset.open = k; a.dataset.log = `field.${k}.add`;
       a.onclick = () => { commitTitle(); opened.add(`${b.id}:${k}`); focusTo = { id: b.id, field: k }; quiet = model(); card(w.get()); };
       return a;
     }));
@@ -322,6 +329,7 @@ export function mount(shell, { FIELD }) {
   function missedTools(noneMissed) {
     const box = /** @type {HTMLElement} */ (shell.template("bs-missed").firstElementChild);
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).textContent = noneMissed ? "Done" : "None missed";
+    /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).disabled = noneMissed;
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="draw"]')).onclick = () => w.set({ drawing: Object.freeze([]) });
     /** @type {HTMLButtonElement} */ (box.querySelector('[data-do="none"]')).onclick = () => { commitTitle(); act({ type: "checked", kind: "missed", box: [0, 0, st.W, st.H] }); };
     return box;

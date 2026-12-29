@@ -2,17 +2,20 @@
 // each look TestStudy declares is a CSS property of the page, its default where the settings file changes nothing of it, the file's
 // where it does, in either theme. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_looks_driver.mjs ANSWERS ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { idle } from "./page_until.mjs";
+import { standIn, idle, look } from "./world.mjs";
 
 const [answers, rootDir] = process.argv.slice(2);
-const { studyFile, open, check, done } = await standIn({ answers, rootDir });
-// the looks' properties as the page resolves them in a theme
-const looks = (page, theme) => page.evaluate((t) => {
-  document.documentElement.dataset.theme = t;
-  const css = getComputedStyle(document.documentElement);
-  return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-card"].map((k) => [k, css.getPropertyValue(k).trim()]));
-}, theme);
+const { studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
+// the looks' properties as the page resolves them in a theme, switched to with the header's button
+const looks = async (page, theme) => {
+  for (let k = 0; k < 2 && await look(page, () => document.documentElement.dataset.theme ?? null) !== theme; k++) await page.click("#theme");
+  return look(page, () => {
+    const css = getComputedStyle(document.documentElement);
+    return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-card"].map((k) => [k, css.getPropertyValue(k).trim()]));
+  });
+};
+// a colour #rrggbb as getComputedStyle says it
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 // the file changes nothing: every look is study.json's, a colour given per theme the theme's
 {
@@ -24,7 +27,7 @@ const looks = (page, theme) => page.evaluate((t) => {
     "a look the file does not change is study.json's, its colour the theme's", { dark, light });
   await check(dark["--look-fx-pen"] === "#ff00ff" && light["--look-fx-pen"] === "#ff00ff" && dark["--look-fx-pen-w"] === "",
     "a look declared with one colour shows it in both themes, and one declared with no width has none", { dark, light });
-  await page.context().close();
+  await deviceOf(page).close();
 }
 
 // the file changes a colour and a width: those are drawn in both themes, the rest stay study.json's; what it says of a look not
@@ -38,9 +41,9 @@ const looks = (page, theme) => page.evaluate((t) => {
     "a colour the file changes is drawn in both themes, its width still study.json's", { dark, light });
   await check(dark["--look-fx-pen-w"] === "" && dark["--look-fx-card"] === "#0000ff",
     "a width for a look drawn at none, and a colour the page cannot draw, are read by nothing", dark);
-  const gone = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--look-gone").trim());
+  const gone = await look(page, () => getComputedStyle(document.documentElement).getPropertyValue("--look-gone").trim());
   await check(gone === "", "a look the study does not declare draws nothing", gone);
-  await page.context().close();
+  await deviceOf(page).close();
 }
 
 // req/shell/image/model-preview: before an image, the Model menu opens on the study's sample picture of its model, drawn in its
@@ -49,13 +52,15 @@ const looks = (page, theme) => page.evaluate((t) => {
   studyFile({ stage: "Develop" });
   const page = await open(true);
   await idle(page);
-  const pic = () => page.evaluate(() => {
-    const svg = document.querySelector("#model-pop .model-preview svg");
-    const probe = Object.assign(document.createElement("i"), { style: "color: var(--look-fx-mark)" }); document.body.append(probe);
-    const look = getComputedStyle(probe).color; probe.remove();
-    return svg && { look, marks: [...svg.querySelectorAll('[data-control="fx-show-marks"]')].map((e) => getComputedStyle(e).display !== "none" && getComputedStyle(e).stroke) };
-  });
-  const enabled = await page.evaluate(() => !$("#model").hidden && $("#model").getAttribute("aria-disabled") !== "true" && !$("#model").inert);
+  const pic = async () => {
+    const drawn = await look(page, () => {
+      const svg = document.querySelector("#model-pop .model-preview svg");
+      return svg && { look: getComputedStyle(document.documentElement).getPropertyValue("--look-fx-mark").trim(),
+        marks: [...svg.querySelectorAll('[data-control="fx-show-marks"]')].map((e) => getComputedStyle(e).display !== "none" && getComputedStyle(e).stroke) };
+    });
+    return drawn && { ...drawn, look: rgb(drawn.look) };
+  };
+  const enabled = await look(page, () => !$("#model").hidden && $("#model").getAttribute("aria-disabled") !== "true" && !$("#model").inert);
   await page.click("#model summary");
   const on = await pic();
   await check(enabled && on?.marks.length === 2 && on.marks.every((m) => m === on.look),
@@ -63,7 +68,7 @@ const looks = (page, theme) => page.evaluate((t) => {
   await page.click("#fx-show-marks");
   const off = await pic();
   await check(off?.marks.every((m) => m === false), "Marks unticked hides the marks in the picture", off);
-  await page.context().close();
+  await deviceOf(page).close();
 }
 
 await done();

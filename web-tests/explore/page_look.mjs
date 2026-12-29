@@ -1,7 +1,7 @@
 // What the page shows now, read in one go (explore.mjs): every control a person could reach, its text and whether it
 // is enabled, and the state around them that a step can change, the stock taken after each step.
 //   const now = await look(page);
-//   {url, title, html, classes, status, notice, modal, dialogs, open, controls, focus, overflow, storage, vars}
+//   {url, title, html, classes, status, notice, help, modal, dialogs, open, controls, focus, overflow, storage, vars}
 // controls: every element a person could press, and every edge they could drag, known by the resizing pointer it shows.
 // A control's key is its own id, or a path from the nearest ancestor with one: the same control keyed the same in
 // every state, as a replay finds it again. vars: the shell-states vars this page shows (web-tests/explore/shell_oracle.py).
@@ -88,6 +88,7 @@ export const look = (page) => page.evaluate(() => {
     url: location.pathname + location.search + location.hash, title: document.title, html: { ...html.dataset }, classes: [...html.classList].sort(),
     status: document.querySelector("#status")?.textContent.trim().slice(0, 120) ?? null,
     notice: notice && !notice.hidden ? notice.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : null,
+    help: document.querySelector("#tip")?.checkVisibility() ? document.querySelector("#tip").textContent.replace(/\s+/g, " ").trim().slice(0, 200) : null,
     modal: modal ? keyOf(modal) : null, dialogs: dialogs.map(keyOf).sort(),
     open: [...document.querySelectorAll("details[open]")].filter((d) => d.checkVisibility()).map(keyOf).sort(),
     controls, focus: { key: keyOf(focused), body: !focused || focused === document.body },

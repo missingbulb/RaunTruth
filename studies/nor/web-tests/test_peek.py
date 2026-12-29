@@ -1,5 +1,9 @@
 """The study's web/channel-display/peek.js paints the lab's TIFFs while they download, in grey until every byte is in and then
-each channel in the colour of the role Python gives it, never a colour the image does not end in."""
+each channel in the colour of the role Python gives it, never a colour the image does not end in.
+
+How it works: the drawn TIFFs are copied into one scratch folder and peek_driver.mjs paints them from chunks as if
+downloading, recording every frame of the painting; the test compares each frame's colours with the image's end.
+"""
 import glob, json, os, shutil, tempfile
 import numpy as np
 import pytest

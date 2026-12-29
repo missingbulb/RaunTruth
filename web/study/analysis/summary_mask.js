@@ -202,10 +202,11 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       drop() {
         const im = /** @type {PageImage} */ (image()), pts = (lasso?.pts || []).map(/** @type {(p: Point) => Point} */ ([x, y]) => [Math.min(Math.max(x, 0), im.W), Math.min(Math.max(y, 0), im.H)]);
         const area = Math.abs(pts.reduce((a, [x, y], i) => { const [p, q] = pts[(i + 1) % pts.length]; return a + x * q - p * y; }, 0)) / 2;
+        // a lasso a few pixels across, or a line, is a slip, not an area: the lasso stays armed for another try
+        if (!(pts.length >= 3 && area >= 25)) { if (lasso) { lasso.pts = null; draw(); } return; }
         const done = lasso?.done;
         end();
-        // a lasso a few pixels across is a slip, not an area
-        if (pts.length >= 3 && area >= 25) { if (done) done(pts); else set([...mask, pts]); }
+        if (done) done(pts); else set([...mask, pts]);
       },
       cancel: end,
     });

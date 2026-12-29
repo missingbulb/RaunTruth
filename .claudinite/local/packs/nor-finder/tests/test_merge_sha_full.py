@@ -1,6 +1,9 @@
 """The merge-sha-full guard, run through the engine's own pre-tool-use hook.
 
     python3 -m pytest .claudinite/local/packs/nor-finder/tests
+
+How it works: each case hands the cn engine's pre-tool-use hook a drawn tool call as JSON on its input, in a process,
+and reads whether it is refused; the engine's own hook is what is under test, so it cannot be called in process.
 """
 import json
 import subprocess

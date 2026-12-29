@@ -14,3 +14,10 @@
   the checks browser-from-harness and outside-systems-faked-once hold the once-and-everywhere half.
 - **Reason:** "never" was stronger than the owner's "very rarely", and the tree's stand-ins
   contradicted it.
+
+## 2026-12-22 · moved · asking for a new fake first moved to world-api-approved
+- **Reason:** the owner asked approval for new world API as for a new fake; one rule keyed to
+  planning either carries both, and this one points at it.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** prose, the new rule's.

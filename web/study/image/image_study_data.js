@@ -48,7 +48,7 @@ import { addTips } from "../../base/tips.js";
  *   mask: { show(kind: AreaKind, on: boolean): void, areas(areas: Partial<ImageAreas>): void, lassoFor(done: (points: Area) => void, hint: string): void },
  *   calls: Pick<NetworkCalls, "saving">,
  *   work: Pick<typeof Work, "counting">,
- *   status: (text: string, err?: boolean) => void,
+ *   status: (text: string, err?: boolean, more?: import("../../shell/status_line.js").More) => void,
  *   log: { add(code: string, value?: string | number): void },
  *   ask?: (text: string) => boolean,
  * }} StudyDataShell
@@ -175,8 +175,9 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
       }));
       place.forgetIndex();
     } catch (e) {
+      // why is on the status line already
       if (of === id) undo();
-      return status(/** @type {Error} */ (e).message || String(e), true);
+      return console.info("the image's study data was not saved:", e);
     }
     if (said) status(said);
   });
@@ -218,13 +219,17 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
           changed: ({ error }) => { throw error; },
           unknown: ({ error }) => { throw error; },
         }));
-        if ("refused" in r) throw new Error(REPEATED(remote.short));
+        if ("refused" in r) {
+          if (of === id) setAreas(was);
+          return status("Not saved: another image has the same name", true, { full: REPEATED(remote.short) });
+        }
         const now = outlines(r.doc);
         keep(id, now);
         if (of === id) setAreas(now);
       } catch (e) {
+        // why is on the status line already
         if (of === id) setAreas(was);
-        return status(/** @type {Error} */ (e).message || String(e), true);
+        return console.info("the image's areas were not saved:", e);
       }
       if (said) status(said);
     });
@@ -324,5 +329,5 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 19, title: "Torn or out of focus?", text: "Where the study lets you, mark a spoiled part as a damaged area: no algorithm reads it, and everyone sees it marked.", needs: ["store"], demo: "damaged" },
+  { n: 19, for: "taggers", title: "Torn or out of focus?", text: "Where the study lets you, mark a torn or blurred part with the + beside Damaged areas in the Image box: no algorithm reads it, and everyone sees it marked.", needs: ["store"], demo: "damaged" },
 ]);

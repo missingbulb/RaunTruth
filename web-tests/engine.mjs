@@ -27,3 +27,7 @@ export const SOFTWARE_3D = { deviceScaleFactor: 0.5 };
 // The permissions a test grants for reading what the page copied: each engine knows its own names, Firefox none
 // (its pref above), and Playwright refuses one it does not know.
 export const CLIPBOARD = { chromium: ["clipboard-read", "clipboard-write"], webkit: ["clipboard-read"], firefox: [] }[ENGINE];
+
+// A frame of an error's stack, as each engine writes it: Chromium's "at f (address)", the others' "f@address", the
+// address left out by WebKit for code a test handed the page.
+export const STACK_FRAME = ENGINE === "chromium" ? /^\s*at /m : /^[^\s@]*@/m;

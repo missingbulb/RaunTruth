@@ -48,7 +48,8 @@ def test_data_management(answers, tmp_path):
 
 
 def test_write_permission_from_sign_in(answers, tmp_path):
-    """A token from before sign-in asked for Drive's per-file permission is renewed asking for it; none, every folder is view only."""
+    """A token from before sign-in asked for Drive's per-file permission is renewed asking for it; none, every folder is view
+    only and a study's page uploads no model, as it uploads none of an image of this computer (req/shell/extractions/save)."""
     root = tmp_path / 'drive'
     folder(root)
     run('drive_write_permission_driver.mjs', answers[0], answers[1], str(root))

@@ -1,5 +1,9 @@
 """req/vascular/model/run: the study's Python loads, and a stack opens, without loading the extraction versions or
-scipy, each checked in a Python of its own."""
+scipy, each checked in a Python of its own.
+
+How it works: each import is made in a fresh Python, in a process, which reports the modules it loaded: only a new
+interpreter shows what an import pulls in.
+"""
 import json
 import os
 import subprocess

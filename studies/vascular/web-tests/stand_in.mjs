@@ -3,8 +3,10 @@
 // lab's, from the study's own file), a drawn stack to open as many
 // slices deep as the given model (drawnStack), and answers
 // Execute with that model, the arguments it was asked with in its "asked" field; and the study at the stage asked
-// for (atStage).
+// for (atStage). A study kit (tests-aaa-or-explained): its drivers arrange through vascularWorld, built on world.mjs's
+// testWorld, and read the page's model, tasks and summary through its inspectors.
 import { writeTiff } from "../../../web/formats/tiff_file.js";
+import { testWorld } from "../../../web-tests/world.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
@@ -58,5 +60,26 @@ export function atStage(browser, stage) {
   studies.atStage("vascular", stage);
   studies.edit("vascular", (m) => ({ ...m, view: { ...m.view, stretch: false } }));
 }
+
+// the site served with the stand-in answering Execute with model, a browser launched, its world (world.mjs's testWorld),
+// the study at stage as atStage says; w.answering(next) sets the model Execute answers with in pages opened after it
+export async function vascularWorld({ studies, model, stage }) {
+  let answer = model;
+  const w = await testWorld({ studies, serves: {
+    "/web/worker.js": () => EARLY + standIn(answer),
+    "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
+    "/web/vendor/wheels.json": "[]",
+  } });
+  atStage(w.browser, stage);
+  return Object.assign(w, { answering(next) { answer = next; return w; } });
+}
+
+// what the page shows of the study, through its own test surface: the model and the view's points (model()), the
+// tasks box (tasks()) and the summary box (summary())
+export const vascularModel = (page) => page.evaluate(() => window.vascular.model());
+export const vascularTasks = (page) => page.evaluate(() => window.vascular.tasks());
+export const vascularSummary = (page) => page.evaluate(() => window.vascular.summary());
+// until said (a function of tasks(), run in the page) holds of the tasks box
+export const untilTasks = (page, said, o) => page.waitForFunction(`(${said})(window.vascular.tasks())`, undefined, o);
 
 export { BLUE, legend, legendKeys } from "../../../web-tests/keys_legend.mjs";

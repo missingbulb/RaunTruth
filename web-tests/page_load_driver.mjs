@@ -7,6 +7,10 @@
 //   draws     per part of the page, the batches of changes to it before then, from the end of its markup's parsing on
 //   changes   per part of the page, at how many of the rests before then it showed something other than at the rest before
 //   later     per part of the page, the batches of changes to it after then, until the page is idle
+// How it works: the fakes of Drive and of the app folder hold every answer; when the page rests with all its requests
+// held, that set is one round, released together before the next forms. A script of its own, run before the page's,
+// counts the batches of DOM changes to each part by round with a mutation observer and reads what each part shows at
+// every rest. The output is held to page_load_counts.json (rounds exact, draws a ceiling); a page load per case.
 //   node web-tests/page_load_driver.mjs CASE
 import { createHash } from "node:crypto";
 import fs from "node:fs";

@@ -3,13 +3,13 @@
 // where only its attributes, text or children differ, matches a child by its id or data-id wherever it stood, and
 // replaces only an element of another kind, or a canvas; a kept node takes the new one's handlers, own properties and
 // form value. redrawHTML does the same from markup, read as the parent reads it. Exits 1 on a failed check.
+// How it works: a unit test of the page's own redraw code in the browser whose DOM it keeps: it imports redraw and
+// redrawHTML into a blank page of the site's, draws parts of its own again from new nodes, and compares node identity,
+// mutation records, handlers and form values with the ones before; a DOM is what makes Node unable to run it.
 //   node web-tests/redrawn_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, check } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" } });
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
 try {
@@ -144,6 +144,5 @@ try {
     "what a part that said so with owning() puts on an element stays through a redraw of it", got.owned);
   check(got.kinds.p && got.kinds.a && got.kinds.n === 2, "a child is matched among those of its own kind, so one gone before them keeps the rest", got.kinds);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

@@ -8,7 +8,7 @@ import { image } from "./images.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";
-import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./page_counts.mjs";
+import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./instruments/page_counts.mjs";
 import { studyTag } from "../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -63,7 +63,7 @@ export async function open(browser, times, [studies], { prepare } = {}) {
   await prepare?.(await device.context());
   const page = await device.opens(id);
   await openFromDrive(page, png, { in: data });
-  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility());
+  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility() && $("#annotate-load").dataset.loads === "common");
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");

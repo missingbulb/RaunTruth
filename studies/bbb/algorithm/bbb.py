@@ -7,7 +7,7 @@ vascular compartment reconstructed in 3D, and IgG measured inside and outside it
   model(answer)                 an answer as its run's output, {model, hints}: the model the page saves of it
                                 (model.schema.json) and the small fragments' hints
   ids(model)                    the ids a run's hints name the model's elements by: its fragments'
-  undone(doc, work)             the tagging a ground-truth file left undone, or None
+  awaits(model)                 the ids of the elements a person is to give a verdict
 
 An answer is {format, um, z_step, planes, levels, fragments, metrics, seconds} and, for the page, four [Y, X] uint8
 maps counting the planes where each column is in E, in V, IgG-positive inside V, and IgG-positive outside it. Each
@@ -56,18 +56,33 @@ def read(path):
                 igg=np.ascontiguousarray(stack[IGG]), um=um, spacing=spacing, name=os.path.basename(path))
 
 
-def _tissue(image, damaged):
-    """T: the valid planes, less the damaged areas ([[x, y], ...] polygons in the stack's pixels) through every plane."""
-    import compartments as C
-    shape = image['cd31'].shape
-    planes = C.valid_planes(image['dapi'])
-    t = np.zeros(shape, bool)
-    t[planes] = True
+def _undamaged(image, damaged):
+    """The stack with its damaged columns ([[x, y], ...] polygons in its pixels, through every plane) at each plane's
+    level outside them, so that nothing they held reaches a step; and those columns [Y, X], None for none."""
+    bad = np.zeros(image['cd31'].shape[1:], bool)
     for poly in damaged or ():
         from skimage.draw import polygon
         p = np.asarray(poly, dtype=float)
-        rr, cc = polygon(p[:, 1], p[:, 0], shape[1:])
-        t[:, rr, cc] = False
+        bad[polygon(p[:, 1], p[:, 0], bad.shape)] = True
+    if not bad.any():
+        return image, None
+    stacks = {}
+    for k in ('dapi', 'cd31', 'igg'):
+        stacks[k] = image[k].copy()
+        for plane in stacks[k]:
+            plane[bad] = 0 if bad.all() else np.median(plane[~bad])
+    return dict(image, **stacks), bad
+
+
+def _tissue(image, bad):
+    """T: the valid planes, less the damaged columns."""
+    import compartments as C
+    shape = image['cd31'].shape
+    planes = C.valid_planes(image['dapi'], bad=bad)
+    t = np.zeros(shape, bool)
+    t[planes] = True
+    if bad is not None:
+        t[:, bad] = False
     return t, planes
 
 
@@ -86,12 +101,13 @@ def run_3d(image, z_step=None, damaged=(), low=3.0, high=6.0, igg_k=4.0, max_lum
         raise ValueError('The file records no pixel size in µm, which every size the algorithm uses is measured in.')
     t0, um = time.time(), image['um']
     z_step = z_step if z_step is not None else image.get('spacing')
-    t, planes = _tissue(image, damaged)
-    cd31, alpha = C.unmix(image['cd31'], image['igg']) if unmix else (image['cd31'], None)
-    contrast = C.cd31_contrast(cd31, um)
+    image, bad = _undamaged(image, damaged)
+    t, planes = _tissue(image, bad)
+    cd31, alpha = C.unmix(image['cd31'], image['igg'], bad=bad) if unmix else (image['cd31'], None)
+    contrast = C.cd31_contrast(cd31, um, bad=bad)
     e = C.hysteresis(contrast, low, high)
     v = C.fill_lumens(e, um, max_lumen_um=max_lumen_um)
-    g, levels = C.igg_positive(image['igg'], um, k=igg_k)
+    g, levels = C.igg_positive(image['igg'], um, k=igg_k, bad=bad)
     frags, _ = C.fragments(e & t, contrast, um, z_step)
     m = M.measure(t, e, v, g, image['igg'], um, z_step)
     return dict(format=FORMAT, um=um, z_step=z_step, planes=[int(i) for i in np.nonzero(planes)[0]],
@@ -108,18 +124,19 @@ def run_mip(image, z_step=None, damaged=(), igg_k=4.0, k=4.0, min_area_um2=2.0, 
     import metrics as M
     from scipy import ndimage as ndi
     t0, um = time.time(), image['um']
-    t, planes = _tissue(image, damaged)
+    image, bad = _undamaged(image, damaged)
+    t, planes = _tissue(image, bad)
     sel = planes if planes.any() else slice(None)
     cd = image['cd31'][sel].max(0).astype(np.float32)[None]
     ig = image['igg'][sel].max(0)[None]
-    contrast = C.cd31_contrast(cd, um)
+    contrast = C.cd31_contrast(cd, um, bad=bad)
     e = contrast > k
     lab, n = ndi.label(e[0])
     if n:
         area = np.bincount(lab.ravel())[1:] * um * um
         e[0] = np.concatenate([[False], area >= min_area_um2])[lab]
     v = C.fill_lumens(e, um, max_lumen_um=max_lumen_um)
-    g, levels = C.igg_positive(ig, um, k=igg_k)
+    g, levels = C.igg_positive(ig, um, k=igg_k, bad=bad)
     t2 = t.any(0)[None]
     frags, _ = C.fragments(e & t2, contrast, um, um)
     m = M.measure(t2, e, v, g, ig, um, None)
@@ -148,41 +165,7 @@ def ids(model):
     return [f['id'] for f in model.get('fragments') or ()]
 
 
-def _covered(boxes, W, H):
-    """Whether the boxes [x0, y0, x1, y1] (x1, y1 not included) cover every pixel of a W x H image."""
-    xs = sorted({0, W, *(min(max(v, 0), W) for b in boxes for v in (b[0], b[2]))})
-    ys = sorted({0, H, *(min(max(v, 0), H) for b in boxes for v in (b[1], b[3]))})
-    return all(any(b[0] <= xa and xb <= b[2] and b[1] <= ya and yb <= b[3] for b in boxes)
-               for xa, xb in zip(xs, xs[1:]) for ya, yb in zip(ys, ys[1:]))
-
-
-def _take_out(boxes, b):
-    """The boxes with box b's pixels taken out of them."""
-    out = []
-    for x0, y0, x1, y1 in boxes:
-        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
-            out.append([x0, y0, x1, y1])
-            continue
-        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
-        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
-    return out
-
-
-def undone(doc, work=()):
-    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each fragment has a
-    verdict, and the whole image is checked for missed vessels. The file holds a no (`vessel` false) but not a yes:
-    `work` is what its history says a person did, in order, each {'type': 'approve' | 'unapprove', 'id'} or
-    {'type': 'checked' | 'unchecked', 'kind', 'box'}."""
-    approved, boxes = set(), []
-    for a in work or ():
-        if a['type'] in ('approve', 'unapprove'):
-            (approved.add if a['type'] == 'approve' else approved.discard)(a['id'])
-        elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
-            boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
-    if any(f.get('vessel') is not False and f.get('id') not in approved for f in doc.get('fragments') or ()):
-        return 'a fragment has no verdict'
-    image = doc.get('image') or {}
-    W, H = image.get('width'), image.get('height')
-    if not (W and H):
-        return 'the image has no size to check it against'
-    return None if _covered(boxes, W, H) else 'part of the image is not checked for missed vessels'
+def awaits(model):
+    """The ids of the elements a person is to give a verdict: the fragments not said to be no vessel, which is a verdict
+    the model itself holds. A vessel a person added is their own."""
+    return [f['id'] for f in model.get('fragments') or () if f.get('vessel') is not False]

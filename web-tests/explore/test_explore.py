@@ -1,6 +1,11 @@
 """The explorer (explore.mjs) on the tests' fakes: a short seeded walk completes and writes its report; the same seed
 walks the same steps, and a replay of a run takes them again; and a fault planted in the page is found, a control
-that throws and a Drive write nobody asked for, each with the step a replay starts from."""
+that throws and a Drive write nobody asked for, each with the step a replay starts from.
+
+How it works: the explorer runs as Node scripts in a process (an inline script run through run_driver(None,
+node_args=...)) on worlds prepared once a run under a file lock; a case replays a run's recorded steps, plants a fault
+in a copy of the page, or builds a scratch git repo, and reads the report and the frames the walk wrote to disk.
+"""
 import hashlib
 import json
 import os
@@ -248,7 +253,7 @@ def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp
 def test_why_the_flicker_just_after_google_renewed_the_sign_in_is_not_found_wrong(tmp_path):
     # the token has run out: the click signs back in through Google's window, a renewal, and the button slides open
     run = replayed(tmp_path, 'expired-token', [
-        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'},
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Sign back in'},
         {'kind': 'key', 'press': '0'}])
     assert '#why-flicker' in run['steps'][0]['change']['controls']['added'], 'no renewal showed the button, so the case proves nothing'
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates' and 'flicker' in f['sig']], run['findings']
@@ -360,7 +365,7 @@ def test_a_refusal_the_world_caused_and_what_the_page_says_of_it_are_not_found_w
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 def test_what_a_look_reads_of_a_wrapped_link_and_a_dialog_over_a_dialog():
-    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -432,13 +437,51 @@ def test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after(tmp_
 
 
 @pytest.mark.chromium_only
+def test_a_step_that_changes_the_screen_at_once_is_caught_as_it_ended(tmp_path):
+    """A change painted in one frame, on a page with no motion, as a loaded machine paints an animated one: each step's
+    frames end on what the screen shows after it, and a step that changes nothing has no frame but the one before it.
+    Several openings and closings, as a frame lost only every other time is lost in one of them."""
+    from PIL import Image, ImageChops
+    still = 'style:*, *::before, *::after, ::backdrop { animation: none !important; transition: none !important }'
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user', '--plant', still)
+    version = numbered(s.first, 'button "v')
+    try:
+        for command in [('act', version), ('key', 'Escape')] * 3 + [('key', 'F8')] * 2:
+            code, said = s.page(*command, '--expect', 'it does what it does')
+            assert code == 0, said
+            s.page('saw', '--as-expected', 'yes', 'it did')
+        log = s.log()
+    finally:
+        s.page('end')
+
+    def apart(frame, shot):
+        """How far a frame is from a screenshot: the mean difference of a pixel's grey, of 255."""
+        diff = ImageChops.difference(frame, Image.open(shot).convert('L').resize(frame.size)).histogram()
+        return sum(v * n for v, n in enumerate(diff)) / sum(diff)
+
+    # the first key that is no shortcut may draw the keyboard's focus ring; the same key again changes nothing
+    *changed, _, nothing = log['steps']
+    assert len(changed) == 6
+    for step in changed:
+        assert step['happened']['frames'] > 1, (step['did'], step['happened'])
+        frames = tmp_path / 's' / 'seen' / f'step-{step["i"] + 1:03d}-frames'
+        last = Image.open(frames / sorted(os.listdir(frames))[-1]).convert('L')
+        after, before = apart(last, step['after']['shot']), apart(last, step['before']['shot'])
+        assert after < before / 4, (step['did'], after, before, step['happened'])
+    assert nothing['happened']['frames'] == 1 and nothing['happened']['changedFor'] == 0, nothing['happened']
+
+
 def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
     """What the novice runs of the tips could not do: drag an edge and double-click it, hold a key, right-click, drag
-    holding a key, use a dialog opened over another, follow a control by one number from look to look."""
+    holding a key, use a dialog opened over another, follow a control by one number from look to look; and a hover waits
+    for the help it opens, which the look then says."""
     s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
     judge = lambda: s.page('saw', '--as-expected', 'yes', 'it did')
     try:
         report = numbered(s.first, 'named "Report a problem"')
+        code, said = s.page('hover', report, '--expect', 'it says what it does')
+        assert code == 0 and 'A help box shows: "Report a problem: opens a new GitHub issue' in said, said
+        judge()
         edge = numbered(s.first, 'edge')
         code, said = s.page('act', edge, '--by', '80,0', '--expect', 'the left bar grows')
         assert code == 0 and 'dragged' in said and 'did not take it' not in said, said
@@ -480,10 +523,10 @@ def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
     finally:
         s.page('end')
     kinds = [step['action'] for step in log['steps']]
-    assert {'kind': 'edge', 'by': [80, 0]}.items() <= kinds[0].items(), kinds[0]
-    assert kinds[1]['kind'] == 'dblclick' and {'kind': 'key', 'press': '4', 'hold': 300}.items() <= kinds[2].items(), kinds[1:3]
+    assert {'kind': 'edge', 'by': [80, 0]}.items() <= kinds[1].items(), kinds[1]
+    assert kinds[2]['kind'] == 'dblclick' and {'kind': 'key', 'press': '4', 'hold': 300}.items() <= kinds[3].items(), kinds[2:4]
     # the left bar's width, which the edge's drag changes and its double-click puts back, is kept
-    assert [c for c in log['steps'][0]['happened']['changed'] if c.startswith('storage.')], log['steps'][0]['happened']
+    assert [c for c in log['steps'][1]['happened']['changed'] if c.startswith('storage.')], log['steps'][1]['happened']
     assert kinds[-1]['holding'] == 'Shift' and kinds[-1]['kind'] == 'drag', kinds[-1]
 
 
@@ -689,7 +732,7 @@ def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
         {'kind': 'click', 'key': '#stage-up', 'text': 'Promote'},
         {'kind': 'click', 'key': '#stage-change-go', 'text': 'Promote'},
         {'kind': 'event', 'event': 'googleAnswers', 'n': 0},
-        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'}])
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Sign back in'}])
     assert [s['error'] for s in run['steps']] == [None] * 7, [(s['action'].get('key'), s['error']) for s in run['steps']]
     assert 'html.stage' in run['steps'][6]['change']['categories'], run['steps'][6]['change']
     assert not [f for f in run['findings'] if '#sign-in-again' in f['what']], run['findings']

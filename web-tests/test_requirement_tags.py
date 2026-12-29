@@ -2,7 +2,11 @@
 names one thing. A tag is a path under its section's tag (`req/shell/offline/default`), and each section lists
 its requirements sorted by tag, compared segment by segment so a branch stays together: two pull requests adding
 requirements side by side take no shared number and, unless their tags are neighbours, touch different lines.
-Every `req/...` cited anywhere in the repo names a tag a spec has, so a renamed or dropped tag fails here."""
+Every `req/...` cited anywhere in the repo names a tag a spec has, so a renamed or dropped tag fails here.
+
+How it works: it globs every study's requirements file beside the shell's and the lab's, reads their tags as text, and
+asks git in a process what is tracked to find each tag's citations.
+"""
 import collections
 import glob
 import os

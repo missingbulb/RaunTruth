@@ -30,7 +30,8 @@ const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed',
 
 // ---------- the box's cards ----------
 const label = (/** @type {HTMLElement} */ b, /** @type {string} */ text) => { if (b.firstChild?.nodeType === 3) { if (/** @type {string} */ (b.firstChild.textContent).trim() !== text) b.firstChild.textContent = text; } else b.prepend(text); };
-const button = (/** @type {string} */ label, /** @type {() => void} */ fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; };
+// log: the button's name in the page's log
+const button = (/** @type {string} */ label, /** @type {string} */ log, /** @type {() => void} */ fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.dataset.log = log; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; };
 // the shell's el (shell.el), taken as the box mounts
 /** @type {VascularPart['el'] | null} */
 let el = null;
@@ -48,8 +49,8 @@ function doubtCard(k, m, v) {
   const card = /** @type {VascularPart['el']} */ (el)('div', { className: 'task-card' }), cv = document.createElement('canvas'), px = boxPx();
   card.dataset.key = v.key; cv.style.width = cv.style.height = px + 'px';
   requestAnimationFrame(() => vesselPicture(cv, m, v, px));
-  const keep = button('Keep', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'accepted' }), 'yes');
-  const reject = button('Reject', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'rejected' }), 'no');
+  const keep = button('Keep', 'keep', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'accepted' }), 'yes');
+  const reject = button('Reject', 'reject', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'rejected' }), 'no');
   keep.dataset.help = 'A vessel: keep it in the model'; reject.dataset.help = 'Not a vessel: leave it out';
   card.append(cv, /** @type {VascularPart['el']} */ (el)('p', { className: 'note' }, `Low confidence · ${v.length.toFixed(0)} µm`), verdicts(keep, reject));
   return card;
@@ -78,10 +79,10 @@ function junctionCard(k, m, j) {
     }
     pics.append(wrap);
   }
-  const yes = button('Junction', () => k.answered({ type: 'check-junction', node: j.id, on: true }), 'yes');
+  const yes = button('Junction', 'junction', () => k.answered({ type: 'check-junction', node: j.id, on: true }), 'yes');
   // a crossing is a finding, not a rejection: neutral, though J presses it as the box's second answer
-  const no = button('They cross', () => k.answered({ type: 'split-junction', node: j.id, zScale: k.zScale() }), 'no neutral');
-  const unclear = button("Can't tell", () => k.answered({ type: 'unclear-junction', node: j.id, on: true }), 'unclear');
+  const no = button('They cross', 'cross', () => k.answered({ type: 'split-junction', node: j.id, zScale: k.zScale() }), 'no neutral');
+  const unclear = button("Can't tell", 'unclear', () => k.answered({ type: 'unclear-junction', node: j.id, on: true }), 'unclear');
   yes.dataset.help = 'Three or more vessels really meet here'; no.dataset.help = 'The vessels only pass each other at different depths: split them';
   unclear.dataset.help = 'Neither can be told: kept apart and left out of the score';
   card.append(pics, /** @type {VascularPart['el']} */ (el)('p', { className: 'note' }, 'As the image shows it, and coloured by depth: red the first slice, blue the last. Each arm\'s depth where it leaves.'), verdicts(yes, no, unclear));
@@ -119,13 +120,13 @@ function widthCard(k, m, v, walk, on) {
   const sel = stepped(v, walk), shown = sel.map((id) => now[v.points.indexOf(id)]);
   const width = /** @type {VascularPart['el']} */ (el)('p', { className: 'w-now' }, shown.some((x) => x.um != null) ? `Width ${range(shown.map((x) => x.um))}` : 'Width ?'); width.id = 'w-um';
   width.dataset.um = JSON.stringify(Object.fromEntries(v.points.map((id, i) => [id, now[i].um])));
-  const agree = button('Agree', () => agreed(k.io, on, /** @type {Model} */ (k.io.model()), v), 'yes');
+  const agree = button('Agree', 'agree', () => agreed(k.io, on, /** @type {Model} */ (k.io.model()), v), 'yes');
   agree.disabled = !now.some((x) => x.um != null);
-  const not = button('Not a vessel', () => k.answered(!v.drawn ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
-  const unclear = button("Can't tell", () => cannotTell(k.io, on, /** @type {Model} */ (k.io.model()), v), 'unclear');
+  const not = button('Not a vessel', 'not-a-vessel', () => k.answered(!v.drawn ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
+  const unclear = button("Can't tell", 'unclear', () => cannotTell(k.io, on, /** @type {Model} */ (k.io.model()), v), 'unclear');
   const by = (/** @type {number | null} */ d) => () => step(k.io, on, /** @type {Model} */ (k.io.model()), v, d);
-  const narrower = button('−', by(-STEP_UM)), wider = button('+', by(STEP_UM));
-  const reset = button('Reset', by(null));
+  const narrower = button('−', 'narrower', by(-STEP_UM)), wider = button('+', 'wider', by(STEP_UM));
+  const reset = button('Reset', 'reset', by(null));
   narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset';
   reset.disabled = !sel.some((id) => walk.adjust[id]); narrower.disabled = shown.every((x) => x.um == null || x.um <= STEP_UM); wider.disabled = shown.every((x) => x.um == null);
   narrower.dataset.help = '0.25 µm narrower'; wider.dataset.help = '0.25 µm wider'; reset.dataset.help = 'The width at half height again';
@@ -238,8 +239,9 @@ export function tasksBox(shell, submit) {
   function options(j) {
     /** @type {HTMLButtonElement[]} */
     const out = [];
-    const item = (/** @type {string} */ text, /** @type {() => void} */ fn) => { const b = button(text, () => { /** @type {HTMLDetailsElement} */ ($('task-menu')).open = false; fn(); }); b.className = 'item'; out.push(b); };
+    const item = (/** @type {string} */ text, /** @type {() => void} */ fn) => { const b = button(text, 'take-back-verdict', () => { /** @type {HTMLDetailsElement} */ ($('task-menu')).open = false; fn(); }); b.className = 'item'; out.push(b); };
     if (j?.done) item('Take back the verdict', () => io.act({ type: 'check-junction', node: j.id, on: false }));
+    // redrawn whole: one option at most, in a menu its click closes
     $('task-opts').replaceChildren(...out);
     $('task-menu').hidden = !out.length;
   }
@@ -295,6 +297,7 @@ export function tasksBox(shell, submit) {
       : s === 'doubts' ? doubtCard(k, m, /** @type {VesselItem} */ (item)) : s === 'junctions' ? junctionCard(k, m, /** @type {JunctionItem} */ (item)) : widthCard(k, m, /** @type {VesselItem} */ (item), walk, o);
     // the same task's card is brought up to date in place; another slides in
     if (was && card && /** @type {HTMLElement} */ (was).dataset.key === card.dataset.key) shell.replaceChanged($('task-card'), card);
+    // redrawn whole: another task's card; the same one's is brought up to date above
     else $('task-card').replaceChildren(...(card ? [card] : []));
     if (was && card && /** @type {HTMLElement} */ (was).dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell);
     shell.actions.report({ tagging, area: open });

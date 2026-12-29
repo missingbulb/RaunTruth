@@ -1,6 +1,10 @@
 """The book's ops run: every op in run_ops.OPS is a vocabulary op, runs on a drawn image and writes the
 values it declares, and run_chain runs a recipe of the book end to end while naming every step that
-did not run."""
+did not run.
+
+How it works: each op runs on a drawn image in process; run_ops.py and match.py's command lines are also run in a
+process, and the PNGs they write globbed from the scratch folder.
+"""
 import os
 import subprocess
 import sys

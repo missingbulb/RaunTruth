@@ -2,3 +2,4 @@
 # One line per call, added only once the owner approved that one place:
 # <file>: <what the markup is and where it comes from> (approved by the owner on <YYYY-MM-DD>, <where>)
 web/study/shell.js: the study's panels file, from the page's own deploy (approved by the owner on 2026-12-18, missingbulb/RaunTruth#1486)
+web/shell/look_pictures.js: a study's pictures of its looks, from the page's own deploy (approved by the owner on 2026-12-22, missingbulb/RaunTruth#1763)

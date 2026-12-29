@@ -44,6 +44,10 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
    counts change on drop.
 8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
    scripts. A check refuses anything else, and refuses an import that crosses these lines.
+9. **What a study waits for is counted**: a promise nothing awaits (a digest, a decoded picture, a kept file, a
+   worker's answer) goes through `shell.work.during(promise, "what it is")`, or `shell.work.counting` for a function
+   called over and over. Uncounted, it lands after the page has said it is at rest, on whatever the person or a test
+   does next. Any page test fails on one at its next rest, naming the line.
 
 Every study's page module declares `export const viewState = {...}`, its own keys and their first values (`{}` where it
 keeps none); the shell refuses a study whose page module declares none, with a warning, and opens it with no page code
@@ -80,12 +84,29 @@ with no model does nothing.
 The `study-layers-apart` check refuses a file or an import outside this table. Its list of allowed crossings,
 `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, is empty and only ever shrinks.
 
+## What a study gives the tests of every study
+
+`web-tests/test_every_study_*.py` ask every study, by its id alone, what must hold of any of them
+(`req/checks/every-study`): its algorithm's versions, its GT actions, its page. A study is held to them by
+existing; it adds data, not tests:
+
+- the module `states.json` names under `samples`: the drawn image its algorithm finds something in.
+- `web-tests/actions.json`: an answer and a list of the study's own GT actions, every kind of them at least once.
+
+A test of its own is for what only it does: its scorer, what a verdict means, its numbers, its drawing. What
+another study would
+have to test too goes into the tests of every study.
+
+A test of its own that checks a place, a length or a width allows what the study's rounding can move it, written as
+that rounding: a line kept to tenths of a pixel has its ends up to `Math.SQRT2 * 0.1` off, by where a drag ends.
+
 ## Rendering cost: the baselines and how they move
 
-Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`): its
-`web-tests/test_<study>_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
+Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`):
+`web-tests/test_every_study_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a
+model of the
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
-`web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
+`web-tests/teststudy_render_cost.mjs` and
 `web-tests/teststudy_render_counts.json`).
 `web-tests/test_model_edit_cost.py` holds every study's GT actions to the `model_edit_counts.json` in that study's own `web-tests/` (the test study's is `web-tests/teststudy_model_edit_counts.json`). A count
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
@@ -96,7 +117,7 @@ stays so until a person takes it out; no study's baseline has one now.
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
 ```
-RENDER_COUNTS=update python3 -m pytest -q studies/<id>/web-tests/test_<id>_render_cost_page.py
+RENDER_COUNTS=update python3 -m pytest -q web-tests/test_every_study_render_cost_page.py -k <id>
 ```
 
 ```

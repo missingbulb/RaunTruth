@@ -8,7 +8,11 @@ shards, and beside them the paths of the studies walking paths of their own, eac
 (req/checks/shell-states/per-study), all of them together in shards of their own, one browser each; with
 SHELL_STATES_RENDERS set, every path in one, so its index.html shows them all. With SHELL_STATES_STYLES set, each
 state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
-only the whole walk in one order records the same each time."""
+only the whole walk in one order records the same each time.
+
+How it works: the worlds' files are drawn in a scratch folder (a picture copied in) and shell_states_driver.mjs walks
+every path the rules reach in Chromium; the rules and the study's layout are read from the repo.
+"""
 import importlib
 import importlib.util
 import json

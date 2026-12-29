@@ -8,7 +8,7 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { everyPage, multipart, touches } from "../storage/drive.js";
+import { everyPage, fetchOnline, multipart, touches } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -214,7 +214,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     const send = async (t) => {
       const end = watched(!!init.method && init.method !== "GET");
       try {
-        const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
+        const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
         end(); touches.answered(url, init, r, FILE_NAME);
         return r;
       } catch (e) { end(e); throw e; }
@@ -291,7 +291,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     const who = me, id = await fileId();
     if (!id) return save();
     let record;
-    try { const got = await (await google(`${FILES}/${id}?alt=media`)).json(); record = window.renamedStorage?.record(got) ?? got; }
+    try { record = await (await google(`${FILES}/${id}?alt=media`)).json(); }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
     const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
     for (const k of [...changed, .../** @type {SignedIn} */ (me).noted || []]) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
@@ -383,6 +383,22 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
         });
       });
     } finally { if (first) guide.done(); }
+  };
+  // in the user's click: a permission left out when they signed in asked for again, through the guide to Google's screens, whose
+  // boxes Google shows anew; settles as signIn does
+  const allow = async () => {
+    ready();
+    await guide.open(SIGN_IN_GUIDE);
+    try {
+      await new Promise((ok, fail) => {
+        answered("fail", "asked again");
+        waiting = { ok: () => (holds(DRIVE_FILE) ? ok(undefined) : fail(new Error("the box was left unticked"))), fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
+        ready().then(() => {
+          if (!client) return answered("fail", "Google's sign-in did not load");
+          client.requestAccessToken({ prompt: "consent", login_hint: me?.user?.email });
+        });
+      });
+    } finally { guide.done(); }
   };
   const signOut = () => {
     saving.cancel();
@@ -503,7 +519,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     offered: !!clientId,
     // the user is reaching for Sign in: Google's script, so their click can ask at once
     preload() { if (clientId) ready(); },
-    signIn, signOut,
+    signIn, signOut, allow,
     // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
     /** @param {string[]} ids */
     async permit(ids) {
@@ -542,6 +558,6 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#sign-in" },
-  { n: 29, title: "Who is in a study", text: "Who opens a study, hands in work or manages it is decided by sharing its Google Drive folder; there is no other list." },
+  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
+  { n: 29, for: "owners", title: "Who is in a study", text: "Who sees a study, submits models to it or manages it is decided by sharing its Google Drive folder, shown in Study Setup under People & sharing; there is no other list.", demo: "sharing" },
 ]);

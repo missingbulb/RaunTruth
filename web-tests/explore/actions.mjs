@@ -5,6 +5,7 @@
 // by the last step, up; in a focus area, up; one that
 // destroys or discards, down; and drawn from a seeded random number, so a seed gives the same walk.
 import { STEP } from "../deadlines.mjs";
+import { orMissed } from "../page_until.mjs";
 
 // a control that does not answer a click within this is not clickable now: the next step tries something else
 const QUICK = STEP / 4;
@@ -167,7 +168,12 @@ async function act(w, a, files) {
       await mouse.move(tx, ty, { steps: 6 });
       return void await mouse.up();
     }
-    case "hover": return void await at.hover({ timeout: QUICK });
+    case "hover": {
+      await at.hover({ timeout: QUICK });
+      // a control's help opens once the pointer has rested on it: the step waits for it, as a person would
+      if (!(await at.evaluate((e) => !!e.closest("[data-help]")?.getAttribute("data-help")))) return;
+      return void await orMissed(page.waitForFunction(() => document.querySelector("#tip")?.checkVisibility(), null, { timeout: STEP }));
+    }
     case "key":
       if (!a.hold) return void await page.keyboard.press(a.press);
       return void await page.keyboard.press(a.press, { delay: a.hold });

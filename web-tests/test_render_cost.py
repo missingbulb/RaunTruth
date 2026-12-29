@@ -1,4 +1,8 @@
-"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes."""
+"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes.
+
+How it works: render_cost.judged runs on drawn counts and baselines in process; one case lists the studies' folders
+to read every study's baseline.
+"""
 import copy
 import json
 import os

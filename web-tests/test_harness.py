@@ -1,6 +1,11 @@
 """req/checks/clean-console: the harness every page test's browser comes from fails a run on a warning or error no
 case declared, and answers the outside systems with their fakes (harness_driver.mjs): each case that fails its run in
-a run of its own, and those that pass in one run together, once a test run."""
+a run of its own, and those that pass in one run together, once a test run.
+
+How it works: each case runs a small Node script against harness_driver.mjs in a process (an inline script run through
+run_driver(None, node_args=...)), which opens the harness's browser on a drawn page, and reads whether the run failed
+and why; the cases that pass share one run, made once a test run under a file lock.
+"""
 import json
 import os
 import re
@@ -26,7 +31,7 @@ def run(case):
 
 
 # the cases whose run passes, each in a world and on a page of its own
-PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
+PASSING = ['outlives', 'offlineafterwork', 'changedatrest', 'countedcall', 'countedwait', 'idlecalls', 'newdocument', 'leftbyitself', 'declared', 'refused', 'cutmany', 'settings', 'studies', 'posted', 'cdn', 'python', 'setup', 'drive', 'signin', 'untilgives', 'stalltimer', 'stallheldtimer', 'stallstorage']
 
 
 @pytest.fixture(scope='session')
@@ -107,6 +112,13 @@ def test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_cal
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_a_page_that_waited_for_the_browser_uncounted_fails_naming_its_file(passing):
+    r = run('uncountedwait')
+    assert r.returncode == 1 and 'keys by web/planted.js:1' in r.stderr, r.stdout + r.stderr
+    r = ran(passing, 'countedwait')
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_idle_on_a_page_at_rest_asks_the_page_once(passing):
     r = ran(passing, 'idlecalls')
     assert r.returncode == 0 and 'idle called the page 1' in r.stdout, r.stdout + r.stderr
@@ -137,6 +149,16 @@ def test_a_warning_says_the_values_the_page_gave_it():
 def test_a_refused_and_a_failed_load_are_declared_in_the_same_words_on_every_engine(passing):
     r = ran(passing, 'refused')
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_every_cut_request_among_many_is_said_as_a_failed_load(passing):
+    r = ran(passing, 'cutmany')
+    assert r.returncode == 0 and 'failed 200' in r.stdout, r.stdout + r.stderr
+
+
+def test_an_answer_with_a_doubled_cors_header_fails_the_run():
+    r = run('doubledheader')
+    assert r.returncode == 1 and 'refused' in r.stdout and '/twice' in r.stderr, r.stdout + r.stderr
 
 
 def test_a_failed_run_says_what_the_page_did_before_it():

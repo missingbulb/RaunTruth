@@ -6,6 +6,7 @@
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
+import { drawingsIn } from "../../shell/look_pictures.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
@@ -32,7 +33,7 @@ function control(x) {
     if (x.title) g.dataset.help = x.title;
     for (const o of x.options) {
       const b = el("button", { type: "button", textContent: o.label, disabled: !!x.disabled });
-      b.dataset.v = o.value; b.setAttribute("aria-pressed", String(o.value === x.value));
+      b.dataset.v = o.value; b.dataset.log = `${x.key}.${o.value}`; b.setAttribute("aria-pressed", String(o.value === x.value));
       if (o.title) b.dataset.help = o.title;
       g.append(b);
     }
@@ -87,13 +88,13 @@ export function imageMenus($) {
       const mine = ++drawn;
       picture?.then((text) => {
         if (mine !== drawn || !text) return;
-        const svg = [...new DOMParser().parseFromString(text, "image/svg+xml").documentElement.children].find((k) => k.localName === "svg");
+        const svg = drawingsIn(text)[0];
         if (!svg) return;
         const pic = el("div", { className: "model-preview" });
         pic.setAttribute("aria-hidden", "true");
         pic.dataset.shows = "viewing";
         svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        pic.append(document.importNode(svg, true));
+        pic.append(svg);
         $("#model-pop").prepend(pic);
         api.mode(annotating);
         sync();
@@ -120,5 +121,5 @@ export function imageMenus($) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 10, title: "Edits at the pointer", text: "In edit mode, right-click the image: the edits the tasks can make are all in that menu, at the point you clicked.", needs: ["annotating"], demo: "rightclick" },
+  { n: 10, for: "taggers", title: "Edits at the pointer", text: "In edit mode, right-click the image: the edits the tasks can make are all in that menu, at the point you clicked.", needs: ["annotating"], demo: "rightclick" },
 ]);

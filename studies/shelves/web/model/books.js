@@ -1,7 +1,7 @@
 // The Bookshelf Reader's books as its page reads them: a book by its id or under a point, the walk along the shelves
 // and the steps it takes, what opening a book selects, where a book added lands, the counts the task and the Summary
 // show, and the books of a curated file shown read-only.
-import { inPlace, clockwise, final, pictured, shape, joined } from "./gt_actions.js";
+import { inPlace, clockwise, final, pictured, progress as share, shape, joined } from "./gt_actions.js";
 /** @import { Box } from "../../../../web/study/study_contract.d.ts" */
 /** @import { Book, BookRef, Doc, Field, Fields, Model, Point, Regions, View } from "./gt_actions.js" */
 /**
@@ -150,11 +150,11 @@ export function changedFields(b, fields) {
   return Object.keys(out).length ? out : null;
 }
 
-// the task's count: the books decided of every book, and whether the model is final
-/** @type {(model: Model | null) => { decided: number, total: number, whole: boolean }} */
+// the task's count: the books decided of every book, whether the model is final, and Save's state
+/** @type {(model: Model | null) => { decided: number, total: number, whole: boolean, state: "done" | "part" | "todo" }} */
 export const progress = (model) => (model
-  ? { decided: model.books.filter((b) => b.verdict).length, total: model.books.length, whole: final(model) }
-  : { decided: 0, total: 0, whole: false });
+  ? { decided: model.books.filter((b) => b.verdict).length, total: model.books.length, whole: final(model), state: final(model) ? "done" : share(model) > 0 ? "part" : "todo" }
+  : { decided: 0, total: 0, whole: false, state: "todo" });
 
 /** @type {(books: readonly ShownBook[]) => { books: number, spines: number, covers: number }} */
 export const tally = (books) => ({ books: books.length, spines: books.filter((b) => b.view === "spine").length, covers: books.filter((b) => b.view === "cover").length });

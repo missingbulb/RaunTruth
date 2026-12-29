@@ -1,6 +1,10 @@
 """req/shell/study/knows-none, req/shell/study/folder-and-address, req/shell/study/layout: the shell knows no study, and a study
 is a folder whose study.json says what the study decides, its files at the places the layout fixes. The shell running a study
-is test_study_runs.py."""
+is test_study_runs.py.
+
+How it works: it globs each study's folder for its pages, stylesheets and scripts and reads them as text, to hold
+every study to the layout and the shell to knowing none.
+"""
 import glob
 import json
 import os

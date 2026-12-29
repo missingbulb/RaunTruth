@@ -1,6 +1,10 @@
 """req/shell/site/app-address: a browser still holding the service worker the app registered at the site's top, before the app moved
 to /app/, gets the landing page at / and loses that registration, and the app registers its own
-(old_worker_driver.mjs, in headless Chromium, with the worker as it was at the top)."""
+(old_worker_driver.mjs, in headless Chromium, with the worker as it was at the top).
+
+How it works: the old service worker is read from git's history (a process; a shallow clone is deepened first) into a
+built site in a scratch folder, which old_worker_driver.mjs opens in Chromium with that worker registered first.
+"""
 import os
 import shutil
 import subprocess

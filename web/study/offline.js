@@ -10,11 +10,13 @@
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
 import { keptByPage } from "../formats/accepts.js";
+import { work } from "../base/pending.js";
 import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML } from "../base/dom.js";
+import { markOffline } from "../shell/offline_mark.js";
 import { hostLoad } from "../formats/package_host.js";
 import { addTips } from "../base/tips.js";
 /** @import { Query } from "../shell/page.js" */
@@ -24,7 +26,6 @@ import { addTips } from "../base/tips.js";
 /** @import { RemoteStore, StudyManifest, StudyJson } from "./study_contract.js" */
 /** @import { ListedStudy } from "../shell/study_directory.js" */
 /**
- * @typedef {keyof typeof SAYS} OfflineWhat
  * @typedef {ListedStudy & { manifest: StudyManifest, python: string[] }} StudyFiles
  * @typedef {ListedFile & { path: string[], study: string, kept: boolean }} FolderImage
  * @typedef {{ type: "site", cache: string | null, files?: number, unreached?: boolean, error?: string }} SiteAnswer
@@ -39,33 +40,6 @@ import { addTips } from "../base/tips.js";
 // the browser key that says the user asked for the app, so the page names its manifest from then on
 export const APP_ASKED = "rauntruth-app-asked";
 
-// The mark of what is available offline (req/shell/offline/mark): a study whose Python is all on this device, with one
-// of its images when it has a remote folder, a study with no Python once the site's copy is, or an image kept on it.
-// Its tooltip is a tiny one; what it means in full is said to assistive tech.
-export const SAYS = {
-  study: "Available offline: this study's Python, and an image when it has a folder of them, are on this device, so the study runs without the internet.",
-  site: "Available offline: this study needs nothing beyond the site, which is kept on this device.",
-  image: "Available offline: this image is kept on this device, so it opens without the internet.",
-};
-/** @param {OfflineWhat} what */
-export function offlineMark(what) {
-  const m = document.createElement("span");
-  m.className = "offline-mark"; m.setAttribute("role", "img"); m.setAttribute("aria-label", SAYS[what]); m.dataset.help = "Available for offline";
-  // an arrow into a tray: saved to this device
-  setHTML(m, html`<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7M5 6.8 8 9.8l3-3"/><path d="M2.5 10.5v2.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8v-2.2"/></svg>`);
-  return m;
-}
-// el's mark, put at its end or taken away
-/**
- * @param {Element} el
- * @param {OfflineWhat} what
- * @param {boolean} on
- */
-export function markOffline(el, what, on) {
-  const had = el.querySelector(":scope > .offline-mark");
-  if (on && !had) el.append(offlineMark(what));
-  if (!on && had) had.remove();
-}
 // a ticked study's remote folder is read this deep and this far at most
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
@@ -147,14 +121,15 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   /** @type {(url: string) => number | null | Promise<number | null>} */
   const sizeOf = (url) => sizes.has(url) ? /** @type {number | null} */ (sizes.get(url)) : fetch(url, { method: "HEAD" })
     .then((r) => +(/** @type {string} */ (r.headers.get("content-length"))) || null, () => null).then((n) => (sizes.set(url, n), n));
-  const here = async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null));
+  const here = work.counting("whether a file is kept looked up", async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null)));
   // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   /** @type {Promise<StudyFiles[]> | null} */
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
-  const studyFiles = () => (listing ||= (async () => {
-    const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
+  const studyFiles = () => (listing ||= work.during((async () => {
+    // each counted by itself: one that fails ends the listing with the others still being read
+    const json = work.counting("one of the studies' lists read", async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
     const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
     return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
@@ -162,7 +137,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
-  })().catch((e) => { listing = null; throw e; }));
+  })(), "the studies' files listed").catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
   async function available() {
@@ -270,11 +245,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     await recount(s, typeof images === "string" ? [] : images);
   }
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
-  /**
-   * @param {StudyFiles} s
-   * @param {FolderImage[]} images
-   */
-  async function recount(s, images) {
+  const recount = work.counting("the download counted", async (/** @type {StudyFiles} */ s, /** @type {FolderImage[]} */ images) => {
     const asked = ++run;
     const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
@@ -290,7 +261,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     $("#offline-warn").textContent = tooMuch ? `That is more than this browser lets the site keep (${sizeText(free)}). Untick some images.` : "";
     (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = !bytes || tooMuch || isOffline() || !!ctl;
     plan = { s, python: python.urls, pythonBytes: python.bytes, images: chosen, bytes };
-  }
+  });
 
   // a row's part in a download, as its data-state: waiting, downloading (with how much of it is in) or done (marked kept);
   // none once a download ends before it
@@ -405,7 +376,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
     stored();
     const soFar = images ? ` ${images === 1 ? "1 image" : images + " images"} kept so far.` : "";
-    const persisted = await navigator.storage?.persisted?.().catch(() => false);
+    const persisted = await work.during(navigator.storage?.persisted?.().catch(() => false), "whether the browser keeps it asked");
     const keptFor = persisted ? "The browser keeps it until you delete it here." : "The browser may clear it if this device runs low on space.";
     if (error) {
       // what is kept stays kept: the popup counts again, Download offered for the rest once the network allows
@@ -426,5 +397,5 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online" },
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", demo: "offline" },
 ]);

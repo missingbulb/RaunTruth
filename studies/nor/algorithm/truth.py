@@ -127,39 +127,17 @@ def _covered(boxes, W, H):
     return True
 
 
-def _take_out(boxes, b):
-    """The boxes with box b's pixels taken out of them."""
-    out = []
-    for x0, y0, x1, y1 in boxes:
-        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
-            out.append([x0, y0, x1, y1])
-            continue
-        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
-        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
-    return out
+def awaits(doc):
+    """The ids of the elements a person is to give a verdict: a model's every node. A file of before holds its own."""
+    return [n[0] for n in doc.get('nodes') or ()]
 
 
-def undone(doc, work=()):
-    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each node has a
-    verdict, and the whole image is checked for missed NoRs. Only a file with none undone is scored (the owner's call,
-    2026-11-26). A model's file says none of it: `work` is what its history says a person did, in order, each
-    {'type': 'approve' | 'unapprove', 'id'} or {'type': 'checked' | 'unchecked', 'kind', 'box'}. A file of before held
-    its verdicts and checks itself; a /2 file and the lab's labels never had the check."""
+def undone(doc):
+    """The tagging task a file of before left undone, in words, or None when every one is done: its verdicts and checks
+    are in the file itself. A /2 file and the lab's labels never had the check. A model's file is asked by its history
+    (`awaits`)."""
     if 'nodes' in doc:
-        approved, boxes = set(), []
-        for a in work or ():
-            if a['type'] in ('approve', 'unapprove'):
-                for i in a['id'] if isinstance(a['id'], list) else [a['id']]:
-                    (approved.add if a['type'] == 'approve' else approved.discard)(i)
-            elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
-                boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
-        if any(n[0] not in approved for n in doc['nodes']):
-            return 'a node has no verdict'
-        image = doc.get('image') or {}
-        W, H = image.get('width'), image.get('height')
-        if not (W and H):
-            return 'the image has no size to check it against'
-        return None if _covered(boxes, W, H) else 'part of the image is not checked for missed NoRs'
+        return None
     if doc.get('format') not in FORMATS[1:]:
         return 'its labels were never checked for missed NoRs'
     if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files

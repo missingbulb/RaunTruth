@@ -1,12 +1,8 @@
 // Runs an image's areas file (web/storage/image_areas.js) under Node against an in-memory Drive, case by case, and
 // prints each case's outcome as one JSON object for test_image_areas.py to judge.
 //   node web-tests/image_areas_driver.mjs
-import path from "node:path";
+import * as ia from "../web/storage/image_areas.js";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ia = await import(path.join(repo, "web", "storage", "image_areas.js"));
 
 // an in-memory Drive: the public reader's calls (named, text, and fresh: the same, past any cache) and the signed-in
 // writer's (create, replace, trash), each counted

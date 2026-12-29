@@ -1,15 +1,15 @@
 // Drives the page (web/) with a worker that says nothing and checks what a reload hands it (req/shell/browsers/supported):
 // every control the page's markup starts off comes back off, whatever the page had made of it before. Firefox keeps
 // each control's disabled state over a reload, as it keeps what a form's fields hold, unless the control says not to.
+// How it works: it reads the controls as the browser hands them over, before any script of the page's runs, by a
+// script of its own the device's context runs at the markup's end (no person sees that moment, so no world reader
+// gives it), sets every control on in the page and reloads it, then compares the two hand-overs control by control.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/reload_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, check } from "./world.mjs";
 
 const CONTROLS = "button, select, input, textarea, fieldset";
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 try {
   const device = w.device();
   await (await device.context()).addInitScript((CONTROLS) => {
@@ -30,5 +30,5 @@ try {
   const on = first.filter((c, i) => c.off && !again[i]?.off).map((c) => c.name);
   check(!on.length, "after a reload, every control the markup starts off is handed to the page off, though each was on before it", on);
 } finally {
-  await browser.close(); server.close();
+  await w.end();
 }

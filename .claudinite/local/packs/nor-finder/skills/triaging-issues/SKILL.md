@@ -18,7 +18,9 @@ on, so a misread scope shows at once.
 Never judge from the issue's text alone; it was written against an older page.
 
 - **A merged fix:** search the merged pull requests for the issue's number and for the paths it names.
-- **An explorer finding:** re-run the explorer (`exploring-the-ui`) with the world and seed the issue came from.
+- **An explorer finding:** re-run the explorer (`exploring-the-ui`) with the world and seed the finding came from. An
+  issue listing several findings is triaged finding by finding, each a row of its own (`#n.1`, `#n.2`); one that is
+  done gets its box ticked, one the owner declines is struck through, and the issue closes with its last.
 - **A failing or flaky test:** run that test on `main`.
 - **Anything else:** read the code the issue is about.
 

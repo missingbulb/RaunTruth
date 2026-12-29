@@ -3,13 +3,13 @@
 // attribute and help as data-help; it appends kids, leaving out null, undefined, false and the empty string; esc makes
 // each of & < > " ' safe, so text put back through markup reads as it was; html's markup, parsed, keeps the shape its
 // template gives whatever its values hold. Exits 1 on a failed check, 2 when it cannot run.
+// How it works: the page's own modules are imported into a blank page of the site's and called there with values
+// the test chooses, hostile markup among them; what they build is read back from the elements, attribute by attribute.
+// The helpers are the subject, so no page of the site's runs and no world is set up; they need a browser's DOM.
 //   node web-tests/dom_helper_driver.mjs
-import { pw, launch, check, expecting } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, check, expecting } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" } });
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
 try {
@@ -76,6 +76,5 @@ try {
   check(parsed.strings.every(Boolean), "the sinks refuse a string, and a look-alike of Markup", parsed.strings);
   check(parsed.svg.every((ns) => ns === "http://www.w3.org/2000/svg") && parsed.row.join() === "TR,a", "SVG pieces parse as SVG, a row as a table row", parsed);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

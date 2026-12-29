@@ -17,6 +17,10 @@
 // TIFF: a small z-stack the study it walks can open. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/offline_driver.mjs SITE TIFF [SHOTS]
+// How it works: SITE is the release's own build (assembled by the test), served with Cloudflare's headers, and the
+// page runs it with the real worker, the real service worker and real Pyodide, as a stand-in could not show what the
+// worker really keeps. Online it downloads a study for offline, then the network is cut (the browser offline and the
+// server refusing) and the page is opened and used again; Chromium is asked over DevTools whether the site installs.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +33,7 @@ import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
-import { keptSizesWrong } from "./kept_sizes.mjs";
+import { keptSizesWrong } from "./instruments/kept_sizes.mjs";
 import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
@@ -137,9 +141,9 @@ try {
       // soon takes the network as back and tries the Python again, which is its own, later state
       const seen = await first.waitForFunction(() => {
         const s = document.querySelector("#status");
-        return /not on this device|Error/.test(s.textContent) && { said: s.textContent, red: s.classList.contains("err"), spin: document.querySelector("#spin").classList.contains("on") };
+        return /not on this device|did not answer|Error/.test(s.textContent) && { said: s.textContent, red: s.classList.contains("err"), spin: document.querySelector("#spin").classList.contains("on") };
       }, null, { timeout: FIRST_RUN }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
-      check(/not on this device/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
+      check(/did not answer/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
       check(!seen.spin, "and the spinner stops: nothing is loading any more");
       await firstVisit.close(); pyDown = false;
     });
@@ -263,7 +267,7 @@ try {
     check(await page.evaluate(() => document.querySelector("#usage-dlg").open && document.querySelector("#usage-dlg").dataset.tab === "network"), "clicking it still opens the Network tab");
     check(/offline/i.test(await page.textContent("#net-total")), "whose total says the page is offline: " + (await page.textContent("#net-total")));
     await page.keyboard.press("Escape");
-    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Submit New Study Request is held, its tooltip saying why");
+    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Add my Study is held, its tooltip saying why");
     // the avatar's menu: a held action struck through in red beside the offline icon, not dimmed
     await page.click("#user-menu summary");
     const held = await page.$eval("#report-problem", (b) => { const c = getComputedStyle(b), m = b.querySelector(".offline-mark");
@@ -280,7 +284,7 @@ try {
     await page.evaluate(() => document.querySelector("#study-request").click());
     await idle(page);
     page.off("popup", heard);
-    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Submit New Study Request opens nothing");
+    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Add my Study opens nothing");
     await shot(page, "offline-page");
 
     // the addresses the site redirects online lead where it would: the app's with no slash, a study's with one
@@ -332,7 +336,7 @@ try {
   await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: NETWORK }));
   check(!(await page.isVisible("#sb-online .off")), "back online, the online icon shows online again");
   check(!/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "and the network's tooltip is its own again");
-  check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Submit New Study Request is offered again");
+  check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Add my Study is offered again");
   check(await page.$eval("#report-problem", (b) => getComputedStyle(b).textDecorationLine === "none" && !b.querySelector(".offline-mark")), "and the menu's held action is plain again");
 
   // the network goes mid-session while the browser still says it is online (a dead Wi-Fi), the Drive dialog open on

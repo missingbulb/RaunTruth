@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "claude/dreamy-pascal-tn1bsr f0e5baf8",
+ "recorded": "claude/eloquent-fermi-s541wc 547deeed",
  "scenarios": {
   "drag": {
    "10x": {
@@ -372,7 +372,7 @@
      "layer": 16,
      "menu": 0,
      "summary": 16,
-     "tasks": 88
+     "tasks": 92
     },
     "nodes": 0,
     "recalcs": 62,
@@ -642,7 +642,7 @@
      "layer": 20,
      "menu": 0,
      "summary": 20,
-     "tasks": 110
+     "tasks": 111
     },
     "recalcs": 80,
     "webgl": {
@@ -694,7 +694,7 @@
      "layer": 20,
      "menu": 0,
      "summary": 20,
-     "tasks": 110
+     "tasks": 111
     },
     "recalcs": 80,
     "webgl": {
@@ -749,7 +749,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 2,
-     "tasks": 6
+     "tasks": 7
     },
     "recalcs": 7,
     "webgl": {
@@ -801,7 +801,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 2,
-     "tasks": 6
+     "tasks": 7
     },
     "recalcs": 7,
     "webgl": {
@@ -856,7 +856,7 @@
      "layer": 4,
      "menu": 0,
      "summary": 4,
-     "tasks": 22
+     "tasks": 23
     },
     "recalcs": 16,
     "webgl": {
@@ -908,7 +908,7 @@
      "layer": 4,
      "menu": 0,
      "summary": 4,
-     "tasks": 22
+     "tasks": 23
     },
     "recalcs": 16,
     "webgl": {

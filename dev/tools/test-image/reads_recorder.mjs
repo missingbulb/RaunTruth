@@ -1,4 +1,4 @@
-// Preloaded into a test's Node (node --import, by run_driver) while TEST_READS names a folder: every file of the repo
+// Preloaded into a test's Node (node --import, by run_driver or NODE_OPTIONS) while TEST_READS names a folder: every file of the repo
 // this process reads, imports or lists is written there as it ends, under the test pytest was running (reads.py folds them).
 import fs from "node:fs";
 import module from "node:module";

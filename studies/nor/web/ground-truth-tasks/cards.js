@@ -137,7 +137,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     /** @type {Element} */ (d.querySelector(".state")).textContent = r === null ? "Finalist" : "Rejected by you";
     const acts = /** @type {Element} */ (d.querySelector(".verdict"));
     const btn = /** @param {string} cls @param {boolean} on @param {string} title @param {"approve" | "reject" | null} d_ */ (cls, on, title, d_) => {
-      const b = /** @type {HTMLElement & SetsAnyAttribute} */ (part("nor-thumb")); b.className = cls + (on ? " on" : "");
+      const b = /** @type {HTMLElement & SetsAnyAttribute} */ (part("nor-thumb")); b.className = cls + (on ? " on" : ""); b.dataset.log = `verdict.${cls}`;
       b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
       // on a task's card, a verdict moves on to the task's next node
       b.onclick = (e) => {
@@ -191,6 +191,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   }, ({ c, some }, _was, s) => {
     $("#selected-box").hidden = !c;
     $("#selected-box").append($("#sel-step")); // out of the card it is in before that card goes
+    // redrawn whole: drawn only when the node or its looks change
     $("#selected").replaceChildren(...(c ? [card(c, "selected", s)] : []));
     if (c) $("#selected .crop-wrap").append($("#sel-step"));
     /** @type {HTMLButtonElement} */ ($("#sel-prev")).disabled = /** @type {HTMLButtonElement} */ ($("#sel-next")).disabled = !some;
@@ -214,6 +215,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   }, ({ c, went }, was, s) => {
     $("#card-menu").hidden = !c; $("#task-now").hidden = !c;
     const old = $("#task-card .card"), fresh = c ? card(c, "task", s) : null;
+    // redrawn whole: drawn only when the node or its looks change
     $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
     if (old && fresh && old.dataset.i !== fresh.dataset.i) slideIn(old, fresh, went !== was?.went ? s.study.dir : 1);
   }, { same: w.shallow });

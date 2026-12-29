@@ -7,8 +7,9 @@ lands *here* should be a directive an agent can act on, not a description of how
 a rule a deterministic check can enforce belongs in this pack's `declared-checks.json` instead,
 and a procedure with a nameable trigger in its own `skills/<name>/SKILL.md`.
 
-What is specific to one study lives in that study's folder, never in this pack. A lesson that would hold in another repo does not belong here — propose it to
-the Claudinite canon instead, where every repo gets it.
+What is specific to one study lives in that study's folder, never in this pack. A lesson that would
+hold in another repo does not belong here — propose it to the Claudinite canon instead, where
+every repo gets it.
 
 ## Where the work lives
 
@@ -40,8 +41,9 @@ the Claudinite canon instead, where every repo gets it.
 ## A study's samples
 
 - **Needing a fact about a study's samples or acquisition that the files do not carry** (the
-  z-step, a stain, an objective, which region an image shows) — ask the owner for it in the thread,
-  as one direct question, before treating it as unknown; a listed "open question" is not asking.
+  z-step, a stain, an objective, which region an image shows) — ask the owner for it in the
+  thread, as one direct question, before treating it as unknown; a listed "open question" is not
+  asking.
   Record the answer, with who gave it, where the value is read from (the study file, set in Study
   Setup, or the study's own `study.json`). (ask-before-unknown)
 
@@ -60,13 +62,22 @@ the Claudinite canon instead, where every repo gets it.
 - **Faking something in the tests** - fake a system the page reaches beyond its own code (an API, a
   CDN, a sign-in, the deploy, a process) once, in `web-tests/fakes/`, active in every test, at the
   seam nearest that system, replacing only its own part, with knobs a test sets; fake the repo's own
-  code rarely, and put each new fake to the owner as its own approval question first.
-  (fakes-for-outside-systems)
+  code rarely (a new fake asked first, `world-api-approved`). (fakes-for-outside-systems)
+
+- **Planning a new fake or a new world API** (a module in `web-tests/fakes/`, an export of
+  `web-tests/world.mjs`, a method of its world or device) - put each to the owner as its own
+  approval question before building it, never folded into an approved plan. (world-api-approved)
+
+- **Writing a page test or a driver** - arrange, act and read through `web-tests/world.mjs` alone
+  (its intents, verbs, readers and inspectors); a Playwright driver that cannot, by its own code or
+  a helper's it imports (an instrument, a raw page call, a process), opens its header with a
+  `How it works:` block. Every other test only has its category in the census, never this demand;
+  `tests-aaa-or-explained` holds both. (tests-aaa-or-explained)
 
 - **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
   studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing
-  intent there or on its fake, never by reaching into a fake's state or writing the page's records
-  by hand. (world-set-up)
+  intent there or on its fake once approved, never by reaching into a fake's state or writing the
+  page's records by hand. (world-set-up)
 
 - **A test case that makes the page warn or err** - declare it around that case with the harness's
   `expecting()`, by a loose pattern of a word or two, never the whole message; any other one fails
@@ -106,17 +117,26 @@ the Claudinite canon instead, where every repo gets it.
   own, never under a `flaky` mark: the mark is for a failure that comes and goes.
   (engine-failure-not-flaky)
 
-- **The owner declaring a case unsupported** (a bug they will not fix, a use they do not serve) - record it as a test
-  of that exact case asserting how it behaves today, passing, marked `unsupported(issue, why)`, and close the issue
-  naming the test; the test census is the list of them, never a document. (unsupported-as-tests)
+- **Checking in a test a place or a size that a study's file keeps rounded** - allow what that rounding
+  can move it, worked out from the rounding, never a smaller number that happened to pass: where a drag
+  lands differs by engine, so a tighter limit fails on one of them. (allow-kept-rounding)
+
+- **A test of every study failing on one study** - look for the same case failing on the others before
+  filing it, and take it for the shell's or the test's own until shown to be that study's.
+  (shared-failure-shared-cause)
+
+- **The owner declaring a case unsupported** (a bug they will not fix, a use they do not serve) -
+  record it as a test of that exact case asserting how it behaves today, passing, marked
+  `unsupported(issue, why)`, and close the issue naming the test; the test census is the list of
+  them, never a document. (unsupported-as-tests)
 
 - **Testing code that needs a study's image** - draw a small one in the test; never a study's real
   data, which no test downloads. (tests-draw-images)
 
-- **Building what a test case runs on** (an image, a model, a world's files, a list) - build only what
-  its assertions read, sized just past the limit it tests, and a plain pattern over noise; a stored
-  or full-sized input it asserts a sliver of hides what the case is about. Size is the point only in
-  a test of load, speed or volume. (tests-minimal-inputs)
+- **Building what a test case runs on** (an image, a model, a world's files, a list) - build only
+  what its assertions read, sized just past the limit it tests, and a plain pattern over noise; a
+  stored or full-sized input it asserts a sliver of hides what the case is about. Size is the point
+  only in a test of load, speed or volume. (tests-minimal-inputs)
 
 
 - **Finishing feature work on the page, before handing it to the owner** - play with it through the
@@ -136,16 +156,24 @@ the Claudinite canon instead, where every repo gets it.
 
 ## The tests' speed
 
-- **Running tests while working on a change** - run the quick loop, naming with `--with` the long
-  tests of the scenario being changed, until it is green; only then every test the change reaches,
-  or the whole set, in the background, never as the loop. (quick-loop-while-working)
+- **Running tests while working on a change** - run the quick loop after each edit worth checking,
+  naming with `--with` the browser or long test of the scenario being changed, until it is green;
+  the whole set is the pull request's run, never the loop. (quick-loop-while-working)
+
+  ```
+  python3 dev/tools/test-image/quick.py
+  ```
 
   ```
   python3 dev/tools/test-image/quick.py --with PATTERN
   ```
 
+- **Fixing one failure of a test of many cases** - keep the cases together where that shortens the
+  run, and rerun the tests that failed last to reach the failure the first one hid, never the whole
+  set: (failed-first-rerun)
+
   ```
-  python3 dev/tools/test-image/quick.py affected
+  python3 dev/tools/test-image/quick.py failed
   ```
 
 - **Writing or changing a test that takes over a second** - shorten it until it takes under three
@@ -154,10 +182,10 @@ the Claudinite canon instead, where every repo gets it.
 
 - **Starting or finishing work on how long the tests take** - start from
   `dev/tools/test-image/long_test_durations.json` as main holds it, waking the weekly `test-balance`
-  task where it is stale, to see where the time goes; finish by refreshing it from the pull request's
-  own run, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one commit and its
-  runners' logs fed to `durations.py`, moving a file between the groups in `groups.json`, or a
-  study's own, wherever one's total stands out. (test-times-refreshed)
+  task where it is stale, to see where the time goes; finish by refreshing it from the pull
+  request's own run, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
+  commit and its runners' logs fed to `durations.py`, moving a file between the groups in
+  `groups.json`, or a study's own, wherever one's total stands out. (test-times-refreshed)
 
   ```
   gh workflow run claudinite-scheduler.yml -f wake=nor-finder/test-balance
@@ -201,16 +229,17 @@ the Claudinite canon instead, where every repo gets it.
   line shown only on an error or a refusal, saying what went wrong, is not such text.
   (ui-text-approved)
 
-- **Showing a number on the page** (a size, a count, a share, a total) - draw it as a small widget, a
-  bar, a gauge or a mini chart, with the exact figure in its hover help, rather than a line of text
-  carrying it, wherever a widget says it as well. (numbers-as-widgets)
+- **Showing a number on the page** (a size, a count, a share, a total) - draw it as a small widget,
+  a bar, a gauge or a mini chart, with the exact figure in its hover help, rather than a line of
+  text carrying it, wherever a widget says it as well. (numbers-as-widgets)
 
 ## The empty viewer's tips
 
-- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - weigh whether a
-  tip would teach a person something they might miss, and where it would, add or update it in the same change, in an
-  `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered next and never renumbered, its
-  words put to the owner like any page text, and name it in the change's version history (`writing-version-history`);
+- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) -
+  weigh whether a tip would teach a person something they might miss, and where it would, add or
+  update it in the same change, in an `addTips([...])` beside the feature or in the study's
+  `study.json` `tips`, numbered next and never renumbered, its words put to the owner like any page
+  text, and name it in the change's version history (`writing-version-history`);
   `test_tips_cover_keys.py` fails a key left without one. (feature-brings-tip)
 
 ## The studies' storage
@@ -253,9 +282,9 @@ the Claudinite canon instead, where every repo gets it.
 ## The diff's size
 
 - **Writing a file a tool writes or records** (a generated map, a measurement, a fixture) - one fact
-  to a line, keyed by a stable name rather than a position, in an order a new fact leaves alone, each
-  line short; a change of one fact then shows one line. `diff-amplified` and `long-line-added` block
-  the rest. (one-fact-per-line)
+  to a line, keyed by a stable name rather than a position, in an order a new fact leaves alone,
+  each line short; a change of one fact then shows one line. `diff-amplified` and `long-line-added`
+  block the rest. (one-fact-per-line)
 
 - **Committing a measured number** (a time, a size, a score) - round it to the precision its noise
   supports, and keep the stored value until a new measure leaves its band; a re-measured number that
@@ -293,6 +322,6 @@ the Claudinite canon instead, where every repo gets it.
 
 ## Videos
 
-- **Storyboarding a video** - build each scene from what it must convey and the moments that carry it, each by
-  picture, voice or both in sync and lasting the longer of the two; never fit one channel into the other's time.
-  `web/www/videos/README.md` says how. (storyboard-scene-first)
+- **Storyboarding a video** - build each scene from what it must convey and the moments that carry
+  it, each by picture, voice or both in sync and lasting the longer of the two; never fit one
+  channel into the other's time. `web/www/videos/README.md` says how. (storyboard-scene-first)

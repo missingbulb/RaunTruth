@@ -82,7 +82,8 @@ export async function serveSite(answers = {}, { built } = {}) {
   const handler = async (q, r) => {
     const url = new URL(q.url, "http://x"), u = decodeURIComponent(url.pathname);
     const at = u in answers ? u : under.find((a) => u.startsWith(a)), a = at === undefined ? undefined : answers[at];
-    const none = () => { r.writeHead(404); r.end(); };
+    // with a body, as the host sends one: Firefox ends no navigation to a 404 that has none
+    const none = () => { r.writeHead(404, { "content-type": "text/plain" }); r.end("Not found"); };
     const file = (f, headers = {}) => {
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return none();
       r.writeHead(200, { "content-type": typeOf(f), "content-length": fs.statSync(f).size, ...headers });

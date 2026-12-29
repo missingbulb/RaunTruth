@@ -1,5 +1,5 @@
-"""Compares two recordings of how the pages look, exactly: each view's computed styles (styles.json, web-tests/page_styles.mjs)
-and DOM (dom.txt, web-tests/page_snapshot.mjs), as web-tests/test_style_sweep_page.py and test_shell_states_page.py write
+"""Compares two recordings of how the pages look, exactly: each view's computed styles (styles.json, web-tests/instruments/page_styles.mjs)
+and DOM (dom.txt, web-tests/instruments/page_snapshot.mjs), as web-tests/test_style_sweep_page.py and test_shell_states_page.py write
 them under STYLE_SNAPSHOT and SHELL_STATES_STYLES. A difference is printed as the view, the element's path, the property,
 before and after; the run exits 1 on any. A time the page says something took reads the same whatever it took. What
 differs between two recordings of the same code is noise, the mask.

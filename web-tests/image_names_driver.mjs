@@ -1,12 +1,8 @@
 // Runs the name rules of a study's data folders (web/formats/image_names.js) under Node and prints the outcome as one
 // JSON object for test_image_names.py to judge.
 //   node web-tests/image_names_driver.mjs
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const names = await import(path.join(repo, "web", "formats", "image_names.js"));
-const { keptByPage } = await import(path.join(repo, "web", "formats", "accepts.js"));
+import * as names from "../web/formats/image_names.js";
+import { keptByPage } from "../web/formats/accepts.js";
 
 console.log(JSON.stringify({
   kept: Object.fromEntries(["RaunTruth-previews.tiff", "rauntruth-previews.tiff", "RAUNTRUTH-x.json", "a_model.json", "a.tif", "model.json", "my_model.json.tif", "xRaunTruth-a.json", "a_areas.json", "areas.json", "my_areas.json.tif"]

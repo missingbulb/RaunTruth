@@ -117,7 +117,7 @@ def pytest_configure(config):
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "
                                        '(req/checks/other-engines)')
-    config.addinivalue_line('markers', 'every_loop: runs in every quick loop, whatever it takes (quick.py)')
+    config.addinivalue_line('markers', 'every_loop: runs in the quick loop of a change that reaches it, whatever it takes (quick.py)')
     config.addinivalue_line('markers', 'flaky(issue, engines): fails now and then on those engines (chromium, firefox, '
                                        'webkit), so a failure there is reported as expected until the issue is fixed')
     config.addinivalue_line('markers', 'unsupported(issue, why): asserts how a case the owner declared unsupported behaves '

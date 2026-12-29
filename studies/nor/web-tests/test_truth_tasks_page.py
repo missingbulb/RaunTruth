@@ -1,6 +1,6 @@
 """req/nor/truth/tasks, req/nor/truth/order, req/nor/truth/marks, req/nor/truth/keys, req/shell/views/second: while the
-study makes ground truth, its tasks are in the left bar one node at a time, area by area, answered by click or
-key, and the image shows what is reviewed. Drives web/ in headless Chromium with the stand-in worker of the memory
+study makes ground truth, its tasks are in the left bar one node at a time, area by area, answered by click,
+and the image shows what is reviewed. Drives web/ in headless Chromium with the stand-in worker of the memory
 test, answering from real results on a drawn image whose first area holds a node, so the walk's first step is a
 node's card (truth_tasks_page_driver.mjs)."""
 from synthetic_nor import nor_image

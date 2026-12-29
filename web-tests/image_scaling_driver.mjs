@@ -2,32 +2,15 @@
 // ANSWERS (tests/test_study_runs.py), opens CHECKER (a checkerboard of black and white pixels) and checks what the
 // screen shows of it: zoomed out, the average grey of the pixels under each screen pixel; from 100% up, black and
 // white squares. Exits 1 on a failed check, 2 when it cannot run.
+// How it works: what is checked is the pixels the browser composites, which no element of the page holds: it takes a
+// screenshot of a 40-pixel square in the middle of the view, decodes it back in the page and compares its greys with
+// mid-grey zoomed out and with black or white from 100% up.
 //   node web-tests/image_scaling_driver.mjs ANSWERS STUDIES CHECKER.png
-import { EARLY } from "./early_messages.mjs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-
-import { frames } from "./page_frames.mjs";
-import { pw, launch, mustHold } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
+import { testWorld, mustHold, frames, look } from "./world.mjs";
 
 const [answers, studies, checker] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-postMessage({ type: "ready", info: A.ready.teststudy });
-onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`;
-const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
-  "/web/answers.json": { file: answers },
-  "/web/studies.json": { file: studies },
-});
-
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ answers, studies });
 w.studies.fromThisComputer("teststudy");
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
 const page = await w.device().with({ deviceScaleFactor: 1 }).opens("teststudy");
 await page.setInputFiles("#file", checker);
@@ -37,7 +20,7 @@ await page.mouse.move(1, 1);
 // the greys the screen shows over a 40-pixel square in the middle of the view, once drawing has settled
 async function onScreen() {
   await frames(page);
-  const r = await page.evaluate(() => { const s = document.querySelector("#scroller").getBoundingClientRect(); return { x: s.x + s.width / 2 - 20, y: s.y + s.height / 2 - 20 }; });
+  const r = await look(page, () => { const s = document.querySelector("#scroller").getBoundingClientRect(); return { x: s.x + s.width / 2 - 20, y: s.y + s.height / 2 - 20 }; });
   const png = (await page.screenshot({ clip: { ...r, width: 40, height: 40 } })).toString("base64");
   return page.evaluate(async (png) => {
     const i = new Image(); i.src = "data:image/png;base64," + png; await i.decode();
@@ -49,12 +32,12 @@ async function onScreen() {
 }
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 
-while ((await page.evaluate(() => st.zoom)) > 0.3) await page.click("#zoom-out");
+while ((await look(page, () => st.zoom)) > 0.3) await page.click("#zoom-out");
 const out = await onScreen(), far = Math.max(...out.map((v) => Math.abs(v - 128)));
 await mustHold(far <= 24, "zoomed out, every screen pixel is the average grey of the black and white pixels under it", { mean: mean(out), far });
 
-while ((await page.evaluate(() => st.zoom)) < 2) await page.click("#zoom-in");
+while ((await look(page, () => st.zoom)) < 2) await page.click("#zoom-in");
 const near = await onScreen(), sharp = near.filter((v) => v < 8 || v > 247).length / near.length;
-await mustHold(sharp > 0.95, "from 100% up, each image pixel is a sharp black or white square", { sharp, zoom: await page.evaluate(() => st.zoom) });
+await mustHold(sharp > 0.95, "from 100% up, each image pixel is a sharp black or white square", { sharp, zoom: await look(page, () => st.zoom) });
 
-await done(0);
+await w.end();

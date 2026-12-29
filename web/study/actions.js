@@ -95,7 +95,7 @@ export function actions(legend, acted = () => {}) {
     a.tile = a.number != null && spec.legend;
     // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a small tile of no words
     a.mini = !a.tile && !!spec.icons;
-    a.label = el("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
+    a.label = el("button", { type: "button", "data-log": `key.${spec.id}`, className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the icon the shell draws of the view, and the label on its lower edge
       a.label.append(el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));

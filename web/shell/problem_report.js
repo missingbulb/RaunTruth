@@ -3,6 +3,7 @@
 // submit themselves; the page sends nothing. Each page says what its own state is; the browser, whether the page supports it
 // (req/shell/browsers/supported), where the page is, and the actions kept are said alike on both.
 "use strict";
+import { work } from "../base/pending.js";
 import { identify, verdict } from "./browsers.js";
 import { after } from "../base/pacing.js";
 /** @import { SupportedBrowser } from "./browsers.js" */
@@ -88,7 +89,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
   }
   log.onChange(mark);
   log.ready.then(mark);
-  calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()).then((/** @type {{ supported: SupportedBrowser[] }} */ { supported }) => {
+  work.during(calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()), "the supported browsers read").then((/** @type {{ supported: SupportedBrowser[] }} */ { supported }) => {
     browserVerdict = verdict(thisBrowser, supported);
     if (browserVerdict.ok) return;
     icon.classList.add("unsupported");
@@ -129,6 +130,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
   // the whole log, as text a person can paste, and as a file to drag into the issue
   const file = logFile(log, page);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
+  link.dataset.log = "download-instead";
   link.onclick = () => $("#report-download").click();
   const notCopied = document.createElement("span");
   notCopied.append(NOT_COPIED[0], link, NOT_COPIED[2]);
@@ -136,6 +138,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     log.add("report.copy");
     try { await file.copy(); $("#report-copy").textContent = LINKS.copy[1]; } catch (e) {
       console.warn("the log could not be copied:", e);
+      // redrawn whole: one message in place of another
       if (!$("#report-msg").contains(notCopied)) $("#report-msg").replaceChildren(notCopied);
     }
   };

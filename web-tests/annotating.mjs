@@ -5,7 +5,8 @@
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
 //   await fromScratch(page, "#run", { run: false });   Start alone, the runner waiting to be pressed
 //   await fromScratch(page, "#run", { edit: false });  the model the run made left in view mode
-//   await defaultIs(context, "acme", "v2");          before the page opens: the study's list marks that algorithm default
+//   await defaultIs(device, "acme", "v2");           before the page opens: the study's list marks that algorithm default
+//     (a world device, or a browser context); algorithmsServed / metricsServed: the study's list, or its metrics, as given
 //   await loadStored(page);                         Load Common Model, read-only
 //   await leaveAnnotating(page);                    Unload analysis
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
@@ -23,18 +24,25 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The study's own list served with another of its algorithms marked default: the page offers no choice of algorithm, so a
 // test of a study's other algorithm on the page has the study say it is the default. list: the list to start from, where
 // the test serves one of its own
-export async function defaultIs(context, study, key, list = JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "web", "algorithms.json"), "utf8"))) {
+export async function defaultIs(on, study, key, list = ownFile(study, "algorithms.json")) {
   if (!list.some((a) => a.key === key)) throw new Error(`${study} lists no algorithm "${key}"`);
-  const body = JSON.stringify(list.map(({ default: _, ...a }) => (a.key === key ? { ...a, default: true } : a)));
-  await context.route(`**/studies/${study}/web/algorithms.json`, (route) => route.fulfill({ contentType: "application/json", body }));
+  await algorithmsServed(on, study, list.map(({ default: _, ...a }) => (a.key === key ? { ...a, default: true } : a)));
 }
+// a study's own file, under its web/, as the repo holds it
+export const ownFile = (study, rel) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "web", rel), "utf8"));
+const served = async (on, address, value) => {
+  const context = typeof on.context === "function" ? await on.context() : on, body = JSON.stringify(value);
+  await context.route(address, (route) => route.fulfill({ contentType: "application/json", body }));
+};
+export const algorithmsServed = (on, study, list) => served(on, `**/studies/${study}/web/algorithms.json`, list);
+export const metricsServed = (on, study, metrics) => served(on, `**/studies/${study}/web/algorithm_metrics.json`, metrics);
 
 export async function fromScratch(page, button, { run = true, edit = true } = {}) {
   await page.waitForFunction(() => !!document.querySelector("#annotate-scratch")?.checkVisibility() && !document.querySelector("#busy").checkVisibility())
     .catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page: " + await page.evaluate(() => JSON.stringify({ box: !!document.querySelector("#annotate-box")?.checkVisibility(), busy: !document.querySelector("#busy").hidden,
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
   // a stage that annotates offers Load from File beside Start New
-  const edits = await page.evaluate(() => !document.querySelector("#annotate-file").hidden);
+  const edits = await page.evaluate(() => !document.querySelector("#annotate-load").hidden);
   if (edits) {
     await page.click("#annotate-scratch");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
@@ -66,7 +74,7 @@ export async function startAgain(page, button, opts) {
 
 // the image's common model loaded read-only, as a person does: Load Common Model once the image's opening has found it
 export async function loadStored(page) {
-  await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && !document.querySelector("#annotate-load").disabled);
+  await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && document.querySelector("#annotate-load").dataset.loads === "common" && !document.querySelector("#annotate-load").disabled);
   await page.click("#annotate-load");
 }
 

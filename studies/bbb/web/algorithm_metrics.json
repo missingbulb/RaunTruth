@@ -1,12 +1,30 @@
 {
  "format": "rauntruth-metrics/1",
  "measured": "on no ground truth yet: precision and recall are unknown",
- "dataset_sha256": null,
+ "dataset_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
  "images": [],
- "scoring": null,
+ "scoring": [
+  "- A vessel of either model is a fragment it says is a vessel, or one a person added",
+  "- Two are the same when their centres lie within 2 µm across and 2 planes deep (across alone where either gives no plane)",
+  "- Pair them one-to-one, the nearest first",
+  "- tp: the truth's vessels paired; fn: those left unpaired; fp: the answer's vessels paired with no truth fragment, or with one the truth says is not a vessel",
+  "- Centres in the stack's damaged areas are left out, on both sides"
+ ],
  "versions": {
-  "v1": {"precision": null, "recall": null},
-  "v2": {"precision": null, "recall": null},
-  "mip": {"precision": null, "recall": null}
+  "v1": {
+   "precision": null,
+   "recall": null,
+   "truths": {}
+  },
+  "v2": {
+   "precision": null,
+   "recall": null,
+   "truths": {}
+  },
+  "mip": {
+   "precision": null,
+   "recall": null,
+   "truths": {}
+  }
  }
 }

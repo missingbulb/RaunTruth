@@ -11,12 +11,16 @@
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
 //   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD RENDERS PICTURED [STYLES]
+// How it works: the expectations are not written here: shell_states.py computes, from shell-states.json, every path
+// of actions and what each element must be at each state. This walks the paths that fall to its shard (SHARD=i/n), one
+// browser a shard, and reads every element at every state; a path marked to switch study is then compared line by line
+// with a fresh load of its address (instruments/page_snapshot.mjs).
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
-import { snapshot, differ } from "./page_snapshot.mjs";
-import { styles, still } from "./page_styles.mjs";
+import { snapshot, differ } from "./instruments/page_snapshot.mjs";
+import { styles, still } from "./instruments/page_styles.mjs";
 import { fallsTo } from "./shards.mjs";
 import { idle } from "./page_until.mjs";
 import { STEP, RUN } from "./deadlines.mjs";
@@ -256,12 +260,14 @@ const awayAndBack = async (page, p, opened) => {
   await page.waitForFunction((h) => location.href === h, home);
   await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
-  const back = await snapshot(page);
+  const back = await snapshot(page), bubbles = await page.evaluate(() => [...document.querySelectorAll(".tip-bubble")].map((b) => b.dataset.tip));
   // the fresh loads start from the storage the switched page left, not the path's seed
   const kept = await page.evaluate(() => ({ ...localStorage }));
   await page.close();
   const fresh = await open(p.signedIn, { ...opened, seed: kept, at: home, keepSettings: true });
   await ready(fresh); await settled(fresh);
+  // the presses that switched put a tip's bubble away for the visit (req/shell/account/welcome); a fresh load is a new visit
+  await fresh.evaluate((kept) => document.querySelectorAll(".tip-bubble").forEach((b) => { if (!kept.includes(b.dataset.tip)) b.remove(); }), bubbles);
   // where the keyboard is belongs to the press that switched, not to the state: it is on the study menu's button after the choice
   for (const d of differ(back, await snapshot(fresh)).filter((d) => !/: focus /.test(d))) differences.push(`${where}, back from ${other}, not as a fresh load: ${d}`);
   await fresh.context().close();

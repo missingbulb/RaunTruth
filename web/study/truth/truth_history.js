@@ -28,7 +28,7 @@ import { addTips } from "../../base/tips.js";
  * @property {ReturnType<typeof truthDrafts>} drafts
  * @property {{add(spec: ViewerActionSpec): void}} keys
  * @property {() => boolean} dragging
- * @property {(text: string, err?: boolean) => void} status
+ * @property {(text: string, err?: boolean, more?: import("../../shell/status_line.js").More) => void} status
  * @property {(text: string) => void} notice
  * @property {(text: string) => boolean} [confirmBox]
  * @property {() => OpenImage | null} image
@@ -46,12 +46,7 @@ import { addTips } from "../../base/tips.js";
 const replayed = work.counting("the stored history's replay", withWork);
 // whether a document shown read-only is final (req/shell/ground-truth/final): its model as stored, with the areas its
 // history checked and unchecked run on it, the history's other actions and its snapshots unread
-/**
- * @param {TruthModule} module
- * @param {ModelDoc} doc
- * @returns {Promise<boolean>}
- */
-async function finalByAreas(module, doc) {
+const finalByAreas = work.counting("whether a model is final", async (/** @type {TruthModule} */ module, /** @type {ModelDoc} */ doc) => {
   try {
     const { history, ...plain } = doc;
     let m = module.load(plain);
@@ -61,7 +56,7 @@ async function finalByAreas(module, doc) {
     }
     return !!module.final?.(m);
   } catch (e) { console.warn("whether the model is final could not be told:", e); return false; }
-}
+});
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;
@@ -69,12 +64,12 @@ const AUTOSAVE_MS = 500;
 /** @param {GtAction} a */
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
 /** @param {number} n */
-const nameOfCount = (n) => `${n} action${n === 1 ? "" : "s"}`;
+const nameOfCount = (n) => `${n} edit${n === 1 ? "" : "s"}`;
 /** @param {GtAction} a */
 const sig = (a) => `${a.type}@${a.at}`;
 // when a stored document was saved: as a file of before says, else the time of its history's last action
 /** @type {(doc: ModelDoc | null | undefined) => Promise<string | null>} */
-const savedAt = async (doc) => doc?.created ?? (await lastBy(doc?.history).catch(() => null))?.at ?? null;
+const savedAt = async (doc) => doc?.created ?? (await work.during(lastBy(doc?.history), "when a model was saved").catch(() => null))?.at ?? null;
 
 // drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions
@@ -180,15 +175,17 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // what is not yet in the draft written now
   const flush = () => { autosave.cancel(); return unsaved() > 0 ? save() : Promise.resolve(true); };
 
-  // a stored log and model taken as the image's, the replay checked; what: how the status line names it
-  const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string) => Promise<boolean>} */ async (record, what) => {
+  // a stored log and model taken as the image's, the replay checked; what: how the status line names it, back: what it
+  // says once the history replayed
+  const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string, back?: string) => Promise<boolean>} */ async (record, what, back = `${what} loaded`) => {
     const { replay, actions, error } = await check(/** @type {TruthModule} */ (module), record.log, record.model);
     try { /** @type {ActionLog} */ (log).load(actions); } catch (e) { notice(`${what} could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; }
     replayState = replay; markSaved(record.saved);
     // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
-    status(replay === "verified" ? `${what} loaded: replay verified, ${nameOfCount(userCount(actions))}.`
+    status(replay === "verified" ? `${back}: ${nameOfCount(userCount(actions))}.`
       : replay === "none" ? `${what} loaded.`
-        : `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.`);
+        : `${what} loaded. Its earlier edits cannot be undone`, false, replay === "verified" || replay === "none" ? {}
+      : { full: `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.` });
     if (error) console.info(`${what}: its history did not replay (${error})`);
     mutated("load");
     return true;
@@ -200,7 +197,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   /** @param {Draft} record */
   async function load(record) {
     if (!module || !log || !mayReplace("the draft")) return false;
-    const taken = await take(record, "Draft");
+    const taken = await take(record, "Draft", "Your work is back");
     if (taken) { storeSigs = record.shared ? active().slice(0, record.shared).map(sig) : null; paint(); took("local"); }
     return taken;
   }
@@ -227,7 +224,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       paint(); notify(null, "open");
       if (!img.sha256) { lookup("done"); return false; }
       const device = drafts.get(studyId(), img.sha256).catch((e) => {
-        console.warn("the draft was not looked up:", e); status(`The draft of this image on this device could not be read: ${e?.message || e}`, true);
+        console.warn("the draft was not looked up:", e); status("Draft not read" + (String(e?.message || e).length <= 40 ? `: ${e?.message || e}` : ""), true, { full: `The draft of this image on this device could not be read: ${e?.message || e}` });
         return null;
       });
       const d = await device;
@@ -334,7 +331,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       /** @param {GtRun} run */
       ran(run) {
         if (!log) return;
-        if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
+        if (!log.runnable) { status("Answer not used: this image already has a model", true, { full: "The algorithm's answer was not used: this image already has a model." }); return; }
         log.ran({ ...run, output: checked(run.output, module?.ids), version: run.version ?? version() }); mutated("run");
       },
       // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked
@@ -386,5 +383,5 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 5, title: "Undo, redo", text: "[Ctrl]+[Z] undoes your last edit, [Ctrl]+[Y] redoes it, all the way back to the algorithm's run.", needs: ["annotating", "keyboard"], retires: { keys: ["gt-undo", "gt-redo"] } },
+  { n: 5, for: "taggers", title: "Undo, redo", text: "[Ctrl]+[Z] undoes your last edit, [Ctrl]+[Y] redoes it, all the way back to the algorithm's run.", needs: ["annotating", "keyboard"], retires: { keys: ["gt-undo", "gt-redo"] }, demo: "undo" },
 ]);

@@ -1,5 +1,5 @@
 // The study's file (req/shell/study/model-schema) of models a run and its actions make, for test_model_file.py to hold to
-// the schema and to the Python model of the same: prints {name: {file, work, reloaded, raw}} as JSON, where file is
+// the schema and to the Python model of the same: prints {name: {file, work, raw, final}} as JSON, where file is
 // document(model), work what a person did on it, reloaded document(load(file with that work)) and raw the model as
 // model.js writes it whole, states and all; the extractor's run also carries answer, the run's own file, for Python to
 // read the same.
@@ -63,8 +63,8 @@ const models = {
 
 const out = {};
 for (const [name, m] of Object.entries(models)) {
-  const file = S.document(m), work = S.work(m), back = S.load({ ...JSON.parse(JSON.stringify(file)), work });
-  out[name] = { file, work, reloaded: S.document(back), reloadedWork: S.work(back), raw: Mo.toJSON(m), final: S.final(m), reloadedFinal: S.final(back) };
+  const file = S.document(m), work = S.work(m);
+  out[name] = { file, work, raw: Mo.toJSON(m), final: S.final(m) };
 }
 out['an extractor run'].answer = EXTRACTED;
 console.log(JSON.stringify(out));

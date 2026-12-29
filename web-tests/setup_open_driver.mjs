@@ -3,18 +3,11 @@
 // images, and Drive is asked for the root's listing, the settings file and the index file once each, nothing twice and
 // nothing written. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_open_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { settingsOf } from "./fakes/google_drive.mjs";
-import { idle } from "./page_until.mjs";
-import { image } from "./images.mjs";
-import { check } from "./checks.mjs";
-import { indexLine } from "./setup_images_page.mjs";
-import { held } from "./held.mjs";
-import { expecting } from "./harness.mjs";
-import { covering } from "./store_cells.mjs";
+import { standIn, idle, image, check, indexLine, held, expecting, look } from "./world.mjs";
+import { covering } from "./instruments/store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, open, visitedAgain, deviceOf, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
 
 const data = root.folder("Data").public(), more = root.folder("More").public(), batch = data.folder("Batch");
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
@@ -30,13 +23,13 @@ const opened = async (rows = 5) => {
 };
 
 // the manager's first visit writes the index the study lacked: a returning manager's open is the one measured
-await (await opened()).context().close();
-const settings = root.studyFile(), indexFile = settings && drive.get(root.study().index_file);
+{ const page = await opened(); await deviceOf(page).close(); }
+const settings = root.studyFile(), indexFile = settings && w.driveFile(root.study().index_file);
 await mustHold(!!indexFile, "the first visit wrote the study index, which the settings file names", root.study());
 
-const from = drive.calls.length;
+const from = w.driveCalls().length;
 const page = await opened();
-const asked = drive.calls.slice(from), requests = asked.filter((c) => !c.batched);
+const asked = w.driveCalls().slice(from), requests = asked.filter((c) => !c.batched);
 const what = (c) => [c.kind, c.id ?? c.parent, c.fields.replace(/\s/g, "")];
 const kinds = Object.fromEntries(["list", "download", "details", "batch", "write"].map((k) => [k, requests.filter((c) => c.kind === k).length]));
 const said = await indexLine(page);
@@ -54,17 +47,17 @@ const twice = [...seen].filter(([, n]) => n > 1);
 check(!twice.length, "no request is asked of Drive twice in the open", twice);
 // the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first; a device new to the
 // site also reads each listed study's own settings file for the Study Directory (req/shell/study/directory)
-const listed = drive.studies.filter((id) => settingsOf(id)).length;
+const listed = w.studiesWithSettings().length;
 const EXPECTED = { list: 4, download: 2 + listed, details: 5, batch: 4, write: 0 };
 check(JSON.stringify(kinds) === JSON.stringify(EXPECTED), "Study Setup's open asks Drive for these and no more", { kinds, expected: EXPECTED, asked: requests.map(what) });
-await page.context().close();
+await deviceOf(page).close();
 
 // an image added in Drive since: the open writes the index file, and the settings file, which says the same as before, is not
 // written again; the page reads on from what it wrote, listing the root no more
 more.holds(image.png("b2.png", { width: 40, seed: 6 }));
-const since = drive.calls.length, wroteFrom = drive.writes.length;
-await (await opened(6)).context().close();
-const after = drive.calls.slice(since), wrote = drive.writes.slice(wroteFrom);
+const since = w.driveCalls().length, wroteFrom = w.driveWrites().length;
+{ const page = await opened(6); await deviceOf(page).close(); }
+const after = w.driveCalls().slice(since), wrote = w.driveWrites().slice(wroteFrom);
 check(JSON.stringify(wrote) === JSON.stringify([["replace", "RaunTruth-images.json"]]), "the index written alone: the settings file, unchanged, is not written again", wrote);
 const indexWritten = after.find((c) => c.kind === "write" && c.id === indexFile.id);
 const relisted = after.filter((c) => c.kind === "list" && c.parent === root.id && indexWritten && c.began > indexWritten.answered);
@@ -72,10 +65,10 @@ check(!!indexWritten && !relisted.length, "and the root is not listed again afte
 // the index file deleted in Drive: the next open makes it anew, shared as a new one is, and the open after meets no file
 // Drive no longer holds (missingbulb/RaunTruth#1636)
 {
-  w.removeFile(drive.get(root.study().index_file));
-  const wroteFrom = drive.writes.length;
-  await expecting(/status of 404/, async () => (await opened(6)).context().close(), { maybe: true });
-  const wrote = drive.writes.slice(wroteFrom), made = drive.get(root.study().index_file);
+  w.removeFile(w.driveFile(root.study().index_file));
+  const wroteFrom = w.driveWrites().length;
+  await expecting(/status of 404/, async () => { const page = await opened(6); await deviceOf(page).close(); }, { maybe: true });
+  const wrote = w.driveWrites().slice(wroteFrom), made = w.driveFile(root.study().index_file);
   check(JSON.stringify(wrote) === JSON.stringify([["create", "RaunTruth-images.json"], ["share", "RaunTruth-images.json"], ["replace", "rauntruth-study.json"]]) && !!made,
     "an index file deleted in Drive is made again and shared, and the settings file names the new one", wrote);
 }
@@ -87,18 +80,18 @@ check(!!indexWritten && !relisted.length, "and the root is not listed again afte
   const h = held();
   await expecting(/not read|not synced|offline|disconnected|failed/i, async () => {
     // the open and its held read begun before the cell: the cell is the network going under a read on its way
-    drive.hold = () => h.hold();
+    w.driveHolds(() => h.hold());
     await visitedAgain(page, { until: "sent" });
     await h.asked;
     await covering(page, "setup.roles-ahead", "verdict", "offline", async () => {
-      await page.context().setOffline(true, { cutting: true });
+      await deviceOf(page).goesOffline(page, { cutting: true });
       await idle(page);
-      check(await page.evaluate(() => document.querySelector("#open-setup").hidden), "the open's reads gone with the network: no manager's link is shown on a guess");
+      check(await look(page, () => document.querySelector("#open-setup").hidden), "the open's reads gone with the network: no manager's link is shown on a guess");
     });
-    drive.hold = () => null; h.release();
-    await page.context().setOffline(false);
+    w.driveHolds(null); h.release();
+    await deviceOf(page).backOnline(page);
     await idle(page);
   }, { maybe: true });
-  await page.context().close();
+  await deviceOf(page).close();
 }
 await done(0);

@@ -46,7 +46,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   /** @param {string} href @param {boolean} withModel */
   function copyLink(href, withModel) {
     const a = el("a", { className: "copy-link", href, textContent: new URL(href, location.href).pathname + new URL(href, location.href).hash });
-    a.dataset.logAs = withModel ? "the link to an image and its model" : "the link to an image";
+    a.dataset.log = withModel ? "image-and-model-link" : "image-link";
     a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
     a.onclick = (e) => {
       e.preventDefault();
@@ -61,10 +61,10 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   /** @param {HTMLElement[]} chips @param {string} placeholder @param {(text: string) => Promise<string | null>} add @param {{ text: string }} typed */
   function field(chips, placeholder, add, typed) {
     const wrap = el("div", { className: "tag-field" });
-    wrap.dataset.logAs = "a tag of the image";
+    wrap.dataset.log = "tag";
     const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
-    input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
-    const go = el("button", { className: "tags-add-go link", type: "button" }, "Add"); go.dataset.needsNetwork = "";
+    input.dataset.needsNetwork = ""; input.dataset.log = "tag-add";
+    const go = el("button", { className: "tags-add-go link", "data-log": "tag-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {
       const row = /** @type {HTMLElement} */ (live(e).closest(".tag-field")), says = saysIn(e), now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add"));
       const text = now.value;
@@ -88,11 +88,11 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   function acts(rs) {
     const ids = rs.map((r) => r.id), hiddenN = rs.filter((r) => r.hiddenFromMembers).length;
     const box = el("input", { type: "checkbox", className: "image-hidden", checked: hiddenN === rs.length });
-    box.indeterminate = hiddenN > 0 && hiddenN < rs.length; box.dataset.needsNetwork = ""; box.dataset.logAs = "Hidden from members";
+    box.indeterminate = hiddenN > 0 && hiddenN < rs.length; box.dataset.needsNetwork = ""; box.dataset.log = "hidden-from-members";
     box.onchange = async (e) => fail(saysIn(e), await on.hide(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
     const requestedN = rs.filter((r) => r.requested).length;
     const request = el("input", { type: "checkbox", className: "request-model", checked: requestedN === rs.length, disabled: rs.some((r) => r.locked) });
-    request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.logAs = "Request a model";
+    request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.log = "request-model";
     request.onchange = async (e) => fail(saysIn(e), await on.request(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
     return el("div", { className: "detail-acts" }, el("label", { className: "act-row" }, box, " Hidden from members"),
       el("label", { className: "act-row" }, request, " Request a model"));
@@ -125,14 +125,14 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const chips = [...r.tags.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: false }))), ...r.hidden.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: true }), true)),
       ...r.inherited.map((g) => tagChip(g.tag, { from: g.from })), ...r.hiddenInherited.map((g) => tagChip(g.tag, { from: g.from, hidden: true }))];
     const desc = el("textarea", { className: "desc", rows: 3, value: typed.desc ?? r.description ?? "", "aria-label": "Description" });
-    desc.dataset.needsNetwork = ""; desc.dataset.logAs = "an image's description";
+    desc.dataset.needsNetwork = ""; desc.dataset.log = "description";
     desc.onchange = (e) => on.describe(r.id, /** @type {HTMLTextAreaElement} */ (live(e)).value.trim());
     const says = said(saidNow);
     const links = el("div", { className: "detail-links" });
     if (r.address) links.append(labelled(openPage(r.address), "Open on the study page"));
     links.append(labelled(inStore(r.storeLink, short), `Show in ${short}`));
     if (r.address) links.append(copyLink(r.address, false), ...(m ? [copyLink(/** @type {string} */ (r.modelAddress), true)] : []));
-    if (r.address && m) links.append(el("a", { className: "lock-link", href: r.modelAddress, target: "_blank", rel: "noopener" }, "Lock on the study page ↗"));
+    if (r.address && m) links.append(el("a", { className: "lock-link", "data-log": "lock-link", href: r.modelAddress, target: "_blank", rel: "noopener" }, "Lock on the study page ↗"));
     box.append(big(r.id), el("h3", { className: "detail-name" }, r.name),
       dl([["Folder", "folder", r.folderName], ["Size", "size", r.size == null ? NONE : sizeText(r.size)], ["Model", "state", state],
         ["Made by", "maker", cur ? dash(cur.made_by) : NONE], ["Last saved", "saved", m ? day(m.modified) : NONE], ["Started", "started", cur ? dash(cur.started) : NONE],
@@ -161,7 +161,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
       if (h.on.length === n) all.append(h.own === n ? ownChip(h.tag, () => on.untagMany(ids, h.tag, h.kind), hidden) : tagChip(h.tag, { hidden }));
       else {
         const c = tagChip(h.tag, { hidden }), rest = ids.filter((id) => !h.on.includes(id));
-        const plus = el("button", { type: "button", className: "give-rest", help: "Add it to the rest" }, "+"); plus.dataset.needsNetwork = "";
+        const plus = el("button", { type: "button", className: "give-rest", "data-log": "tag-give-rest", help: "Add it to the rest" }, "+"); plus.dataset.needsNetwork = "";
         plus.onclick = async (e) => { const says = saysIn(e); fail(says, await on.tagMany(rest, h.tag)); };
         // a no-break space, as a chip's flex lays out its parts with no space between them
         c.append(el("small", { className: "of" }, `\u00a0${h.on.length} of ${n}`), plus);

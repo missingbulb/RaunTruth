@@ -1,5 +1,8 @@
 """This study's own words stay in its folder: the shell's page and build name none of them, so the shell stays every
-study's."""
+study's.
+
+How it works: it globs the shell's page and build files and searches their text for each of the study's own words.
+"""
 import glob
 import os
 import re

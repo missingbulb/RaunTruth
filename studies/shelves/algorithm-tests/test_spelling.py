@@ -1,6 +1,10 @@
 """req/shelves/read/readers (2026-11-10): the dictionary sets a reading's Hebrew words right, by one letter print
 makes look alike, the most frequent such word first, and leaves every other word as read; the algorithm's own
-(algorithm/reading.py) and the page's tagger tools' (web/services/reading.js) alike, on every case."""
+(algorithm/reading.py) and the page's tagger tools' (web/services/reading.js) alike, on every case.
+
+How it works: each case runs the same words through the algorithm's Python in process and through the page's tagger
+tools under Node, in a process (an inline script), and requires the two to agree.
+"""
 import json
 import os
 import sys

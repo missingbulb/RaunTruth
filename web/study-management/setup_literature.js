@@ -2,6 +2,7 @@
 // repo's summary of it, and the summaries no paper there pairs with, a line said only where something is amiss. The folder is listed when
 // the page asks, and not before; the summaries are the site's own list of them.
 "use strict";
+import { work } from "../base/pending.js";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
@@ -50,12 +51,12 @@ export function setupLiterature({ $, reader, place, calls, study, summariesAt, l
   /** @type {Record<string, LiteratureSummary[]> | null} */
   let listed = null;
   /** @returns {Promise<LiteratureSummary[]>} */
-  const summaries = async () => {
+  const summaries = work.counting("the literature's summaries read", async () => {
     if (!listed) {
       try { const r = await fetch(summariesAt, { cache: "no-cache" }); listed = r.ok ? await r.json() : {}; } catch { listed = {}; }
     }
     return /** @type {Record<string, LiteratureSummary[]>} */ (listed)[/** @type {string} */ (study())] || [];
-  };
+  });
 
   async function show() {
     orphans.hidden = true; redraw($("#literature-summaries")); say("");

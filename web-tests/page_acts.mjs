@@ -3,7 +3,7 @@
 // The World's device settles each page it opens; unsettled(page) is the same page acting without waiting, for a case
 // that reads what shows while the work is under way.
 //   await page.click("#gt-send");                         ends with the upload done and its message shown
-//   check(/Uploaded/.test(await page.textContent("#gt-msg")), "...");
+//   check(/Updated/.test(await page.textContent("#gt-msg")), "...");
 //   await unsettled(page).click("#count");                ends as soon as the click is made
 import { idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
@@ -14,7 +14,7 @@ const MOUSE = ["click", "dblclick", "up"];
 const raw = new WeakMap();
 
 // what an action left: the work it set off ended; a page it took elsewhere, the new document's work too
-async function after(page) {
+export async function settled(page) {
   if (page.isClosed()) return;
   for (let tries = 0; ; tries++) {
     try {
@@ -37,7 +37,7 @@ function wrap(target, names, page, into) {
   for (const name of names) {
     const act = target[name].bind(target);
     into[name] = act;
-    target[name] = async (...a) => { const r = await act(...a); await after(page); return r; };
+    target[name] = async (...a) => { const r = await act(...a); await settled(page); return r; };
   }
 }
 

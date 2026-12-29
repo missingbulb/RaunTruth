@@ -85,9 +85,13 @@ export function mount(shell, shared) {
   // the walk's item, or the one picked: a magenta ring round it
   /** @type {SVGCircleElement | null} */
   let ring = null;
-  w.watch("ring", (s) => ({ c: item(s.shown, s.ui.selected), zoom: s.ui.zoom, hinted: !!s.model && s.ui.selected != null && !!G.hintOf(s.model, s.ui.selected) }), ({ c, zoom, hinted }) => {
-    if (!c) { ring?.remove(); ring = null; return; }
-    const next = el("circle", { class: hinted ? "bbb-ring hinted" : "bbb-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
+  w.watch("ring", (s) => {
+    // its place alone: a verdict on the item leaves its ring as it is
+    const c = item(s.shown, s.ui.selected);
+    return { x: c?.x ?? 0, y: c?.y ?? 0, r: c && radius(c), zoom: s.ui.zoom, hinted: !!s.model && s.ui.selected != null && !!G.hintOf(s.model, s.ui.selected) };
+  }, ({ x, y, r, zoom, hinted }) => {
+    if (r == null) { ring?.remove(); ring = null; return; }
+    const next = el("circle", { class: hinted ? "bbb-ring hinted" : "bbb-ring", cx: x, cy: y, r: r + 4 / zoom });
     if (ring?.isConnected) ring.replaceWith(next); else drawing().append(next);
     ring = next;
   }, { same: w.shallow });

@@ -2,7 +2,11 @@
 layer, the first of the pages' layers, holds hidden to display none as important, and an important declaration of an earlier
 layer wins over every later layer's and over any outside a layer. What could still win is an important display set on the
 element itself, which neither page writes, or a stylesheet declaring a layer before the order is set. The sweep that reads
-every view at rest (test_style_sweep_page.py) is a recording for style_diff.py, run with STYLE_SNAPSHOT set."""
+every view at rest (test_style_sweep_page.py) is a recording for style_diff.py, run with STYLE_SNAPSHOT set.
+
+How it works: it walks the page's and every study's web folder for stylesheets and reads their text for a rule that
+could show a hidden element.
+"""
 import os
 import re
 

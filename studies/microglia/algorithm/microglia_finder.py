@@ -4,12 +4,12 @@ image's CD68 puncta, which the page counts inside and outside the cells.
 
   read(path)                       the image's DAPI, Iba1 and CD68 planes and its pixel size, from the page's stored
                                    pair or a .vsi
-  VERSIONS[key](image, damaged=()) the cells a version finds, leaving out those in the damaged areas
+  VERSIONS[key](image, damaged=()) the cells a version finds, no pixel of the damaged areas read
   STAGES['measure'](image, answer, cells=[...])  the shape and CD68 of cells as a person outlined them
   model(answer)                    an answer as its run's output, {model, hints}: the model the page saves of it
                                    (model.schema.json), with no hint
   ids(model)                       the ids a run's hints would name the model's elements by: its cells'
-  undone(doc, work)                the tagging a ground-truth file left undone, or None
+  awaits(model)                    the ids of the elements a person is to give a verdict
 
 An answer is {format, cells, um, level, seconds, cd68_sigma, cd68, iba1}: each cell {id, x, y, r, strength,
 nucleus, mask, shape} in the image's pixels, strength in robust sigmas of the plane's blob response, r left out where
@@ -28,6 +28,7 @@ import masks
 import morphology
 import outlines
 import somata
+import undamaged
 
 FORMAT = 'microglia-model/2'
 # the channel each of the study's planes is, by place, as study.json lists them and the files store them
@@ -62,8 +63,10 @@ def run(level, image, damaged=()):
     if not image['um']:
         raise ValueError('The file records no pixel size, which every size the finder looks for is measured in.')
     t, um = time.time(), image['um']
-    found, fg = outlines.find([image['dapi'], image['iba1']], um, level, damaged)
-    signal, sigma = cd68.positive(image['cd68'], um)
+    bad = undamaged.mask(damaged, image['iba1'].shape)
+    image = undamaged.levelled(image, bad)
+    found, fg = outlines.find([image['dapi'], image['iba1']], um, level, damaged, bad)
+    signal, sigma = cd68.positive(image['cd68'], um, bad)
     cells = []
     for n, c in enumerate(found):
         cell = dict(id=f'c{n + 1}', x=c['x'], y=c['y'], strength=c['strength'], nucleus=c['nucleus'],
@@ -76,10 +79,12 @@ def run(level, image, damaged=()):
                 cd68_sigma=round(sigma, 2), cd68=signal, iba1=fg.astype(np.uint8))
 
 
-def measure(image, answer, cells=()):
+def measure(image, answer, cells=(), damaged=()):
     """Each cell's shape and CD68 as a person outlined it: [{id, shape}] for the cells given ({id, x, y, nucleus?,
     mask}), on the CD68 puncta of the last run, else of the image."""
-    signal = answer['cd68'] if answer and 'cd68' in answer else cd68.positive(image['cd68'], image['um'])[0]
+    bad = undamaged.mask(damaged, image['iba1'].shape)
+    image = undamaged.levelled(image, bad)
+    signal = answer['cd68'] if answer and 'cd68' in answer else cd68.positive(image['cd68'], image['um'], bad)[0]
     return dict(cells=[dict(id=c.get('id'), shape=shape_of(c, image, signal)) for c in cells if c.get('mask')])
 
 
@@ -103,41 +108,7 @@ def ids(model):
     return [c['id'] for c in model.get('cells') or ()]
 
 
-def _covered(boxes, W, H):
-    """Whether the boxes [x0, y0, x1, y1] (x1, y1 not included) cover every pixel of a W x H image."""
-    xs = sorted({0, W, *(min(max(v, 0), W) for b in boxes for v in (b[0], b[2]))})
-    ys = sorted({0, H, *(min(max(v, 0), H) for b in boxes for v in (b[1], b[3]))})
-    return all(any(b[0] <= xa and xb <= b[2] and b[1] <= ya and yb <= b[3] for b in boxes)
-               for xa, xb in zip(xs, xs[1:]) for ya, yb in zip(ys, ys[1:]))
-
-
-def _take_out(boxes, b):
-    """The boxes with box b's pixels taken out of them."""
-    out = []
-    for x0, y0, x1, y1 in boxes:
-        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
-            out.append([x0, y0, x1, y1])
-            continue
-        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
-        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
-    return out
-
-
-def undone(doc, work=()):
-    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each cell the finder
-    proposed approved (a rejected one is not in the file, an added one is the tagger's own), and the whole image checked
-    for missed cells. `work` is what the file's history says a person did, in order, each
-    {'type': 'approve' | 'unapprove', 'id'} or {'type': 'checked' | 'unchecked', 'kind', 'box'}."""
-    approved, boxes = set(), []
-    for a in work or ():
-        if a['type'] in ('approve', 'unapprove'):
-            (approved.add if a['type'] == 'approve' else approved.discard)(a['id'])
-        elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
-            boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
-    if any(not str(c.get('id', '')).startswith('u') and c.get('id') not in approved for c in doc.get('cells') or ()):
-        return 'a cell has no verdict'
-    image = doc.get('image') or {}
-    W, H = image.get('width'), image.get('height')
-    if not (W and H):
-        return 'the image has no size to check it against'
-    return None if _covered(boxes, W, H) else 'part of the image is not checked for missed cells'
+def awaits(model):
+    """The ids of the elements a person is to give a verdict: the cells the finder proposed (c1, c2, ...). A rejected one
+    is not in the model, and one a person added (u1, u2, ...) is their own."""
+    return [i for i in ids(model) if not str(i).startswith('u')]

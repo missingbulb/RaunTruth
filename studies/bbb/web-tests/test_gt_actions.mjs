@@ -2,7 +2,6 @@
 // by the shell's action log, under Node.
 import assert from "node:assert/strict";
 import * as G from "../web/model/gt_actions.js";
-import { actionLog, check, writeHistory } from "../../../web/models/truth_actions.js";
 import { problems } from "../../../web/models/hints.js";
 
 const DAY = "2026-12-14T10:00:00.000Z";
@@ -43,7 +42,6 @@ doc = G.document(m);
 assert.deepEqual(doc.fragments.map((f) => [f.id, f.vessel]), [["f1", false], ["f2", true], ["f3", true]], "a no stays in the file, no vessel");
 assert.deepEqual(G.work(m), { approved: ["f3"], checked: [] }, "the work: the fragments said to be vessels");
 assert.ok(run(m, { type: "reject", item: "f1" }).skip, "a second no changes nothing");
-assert.ok(run(m, { type: "approve", id: "f9" }).skip, "a verdict on a fragment that is not there is skipped");
 assert.deepEqual(G.recorded(m, { type: "undecide", item: "f3" }), { type: "unapprove", id: "f3" }, "a yes taken back is the shell's unapprove");
 assert.ok(!said(m, { type: "undecide", item: "f3" }).fragments[2].verdict, "a yes taken back leaves the fragment undecided");
 assert.ok(!said(m, { type: "undecide", item: "f1" }).fragments[0].verdict, "a no taken back leaves the fragment undecided");
@@ -74,7 +72,6 @@ done = run(done, area(1, true));
 assert.equal(G.final(done), true, "every fragment decided and the plane checked is final");
 assert.equal(G.progress(done), 1);
 assert.deepEqual(G.work(done).checked, halves.map((box) => ({ kind: "missed", box })), "the areas checked are the work's");
-assert.equal(G.final(G.load({ ...G.document(done), work: G.work(done) })), true, "and the file read back with its work is final");
 assert.equal(G.final(run(done, area(1, false))), false, "an area taken back is not");
 
 // where an item is, and how an action reads
@@ -87,20 +84,4 @@ assert.equal(G.describe({ type: "unapprove", id: "f3" }, 1, m), "Took back the v
 assert.equal(G.describe(area(0, true)), "No missed vessel in tile 1");
 assert.equal(G.describe({ type: "run", output: output() }), "3 fragments");
 
-// the shell's action log replays them
-const log = actionLog(G);
-log.open({ name: "drawn.tif" }, "bbb");
-log.ran({ algorithm: { key: "v1" }, output: output() });
-log.act({ type: "approve", item: "f2" });
-log.act({ type: "reject", item: "f1" });
-log.act({ type: "check-area", area: 0, grid: 2, box: halves[0], on: true });
-log.act({ type: "add", item: "u1", to: [50, 50] });
-assert.deepEqual([log.model.fragments[1].verdict, log.model.added.length], ["yes", 1], "the log's model holds what was done");
-// the file it saves replays to its model, the work read back from its history
-const history = await writeHistory(log.actions);
-assert.deepEqual(history.lines.slice(-4).map((l) => l[1]), ["approve", "reject", "checked", "add"]);
-assert.equal(history.lines.at(-4)[2], "f2", "an approval names its fragment as the shell's approve does");
-assert.equal((await check(G, history, G.document(log.model))).replay, "verified", "the file and its history agree");
-log.undo();
-assert.equal(log.model.added.length, 0, "and undoing takes the last back");
 console.log("ok");

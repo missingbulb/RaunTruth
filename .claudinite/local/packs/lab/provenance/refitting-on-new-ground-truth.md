@@ -43,3 +43,7 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the same carrier and trigger, in the lab pack.
+
+## 2026-12-22 · trigger-changed · the description cut to under 30 words
+- **Reason:** over the length `skill-description-length` allows.
+- **Mechanism:** the same three triggers, in fewer words.

@@ -48,7 +48,7 @@ export function mount(shell) {
     const { at: p, across, along } = sideView(at.m, at.cam, id);
     V.focus(p, across, along);
     if (modeOf(s) !== "overlay" && !focusIn(s)) shell.views.set(BASE3D);
-    shell.status("Showing this junction from the side. Top, Tilted, Side or Front shows the whole stack again.");
+    shell.status("Junction seen from the side. Top shows the whole stack", false, { full: "Showing this junction from the side. Top, Tilted, Side or Front shows the whole stack again." });
   }
   // The segment under the pointer cut in two there, its two new tips set SPLIT_GAP_PX apart along it on screen, or less
   // on a segment too short on screen for that.

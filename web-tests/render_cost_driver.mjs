@@ -14,12 +14,17 @@
 // Chromium timeline trace, kept in the folder only where one of its windows counts more layouts, recalcs or nodes than
 // the baseline holds, and named in the printed line's traces.
 //   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES[,TIMES...] count|record [ARGS...]
+// How it works: drawing calls are counted by wrapping the canvas and WebGL methods before the page loads, regions
+// watched by mutation observers, and layouts and style recalcs read from Chromium's own counters
+// (instruments/page_counts.mjs). Each scenario is played from rest with the counts zeroed, at each size given in a
+// browser of its own; render_cost.py compares the counts with render_counts.json, exact, so no timing is involved.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
-import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./page_counts.mjs";
+import { unsettled } from "./page_acts.mjs";
+import { counting, fromRest, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
 const sizes = String(timesArg ?? "").split(",").map(Number), record = mode === "record";
@@ -48,7 +53,7 @@ function exceeding(name, got) {
     .filter((k) => typeof h[k] === "number" && g[k] > h[k]).map((k) => `${w ? w + " " : ""}${k}: ${g[k]} > ${h[k]}`));
 }
 
-const settled = async () => { await idle(page); await page.mouse.move(...REST); await idle(page); };
+const settled = async () => { await unsettled(page).mouse.move(...REST); await idle(page); };
 
 const shape = (c, m0, m1) => ({
   draws: c.watch?.draws ?? {}, items: c.watch?.items ?? {}, ...(c.watch ? { loops: c.watch.loops } : {}),
@@ -61,9 +66,8 @@ const chained = (a, b) => !!a && b?.follows === a.name;
 
 async function counted(s, prev, next) {
   const ctx = chained(prev, s) ? await s.prep?.(page) : await s.before?.(page);
-  await settled();
   if (base) await browser.startTracing(page, { categories: TRACED });
-  await resetCounts(page);
+  await fromRest(page);
   // nodes and listeners, and the collection they need, are the leak scenario's alone
   const collected = s.name === "leak";
   let m0 = await metrics(cdp, { collected });

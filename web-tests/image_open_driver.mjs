@@ -4,6 +4,9 @@
 // whose details are read from the file's own bytes as the page reads them.
 //   node web-tests/image_open_driver.mjs JOBS.json     JOBS: [{file, rgba?, W?, H?, view, order?, planes, volume}]
 // order: a study's module whose order(im) puts the channels in the study's own order.
+// How it works: no browser. The decoders the page takes from jsDelivr resolve, through a Node loader hook, to their
+// files in web-tests/node_modules (cdn_from_node_modules.mjs), imported before the page's modules; the pixels
+// made are written to the files the test gives, which it compares.
 import fs from "node:fs";
 import "./cdn_from_node_modules.mjs";
 import path from "node:path";

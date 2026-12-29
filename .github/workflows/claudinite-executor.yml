@@ -94,6 +94,16 @@ jobs:
           retention-days: 90
           include-hidden-files: true
           if-no-files-found: ignore
+      # The test-read-map task leaves its map here, which quick.py takes from the
+      # artifact; a run without that task uploads nothing.
+      - name: keep the map of what each test reads
+        if: always() && hashFiles('.claudinite/temp/test-read-map/map.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-read-map
+          path: .claudinite/temp/test-read-map/map.json
+          retention-days: 90
+          include-hidden-files: true
 
   continue-the-chain:
     needs: execute

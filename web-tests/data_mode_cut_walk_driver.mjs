@@ -4,13 +4,11 @@
 // folder deep down holding an image the walk never reaches. The index is not written from the walk cut short.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/data_mode_cut_walk_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { image } from "./images.mjs";
-import { orMissed } from "./page_until.mjs";
+import { standIn, image, orMissed, until } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, writes, open, check, done } = await standIn({ answers, studies, rootDir });
+const { w, root, open, check, done } = await standIn({ answers, studies, rootDir });
 
 // the page lists 200 folders: the root, its 198 folders, then _scan_'s stack1; the deep folder is left unlisted, and
 // _scan_ with stack1 leave the study's folders after
@@ -21,9 +19,9 @@ for (let k = 2; k <= 197; k++) root.folder(`F${String(k).padStart(3, "0")}`);
 first.folder("deep").holds(image.png("deep.png", { width: 8, height: 8, seed: 1 }));
 
 const page = await open(true, { setup: true, study: { files: { from: ["drive"], accept: ".vsi,.png" } } });
-const said = await orMissed(page.waitForFunction(() => /^Study index/.test(document.querySelector("#data-index").textContent)
-  && document.querySelector("#data-index").textContent, null, { timeout: STEP * 2 })).then((h) => h && h.jsonValue());
-const indexWrites = writes.filter(([, name]) => /^(rauntruth-study\.json|RaunTruth-images\.json)$/i.test(name));
+const said = await orMissed(until(page, () => /^Study index/.test(document.querySelector("#data-index").textContent)
+  && document.querySelector("#data-index").textContent, null, { timeout: STEP * 2 }));
+const indexWrites = w.driveWrites().filter(([, name]) => /^(rauntruth-study\.json|RaunTruth-images\.json)$/i.test(name));
 await check(/not written, as not every folder could be listed/.test(said || "") && !indexWrites.length,
   "a walk cut short by the folders' cap writes no index, though the cellSens pair's folders leave the list after it", { said, indexWrites });
 await done(0);

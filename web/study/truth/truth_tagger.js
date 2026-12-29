@@ -2,12 +2,13 @@
 // (every `.gt-access` its panels hold) saying when the user may not save to the image's folder and how to get there
 // (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the look for an image's model (req/shell/extractions/list).
 "use strict";
-import { analysisName, saveModel, lookup, marksOf, sharesName } from "../../models/truth_folders.js";
+import { saveModel, lookup, marksOf, sharesName } from "../../models/truth_folders.js";
 import { asLoaded } from "../../base/as_loaded.js";
 import { writeMarks } from "../../storage/study_root.js";
 import { LOCKED, lockedFile } from "../../models/lock.js";
 import { parseModel } from "../../models/model_file.js";
 import { redraw } from "../../base/redrawn.js";
+import { truthReader } from "../../shell/truth_reader.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Columns } from "../../models/truth_actions.js" */
 /** @import { Moved, Refused } from "../../models/truth_folders.js" */
@@ -39,21 +40,6 @@ const SAY = {
 const FAILED = (remote, why) => `${remote.label} did not say whether you may save beside this image${why ? ": " + why.replace(/\.$/, "") : ""}.`;
 /** @param {{label: string}} remote */
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
-
-// what the study's models are read through, from its place in the store: by analysis name, the images the study index says were
-// requested for ground truth (req/shell/extractions/marks-shown); and the study file's marks, {<image's SHA-256>: {locked}}, as read
-// in the minute
-/** @param {Pick<ReturnType<typeof studyPlace>, "index" | "settings">} place */
-export function truthReader(place) {
-  return {
-    async status() {
-      const index = await place.index().catch(() => null), out = /** @type {Map<string, {needed: true}>} */ (new Map());
-      for (const im of index?.images ?? []) if (im.requested && im.sha) out.set(analysisName(im.name, im.sha), { needed: true });
-      return out;
-    },
-    async marks() { return (await place.settings().catch(() => null))?.marks || {}; },
-  };
-}
 
 // account: the sign-in; remote: the remote store; place: the study's place in it (study_root.js studyPlace); image() the image open, {name, sha256, source} or null; on() whether the user makes ground truth now;
 // may() whether the store lets this user save to the study's data folders, as far as last read: true, false, null while that

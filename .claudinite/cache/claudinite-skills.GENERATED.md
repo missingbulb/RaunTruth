@@ -59,7 +59,7 @@ and an edit made another way is caught at Stop.
 | `paper-intake` | lab | Take a research article into a study's literature folder as one Markdown summary. Use whenever the owner adds an article to any study, or an existing summary needs re-processing. |
 | `production-retrospective` | basics | Design and file the review that comes back once a larger element has lived in production. Use when designing such an element, or when its merge completes it. |
 | `prose-to-checks` | claudinite | Mine pack prose for always-testable rules never converted to checks, and convert the strongest. Use when auditing packs for convertible rules, or over prose a growth run just wrote. |
-| `refitting-on-new-ground-truth` | lab | The order of work when new ground truth joins a study. Use when ground truth is added or a study's GT marks move (its dataset SHA), or to improve algorithms on new labels. |
+| `refitting-on-new-ground-truth` | lab | The order of work when new ground truth joins a study. Use when it is added, marks move, or to refit on it. |
 | `repo-text-sweeps` | basics | Mechanics for grep/sed sweeps, renames, and path relocations across a repo. Use before a bulk find-replace, a rename, or moving files — and after one, to catch silently broken references. |
 | `revalidating-rules` | claudinite | Re-probe pack rules whose truth lives outside the repository and correct the stale ones. Use on a revalidation sweep, or when asked whether a rule's environmental claim still holds. |
 | `screening-many-variants` | lab | Scoring many variants of a study's algorithm fast - cached stages and seeded crops screen, the full score decides. Use before a sweep, a random search or re-tuning past versions. |

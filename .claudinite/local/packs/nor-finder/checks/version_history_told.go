@@ -47,7 +47,8 @@ func tipsAdded(repo checksdk.Repo) []string {
 		}
 	}
 	before := map[string]bool{}
-	for _, f := range files {
+	// a moved file's tips were at its old path
+	for _, f := range append(repo.Deleted(), files...) {
 		was, _ := repo.ReadBase(f)
 		for _, m := range pageTip.FindAllStringSubmatch(was, -1) {
 			before[m[1]] = true

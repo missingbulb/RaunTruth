@@ -8,12 +8,12 @@ import { studyPlace } from "../storage/study_root.js";
 import { RECENT } from "../base/follows.js";
 import { agoWords, sizeText } from "../base/text.js";
 import { agoTag } from "../base/age_tag.js";
-import { imageDialog, standingOf } from "../study/image/image_dialog.js";
-import { imageKeeping } from "../study/image/image_keeping.js";
-import { truthReader } from "../study/truth/truth_tagger.js";
+import { imageDialog, standingOf } from "../shell/image_dialog.js";
+import { imageKeeping } from "../shell/image_keeping.js";
+import { truthReader } from "../shell/truth_reader.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { StudyManifest } from "../study/study_contract.js" */
-/** @import { DialogShell } from "../study/image/image_dialog.js" */
+/** @import { DialogShell } from "../shell/image_dialog.js" */
 
 /**
  * @param {{

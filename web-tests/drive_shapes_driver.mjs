@@ -3,18 +3,14 @@
 // and a run of stacks below them. Checks req/shell/drive/stacks: no row says what its file holds and no file is read in
 // part for it, what a page before kept of it is dropped; opening the stack saves a 3D thumbnail at once, opening the flat
 // image does not.
+// How it works: a saved thumbnail is read from the page's Cache Storage as a data URL and drawn on a canvas in the
+// page, its size and its green and magenta pixels counted there; the world has no reader of a thumbnail's pixels.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_shapes_driver.mjs [SHOTS]
 import fs from "node:fs";
 import path from "node:path";
 
-import { pressDrive, pickRecent } from "./drive_open.mjs";
-import { frames as framesOf } from "./page_frames.mjs";
-import { until, orMissed, idle } from "./page_until.mjs";
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
-import { image } from "./images.mjs";
+import { testWorld, pressDrive, frames as framesOf, until, orMissed, idle, check, image, look, act, shot } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
@@ -33,15 +29,12 @@ const FILES = [
   // enough rows to scroll the list: the rows a scroll brings into view are what the case is about
   ...Array.from({ length: 12 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` } })),
 ];
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 // the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of one of its files' bytes since the
 // test cleared them, its row and the Range asked for ("" for the whole file)
-const { drive } = w, shapes = w.folder("Shapes").public();
-for (const f of FILES) f.id = shapes.holds(f.image, { createdTime: "2026-10-01T10:00:00Z" }).id;
-const readsFrom = 0;
-const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }))
+const shapes = w.folder("Shapes").public();
+const ids = FILES.map((f) => shapes.holds(f.image, { createdTime: "2026-10-01T10:00:00Z" }).id);
+const reads = () => w.driveCalls().filter((c) => c.kind === "download").map((c) => ({ k: ids.indexOf(c.id), range: c.range || "" }))
   .filter((r) => r.k >= 0);
 // a device remembering the folder's link, opened at the page; keys: kept before the page opens
 async function start(keys = {}) {
@@ -49,34 +42,34 @@ async function start(keys = {}) {
   return { device, page: await device.opens(undefined, { until: "title" }) };
 }
 // a page that kept what each file held, as one before 2026-12-15 did
-const { page } = await start({ "nor-drive-holds": JSON.stringify({ [FILES[0].id]: "2D · 3 channels" }) });
+const { page } = await start({ "nor-drive-holds": JSON.stringify({ [ids[0]]: "2D · 3 channels" }) });
 
 const open = async (p = page) => {
   await pressDrive(p);
-  check(await p.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length), "the dialog lists every file");
+  check(await look(p, (n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length), "the dialog lists every file");
   await idle(p);
 };
 // a saved thumbnail as a data URL, "" before it is saved
 const thumbOf = (k) => page.evaluate(async (id) => {
   const r = await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href);
   return r ? new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); r.blob().then((b) => f.readAsDataURL(b)); }) : "";
-}, FILES[k].id);
-const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href)), FILES[k].id, { timeout }));
+}, ids[k]);
+const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href)), ids[k], { timeout }));
 
 try {
   await open();
-  check(await page.evaluate(() => $("#remote-list").scrollHeight > 2 * $("#remote-list").clientHeight), "the list is taller than twice its view");
-  await page.evaluate(() => { $("#remote-list").scrollTop = $("#remote-list").scrollHeight; });
+  check(await look(page, () => $("#remote-list").scrollHeight > 2 * $("#remote-list").clientHeight), "the list is taller than twice its view");
+  await act(page, () => { $("#remote-list").scrollTop = $("#remote-list").scrollHeight; });
   await framesOf(page); await idle(page);
   check(reads().length === 0, `no file is read for what it holds, whatever rows come into view: ${JSON.stringify(reads().slice(0, 3))}`);
-  check(await page.evaluate(() => !document.querySelector("#remote-list .shape") && !/slices|channels|2D|3D/.test($("#remote-list").textContent)), "no row says what its file holds");
-  check(await page.evaluate(() => localStorage.getItem("nor-drive-holds") === null), "what a page before kept of what each file held is dropped");
-  if (shots) await page.locator("#remote-dlg").screenshot({ path: path.join(shots, "drive_shapes.png") });
-  await page.evaluate(() => { $("#remote-list").scrollTop = 0; });
+  check(await look(page, () => !document.querySelector("#remote-list .shape") && !/slices|channels|2D|3D/.test($("#remote-list").textContent)), "no row says what its file holds");
+  check(await look(page, () => localStorage.getItem("nor-drive-holds") === null), "what a page before kept of what each file held is dropped");
+  await shot(page, shots, "drive_shapes", "#remote-dlg");
+  await act(page, () => { $("#remote-list").scrollTop = 0; });
 
   // opening the stack saves its 3D thumbnail at once; opening the flat image does not (its waits for the image to show)
   await page.dblclick("#remote-list .item:nth-child(3)");
-  check(await page.evaluate(() => !$("#remote-dlg").open && st.fileName === "c stack.tif"), "the stack opens, the dialog shut");
+  check(await look(page, () => !$("#remote-dlg").open && st.fileName === "c stack.tif"), "the stack opens, the dialog shut");
   await thumbSaved(2);
   const pic = await thumbOf(2);
   check(reads().some((r) => r.k === 2 && !r.range), "opening the stack downloads the whole file");
@@ -85,10 +78,10 @@ try {
   check(size && size[0] > 0 && size[0] <= 128 && size[1] <= 128, `a small picture: ${size}`);
   if (shots && pic) fs.writeFileSync(path.join(shots, "stack_preview.png"), Buffer.from(pic.split(",")[1], "base64"));
   await open();
-  check(await page.evaluate(() => !!document.querySelector("#remote-list .item:nth-child(3) .pic img")), "the dialog shows it on the stack's row");
+  check(await look(page, () => !!document.querySelector("#remote-list .item:nth-child(3) .pic img")), "the dialog shows it on the stack's row");
   // a two-channel stack: each channel in its own colour
   await page.dblclick("#remote-list .item:nth-child(4)");
-  check(await page.evaluate(() => st.fileName === "c two.tif"), "the two-channel stack opens");
+  check(await look(page, () => st.fileName === "c two.tif"), "the two-channel stack opens");
   await thumbSaved(3);
   const two = await thumbOf(3);
   const hues = two && await page.evaluate((u) => new Promise((ok) => {
@@ -106,10 +99,10 @@ try {
   if (shots && two) fs.writeFileSync(path.join(shots, "two_preview.png"), Buffer.from(two.split(",")[1], "base64"));
   await open();
   await page.dblclick("#remote-list .item:nth-child(1)");
-  check(await page.evaluate(() => st.fileName === "a flat.tif"), "the flat image opens");
-  const shownFirst = (await thumbOf(0)) === "" || (await page.evaluate(() => !!st.img));
+  check(await look(page, () => st.fileName === "a flat.tif"), "the flat image opens");
+  const shownFirst = (await thumbOf(0)) === "" || (await look(page, () => !!st.img));
   const thumbed = await thumbSaved(0, 10000);
   check(shownFirst && thumbed, "a flat image's thumbnail is saved once it shows, never before");
 } finally {
-  await browser.close(); server.close();
+  await w.end();
 }

@@ -18,7 +18,8 @@
  */
 /**
  * Not there for this account: deleted, binned, or no longer shared with it; error: what the store's client threw
- * @typedef {{ kind: "missing", message: string, error: unknown }} Missing
+ * binned: the store says it is in its bin
+ * @typedef {{ kind: "missing", binned?: boolean, message: string, error: unknown }} Missing
  */
 /** @typedef {{ kind: "denied", why: DeniedWhy, message: string, error: unknown }} Denied */
 /**
@@ -48,12 +49,14 @@
 /** @template T @param {T} value @returns {Ok<T>} */
 export const ok = (value) => ({ kind: "ok", value });
 
-// what a refusal threw, by the refusal, so that a module of the layer that caught it hands the outcome on
+// the refusal each error answered stands for, so that whoever is handed the error can say it
 /** @type {WeakMap<object, Refusal>} */
 const threw = new WeakMap();
+/** @param {unknown} e @returns {Refusal | undefined} */
+export const refusalKnown = (e) => (e && typeof e === "object" ? threw.get(e) : undefined);
 // the outcome an error orThrow threw stands for; any other failure is one the store could not say past
 /** @param {unknown} e @returns {Refusal} */
-export const refusalOf = (e) => (e && typeof e === "object" ? threw.get(e) : undefined)
+export const refusalOf = (e) => refusalKnown(e)
   ?? { kind: "unknown", why: "failed", message: /** @type {Error | undefined} */ (e)?.message ?? String(e), error: e };
 // an answer of outcome o, at once
 /** @template {AnyOutcome} O @param {O} o @returns {Pending<O>} */
@@ -64,7 +67,11 @@ export const now = (o) => new Pending(Promise.resolve(new Answer(o)));
 export class Answer {
   #outcome;
   /** @param {O} outcome */
-  constructor(outcome) { this.#outcome = outcome; }
+  constructor(outcome) {
+    this.#outcome = outcome;
+    const o = /** @type {AnyOutcome} */ (outcome);
+    if (o.kind !== "ok" && o.error && typeof o.error === "object") threw.set(o.error, o);
+  }
   // what the page does with this answer, by its outcome; site names the place in the page's code that decides it, the
   // store matrix's census finds it by (req/checks/store-matrix)
   /**
@@ -83,7 +90,6 @@ export class Answer {
   orThrow() {
     const o = /** @type {AnyOutcome} */ (this.#outcome);
     if (o.kind === "ok") return /** @type {ValueOf<O>} */ (o.value);
-    if (o.error && typeof o.error === "object") threw.set(o.error, o);
     throw o.error;
   }
   // the same answer with its value made by f

@@ -81,8 +81,8 @@ def classify(caspr, nav, bm, p):
     cn = ndi.gaussian_filter(channels.norm(caspr, valid), p['smooth'])
     rn = ndi.gaussian_filter(channels.norm(nav, valid), p['smooth'])
     cn[bm] = 0; rn[bm] = 0
-    tg = np.quantile(cn[valid], 1 - p['green_frac'])
-    tr = np.quantile(rn[valid], 1 - p['red_frac'])
+    tg = channels.quantile_valid(cn, 1 - p['green_frac'], valid)
+    tr = channels.quantile_valid(rn, 1 - p['red_frac'], valid)
     green = (cn > tg) & (cn >= rn) & valid
     red = (rn > tr) & (rn > cn) & valid
     return cn, rn, green, red, tg, tr

@@ -22,7 +22,8 @@ async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
 
 // Waits until the page's own work (web/base/pending.js) is done and stays done over a frame drawn after it, nothing begun
 // meanwhile: what the page was doing has ended, and what that set off has been drawn. Fails where the page is then
-// still calling an outside system: work it started and does not count.
+// still calling an outside system, or has waited for the browser (harness.mjs, callsUncounted) while it counted
+// nothing: work it started and does not count.
 // Its time is told in the run's wait ledger (wait_ledger.mjs) by what the page was doing meanwhile.
 export async function idle(page, { timeout = STEP } = {}) {
   counted("idle");
@@ -46,7 +47,7 @@ async function settled(page, timeout, framing) {
             if (w?.pending === 0) { begun = w.started; drawn = 0; f0 = performance.now(); }
           } else if (++drawn === 2) {
             framed += performance.now() - f0;
-            if (w?.pending === 0 && w.started === begun) return ok({ rest: true, framed, wire: [...(window.callsOnTheWire || [])] });
+            if (w?.pending === 0 && w.started === begun) return ok({ rest: true, framed, wire: [...(window.callsOnTheWire || [])], uncounted: [...(window.callsUncounted || [])] });
             begun = undefined;
           }
           if (performance.now() > until) return ok({ rest: false, framed, doing: [...(w?.doing || [])] });
@@ -61,6 +62,7 @@ async function settled(page, timeout, framing) {
     framing(at.framed);
     // a call still on its way with nothing counted is work web/base/pending.js does not know of, which the next step would race
     if (at.rest && at.wire.length) throw new Error(`the page says it is idle with a call on its way that it does not count as work: ${at.wire.join(", ")}`);
+    if (at.rest && at.uncounted.length) throw new Error(`the page waited for what it does not count as work (web/base/pending.js): ${at.uncounted.join("; ")}`);
     if (at.rest) return;
     throw new Error(`the page was still working after ${timeout} ms` + (at.doing.length ? `: ${at.doing.join(", ")}` : ""));
   }

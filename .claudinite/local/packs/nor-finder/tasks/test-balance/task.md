@@ -4,8 +4,8 @@ Each pull request runs its tests on seven runners side by side, split by the sub
 `dev/tools/test-image/groups.json` names and weighed by each test's CPU seconds in `cpu_costs.json`. A page test
 that spends its time waiting holds every runner it lands on.
 
-1. **Read the week's run.** The target branch already holds `long_test_durations.json`, `test_reads.GENERATED.json`
-   and `cpu_costs.json` (the shell's and each study's under `studies/*/test-records/`, a cost rewritten only where it
+1. **Read the week's run.** The target branch already holds `long_test_durations.json` and
+   `cpu_costs.json` (the shell's and each study's under `studies/*/test-records/`, a cost rewritten only where it
    moved by half or more) from a full run of every test on main. The Context's reason carries three reports from that
    run: each runner's CPU seconds; the page tests waiting over a fifth of their time (`req/checks/test-waits`); and
    where each test length's time goes. Check out the target branch.
@@ -23,8 +23,8 @@ that spends its time waiting holds every runner it lands on.
    python3 -m pytest dev/tools/test-image/test_shard.py -q
    ```
 
-4. **Deliver.** Commit the tests you changed on the target branch, over the week's times, costs and map, and open
+4. **Deliver.** Commit the tests you changed on the target branch, over the week's times and costs, and open
    the pull request there. Its body lists each test whose waits were taken out, its seconds before and after, and
    the issue filed for each one that was not. Where the report named none, the pull request carries the week's
-   times, costs and map alone. A runner standing far above the others is told in the body as a question to the
+   times and costs alone. A runner standing far above the others is told in the body as a question to the
    owner, whose areas they are to split or name, never regrouped by you.

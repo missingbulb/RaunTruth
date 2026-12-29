@@ -33,7 +33,9 @@ export function mount(shell) {
   const areasOf = w.memo(/** @param {readonly Step[]} wk @param {number | null} n */ (wk, n) => (areasWere = areas(wk, n, areasWere)));
   const progressOf = w.memo(/** @param {Model | null} m @param {readonly Step[]} wk @param {number | null} n */ (m, wk, n) => progress(m, wk, countOf(n)));
   const ready = /** @param {MgSnapshot} s */ (s) => !!s.model && !!field(s);
-  const inArea = /** @param {MgSnapshot} s @returns {s is MgSnapshot & {readonly ui: {readonly area: number}}} */ (s) => ready(s) && s.ui.tagging && s.ui.area != null;
+  // the walk begins once an algorithm has run: on the empty model Start gives, no area is open (req/microglia/truth/tasks)
+  const walking = /** @param {MgSnapshot} s */ (s) => ready(s) && !shell.gt.blank();
+  const inArea = /** @param {MgSnapshot} s @returns {s is MgSnapshot & {readonly ui: {readonly area: number}}} */ (s) => walking(s) && s.ui.tagging && s.ui.area != null;
   const stepOf = /** @param {MgSnapshot} s */ (s) => steps(s).find((x) => x.key === s.ui.task) ?? null;
   // the walk moved by a patch model/walk.js worked out from the state now
   const move = /** @param {(m: Model | null, f: Field | null, ui: WalkUi, study: WalkView) => WalkPatch | null} to */ (to) => { const s = w.get(), p = to(s.model, field(s), s.ui, s.study); if (p) w.set(p); };
@@ -47,7 +49,7 @@ export function mount(shell) {
 
   // where the walk stands once the model or the tagging changed: begun, or moved off a step gone
   const settled = w.memo(settle);
-  w.watch("settle", (s) => settled(s.model, field(s), s.ui, s.study), (p) => { if (p) w.set(p); });
+  w.watch("settle", (s) => settled(walking(s) ? s.model : null, field(s), s.ui, s.study), (p) => { if (p) w.set(p); });
 
   // the areas' rows, one per area; rows made anew for another grid would take what is on the open one with them
   w.watch("rows", (s) => s.ui.areas, (n) => {
@@ -85,7 +87,7 @@ export function mount(shell) {
     ], x.t, (t) => move((m, f, ui, study) => goAreaStep(m, f, /** @type {StepKind} */ (t), ui, study)));
   }, { same: w.shallow });
   w.watch("buttons", /** @returns {Record<string, boolean>} */ (s) => ({
-    skip: !ready(s) || !nextOpen(steps(s), s.ui.task), back: !s.study.back.length, ok: s.ui.area == null,
+    skip: !walking(s) || !nextOpen(steps(s), s.ui.task), back: !s.study.back.length, ok: s.ui.area == null,
     check: !inArea(s) || !s.ui.task?.startsWith("a:"),
   }), (b, was) => {
     /** @type {Record<string, [HTMLElement & {disabled?: boolean}, "disabled" | "hidden"]>} */
@@ -126,7 +128,7 @@ export function mount(shell) {
       ["down", c.verdict === "no", added ? "Not a microglia: remove it" : c.verdict === "no" ? "You said this is not a microglia. Click to undo" : "Not a microglia", c.verdict === "no" ? null : "no"],
     ])) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
+      b.type = "button"; b.dataset.log = `verdict.${cls}`; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
       b.dataset.help = help; b.setAttribute("aria-label", help); b.setAttribute("aria-pressed", String(on));
       // a verdict moves the walk on to its next step not done
       b.onclick = (e) => { e.stopPropagation(); if (!act(verdict(c.id, say))) return; if (say) move(moveOn); };
@@ -137,6 +139,7 @@ export function mount(shell) {
   }
   w.watch("card", (s) => (inArea(s) ? stepOf(s)?.c ?? null : null), (c) => {
     now.hidden = !c;
+    // redrawn whole: drawn only when the card changes
     /** @type {HTMLElement} */ ($("#mg-task-card")).replaceChildren(...(c ? [card(c)] : []));
   });
 
@@ -151,7 +154,7 @@ export function mount(shell) {
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) shell.viewer.focus(c.x, c.y);
   }
   w.watch("framing", (s) => {
-    const f = field(s), on = s.ui.tagging && s.ui.area != null && !!f;
+    const f = field(s), on = walking(s) && s.ui.tagging && s.ui.area != null && !!f;
     return { on, box: on ? f.box(s.ui.area).join() : null, area: s.ui.area, moved: s.study.moved, frame: s.study.frame, c: stepOf(s)?.c ?? null };
   }, (x, was) => {
     if (!x.on) {
@@ -162,6 +165,7 @@ export function mount(shell) {
     }
     const box = /** @type {[number, number, number, number]} */ (/** @type {string} */ (x.box).split(",").map(Number)), [x0, y0, x1, y1] = box, moved = x.moved !== was?.moved;
     if (!frameLayer?.isConnected) frameLayer = shell.viewer.layer("mg-area", "tools");
+    // redrawn whole: another area, whose frame is all the layer holds
     if (frameBox !== x.box || !frameLayer.firstChild) { frameBox = x.box; frameLayer.replaceChildren(el("rect", { class: "mg-frame", x: x0, y: y0, width: x1 - x0, height: y1 - y0 })); }
     const go = moved && x.frame;
     if (go || areaOffered !== x.area) { areaOffered = x.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
@@ -170,7 +174,7 @@ export function mount(shell) {
   }, { same: w.shallow });
 
   // the areas on the minimap (req/shell/ground-truth/area-map): each done, begun or not started; a click opens one
-  w.watch("area-map", (s) => ({ on: ready(s) && s.ui.tagging, n: s.ui.areas, now: s.ui.area, areas: areasOf(steps(s), s.ui.areas) }), ({ on, n, now: at, areas: by }) => {
+  w.watch("area-map", (s) => ({ on: walking(s) && s.ui.tagging, n: s.ui.areas, now: s.ui.area, areas: areasOf(steps(s), s.ui.areas) }), ({ on, n, now: at, areas: by }) => {
     if (!on) return shell.viewer.areaMap(null);
     shell.viewer.areaMap({ n: /** @type {number} */ (n), now: at, state(/** @type {number} */ a) {
       const x = by[a], did = x.did, of = x.of;
@@ -208,7 +212,7 @@ export function mount(shell) {
   };
   shell.tasks.list(areaRows(AREAS.count()), {
     submit,
-    pick: (k) => { if (w.get().model && k.startsWith("a")) move((m, f, ui, study) => goArea(m, f, +k.slice(1), ui, study)); },
+    pick: (k) => { if (walking(w.get()) && k.startsWith("a")) move((m, f, ui, study) => goArea(m, f, +k.slice(1), ui, study)); },
     // a cell on the image is its step of the walk (req/shell/ground-truth/selection)
     itemsOf: (id) => steps(w.get()).filter((x) => x.c?.id === id).map((x) => ({ task: areaKey(x.a), step: x.t, item: x.key, done: x.done })),
     go: (x) => move((m, f, ui, study) => goTo(walk(m, f), /** @type {string} */ (x.item), ui, study)),

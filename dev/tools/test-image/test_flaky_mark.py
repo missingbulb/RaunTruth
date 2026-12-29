@@ -1,5 +1,9 @@
 """The flaky mark (pytest_ci.py): a test's failure on an engine it names is reported as an expected failure and fails
-no CI run; on any other engine, or with no mark, a failure fails it as before."""
+no CI run; on any other engine, or with no mark, a failure fails it as before.
+
+How it works: it writes a file of marked tests and runs pytest on it with the plugin in a process, under each engine's
+name, and reads the outcome pytest reports for each.
+"""
 import os
 import subprocess
 import sys

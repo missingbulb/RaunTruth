@@ -186,8 +186,9 @@ export function mount(shell) {
       confidence: b.confidence ?? null, reader: meta.reader }));
     w.set({ found: true, selected: null }); phase = null; shell.busy(false);
     shell.step("find", true); shell.step("read", true);
-    shell.status(`Titles read. ${shell.algorithm.title}: ${raw.length} books found` + (textless ? `, without the text finder (${textless})` : "")
-      + `; ${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}.`);
+    const n = raw.length, named = raw.filter((b) => b.text).length;
+    shell.status(`${n} book${n === 1 ? "" : "s"} found, ${named} title${named === 1 ? "" : "s"} read`, false, { full: `Titles read. ${shell.algorithm.title}: ${raw.length} books found` + (textless ? `, without the text finder (${textless})` : "")
+      + `; ${named} of ${n} titles read with ${READERS[meta.reader] ?? meta.reader}.` });
     shell.gt.ran({ algorithm: { key: shell.algorithm.key }, output: { image: st.fileName, W: st.W, H: st.H, reader: meta.reader,
       books: raw.map((b) => { const as = reading(b); return { corners: as.corners, view: b.view, text: b.text, ...(b.fields ? { fields: b.fields, regions: as.regions } : {}), confidence: b.confidence, reader: b.reader }; }) } });
     if (tagging() && w.get().ui.selected === null) show(nextOpen(books(), null));

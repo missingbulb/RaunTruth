@@ -5,6 +5,8 @@
 // The damaged areas a call carries must reach a version that takes them. Exits 1 on a wrong answer, 2 when it cannot
 // run. Run by tests/test_study_runs.py.
 //   node web-tests/study_bridge_driver.mjs IMAGE.png
+// How it works: no browser. Pyodide is booted under Node from web-tests/node_modules with TestStudy's own Python
+// written into its file system, and the page's bridge module is handed that Pyodide; one boot is most of the time.
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";

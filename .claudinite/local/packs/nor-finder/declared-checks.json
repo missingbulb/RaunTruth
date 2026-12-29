@@ -400,7 +400,7 @@
       {
         "tool": "Bash",
         "inputField": "command",
-        "match": "/(^|[;&|(]\\s*|\\n\\s*)((python3?\\s+-m\\s+)?pytest\\b[^;&|\\n]*\\s(-n\\s|(web-tests|studies|lab)\\/?(\\s|$))|sh\\s+\\S*test-image\\/run\\.sh\\b|python3?\\s+\\S*quick\\.py\\b[^;&|\\n]*\\saffected\\b)/",
+        "match": "/(^|[;&|(]\\s*|\\n\\s*)((python3?\\s+-m\\s+)?pytest\\b[^;&|\\n]*\\s(-n\\s|(web-tests|studies|lab)\\/?(\\s|$))|sh\\s+\\S*test-image\\/run\\.sh\\b)/",
         "what": "a run of many tests in the foreground: \"{match}\"",
         "fix": "run it with run_in_background into a log, and arm Monitor on that log for its FAILED and ERROR lines and its end, to start on each failure while the rest runs",
         "unlessInputMatches": "/\"run_in_background\":\\s*true|-m\\s+[\\\\]?[\"']not full|\\btest_\\w*\\.py\\b/"
@@ -530,16 +530,17 @@
   },
   {
     "id": "list-rebuilt-whole",
-    "on_fail": "advise",
-    "since": "2026-12-13",
-    "failureMessage": "a list rebuilt whole drops the focus, the selection and the scroll its rows held",
-    "fix": "draw it with redraw (web/base/redrawn.js; a study takes shell.redraw), which keeps every row standing the same, or keptChildren (web/base/kept_children.js; shell.kept) where rows have keys",
+    "on_fail": "block",
+    "since": "2026-12-22",
+    "failureMessage": "a part of the page redrawn whole drops the focus, the selection and the scroll it held",
+    "fix": "draw it with redraw (web/base/redrawn.js; shell.redraw), or keptChildren (web/base/kept_children.js; shell.kept) for keyed rows; where a whole redraw is right, write above it: // redrawn whole: <why>",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
-        "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
-        "what": "rebuilds a list whole: {match}",
-        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+        "match": "/\\.replaceChildren\\((?!\\s*\\))|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
+        "what": "redraws a part of the page whole, with no reason said: {match}",
+        "unlessPreviousLineMatches": "/^\\s*\\/\\/ redrawn whole: \\S/",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\/\\/ redrawn whole: \\S/"
       }
     ]
   },

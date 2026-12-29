@@ -2,7 +2,11 @@
 dev/tools/build/style_diff.py compares, each view in a folder named for it: each study fresh and with its model on screen,
 Study Setup on each tab, every dialog, menu and popover open, in each theme, motion and width (style_sweep_driver.mjs),
 every element carrying hidden there held to draw nothing as well. Without it the sweep does not run: that an element
-carrying hidden draws nothing is the cascade's, test_hidden_rule.py's."""
+carrying hidden draws nothing is the cascade's, test_hidden_rule.py's.
+
+How it works: it lists the studies' folders, draws each world's files in a scratch folder (a picture copied in), and
+the driver opens every view in Chromium and writes its computed styles and DOM to disk.
+"""
 import importlib.util
 import json
 import os

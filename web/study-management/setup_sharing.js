@@ -237,13 +237,13 @@ export function sharingPanel(ctx) {
     let beside = null;
     if (asking) {
       const actions = el("div", { className: "sharing-actions sharing-confirm" }, el("p", { textContent: CONFIRM[/** @type {"share" | "unshare"} */ (c.how)](c) }),
-        el("button", { className: "sharing-confirm-go primary", type: "button", "data-needs-network": "", textContent: "Confirm" }),
-        el("button", { className: "sharing-confirm-cancel", type: "button", textContent: "Cancel" }));
+        el("button", { className: "sharing-confirm-go primary", "data-log": "sharing-confirm", type: "button", "data-needs-network": "", textContent: "Confirm" }),
+        el("button", { className: "sharing-confirm-cancel", "data-log": "sharing-confirm-cancel", type: "button", textContent: "Cancel" }));
       /** @type {HTMLButtonElement} */ (actions.querySelector(".sharing-confirm-go")).onclick = () => fix(c);
       /** @type {HTMLButtonElement} */ (actions.querySelector(".sharing-confirm-cancel")).onclick = () => { confirming = null; draw(); focusOn(c.key, ".sharing-fix"); };
       body.append(actions);
     } else if (fixable) {
-      const fixButton = el("button", { className: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, textContent: "Fix" });
+      const fixButton = el("button", { className: "sharing-fix link", "data-log": "sharing-fix", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, textContent: "Fix" });
       fixButton.onclick = () => { confirming = c.key; draw(); focusOn(c.key, ".sharing-confirm-go"); };
       beside = fixButton;
     } else if (!fixable) beside = where();
@@ -296,7 +296,7 @@ export function sharingPanel(ctx) {
     await check();
     if (!last) return;
     const n = corrections(last.stage, last.items, remote.sharing).length;
-    ctx.status(n ? `Checked the study's sharing: ${n} thing${n === 1 ? "" : "s"} to change.` : "Checked the study's sharing: it is as this stage needs.");
+    ctx.status(n ? `Sharing checked: ${n} thing${n === 1 ? "" : "s"} to change` : "Checked the study's sharing: it is as this stage needs.");
   };
   addEventListener(CONNECTION, (e) => { if (e.detail.online && shownOn && !last) check(); });
 

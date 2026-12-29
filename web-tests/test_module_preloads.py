@@ -3,6 +3,9 @@ JavaScript module that imports, at once. The list the build writes is held to th
 (module_graph.mjs), so an import the build's reading misses fails here.
 
 Run: python3 -m pytest web-tests/test_module_preloads.py
+
+How it works: the build assembles the site into a scratch folder, and each of the app's pages, globbed there, has
+its preloads compared with the import graph module_graph.mjs finds.
 """
 import json
 import os

@@ -116,9 +116,9 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   // link to its address, found by typing; the arrow keys mark one, Enter opens it. A plain click swaps it in place.
   let /** @type {Promise<void>} */ listFetched = Promise.resolve(), /** @type {Promise<void>} */ listedReady = Promise.resolve();
   function load() {
-    listFetched = (async () => {
+    listFetched = work.during((async () => {
       try { listed = await (await calls.during("site", "the list of studies", () => fetch(HOME + "studies.json", { cache: "no-cache" }))).json(); } catch (e) { console.warn("no list of studies:", e); }
-    })();
+    })(), "the list of studies read");
     listedReady = (async () => { await listFetched; await readMembers(); drawStudies(); })().catch((e) => console.warn("the study list was not drawn:", e));
   }
   // why a study may not be opened here, or null: signed in, its root is not one the account can read; signed out, its root is members-only
@@ -243,7 +243,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
   }
   function markOfflineRows() {
-    if (offlineCopy) Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
+    if (offlineCopy) work.during(Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]), "the studies available offline found").then(([ids, files]) => {
       for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) /** @type {NonNullable<typeof markOffline>} */ (markOffline)(a, /** @type {NonNullable<typeof markOf>} */ (markOf)(files.find((s) => s.id === a.dataset.id)), ids.has(/** @type {string} */ (a.dataset.id)));
     }, () => {});
   }
@@ -272,8 +272,8 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 25, title: "A study of your own", text: "Have images and a question to ask of them? The study menu ends with Submit New Study Request.", show: "#study-menu > summary" },
-  { n: 26, title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images in Study Setup, under Tagging settings, Model view and Areas, with live pictures." },
-  { n: 27, title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it." },
-  { n: 28, title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place." },
+  { n: 25, title: "A study of your own", text: "Have images and a question to ask of them? Add my Study is at the end of the study switcher, the study's name at the top left.", show: "#study-menu > summary", demo: "addstudy" },
+  { n: 26, for: "owners", title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images in Study Setup, under Tagging settings, Model view and Areas, with live pictures.", demo: "looks" },
+  { n: 27, for: "owners", title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it.", demo: "tagfolder" },
+  { n: 28, for: "owners", title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place.", demo: "hide" },
 ]);

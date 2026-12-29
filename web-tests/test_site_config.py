@@ -1,6 +1,9 @@
 """req/shell/drive/dialog, req/shell/account/sign-in — the deploy's repository variables reach the page through web/config.js.
 
 Run: python3 web-tests/test_site_config.py
+
+How it works: the build's config_js runs in process on drawn variables; one case globs the studies for one to build a
+page of.
 """
 import glob
 import json

@@ -407,13 +407,17 @@ export const nextAdded = (m) => m.last + 1;
 // the books not yet decided: a book wrong is taken out of the model, so one that stays is decided once it is right
 /** @type {(m: Model) => Book[]} */
 export const open = (m) => m.books.filter((b) => !b.verdict);
-// whether the model is final (req/shell/ground-truth/final): a book on the photo, every one right, and none missed
+// whether the model is final (req/shell/ground-truth/final): every book on the photo right, a photo of none among
+// them, and none missed
 /** @type {(m: Model) => boolean} */
-export const final = (m) => m.books.length > 0 && !open(m).length && !!m.noneMissed;
-// how much of its tasks are done (req/setup/images-models/model-column): the mean of the books given a verdict, none
-// while there is no book, and whether none was missed
+export const final = (m) => !open(m).length && !!m.noneMissed;
+// how much of its tasks are done (req/setup/images-models/model-column): the mean of the books given a verdict and
+// whether none was missed, the second alone on a photo of no book
 /** @type {(m: Model) => number} */
-export const progress = (m) => ((m.books.length ? 1 - open(m).length / m.books.length : 0) + (m.noneMissed ? 1 : 0)) / 2;
+export const progress = (m) => {
+  const looked = m.noneMissed ? 1 : 0;
+  return m.books.length ? (1 - open(m).length / m.books.length + looked) / 2 : looked;
+};
 
 // ---------- how an action reads, and where it is ----------
 /** @type {(n: number, one: string, many: string) => string} */

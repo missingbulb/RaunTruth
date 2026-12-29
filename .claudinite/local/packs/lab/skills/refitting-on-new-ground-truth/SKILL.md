@@ -1,6 +1,6 @@
 ---
 name: refitting-on-new-ground-truth
-description: The order of work when new ground truth joins a study. Use when ground truth is added or a study's GT marks move (its dataset SHA), or to improve algorithms on new labels.
+description: The order of work when new ground truth joins a study. Use when it is added, marks move, or to refit on it.
 metadata:
   body: workflow
   usage:

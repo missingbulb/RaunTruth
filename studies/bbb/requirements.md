@@ -32,8 +32,9 @@ vessels a person added and the stack's numbers; what a person approved and the a
   The brief's workflow, steps 1 to 4 (`docs/BRIEF.md`): no minimum object size, flag rather than delete; IgG measured
   on the raw signal. The run's output is `{model, hints}` (`req/shell/study/model-schema`): a `bbb-model/2` model and,
   by a fragment's id, `{"reason": "small"}` for one under a capillary's piece, with no probability, since the
-  algorithm measures none. On a drawn stack: it says nothing of the algorithm's quality on the study's stacks. Test:
-  `algorithm-tests/test_bbb_finder.py`.
+  algorithm measures none. No pixel of a damaged area is read (`req/shell/data/damaged`), so what it holds changes
+  nothing found or measured elsewhere (the owner, 2026-12-22). On a drawn stack: it says nothing of the algorithm's
+  quality on the study's stacks. Test: `algorithm-tests/test_bbb_finder.py`.
   </details>
 
 - `req/bbb/algorithm/scored-by-place` A model is scored against ground truth by pairing the vessels of each one-to-one, nearest first, within 2 µm across and 2 planes deep.
@@ -42,7 +43,8 @@ vessels a person added and the stack's numbers; what a person approved and the a
   **Tentative**. `scorer.py` (`req/shell/study/scorer`): a vessel is a fragment a model says is one, or one a person
   added; every truth fragment counts by its `vessel`, and one the truth says is not a vessel paired with an answer's
   vessel is a false positive. The whole image is the area, and no history is read: a half-tagged file is left out
-  whole by the lab (`undone`), never scored in part. The damaged areas are left out. The pixel size is the model's
+  whole by the lab (`req/lab/gt-tasks-done`), never scored in part. The damaged areas are left out. The pixel
+  size is the model's
   `um`, else the study's 0.1746 µm. Test:
   `algorithm-tests/test_bbb_scorer.py`.
   </details>
@@ -63,9 +65,10 @@ vessels a person added and the stack's numbers; what a person approved and the a
   not a vessel, which the scorer counts. A yes is the shell's `approve` and an area checked the shell's `checked`, kept
   in the history and handed back as `work` (`req/shell/study/model-schema`); a fragment's hint is the run's alone,
   never in the file. The lab leaves out a ground-truth file with a fragment neither approved nor said to be no vessel,
-  or part of the image not checked (`bbb.py`'s `undone`). The model is final (`req/shell/ground-truth/final`) once every
+  or part of the image not checked (`req/lab/gt-tasks-done`, `bbb.py`'s `awaits`). The model is final
+  (`req/shell/ground-truth/final`) once every
   fragment has a verdict and every pixel of the plane is checked for missed vessels. Tests:
-  `web-tests/test_bbb_gt_actions.py`, `algorithm-tests/test_bbb_undone.py`.
+  `web-tests/test_bbb_gt_actions.py`, `web-tests/test_every_study_algorithm.py`.
   </details>
 
 - `req/bbb/truth/add` While annotating, a click on no fragment in the walk's area adds a vessel the algorithm missed there, a point on it; the right-click menu adds one anywhere.
@@ -118,6 +121,9 @@ vessels a person added and the stack's numbers; what a person approved and the a
   vessel side by side under it, and above them the hint's reason, the word "small" alone. A verdict moves on to the walk's next step not done, and once none is left to Save.
   The hover texts of the verdict buttons, the area row and Save's items were approved by the owner on 2026-12-14; the
   walk itself stays tentative. Test: `web-tests/test_bbb_truth_tasks_page.py`.
+
+  Set by the owner on 2026-12-21: the walk begins once an algorithm has run on the stack, as NOR's does. Before that, on
+  the empty model Start gives, no area is open, framed or on the minimap, and a vessel is added anywhere on the image.
   </details>
 
 - `req/bbb/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.

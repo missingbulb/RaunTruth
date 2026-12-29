@@ -1,6 +1,10 @@
 """The recipe book is one closed vocabulary: every recipe step names an op the vocabulary holds, every op
 links a trick or says its Python, every value comes from the taxonomy, every source is pinned and
-licensed, no third-party code is copied in, and match.py ranks a recipe at the top against itself."""
+licensed, no third-party code is copied in, and match.py ranks a recipe at the top against itself.
+
+How it works: it globs the book's recipe files and checks each against the vocabulary and the taxonomy, and runs
+match.py's command line in a process to rank a recipe against itself.
+"""
 import glob
 import os
 import re
@@ -90,9 +94,14 @@ def test_every_dictionary_entry_names_an_op_and_its_java_when_verified():
         key = (d['ij_command'], d.get('syntax'))
         assert key not in seen, key
         seen.add(key)
-        assert d['verified'] in ('source', 'docs', 'unverified'), d['ij_command']
+        assert d['verified'] in ('source', 'unverified'), (d['ij_command'], 'read the Java before adding a row')
         if d['verified'] == 'source':
             assert d.get('java_ref') and d.get('ij_version'), d['ij_command']
+
+
+def test_only_a_trained_model_s_command_is_left_unverified():
+    trained = {'learned-model', 'ilastik-headless'}
+    assert [d['ij_command'] for d in DICT if d['verified'] == 'unverified' and d['op'] not in trained] == []
 
 
 def test_every_recipe_file_is_a_pinned_licensed_source():

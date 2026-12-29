@@ -478,7 +478,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     closeMenu();
     const /** @type {readonly MenuLine[]} */ items = hooks.menuAt?.(e) || [];
     if (!items.length) return false;
-    menu.replaceChildren(...items.map(({ label, run, why, note }) => {
+    menu.append(...items.map(({ label, run, why, note }) => {
       if (note != null) return el("div", { className: "note", textContent: note });
       const b = el("button", { type: "button", className: "item", textContent: label });
       b.setAttribute("role", "menuitem");

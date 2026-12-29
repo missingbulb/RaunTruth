@@ -1,6 +1,11 @@
 """req/checks/store-matrix: the store matrix's census (dev/tools/build/store_census.py, store_sites.mjs) and a test's
 claim on a cell (store_cells.mjs), on a drawn page: each thing the census refuses seen refused, and the same page
-without it seen passing."""
+without it seen passing.
+
+How it works: it draws a small page in a scratch folder (copying the real outcomes module), runs the census on it (its
+lister under Node, in a process, listed once a run under a file lock), and reads what it refuses; each case copies the
+drawn page and spoils one thing.
+"""
 import json
 import os
 import shutil
@@ -259,7 +264,7 @@ else if (process.argv[2] === "works") {
 
 def claimed(good, tmp_path, id):
     script = tmp_path / 'claiming.mjs'
-    script.write_text(CLAIMING % {'cells': json.dumps('file://' + os.path.join(HERE, 'store_cells.mjs'))})
+    script.write_text(CLAIMING % {'cells': json.dumps('file://' + os.path.join(HERE, 'instruments', 'store_cells.mjs'))})
     r = run_driver(str(script), id, env={**os.environ, 'STORE_MATRIX_ROOT': good[0]}, check=False)
     return r.returncode, r.stdout + r.stderr
 

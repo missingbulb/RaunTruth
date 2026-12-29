@@ -40,13 +40,17 @@
 .folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
 .folder-menu .pop .item:hover { background: var(--bg); }
 
-/* the list's pane: the chips and Select all above, the cards scrolling */
+/* the list's pane: Select all and the chips above, the name filter under them, the cards scrolling */
 #list-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 #images-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 #images-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 #images-chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--dim); font-size: var(--fs-8); }
 #images-chips button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--accent); }
 #images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
+/* as tall as the detail pane's tag field, its border around the control */
+#images-head .images-find { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; }
+#images-head .images-find .search { flex: 1; min-width: 0; height: calc(var(--ctl-h) + 2px); }
+#images-filter:placeholder-shown + .x { display: none; }
 #batch-select { display: inline-flex; align-items: center; }
 #images-rows { min-width: 0; min-height: 0; }
 
@@ -75,7 +79,7 @@
 /* an image hidden from members: its picture and name dimmed */
 #images-rows .img-row[data-hidden=true] :is(.pic, .label) { opacity: .45; }
 #images-rows .img-row .pic { position: relative; width: 56px; height: 56px; background: var(--black); }
-#images-rows .img-row.slotted { grid-template-columns: 6px auto 56px minmax(0, 1fr) auto auto; }
+#images-rows .img-row.slotted { grid-template-columns: 14px auto 56px minmax(0, 1fr) auto auto; }
 #images-rows .img-row .pic img { position: absolute; inset: 0; object-fit: contain; }
 #images-rows .img-row .label > .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #images-rows .img-row .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
@@ -155,7 +159,8 @@ a:hover > .store-icon { opacity: 1; }
 @media (max-width: 700px) {
   #tags-pane { border-right: 0; border-bottom: 1px solid var(--line); overflow-y: visible; }
   #detail-pane { border-left: 0; border-top: 1px solid var(--line); }
-  #images-rows .img-row.slotted { grid-template-columns: 6px auto 48px minmax(0, 1fr) auto; }
+  #images-rows .img-row.slotted { grid-template-columns: 14px auto 48px minmax(0, 1fr) auto; }
+  #images-rows .img-row .strip { grid-row: 1 / span 2; }
   #images-rows .img-row .label { grid-column: 4 / -1; }
   #images-rows .img-row .side { grid-column: 4; grid-row: 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; }
   #images-rows .img-row .trail { grid-column: 5; grid-row: 2; }

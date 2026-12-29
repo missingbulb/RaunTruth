@@ -1,8 +1,9 @@
 // The page's one way to explain a control (req/shell/help), on both pages: a [data-help] element's help, while it is hovered, has the
 // keyboard's focus or was tapped, in the tip box to its right where it fits there beside its row, else below it (always, for one with
 // data-help-side="below"), or above it in the status bar; a hover shows it once the pointer has rested a moment, or at once while another
-// help shows. The pointer may move onto the box and rest there, the box taking no clicks from what it covers; a press or Escape closes it,
-// and a screen reader reads the help as the element's description, after its name.
+// help shows. The pointer may move onto the box and rest there, the box taking no clicks from what it covers. A press or
+// Escape closes it, but a press on a (?) that only explains shows its help. A screen reader reads the help as the element's description,
+// after its name.
 "use strict";
 import { popup } from "./placement.js";
 import { settle as debounce } from "./pacing.js";
@@ -11,11 +12,11 @@ import { owning } from "./redrawn.js";
 // what the help puts on an element it describes, which drawing the element again leaves as it is
 owning((el, what) => what === "data-help-id" || what === "aria-describedby");
 
-// the controls beside el in its row: its siblings shown level with it
+// the controls beside el in its row: its siblings shown level with it, not a label laid over its corner
 /** @param {HTMLElement} el */
 const rowOf = (el) => {
   const r = el.getBoundingClientRect();
-  return [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.checkVisibility()).map((c) => c.getBoundingClientRect())
+  return [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.checkVisibility() && getComputedStyle(c).position !== "absolute").map((c) => c.getBoundingClientRect())
     .filter((c) => c.width && c.top < r.bottom && c.bottom > r.top);
 };
 
@@ -31,6 +32,8 @@ export function helps($) {
   const box = /** @type {HTMLElement} */ ($("#tip")), helped = /** @param {{target: EventTarget | null}} e */ (e) => /** @type {HTMLElement | null | undefined} */ (/** @type {Element} */ (e.target).closest?.("[data-help]"));
   box.setAttribute("role", "tooltip");
   let owner = /** @type {HTMLElement | null} */ (null), resting = false;
+  // where the mouse last pressed, until it moves from there
+  let pressedAt = /** @type {{x: number, y: number} | null} */ (null);
   const later = debounce(300, () => close());
   const stay = () => later.cancel();
   const rested = debounce(400, /** @param {HTMLElement} el */ (el) => { if (el.isConnected && el.matches(":hover")) open(el); });
@@ -61,6 +64,8 @@ export function helps($) {
     if (!el || !el.dataset.help || (e.type === "focusin" && (!el.matches(":focus-visible") || e.target === given))) return;
     if (e.type === "pointerover" && (/** @type {PointerEvent} */ (e).pointerType === "touch" || (owner && el !== owner && resting && onBox(/** @type {PointerEvent} */ (e))))) return;
     if (el === owner) { resting = false; return stay(); }
+    // what a press brought under a pointer left still is not hovered yet: it waits for the pointer to move
+    if (e.type === "pointerover" && pressedAt && /** @type {PointerEvent} */ (e).clientX === pressedAt.x && /** @type {PointerEvent} */ (e).clientY === pressedAt.y) return;
     if (e.type === "pointerover" && !owner) return rested(el);
     open(el);
   };
@@ -76,11 +81,19 @@ export function helps($) {
   document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
   document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
   document.addEventListener("pointermove", (e) => {
+    if (pressedAt && (e.clientX !== pressedAt.x || e.clientY !== pressedAt.y)) {
+      pressedAt = null;
+      const el = helped(e);
+      if (el?.dataset.help && !owner) rested(el);
+    }
     if (!owner || e.pointerType === "touch") return;
     if (onBox(e) && !owner.contains(/** @type {Node} */ (e.target))) { resting = true; stay(); }
     else if (resting && !owner.contains(/** @type {Node} */ (e.target))) close();
   });
-  document.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; rested.cancel(); if (owner) close(); }, true);
+  // a (?) that does nothing but explain: a press asks for its help
+  const explaining = (/** @type {MouseEvent} */ e) => { const el = helped(e); return el?.matches(".help:not([popovertarget])") && el.dataset.help ? el : null; };
+  document.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; pressedAt = { x: e.clientX, y: e.clientY }; rested.cancel(); if (owner && owner !== explaining(e)) close(); }, true);
+  document.addEventListener("click", (e) => { const el = explaining(e); if (el && el !== owner) open(el); });
   // a tap shows an element's help, and the next tap anywhere else closes it
   document.addEventListener("pointerup", (e) => {
     if (e.pointerType !== "touch") return;

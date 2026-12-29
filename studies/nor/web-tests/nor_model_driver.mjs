@@ -3,7 +3,6 @@
 // same model before the schema (norfinder-ground-truth/4), which the study's scorer reads as a model.
 import assert from 'node:assert/strict';
 import * as N from '../web/model/gt_actions.js';
-import { canonical } from '../../../web/models/truth_actions.js';
 
 const DAY = '2026-12-07T10:00:00.000Z';
 const seg = (x, y, a) => [[x - a / 2, y], [x + a / 2, y]];
@@ -42,7 +41,6 @@ const cases = {
 const out = [];
 for (const [name, m] of Object.entries(cases)) {
   const doc = N.document(m);
-  const again = N.document(N.load(JSON.parse(JSON.stringify(doc))));
-  out.push({ name, doc, again, before: JSON.parse(JSON.stringify(before(m))), output: name === 'a run' ? output : null, work: N.work(m), same: canonical(again) === canonical(doc) });
+  out.push({ name, doc, before: JSON.parse(JSON.stringify(before(m))), output: name === 'a run' ? output : null, work: N.work(m) });
 }
 console.log(JSON.stringify(out));

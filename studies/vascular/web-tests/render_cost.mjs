@@ -8,7 +8,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { idleAndLeak, centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
 import { network } from "./drawn_models.mjs";
 
@@ -37,7 +37,11 @@ export function docOf(times) {
   return { ...stack, size_px: stack.size_px.map((p) => p * TILES), nodes, edges };
 }
 
-export const sized = (times) => ({ model: actions.load(docOf(times)) });
+// the second vessel declined, for undecide to take back
+export const sized = (times) => {
+  const model = actions.load(docOf(times));
+  return { model: actions.run(model, { type: "decline", segments: [model.segments[1].id] }) };
+};
 
 // one action of each type the study's run takes, on the first tile's first vessel and point
 export const actionsOf = (model) => {
@@ -45,7 +49,7 @@ export const actionsOf = (model) => {
   return [
     { type: "review", segment: s.id, verdict: "rejected" },
     { type: "decline", segments: [s.id] },
-    { type: "undecide", segments: [s.id] },
+    { type: "undecide", segments: [model.segments[1].id] },
     { type: "approve", id: n },
     { type: "move", node: n, x: at.x / model.um_per_px + 3, y: at.y / model.um_per_px, z: at.z },
     { type: "delete-segment", segments: [s.id] },
@@ -64,7 +68,6 @@ export async function open(browser, times, [studies]) {
   await page.waitForFunction((n) => !$("#vm-review").hidden && window.vascular.model().model?.edges.length === n && window.vascular.tasks().area === 0, items(times));
   await page.evaluate(() => { $("#notice").hidden = true; });
   await idle(page);
-  await frames(page);
   // the view the walk opened on, where every scenario starts
   await page.evaluate(() => { const S = window.shellForTests.viewer.three.S; window.__home = { rot: S.rot.map((r) => [...r]), dist: S.dist, pivot: [...S.pivot], clip: S.clip && [...S.clip] }; });
   return { page, close: site.close };
@@ -79,13 +82,11 @@ const home = async (page) => {
   await page.evaluate(() => { const v = window.shellForTests.viewer.three, h = window.__home;
     Object.assign(v.S, { rot: h.rot.map((r) => [...r]), dist: h.dist, pivot: [...h.pivot], clip: h.clip && [...h.clip] }); v.redraw(); });
   await idle(page);
-  await frames(page);
 };
 const dim = async (page, d) => {
   if (await page.evaluate((d) => (d === "2d") !== !!window.shellForTests.page.get("flat"), d)) await page.click("#swap-key");
   await page.mouse.move(...REST);
   await idle(page);
-  await frames(page);
 };
 const in2d = async (page) => { await home(page); await dim(page, "2d"); };
 const back = async (page) => { await dim(page, "3d"); await idle(page); };
@@ -119,7 +120,6 @@ export const scenarios = [
     act: async (page, at, phase) => {
       await page.mouse.move(...at);
       await idle(page);
-      await frames(page);
       await phase("hover");
       await page.mouse.down();
       await page.mouse.up();
@@ -146,6 +146,5 @@ export const scenarios = [
     after: async (page, [, zoomIn]) => { await tap(page, zoomIn); await back(page); } },
   { name: "flat-pan", follows: "flat-zoom", prep: (page) => flatEmpty(page), before: async (page) => { await in2d(page); return flatEmpty(page); },
     act: (page, at) => drag(page, at, [-60, -40]), after: back },
-  { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  ...idleAndLeak({ home, undo }),
 ];

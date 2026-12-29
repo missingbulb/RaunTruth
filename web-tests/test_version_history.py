@@ -1,7 +1,11 @@
 """req/shell/version-history: the page's version history. Each pull request tells its change in a
 `Version-history:` line of one of its commit messages, which the squash merge carries onto main; the
 site build files each line under the release that carried its pull request, beside the releases
-web/version_history.md keeps from before (dev/tools/build/version_history.py)."""
+web/version_history.md keeps from before (dev/tools/build/version_history.py).
+
+How it works: the history's rules run in process on a drawn log and file; one case globs the page's scripts for
+the tips each told change names.
+"""
 import os
 import sys
 

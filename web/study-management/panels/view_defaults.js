@@ -2,7 +2,7 @@
 // setting how each channel first shows, coloured by depth or not, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
 import { channelRows } from "../../formats/channel_rows.js";
-import { depthPickers } from "../../study/image/depth_pickers.js";
+import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel
@@ -34,6 +34,7 @@ export function panel(lent) {
   const { $, stageAllows, account } = lent;
   const el = $('[data-panel="view_defaults"]');
   const write = settingsWriter(lent);
+  // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
   const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#view-msg")));
@@ -72,7 +73,7 @@ export function panel(lent) {
     name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
     name.placeholder = "Name"; about.placeholder = "Description";
     for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
-      input.dataset.needsNetwork = "";
+      input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
       // the field on the page, which a later draw may keep in place of this one
       input.onchange = async (e) => {
         const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";

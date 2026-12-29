@@ -1,7 +1,11 @@
 """req/shelves/read/readers: the study's readers (algorithm/reading.py) on the lab's native engines (lab/services.py:
 the PP-OCR text finder on ONNX Runtime, the Tesseract command, with the files study.json names) read a Hebrew spine
 and an English one, each set upright from its side. The labels are drawn, so this proves the engines run and turn
-the text, not how well they read real spines; ground truth scores that, through lab/run.py."""
+the text, not how well they read real spines; ground truth scores that, through lab/run.py.
+
+How it works: the readers run the real OCR engines: the text finder on ONNX Runtime in process, and the tesseract
+command in a process, skipped where it is not installed; the spines are drawn.
+"""
 import json
 import os
 import shutil

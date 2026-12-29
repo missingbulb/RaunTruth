@@ -6,15 +6,12 @@
 // no text, hover help or label on the page and nothing the page keeps names one; and a tag the owner adds keeps every hidden tag
 // in the index file. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/hidden_tags_driver.mjs ANSWERS STUDIES ROOT
-import { standIn } from "./stand_in_drive.mjs";
-import { unfoldTo, unfold, pressDrive } from "./drive_open.mjs";
-import { idle } from "./page_until.mjs";
-import { check } from "./checks.mjs";
+import { standIn, unfoldTo, unfold, pressDrive, idle, check, look, act } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, FILES, ROOT, settings, studyFile, open, done } = await standIn({ answers, studies, rootDir });
-const idOf = (name) => FILES.find((f) => f.name === name).id;
-const DATA = FILES.find((f) => f.folder && f.parent === ROOT && f.name === "Data").id;
+const { w, root, ROOT, studyFile, open, deviceOf, done } = await standIn({ answers, studies, rootDir });
+const idOf = (name) => w.driveFiles().find((f) => f.name === name).id;
+const DATA = w.driveFiles().find((f) => f.folder && f.parent === ROOT && f.name === "Data").id;
 const ACME = idOf("acme.png"), BETA = idOf("beta.png");
 w.of(DATA).writableOnlyBy("tester@example.com");
 const HIDDEN = { images: { [ACME]: ["cohort:b", "secret-word"], [BETA]: ["hidden"] }, folders: { [DATA]: ["litter:3"] } };
@@ -30,11 +27,11 @@ studyFile({
 });
 // the hidden tags the index file holds now, as Drive has it
 const heldHidden = () => {
-  const doc = JSON.parse(settings.bytes.toString()), tags = JSON.parse(FILES.find((f) => f.id === doc.index_file).bytes.toString()).tags;
+  const doc = root.study(), tags = JSON.parse(w.driveFile(doc.index_file).bytes.toString()).tags;
   return { images: Object.fromEntries(Object.entries(tags.images).map(([id, r]) => [id, r.hidden_tags])), folders: Object.fromEntries(Object.entries(tags.folders).map(([id, r]) => [id, r.hidden_tags])) };
 };
 // the hidden words anywhere on the page: its text, every hover help, title and label, and what it keeps
-const leaks = (page) => page.evaluate((words) => {
+const leaks = (page) => look(page, (words) => {
   const said = [document.body.innerText, ...[...document.querySelectorAll("[data-help], [title], [aria-label]")]
     .flatMap((e) => [e.getAttribute("data-help"), e.getAttribute("title"), e.getAttribute("aria-label")]),
   ...[...document.querySelectorAll("input, textarea, option")].map((e) => e.value), JSON.stringify({ ...localStorage })].join("\n");
@@ -46,13 +43,13 @@ async function listed(page) {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length >= 2);
   await idle(page);
-  const list = await page.evaluate((words) => ({
+  const list = await look(page, (words) => ({
     rows: [...document.querySelectorAll("#remote-list > *")].filter((e) => e.checkVisibility() || (e.classList.contains("group") && !e.hidden))
       .map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)),
     chips: [...document.querySelectorAll("#remote-chips .chip")].map((c) => c.textContent),
     named: words.filter((x) => document.querySelector("#remote-dlg").innerText.includes(x)),
   }), WORDS);
-  await page.evaluate(() => document.querySelector("#remote-dlg").close());
+  await act(page, () => document.querySelector("#remote-dlg").close());
   await idle(page);
   return list;
 }
@@ -68,14 +65,14 @@ async function opened(page, name) {
   await idle(page);
 }
 // the Image box's tags: those read only, and those in the owner's field
-const boxTags = (page) => page.evaluate(() => [...document.querySelectorAll("#file-tags .tag-chip, #areas .tag-chip")].filter((c) => c.checkVisibility()).map((c) => c.firstChild.textContent));
+const boxTags = (page) => look(page, () => [...document.querySelectorAll("#file-tags .tag-chip, #areas .tag-chip")].filter((c) => c.checkVisibility()).map((c) => c.firstChild.textContent));
 // Batch run's list, as its dialog shows it: the images' names, and whether it names a hidden word
 async function batchListed(page) {
   await page.click("#user-menu summary");
   await page.click("#open-batch-run");
   await page.waitForFunction(() => document.querySelector("#batch-run-dlg").open && document.querySelectorAll("#batch-run-list .batch-image").length > 0);
   await idle(page);
-  const got = await page.evaluate((words) => ({ names: [...document.querySelectorAll("#batch-run-list .batch-image .name")].map((n) => n.textContent).sort(),
+  const got = await look(page, (words) => ({ names: [...document.querySelectorAll("#batch-run-list .batch-image .name")].map((n) => n.textContent).sort(),
     named: words.filter((x) => document.querySelector("#batch-run-dlg").innerText.includes(x)) }), WORDS);
   await page.keyboard.press("Escape");
   await idle(page);
@@ -105,6 +102,6 @@ for (const [who, signedIn] of [["someone signed out", false], ["the study's owne
     check(JSON.stringify(after) === before && JSON.stringify(after) === JSON.stringify(HIDDEN), "a tag the owner adds in the Image box keeps every hidden tag in the index file", { before: JSON.parse(before), after });
     check(!(await leaks(page)).length, "and the page names none after the save", await leaks(page));
   }
-  await page.context().close();
+  await deviceOf(page).close();
 }
 await done(0);

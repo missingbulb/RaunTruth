@@ -1,5 +1,9 @@
 """req/checks/ci-sets: CI runs every test, and the `full` mark names those that drive Node, Pyodide or a browser, or
-measure speed or memory, so `-m "not full"` runs where neither Node nor a browser is installed."""
+measure speed or memory, so `-m "not full"` runs where neither Node nor a browser is installed.
+
+How it works: it globs every test file of the shell and the studies and reads each one's marks from its text, to hold
+the full mark to what the file drives.
+"""
 import ast
 import glob
 import os

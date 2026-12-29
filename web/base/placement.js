@@ -160,11 +160,14 @@ function soon(pop) {
   if (!due.size) queueMicrotask(() => { const now = [...due]; due.clear(); for (const p of now) if (all.has(p)) place(p, /** @type {Placed} */ (all.get(p))); });
   due.add(pop);
 }
+// a popup the page has taken away, once it had it, is kept no longer: an editor closed, a study gone
+function letGo() {
+  for (const [pop, s] of all) if (!pop.isConnected && s.joined) { s.watch.disconnect(); all.delete(pop); }
+}
 /** @param {Event} [e] */
 function everyOpen(e) {
-  for (const [pop, s] of all) {
-    // one the page has taken away, once it had it: an editor closed, a study gone
-    if (!pop.isConnected && s.joined) { s.watch.disconnect(); all.delete(pop); continue; }
+  letGo();
+  for (const pop of all.keys()) {
     if (e?.type === "scroll" && e.target instanceof Node && pop.contains(e.target)) continue;
     soon(pop);
   }
@@ -188,6 +191,7 @@ export function popup(pop, opts) {
   const handle = { at(to) { /** @type {Placed} */ (s).anchor = to; place(pop, /** @type {Placed} */ (s)); return handle; }, place: () => place(pop, /** @type {Placed} */ (s)) };
   if (s && !opts) return handle;
   if (!s) {
+    letGo();
     const watch = new MutationObserver(() => soon(pop));
     watch.observe(pop, { attributes: true, attributeFilter: ["hidden", "open"], childList: true, subtree: true, characterData: true });
     const details = pop.closest("details");

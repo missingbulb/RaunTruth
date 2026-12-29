@@ -3,8 +3,10 @@
 // in one write that keeps every other key, and a reset takes the row back to its default. Each of the part's pictures stands beside
 // the rows of the looks it draws, drawn in them as they are changed.
 "use strict";
+import { work } from "../../base/pending.js";
 import { looksOf, colourIn, widthOf, isWidth, WIDTHS } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
+import { drawingsIn } from "../../shell/look_pictures.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { Look, LookPart, LookSet } from "../../formats/looks.js" */
@@ -68,17 +70,16 @@ export function panel(lent, { section, part, rows: where }) {
   /** @type {{ id: string | null, got: { svg: SVGSVGElement, keys: string[] }[] }} */
   const pictures = { id: null, got: [] };
   const fileOf = (/** @type {string} */ id) => part === "areas" ? new URL("./looks_areas.svg", import.meta.url).href : `../studies/${id}/${layout.looks.replace("{part}", part)}`;
-  async function readPictures(/** @type {string} */ id) {
+  const readPictures = work.counting("the study's pictures read", async (/** @type {string} */ id) => {
     pictures.id = id; pictures.got = [];
     const r = await calls.during("site", "the study's pictures of its looks", () => fetch(fileOf(id))).catch(() => null);
     const text = r?.ok ? await r.text() : "";
     if (pictures.id !== id || !text) return;
-    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
-    pictures.got = [...doc.documentElement.children].filter((k) => k.localName === "svg").map((k) => ({
-      svg: /** @type {SVGSVGElement} */ (document.importNode(k, true)),
-      keys: [...new Set([...k.outerHTML.matchAll(/var\(--look-([a-z0-9-]+?)(?:-w)?\)/g)].map((m) => m[1]))] }));
+    pictures.got = drawingsIn(text).map((svg) => ({
+      svg,
+      keys: [...new Set([...svg.outerHTML.matchAll(/var\(--look-([a-z0-9-]+?)(?:-w)?\)/g)].map((m) => m[1]))] }));
     arrange();
-  }
+  });
 
   // the looks as the pictures draw them: every look's colour and width, the study's other parts' too, which the pictures draw
   // around the ones they show
@@ -119,7 +120,7 @@ export function panel(lent, { section, part, rows: where }) {
     let /** @type {HTMLInputElement | null} */ colour = null, /** @type {HTMLInputElement | null} */ width = null;
     if (l.colour != null) {
       const c = colour = Object.assign(document.createElement("input"), { type: "color", id: `look-${l.key}` });
-      c.dataset.needsNetwork = ""; c.dataset.logAs = `the ${l.label} colour`;
+      c.dataset.needsNetwork = "";
       label.htmlFor = c.id;
       c.oninput = () => preview(`--look-${l.key}`, c.value);
       c.onchange = () => change(changed(l.key, { ...set[l.key], colour: c.value }), `Saved the ${l.label} colour to the study.`);
@@ -127,7 +128,7 @@ export function panel(lent, { section, part, rows: where }) {
     }
     if (l.width != null) {
       const w = width = Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", autocomplete: "off", spellcheck: false, id: `look-${l.key}-w` });
-      w.dataset.needsNetwork = ""; w.dataset.logAs = `the ${l.label} width`;
+      w.dataset.needsNetwork = "";
       w.setAttribute("aria-label", `${l.label} width`);
       if (!colour) label.htmlFor = w.id;
       w.oninput = () => { const v = Number(w.value.trim()); if (w.value.trim() && isWidth(v)) preview(`--look-${l.key}-w`, `${v}px`); };
@@ -140,7 +141,7 @@ export function panel(lent, { section, part, rows: where }) {
       controls.append(w);
     }
     const reset = Object.assign(document.createElement("button"), { type: "button", className: "link look-reset", textContent: "Reset" });
-    reset.dataset.needsNetwork = "";
+    reset.dataset.needsNetwork = ""; reset.dataset.log = `look-${l.key}-reset`;
     reset.setAttribute("aria-label", `${l.label}: back to the study's default`);
     reset.onclick = () => change(changed(l.key, {}), `Saved the ${l.label} default to the study.`);
     controls.append(reset);

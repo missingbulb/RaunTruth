@@ -1,6 +1,10 @@
 """req/shell/account/sign-in-again: a Google sign-in that has run out asks for one click on a page-wide overlay, then the work
 that waited for it carries on as planned, on the study's page and Study Setup, in headless Chromium against a stand-in Google
-(sign_in_again_driver.mjs); and no flow asks on its own for another click to renew it (read as text)."""
+(sign_in_again_driver.mjs); and no flow asks on its own for another click to renew it (read as text).
+
+How it works: besides the flows sign_in_again_driver.mjs plays in Chromium, one case walks the page's scripts to find
+every flow that may ask for a sign-in.
+"""
 import os
 import re
 

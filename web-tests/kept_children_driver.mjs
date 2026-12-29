@@ -2,13 +2,13 @@
 // site's: set() keeps the child of every key that stays, removes one gone and makes one new, so a focused child keeps
 // the focus; refresh runs for a kept key handed a new item; new children go before the anchor. Exits 1 on a failed
 // check, 2 when it cannot run.
+// How it works: a unit test of the page's own kept-list code in the browser whose DOM it keeps: it imports keptChildren
+// into a blank page of the site's, sets lists of keyed items in turn on a box of its own, and compares the nodes, the
+// focus and the calls made with the ones before; a DOM, focus included, is what makes Node unable to run it.
 //   node web-tests/kept_children_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { testWorld, check } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld({ serves: { "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" } });
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
 try {
@@ -51,6 +51,5 @@ try {
   check(got.swapped, "a string is its own key, and a reorder moves the node it keeps", got);
   check(JSON.stringify(got.emptied) === JSON.stringify(["HR"]) && got.first, "set([]) empties the list, leaving the anchor, and first() is undefined", got);
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

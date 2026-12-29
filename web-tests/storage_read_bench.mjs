@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
-import { measured, readsAfterOwnWrite } from "./drive_log.mjs";
+import { measured, readsAfterOwnWrite } from "./instruments/drive_log.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SIZES = [1, 10, 100];

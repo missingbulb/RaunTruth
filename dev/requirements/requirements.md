@@ -134,8 +134,8 @@ nobody has decided: what the page does there is not a requirement yet.
   upload, a batch run, Study Setup's checks and saves). Work in the background (keeping the site offline, reading
   the study list) shows no overlay: it waits, the status bar's Drive call saying so, and goes on once the user is
   signed in again. The page behind is blurred; centered, the heading "Sign-in expired" and one big button with
-  Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
-  and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
+  Google's "G" on it, "Sign back in" (the owner, 2026-12-29), and no other line; below it a small Log Out, which
+  signs out and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
   button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
   it would have with a live token, making the same requests (a request Google refused for a run-out sign-in, read or
   write, the page's own settings file's included, waits the same way and is sent once more: approved by the owner on
@@ -154,7 +154,8 @@ nobody has decided: what the page does there is not a requirement yet.
   **Remember this choice** below them, unticked. Ticked, the answer stands: signed in, the next
   visits open signed in with no popup, and anonymously, with no popup either, but a tip beside the
   avatar suggesting signing in to keep the settings on every device and reach the user's data files
-  as themselves, until closed (`req/shell/account/settings` lists it with the tips). Unticked, the popup comes back on the
+  as themselves, until closed by its × (`req/shell/account/settings` lists it with the tips);
+  a press anywhere else puts it, like every tip bubble, away for that visit only. Unticked, the popup comes back on the
   next visit, signed in or not; there Continue anonymously signs out as the menu's Sign out does,
   and Sign in with Google goes on as the user signed in. A remembered answer the sign-in on this
   device contradicts (anonymous, yet signed in from another tab) is asked again. Signing in from the
@@ -195,7 +196,8 @@ nobody has decided: what the page does there is not a requirement yet.
   toolbar while an area is framed, now that no study's button takes their place.
   </details>
 
-- `req/shell/analysis/from-file` Load from File, beside Start New and Load Common Model, draws an analysis file of the image open from this computer in view mode.
+- `req/shell/analysis/from-file` Load from File, the Load menu's From File... (the Load button itself where the store
+  holds no model), draws an analysis file of the image open from this computer in view mode.
   <details>
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
@@ -325,8 +327,26 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (File).
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line,
+  Resume where the device keeps a draft of the image, Start New (New), and Load, a button with a menu of Common Model
+  and From File...: the button loads the common model, and reads Load File..., opening a file, where the store holds
+  none.
   <details>
+
+  Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
+  File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the
+  button will load the common model, and so would clicking the dropdown's "Common Model", and clicking "From File..."
+  would open the file selection. The Dropdown button's face would always read "Load", and would always default to load
+  the common model (even if the last time the user clicked on "File"). Only if a common model doesn't exist - change
+  the button face to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at
+  the left bar's default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load
+  File... never leads.
+  Test: `web-tests/test_annotate_mode_page.py`.
+
+  Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen
+  reader, which had said Local and Resume work. Resuming says "Your work is back: 3 edits."; a model loaded from a file
+  or the store says "<name> loaded: 3 edits.", and a load over the user's edits asks whether to replace their 3 edits.
+  Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the GT and Official badge on Load Common Model's
   corner is the lock icon, shown where the study's owner locked the model, its tooltip adding "locked by the study's
@@ -340,7 +360,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "The 'Resume' button should be shining if there's a local file that's different from
   common, 'Common' should be highlighted when there's no local draft file, 'New' should be shining where there's no local
   draft or common model on drive. 'Load from file' should never be shining." One of the row leads, the primary and the
-  one the step shines on: Resume work where the device's draft differs from the common model, else Load Common Model
+  one the step shines on: Resume where the device's draft differs from the common model, else Load Common Model
   where there is one, else Start New; Load from File never. A draft counts as the same as the common model where it was
   kept, or Update Common Model was pressed, with the model as this device uploaded it and the store's file has not changed
   since, by its SHA-256, which the image's opening reads in the request it makes already; a draft with no common model
@@ -354,7 +374,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
   Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
   Official), and Load from File. All these should probably be using icons, not words, and fit in one line of buttons."
-  Each is an icon button named in its tooltip and to a screen reader; Resume work's tooltip says when its draft was saved
+  Each is an icon button named in its tooltip and to a screen reader; Resume's tooltip says when its draft was saved
   and how many edits it holds, and it leads as the primary where it shows. Load Common Model shows only where the image's
   opening found its model on the store, and loads it at once, read-only, with no dialog and no list (the owner's choice
   the same day): the list of the image's Analysis Files, and loading anyone's file of before from it, are gone. A GT or
@@ -513,7 +533,7 @@ nobody has decided: what the page does there is not a requirement yet.
   icon (`req/shell/report/bug`) is a warning sign in the warning colour instead of a bug, named Unsupported browser, its
   tooltip saying why and that clicking it reports a problem; the report it opens is titled "Unsupported browser: ". The site's landing page (`req/shell/site/landing`) lists the
   same browsers, written in by the build from `web/browsers.json`. Test: `web-tests/test_problem_report_page.py`,
-  `web-tests/test_published_site.py`.
+  `web-tests/test_published_site.py`; a phone-sized window, `web-tests/test_phone_width_page.py`.
   </details>
 
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
@@ -550,7 +570,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is named for its colour. A study may leave a channel's colour to the file (set by the owner on
   2026-12-09). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
-  `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
+  `web-tests/test_image_box_page.py`, `web-tests/test_image_channels.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
   `study.json`'s `view.hide`, for images in a camera's colours with nothing to unmix.
   </details>
@@ -1144,7 +1164,8 @@ nobody has decided: what the page does there is not a requirement yet.
   back to where they were when the press began. That Escape does nothing else, no dialog closes on it,
   and letting go afterwards is no click and no drop.
   Every drag goes through one wrapper, so a new one cancels the same way. Test:
-  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`.
+  `web-tests/test_drag_escape_page.py`, `web-tests/test_drag_wrapper.py`; the mask's lasso,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/drag/hint` While something is dragged that is not a plain change of view, a label at the bottom center of the page says "Hit 'esc' to cancel".
@@ -1498,7 +1519,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
   published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`). Nobody
   can try to update a locked model: Update Common Model is disabled, and the upload never opens however it is reached,
-  the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
+  the status line saying "Not uploaded: the study owner locked this model"; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
   `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
 
@@ -1581,6 +1602,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/extractions/save` Upload writes the image's one model beside the image in its folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
+
+  Changed by the owner on 2026-12-29: handing in has one name. Update Common Model opens a dialog of that title, whose
+  button is Update; it says "Saves your model as the common model of <image>, beside it in its folder", and "adding to
+  the one there" where the page knows of one; then the dialog and the status line say "Updated the common model of
+  <image>.". Not written, it says "The common model was not updated" and why. A model waiting on the device, and one
+  refused before the dialog, are still said to be uploaded or not. Test: `web-tests/test_gt_drive_page.py`,
+  `web-tests/test_extractions_page.py`.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update Common Model writes
   `<stem>_model.json` into the image's own folder, which Drive must let the person write (`req/shell/data/roles`), and
@@ -1951,10 +1979,10 @@ nobody has decided: what the page does there is not a requirement yet.
   list." A run lands where the history holds only the image's opening, or the study's empty model with nothing marked on
   it, which it takes the place of. Run algorithm is offered only then: once anything is marked on the image alone, the
   person tags by hand, and running the algorithm is Unload analysis, then Start New (the owner's choice of the same day); a run that answers once anything else is on the
-  image is dropped, its model unused, and the status line says "The algorithm's answer was not used: this image already
-  has a model." A stored history of before this, holding a later run, replays that run from its output alone; where that
+  image is dropped, its model unused, and the status line says "Answer not used: this image already
+  has a model". A stored history of before this, holding a later run, replays that run from its output alone; where that
   is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
-  `web-tests/test_truth_actions.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
@@ -2164,7 +2192,8 @@ nobody has decided: what the page does there is not a requirement yet.
   2.2 SC 1.4.13:
   - it shows while the control is hovered or has the keyboard's focus, and on a tap on a touch screen, which the next
     tap anywhere else closes; a hover shows it once the pointer has rested about 400 ms, as the browser's tooltip
-    waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
+    waited, or at once while another control's help already shows (set by the owner on 2026-12-01); a press closes it,
+    but on a (?) that only explains it shows the help at once, and keeps it (asked by the owner on 2026-12-29);
   - the pointer may move from the control onto the box and rest there without it closing;
   - Escape closes it without moving the pointer or the focus;
   - over a control in an open dialog, the box shows above the dialog, not under it;
@@ -2604,24 +2633,35 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
   or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
   catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip
-  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, a keyboard, being
-  signed out), and shows only where that holds. A tip about a feature retires on its own the first time the feature is
+  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, images opened
+  there lately, a keyboard, being signed out), and shows only where that holds.
+  A tip about a feature retires on its own the first time the feature is
   used (a key, a control), which, unlike a tip closed by its button, waits for the user's next save of their settings
   (`req/shell/account/sign-in`), so another device may still show it (unsupported, issue 1693:
   `web-tests/test_tip_closed_by_use_page.py`). The tip on show when the page opens stays while it still fits as the
-  study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
+  study arrives, so the card never changes under the reader. The card says "Tip #n" at the end of its top row (never how many there are: they page round and round), the
   tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
   me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
-  "Don't show this again" and "Turn tips off". A tip about something a user may not have noticed, or that its words
+  "Don't show this again" and "Turn tips off". Tip 31's foot also offers "Copy link", putting the site's address on
+  the clipboard and saying "Copied" for two seconds (the owner, 2026-12-22, issue 1753).
+  A tip about something a user may not have noticed, or that its words
   alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
-  what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
-  teaches an act worth watching (a key held, a drag, a right-click, a scroll); one that only points stands still.
+  what the tip names (tip 16's address bar, with arrows to the study and the image).
+  The owner, 2026-12-29, of tip 6 (the stack turned, slid and seen from the top, each key lit as it is pressed): "The
+  animation is fantastic and helpful. If this helps you consider how other tips should be, use this." So every tip that
+  teaches an act plays it: the pointer comes and clicks, or the key goes down, and what it does shows. One that only
+  names a thing stands still (tip 16), and one with nothing to show has no picture (tip 31).
+  A tip for one role alone says which, by an icon, a colour and a word before its title: Taggers or Owners, the tip's
+  `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
+  One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
+  mark, the title and the number share the card's top row.
+  The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
+  Next tip stays put; the picture takes the room the words leave.
   Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
   picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
   way over the 3D view. While animations
-  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it
-  helps; a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the
+  are off, each stands still on its most telling frame, the act done. Closed tips are the
   list the other tips keep ("Tips you have seen"); tips turned off is
   Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
   loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
@@ -2638,7 +2678,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/image/views-2d`), which stay. Its last item, Frame the tile, is not a view: it moves to the top of the
   Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
   out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
-  `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
+  `web-tests/test_study_contract.py`, and the ground-truth tasks' test of a study that tags areas.
 
   What follows was set before, kept for the record.
 
@@ -2739,7 +2779,7 @@ nobody has decided: what the page does there is not a requirement yet.
   colours included), leaving what the file does not say to `req/shell/channels/rows`; the image box says what the file
   states, its scale only when the file gives one in µm. A side bar it leaves empty gives its room to the image, and it
   has no ground truth, so a local image earns no notice about sending one. A TIFF opens uncompressed or
-  compressed with LZW, Deflate or PackBits. Test: `studies/viewer/web-tests/test_viewer.py`,
+  compressed with LZW, Deflate or PackBits. Test: `web-tests/test_image_channels.py`,
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
@@ -3126,7 +3166,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-30: "'Run Algorithm' should be available only after 'Start new'", and "when 'Run
   algorithm' is showing after starting a new run - it should be above the GT tagging tasks. Which might themselves be
   hidden until you run the algorithm. Basically have the two controls mutually exclusive." Run algorithm, and its (?),
-  are not shown before Start New (the owner chose hidden over greyed out the same day), nor after Resume work, Load
+  are not shown before Start New (the owner chose hidden over greyed out the same day), nor after Resume, Load
   Common Model or Load from File; after Start New they show while the model stands on the study's empty one, and the
   Analysis Tasks show only once they are gone. The study's own marking on the image is unchanged. What follows of
   Run algorithm beside Start, before an analysis, no longer holds: a batch run on Study Setup still presses the hidden
@@ -3275,8 +3315,8 @@ nobody has decided: what the page does there is not a requirement yet.
   about storage. The Study page and Study Setup each keep their own log, the same code over a database of its own
   (IndexedDB), never one shared. Each is held to 256 KB and 21 days, the oldest going first, and keeps at most 50
   distinct errors. A record is a code from the shell's table (or, for a study's own code, one its study.json declares in
-  `logCodes`; any other is not written, only counted) with one short value, and says whether the shell or the study on
-  show did it. The same action again straight after is one record counting the repeats, so a hundred small edits are one
+  `logCodes`; any other is not written, only counted) with one short value, and says so where the study on show did
+  it. The same action again straight after is one record counting the repeats, so a hundred small edits are one
   record; a click on the image and a right-click are counted, never written one by one; no position, coordinate or typed
   text is logged. Each page load is a session of its own, so two tabs, of one study or two, never write into each other's
   records; a report quotes the current visit's lines, then an earlier visit's under a line saying so. An error is kept
@@ -3284,18 +3324,24 @@ nobody has decided: what the page does there is not a requirement yet.
   worker, a file that could not load, the content rules, the browser's warnings), the site's version,
   and the 30 records before it; the same error again counts, its first kept, and past ten new errors a minute the rest
   are only counted. Messages are cleared of emails, keys and tokens in addresses, and long ids. A count of every code is
-  kept apart, over the device's life and by week for 8 weeks, and outlives the log's pruning. The records follow the
-  OpenTelemetry log model, numbered in each session, so an upload could be added later; none is built. Tests:
+  kept apart, by week for 8 weeks and, summed, for the weeks before them, and outlives the log's pruning. The records
+  follow the OpenTelemetry log model, in the order they were made. Tests:
   `web-tests/test_client_log_page.py` (the budget under a storm, the days, the repeats, the two pages apart, the codes
   declared and never taken back), `web-tests/test_problem_report_page.py`.
 
+  Changed by the owner on 2026-12-29: the log as copied or downloaded carries nothing a reader does not need. A record
+  has no number of its own, its place in the file saying its order, and names no scope where the shell made it; a value
+  is kept without quotes; the counts are the weeks and the sum of those before them; the table of the codes' words stays
+  in the page. A log kept in the earlier form is read in this one. Test: `web-tests/test_client_log_page.py`.
+
   Changed by the owner on 2026-12-17: what the status line says in red is the page telling the person of something it
   handled (a sign-out during an image's download, a file refused), not an error. It is a line of the log, its first
-  words with any file's name masked, and it neither keeps a stack nor marks the report icon. Test:
+  words, after any opening "Error:", with any file's name masked, and it neither keeps a stack nor marks the report
+  icon. Test:
   `web-tests/test_problem_report_page.py`.
 
-  Set by the owner on 2026-11-03. Each control the user clicks, ticks, chooses or sets is logged by its name
-  as the page shows it, with where it is (the dialog or popup), and never what they type; opening a study, an
+  Set by the owner on 2026-11-03. Each control the user clicks, ticks, chooses or sets is logged by its
+  fixed name (`req/shell/report/control-names`), and never what they type; opening a study, an
   image (where from, its size and slices) and a step done are logged too, and kept apart from them the errors
   the page meets: an error in the status line, and a script error the page did not catch. No image's or
   folder's name is logged: a control that shows one (Load's recents, the Drive list, the image's name, a
@@ -3355,6 +3401,19 @@ nobody has decided: what the page does there is not a requirement yet.
   needs the internet (`req/shell/offline/default`). Test: `web-tests/test_problem_report_page.py`.
   </details>
 
+- `req/shell/report/control-names` The log names each control by a fixed name saying where it is and which it is
+  there, as `account.open-settings` or `resources.tab.memory`, never by the words it shows.
+  <details>
+
+  Set by the owner on 2026-12-29: a control's words change with the data ("Junctions 4/4"), do not say where it is
+  ("Show"), and one, the account's, was the signed-in user's name, which a problem report quoted in a public issue. The
+  name comes from the page's code: the dialog, menu or section the control is in, then its id, the setting it holds, its
+  tab, or a mark. The items of a list that shows the user's own content (images, folders, tags) share the list's mark,
+  as do the edits in the menu at the pointer, which the log tells as edits. A control with no name is a mistake the page
+  warns of, which fails the page test that uses it. A log kept from before has the user's name taken out as it is read.
+  Tests: `web-tests/test_control_names.py`, `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
+  </details>
+
 - `req/shell/report/drive-log` The log tells every request the page makes to Google Drive, by what it did and the exact item, so the user can see that the page touches nothing else; the Timeline's Drive only shows them alone.
   <details>
 
@@ -3362,8 +3421,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Every request is told, whatever it is for (the study's image, its study file, its tags, a folder listed, the
   settings file in the site's own hidden folder): a folder listed, an item's details read, a file's contents read,
   who can see an item read, an item created, a file's contents written anew, a file's properties set, an item moved
-  to the bin or deleted, an item shared or a sharing taken off. Each call of a batch request is told as its own. The
-  item is named by its id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
+  to the bin or deleted, an item shared or a sharing taken off. A batch request is one line
+  listing each item it asked about and what it asked (changed by the owner on 2026-12-29). The item is named by its
+  id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
   Drive nothing more for the telling. A request Drive refused is told with Drive's answer; one refused for a token
   run out is not, as it touched nothing and is sent again. A request repeated straight after is one record counting
   the repeats, and the log keeps them as long as its other records (`req/shell/report/action-log`). Test:
@@ -3708,11 +3768,30 @@ nobody has decided: what the page does there is not a requirement yet.
   ("Saved your settings."), Save Draft and Upload (each said as before), a batch run ("Batch run over: saved 3 Analysis
   Files to the study."), and the downloads: Download Summary, Download Analysis and its tables, the results' CSV, a study's
   own files. The sentence comes when the write has been taken, not when it was asked. A write the store refuses says "Not
-  saved to Google Drive: <why>" there, beside what the box it belongs to says. They go through one function of the page's
-  network calls (`req/shell/status-bar/calls`), which also shows the write in flight; no dialog is added and no call. What
-  the page writes without being asked (the study index on reading a folder, the settings that follow the account) is not
-  said. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`, `web-tests/setup_stage_driver.mjs`
-  and `web-tests/setup_results_driver.mjs`.
+  saved: <why>" there (`req/shell/status-bar/short`), beside what the box it belongs to says. They go through one
+  function of the page's network calls (`req/shell/status-bar/calls`), which also shows the write in flight; no
+  dialog is added and no call. What the page writes without being asked (the study index on reading a folder, the
+  settings that follow the account) is not said. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_layout_driver.mjs`, `web-tests/setup_stage_driver.mjs` and `web-tests/setup_results_driver.mjs`.
+  </details>
+
+- `req/shell/status-bar/short` A message on the status line is at most 60 characters: what happened and why, the
+  whole of it in its hover help, with a button where one click puts it right.
+  <details>
+
+  Set by the owner on 2026-12-29 (missingbulb/RaunTruth#1742): a long message is cut short and read by no one, so
+  the bar holds no instructions. A save the store refuses says "Not saved: <why>", why being the outcome
+  (`req/shell/drive/outcomes`) in the page's words: "the file was deleted" for one in Drive's bin, "file deleted or
+  no longer shared with you", "view only. Ask the study owner for edit access", "no permission to add files to
+  Google Drive", "file not selected in Google's window", "you are signed out of Google", "you are offline", "Google
+  Drive did not answer" and "Google Drive is busy for about 15 minutes". Nothing says to try again. The page's users
+  are not taken for the study's owners: a study file renamed, moved or not made by this site reads "the study owner
+  can fix it in Study Setup", and only Study Setup says what is wrong with it. "Sign in" and "Allow" stand beside
+  the two a click puts right, shining: each opens the guide to Google's window (`req/shell/account/consent-guide`),
+  Allow asking again for the permission left out, and the message goes once Google gave it. A reason that does not
+  fit beside what failed is left to the help, which keeps the store's own words, and a long file name is shortened
+  in its middle. Python's own words of an
+  error are let be longer. Test: `web-tests/test_status_words.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
 - `req/shell/steps` A study's steps live in one state in the shell, and the button of the step to do now shines: Start, while the study's step waits behind it.
@@ -3734,11 +3813,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A browser key, a cache or a database the page keeps under one name keeps what it holds when the name changes, so a
   person's settings, decisions and measurements survive a release. The thumbnails' keys left for cache storage (owner,
   2026-11-17), their pictures carried over. The shell's own names carry the site's, `rauntruth-`, never a study's
-  (owner, 2026-12-16): what a device kept under the earlier `nor-` ones (its browser keys, its caches and their entries'
-  headers, the database of files opened from this computer) is moved on the first visit after, before the page reads
-  any of it, and the settings a user's Drive file holds under them are read as theirs and saved back under the new; a
-  name already in use keeps its own value, and the earlier name is gone. The move is retired on 2026-12-30 (#1617).
-  Test: `web-tests/test_renamed_storage_page.py`.
+  (owner, 2026-12-16).
   </details>
 
 - `req/shell/storage/manage` The user sees, and can clear, what this device keeps, study by study.
@@ -4140,11 +4215,12 @@ nobody has decided: what the page does there is not a requirement yet.
   at a time.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
+- `req/shell/study/request-form` The switcher ends with Add my Study, which opens the Add my Study dialog: one form
+  asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
-  studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
+  studies, apart from the search, Add my Study opens the Add my Study dialog in place, on the study page and on
   Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
   from the start, each named once, then its mark, then its field, running to the form's edge: no
@@ -4426,7 +4502,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
-  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`.
+  viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
+  `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
@@ -4550,7 +4627,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and apps, with tips (tab groups, the shortcut that reopens closed tabs, Memory Saver) and "Don't
   show this again". The page running out of memory shows it whatever was chosen, saying so. An
   image chosen while the study's own code is still coming in opens once the study is in, as loaded,
-  the study's first step the one to do.
+  the study's first step the one to do. Test: `web-tests/test_slow_computer_page.py`.
   </details>
 
 - `req/shell/waiting/visible` Visible waiting: a spinner and the elapsed time, and a sweeping light while the study works.
@@ -4560,12 +4637,13 @@ nobody has decided: what the page does there is not a requirement yet.
   action runs (a finder, say), a photocopier's light sweeps back and forth over the image, with
   what it is doing and the elapsed time below. Set by the owner on 2026-11-10, the light is the shell's: a
   study says only that it works and what it is doing, and over an image the shell sweeps it, in every study
-  alike. Test: `web-tests/test_status_bar_page.py`.
+  alike. Test: `web-tests/test_status_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page
 
-- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher, opening the walk Submit New Study Request opens.
+- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher,
+  opening the walk the switcher's Add my Study opens.
   <details>
 
   Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of
@@ -4970,6 +5048,20 @@ nobody has decided: what the page does there is not a requirement yet.
   the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
   the share checked; of its counts, those tallied; of its regions, those done. Tests: `web-tests/test_setup_images_page.py`.
   </details>
+- `req/setup/images-models/name-filter` A field over the images lists those whose name holds what is typed.
+  <details>
+
+  Asked by the owner on 2026-12-29, to pick images by name and tag them. What is typed is a part of the name, in either
+  case, spaces around it left out, `*` standing for anything; the list follows each letter. It is a filter as the chips
+  are, never a selection of its own: with a chip on, an image is listed when both let it through; the chips count the
+  images the name lets through; a folder left with none loses its heading, unless it holds folders; an image taken out
+  of the list leaves the selection, and Select all, a folder's checkbox, a Shift-click and a click on a tag take the
+  images listed (`req/setup/batch`, `req/setup/tags-panel`). The tags' own counts stay the study's. Esc in the field,
+  or the × it shows while something is typed, clears it, and another study starts with it empty. Nothing typed is kept, sent or logged. Test:
+  `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`. Approved by the owner on 2026-12-29: the (?)
+  beside the field, "Part of a name. * stands for anything, as in treated*20x."
+  </details>
+
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 
@@ -5354,7 +5446,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). Depth colouring is built: each channel's row has
   the 3D view's Colour by depth tick and, ticked, its palette picker in the colour picker's place, the same code
-  (`web/study/image/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
+  (`web/shell/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
   palette chosen writes the channel's `depth`, the palette's key, or `null` unticked, as a moved point is written; the
   study page's 3D view then starts that channel coloured by depth in that palette. The note below that it is not built
   yet no longer holds. What follows is the requirement before it, kept for the record.
@@ -5537,7 +5629,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
   the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
-  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  of one area named for what it covers (named areas set by the owner on 2026-12-01, every study's own tests an area of
+  their own on 2026-12-22; `dev/tools/test-image/groups.json`,
   read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
   groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
   seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
@@ -5549,9 +5642,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
-  machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
-  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time, its CPU
-  seconds and what each test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
+  machine's load cannot fail it). A download of the repo that stands still for 20 s is given up and asked for again, the
+  second time with no such limit (asked for by the owner on 2026-12-29, after a checkout stood for five minutes).
+  The workflow holds the build and the tests alone; a job of any other kind joins it
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and its CPU
+  seconds come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
   every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
@@ -5599,11 +5694,57 @@ nobody has decided: what the page does there is not a requirement yet.
   it exits on a warning or error the page or the browser wrote that no case declared with `expecting()`, by a loose
   pattern; a case declaring one that never came fails too. A case's declaration stands until every open page of the
   site has ended the work the case set off (`web/base/pending.js`, which counts a save waiting to go as work), so a failure
-  of that work is heard inside it; a page left working for good fails the case, naming the work. A driver still running
+  of that work is heard inside it; a page left working for good fails the case, naming the work.
+  A page that says it is at rest while a call to an outside system is on its way, or that waited for the browser (a kept
+  file, a body read, a digest) while it counted no work, fails the test at its next rest, naming the call and the page's
+  lines that made it (asked for by the owner on 2026-12-23, missingbulb/RaunTruth#1781).
+  A driver still running
   at its test's bound is asked to stop, and says what the page did lately before it ends. Each context it opens reaches the network through a server
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and
   turns away every other request leaving the machine; the run fails when a test's own route answers what a fake does.
   Test: `web-tests/test_harness.py`.
+  </details>
+
+- `req/checks/every-study` What must hold of any study is tested once, on every study by its id alone, and a study's
+  own tests hold only what is its own.
+  <details>
+
+  Set by the owner on 2026-12-22: "These are all generic tests that just need to take the name of the plugin, that is
+  the study, and execute it on them." Each study that runs Python is found in the tree and opened on the sample its
+  `states.json` names, so a study added is held to all of it with no test of its own.
+  Of its algorithm: the page lists the versions Python runs, and shows the numbers the lab wrote of these versions and
+  this scorer; its Python imports only what the page installs. Each version finds something in the sample, its answer
+  a model holding only what the schema names, each element named once, the same when run again, the image left as it
+  was; finds nothing in the sample made black, level, saturated, half saturated or faint noise; and leaves out what
+  lies in either half when that half is damaged, or marks the area in the model.
+  Of a study that keeps no areas in its model, the answer is the same whatever the pixels inside a damaged area hold
+  (the owner, 2026-12-22).
+  Its scorer is the study's own to test: no test here says how an answer is to be scored (the owner, 2026-12-22).
+  A file is ground truth once each element that awaits a verdict (the study's `awaits`) has one and the whole
+  image was checked (`req/lab/gt-tasks-done`).
+  Of its ground-truth actions, on that answer and on the study's own actions, kept as data in its
+  `web-tests/actions.json`: the file the page saves is the model Python made; after every action it is a model of the
+  schema and reads back with the work done on it; a verdict is the history's and never the file's; an action that
+  changes nothing, or whose element is gone, is skipped with a reason; every action is undone and redone step by step,
+  changes nothing in place, and says in words what it did and where; the history replays to the file; and the model is
+  final once every element has its verdict and the image was looked over.
+  Of its Processing box: each version it offers has a name, an icon and its steps as an outline, and the default's note
+  shows them as a list and, in bold, the precision and recall measured on it, or none where none was.
+  In Pyodide: every module imports, and the default version finds what the lab's Python finds.
+  Of its page: every part it gives the shell shows once its algorithm has run, each control of its panels named and
+  uncovered; an edit is undone and made again; and an edit undone and made again, the analysis started again, the
+  image opened again, and another study and back each keep no more nodes or listeners, however often they are done.
+  What the study's own code waits for of the browser is counted as the page's work, as the page's own is
+  (`req/checks/clean-console`).
+  Every button of the task on show, every kind of item in the menu over the image and every key the study declares is
+  taken, twice, and taken back: only what changes the file is undone, the file and the Summary come back as they were,
+  made again they are as the gesture left them, a key does what its control does, and
+  in view mode none of these changes anything. And the walk, each step answered
+  as its own buttons offer, ends with the ground truth final, every task done and Save saying so, as it says
+  before that it is not, and undone is the run's again.
+  Test: `web-tests/test_every_study_algorithm.py`,
+  `web-tests/test_every_study_actions.py`, `web-tests/test_every_study_page.py`,
+  `web-tests/test_study_imports.py`, `web-tests/test_study_models.py`.
   </details>
 
 - `req/checks/fixed-chance` The page draws every random value from one source, which a page test seeds with a fixed value, so the page under test never acts by chance; the explorer's own walks still choose their seeds at random.
@@ -5656,7 +5797,8 @@ nobody has decided: what the page does there is not a requirement yet.
   on its newest commit that is not a release (`dev/tools/test-image/tested.py`), and by hand; a night where that run
   failed runs none. Its failures open no
   issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
-  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
+  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent reads the same run with
+  the same command and has an Opus subagent (set by the owner on 2026-12-22) fix what failed in a
   pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
   `web-tests/test_other_engines.py` (the run's verdict; the workflows themselves are reviewed, not tested). What follows is the requirement before it, kept for the record.
 
@@ -5690,48 +5832,49 @@ nobody has decided: what the page does there is not a requirement yet.
   fails so the change is read. Test: `web-tests/test_page_loads_page.py`.
   </details>
 
-- `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
+- `req/checks/quick-loop` One command runs the short browserless tests a change reaches, in under a minute.
   <details>
 
-  Set by the owner on 2026-12-11, in place of `-m "not full"` as the loop a session runs while it works: the whole
-  set takes seven minutes, nearly all of it in under a hundred long tests. `python3 dev/tools/test-image/quick.py`
-  runs every test that took at most 3 s in `long_test_durations.json`, a test that file does not name among them
-  (about 40 s on four cores), and adds the long tests the change reaches narrowly (`req/checks/quick-loop/reads`), up
-  to 40 summed seconds of them; `--with PATTERN` adds the long tests whose name holds it, however long. It ends by
-  saying how many long tests the change reaches that it left out, which `quick.py affected` runs with the short
-  ones, in the background; `quick.py list` says what each would run and why, and runs nothing. Neither replaces the
-  whole set before a push. A green quick loop that took over a minute ends by saying it should be optimized (set by
-  the owner on 2026-12-16, in place of a CI job judging the short tests' summed seconds against a budget). Test:
-  `dev/tools/test-image/test_quick.py`.
+  Set by the owner on 2026-12-23, in place of the loop of 2026-12-11, which ran every short test and a few long ones
+  and took two minutes: a session runs what takes seconds after nearly every edit, and what takes minutes is worth no
+  more than the pull request's own run, which takes five. `python3 dev/tools/test-image/quick.py` runs, of the tests
+  whose file drives no browser (`test_kinds.GENERATED.txt`) and which took at most 3 s in `long_test_durations.json`,
+  a test that file does not name among them, those the change reaches (`req/checks/quick-loop/reads`); a test marked
+  `every_loop` is held to no time, and runs where the change reaches it. `--with PATTERN` adds every test whose name
+  holds it, a browser's or a long one too. Where a changed test file holds tests the loop leaves out, it ends by
+  naming them. `quick.py list` says what would run and why, and runs nothing. It does not replace the whole set,
+  which runs on the pull request. A green quick loop that took over a minute ends by saying it should be optimized
+  (set by the owner on 2026-12-16, in place of a CI job judging the short tests' summed seconds against a budget).
+  Test: `dev/tools/test-image/test_quick.py`.
   </details>
 
-- `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
+- `req/checks/quick-loop/failed` One command reruns the tests that failed last alone, whatever each takes.
   <details>
 
-  Set by the owner on 2026-12-11. Every pull request still runs every test, so a miss costs nothing there and shows
-  what the map cannot see: after a runner's tests fail, `quick.py missed` names each failed test that
-  `quick.py affected` would have left out for the pull request's change, as a warning on the run and in its summary,
-  and fails nothing. Test:
-  `dev/tools/test-image/test_quick.py`.
+  Set by the owner on 2026-12-22: many cases in one test are fine where they shorten the run, and a first failure
+  hiding a later one costs little when the loop reaches the next one fast. `quick.py failed` runs the tests pytest
+  recorded as failed in the repo's last run, long or short, and nothing else; where none failed, the quick loop.
+  Test: `dev/tools/test-image/test_quick.py`.
   </details>
 
-- `req/checks/quick-loop/reads` A generated map names the repo's files each test read, and the long tests a change reaches are picked by it.
+- `req/checks/quick-loop/reads` The quick loop picks by a map of what each test reads, kept out of the repo.
   <details>
 
-  Set by the owner on 2026-12-11. `dev/tools/test-image/test_reads.GENERATED.json` is recorded, never written by
-  hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
-  starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
-  `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
-  session's build wrote, what the build read to write it. The weekly `test-balance` task records it, running every
-  test in main's Chromium image, folds it and lands it with the tests' times every week (set by the owner on
-  2026-12-16, in place of the nightly Tests run recording it for the task to download); `reads.py record` makes it from a
-  run here, and `reads.py prune` takes out of it what a change deleted or moved, in that change. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
-  tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
-  listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
-  long test the map does not name is always reached; and a change to what every test runs on (the build's and the
-  test image's tools, the workflows, a file at the repo's top that is not a document) reaches them all. The quick
-  loop adds a reached long test only where a changed file reaches at most five of them, or its own file changed.
-  Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
+  Set by the owner on 2026-12-23, in place of a map in the repo of what the long tests read, which every pull request
+  moving a file had to carry. The daily `test-read-map` task (`nor-finder`) runs the loop's tests in main's Chromium
+  image while `TEST_READS` names a folder: a test's own Python, each Python and each Node it starts write there the
+  files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and `reads.py fold` makes the map
+  of it, adding each test file's imports as its text names them and, for a file the session's build wrote, what the
+  build read to write it. The run's workflow keeps it as the `test-read-map` artifact for 90 days. `read_map.py`
+  takes the newest one a run on main left, asking GitHub through `gh` at most once a day on each machine, a refusal
+  counting as asked (approved by the owner on 2026-12-23), and the loop says how old the map is; with no map, it says
+  why and runs every test it holds. The change is what differs from where the branch left main, committed or not, and
+  the files not yet tracked. A changed file reaches the tests that read it or that read a file importing it now; a
+  new file, those that listed its folder, and failing those, the readers of its nearest neighbours; a changed test
+  file, its own tests; any change, a test that asks git for every file; and a change to what the run itself reads, or
+  to `requirements.txt`, all of them. A test the map has not met always runs. Test:
+  `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_read_map.py`,
+  `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/render-cost` Each study's page is held to counts of what one action redraws, the same for a model ten times larger, and none may rise unseen.
@@ -5750,14 +5893,16 @@ nobody has decided: what the page does there is not a requirement yet.
   action
   recorded as scaling, the counts are equal at both sizes, but for the Summary's text, held to each size's own record
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
-  behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
+  behind.
+  The page's cadences are held before it comes to rest, so that a tick is drawn before the counts start.
+  A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
   Time and memory are
   measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
-  rows a week of changes should have added). Test: each
-  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
-  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
+  rows a week of changes should have added). Test:
+  `web-tests/test_every_study_render_cost_page.py`,
+  `web-tests/test_render_cost.py`, `web-tests/test_counts_from_rest_page.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; each state's expectations are computed from it, and a browser walks the paths to check it.
@@ -5906,13 +6051,12 @@ nobody has decided: what the page does there is not a requirement yet.
   folder, and the tools read every part as one record.
   <details>
 
-  Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times, the files they
-  read, and the runner groups its tests join go with it. Each record keeps the shell's part where it
+  Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times
+  and the runner groups its tests join go with it. Each record keeps the shell's part where it
   was (`dev/tools/test-image/`, `dev/tools/perf/`) and a study's part under `studies/<id>/test-records/`, by the same
-  file name: what a test of the study measured, what any test read of the study's files, and a group's files under the
-  study; one study's test reading another study's file is kept by neither, mattering only
-  while both are here. Writing a record splits it, a study left with no part losing its file; reading
-  joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
+  file name: what a test of the study measured, and a group's files under the study. Writing a record splits it, a
+  study left with no part losing its file; reading
+  joins the parts, so `shard.py` and `quick.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.
   </details>
 
@@ -5991,7 +6135,8 @@ nobody has decided: what the page does there is not a requirement yet.
   so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
   (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
   `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
-  (`req/shell/site/published-files`). The check is incremental and runs in every quick loop, marked `every_loop`,
+  (`req/shell/site/published-files`). The check is incremental and runs in the quick loop of every change it reads a
+  file of, marked `every_loop`,
   whatever it takes (`req/checks/quick-loop`), with no time bound of its own. Test: `web-tests/test_types.py`.
   </details>
 

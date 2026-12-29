@@ -1,5 +1,9 @@
 """req/checks/ci-sets/release-gate: the site is released only once main's newest commit that is not a release passed
-Tests, as GitHub records that commit's runs; a run still going is waited on, and a failed or missing one ships nothing."""
+Tests, as GitHub records that commit's runs; a run still going is waited on, and a failed or missing one ships nothing.
+
+How it works: each case builds a small git history in a scratch repo, with git in a process, and asks tested.py which
+commit a release waits on.
+"""
 import json
 import subprocess
 

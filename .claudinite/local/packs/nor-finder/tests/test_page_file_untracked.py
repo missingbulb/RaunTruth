@@ -1,6 +1,9 @@
 """The page-file-untracked check, run by the engine on a fixture repo with untracked files.
 
     python3 -m pytest .claudinite/local/packs/nor-finder/tests
+
+How it works: like findings() in test_async_wait_predicate.py, it copies .claudinite into a scratch git repo and runs
+the cn engine's work checks there in a process, but leaves some files untracked, which is the case under test.
 """
 import os
 import shutil

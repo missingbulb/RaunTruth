@@ -18,15 +18,15 @@ import { asLoaded } from "../../base/as_loaded.js";
 import { actionsOwn } from "../actions.js";
 import { drag } from "../../base/drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
-import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
-import { depthPickers } from "./depth_pickers.js";
+import { PALETTES, paletteAt, rgb } from "../../formats/depth_palettes.js";
+import { depthPickers } from "../../shell/depth_pickers.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 import { el } from "../../base/dom.js";
 import { PAN_ICONS } from "./view_key_icons.js";
 import { addTips } from "../../base/tips.js";
 /** @import { viewer, ViewChannel, ViewerHooks, ViewerShell, Look, RowsWith } from "./viewer2d.js" */
 /** @import { LayerKind } from "./image_layers.js" */
-/** @import { PaletteKey } from "./depth_palettes.js" */
+/** @import { PaletteKey } from "../../formats/depth_palettes.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
 /** @import { Box, PageImage, StudyActions } from "../study_contract.js" */
 

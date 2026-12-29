@@ -46,7 +46,7 @@ import { throttle } from "./drive_throttle.js";
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
  * @typedef {(sending: boolean, what?: string) => CallEnd} StoreWatch
- * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean }} StoreError
+ * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean, binned?: boolean, unpermitted?: boolean }} StoreError
  * @typedef {{ name: string, bytes: ArrayBuffer, folder?: undefined }} StoreFile
  * @typedef {{ folder: true, id: string, name: string }} StoreFolderLink
  * @typedef {(name: string) => void} OnStart
@@ -95,7 +95,8 @@ export function classify(e) {
   if (e instanceof TypeError || x?.offline || message === OFFLINE) return { kind: "unknown", why: "offline", message, error: e };
   if (message === NOT_PICKED) return { kind: "denied", why: "not-picked", message, error: e };
   if (message === SIGNED_OUT || x?.status === 401) return { kind: "denied", why: "signed-out", message, error: e };
-  if (x?.status === 404) return { kind: "missing", message, error: e };
+  if (x?.status === 404) return { kind: "missing", ...(x.binned ? { binned: true } : {}), message, error: e };
+  if (x?.unpermitted) return { kind: "denied", why: "unpermitted", message, error: e };
   if (x?.status === 403) return { kind: "denied", why: "view", message, error: e };
   return { kind: "unknown", why: "failed", message, error: e };
 }
@@ -108,7 +109,7 @@ const answered = (what, run) => new Pending(work.during(Promise.resolve().then(r
 const answering = (what, fn) => (...a) => answered(what, () => fn(...a));
 // a file Drive's bin holds is not there for the page (req/shell/drive/outcomes)
 /** @param {string} what */
-const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`), { status: 404, noAccess: true });
+const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`), { status: 404, noAccess: true, binned: true });
 // a save's answer, Drive saying there whether what it wrote is in its bin, which a save into the bin meets as missing (S9);
 // what: what would be binned, the file or the folder it went into
 /** @template {{ trashed?: boolean }} W @param {W} w @param {string} what @returns {W} */
@@ -169,7 +170,23 @@ const TOLD_VALUE = 80;
 const TOLD_HEAD = 64 * 1024;
 const BATCH_CALL = /^(GET|POST|PATCH|DELETE) (\/drive\/v3\/\S+) HTTP\/1\.1/gm;
 
-/** @typedef {(kind: StoreKind, v: string) => void} Tell */
+// The network going while a request waits for its answer fails it as a lost network would: no browser promises to
+// end a request whose connection went silent, and one sent offline may wait as long
+/** @param {string | URL} url @param {RequestInit} init */
+export async function fetchOnline(url, init) {
+  const cut = new AbortController(), gone = new TypeError(OFFLINE);
+  const lost = () => cut.abort(gone), signal = init.signal ? AbortSignal.any([init.signal, cut.signal]) : cut.signal;
+  addEventListener("offline", lost);
+  try {
+    if (!navigator.onLine) lost();
+    const r = await fetch(url, { ...init, signal });
+    // WebKit still hands over an answer that came as the network went, its body cut
+    if (cut.signal.aborted) throw gone;
+    return r;
+  } catch (e) { throw cut.signal.aborted ? gone : e; } finally { removeEventListener("offline", lost); }
+}
+
+/** @typedef {(kind: StoreKind, v: string | string[]) => void} Tell */
 /** @typedef {{ kind: StoreKind, id: string, name?: string, made?: boolean, plain?: string }} Touch */
 // what one of Drive's answers, or a body the page sent, says of an item
 /** @typedef {{ id?: unknown, name?: unknown, files?: unknown, trashed?: unknown }} Said */
@@ -182,7 +199,7 @@ export const touches = (() => {
   const names = new Map();
   /** @type {Tell | null} */
   let tell = null;
-  /** @type {[StoreKind, string][]} */
+  /** @type {[StoreKind, string | string[]][]} */
   let early = [];
   /** @type {Promise<void>} */
   let queue = Promise.resolve();
@@ -199,14 +216,14 @@ export const touches = (() => {
     learn(body.id, body.name);
     for (const f of Array.isArray(body.files) ? body.files : []) if (f && typeof f === "object") learn(f.id, f.name);
   };
-  // an item as the log names it: “its name” (its id), or the id alone where no answer has named it
+  // an item as the log names it: its name (its id), or the id alone where no answer has named it
   /** @param {string} id @param {string} [name] */
   const item = (id, name = names.get(id)) => {
     if (!name) return id;
-    const room = TOLD_VALUE - id.length - 5;
-    return `“${name.length > room ? name.slice(0, Math.max(room - 1, 1)) + "…" : name}” (${id})`;
+    const room = TOLD_VALUE - id.length - 3;
+    return `${name.length > room ? name.slice(0, Math.max(room - 1, 1)) + "…" : name} (${id})`;
   };
-  /** @param {StoreKind} kind @param {string} v */
+  /** @param {StoreKind} kind @param {string | string[]} v */
   const say = (kind, v) => {
     if (tell) tell(kind, v);
     else if (early.length < TOLD_EARLY) early.push([kind, v]);
@@ -257,11 +274,11 @@ export const touches = (() => {
   };
 
   /** @param {Touch} k @param {number} status @param {Said | null} answer @param {string} [hint] */
-  function told(k, status, answer, hint) {
+  function entryOf(k, status, answer, hint) {
     const made = said(answer?.id);
     if (k.made && made) { learn(made, k.name); k = { ...k, id: made }; }
-    const v = k.plain ? k.plain : k.id ? item(k.id, k.name ?? names.get(k.id) ?? hint) : k.name ? `“${k.name}”` : "an item";
-    say(k.kind, status >= 200 && status < 300 ? v : `${v.slice(0, TOLD_VALUE - 20)}, Drive answered ${status}`);
+    const v = k.plain ? k.plain : k.id ? item(k.id, k.name ?? names.get(k.id) ?? hint) : k.name || "an item";
+    return status >= 200 && status < 300 ? v : `${v.slice(0, TOLD_VALUE - 20)}, Drive answered ${status}`;
   }
   // a batch request's parts: [{status, body}] by Content-ID, in the order of its calls
   /** @param {string} answer @param {number} count */
@@ -293,14 +310,19 @@ export const touches = (() => {
           const calls = [...body.matchAll(BATCH_CALL)].map(([, m, p]) => ({ method: m, url: new URL(p, u.origin) }));
           const got = parts(answer, calls.length);
           got.forEach((g) => learnFrom(g.body));
-          calls.forEach((c, k) => { const touch = kindOf(c.url, c.method, ""); if (touch) told(touch, r.ok ? got[k].status : r.status, got[k].body); });
+          // one request, one entry: each item it asked about, by what was asked
+          const asked = calls.flatMap((c, k) => {
+            const touch = kindOf(c.url, c.method, "");
+            return touch ? [`${touch.kind} ${entryOf(touch, r.ok ? got[k].status : r.status, got[k].body)}`] : [];
+          });
+          if (asked.length) say("batch", asked);
           return;
         }
         const touch = kindOf(u, method, body);
         if (!touch) return;
         const json = parsed(answer);
         learnFrom(json);
-        told(touch, r.status, json, hint);
+        say(touch.kind, entryOf(touch, r.status, json, hint));
       });
       work.during(queue, "the Drive log", { quiet: true });
     },
@@ -348,24 +370,15 @@ export const remote = (() => {
       throw e;
     }
   };
-  // the network going while a request waits for its answer fails it as a lost network would: no browser promises to
-  // end a request whose connection went silent, and one sent offline may wait as long
   /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
   const sent = async (url, init = {}, missing = false) => {
-    const end = watch(!!init.method && init.method !== "GET"), cut = new AbortController(), gone = new TypeError(OFFLINE);
-    const lost = () => cut.abort(gone), signal = init.signal ? AbortSignal.any([init.signal, cut.signal]) : cut.signal;
-    addEventListener("offline", lost);
+    const end = watch(!!init.method && init.method !== "GET");
     try {
-      if (!navigator.onLine) lost();
-      const r = await fetch(url, { ...init, signal });
+      const r = await fetchOnline(url, init);
       end();
       touches.answered(url, init, r);
       return r;
-    } catch (e) {
-      const why = cut.signal.aborted ? gone : e;
-      end(missing ? undefined : why);
-      throw why;
-    } finally { removeEventListener("offline", lost); }
+    } catch (e) { end(missing ? undefined : e); throw e; }
   };
   const signedIn = () => !!signIn?.signedIn();
   /** @param {string} url @param {RequestInit} [init] @param {boolean} [missing] */
@@ -718,7 +731,9 @@ export const remote = (() => {
       if (r.ok) return r;
       let why = "";
       try { why = (await r.json()).error?.message || ""; } catch { /* no words */ }
-      throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status });
+      throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status,
+        // the sign-in's box for adding files unticked
+        unpermitted: r.status === 403 && !account.writes() });
     }
     // the files a save writes together, so one pick gives them all (req/shell/data/drive-access)
     /** @type {string[][]} */
@@ -726,7 +741,7 @@ export const remote = (() => {
     // a change Google refused because this person's page did not make the file: the picker opened on its group, through
     // the sign-in, and the change made again once it was picked
     /** @param {unknown} e */
-    const ungranted = (e) => /** @type {StoreError} */ (e)?.status === 403 && /not granted the app/i.test(/** @type {StoreError} */ (e).message);
+    const ungranted = (e) => /** @type {StoreError} */ (e)?.status === 403 && !/** @type {StoreError} */ (e).unpermitted && /not granted the app/i.test(/** @type {StoreError} */ (e).message);
     /**
      * @template T
      * @param {string} id
@@ -848,6 +863,9 @@ export const remote = (() => {
       unready: "Needs this site's Google API key (issue #234)",
       noKey: "needs this site's Google API key",
       throttling: THROTTLING,
+      // why a save failed, as the status line says it (req/shell/status-bar/short)
+      signedOut: "you are signed out of Google",
+      notPicked: "file not selected in Google's window",
       throttled: THROTTLING + ". Try again in 15 minutes.",
     },
     // where a person changes an item's sharing in the store themselves, and the words and pictures of doing it there

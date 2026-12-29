@@ -1,4 +1,9 @@
-"""req/checks/test-browser: the page tests' browser keeps what it writes in memory."""
+"""req/checks/test-browser: the page tests' browser keeps what it writes in memory.
+
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) opens the tests' browser
+and reads where it keeps what it writes; another case reads /proc/mounts for the temporary folder's file system and runs
+a script written there, in a process.
+"""
 import json
 import os
 import subprocess
@@ -25,7 +30,7 @@ const rows = fs.readdirSync("/proc").filter((p) => /^\\d+$/.test(p)).map((pid) =
 const mine = new Set([String(process.pid)]);
 for (let grew = true; grew;) { grew = false; for (const [, pid, ppid] of rows) if (mine.has(ppid) && !mine.has(pid)) { mine.add(pid); grew = true; } }
 const args = rows.filter(([, pid]) => mine.has(pid) && pid !== String(process.pid)).map((r) => r[3]).filter((a) => !/^\\S*node\\b/.test(a));
-const profile = args.map((a) => (a.match(/(?:--user-data-dir=|^\\S*firefox\\S* .*-profile )(\\S+)/) || [])[1]).find(Boolean) || browser._userDataDirForTest;
+const profile = args.map((a) => (a.match(/(?:--user-data-dir=|^\\S*firefox\\S* .*-profile )(\\S+)/) || [])[1]).find(Boolean) || browser._connection.toImpl(browser)._userDataDirForTest;
 console.log(JSON.stringify({ profile }));
 await browser.close();
 """

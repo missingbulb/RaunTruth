@@ -1,5 +1,9 @@
 """req/checks/host-matrix: the package host's census (dev/tools/build/host_census.py, host_sites.mjs) on a drawn shell:
-each thing the census refuses seen refused, and the same shell without it seen passing; and the real tree passing."""
+each thing the census refuses seen refused, and the same shell without it seen passing; and the real tree passing.
+
+How it works: it draws a small shell in a scratch folder (copying the real package host), runs the census on it (its
+lister under Node, in a process, listed once a run under a file lock) and on the real tree, and reads what it refuses.
+"""
 import json
 import os
 import shutil

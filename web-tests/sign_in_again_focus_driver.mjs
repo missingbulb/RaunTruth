@@ -4,14 +4,9 @@
 // page, not its body.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/sign_in_again_focus_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { serveSite } from "./site_server.mjs";
-import { orMissed, idle } from "./page_until.mjs";
-import { world } from "./world.mjs";
-import { STEP } from "./deadlines.mjs";
+import { testWorld, check, orMissed, idle, look } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
-const browser = await launch(pw), w = world(browser, origin);
+const w = await testWorld();
 w.site.withGoogle();
 const ada = w.user("ada@acme.example").named("Ada Lovelace");
 
@@ -21,10 +16,9 @@ try {
   await page.click("#sign-in-again");
   await page.waitForFunction(() => !$("#sign-in-again-dlg").open);
   await idle(page);
-  const focus = () => page.evaluate(() => { const f = document.activeElement; return !f || f === document.body ? "body" : f.closest("dialog") ? "in " + f.closest("dialog").id : f.id || f.localName; });
-  const landed = await orMissed(page.waitForFunction(() => { const f = document.activeElement; return f && f !== document.body && !f.closest("dialog"); }, null, { timeout: STEP }));
+  const focus = () => look(page, () => { const f = document.activeElement; return !f || f === document.body ? "body" : f.closest("dialog") ? "in " + f.closest("dialog").id : f.id || f.localName; });
+  const landed = await orMissed(page.waitForFunction(() => { const f = document.activeElement; return f && f !== document.body && !f.closest("dialog"); }));
   check(landed, "the overlay closed by its button's click leaves the keyboard on a control of the page, not its body", await focus());
 } finally {
-  await browser.close();
-  server.close();
+  await w.end();
 }

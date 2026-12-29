@@ -5,39 +5,18 @@
 // still held; and a menu in the toolbar is greyed out whole until an image opens, and usable once one has.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_view_driver.mjs ANSWERS IMAGE.png STUDIES
-import { EARLY } from "./early_messages.mjs";
-import { pw, launch, check } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite, AS_SERVED } from "./site_server.mjs";
-import { held } from "./held.mjs";
-import { orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
+import { testWorld, check, held, look, until, orMissed } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-
-const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
-const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-};`;
+const w = await testWorld({ answers, studies });
 const studyFile = held();
-const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
-  "/web/answers.json": { file: answers },
-  "/web/studies.json": { file: studies },
-  "/studies/teststudy/study.json": async () => { await studyFile.hold(); return AS_SERVED; },
-});
-
-const browser = await launch(pw), w = world(browser, origin);
-const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
+w.studies.holdsStudy("teststudy", () => studyFile.hold());
 // TestStudy opening from this computer and from Drive, as the Image Viewer does
 w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
 const tagger = w.tagger("teststudy");
 // Drive answers nothing until the test lets it
-const drive = held();
-w.drive.hold = () => drive.hold();
+const driveAnswers = held();
+w.driveHolds(() => driveAnswers.hold());
 // tips turned off, so the empty viewer holds nothing (req/shell/image/tips is idle_tips_driver.mjs's)
 const device = w.device().signedInAs(tagger).keeps({ "rauntruth-tips-off": "true" });
 
@@ -45,7 +24,7 @@ const page = await device.opens("teststudy", { until: "none" });
 await studyFile.asked;
 
 // before the study has arrived
-const idle = () => page.evaluate(() => ({
+const idle = () => look(page, () => ({
   tools: ["#ruler-btn", "#zoom-in", "#zoom-out"].map((s) => document.querySelector(s).disabled),
   minimap: !document.querySelector("#minimap-btn")?.checkVisibility(),
   grid: !!document.querySelector("#grid-btn, #grid-pop, #grid"),
@@ -61,19 +40,20 @@ check(!at.middle, "with tips off the empty view holds nothing: " + at.middle);
 
 // the study's file read, Drive still silent: the Image box has the study's form, Drive's
 studyFile.release();
-const formed = await orMissed(page.waitForFunction(() => document.querySelector("#load")?.hasAttribute("data-remote"), null, { timeout: STEP }));
+const formed = await orMissed(until(page, () => document.querySelector("#load")?.hasAttribute("data-remote")));
 check(formed, "the Image box takes the study's form (Google Drive) before Drive answers");
-check(await page.evaluate(() => document.querySelector("#file").accept) === ".png", "the file chooser takes the study's types before Drive answers");
-drive.release();
-w.drive.hold = () => null;
+check(await look(page, () => document.querySelector("#file").accept) === ".png", "the file chooser takes the study's types before Drive answers");
+driveAnswers.release();
+w.driveHolds(null);
 await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
 
 // the toolbar's Model menu opens with no image, its picture showing what its toggles hide (req/shell/image/model-preview)
 const menu = async () => {
   const sum = page.locator("#model summary"), r = await sum.boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-  const got = await page.evaluate(() => { const m = document.querySelector("#model"); return { open: m.open, greyed: m.getAttribute("aria-disabled") === "true" }; });
-  await page.evaluate(() => { document.querySelector("#model").open = false; });
+  const got = await look(page, () => { const m = document.querySelector("#model"); return { open: m.open, greyed: m.getAttribute("aria-disabled") === "true" }; });
+  // closed again as it was opened
+  if (got.open) await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
   return got;
 };
 let m = await menu();
@@ -85,4 +65,4 @@ check(m.open && !m.greyed, "and with an image open", m);
 at = await idle();
 check(!at.tools.some(Boolean), "with an image open, the Ruler and Zoom are usable", at.tools);
 
-await done(0);
+await w.end();

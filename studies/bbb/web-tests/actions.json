@@ -1,0 +1,29 @@
+{
+ "output": {
+  "model": {
+   "format": "bbb-model/2",
+   "image": {"name":"drawn.tif","sha256":"abababababababababababababababababababababababababababababababab","width":200,"height":100,"um_per_px":0.17},
+   "um": 0.17,
+   "metrics": null,
+   "added": [],
+   "fragments": [
+    {"id":"f1","x":20,"y":20,"z":4,"box":[10,10,0,30,30,8],"voxels":900,"vessel":true},
+    {"id":"f2","x":150,"y":30,"z":2,"box":[140,20,0,160,40,5],"voxels":400,"vessel":true},
+    {"id":"f3","x":60,"y":80,"z":6,"box":[59,79,5,62,82,7],"voxels":6,"vessel":true}
+   ]
+  },
+  "hints": {"f3":{"reason":"small"}}
+ },
+ "actions": [
+  {"type":"approve","item":"f3"},
+  {"type":"reject","item":"f1"},
+  {"type":"approve","item":"f2"},
+  {"type":"undecide","item":"f2"},
+  {"type":"add","item":"u1","to":[50,50]},
+  {"type":"add","item":"u2","to":[120,70]},
+  {"type":"reject","item":"u1"},
+  {"type":"check-area","area":0,"grid":2,"box":[0,0,100,100],"on":true},
+  {"type":"check-area","area":1,"grid":2,"box":[100,0,200,100],"on":true},
+  {"type":"check-area","area":0,"grid":2,"box":[0,0,100,100],"on":false}
+ ]
+}

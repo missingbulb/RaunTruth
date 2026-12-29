@@ -31,6 +31,7 @@ export function asLoaded(roots, keep = () => false) {
       for (const a of [...el.attributes]) if (!was.has(a.name) && !kept(el, a.name)) el.removeAttribute(a.name);
       for (const [n, v] of was) if (el.getAttribute(n) !== v && !kept(el, n)) el.setAttribute(n, v);
       const now = [...el.childNodes], want = [...kids, ...now.filter((n) => n instanceof Element && !kids.includes(n) && kept(el, n))];
+      // redrawn whole: the nodes it loaded with, themselves put back
       if (want.length !== now.length || want.some((k, i) => now[i] !== k)) el.replaceChildren(...want);
       for (const [n, d] of texts) if (n.data !== d) n.data = d;
       if (value !== undefined && el.value !== value) el.value = value;

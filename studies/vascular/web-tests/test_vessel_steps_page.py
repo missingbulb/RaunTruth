@@ -1,5 +1,5 @@
 """req/vascular/truth/tasks, req/vascular/truth/widths and req/vascular/truth/keys: an area's four steps, Doubts,
-Junctions, Missed and Vessels, each answered by its keys, and the export (vessel_steps_driver.mjs, in headless Chromium
+Junctions, Missed and Vessels, each answered by its keys (vessel_steps_driver.mjs, in headless Chromium
 on a stack drawn there). SHOTS, when set, is a folder the driver saves a picture of each step into."""
 import json
 import os

@@ -1,6 +1,9 @@
 // Drives a browser that ran the app at the site's top, with its service worker registered there (OLD_SW, the
 // worker as it was), then the built site (SITE), and checks req/shell/site/app-address: the first visit to / shows the landing page and
 // ends that registration, and /app/ registers its own.
+// How it works: the site is the built one, served as the host serves it, once a server of its own has served an app at
+// the top with the worker as it was (no world serves either); it reads the browser's service worker registrations and
+// which worker controls the page, in a browser profile kept across the visits, before and after the built site.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/old_worker_driver.mjs SITE OLD_SW
 import fs from "node:fs";

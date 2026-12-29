@@ -1,14 +1,10 @@
 // Runs the model file's envelope (web/models/model_file.js) under Node, case by case, and prints each case's outcome as one
 // JSON object for test_model_envelope.py to judge.
 //   node web-tests/model_envelope_driver.mjs
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { studyDir } from "./repo_file.mjs";
+import * as ta from "../web/models/truth_actions.js";
+import * as mf from "../web/models/model_file.js";
+import * as fx from "./studies/teststudy/web/model/gt_actions.js";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ta = await import(path.join(repo, "web", "models", "truth_actions.js"));
-const mf = await import(path.join(repo, "web", "models", "model_file.js"));
-const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "model", "gt_actions.js"));
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
 const uncomma = (lines) => lines.map((l) => l.replace(/,$/, ""));
