@@ -76,10 +76,10 @@ SEEN = {'shown': 'on', 'disabled': 'off', 'held': 'held', 'folded': 'folded', 'h
 
 def derived(s):
     """What the rules may name besides the vars: the study makes ground truth for this user, and the image carries a model:
-    the algorithm's run, an annotation loaded, or the study's empty model Start New puts on it; always for a study that keeps
-    no GT actions (req/shell/annotate/choice)."""
+    the algorithm's run, an annotation loaded, or the study's empty model Start New puts on it; never for a study that keeps
+    no GT actions (req/shell/image/keys)."""
     return {**s, 'makesTruth': s['annotating'] and s['stage'] in ANNOTATING,
-            'hasModel': not s['keepsLog'] or s['counted'] or s['route'] in ('scratch', 'local', 'drive')}
+            'hasModel': s['keepsLog'] and (s['counted'] or s['route'] in ('scratch', 'local', 'drive'))}
 
 
 def nodes(tree, parent=None, depth=0):
