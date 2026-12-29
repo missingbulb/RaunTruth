@@ -18,7 +18,6 @@ export { PREVIEWS };
 export const VERSION = 2;
 
 /**
- * One image's entry in a previews file's index: its pages in the file, and what its preview needs to be drawn
  * One image's entry in a previews file's index: its pages in the file, its channels and what the file says of each
  * @typedef {{ name: string, sha256: string, page: number, pages: number, channels: number, said: FileChannel[] }} PreviewPages
  */
