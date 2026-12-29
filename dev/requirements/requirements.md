@@ -5642,7 +5642,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
-  machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
+  machine's load cannot fail it). A download of the repo that stands still for 20 s is given up and asked for again, the
+  second time with no such limit (asked for by the owner on 2026-12-29, after a checkout stood for five minutes).
+  The workflow holds the build and the tests alone; a job of any other kind joins it
   only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and its CPU
   seconds come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
   every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
