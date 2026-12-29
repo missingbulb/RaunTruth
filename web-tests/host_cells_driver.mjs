@@ -17,6 +17,7 @@ import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { idle } from "./page_until.mjs";
+import { frames } from "./page_frames.mjs";
 import { hostCovering } from "./instruments/host_cells.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { greyPng } from "./png_fixture.mjs";
@@ -180,6 +181,26 @@ try {
     check(asked.includes("down"), "the expired decoder sent the service worker to the host, which was down", asked);
     check(await opened(page, "kept.heic"), "the host down, the expired copy kept opens the HEIC", await said(page));
     await page.context().close();
+  }
+  // a loading that fails is under way until each of its reads has ended: the host down answers first, the site's own list late
+  {
+    const device = w.device(), ctx = await device.context(), wheels = held();
+    // the host's answers to Python's keeping and to the studies' listing, both read whole
+    let left = 2;
+    const answered = new Promise((ok) => ctx.on("response", (r) => { if (r.url().endsWith("/pyodide-lock.json")) r.finished().then(() => { if (!--left) ok(); }); }));
+    cdnReach(ctx, "down");
+    await ctx.route("**/vendor/wheels.json", async (route) => { await wheels.hold(); await route.continue(); });
+    await expecting(/503|not kept yet|could not be read/, async () => {
+      const page = await device.opens("teststudy", { until: "title" });
+      await wheels.asked;
+      await answered;
+      await frames(page, 3);
+      const doing = await page.evaluate(() => window.shellForTests.work.doing);
+      check(["Python's files kept", "the studies' files listed"].every((x) => doing.includes(x)), "Python's keeping and the studies' listing are under way while a read of theirs is", doing);
+      wheels.release();
+      await idle(page);
+      await ctx.close();
+    });
   }
   // Table 1's uncached x slow: the JPEG 2000 decoder, not kept, waits on the slow host and opens the pair once it answers
   {
