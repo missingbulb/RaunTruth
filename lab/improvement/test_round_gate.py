@@ -76,6 +76,14 @@ def test_an_item_a_person_added_to_a_live_list_since_the_last_round_starts_one(a
     assert 'item-1' in ' '.join(answer['context']) and 'item-0' not in ' '.join(answer['context'])
 
 
+def test_an_item_dated_the_day_of_the_last_round_counts(ask):
+    assert ask(commit(LIST), items=[(LIST, ['2026-12-22'])])['holds'] is True
+
+
+def test_a_live_list_a_person_removed_starts_none(ask):
+    assert ask(commit(LIST))['holds'] is False
+
+
 def test_a_live_list_changed_with_no_new_item_starts_none(ask):
     assert ask(commit(LIST), items=[(LIST, ['2026-12-01', '2026-12-20'])])['holds'] is False
 

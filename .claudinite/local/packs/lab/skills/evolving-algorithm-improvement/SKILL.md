@@ -1,6 +1,6 @@
 ---
 name: evolving-algorithm-improvement
-description: Building on what was added to the lab and studies since the last round. Use when the weekly improvement task runs, or when asked for a round.
+description: Building on what the lab and studies gained since the last round. Use for a weekly improvement round.
 metadata:
   body: workflow
   usage:

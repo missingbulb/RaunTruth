@@ -20,7 +20,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/dictionary-from-source` Every row of the ImageJ dictionary is read from the Java before it is added; only a command a trained model file decides is left unverified.
+- `req/lab/dictionary-from-source` Every row of the ImageJ dictionary is read from the Java before it is added;
+  only a command a trained model file decides is left unverified.
   <details>
 
   Set by the owner on 2026-12-29, who had the rows resting on documentation raised all at once, not one a week. Test:
@@ -101,7 +102,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   SHA-256, with its `tp`, `fp`, `fn`, `precision` and `recall`. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/round-on-additions` The weekly improvement round runs only when a person added something to build on since the last one: a study's algorithm, scorer, lab file or article, a trick, a recipe, or a live-list item.
+- `req/lab/round-on-additions` The weekly improvement round runs only when a person added something to build on
+  since the last one: a study's algorithm, scorer, lab file or article, a trick, a recipe, or a live-list item.
   <details>
 
   Set by the owner on 2026-12-29: the round was to "only add new things based on things that were meaningfully added
