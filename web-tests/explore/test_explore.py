@@ -372,6 +372,29 @@ def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     assert view_toggle == 0 and history_made == 1
 
 
+def test_a_row_that_moves_in_its_list_is_not_a_control_lost_by_undo():
+    # undo rebuilds the task list, so a done row's button sits at another li index; what undo must put back is each
+    # control as many times as it was there, never the place each has in a list
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const family = effects.families.find((f) => f.family === 'undo');
+    const row = (n) => ({ key: `#gt-tasks > li:nth-of-type(${n}) > div:nth-of-type(1) > button:nth-of-type(2)`, pressed: null, value: null });
+    const step = (before, after) => ({ family, action: { kind: 'click', key: '#gt-undo' }, after: { controls: after },
+      previous: { before: { controls: before }, action: { kind: 'click', key: '#fx-done' },
+        change: { controls: { added: [], removed: [], changed: ['#eh-list'] } } } });
+    const found = (before, after) => ORACLES.reverts(step(before, after)).length;
+    console.log(JSON.stringify([found([row(2)], [row(1)]), found([row(2)], []),
+      found([row(1), row(2)], [row(1)]), found([row(1)], [row(1), row(2)])]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    moved, lost, one_of_two_lost, one_too_many = json.loads(r.stdout)
+    assert moved == 0 and lost == 1
+    assert one_of_two_lost == 1 and one_too_many == 1
+
+
 def test_a_study_read_again_offline_with_no_copy_of_the_site_is_not_held_to_its_shell_states(tmp_path):
     # Start New, offline, mounts the study again, which reads its file again: the walk's device keeps no copy of the site
     # (no service worker), so the read fails and the study, its title still on show, does not come back in
