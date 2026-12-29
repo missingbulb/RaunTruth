@@ -31,7 +31,7 @@ export function change(before, after, outside) {
   const was = new Map(before.controls.map((c) => [c.key, c])), is = new Map(after.controls.map((c) => [c.key, c]));
   const controls = {
     added: [...is.keys()].filter((k) => !was.has(k)), removed: [...was.keys()].filter((k) => !is.has(k)),
-    changed: [...is.keys()].filter((k) => was.has(k) && ["text", "disabled", "pressed", "value"].some((f) => was.get(k)[f] !== is.get(k)[f])),
+    changed: [...is.keys()].filter((k) => was.has(k) && ["text", "disabled", "pressed", "selected", "value"].some((f) => was.get(k)[f] !== is.get(k)[f])),
   };
   return { categories: [...cats].sort(), controls, status: before.status !== after.status ? [before.status, after.status] : null,
     notice: before.notice !== after.notice ? after.notice : undefined };

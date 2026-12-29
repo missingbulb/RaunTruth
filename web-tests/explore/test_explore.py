@@ -154,6 +154,19 @@ def test_a_dialog_whose_words_alone_change_is_not_a_dead_control(tmp_path):
     assert not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
 
 
+def test_a_row_picked_in_a_list_is_a_change():
+    # a click on an image listed selects it, which its row alone shows, as a look at the dialog's words does not
+    script = """
+    import { change } from './oracles.mjs';
+    const st = (selected) => ({ url: '', html: {}, classes: [], storage: {}, dialogs: [], open: [], controls: [{ key: '#row', selected }] });
+    const outside = { writes: [], settings: [], asked: [], popups: [], downloads: [], dialogs: [] };
+    console.log(JSON.stringify([change(st('false'), st('true'), outside), change(st('true'), st('true'), outside)].map((c) => c.controls.changed)));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [['#row'], []]
+
+
 def test_a_tag_refused_again_where_the_refusal_still_stands_is_not_a_dead_control(tmp_path):
     # Enter was refused, saying why under the field; Add says the same, still on show (missingbulb/RaunTruth#1818)
     field = '#detail-pane .tag-field'
@@ -185,7 +198,7 @@ def test_a_refusal_the_walk_itself_caused_is_not_the_pages_fault(tmp_path):
         assert not [f for f in run['findings'] if f['oracle'] == 'console'], run['findings']
 
 
-def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page(tmp_path):
+def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page():
     # Python unloaded holds no memory, so the status bar shows none (missingbulb/RaunTruth#1820)
     script = """
     import { waitsOn } from './oracles.mjs';
