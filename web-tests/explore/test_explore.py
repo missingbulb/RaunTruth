@@ -148,6 +148,7 @@ TIP_PAGED = [{'kind': 'click', 'key': '#sb-version', 'text': ''},
 
 
 def test_a_dialog_whose_words_alone_change_is_not_a_dead_control(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
     # Next tip draws another tip in the same dialog, no control of it changed (missingbulb/RaunTruth#1815)
     run = replayed(tmp_path, 'visitor', TIP_PAGED)
     assert [s['error'] for s in run['steps']] == [None] * 3, run['steps']
@@ -168,6 +169,7 @@ def test_a_row_picked_in_a_list_is_a_change():
 
 
 def test_a_tag_refused_again_where_the_refusal_still_stands_is_not_a_dead_control(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
     # Enter was refused, saying why under the field; Add says the same, still on show (missingbulb/RaunTruth#1818)
     field = '#detail-pane .tag-field'
     run = replayed(tmp_path, 'owner-setup', [
@@ -179,6 +181,7 @@ def test_a_tag_refused_again_where_the_refusal_still_stands_is_not_a_dead_contro
 
 
 def test_a_refusal_the_walk_itself_caused_is_not_the_pages_fault(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
     # Google throttles, and the page, signed out and opened on another study, says each study's file it could not read; a member signs
     # out of a private study and starts an analysis, whose areas Drive then refuses (missingbulb/RaunTruth#1819)
     throttled = replayed(tmp_path / 'throttled', 'owner', [
