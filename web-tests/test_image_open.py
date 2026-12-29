@@ -1,7 +1,7 @@
 """req/shell/image/open: the page reads and shows the image itself (web/formats/image_open.js, under Node through
 image_open_driver.mjs). On TIFFs written by tifffile in the shapes the studies meet, its 8-bit planes and slices are
 the rule's own in numpy (numpy_view.py) to the bit, and so are its channels' names and colours and what it says of
-the file; a study's upper quantile, its black-point method and an 8-bit image kept as stored are honoured. A HEIC photo is
+the file, its scale in whichever unit it was saved; a study's upper quantile, its black-point method and an 8-bit image kept as stored are honoured. A HEIC photo is
 decoded by the page's own libheif build to the pixels Pillow's HEIF plugin reads."""
 import json
 import os
@@ -59,6 +59,43 @@ def test_an_imagej_hyperstack_with_colours_labels_scale_and_spacing(tmp_path):
     got, = opened(tmp_path, {'file': p})
     same_as_the_viewer(p, got)
     assert got['Z'] == 5 and [c['colour'] for c in got['channels']] == ['#ff0000', '#00ff00']
+
+
+# what an ImageJ header says of a pixel 1/5 of the unit wide and high, and the µm it means: across, down, between slices
+UNITS = {
+    'micron': ('unit=micron\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    # ImageJ's own way of keeping the µm a person typed as um
+    'escaped': ('unit=\\u00B5m\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'greek mu': ('unit=\\u03BCm\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'latin-1': ('unit=\xb5m\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'utf-8': ('unit=\xc2\xb5m\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'microns': ('unit=Microns\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'micrometer': ('unit=micrometer\nspacing=0.5\n', (0.2, 0.2, 0.5)),
+    'nm': ('unit=nm\nspacing=500\n', (0.0002, 0.0002, 0.5)),
+    'mm': ('unit=mm\nspacing=0.5\n', (200, 200, 500)),
+    'cm': ('unit=cm\nspacing=0.5\n', (2000, 2000, 5000)),
+    'inch': ('unit=inch\nspacing=0.5\n', (5080, 5080, 12700)),
+    'its own unit down and between slices': ('unit=micron\nyunit=nm\nzunit=nm\nspacing=500\n', (0.2, 0.0002, 0.5)),
+    # ImageJ reads a step saved below zero, a stack taken downwards, as its size
+    'downwards': ('unit=micron\nspacing=-0.5\n', (0.2, 0.2, 0.5)),
+    'no step': ('unit=micron\n', (0.2, 0.2, None)),
+    'not a length': ('unit=pixel\nspacing=0.5\n', (None, None, None)),
+    'no unit': ('spacing=0.5\n', (None, None, None)),
+}
+
+
+def test_a_scale_in_any_length_imagej_writes_is_read_in_microns(tmp_path):
+    jobs = []
+    for name, (said, _) in UNITS.items():
+        p = str(tmp_path / f'{name}.tif')
+        header = f'ImageJ=1.54p\nimages=2\nslices=2\n{said}'.encode('latin-1')
+        tifffile.imwrite(p, noise((2, 4, 5), np.uint8, 1), description=header, resolution=(5, 5), metadata=None)
+        jobs.append({'file': p})
+    for (name, (_, want)), got in zip(UNITS.items(), opened(tmp_path, *jobs), strict=True):
+        assert (got['um'], got['umY'], got['spacing']) == tuple(w and pytest.approx(w) for w in want), name
+        assert '\\u0' not in json.dumps(got['more'], ensure_ascii=False), f'{name}: the header is shown as it reads'
+        if want[0]:
+            assert (got['shape']['um'], got['shape']['spacing']) == (pytest.approx(want[0]), want[2] and pytest.approx(want[2])), f'{name}, in the file list'
 
 
 def test_plain_pages_are_its_slices(tmp_path):
