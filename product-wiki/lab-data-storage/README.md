@@ -122,15 +122,17 @@ All accessed 2026-12-29.
 - [4] Ithaka S+R US Faculty Survey 2018,
   https://sr.ithaka.org/wp-content/uploads/2019/03/SR-Report-US-Faculty-Survey-2018-04122019.pdf
 - [5] Digital Research Alliance of Canada, Researcher Council cloud survey report (2023),
-  https://zenodo.org/records/7909085/files/Alliance%20Researcher%20Council%20Cloud%20Survey%20Report_ENGLISH_Final.pdf
-- [6] Karolinska Institutet, data management using OMERO, https://ki.se/en/research/data-management-using-omero ;
-  Charles University imaging facility storage guidelines, https://web.natur.cuni.cz/sekce-bi/VMCF/storage-guidelines/ (both snippet only)
+  https://zenodo.org/records/7909085 (the report PDF in that record)
+- [6] Karolinska Institutet, data management using OMERO,
+  https://ki.se/en/research/data-management-using-omero ; Charles University imaging
+  facility storage guidelines, https://web.natur.cuni.cz/sekce-bi/VMCF/storage-guidelines/ (both snippet only)
 - [7] Spam Resource, ranking mailbox providers (November 2024),
   https://www.spamresource.com/2024/11/fun-with-data-ranking-mailbox-providers.html
 - [8] Inside Higher Ed (25 May 2017), https://www.insidehighered.com/index%2Ephp/node/13577
 - [9] Google Workspace for Education storage overview,
   https://knowledge.workspace.google.com/admin/getting-started/editions/overview-of-google-workspace-for-education-storage?hl=en
-- [10] UC Irvine OIT, Google storage tiers (6 April 2023), https://www.oit.uci.edu/2023/04/06/introducing-google-storage-tiers
+- [10] UC Irvine OIT, Google storage tiers (6 April 2023),
+  https://www.oit.uci.edu/2023/04/06/introducing-google-storage-tiers
 - [11] CU Boulder OIT, Google storage limitations,
   https://oit.colorado.edu/services/messaging-collaboration/google-workspace/google-storage-limitations
 - [12] Microsoft Learn, pooled storage management for Microsoft 365 Education,
