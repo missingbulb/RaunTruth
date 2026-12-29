@@ -1,6 +1,7 @@
 // A TIFF read whole (an ImageJ hyperstack, an OME-TIFF in one file, or plain pages; uncompressed, LZW, Deflate or
 // PackBits, in strips or tiles), and a TIFF written as ImageJ reads it.
 "use strict";
+import { unescaped } from "./length_units.js";
 
 /**
  * @typedef {[numerator: number, denominator: number]} Rational
@@ -234,7 +235,7 @@ function readIJ(counts, data, little) {
   return out;
 }
 
-const keyed = (/** @type {string} */ text) => Object.fromEntries(text.split("\n").map((l) => l.match(/^([^=]+)=(.*)$/)).filter(Boolean).map((m) => [/** @type {RegExpMatchArray} */ (m)[1].trim(), /** @type {RegExpMatchArray} */ (m)[2].trim()]));
+const keyed = (/** @type {string} */ text) => Object.fromEntries(unescaped(text).split("\n").map((l) => l.match(/^([^=]+)=(.*)$/)).filter(Boolean).map((m) => [/** @type {RegExpMatchArray} */ (m)[1].trim(), /** @type {RegExpMatchArray} */ (m)[2].trim()]));
 
 // What a TIFF holds and how to read any one plane of it: {W, H, bps, sampleFormat, C, Z, T, names, xres, yres,
 // resUnit, ij (the ImageJ header's fields), meta (ImageJ's metadata), plane(c, z, t) -> its pixels, little-endian}

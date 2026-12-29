@@ -3,6 +3,7 @@
 // PNG's chunks. Each field is [label, text]; a binary blob (a maker note, a profile's bytes) is named, with BLOB for
 // its text, and a list of more than MOST values with how many it holds.
 "use strict";
+import { unescaped } from "./length_units.js";
 import { ifdAt } from "./tiff_file.js";
 /** @import { Ifd, Rational, TagValue } from "./tiff_file.js" */
 
@@ -163,7 +164,7 @@ function tiff(b, v) {
   const ifd = v.getUint32(4, little), desc = ifdAt(v, ifd, little)[270];
   const ij = typeof desc === "string" && desc.startsWith("ImageJ=");
   const { fields, all } = exifFields(v, ifd, little, new Set(ij ? [270] : []));
-  if (ij) for (const l of desc.split("\n")) { const m = l.match(/^([^=]+)=(.*)$/); if (m && m[2].trim()) fields.push([`ImageJ ${m[1].trim()}`, m[2].trim().slice(0, LONGEST)]); }
+  if (ij) for (const l of unescaped(desc).split("\n")) { const m = l.match(/^([^=]+)=(.*)$/); if (m && m[2].trim()) fields.push([`ImageJ ${m[1].trim()}`, m[2].trim().slice(0, LONGEST)]); }
   return { fields, facts: photoFacts(all) };
 }
 
