@@ -1,6 +1,6 @@
 {
   "id": "improvement-round",
-  "description": "Builds on what people added since the last round - ground truth, algorithm versions, tricks, recipes, articles, live-list items - by trying it where it could help the studies' algorithms, and logs what that gained. It does no upkeep of its own.",
+  "description": "Grows the lab's shared tricks and recipes from what people added since the last round - algorithm versions, tricks, recipes, articles, live-list items - and logs what that gained. It works on no study's algorithm and does no upkeep.",
   "trigger": "schedule",
   "preconditions": [
     "schedule:at-most-weekly",

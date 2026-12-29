@@ -107,7 +107,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   <details>
 
   Set by the owner on 2026-12-29: the round was to "only add new things based on things that were meaningfully added
-  between runs, and not just do random housekeeping". A task's own commits, the owner's merge of a task's pull request,
+  between runs, and not just do random housekeeping", and to grow the shared tricks alone: it tries nothing on a
+  study and changes no study's files. A task's own commits, the owner's merge of a task's pull request,
   tests, READMEs and re-worded list items start none. Test: `lab/improvement/test_round_gate.py`.
   </details>
 

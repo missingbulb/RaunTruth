@@ -1,6 +1,6 @@
 # The judge's brief
 
-A prompt for a fresh subagent (exploring-the-ui, step 6): one judge for up to eight findings. Replace `{{FINDINGS}}`
+A prompt for a fresh subagent (exploring-the-ui, step 4): one judge for up to eight findings. Replace `{{FINDINGS}}`
 (for each: a number; who found it and as which character; what was done, expected and seen; the paths of its before
 and after
 screenshots and of its `session.md` or `summary.md`; its line of `confirmed.json` where it has one), and hand over
@@ -39,3 +39,17 @@ requirement and its id; why you chose the name over its nearest rival; how sure 
 mind. For a misunderstanding also: what the person tried to do, what they expected and what on the screen led them
 to, how many people you think would read it so, and the best form of each choice the owner has: leave it, change the
 words or the look, or change what the page does.
+
+**A user's session** may stand among the findings, given as its `session.md` and what the person came for. Say how it
+really went, before anything the person reports of it: under "What was really left behind" that file lists what
+changed on Drive and in the browser, the files themselves beside it; the last screenshots show where they stood. For a
+goal that leaves nothing behind, such as finding something out, hold what they say they learned against what the world
+is. Then name it one of:
+
+- **done**: they got what they came for, and knew it;
+- **unknowing**: they got it, and were not sure or thought they had not;
+- **fooled**: they were sure they had it, and had not;
+- **gave-up**: they did not, and knew it. Say so too of one whose actions ran out.
+
+Say what in the evidence shows it, and for all but **done**, what on the screen misled or stopped them. That is a
+finding of its own: name it by the list above as well.

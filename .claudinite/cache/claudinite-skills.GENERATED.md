@@ -36,10 +36,10 @@ and an edit made another way is caught at Stop.
 | `designing-a-scoring-method` | lab | How a study scores its algorithm against ground truth. Use for a first scorer, when its precision and recall are questioned, or when progress leaves the score unmoved. |
 | `designing-ground-truth-tasks` | nor-finder | How a study's page lets a person make ground truth. Use when building, changing or reviewing any study's ground-truth controls, in Setup, Develop or Analyze. |
 | `designing-task-uis` | nor-finder | Designing or reviewing a UI built around a person doing a task, such as tagging ground truth on desktop or phone. |
-| `evolving-algorithm-improvement` | lab | Building on what the lab and studies gained since the last round. Use for a weekly improvement round. |
+| `evolving-algorithm-improvement` | lab | Growing the lab's shared tricks and recipes from what was added since the last round. Use for a weekly improvement round. |
 | `explaining-to-a-child` | lab | New algorithm directions from fresh subagents explaining to a five-year-old how to solve the visual task. Use when algorithm-ideation picks this route, or before rebuilding a candidate generator. |
 | `explore-link` | product-wiki | Mine one URL for product, market, usage and pricing insights and fold them into a product-wiki page. Use on "/explore-link <url>", or when handed a link for the wiki. |
-| `exploring-the-ui` | nor-finder | The page's final check before hand-off, by QA, user, designer and security personas walking it in worlds on the tests' fakes, each finding judged. Use when finishing feature work. |
+| `exploring-the-ui` | nor-finder | The page's final check before hand-off: users with goals and wandering testers walk it in made-up worlds. Use when finishing feature work. |
 | `extract-from-activity` | claudinite | Mine a window of a repo's commits, merged PRs and issues for durable lessons and land them in its local packs. Use when asked what recent work taught. |
 | `extract-from-conversations` | claudinite | Mine an agent-user conversation for friction-driven lessons and land them in the repo's local packs. Use on a session transcript or conversation log, or when asked for a retrospective. |
 | `extract-from-instructions` | claudinite | Convert a repo's existing CLAUDE.md into its local pack, with the owner's approval. Use when adopting Claudinite on a repo that has one, or asked to convert one. |

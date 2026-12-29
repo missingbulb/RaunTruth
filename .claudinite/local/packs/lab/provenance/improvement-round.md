@@ -21,3 +21,14 @@
 - **Mechanism:** a task-local term, `improvement-material-added`, over the commits since the last
   round; `substantive-change` holds on almost every week's page work.
 - **Rejected:** keeping a calendar-only scouting round, whose finds were patch-level releases.
+
+## 2026-12-29 · policy-changed · a round grows the shared tricks alone, and tries nothing on a study
+- **Source:** the owner, asked whether to drop the step that tried additions on studies' images:
+  "Tricks only".
+- **Reason:** the owner wants no weekly work on each study's algorithm; no scheduled round had ever
+  fetched a study's image.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Mechanism:** the same task and gate, which a study's change still opens, new tricks coming from
+  new versions.
+- **Rejected:** dropping the round whole.

@@ -1,8 +1,9 @@
-// Who walks the page this time (nor-finder's exploring-the-ui skill): the sessions of a user, a designer and a security
-// persona, each in a world as one of the characters of personas.json, whose interests, peeves and habits differ. A seed,
-// the week's number say, picks them in turn, so that weeks one after another go through every character and every goal.
-// Each session's folder is given its brief filled in, and the command that starts the session is printed.
-//   node web-tests/explore/cast.mjs --seed 53 [--users 3] [--designers 1] [--security 2] [--worlds owner,annotator] [--out DIR]
+// Who walks the page this time (nor-finder's exploring-the-ui skill): one pool, every character of personas.json, each in
+// a world. A user comes for one of the world's goals; a QA tester, a designer and a security tester wander. A seed, the
+// week's number say, moves everyone on to other places, so that in time each character meets each world, and each user
+// each goal. Each session's folder is given its brief filled in, and the command that starts the session is printed.
+//   node web-tests/explore/cast.mjs --seed 53 [--users N] [--qa N] [--designers N] [--security N] [--steps 25] [--worlds owner,annotator] [--out DIR]
+//       a count left out is every character of that kind, and two security testers, who go in turn
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +11,10 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRIEFS = path.join(HERE, "..", "..", ".claudinite", "local", "packs", "nor-finder", "skills", "exploring-the-ui");
-const COUNTS = { user: 3, designer: 1, security: 2 };
+// how many actions on the page a walk has: each costs more than the last, everything before it being read again
+const STEPS = 25;
+// a security tester reads code between actions, which costs twice another's walk
+const COUNTS = { security: 2 };
 
 export const personas = () => JSON.parse(fs.readFileSync(path.join(HERE, "personas.json"), "utf8"));
 export const worlds = () => Object.fromEntries(fs.readdirSync(path.join(HERE, "worlds")).filter((f) => f.endsWith(".json")).sort()
@@ -23,26 +27,33 @@ const mayAttack = (w) => !!w.user && !(w.drive.writers || []).includes(w.user.em
 
 export function cast({ seed, counts = {}, only = null }) {
   const all = Object.entries(worlds()).filter(([name, w]) => (!only || only.includes(name)) && w.goals && atADesk(w)), people = personas();
-  const n = { ...COUNTS, ...counts };
   // each world's first goal, then each one's second: neighbours in the list are different people
   const most = Math.max(0, ...all.map(([, w]) => w.goals.goals.length));
-  const errands = Array.from({ length: most }, (_, k) => all.filter(([, w]) => w.goals.goals[k]).map(([world, w]) => ({ world, person: w.goals.person, goal: w.goals.goals[k] }))).flat();
-  const flows = all.map(([world, w]) => ({ world, person: w.goals.person, goal: w.goals.goals.map((g) => `- ${g}`).join("\n") }));
-  const targets = all.filter(([, w]) => mayAttack(w)).map(([world, w]) => ({ world, person: w.goals.person }));
-  const turn = (persona, places) => Array.from({ length: places.length ? Math.min(n[persona], persona === "user" ? places.length : n[persona], people[persona].length) : 0 }, (_, i) => {
-    const k = seed * n[persona] + i, who = people[persona][k % people[persona].length];
-    return { persona, character: who.id, ...places[k % places.length], ...(who.goal ? { goal: who.goal } : {}) };
+  const errands = Array.from({ length: most }, (_, k) => all.filter(([, w]) => w.goals.goals[k])
+    .map(([world, w]) => ({ world, person: w.goals.person, goal: w.goals.goals[k], goalId: `${world}-${k + 1}` }))).flat();
+  const at = (list) => list.map(([world, w]) => ({ world, person: w.goals.person }));
+  const places = { user: errands, qa: at(all), designer: at(all), security: at(all.filter(([, w]) => mayAttack(w))) };
+  return Object.entries(places).flatMap(([persona, where]) => {
+    const who = people[persona], n = Math.min(counts[persona] ?? COUNTS[persona] ?? who.length, who.length, persona === "user" ? where.length : Infinity);
+    if (!where.length || !n) return [];
+    // each character goes on one place a week, the characters of one week spread over the places
+    const apart = Math.max(1, Math.floor(where.length / who.length));
+    return Array.from({ length: n }, (_, i) => {
+      const c = (seed * n + i) % who.length, k = seed + (who.length > where.length ? i : c * apart);
+      // start: how far down what the page offers a wanderer begins, in percent, another place each time
+      return { persona, character: who[c].id, ...where[k % where.length], start: (c * 37 + seed * 11) % 100 };
+    });
   });
-  return [...turn("user", errands), ...turn("designer", flows), ...turn("security", targets)];
 }
 
 const quoted = (s) => `'${s.replace(/'/g, "'\\''")}'`;
-// a brief's part for the subagent, below its line, with everything it names filled in
-export function brief(session, page) {
+// what a file of the skill's says below its line
+const part = (name) => fs.readFileSync(path.join(BRIEFS, `${name}.md`), "utf8").split(/^---$/m).slice(1).join("---").trim();
+export function brief(session, page, steps = STEPS) {
   const who = personas()[session.persona].find((p) => p.id === session.character);
   const character = `${who.about} You care most about ${who.interest}. What annoys you: ${who.peeve}. Your way: ${who.habit}.`;
-  const filled = { PERSON: session.person, GOAL: session.goal, FLOWS: session.goal, CHARACTER: character, PAGE: page };
-  return fs.readFileSync(path.join(BRIEFS, `${session.persona}-brief.md`), "utf8").split(/^---$/m).slice(1).join("---").trim()
+  const filled = { PERSON: session.person, GOAL: session.goal, CHARACTER: character, PAGE: page, STEPS: steps, START: session.start };
+  return part(`${session.persona}-brief`).replace("{{COMMANDS}}", () => part("page-commands")).replace("{{WANDER}}", () => part("wander"))
     .replace(/\{\{(\w+)\}\}/g, (_, k) => filled[k]) + "\n";
 }
 
@@ -52,12 +63,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const only = args.worlds?.split(",") ?? null, unknown = only?.filter((w) => !worlds()[w]) ?? [];
   if (unknown.length) { console.error(`no such world: ${unknown.join(", ")}`); process.exit(2); }
   const out = path.resolve(args.out || path.join(os.tmpdir(), "explore", `cast-${args.seed}`));
-  const counts = Object.fromEntries([["user", args.users], ["designer", args.designers], ["security", args.security]].filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
+  const counts = Object.fromEntries([["user", args.users], ["qa", args.qa], ["designer", args.designers], ["security", args.security]].filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
+  const steps = Number(args.steps ?? STEPS);
+  if (!(Number.isInteger(steps) && steps > 0)) { console.error("--steps takes how many actions each walk may have."); process.exit(2); }
   for (const s of cast({ seed: Number(args.seed), counts, only })) {
     const dir = path.join(out, `${s.persona}-${s.character}-${s.world}`);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "brief.md"), brief(s, path.join(dir, "page")));
-    console.log(`${s.persona}, ${s.character}, in ${s.world}: hand a fresh subagent ${path.join(dir, "brief.md")} once this has started its page:`);
-    console.log(`node web-tests/explore/session.mjs start --world ${s.world} --persona ${s.persona} --character ${s.character} --person ${quoted(s.person)} --goal ${quoted(s.goal.replace(/\n/g, " "))} --out ${dir}\n`);
+    fs.writeFileSync(path.join(dir, "brief.md"), brief(s, path.join(dir, "page"), steps));
+    console.log(`${s.persona}, ${s.character}, in ${s.world}${s.goalId ? `, for goal ${s.goalId}` : ", wandering"}: hand a fresh subagent ${path.join(dir, "brief.md")} once this has started its page:`);
+    console.log(`node web-tests/explore/session.mjs start --world ${s.world} --persona ${s.persona} --character ${s.character} --person ${quoted(s.person)} ${s.goal ? `--goal ${quoted(s.goal)} ` : ""}--steps ${steps} --out ${dir}\n`);
   }
 }
