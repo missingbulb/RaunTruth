@@ -137,10 +137,12 @@ export const ORACLES = {
     // undo puts back the last change to the history, which a step that made none (a view toggle) is not
     const made = s.previous.change?.controls ?? { added: [], removed: [], changed: [] };
     if (s.family.after && ![...made.added, ...made.removed, ...made.changed].some((k) => new RegExp(s.family.after).test(k))) return [];
-    // a list rebuilt puts a row at another place, which is not a control lost: places in a list are not part of a key
+    // a list rebuilt puts a row at another place, which is not a control lost: a key leaves its place out,
+    // and rows then alike are told by how many there are
     const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved/.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
     const was = keys(s.previous.before), is = keys(s.after);
-    const lost = was.filter((k) => !is.includes(k)), more = is.filter((k) => !was.includes(k));
+    const beyond = (these, those) => { const left = [...those]; return these.filter((k) => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); return i < 0; }); };
+    const lost = beyond(was, is), more = beyond(is, was);
     if (!lost.length && !more.length) return [];
     return [{ class: "unfamiliar", sig: `reverts ${s.family.family}`, what: `${where(s.action)} did not put back what ${where(s.previous.action)} changed: missing ${lost.slice(0, 4).join("; ")}; extra ${more.slice(0, 4).join("; ")}` }];
   },
