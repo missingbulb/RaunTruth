@@ -18,3 +18,11 @@
 - **Model:** claude-opus-5-5
 - **Mechanism:** the task's steps 2 and 4 point at the exploring-the-ui skill's generalizing step.
 - **Retire when:** the explorer generalizes a shrunk finding itself.
+
+## 2026-12-29 · reworded · a run files one issue holding all its new findings, not one a finding
+- **Source:** the owner: "I want explorer runs to create only one github issue per run, not one per
+  finding."
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Rejected:** adding recurrences to the new issue; they stay a comment where the finding was first
+  filed.
