@@ -10,7 +10,7 @@
 import { readTiff, fromPlanes } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
-import { MICRONS } from "./stack.js";
+import { headerUnits } from "./length_units.js";
 import { hostLoad, tryAgain } from "./package_host.js";
 /** @import { FileChannel } from "./channels.js" */
 /** @import { Field, FileFormat } from "./file_fields.js" */
@@ -163,7 +163,7 @@ function pairPlanes(p) {
   const lut = (/** @type {string} */ hex) => { const l = new Array(768).fill(0), [r, g, bl] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)); l[255] = r; l[511] = g; l[767] = bl; return l; };
   const luts = p.channels.every((c) => c.colour) ? p.channels.map((c) => lut(/** @type {string} */ (c.colour))) : [];
   return { W: p.W, H: p.H, bps: p.bps, sampleFormat: 1, C: p.C, Z: p.Z, T: 1, names: p.channels.map((c) => c.name || ""),
-    ij: p.um ? { unit: MICRONS[0] } : null, meta: { luts }, xres: p.um ? [1, p.um] : null, yres: p.um ? [1, p.um] : null, resUnit: null,
+    ij: p.um ? { unit: "micron" } : null, meta: { luts }, xres: p.um ? [1, p.um] : null, yres: p.um ? [1, p.um] : null, resUnit: null,
     plane: async (c, z) => p.planes[c][z] };
 }
 
@@ -261,9 +261,9 @@ export function fromPixels(W, H, rgba, view = {}, said = null) {
  */
 export async function openTiff(b, view = {}) {
   const t = readTiff(b), tags = t.tags, ij = t.ij || {};
-  const unit = String(ij.unit || "").toLowerCase(), microns = MICRONS.includes(unit);
-  const side = (/** @type {Rational | null} */ r) => (microns && r && r[0] ? r[1] / r[0] : null);
-  const um = side(t.xres), umY = side(t.yres);
+  const units = headerUnits(ij);
+  const side = (/** @type {Rational | null} */ r, /** @type {number | null} */ unit) => (unit && r && r[0] ? (r[1] / r[0]) * unit : null);
+  const um = side(t.xres, units.across), umY = side(t.yres, units.down);
   const rgb = /** @type {number} */ (tags[277]?.[0]) >= 3;
   const n = rgb ? Math.min(3, t.C) : Math.min(t.C, MOST);
   const luts = t.meta.luts || [];
@@ -291,7 +291,7 @@ export async function openTiff(b, view = {}) {
   info.push(["Channels", n === t.C || rgb ? String(t.C) : `${t.C}, the first ${n} shown`]);
   const saved = text(305) || (ij.ImageJ ? `ImageJ ${ij.ImageJ}` : "");
   if (saved) info.push(["Saved by", saved]);
-  const spacing = microns && ij.spacing ? Number(ij.spacing) : null;
+  const spacing = units.deep && ij.spacing ? Math.abs(Number(ij.spacing)) * units.deep || null : null;
   return shown(W, H, t.Z, raw, said, view, rgb ? "photo" : "tiff", { um, umY, spacing, info });
 }
 

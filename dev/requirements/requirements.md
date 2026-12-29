@@ -2557,7 +2557,8 @@ nobody has decided: what the page does there is not a requirement yet.
   colour the file displays it in, a z-stack flattened (each pixel the brightest of every slice) and slice by
   slice. An ImageJ file's pixel size and z-step are read in µm whichever length they were saved in: µm as ImageJ and
   others spell it, nm, mm or cm, and a z-step in a unit of its own (owner, 2026-12-29), and the metre and inch ImageJ
-  also knows; one in no known length gives no scale. Each channel's contrast is set once over the whole stack, never per slice, so signal that fades with
+  also knows; one in no known length gives no scale.
+  Each channel's contrast is set once over the whole stack, never per slice, so signal that fades with
   depth still looks faded: between its 0.5% quantile and its 99.8% one, or the upper quantile the study's
   `view.upper` sets, its black point then lifted where its black-point method measures the background on the
   channel's histogram in that window (set by the owner on 2026-11-08). The method is a preference the viewer takes
