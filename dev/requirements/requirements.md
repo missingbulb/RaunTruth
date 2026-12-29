@@ -3762,7 +3762,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the two a click puts right, shining: each opens the guide to Google's window (`req/shell/account/consent-guide`),
   Allow asking again for the permission left out, and the message goes once Google gave it. A reason that does not
   fit beside what failed is left to the help, which keeps the store's own words, and a long file name is shortened
-  in its middle. An error's words are in its help whole, for a bar too narrow to show them. Python's own words of an
+  in its middle. Python's own words of an
   error are let be longer. Test: `web-tests/test_status_words.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
