@@ -5482,6 +5482,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
   then its name and description, which the control shows as they are typed. A line under the title says that these
   are only defaults, which everyone can change for themselves, so that the study's owner need not weigh them.
+  The line's words were approved by the owner on 2026-12-29.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). Depth colouring is built: each channel's row has
   the 3D view's Colour by depth tick and, ticked, its palette picker in the colour picker's place, the same code
