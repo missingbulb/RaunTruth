@@ -1,6 +1,6 @@
 {
   "id": "ui-walk",
-  "description": "Walks the built page in every world of the explorer, at random and as user, designer and security personas, judges what they find, files one issue a run with the real problems and misunderstandings, and fixes the explorer's own mistakes.",
+  "description": "Walks the built page as nineteen people, users with goals and QA, designer and security testers wandering, and at random in every world; judges what they find, files one issue a run with the real problems and misunderstandings, and fixes the explorer's own mistakes.",
   "trigger": "schedule",
   "preconditions": [
     "schedule:at-most-weekly",

@@ -971,41 +971,108 @@ def test_only_a_security_persona_has_the_commands_no_one_at_the_screen_has(tmp_p
         s.page('end')
 
 
-def test_the_weeks_cast_every_character_and_every_goal_in_turn():
+def test_everyone_walks_every_week_the_security_testers_in_turn_and_meets_every_place_in_time():
     got = node("""
     import { cast, personas, worlds } from './cast.mjs';
-    const weeks = Array.from({ length: 52 }, (_, w) => cast({ seed: w + 1 }));
+    const weeks = Array.from({ length: 104 }, (_, w) => cast({ seed: 2900 + w }));
     console.log(JSON.stringify({ weeks, personas: personas(), worlds: worlds() }));
     """)
-    for kind, people in got['personas'].items():
-        assert len(people) >= 5, kind
-        seen = [s for week in got['weeks'] for s in week if s['persona'] == kind]
-        assert {s['character'] for s in seen} == {p['id'] for p in people}, kind
-    # one week never sends the same character twice, nor two users after the same thing
+    everyone = {(kind, p['id']) for kind, people in got['personas'].items() for p in people}
+    assert {k for k, _ in everyone} == {'user', 'qa', 'designer', 'security'}
     for week in got['weeks']:
-        assert len({(s['persona'], s['character']) for s in week}) == len(week)
-        assert len({(s['world'], s['goal']) for s in week if s['persona'] == 'user'}) == len([s for s in week if s['persona'] == 'user'])
+        others = [(s['persona'], s['character']) for s in week if s['persona'] != 'security']
+        assert sorted(others) == sorted(p for p in everyone if p[0] != 'security')
+        # their walks cost twice another's, so two go each week
+        assert len({s['character'] for s in week if s['persona'] == 'security'}) == len(week) - len(others) == 2
+        users = [s for s in week if s['persona'] == 'user']
+        assert len({(s['world'], s['goal']) for s in users}) == len(users)
+        # only a user comes for something; the rest wander
+        assert all(s.get('goal') for s in users) and not any(s.get('goal') for s in week if s['persona'] != 'user')
     desks = {n: w for n, w in got['worlds'].items() if not w.get('viewport') or w['viewport']['width'] >= 600}
-    walked_goals = {(s['world'], s['goal']) for week in got['weeks'] for s in week if s['persona'] == 'user'}
-    assert walked_goals == {(n, g) for n, w in desks.items() for g in w['goals']['goals']}
+    goals = {(n, g) for n, w in desks.items() for g in w['goals']['goals']}
+    walks = [s for week in got['weeks'] for s in week]
+    # every goal is tried by every kind of user, not by the same few each time
+    assert {(s['character'], s['world'], s['goal']) for s in walks if s['persona'] == 'user'} == {(p['id'], *g) for p in got['personas']['user'] for g in goals}
+    for kind in ('qa', 'designer'):
+        assert {(s['character'], s['world']) for s in walks if s['persona'] == kind} == {(p['id'], n) for p in got['personas'][kind] for n in desks}, kind
     # someone attacking a study is not who runs it
-    for s in (s for week in got['weeks'] for s in week if s['persona'] == 'security'):
+    attacks = [s for s in walks if s['persona'] == 'security']
+    attackable = {n for n, w in desks.items() if w['user'] and w['user']['email'] not in w['drive']['writers']}
+    assert {(s['character'], s['world']) for s in attacks} == {(p['id'], n) for p in got['personas']['security'] for n in attackable}
+    for s in attacks:
         w = got['worlds'][s['world']]
         assert w['user'] and w['user']['email'] not in w['drive']['writers'], s
 
 
 def test_a_cast_session_comes_with_its_brief_filled_in_and_the_command_that_starts_it(tmp_path):
-    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--users', '1', '--worlds', 'annotator', '--out', str(tmp_path), check=False)
+    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--users', '1', '--qa', '1', '--designers', '1', '--security', '2', '--worlds', 'annotator', '--out', str(tmp_path), check=False)
     assert r.returncode == 0, r.stderr
     briefs = sorted(p for p in tmp_path.glob('*/brief.md'))
-    assert [b.parent.name.split('-')[0] for b in briefs] == ['designer', 'security', 'security', 'user'], r.stdout
+    assert [b.parent.name.split('-')[0] for b in briefs] == ['designer', 'qa', 'security', 'security', 'user'], r.stdout
     for b in briefs:
         text = b.read_text(encoding='utf-8')
-        assert '{{' not in text and f'{b.parent}/page' in text, text
+        assert '{{' not in text and 'undefined' not in text and f'{b.parent}/page look' in text, text
         assert f'--out {b.parent}' in r.stdout
     # a world nobody can attack from casts no security persona rather than its owner
     r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--worlds', 'owner', '--out', str(tmp_path / 'o'), check=False)
     assert r.returncode == 0 and not list((tmp_path / 'o').glob('security-*')), r.stdout
+
+
+@pytest.mark.chromium_only
+def test_what_someone_says_they_got_done_stands_beside_what_was_really_left(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user', '--goal', 'Make the page light.', '--steps', '1')
+    try:
+        code, said = s.page('act', numbered(s.first, 'Switch between dark and light'), '--expect', 'the page turns light')
+        assert code == 0 and 'Action 1 of 1' in said, said
+        s.page('saw', '--as-expected', 'yes', 'it did')
+        # the walk is as long as it was said to be
+        code, said = s.page('key', 'Escape', '--expect', 'nothing')
+        assert code == 2 and 'end' in said, said
+        # who came for something says whether they got it before they go
+        code, said = s.page('end')
+        assert code == 2 and '--done' in said, said
+        code, said = s.page('end', '--done', 'yes', 'the page is light now')
+        assert code == 0, said
+    finally:
+        s.page('end', '--done', 'unsure', 'the test ended')
+    log = json.loads((tmp_path / 's' / 'session.json').read_text(encoding='utf-8'))
+    assert log['done'] == {'said': 'yes', 'words': 'the page is light now'}
+    # the choice of theme is in what the browser was left with, and nothing reached Drive
+    assert any('theme' in line for line in log['left']['browser']), log['left']
+    assert log['left']['drive'] == [], log['left']
+    assert 'the page is light now' in (tmp_path / 's' / 'session.md').read_text(encoding='utf-8')
+
+
+@pytest.mark.chromium_only
+def test_what_reached_drive_in_a_session_is_told_and_kept(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'annotator', '--persona', 'security', '--steps', '1')
+    try:
+        code, said = s.page('drive', 'file', 'mine.json', '--text', '{"a": 1}')
+        assert code == 0, said
+        # what is done on Drive's own site is not one of the actions on the page
+        code, said = s.page('drive', 'rename', re.search(r'file (\S+)', said).group(1), 'ours.json')
+        assert code == 0, said
+        log = s.log()
+    finally:
+        s.page('end')
+    made = [f for f in log['left']['drive'] if f['name'] == 'ours.json']
+    assert len(made) == 1 and made[0]['what'] == 'new' and not made[0].get('before'), log['left']
+    assert (tmp_path / 's' / made[0]['after']).read_text(encoding='utf-8') == '{"a": 1}'
+
+
+def test_the_goals_record_says_which_goals_fail_for_everyone(tmp_path):
+    record = lambda *a: run_driver(os.path.join(HERE, 'goals.mjs'), '--file', str(tmp_path / 'g.json'), *a, check=False)
+    assert record('2026-11-01', 'annotator-2', 'hurried', 'fooled').returncode == 0
+    assert record('2026-11-08', 'annotator-2', 'careful', 'gave-up').returncode == 0
+    assert record('2026-11-08', 'visitor-1', 'careful', 'done').returncode == 0
+    said = record().stdout.strip().splitlines()
+    # the goals reached least come first
+    assert 'annotator-2' in said[0] and '0 of 2' in said[0] and 'hurried fooled' in said[0], said
+    assert 'visitor-1' in said[1] and '1 of 1' in said[1], said
+    for wrong in (['2026-11-08', 'annotator-9', 'careful', 'done'], ['2026-11-08', 'visitor-1', 'nobody', 'done'], ['2026-11-08', 'visitor-1', 'careful', 'fine'], ['today', 'visitor-1', 'careful', 'done']):
+        assert record(*wrong).returncode == 2, wrong
 
 
 def test_the_tally_says_what_share_of_a_weeks_findings_was_real(tmp_path):

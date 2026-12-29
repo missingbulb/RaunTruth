@@ -14,6 +14,7 @@ import { covering } from "../../../web-tests/instruments/store_cells.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
+import { legend } from "../../../web-tests/keys_legend.mjs";
 import { idle, orMissed } from "../../../web-tests/page_until.mjs";
 import { held } from "../../../web-tests/held.mjs";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
@@ -69,6 +70,9 @@ await page.dblclick('#remote-list .item:has(.name:text-is("x.png"))');
 await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: STEP }));
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image opened from the list closes the dialog");
 await idle(page);
+const keyed = await legend(page);
+await check(await page.evaluate(() => !document.querySelector("#empty").checkVisibility()) && keyed.length === 0,
+  "an image open shows no Model and no Markings key: the Image Viewer has no models (req/shell/image/keys)", keyed);
 
 // a device no one is signed in on: Drive gives the site's key no folder's parent
 page = await w.device().opens(undefined, { until: "title" });

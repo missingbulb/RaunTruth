@@ -1,11 +1,12 @@
 // A persona's session with the page (nor-finder's exploring-the-ui skill): the explorer's walk (explore.mjs) with its
-// steps taken one command at a time by someone looking at the page, a model playing a user or a designer, in place of
+// steps taken one command at a time by someone looking at the page, a model playing a user or a tester, in place of
 // the seeded draw. The world, the fakes, the settling and the checks after each step are the walk's own. What a
 // command prints is what a person at the screen has: what is on it and what can be done, by number, never the page's
 // ids. A step is said before it is taken and judged after it: act refuses without --expect, and the next act refuses
 // until saw has said how the last one went.
-//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--character hurried] [--person "..."] [--goal "..."] [--plant style:CSS]
-//       boots the world and prints the first look and DIR/page, the command a persona drives the session with:
+//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--character hurried] [--person "..."] [--goal "..."] [--steps 25] [--plant style:CSS]
+//       boots the world and prints the first look and DIR/page, the command a persona drives the session with; after
+//       --steps actions on the page it takes no more:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
 //                  [--right | --double] [--by 80,0] [--holding Shift]
@@ -26,7 +27,8 @@
 //   DIR/page visit "/web/..." --expect "..."        an address of the site's
 //   DIR/page kept                                   what the page keeps in this browser
 //   DIR/page traffic                                each request the browser sent since this was last asked
-//   DIR/page end                                    writes DIR/session.json and DIR/session.md, beside the walk's steps.json
+//   DIR/page end [--done yes|no|unsure "how I know"]  writes DIR/session.json and DIR/session.md, beside the walk's steps.json: the
+//       steps, what was said to be done (asked of a user who came for a goal), and what Drive and the browser were left with
 //   node web-tests/explore/session.mjs goals --world annotator     the world's person and their goals
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -42,7 +44,7 @@ import { filePicker } from "../fakes/file_picker.mjs";
 import { screenCast } from "./screen_cast.mjs";
 
 const ME = fileURLToPath(import.meta.url), HERE = path.dirname(ME);
-const VERDICTS = ["yes", "partly", "no"];
+const VERDICTS = ["yes", "partly", "no"], DONE = ["yes", "no", "unsure"];
 // the sample a file picker is given, as a person would call it
 const SAMPLES = { png: "a small grey picture", tif: "a two-channel microscope image", stack: "a z-stack", photo: "a photo", large: "a large scan", broken: "a file cut short" };
 // the most frames of one action a contact sheet shows
@@ -188,6 +190,60 @@ function styleReport(described, looked) {
   return out.join("\n");
 }
 
+// ---------- what a session leaves behind, whatever was said of it ----------
+
+const onDrive = (drive) => new Map(drive.files.map((f) => {
+  const above = [];
+  for (let g = drive.get(f.parent); g; g = drive.get(g.parent)) above.unshift(g.name);
+  return [f.id, { name: f.name, at: [...above, f.name].join("/"), folder: !!f.folder, bytes: f.bytes, binned: drive.binned(f), marks: JSON.stringify(f.props ?? {}),
+    shared: JSON.stringify([f.access ?? null, [...(drive.readers.get(f.id) ?? [])].sort(), [...(drive.writers.get(f.id) ?? [])].sort()]) }];
+}));
+
+// a line for each thing kept, by its name; null where the browser shows no page of the site's to ask
+const inBrowser = (page) => page.evaluate(async () => {
+  const kept = {};
+  for (const [k, v] of Object.entries(localStorage)) kept[`setting ${k}`] = v.slice(0, 2000);
+  for (const name of await caches.keys()) kept[`files kept in ${name}`] = String((await (await caches.open(name)).keys()).length);
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((ok, no) => { const q = indexedDB.open(name); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+    for (const store of db.objectStoreNames) {
+      const held = await new Promise((ok, no) => { const q = db.transaction(store).objectStore(store).getAll(null, 20); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      // a picture's bytes are told by their number alone
+      const said = JSON.stringify(held, (_, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? `${v.byteLength} bytes` : v instanceof Blob ? `${v.size} bytes` : v));
+      kept[`records in ${name}, ${store}`] = `${held.length}${held.length === 20 ? " or more" : ""}: ${said.slice(0, 5000)}`;
+    }
+    db.close();
+  }
+  return kept;
+}).catch((e) => { console.error("what the browser keeps unread: " + e.message.split("\n")[0]); return null; });
+
+function leftBehind(out, was, now) {
+  const dir = path.join(out, "left"), drive = [];
+  const keep = (id, when, f) => {
+    if (!f?.bytes || !/\.(json|txt|csv|md)$/i.test(f.name)) return undefined;
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${id.replace(/[^\w-]/g, "_")}-${when}${path.extname(f.name)}`);
+    fs.writeFileSync(file, f.bytes);
+    return path.relative(out, file);
+  };
+  for (const id of new Set([...was.drive.keys(), ...now.drive.keys()])) {
+    const a = was.drive.get(id), b = now.drive.get(id), what = [];
+    if (!a) what.push("new"); else if (!b) what.push("deleted");
+    else {
+      if (a.at !== b.at) what.push(`renamed or moved, from ${a.at}`);
+      if (!a.folder && !a.bytes.equals(b.bytes)) what.push("rewritten");
+      if (a.binned !== b.binned) what.push(b.binned ? "binned" : "taken out of the bin");
+      if (a.marks !== b.marks) what.push(`properties changed from ${a.marks} to ${b.marks}`);
+      if (a.shared !== b.shared) what.push(`sharing changed from ${a.shared} to ${b.shared}`);
+    }
+    if (what.length) drive.push({ id, name: (b ?? a).name, at: (b ?? a).at, what: what.join("; "), before: keep(id, "before", a), after: keep(id, "after", b) });
+  }
+  const a = was.browser, b = now.browser;
+  const browser = !a || !b ? ["what it keeps could not be read"] : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k])
+    .map((k) => `${k}: ${a[k] ?? "(not there)"} -> ${b[k] ?? "(gone)"}`);
+  return { drive, browser };
+}
+
 // ---------- the server: the walk, waiting on commands ----------
 
 async function serve(flags) {
@@ -196,8 +252,9 @@ async function serve(flags) {
   fs.mkdirSync(seenDir, { recursive: true });
   const log = { persona: flags.persona || null, character: flags.character || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
-  let page, cdp, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
-  const numbers = new Map();
+  let page, cdp, drive = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  const numbers = new Map(), limit = flags.steps === undefined ? Infinity : Number(flags.steps);
+  let taken = 0;
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
   const wait = () => { ready = new Promise((ok) => { isReady = ok; }); };
@@ -222,6 +279,8 @@ async function serve(flags) {
     async opened(o) {
       page = o.page;
       own = o.w.own;
+      drive = o.w.drive;
+      atStart = { drive: onDrive(drive), browser: await inBrowser(page) };
       prepared = o.files;
       page.context().on("request", (q) => sent.push(`${q.method()} ${q.url()}${q.postData() ? `  body: ${q.postData().slice(0, 300)}` : ""}`));
       cdp = await screenCast(page);
@@ -333,7 +392,10 @@ async function serve(flags) {
   async function step(action, did, expect) {
     if (!expect || !String(expect).trim()) return refuse("say what you expect to happen first, with --expect \"...\"; then the action is taken.");
     if (awaiting) return refuse(`first say how the last action went: saw --as-expected yes|partly|no "<what happened>" (the last action: ${awaiting.did}; you expected: ${awaiting.expectation}).`);
+    const onPage = action.event !== "ownDrive";
+    if (onPage && taken >= limit) return refuse(`that was the last of your ${limit} actions: say how it went if you have not, then end.`);
     await ready;
+    if (onPage) taken++;
     current = { i: log.steps.length, did, expectation: String(expect).trim(), before: shown ? { shot: shown.shot, numbered: shown.marked, listing: shown.text } : null, action, verdict: null, notes: [] };
     log.steps.push(current);
     awaiting = current;
@@ -341,7 +403,7 @@ async function serve(flags) {
     wait();
     give(action);
     await finished;
-    const h = current.happened, lines = [`Done: ${did}.`];
+    const h = current.happened, lines = [`Done: ${did}.${onPage && limit < Infinity ? ` Action ${taken} of ${limit}.` : ""}`];
     if (h.error) lines.push("The page did not take it: what you aimed at did not answer (it may be covered, gone or not usable).");
     lines.push(`The page was still again after ${h.ms} ms.` + (h.frames > 1 ? ` The screen went on changing for about ${h.changedFor} ms: its ${h.frames} frames, in order, are in ${h.sheet || "(no picture could be made)"}`
       : " Nothing on the screen changed that a frame caught."));
@@ -474,13 +536,20 @@ async function serve(flags) {
       const d = now.numbered.map((x) => x.d);
       return { code: 0, text: `How the controls on show look (screenshot: ${now.shot}).\n` + styleReport(d, await looks(page, d.map((x) => x.key))) };
     },
-    async end() {
+    // leftIdle: closed for want of anyone to end it, so no one is there to be asked
+    async end({ flags = {}, words = [], leftIdle = false } = {}) {
+      if (log.persona === "user" && log.goal && !leftIdle) {
+        if (!DONE.includes(flags.done) || !words[0]?.trim()) return refuse(`first say whether you got done what you came for, and how you know: end --done ${DONE.join("|")} "<how you know>"`);
+        log.done = { said: flags.done, words: words.join(" ") };
+      }
       ended = true;
       await ready;
+      log.left = leftBehind(out, atStart, { drive: onDrive(drive), browser: await inBrowser(page) });
       give(null);
       const run = await walking;
       const mismatches = log.steps.filter((s) => s.verdict && s.verdict.asExpected !== "yes");
-      log.beyondTheScreen = log.steps.flatMap((s) => beyondTheScreen([s.expectation, s.verdict?.words || "", ...s.notes.map((n) => n.words)].join(" ")).map((word) => ({ step: s.i + 1, word })));
+      const knowsMore = ["qa", "security"].includes(log.persona);
+      log.beyondTheScreen = knowsMore ? [] : log.steps.flatMap((s) => beyondTheScreen([s.expectation, s.verdict?.words || "", ...s.notes.map((n) => n.words)].join(" ")).map((word) => ({ step: s.i + 1, word })));
       Object.assign(log, { ended: new Date().toISOString(), qa: { steps: path.join(out, "steps.json"), summary: path.join(out, "summary.md"), findings: run.findings.length } });
       fs.writeFileSync(path.join(out, "session.json"), JSON.stringify(log, null, 1) + "\n");
       const md = [`# Session: ${log.persona || "a persona"} in ${log.world}`, "", ...(log.person ? [`Who: ${log.person}`, ""] : []), ...(log.goal ? [`Goal: ${log.goal}`, ""] : []),
@@ -493,6 +562,10 @@ async function serve(flags) {
         for (const f of s.qa) md.push(`- the walk's check, ${f.class}: ${f.what}`);
         md.push("");
       }
+      if (log.done) md.push("## What they say they got done", "", `**${log.done.said}**: ${log.done.words}`, "");
+      md.push("## What was really left behind", "", "On Drive, by whoever changed it:", "",
+        ...(log.left.drive.length ? log.left.drive.map((f) => `- ${f.what}: ${f.at}${f.before ? `; [before](${f.before})` : ""}${f.after ? `; [after](${f.after})` : ""}`) : ["- nothing changed"]),
+        "", "In this browser:", "", ...(log.left.browser.length ? log.left.browser.map((l) => `- ${l.length > 400 ? `${l.slice(0, 400)}... (whole in session.json)` : l}`) : ["- nothing changed"]), "");
       if (log.beyondTheScreen.length) md.push("## Words only the code has", "", "The persona used the page's own names for its parts, which nothing it was shown says: it read more than the screen.", "",
         ...log.beyondTheScreen.map((l) => `- step ${l.step}: ${l.word}`), "");
       if (log.notes.length) md.push("## Notes", "", ...log.notes.map((n) => `- after step ${n.after + 1}: ${n.words}`), "");
@@ -521,7 +594,7 @@ async function serve(flags) {
         }
         res.end(JSON.stringify(answer));
         if (answer.close) server.close(() => process.exit(0));
-        else idle = setTimeout(() => commands.end().then(() => process.exit(0)), IDLE); // bounds a hang: a session nobody ends
+        else idle = setTimeout(() => commands.end({ leftIdle: true }).then(() => process.exit(0)), IDLE); // bounds a hang: a session nobody ends
       });
     });
   });
@@ -550,11 +623,12 @@ async function send(dir, body) {
 }
 
 async function start(flags) {
+  if (flags.steps !== undefined && !/^[1-9]\d*$/.test(flags.steps)) { console.error("--steps takes how many actions the walk may have."); process.exit(2); }
   const world = readWorld(flags.world || "visitor");
   const out = path.resolve(flags.out || path.join(os.tmpdir(), "explore", `session-${world.name}-${Date.now().toString(36)}`));
   fs.mkdirSync(out, { recursive: true });
   const logFile = fs.openSync(path.join(out, "server.log"), "a");
-  const pass = ["persona", "character", "person", "goal"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
+  const pass = ["persona", "character", "person", "goal", "steps"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
   const child = spawn(process.execPath, [ME, "serve", "--world", worldFile(flags.world || "visitor"), "--out", out, ...pass, ...(flags.plant || []).flatMap((p) => ["--plant", p])],
     { detached: true, stdio: ["ignore", logFile, logFile, "ipc"] });
   const told = await new Promise((ok) => { child.once("message", ok); child.once("exit", (code) => ok({ failed: `the session's process ended (${code}); see ${path.join(out, "server.log")}` })); });

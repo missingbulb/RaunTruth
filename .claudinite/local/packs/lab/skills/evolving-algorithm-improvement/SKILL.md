@@ -1,6 +1,6 @@
 ---
 name: evolving-algorithm-improvement
-description: Building on what the lab and studies gained since the last round. Use for a weekly improvement round.
+description: Growing the lab's shared tricks and recipes from what was added since the last round. Use for a weekly improvement round.
 metadata:
   body: workflow
   usage:
@@ -9,11 +9,12 @@ metadata:
 
 # Evolving algorithm improvement
 
-A round starts from what people added since the last one - ground truth, an algorithm version, a
-scorer, a trick, a recipe, an article, a live-list item - and turns it into something the studies can
-use: a try with its reading, a trick or recipe the addition calls for, a next step that now has a
-reason. The round itself does no upkeep: it raises no row's status, re-words no item, and logs no week in which
-nothing was added.
+A round starts from what people added since the last one - an algorithm version, a scorer, a trick, a
+recipe, an article, a live-list item - and grows from it what every study shares: a trick or recipe the
+addition calls for, a next step that now has a reason. It works on no study's algorithm: it fetches no
+study's images, scores nothing on a study and changes no file under `studies/`. Trying a trick on a
+study is by-hand work, when the owner asks. Nor does it do upkeep: it raises no row's status, re-words
+no item, and logs no week in which nothing was added.
 
 Three files in `lab/improvement/` carry it, and their test keeps their shape:
 
@@ -30,36 +31,30 @@ Three files in `lab/improvement/` carry it, and their test keeps their shape:
 ## The round
 
 1. **Read what was added.** The work item lists it; for a round asked for by hand, read the commits
-   since the last `runs.yaml` entry. Open each change, and write one line on what it makes possible
-   that was not before: new labels can score a tool that waited for them, a new version has steps the
-   sweep never spliced, a trick from one study may answer another's failure class, an article names a
-   method. A change that makes nothing possible (a refactor, a wording) gets no line.
+   since the last `runs.yaml` entry. Open each change, and write one line on what it gives the shared
+   tricks that they lacked: a new version has a step the pool does not hold, a trick made for one study
+   could answer another's failure class, an article names a method. A change that gives nothing (a
+   refactor, a wording, a study's own tuning) gets no line.
 
-2. **Choose** the two to four uses most likely to teach something, from those lines and the open
-   `frontier.yaml` items they unblock. Read the `STATE.md` of each study they touch. An open item that
-   nothing added bears on stays as it is.
+2. **Choose** the two to four most worth having, from those lines and the open `frontier.yaml` items
+   they unblock. An open item that nothing added bears on stays as it is.
 
-   Search the web only for what a line needs: the method an article names, a tool for a study's new
-   task. A runnable find gets a pool entry, as
+   Search the web only for what a line needs: the method an article names, the tool behind a step.
+
+3. **Grow the pool.** A step or a runnable find gets a pool entry, as
    [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md) (Growing the pool) says, and a published
    pipeline a recipe, as [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md) §4
-   says, with every dictionary row it adds read from the Java in the same change.
-
-3. **Try** each on a study's real data: held-out folds for anything trained, a side-by-side picture of
-   the original and the result, and the numbers after it with their caveat beside them. Record what
-   each did in the study's `lab/trick_readings.yaml`. A result on one study is a reading about that
-   study, never a reason to drop a tool. A `heavy` item stays for a by-hand session: say so in its
-   `next`.
+   says, with every dictionary row it adds read from the Java in the same change. Check a trick that
+   runs on a small drawn image. Where a study looks likely to gain from one, add a shared `frontier.yaml`
+   item whose `next` is the try, for a by-hand session: the study is described, never named.
 
    Installs come from PyPI, and model weights may be downloaded up to about 200 MB; a larger
-   package or model goes on the list for a by-hand session instead. A use whose study's images cannot
-   be fetched becomes a `frontier.yaml` item naming the addition behind it; put no other work in its
-   place.
+   package or model goes on the list for a by-hand session instead.
 
 4. **Update the list** for what this round touched alone: close what it settled, add what it opened.
 
 5. **Log the gain.** Append the round's entry to `runs.yaml` with the census and a `gain` line saying
-   what was added, what the round made of it, and which of it the studies can use:
+   what was added and what the round made of it:
 
    ```
    python3 lab/improvement/census.py
@@ -70,6 +65,6 @@ Three files in `lab/improvement/` carry it, and their test keeps their shape:
    change the owner must decide goes into the pull request as a question.
 
 6. **Open a pull request** with the round's changes, and never merge it. Its body leads with the
-   `gain` line, then the round's pictures and readings, each number with its caveat beside it. A round
-   that ends with no reading, no new pool, recipe or list entry and no fix opens none: converge the
+   `gain` line, then each trick or recipe added, a trick that runs with its picture on the drawn image.
+   A round that ends with no new pool, recipe or list entry and no fix opens none: converge the
    work item as `done`, its summary saying what was weighed.

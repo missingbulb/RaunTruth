@@ -56,3 +56,14 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the same skill; its description drops scouting and rehashing as triggers.
 - **Retire when:** the weekly task is dropped.
+
+## 2026-12-29 · reworded · a round grows the shared tricks alone, and tries nothing on a study
+- **Source:** the owner, asked whether to drop the step that tried additions on studies' images:
+  "Tricks only".
+- **Reason:** the owner wants no weekly work on each study's algorithm; no scheduled round had ever
+  fetched a study's image.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Mechanism:** the same task and gate, which a study's change still opens, new tricks coming from
+  new versions.
+- **Rejected:** dropping the round whole.

@@ -184,7 +184,7 @@
       "path": ".claudinite/local/packs/lab/tasks/improvement-round/task.json",
       "declaration": {
         "id": "improvement-round",
-        "description": "Builds on what people added since the last round - ground truth, algorithm versions, tricks, recipes, articles, live-list items - by trying it where it could help the studies' algorithms, and logs what that gained. It does no upkeep of its own.",
+        "description": "Grows the lab's shared tricks and recipes from what people added since the last round - algorithm versions, tricks, recipes, articles, live-list items - and logs what that gained. It works on no study's algorithm and does no upkeep.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
@@ -272,7 +272,7 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/ui-walk/task.json",
       "declaration": {
         "id": "ui-walk",
-        "description": "Walks the built page in every world of the explorer, at random and as user, designer and security personas, judges what they find, files one issue a run with the real problems and misunderstandings, and fixes the explorer's own mistakes.",
+        "description": "Walks the built page as nineteen people, users with goals and QA, designer and security testers wandering, and at random in every world; judges what they find, files one issue a run with the real problems and misunderstandings, and fixes the explorer's own mistakes.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",

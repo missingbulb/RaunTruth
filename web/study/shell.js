@@ -1487,7 +1487,7 @@ addTips([
 ]);
 function drawEdges() {
   if (!manifest) return;
-  const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
+  const im = page.get("image"), model = !!im && hasModel();
   /** @type {{ [box: string]: string | null }} */
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
@@ -1963,8 +1963,8 @@ function selecting(s) {
 // its Analysis Tasks, while the user annotates; the Summary box, which waits until the image carries a model. A box the study
 // puts nothing in is not shown.
 const STUDY_BOXES = { tasks: "#tasks-box", summary: "#summary-box" };
-// whether the image open carries a model: the log's, one a store's Analysis File shows, or, for a study keeping no GT actions, always
-const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
+// whether the image open carries a model: the log's, or one a store's Analysis File shows; a study keeping no GT actions has none
+const hasModel = () => !!viewing || (gtSession.on() && !!gtSession.api.model());
 function showBoxes() {
   if (!manifest) return;
   const filled = (/** @type {string} */ sel) => !!$(sel).querySelector("[data-study-panel]");

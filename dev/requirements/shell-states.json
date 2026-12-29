@@ -619,7 +619,7 @@
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model, always on for a study that keeps no GT actions (owner, 2026-12-01)"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01), so never there on a study that keeps none (owner, 2026-12-29)"}
                       ]
                     },
                     {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key",
