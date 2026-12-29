@@ -8,13 +8,12 @@
   "always": [],
   "bookkeeping": {
     "signedIn": {"categories": ["settings", "signin", "storage.rauntruth-google-sign-in"], "why": "a followed setting is saved to the user's own storage 400 ms after the last change, so on any later step, and a token not fresh is renewed in the next click, whatever it was for"},
-    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control or on the image, closes it, and opens nothing", "actions": ["click", "canvas", "drag"]}
+    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control, on the image or on a bar's edge, closes it, and opens nothing", "actions": ["click", "canvas", "drag", "edge"]}
   },
   "shellStates": {"openedBy": [
     {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its button under it (req/shell/ground-truth/history), which no path of the rules presses"},
     {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
-    {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
     {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
     {"select": "#whats-new", "by": "#settings-save", "why": "Settings lets the person type the version they saw last (req/shell/account/settings); an older one saved earns the notice (req/shell/version-history), which no path of the rules takes"},
     {"select": "#gt-save-draft", "by": "#fx-add", "why": "a mark added is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
@@ -23,6 +22,10 @@
     {"select": "#gt-unsaved", "by": "#fx-check", "why": "a tick is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"}
   ], "renewed": [
     {"select": "#why-flicker", "for": 4000, "why": "slides open for three seconds once Google's window has renewed the sign-in, and shut (req/shell/account/flicker), which no var of the rules says; for: the ms after the renewing step settled that it may still show, its three seconds, its slide and a margin"}
+  ], "waitsOn": [
+    {"select": "#file-tags", "seen": "on", "fact": "tagged", "why": "the tags show on an image that has some (req/shell/image/file-info), which no var of the rules says"},
+    {"select": "#image-hint", "seen": "on", "fact": "gesture", "why": "the hint shows while a gesture is under way, a lasso or a book drawn (req/shell/image/screen-layers), which no path of the rules takes"},
+    {"select": "#sb-memory", "seen": "gone", "fact": "memoryUnread", "why": "the memory is hidden until Python has said a figure, Python unloaded holding none (req/shell/status-bar/memory)"}
   ], "hovered": [
     {"select": "#tip", "while": "[data-help]", "why": "a control's help shows beside it while the pointer or the keyboard is on it (req/shell/channels/rows), which a click leaves the pointer on"}
   ], "unread": [
@@ -56,7 +59,7 @@
     {"family": "show results", "match": {"key": "^#results-show$"}, "may": ["html.*", "class.*", "open", "settings", "storage.*"], "writes": 0},
     {"family": "undo", "match": {"key": "^#gt-undo$"}, "reverts": true, "after": "^#(eh-list|gt-undo)", "may": ["storage.*"], "writes": 0},
     {"family": "redo", "match": {"key": "^#gt-redo$"}, "may": ["storage.*"], "writes": 0},
-    {"family": "previews", "match": {"text": "^(Update previews|\\d+ previews? out of date · Update)$", "within": "^images-rows$"}, "may": ["storage.*", "html.*"], "writes": "any"},
+    {"family": "previews", "match": {"text": "^(Update previews|\\d+ previews? out of date · Update)$", "within": "^images-rows$"}, "may": ["storage.*", "html.*", "dialog", "popup", "signin"], "writes": "any"},
     {"family": "tags and areas", "match": {"key": "^#(file-tags|areas-|tag-dlg-)|^#(images-rows|tags-list|hidden-tags-list|detail-pane) > .*(input|textarea|button)(:nth-of-type\\(\\d+\\))?$"}, "may": ["storage.*", "html.*", "dialog"], "writes": "any"},
     {"family": "open the image", "match": {"text": "^(Open on the study page|Lock on the study page ↗|Show in .+)$", "within": "^(images-rows|detail-pane)$"}, "must": ["popup"], "may": ["storage.*"], "writes": 0},
     {"family": "Study Setup's settings and sources", "match": {"key": "^#(set-|view-)|^#setup-page"}, "may": ["drive.replace", "drive.create", "drive.folder", "storage.*", "html.*", "dialog", "open", "url"], "writes": "any"},

@@ -24,7 +24,7 @@ import { boot } from "./world.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
-import { bookkeeping, change, ORACLES, shownByRenewal } from "./oracles.mjs";
+import { bookkeeping, change, ORACLES, shownByRenewal, waitsOn } from "./oracles.mjs";
 import { write } from "./report.mjs";
 import { studyDir } from "../repo_file.mjs";
 
@@ -100,8 +100,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // a page's uncaught error is heard as the harness says it
   const w = await boot(world, prepared, { plants, pageError: () => {}, scale, motions: !!driver });
   const { page, ctx, drive, google } = w;
-  // Chromium's line for each read refused, and the page's own for a refusal it was given (the store's 404 to an account)
-  const STUDY_REFUSED = /status of 404 .*www\.googleapis\.com\/drive\/|Your Google account cannot see this /;
+  // Chromium's line for each read refused, and the page's own for a refusal it was given (the store's 404 to an account or to the site's key)
+  const STUDY_REFUSED = /status of 404 .*www\.googleapis\.com\/drive\/|Your Google account cannot see this |Drive refused the [a-z ]+ \(404\)/;
   const width = page.viewportSize().width;
   let action = null;
   const outside = () => ({ writes: [], settings: [], asked: [], popups: [], downloads: [], dialogs: [], reads: 0 });
@@ -169,8 +169,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   const goneFile = (line) => { const id = /status of 404 \(Not Found\).*\/files\/([^/?\s)]+)/.exec(line)?.[1]; return !!id && (!drive.get(id) || drive.binned(drive.get(id))); };
   // the browser's own line for the site's key asking whether a file is shared by link, which Drive answers 404 where it is not
   const notByLink = (line) => /status of 404 \(Not Found\).*\/files\/[^/?\s)]+\?fields=id&supportsAllDrives=true&key=/.test(line);
-  // the browser's own line for a download Google throttles, its refusal lacking the header that lets the page read it
-  const THROTTLED = /Failed to load resource: net::ERR_FAILED \(https:\/\/www\.googleapis\.com\/drive\/v3\/files\/[^/?\s)]+\?alt=media/;
+  // the browser's own line for a download Google throttles, its refusal lacking the header that lets the page read it, and the page's own words for it
+  const THROTTLED = /Failed to load resource: net::ERR_FAILED \(https:\/\/www\.googleapis\.com\/drive\/v3\/files\/[^/?\s)]+\?alt=media|Google is throttling this site's downloads/;
   for (let i = 0; i < budget; i++) {
     const offered = possible(before, { events: w.events, world, focus, tried, effects: EFFECTS, fresh: new Set(steps.at(-1)?.change.controls.added || []) });
     if (replay) {
@@ -242,11 +242,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       // an element only a person's click on another shows, which the rules say is hidden
       const clicked = new Set([...steps.map((t) => t.action), action].filter((a) => a.kind === "click").map((a) => a.key));
       const opened = (e) => now[e.name].seen === "on" && EFFECTS.shellStates.openedBy.some((o) => o.select === e.select && clicked.has(o.by));
-      const openedByClick = new Set(expect.filter(opened).map((e) => e.name));
+      const waiting = (e) => waitsOn(EFFECTS, e.select, now[e.name].seen, after.facts);
+      const openedByClick = new Set(expect.filter((e) => opened(e) || waiting(e)).map((e) => e.name));
       // an element shown while the pointer or the keyboard is on another, which the step left it on (effects.json's shellStates.hovered)
       const held = new Set();
       for (const h of EFFECTS.shellStates.hovered) if (await page.evaluate((w) => !!document.querySelector(`${w}:hover, ${w}:focus`), h.while)) held.add(h.select);
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on")
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !waiting(e) && !(held.has(e.select) && now[e.name].seen === "on")
         && !(now[e.name].seen === "on" && shownByRenewal(EFFECTS, e.select, sinceRenewal)) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));

@@ -1,10 +1,12 @@
 // What the page shows now, read in one go (explore.mjs): every control a person could reach, its text and whether it
 // is enabled, and the state around them that a step can change, the stock taken after each step.
 //   const now = await look(page);
-//   {url, title, html, classes, status, notice, help, modal, dialogs, open, controls, focus, overflow, storage, vars}
+//   {url, title, html, classes, status, notice, help, seen, modal, dialogs, open, controls, focus, overflow, storage, vars, facts}
 // controls: every element a person could press, and every edge they could drag, known by the resizing pointer it shows.
 // A control's key is its own id, or a path from the nearest ancestor with one: the same control keyed the same in
-// every state, as a replay finds it again. vars: the shell-states vars this page shows (web-tests/explore/shell_oracle.py).
+// every state, as a replay finds it again; its error: the one on show in its own box, null for none. seen: the words in
+// view, as a hash, the status bar's left out, whose figures change by themselves. facts: what the page knows that decides
+// whether an element shows and no rule says (effects.json's shellStates.waitsOn). vars: the shell-states vars this page shows (web-tests/explore/shell_oracle.py).
 
 export const look = (page) => page.evaluate(() => {
   const SEL = "button, [role=button], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=tab], [role=option], "
@@ -23,6 +25,13 @@ export const look = (page) => page.evaluate(() => {
   };
   const textOf = (el) => (el.getAttribute("aria-label") || el.innerText || (el.tagName === "INPUT" && el.type !== "range" ? el.placeholder || el.value : "")
     || el.title || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  // whether a line of el, at r, is in view: inside the window, and nothing over it or scrolled past it
+  const inSight = (el, r) => {
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const hit = document.elementFromPoint(x, y);
+    return !!hit && (hit === el || el.contains(hit) || hit.contains(el) && !hit.matches("dialog, body, html"));
+  };
   const ids = (el) => { const out = []; for (let e = el; e && e !== document; e = e.parentElement) if (e.id) out.push(e.id); return out; };
   const dialogs = [...document.querySelectorAll("dialog[open]")];
   // the modal dialog on top, the last one opened: a press at its middle lands in it, as one at a dialog under it does not
@@ -32,6 +41,8 @@ export const look = (page) => page.evaluate(() => {
   // an edge a person drags (a bar's resizing gutter): nothing names it a control but the pointer it shows
   const edges = [...document.querySelectorAll("body *")].filter((el) => !el.matches(SEL) && /(col|row|ew|ns)-resize/.test(getComputedStyle(el).cursor));
   const W = innerWidth, H = innerHeight;
+  const errors = [...document.querySelectorAll(".err")].filter((e) => e.textContent.trim() && e.checkVisibility() && inSight(e, e.getBoundingClientRect()));
+  const errorBy = (el) => errors.find((e) => !e.contains(el) && e.parentElement.contains(el))?.textContent.trim() ?? null;
   const controls = [];
   for (const el of [...document.querySelectorAll(SEL), ...edges]) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
@@ -54,7 +65,7 @@ export const look = (page) => page.evaluate(() => {
       key: keyOf(el), tag: el.tagName.toLowerCase(), type: el.type || "", role: el.getAttribute("role") || "", text: textOf(el), edge: edges.includes(el),
       disabled: el.matches(":disabled") || el.getAttribute("aria-disabled") === "true", inScope: !modal || modal.contains(el), reachable,
       ids: ids(el), href: a ? a.href : "", external: !!a && new URL(a.href, location.href).origin !== location.origin, download: !!a?.hasAttribute("download"),
-      selected: el.getAttribute("aria-selected"),
+      selected: el.getAttribute("aria-selected"), error: errorBy(el),
       pressed: el.getAttribute("aria-pressed") ?? el.getAttribute("aria-expanded") ?? (el.type === "checkbox" || el.type === "radio" ? String(el.checked) : null),
       value: ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && el.type !== "password" ? String(el.value).slice(0, 40) : null,
       options: el.tagName === "SELECT" ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : null,
@@ -63,6 +74,14 @@ export const look = (page) => page.evaluate(() => {
   }
   const html = document.documentElement;
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const words = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = texts.nextNode());) {
+    const p = n.parentElement;
+    if (!n.data.trim() || p.closest("#statusbar, #tip, script, style") || !p.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    const line = range.getClientRects()[0];
+    if (line && inSight(p, line)) words.push(n.data.trim());
+  }
   const storage = {};
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); storage[k] = hash(localStorage.getItem(k) || ""); } } catch { /* storage refused: none to read */ }
   const vars = {};
@@ -79,6 +98,8 @@ export const look = (page) => page.evaluate(() => {
   if (view) { vars.stack = (image?.Z || 1) > 1; vars.shows3d = view.hasAttribute("data-v3"); }
   const kind = image ? { local: "local", preview: "preview", drive: "original" }[image.source?.kind] : "none";
   if (kind) vars.image = kind;
+  const facts = { tagged: !!window.shellForTests?.page?.get("tags")?.tags?.length, gesture: !!document.querySelector("#image-hint-text")?.textContent,
+    memoryUnread: !!window.st && window.st.heap == null };
   const notice = document.querySelector("#notice");
   if (notice) vars.notice = !notice.hidden;
   const focused = document.activeElement;
@@ -89,11 +110,11 @@ export const look = (page) => page.evaluate(() => {
     status: document.querySelector("#status")?.textContent.trim().slice(0, 120) ?? null,
     notice: notice && !notice.hidden ? notice.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : null,
     help: document.querySelector("#tip")?.checkVisibility() ? document.querySelector("#tip").textContent.replace(/\s+/g, " ").trim().slice(0, 200) : null,
-    modal: modal ? keyOf(modal) : null, dialogs: dialogs.map(keyOf).sort(),
+    seen: hash(words.join("\n")), modal: modal ? keyOf(modal) : null, dialogs: dialogs.map(keyOf).sort(),
     open: [...document.querySelectorAll("details[open]")].filter((d) => d.checkVisibility()).map(keyOf).sort(),
     controls, focus: { key: keyOf(focused), body: !focused || focused === document.body },
     overflow: wide ? { by: html.scrollWidth - html.clientWidth, past: [...document.querySelectorAll("body *")]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.right > html.clientWidth + 1 && r.width > 0 && e.checkVisibility(); }).slice(0, 5).map(keyOf) } : null,
-    width: html.clientWidth, storage, vars, app, study: (location.pathname.match(/^\/web\/([\w-]*)/) || [])[1] ?? null,
+    width: html.clientWidth, storage, vars, facts, app, study: (location.pathname.match(/^\/web\/([\w-]*)/) || [])[1] ?? null,
   };
 });

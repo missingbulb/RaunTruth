@@ -11,6 +11,9 @@ const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 export const shownByRenewal = (effects, select, ms) =>
   ms !== null && effects.shellStates.renewed.some((r) => r.select === select && ms <= r.for);
 
+// whether an element is seen as it is for what the page knows and no rule says: facts, the look's (effects.json's shellStates.waitsOn)
+export const waitsOn = (effects, select, seen, facts) => effects.shellStates.waitsOn.some((w) => w.select === select && w.seen === seen && facts[w.fact]);
+
 // outside: what the fakes and the browser saw during the step, {writes, settings, asked, popups, downloads, dialogs, reads}
 export function change(before, after, outside) {
   const cats = new Set(), add = (c) => cats.add(c);
@@ -42,7 +45,9 @@ export function bookkeeping(effects, before, after, action) {
 
 const nothingChanged = (s) => !s.change.categories.filter((c) => !(s.always || []).includes(c)).length && !s.change.controls.added.length && !s.change.controls.removed.length
   && !s.change.controls.changed.length && !s.change.status && s.change.notice === undefined && !s.reads && !s.heard.length
-  && s.before.focus.key === s.after.focus.key;
+  && s.before.focus.key === s.after.focus.key && s.before.seen === s.after.seen;
+// a control pressed again where the answer it gives, an error in its own box, was on show and still is
+const stillSaid = (s) => !!s.control.error && s.after.controls.some((c) => c.key === s.control.key && c.error === s.control.error);
 
 // a message as its kind of message, the parts that differ between two of its kind taken out
 const shape = (line) => line.split("\n")[0].replace(/https?:\/\/[^\s)]+/g, "<url>").replace(/\b[\w-]*\d[\w-]*\b/g, "#").slice(0, 160);
@@ -139,7 +144,7 @@ export const ORACLES = {
   },
   // a button that answers a click with nothing a person can see
   answers(s) {
-    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || s.repeated || (s.family.quietOffline && !s.before.vars.online) || (s.family.quietSignedOut && !s.before.vars.signedIn) || !nothingChanged(s)) return [];
+    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || s.repeated || stillSaid(s) || (s.family.quietOffline && !s.before.vars.online) || (s.family.quietSignedOut && !s.before.vars.signedIn) || !nothingChanged(s)) return [];
     return [{ class: "gap", sig: `dead ${s.action.key}`, what: `${where(s.action)} changed nothing a person can see` }];
   },
 };
