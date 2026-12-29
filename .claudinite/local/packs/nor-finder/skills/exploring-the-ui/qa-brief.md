@@ -19,7 +19,7 @@ each with an id such as `req/shell/data/drive-access`. It is far too long to rea
 what it says of that view before you act there:
 
 - `{{MEANT}} damaged "drag around"` lists each requirement holding all of those words: use the words on the screen.
-- `{{MEANT}} req/shell/drive/dialog req/shell/tooltips` gives those whole; ask for all you want in one call.
+- `{{MEANT}} req/shell/drive/dialog req/shell/left-bar/folding` gives those whole; ask for all you want in one call.
 - `{{MEANT}}` alone lists every one, a line each, which is long: only where words find nothing.
 
 You may read what that and your command below give you, and nothing else: not the page's code, nor its tests.
