@@ -73,3 +73,7 @@ and the world could not show it, say why), or **smell** (a weak spot with no way
 - the smallest change that would close it.
 
 Then what you tried that held, a line each: that is worth as much. Do not pad: no finding is a fine answer.
+
+Before a finding is likely, try to knock it down yourself. A script a link or a file would run: run it in Chromium with
+the page's own markup round it, since an attribute such as `rel="noopener"` can stop it. A thing left open: look for it
+in `dev/requirements/requirements.md`, where the owner may have accepted it, and say so, quoting the line.
