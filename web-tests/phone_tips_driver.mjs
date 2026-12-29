@@ -11,7 +11,7 @@ const w = await testWorld({ answers, studies });
 const WIDTH = 390;
 const page = await w.device().with({ viewport: { width: WIDTH, height: 844 } }).opens("teststudy");
 // how far past the screen's right edge each control reaches, in CSS pixels, of those on show
-const past = await look(page, (width) => Object.fromEntries(["#idle-tip-next", "#idle-tip-close", "#idle-tip-off", "#sb-version"]
+const past = await look(page, (width) => Object.fromEntries(["#idle-tip-next", "#idle-tip-off", "#sb-version"]
   .map((s) => [s, document.querySelector(s)]).filter(([, e]) => e?.checkVisibility())
   .map(([s, e]) => [s, Math.round(e.getBoundingClientRect().right - width)])), WIDTH);
 check(Object.values(past).some((d) => d > 0), "at 390 px some of the tip card's and the status bar's controls reach past the right edge", past);
