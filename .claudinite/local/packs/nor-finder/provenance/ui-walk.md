@@ -44,15 +44,18 @@
   draft advisory, refused; an issue in a private repository, which needs one made and reached.
 - **Retire when:** `tally.mjs` shows the share of real findings no better after two months.
 
-## 2026-12-29 · policy-changed · all twenty-two people walk each week, 25 actions each
+## 2026-12-29 · policy-changed · everyone walks each week, 25 actions each, the security testers two at a time; known findings set aside before judging
 - **Source:** the owner, who first asked for a second designer, then "Why can't we have all of them
   run every week?"; shown four sizes with their cost: "All 22, 25 actions".
+  Then, a real walk of each kind measured and security's twice the rest: "2 security a week".
+  And "before filing you should try to see if there's already an open explorers issue open, and check
+  if you're not repeating yourself": the search came after the judges had weighed the repeats.
 - **Reason:** a walk's cost grows faster than its length, everything before each step being read
   again, so many short walks cost less than few long ones and bring more minds.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-6
-- **Mechanism:** `cast.mjs` casts every character unless told a count, and `session.mjs` refuses an
-  action past the walk's length; `goals.mjs` keeps how each user's goal really went.
+- **Mechanism:** `cast.mjs` casts every character but three of the five security testers, and
+  `session.mjs` refuses an action past the walk's length; `goals.mjs` keeps how each user's goal really went.
 - **Rejected:** eight people at 40 actions a week; walking the real studies; everything each person
   noticed, a designer alone bringing fourteen findings: three from a user and five from a tester.
 - **Retire when:** a run's cost or its four hours are overrun.

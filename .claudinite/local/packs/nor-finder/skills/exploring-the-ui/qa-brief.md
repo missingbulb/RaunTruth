@@ -28,7 +28,7 @@ expect is then either a requirement you had not read, so search for it before yo
 
 ## What to report
 
-At most **five** findings, the one that hurts a person most first: twenty others walk this week, and each finding is
+At most **five** findings, the one that hurts a person most first: many others walk this week, and each finding is
 weighed by someone. Each one:
 
 - what the page did, in a sentence as a person at the screen would say it, and the steps that led there;

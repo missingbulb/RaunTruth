@@ -3,7 +3,7 @@
 // week's number say, moves everyone on to other places, so that in time each character meets each world, and each user
 // each goal. Each session's folder is given its brief filled in, and the command that starts the session is printed.
 //   node web-tests/explore/cast.mjs --seed 53 [--users N] [--qa N] [--designers N] [--security N] [--steps 25] [--worlds owner,annotator] [--out DIR]
-//       a count left out is every character of that kind
+//       a count left out is every character of that kind, and two security testers, who go in turn
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +13,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRIEFS = path.join(HERE, "..", "..", ".claudinite", "local", "packs", "nor-finder", "skills", "exploring-the-ui");
 // how many actions on the page a walk has: each costs more than the last, everything before it being read again
 const STEPS = 25;
+// a security tester reads code between actions, which costs twice another's walk
+const COUNTS = { security: 2 };
 
 export const personas = () => JSON.parse(fs.readFileSync(path.join(HERE, "personas.json"), "utf8"));
 export const worlds = () => Object.fromEntries(fs.readdirSync(path.join(HERE, "worlds")).filter((f) => f.endsWith(".json")).sort()
@@ -32,7 +34,7 @@ export function cast({ seed, counts = {}, only = null }) {
   const at = (list) => list.map(([world, w]) => ({ world, person: w.goals.person }));
   const places = { user: errands, qa: at(all), designer: at(all), security: at(all.filter(([, w]) => mayAttack(w))) };
   return Object.entries(places).flatMap(([persona, where]) => {
-    const who = people[persona], n = Math.min(counts[persona] ?? who.length, who.length, persona === "user" ? where.length : Infinity);
+    const who = people[persona], n = Math.min(counts[persona] ?? COUNTS[persona] ?? who.length, who.length, persona === "user" ? where.length : Infinity);
     if (!where.length || !n) return [];
     // each character goes on one place a week, the characters of one week spread over the places
     const apart = Math.max(1, Math.floor(where.length / who.length));

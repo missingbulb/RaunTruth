@@ -951,7 +951,7 @@ def test_only_a_security_persona_has_the_commands_no_one_at_the_screen_has(tmp_p
         s.page('end')
 
 
-def test_every_character_walks_every_week_and_meets_every_place_in_time():
+def test_everyone_walks_every_week_the_security_testers_in_turn_and_meets_every_place_in_time():
     got = node("""
     import { cast, personas, worlds } from './cast.mjs';
     const weeks = Array.from({ length: 104 }, (_, w) => cast({ seed: 2900 + w }));
@@ -960,7 +960,10 @@ def test_every_character_walks_every_week_and_meets_every_place_in_time():
     everyone = {(kind, p['id']) for kind, people in got['personas'].items() for p in people}
     assert {k for k, _ in everyone} == {'user', 'qa', 'designer', 'security'}
     for week in got['weeks']:
-        assert sorted((s['persona'], s['character']) for s in week) == sorted(everyone)
+        others = [(s['persona'], s['character']) for s in week if s['persona'] != 'security']
+        assert sorted(others) == sorted(p for p in everyone if p[0] != 'security')
+        # their walks cost twice another's, so two go each week
+        assert len({s['character'] for s in week if s['persona'] == 'security'}) == len(week) - len(others) == 2
         users = [s for s in week if s['persona'] == 'user']
         assert len({(s['world'], s['goal']) for s in users}) == len(users)
         # only a user comes for something; the rest wander
@@ -974,7 +977,8 @@ def test_every_character_walks_every_week_and_meets_every_place_in_time():
         assert {(s['character'], s['world']) for s in walks if s['persona'] == kind} == {(p['id'], n) for p in got['personas'][kind] for n in desks}, kind
     # someone attacking a study is not who runs it
     attacks = [s for s in walks if s['persona'] == 'security']
-    assert len(attacks) == 104 * len(got['personas']['security'])
+    attackable = {n for n, w in desks.items() if w['user'] and w['user']['email'] not in w['drive']['writers']}
+    assert {(s['character'], s['world']) for s in attacks} == {(p['id'], n) for p in got['personas']['security'] for n in attackable}
     for s in attacks:
         w = got['worlds'][s['world']]
         assert w['user'] and w['user']['email'] not in w['drive']['writers'], s

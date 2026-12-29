@@ -52,7 +52,7 @@ loses what moved, is "missing".
 
 ## What to report
 
-At most **five** findings, the most bothersome to a person first: twenty others walk this week, and each finding is
+At most **five** findings, the most bothersome to a person first: many others walk this week, and each finding is
 weighed by someone. Each one:
 
 - what is wrong, in a sentence, and whether it is a fault most would see or your taste;

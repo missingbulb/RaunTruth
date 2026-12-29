@@ -59,7 +59,7 @@ for s in 1 2 3; do node web-tests/explore/explore.mjs --world owner --seed $s --
 ## 3. The people
 
 Cast them over the chosen worlds; another seed moves each to another place. A count left out is every character of
-that kind, all twenty-two; for one change a few do, the kinds it touches:
+that kind, but two security testers, whose walks cost double; for one change a few do, the kinds it touches:
 
 ```
 node web-tests/explore/cast.mjs --seed 1 --worlds annotator,visitor --users 3 --qa 1 --designers 1 --security 1 --out /tmp/explore/cast

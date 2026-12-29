@@ -5,8 +5,8 @@ its steps 1 to 4 choose, walk and triage, and this run files one issue where the
 not touched here: only `web-tests/explore/` is, where a finding was the explorer's own mistake.
 
 1. Set up the page tests as the repo's environment does. Then the people first, so that time never cuts them: cast
-   the whole pool over all worlds, and walk each with a fresh subagent on Opus, four at a time, as the skill's step 3
-   says.
+   the week's nineteen over all worlds, and walk each with a fresh subagent on Opus, four at a time, as the
+   skill's step 3 says.
 
    ```
    node web-tests/explore/cast.mjs --seed "$(( $(date +%s) / 604800 ))" --out /tmp/explore/cast
@@ -21,25 +21,30 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
 
    Seeds start at the ISO week number (`date +%V`), so each week walks new ground, and go on as the skill's step 2
    says, until two seeds in a row add no new finding.
-3. Triage every finding, the random walk's and the people's, as the skill's step 4 says: made sure of now, thought over
-   by a fresh judge, then shrunk and generalized to the cause its steps share with their siblings. First fold those
-   of one cause into one, so that a judge weighs it once. Then record how each user's goal really went, by the
+3. Set aside what is already known, before any judge is paid to weigh it. Fold the findings of one cause into one, then
+   read every open issue labelled `explorer` whole, its comments too, and search the repo's other issues, open and
+   closed, for what is left: by the `sig`, or for a person's finding by its place and cause, never by its wording.
+   - One an issue already holds is not judged or filed again: that issue gets a comment saying which of its findings
+     came back this week (who or which seed, world, step) and anything new they show, one comment an issue however many.
+   - One the owner declined, its issue closed as not planned or its entry struck through, or accepted in its
+     requirement, is left alone.
+   - One whose issue was closed as fixed is new again, and names that issue.
+4. Triage what is left as the skill's step 4 says: made sure of now, thought over by a fresh judge, then shrunk and
+   generalized to the cause its steps share with their siblings. A user's goal is judged even where every finding of
+   that walk is known. Then record how each user's goal really went, by the
    judge's name for it, a goal's id being the one step 1 printed:
 
    ```
    node web-tests/explore/goals.mjs YYYY-MM-DD GOAL CHARACTER done|unknowing|fooled|gave-up
    ```
 
-4. Fix the explorer's own mistakes in `web-tests/explore/`, each with a test that failed on it, and run
+5. Fix the explorer's own mistakes in `web-tests/explore/`, each with a test that failed on it, and run
    `web-tests/explore/test_explore.py` whole. Never quiet a check to be rid of a finding: teach it what tells right from
    wrong, or leave the finding to the owner. One whose fix lies elsewhere (a fake, the shell-states rules) goes in the
    issue as work on the tests.
-5. Before filing, search the repo's open and closed issues for each finding's `sig`, or for a persona's finding its
-   place and cause. One already filed is not filed again: its issue gets a comment saying which of its findings
-   recurred this week (world, seed, step), one comment an issue however many recurred. One the owner declined, its
-   issue closed as
-   not planned or its entry struck through, or accepted in its requirement, is left alone.
-6. File **one issue for the whole run**, holding every new finding, only once all are triaged; a run with none, and
+6. Hold what triage kept against the open `explorer` issues once more, since a cause found while triaging may turn out
+   to be a filed one. Then file **one issue for the whole run**, holding the new findings alone, only once all are
+   triaged; a run with none, and
    no weakness (step 7), files no issue. Title it "Explorer findings, week WW: N new" and label it `explorer`. Its body:
    - First a checklist, one line a finding, numbered, the bugs first, then gaps, misunderstandings, calls and tests:
      the class and the finding's general cause as a person sees it, in a few words.
@@ -67,7 +72,7 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
    A run with a weakness and no new finding files the issue for that line alone. The session's last message then
    describes each weakness whole, as the skill's step 3 says, so that the link lands on it.
 8. Write the run's counts by its day, everyone's findings together, the owner's to decide as `waiting`, and deliver
-   them with step 3's goals and step 4's fixes in one pull request, a commit of it saying `Version-history: none`:
+   them with step 4's goals and step 5's fixes in one pull request, a commit of it saying `Version-history: none`:
 
    ```
    node web-tests/explore/tally.mjs YYYY-MM-DD waiting=N mistakes=N unconfirmed=N
