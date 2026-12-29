@@ -142,7 +142,66 @@ def test_a_press_repeated_that_answers_as_before_is_not_a_dead_control(tmp_path)
     assert not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
 
 
+TIP_PAGED = [{'kind': 'click', 'key': '#sb-version', 'text': ''},
+             {'kind': 'click', 'key': '#history-list button', 'text': 'Tip'},
+             {'kind': 'click', 'key': '#tip-dlg-next', 'text': 'Next tip'}]
+
+
+def test_a_dialog_whose_words_alone_change_is_not_a_dead_control(tmp_path):
+    # Next tip draws another tip in the same dialog, no control of it changed (missingbulb/RaunTruth#1815)
+    run = replayed(tmp_path, 'visitor', TIP_PAGED)
+    assert [s['error'] for s in run['steps']] == [None] * 3, run['steps']
+    assert not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
+
+
+def test_a_tag_refused_again_where_the_refusal_still_stands_is_not_a_dead_control(tmp_path):
+    # Enter was refused, saying why under the field; Add says the same, still on show (missingbulb/RaunTruth#1818)
+    field = '#detail-pane .tag-field'
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#images-rows .img-row input', 'text': ''},
+        {'kind': 'fill', 'key': f'{field} input', 'value': '-1', 'enter': True},
+        {'kind': 'click', 'key': '#detail-pane > div > div:nth-of-type(2) > button', 'text': 'Add'}])
+    assert [s['error'] for s in run['steps']] == [None] * 3, run['steps']
+    assert not run['steps'][2]['writes'] and not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
+
+
+def test_a_refusal_the_walk_itself_caused_is_not_the_pages_fault(tmp_path):
+    # Google throttles, and the page, signed out and opened on another study, says each study's file it could not read; a member signs
+    # out of a private study and starts an analysis, whose areas Drive then refuses (missingbulb/RaunTruth#1819)
+    throttled = replayed(tmp_path / 'throttled', 'owner', [
+        {'kind': 'event', 'event': 'driveThrottles', 'n': 0},
+        {'kind': 'click', 'key': '#user-menu > summary'}, {'kind': 'click', 'key': '#sign-out'},
+        {'kind': 'event', 'event': 'switchStudy', 'n': 0}])
+    signed_out = replayed(tmp_path / 'signed-out', 'member', [
+        {'kind': 'click', 'key': '#load-remote'},
+        {'kind': 'click', 'key': '#remote-list > button:last-of-type'},
+        {'kind': 'click', 'key': '#remote-open'},
+        {'kind': 'click', 'key': '#user-menu > summary'},
+        {'kind': 'click', 'key': '#sign-out'},
+        {'kind': 'click', 'key': '#annotate-scratch'}])
+    for run, line in ((throttled, 'throttling'), (signed_out, 'areas were not read')):
+        assert [s['error'] for s in run['steps']] == [None] * len(run['steps']), run['steps']
+        assert line in json.dumps([s['heard'] for s in run['steps']]), 'the page never said it, so the case proves nothing'
+        assert not [f for f in run['findings'] if f['oracle'] == 'console'], run['findings']
+
+
+def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page(tmp_path):
+    # Python unloaded holds no memory, so the status bar shows none (missingbulb/RaunTruth#1820)
+    script = """
+    import { waitsOn } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const all = { tagged: true, gesture: true, memoryUnread: true }, none = { tagged: false, gesture: false, memoryUnread: false };
+    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone']].map(([select, seen]) =>
+      [waitsOn(effects, select, seen, all), waitsOn(effects, select, seen, none), waitsOn(effects, select, seen === 'on' ? 'gone' : 'on', all)])));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [[True, False, False]] * 3
+
+
 def replayed(tmp_path, world, steps):
+    os.makedirs(tmp_path, exist_ok=True)
     plan = {'world': {'name': world, 'path': os.path.join(HERE, 'worlds', world + '.json')}, 'seed': 1, 'focus': [], 'plants': [],
             'steps': [{'i': i, 'action': {'family': 'a control', 'file': 'png', 'confirm': True, **a}} for i, a in enumerate(steps)]}
     (tmp_path / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
@@ -226,15 +285,19 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: true }, []), { kind: 'click' }),
       bookkeeping(effects, st({ signedIn: false }, ['#model']), st({ signedIn: false }, []), { kind: 'canvas' }),
       bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'drag' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#image-pick']), st({ signedIn: false }, []), { kind: 'edge' }),
+      bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: false }, ['#other']), { kind: 'edge' }),
     ];
     console.log(JSON.stringify(out));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    closes, opens, pressed, nothing, signed, image_clicked, image_dragged = json.loads(r.stdout)
+    closes, opens, pressed, nothing, signed, image_clicked, image_dragged, edge_closes, edge_opens = json.loads(r.stdout)
     assert closes == ['open'] and opens == [] and pressed == [] and nothing == []
     # a press on the image is a press away from the menu as much as a click is
     assert image_clicked == ['open'] and image_dragged == ['open']
+    # and a press on a bar's edge, which opens nothing of its own (missingbulb/RaunTruth#1817)
+    assert edge_closes == ['open'] and edge_opens == []
     assert 'settings' in signed and 'signin' in signed and 'storage.rauntruth-google-sign-in' in signed
 
 
@@ -660,7 +723,7 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     import { family } from './actions.mjs';
     import fs from 'node:fs';
     const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
-    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
+    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text, ids: action.ids }), action,
       change: { categories }, always: effects.always }).map((f) => f.sig);
     console.log(JSON.stringify([
       odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
@@ -669,12 +732,15 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
       odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
       odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
       odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin']),
+      odd({ kind: 'click', key: '#images-rows > button', text: '2 previews out of date · Update', ids: ['images-rows'] }, ['dialog', 'popup', 'signin']),
     ]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
+    enter, download, reconnect, elsewhere, log_out, google_window, previews = json.loads(r.stdout)
     assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
+    # updating previews may first ask the person for Google's window (missingbulb/RaunTruth#1816)
+    assert previews == [], previews
     assert elsewhere == ['unexplained a control download'], elsewhere
 
 

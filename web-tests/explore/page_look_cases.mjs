@@ -18,4 +18,23 @@ await page.evaluate(() => { document.querySelector("#under").showModal(); docume
 const now = await look(page);
 check(now.modal === "#over" && now.controls.find((c) => c.text === "Over")?.inScope && !now.controls.find((c) => c.text === "Under")?.inScope,
   "of two modal dialogs, the one opened last, later in the page or not, is the one whose controls can be used", now.modal);
+
+// what a person sees is read: a dialog's words changed, and not those scrolled out of view, under a dialog, or in the status bar
+await page.setContent(`<p id="under-it">Under</p><footer id="statusbar">12 MB</footer><dialog id="box" style="width: 200px; height: 90px; overflow: auto"><p id="says">Tip #1</p><p style="margin-top: 300px" id="below">Below</p></dialog>`);
+await page.evaluate(() => document.querySelector("#box").showModal());
+const reads = async (sel, words) => { const was = (await look(page)).seen; await page.evaluate(([s, t]) => { document.querySelector(s).textContent = t; }, [sel, words]); return (await look(page)).seen !== was; };
+check(await reads("#says", "Tip #2"), "the words of a dialog changed are a change a person sees");
+check(!(await reads("#below", "Below still")), "words scrolled out of view are not");
+check(!(await reads("#statusbar", "13 MB")), "nor are the status bar's figures");
+
+// a control beside an error that still stands is one already answered, another box's is not
+await page.setContent(`<form><button id="refused">Add</button><p class="err">A tag is words</p></form><form><button id="silent">Go</button><p class="err"></p></form>`);
+const beside = (await look(page)).controls;
+check(beside.find((c) => c.key === "#refused").error === "A tag is words" && !beside.find((c) => c.key === "#silent").error, "an error on show is read with the controls of its own box", beside.map((c) => c.error));
+
+// what the page knows that decides whether an element shows, on a page that knows none of it and one that does
+check(Object.values((await look(page)).facts).every((v) => v === false), "a page with no study open knows no tags, gesture or memory unread", (await look(page)).facts);
+await page.setContent(`<p id="image-hint"><span id="image-hint-text">Click the book's four corners</span></p>`);
+await page.evaluate(() => { window.st = { heap: null }; window.shellForTests = { page: { get: (k) => (k === "tags" ? { tags: ["damaged"] } : null) } }; });
+check(Object.values((await look(page)).facts).every((v) => v === true), "one with a tagged image, a gesture under way and Python unread knows each", (await look(page)).facts);
 await browser.close();
