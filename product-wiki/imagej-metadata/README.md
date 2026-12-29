@@ -4,9 +4,11 @@ Every property ImageJ keeps in a TIFF it saves, what it means, when it is missin
 trusted when a study is set up. How the bytes are laid out is in [tiff-format](../tiff-format/README.md) §2;
 this page is about meaning.
 
-Researched 2026-12-29 from ImageJ's source (1.54v) and Bio-Formats' source. **Ran** marks behaviour checked by
+Researched 2026-12-29 from the official documentation (ImageJ's User Guide, macro and API references; the
+Bio-Formats manual), then from the source of ImageJ (1.54v) and Bio-Formats, since the documentation says what a
+property is but rarely when it is written or lost (§6). **Ran** marks behaviour checked by
 saving files with ImageJ 1.54p, the version our users' files name. **Our files** marks what the headers of all
-135 TIFFs in our three TIFF studies say (BBB 50 stacks, Vascular 30 stacks, NoR 55 flat images; the first 4 MB of each).
+135 TIFFs in our three TIFF studies say (50 and 30 stacks, 55 flat images; the first 4 MB of each).
 
 ## Key insights
 
@@ -14,15 +16,15 @@ saving files with ImageJ 1.54p, the version our users' files name. **Our files**
 - None of our 80 stacks states a z-step; the owner says it is 1 µm in both studies, which fits that rule.
 - A z-step equal to the pixel size is suspect: ImageJ's Set Scale fills it in by itself.
 - Our page loses the pixel size and the z-step when the unit was typed as "um" in ImageJ.
-- Pixel size is dependable: present in µm, and one value per study, in all 135 files.
-- No property names a stain. In our files the only hint is the series name the lab typed at the microscope.
+- ImageJ's "Global" box overwrites the true pixel size and z-step of every image opened after it.
+- Bio-Formats can write channel names into the file, but its default setting leaves them out.
 - The hidden Info text can hold the original folder path, people's names included.
 
 ## 1. What Study Setup could fill in
 
 | Study fact | Property | Trust | What to do |
 |---|---|---|---|
-| Pixel size | `XResolution`, `YResolution` with `unit` | High when the unit is a length | Fill in; flag images that differ from the rest |
+| Pixel size | `XResolution`, `YResolution` with `unit` | Good when the unit is a length; Global can falsify it (§3) | Fill in; flag images that differ from the rest, and show it beside the objective in the name (`x20`) |
 | Z-step | `spacing` with `zunit`, else `unit` | See §2 | Fill in or ask, by the table in §2 |
 | 2D or 3D, slices, channels, time points | `slices`, `channels`, `frames` | High | Fill in; flag images that differ |
 | Series name (often stain, animal, region) | slice `Labels`, after ` - ` | Free text the lab typed | Offer as suggested channel names and tags, for a person to confirm |
@@ -70,13 +72,20 @@ ImageJ calls it *voxel depth* and stores it as `spacing`. The writer's condition
 After Make Substack the slice labels still carry their old numbers when the import wrote them (`z:2/30`, `z:4/30`),
 so gaps between the labels' z numbers can reveal the skipped slices. That follows from the labels' form; it was not run.
 
+The User Guide's section on global settings lists Set Scale as setting "pixel width and height" only
+([§24](https://imagej.net/ij/docs/guide/146-30.html)). The run above shows that it changes the voxel depth too. No
+official page found says that a depth of 1 is left out of the file.
+
 **Our files.** All 80 stacks have `unit=micron` and no `spacing`. They came from 3i SlideBook through Bio-Formats,
 whose importer sets the depth whenever the source gives one
-([Calibrator](https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)).
+([Calibrator](
+  https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)).
 Both of 3i's own SlideBook readers do give one: the older takes the distance between the first two planes
-([SlideBook6Reader, 5.1.8](https://github.com/ome/bioformats/blob/v5.1.8/components/formats-gpl/src/loci/formats/in/SlideBook6Reader.java)),
+([SlideBook6Reader, 5.1.8](
+  https://github.com/ome/bioformats/blob/v5.1.8/components/formats-gpl/src/loci/formats/in/SlideBook6Reader.java)),
 the newer the recorded interplane spacing
-([SlideBook7Reader](https://github.com/ome/bioformats/blob/develop/components/formats-bsd/src/loci/formats/in/SlideBook7Reader.java)).
+([SlideBook7Reader](
+  https://github.com/ome/bioformats/blob/develop/components/formats-bsd/src/loci/formats/in/SlideBook7Reader.java)).
 The owner separately gave 1 µm for both studies. A real step of exactly 1 µm explains all of this, but the files alone
 cannot prove it: a reader that found no step leaves the same trace.
 
@@ -114,12 +123,25 @@ From [`FileSaver.getDescriptionString`](https://github.com/imagej/ImageJ/blob/ma
 Three of these change numbers, not just display:
 
 - **`cf` with `c0=-32768`, `c1=1`** marks signed 16-bit data stored shifted by 32,768. Bio-Formats sets this for signed
-  images ([Calibrator](https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)).
+  images ([Calibrator](
+  https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)).
   Intensities read without it are off by 32,768.
 - **`unit`.** Typing `um` in ImageJ stores `\u00B5m`, six plain characters for µ, because ImageJ turns `um` into `µm`
   ([Calibration](https://github.com/imagej/ImageJ/blob/master/ij/measure/Calibration.java)) and escapes it on saving.
   Bio-Formats writes `micron`. **Ran.** Other lengths (`nm`, `mm`, `cm`, `inch`) are valid and need converting.
 - **`XResolution`** is pixels per unit, so the pixel size is 1 ÷ it, e.g. 5.727272 → 0.1746 µm.
+
+**Global calibration.** The Properties, Set Scale and Calibrate dialogs have a Global box: its settings are "applied to
+all images opened during the current session instead of just the active image", and ImageJ shows `(G)` in the titles and
+warns when an image's own calibration conflicts ([User Guide §24](https://imagej.net/ij/docs/guide/146-30.html)).
+ImageJ's own calibration tutorial tells people to turn it on
+([Spatial Calibration](https://imagej.net/imaging/spatial-calibration)). **Ran:** with Global on at 0.2 µm, an image
+whose own scale was 0.55 µm with a 0.5 µm step was saved as 0.2 µm with a 0.2 µm step, and nothing in the file
+says so.
+All the images saved in such a session agree with each other, so comparing images does not catch it. Comparing the pixel
+size with the objective does. Our files show no sign of it: the 30 at 0.55 µm all carry `x20` in their series name, and
+0.55 and 0.1746 µm are what one 11 µm camera pixel gives behind a 20× and a 63× objective. The camera is inferred from
+that fit; no file states it.
 
 ## 4. The hidden block (`IJMetadata`), entry by entry
 
@@ -136,6 +158,12 @@ Read by [TiffDecoder](https://github.com/imagej/ImageJ/blob/master/ij/io/TiffDec
 | `Properties` | Key and value pairs set by plugins and macros | 1 flat image, `CurrentLUT = red` |
 | `Plot` | A plot's data, when the image is a plot | none |
 
+**Channel names can be had, by one setting.** Bio-Formats builds each label from a pattern the user can change, under
+Plugins › Bio-Formats › Bio-Formats Plugins Configuration, General. `%w` is the channel name and `%A` the
+acquisition time ([options](https://bio-formats.readthedocs.io/en/stable/users/imagej/options.html)). The default pattern in the
+source is `%c%z%t- %n`, without either, which is what our files carry. With `%w` added, a lab's later exports would name
+their channels, as far as the microscope's file does. Not run on a SlideBook file.
+
 **What `Info` holds depends on the microscope's format.** From SlideBook, in our files, it is only each series' sizes,
 bit depth and name, plus `Location = ` the original path. It has no objective, exposure, laser or z-step, although 3i's
 reader passes the magnification, exposure times and stage positions to OME-XML. That OME-XML goes to ImageJ's
@@ -145,7 +173,7 @@ series, not only the saved one, so read a series' lines by its name.
 **What ImageJ steps leave behind.** Duplicate and Make Substack keep `Info`; Split Channels and Z Project drop it
 (**Ran**). That fits our files: the stacks have it, and 54 of 55 flat images do not.
 
-**A removed channel shows.** In 17 of the 55 NoR images the labels say `c:1/4` while the file holds 3 channels, so one
+**A removed channel shows.** In 17 of the 55 flat images the labels say `c:1/4` while the file holds 3 channels, so one
 channel was taken out before saving.
 
 ## 5. What it means for the page
@@ -162,16 +190,59 @@ channel was taken out before saving.
   travels with every shared copy of the TIFF. Show it only to the study's own members, and never copy it to a study
   file or a public page unasked.
 
-## 6. If the lab wants more than this
+## 6. What the official documentation says
 
-The z-step's ambiguity, the channel names and the objective are all solved at export: OME-TIFF states each one
-explicitly ([tiff-format](../tiff-format/README.md) §3, §5). Within ImageJ, the lab can check Image › Properties before
-saving. A true 1 µm step cannot be made explicit in an ImageJ TIFF.
+| Property | Official wording | Where |
+|---|---|---|
+| What a TIFF keeps | "the only format that saves spatial and density calibration"; selections and overlays too | User Guide §26.10 |
+| Unit and pixel size | Unit of Length describes "the measuring unit of Pixel Width, Pixel Height and Voxel Depth" | User Guide §28.4 |
+| Units it converts | `nm`, `μm` (or `um`, `micron`), `mm`, `cm`, `meter`, `km`, `inch` | User Guide §28.4 |
+| `um` | "A "um" unit will be converted to "µm"" | Macro reference, `setVoxelSize` |
+| Voxel depth of a flat image | "ignored if the current image is not a stack" | Macro reference, `setVoxelSize` |
+| `finterval` | Seconds between frames, "reciprocal of the frame rate"; in `sec` it also sets the playback speed | User Guide §28.4 |
+| Origin | "the reference point 0, 0 (always in pixels)" | User Guide §28.4 |
+| `inverty` | The origin is "the lower left corner of the image window instead of the upper left" | User Guide §30.7 |
+| `min`, `max` | "the two values displayed" in Brightness/Contrast, shown as Display range | User Guide §28.1 |
+| `Info` | "DICOM tags or Bio-Formats" metadata, "saved as part of the TIFF header" | Macro reference |
+| `Labels` | "saved as part of the TIFF header"; the first 60 characters show above the image | Macro reference |
+| `Properties` | A key and value list, "persistent when the image is saved in TIFF format" | Macro reference |
+| `info` | "Plugin writers can use this string to store information about the image" | API, `Calibration` |
+| Save As TIFF | Does "not use Bio-Formats", so it gives "an ImageJ-specific TIFF" | Bio-Formats, ImageJ overview |
+
+Pages: User Guide [§26](
+  https://imagej.net/ij/docs/guide/146-26.html), [§28](https://imagej.net/ij/docs/guide/146-28.html),
+[§30](https://imagej.net/ij/docs/guide/146-30.html);
+[macro reference](https://imagej.net/ij/developer/macro/functions.html);
+[API](https://imagej.net/ij/developer/api/ij/ij/measure/Calibration.html);
+[Bio-Formats overview](https://bio-formats.readthedocs.io/en/stable/users/imagej/index.html).
+The User Guide covers version 1.46r, of 2012, and is still the current one on the site.
+
+**What the documentation does not say**, and so rests here on source and runs alone: the header's key names, that a
+z-step of 1 is not written, what each command does to the z-step, that Set Scale changes it, the `\u00B5m` form in the
+file, and which commands drop `Info`. ImageJ's [TIFF page](https://imagej.net/formats/tiff) covers only opening files.
+
+## 7. If the lab wants more than this
+
+The z-step's ambiguity, the channel names and the objective are all solved at export: OME-TIFF has a field for each
+([tiff-format](../tiff-format/README.md) §3, §5), saved through Plugins › Bio-Formats › Bio-Formats Exporter. For
+SlideBook the fields its reader can fill include the z size, channel name and objective magnification
+([metadata table](https://bio-formats.readthedocs.io/en/stable/metadata/SlidebookReader.html)). Within ImageJ, the lab
+can check Image › Properties before saving. A true 1 µm step cannot be made explicit in an ImageJ TIFF.
 
 ---
 
 ## Sources
 
+- [ImageJ User Guide §26, File](https://imagej.net/ij/docs/guide/146-26.html)
+- [ImageJ User Guide §28, Image](https://imagej.net/ij/docs/guide/146-28.html)
+- [ImageJ User Guide §30, Analyze, and §24, Global Calibrations](https://imagej.net/ij/docs/guide/146-30.html)
+- [ImageJ macro functions](https://imagej.net/ij/developer/macro/functions.html)
+- [ImageJ API, Calibration](https://imagej.net/ij/developer/api/ij/ij/measure/Calibration.html)
+- [ImageJ, TIFF](https://imagej.net/formats/tiff)
+- [ImageJ, Spatial Calibration](https://imagej.net/imaging/spatial-calibration)
+- [Bio-Formats, ImageJ overview](https://bio-formats.readthedocs.io/en/stable/users/imagej/index.html)
+- [Bio-Formats, plugin options](https://bio-formats.readthedocs.io/en/stable/users/imagej/options.html)
+- [Bio-Formats, SlideBook metadata](https://bio-formats.readthedocs.io/en/stable/metadata/SlidebookReader.html)
 - [ImageJ FileSaver](https://github.com/imagej/ImageJ/blob/master/ij/io/FileSaver.java)
 - [ImageJ FileOpener](https://github.com/imagej/ImageJ/blob/master/ij/io/FileOpener.java)
 - [ImageJ TiffDecoder](https://github.com/imagej/ImageJ/blob/master/ij/io/TiffDecoder.java)
@@ -182,22 +253,30 @@ saving. A true 1 µm step cannot be made explicit in an ImageJ TIFF.
 - [ImageJ StackReducer](https://github.com/imagej/ImageJ/blob/master/ij/plugin/StackReducer.java)
 - [ImageJ Resizer](https://github.com/imagej/ImageJ/blob/master/ij/plugin/Resizer.java)
 - [ImageJ FolderOpener](https://github.com/imagej/ImageJ/blob/master/ij/plugin/FolderOpener.java)
-- [Bio-Formats Calibrator](https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)
-- [Bio-Formats ImagePlusReader](https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/ImagePlusReader.java)
-- [Bio-Formats LociPrefs](https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/util/LociPrefs.java)
-- [Bio-Formats SlideBook6Reader, 5.1.8](https://github.com/ome/bioformats/blob/v5.1.8/components/formats-gpl/src/loci/formats/in/SlideBook6Reader.java)
-- [Bio-Formats SlideBook7Reader](https://github.com/ome/bioformats/blob/develop/components/formats-bsd/src/loci/formats/in/SlideBook7Reader.java)
+- [Bio-Formats Calibrator](
+  https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/Calibrator.java)
+- [Bio-Formats ImagePlusReader](
+  https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/in/ImagePlusReader.java)
+- [Bio-Formats LociPrefs](
+  https://github.com/ome/bioformats/blob/develop/components/bio-formats-plugins/src/loci/plugins/util/LociPrefs.java)
+- [Bio-Formats SlideBook6Reader, 5.1.8](
+  https://github.com/ome/bioformats/blob/v5.1.8/components/formats-gpl/src/loci/formats/in/SlideBook6Reader.java)
+- [Bio-Formats SlideBook7Reader](
+  https://github.com/ome/bioformats/blob/develop/components/formats-bsd/src/loci/formats/in/SlideBook7Reader.java)
 - [ImageJ 1.54p on Maven Central](https://repo1.maven.org/maven2/net/imagej/ij/), the build that was run
 
 ## Growth log
 
 - **2026-12-29** — page created at the owner's request. Properties read from ImageJ's and Bio-Formats' source; the
   z-step, unit and `Info` behaviours run in ImageJ 1.54p; the headers of the 135 TIFFs of three studies read.
+- **2026-12-29** — the official documentation read at the owner's request, and every property set against it (§6).
+  Added: global calibration, run, and the label pattern that records channel names. Corrected: the header called the
+  pixel size dependable, which global calibration can break without a trace.
 
 ## Open questions
 
-- Which SlideBook reader made our files, and did it hand over a step of 1 µm? One look at Image › Properties right after
-  importing the `.sld`, or an OME-TIFF export of one stack, would settle it.
+- Which SlideBook reader made our files, and did it hand over a step of 1 µm? One look at Image › Properties
+  right after importing the `.sld`, or an OME-TIFF export of one stack, would settle it.
 - What does `Info` hold after importing Zeiss, Nikon, Leica and Olympus files? Those readers may record the objective,
   exposure and z-step there; only SlideBook's was seen.
 - Do other labs' ImageJ files look like ours? All 135 come from one lab's microscope and one ImageJ version.
