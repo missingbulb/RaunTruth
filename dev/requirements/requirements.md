@@ -2657,7 +2657,9 @@ nobody has decided: what the page does there is not a requirement yet.
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
   mark, the title and the number share the card's top row.
   The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
-  Next tip stays put; the picture takes the room the words leave.
+  Next tip stays put; the picture takes the room the words leave. It must be clear that it is "not a regular part of the
+  system UI" (the owner, 2026-12-29): it floats on a shadow, tinted in the accent unlike any panel, a light bulb on its
+  top edge.
   Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
   picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
   way over the 3D view. While animations

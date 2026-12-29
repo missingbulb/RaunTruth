@@ -88,13 +88,17 @@
    the later studies layer: important is how an earlier layer's declaration wins there */
 #scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
 #empty { place-self: safe center; width: min(38em, 100%); padding: 12px 40px; color: var(--dim); text-align: center; text-wrap: balance; }
-/* the tip card of the empty viewer (req/shell/image/tips) */
-#idle-tip { width: min(30em, 100%); margin: 0 auto; padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
-  box-shadow: var(--shadow); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
+/* the tip card of the empty viewer (req/shell/image/tips): tinted and afloat, so it reads as a tip and not a panel */
+#idle-tip { position: relative; width: min(30em, 100%); margin: 0 auto; padding: 24px 18px 10px; background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 16px;
+  box-shadow: 0 2px 6px var(--shadow-soft), 0 18px 48px var(--tip-shadow), 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
+#idle-tip::before { content: ""; position: absolute; left: calc(50% - 18px); top: -19px; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent) var(--bulb) center / 22px no-repeat; box-shadow: 0 3px 10px var(--shadow); }
 #empty.opening #idle-tip { visibility: hidden; }
 /* one size for every tip, so the card is centred and Next tip stays put whatever a tip holds: the picture takes the room
    the words leave */
 .tip-card { display: flex; flex-direction: column; height: 285px; box-sizing: border-box; }
+#idle-tip { height: 293px; }
 .tip-card .tip-demo { flex: 1 1 0; min-height: 0; }
 .tip-card .tip-demo[hidden] + p { margin-block: auto; }
 .tip-card .tip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--fs-6); color: var(--dim); }
@@ -108,7 +112,8 @@
 .tip-card p { margin: 0; line-height: 1.5; text-wrap: pretty; }
 .tip-card p a { color: var(--accent); }
 /* Next tip keeps its place on the bottom line, whatever wraps above it */
-#idle-tip .tip-foot { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+#idle-tip .tip-foot { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); }
 #idle-tip .tip-nav, #idle-tip .tip-acts { display: flex; gap: 10px; align-items: center; }
 /* a tip's card over the version history (req/shell/version-history) */
 #tip-dlg .tip-card { margin-bottom: 12px; }
