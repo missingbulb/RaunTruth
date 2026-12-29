@@ -1,6 +1,5 @@
 """Numpy re-statements of ImageJ 1.54u semantics, read from its Java, that the ImageJ dictionary's `python` fields name."""
 import math
-import re
 
 import numpy as np
 from scipy import ndimage as ndi
@@ -139,15 +138,19 @@ def ij_traced_perimeter(mask):
         side1 = side2
     return sumd - ncorn*(2-math.sqrt(2)), horiz+vert
 
-def load_tables(java_path):
-    src = open(java_path).read()
-    def grab(name):
-        m = re.search(r'int\[\] %s\s*=\s*(?://[^\n]*\n\s*)*\{([^}]*)\}' % name, src)
-        return np.array([int(x) for x in re.findall(r'\d+', re.sub(r'//[^\n]*', '', m.group(1)))])
-    return grab('table'), grab('table2')
+# BinaryProcessor's two thinning tables, indexed by a pixel's 8 neighbours: 1, 2 or 3 names the passes that remove it.
+THIN_TABLE = np.array([int(c) for c in (
+    '0000001300311013000000000020303300000000300000000000000020003022'
+    '0000000000000000000000000000000020000000200020003000000030003020'
+    '0031001300000001000000000000000131000000000000002000000000000000'
+    '2313001300000001000000000000000023010001000000003301000022002000')])
+STUCK_TABLE = np.array([int(c) for c in (
+    '0001000000000000000000002022000000000000000000202000000000200000'
+    '0000000000000000000000000000000000000000000000000000000000000000'
+    '0100000000000000000000000020000000000000000000000000000020000000'
+    '0000000000000000000000000000000000100000000000000000000000000000')])
 
-def ij_skeletonize(mask, tables):
-    t1, t2 = tables
+def ij_skeletonize(mask):
     m = np.pad(mask.astype(bool), 1)
     def thin(m, p, table):
         n = m.astype(int)
@@ -157,7 +160,7 @@ def ij_skeletonize(mask, tables):
         rm = m & (((code==2)|(code==3)) if p & 1 else ((code==1)|(code==3)))
         rm[0,:]=rm[-1,:]=False; rm[:,0]=rm[:,-1]=False
         return m & ~rm, int(rm.sum())
-    for table in (t1, t2):
+    for table in (THIN_TABLE, STUCK_TABLE):
         p = 0
         while True:
             m, a = thin(m, p, table); p += 1

@@ -36,7 +36,7 @@ and an edit made another way is caught at Stop.
 | `designing-a-scoring-method` | lab | How a study scores its algorithm against ground truth. Use for a first scorer, when its precision and recall are questioned, or when progress leaves the score unmoved. |
 | `designing-ground-truth-tasks` | nor-finder | How a study's page lets a person make ground truth. Use when building, changing or reviewing any study's ground-truth controls, in Setup, Develop or Analyze. |
 | `designing-task-uis` | nor-finder | Designing or reviewing a UI built around a person doing a task, such as tagging ground truth on desktop or phone. |
-| `evolving-algorithm-improvement` | lab | The weekly round that grows the repo's means of improving algorithms. Use when the weekly improvement task runs, or when asked to scout tools or rehash the to-try list. |
+| `evolving-algorithm-improvement` | lab | Building on what the lab and studies gained since the last round. Use for a weekly improvement round. |
 | `explaining-to-a-child` | lab | New algorithm directions from fresh subagents explaining to a five-year-old how to solve the visual task. Use when algorithm-ideation picks this route, or before rebuilding a candidate generator. |
 | `explore-link` | product-wiki | Mine one URL for product, market, usage and pricing insights and fold them into a product-wiki page. Use on "/explore-link <url>", or when handed a link for the wiki. |
 | `exploring-the-ui` | nor-finder | The page's final check before hand-off, by QA, user and designer personas walking it in worlds on the tests' fakes, each finding triaged. Use when finishing feature work. |

@@ -1,7 +1,7 @@
 """Counts what the algorithm-improvement process has built: the trick pool, the recipe book, the ImageJ
-dictionary and its oracle, and the live list. A weekly run logs these to see what it gained. What is one study's -
+dictionary, and the live list. A weekly run logs these to see what it gained. What is one study's -
 its part of the live list, what each trick did on it - lives in that study's lab/ folder."""
-import collections, json, os, sys
+import collections, os, sys
 
 import yaml
 
@@ -34,8 +34,6 @@ def frontier():
 def census():
     pool = _yaml('trick_pool', 'pool.yaml')
     rows = _yaml('recipe_book', 'imagej_dictionary.yaml')
-    with open(os.path.join(TOOLS, 'recipe_book', 'ij_oracle', 'fixtures', 'manifest.json'), encoding='utf-8') as f:
-        oracle = json.load(f)
     live = frontier()
     verified = collections.Counter(r['verified'] for r in rows)
     states = collections.Counter(i['state'] for i in live)
@@ -51,7 +49,6 @@ def census():
         'dictionary_source': verified['source'],
         'dictionary_docs': verified['docs'],
         'dictionary_unverified': verified['unverified'],
-        'oracle_cases': len(oracle['cases']),
         **{f'frontier_{s.replace("-", "_")}': states[s] for s in ('to-try', 'trying', 'tried', 'dropped')},
     }
 

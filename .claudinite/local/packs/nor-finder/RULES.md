@@ -138,6 +138,10 @@ every repo gets it.
   stored or full-sized input it asserts a sliver of hides what the case is about. Size is the point
   only in a test of load, speed or volume. (tests-minimal-inputs)
 
+- **Asserting that a large output equals a known one exactly** (an image, an array, a long file) -
+  keep and compare a hash of it, its shape and type included, never the stored output, unless a
+  failure's difference would help find the fault; an output allowed to vary cannot be hashed.
+  (large-outputs-by-hash)
 
 - **Finishing feature work on the page, before handing it to the owner** - play with it through the
   explorer, `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and

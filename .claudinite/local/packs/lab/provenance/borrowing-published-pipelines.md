@@ -60,3 +60,9 @@
 - **Reason:** rows added from documentation became a weekly backlog, and most were wrong or
   incomplete in some gotcha when read.
 - **Actor:** @missingbulb (owner), through the session that cleared the backlog.
+
+## 2026-12-29 · reworded · a port is compared with ImageJ once, and no test of it is kept
+- **Source:** the owner: "The conversion was a one-time thing. [...] There's nothing to test there."
+- **Reason:** the ported Python is a template for later algorithms and runs nowhere in production;
+  the recorded ImageJ outputs and their tests are deleted.
+- **Actor:** @missingbulb (owner).

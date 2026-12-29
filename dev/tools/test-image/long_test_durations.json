@@ -78,7 +78,6 @@
 "dev/tools/test-image/test_unsupported_mark.py::test_an_unsupported_case_that_behaves_otherwise_fails_naming_its_issue": 1.3,
 "lab/improvement/test_improvement.py::test_every_logged_run_counts_what_the_census_counts_now": 1.7,
 "lab/improvement/test_improvement.py::test_the_census_counts_what_it_says": 2.1,
-"lab/recipe_book/test_ij_oracle.py::test_every_recorded_case_is_named_by_the_dictionary_entry_it_checks": 0.9,
 "lab/recipe_book/test_recipe_book.py::test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks": 4.5,
 "lab/recipe_book/test_recipe_book.py::test_a_recipe_ranks_at_the_top_against_its_own_steps": 7.2,
 "lab/recipe_book/test_recipe_book.py::test_a_shared_rare_op_outranks_shared_common_ops": 5.0,

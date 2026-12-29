@@ -2,8 +2,6 @@
 # `verified: source` = the Java was read at the recorded `ij_version` (java_ref = path in that repo); `unverified` = from memory, check first. A row is added only once its Java is read.
 # Helpers named `ij_semantics.<name>` in `python` are numpy re-statements of the Java, in ij_semantics.py beside this file;
 # measured differences come from running them against scipy 1.18 / skimage 0.26.
-# `oracle` names the ij_oracle/fixtures cases holding ImageJ's own output for the command, recorded by ij_oracle/generate.py at the
-# manifest's ImageJ version; test_ij_oracle.py holds the helpers and the scipy forms to them.
 # A row a recipe scout meets that no one has read the Java for is marked `unverified`; the learned-model rows stay so, and say why.
 - ij_command: Gaussian Blur...
   kind: run
@@ -30,7 +28,6 @@
   java_ref: ij/plugin/filter/GaussianBlur.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [gaussian_32bit_sigma2, gaussian_32bit_sigma1, gaussian_8bit_sigma2]
 - ij_command: Gaussian Blur...
   kind: run
   plugin: core
@@ -82,7 +79,6 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [median_8bit_r2]
 - ij_command: Mean...
   kind: run
   plugin: core
@@ -98,7 +94,6 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [mean_32bit_r2]
 - ij_command: Minimum...
   kind: run
   plugin: core
@@ -114,7 +109,6 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [minimum_8bit_r1_5]
 - ij_command: Maximum...
   kind: run
   plugin: core
@@ -1005,7 +999,7 @@
   plugin: core
   syntax: run("Skeletonize");
   op: skeletonize
-  python: 'skimage.morphology.skeletonize(mask)   # Zhang-Suen; near, not identical'
+  python: 'ij_semantics.ij_skeletonize(mask)   # as ImageJ; skimage.morphology.skeletonize (Zhang-Suen) is near, not identical'
   gotchas:
     - 'Which pixel value is foreground follows Process>Binary>Options `black` (Prefs.blackBackground, default ON in 1.54) and the LUT:
       foreground = 255 with black background + normal LUT, or with white background + inverting LUT; otherwise 0. A macro that never
@@ -1020,7 +1014,6 @@
   java_ref: ij/process/BinaryProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [skeletonize]
 - ij_command: Distance Map
   kind: run
   plugin: core
@@ -1170,7 +1163,6 @@
   java_ref: ij/process/ImageProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [threshold_default, threshold_default_light]
 - ij_command: setAutoThreshold
   kind: macro-function
   plugin: core
@@ -1280,7 +1272,6 @@
   java_ref: ij/plugin/filter/MaximumFinder.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [find_maxima_prominence10, find_maxima_prominence10_strict_exclude]
 - ij_command: Find Maxima...
   kind: run
   plugin: core
@@ -1369,7 +1360,6 @@
   java_ref: ij/plugin/filter/ParticleAnalyzer.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [particle_perimeters]
 - ij_command: Analyze Particles...
   kind: run
   plugin: core
@@ -1505,7 +1495,6 @@
   java_ref: ij/process/TypeConverter.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [to_8bit_display_range]
 - ij_command: 16-bit
   kind: run
   plugin: core
@@ -1892,7 +1881,6 @@
   java_ref: ij/plugin/Binner.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
-  oracle: [bin_median_8bit, bin_median_8bit_x3_y3, bin_average_8bit]
 - ij_command: Set Scale...
   kind: run
   plugin: core
@@ -4335,7 +4323,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RemoveBorderLabelsPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_remove_border_labels]
 - ij_command: Keep Largest Label
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4352,7 +4339,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/KeepLargestLabelPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_keep_largest_label]
 - ij_command: Dilate Labels
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4377,7 +4363,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/DilateLabelsPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_dilate_labels_r2]
 - ij_command: Label Boundaries
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4397,7 +4382,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/LabelBoundariesPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_label_boundaries]
 - ij_command: Geodesic Distance Map
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4431,7 +4415,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/GeodesicDistanceMapPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_geodesic_distance_map]
 - ij_command: Geodesic Diameter
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4515,7 +4498,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionalMinAndMax3DPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_regional_max_3d]
 - ij_command: Analyze Regions 3D
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4545,7 +4527,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/AnalyzeRegions3D.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_analyze_regions_3d]
 - ij_command: Intensity Measurements 2D/3D
   kind: run
   plugin: IJPB-plugins (MorphoLibJ)
@@ -4598,7 +4579,6 @@
   java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionAdjacencyGraphPlugin.java'
   ij_version: ijpb/MorphoLibJ@b9da065
   verified: source
-  oracle: [mlj_region_adjacency_graph]
 - ij_command: Segment Image With Labkit
   kind: run
   plugin: Labkit
