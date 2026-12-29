@@ -206,7 +206,12 @@ const inBrowser = (page) => page.evaluate(async () => {
   for (const name of await caches.keys()) kept[`files kept in ${name}`] = String((await (await caches.open(name)).keys()).length);
   for (const { name } of await indexedDB.databases()) {
     const db = await new Promise((ok, no) => { const q = indexedDB.open(name); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-    for (const store of db.objectStoreNames) kept[`records in ${name}, ${store}`] = String(await new Promise((ok, no) => { const q = db.transaction(store).objectStore(store).count(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
+    for (const store of db.objectStoreNames) {
+      const held = await new Promise((ok, no) => { const q = db.transaction(store).objectStore(store).getAll(null, 20); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      // a picture's bytes are told by their number alone
+      const said = JSON.stringify(held, (_, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? `${v.byteLength} bytes` : v instanceof Blob ? `${v.size} bytes` : v));
+      kept[`records in ${name}, ${store}`] = `${held.length}${held.length === 20 ? " or more" : ""}: ${said.slice(0, 5000)}`;
+    }
     db.close();
   }
   return kept;
@@ -560,7 +565,7 @@ async function serve(flags) {
       if (log.done) md.push("## What they say they got done", "", `**${log.done.said}**: ${log.done.words}`, "");
       md.push("## What was really left behind", "", "On Drive, by whoever changed it:", "",
         ...(log.left.drive.length ? log.left.drive.map((f) => `- ${f.what}: ${f.at}${f.before ? `; [before](${f.before})` : ""}${f.after ? `; [after](${f.after})` : ""}`) : ["- nothing changed"]),
-        "", "In this browser:", "", ...(log.left.browser.length ? log.left.browser.map((l) => `- ${l}`) : ["- nothing changed"]), "");
+        "", "In this browser:", "", ...(log.left.browser.length ? log.left.browser.map((l) => `- ${l.length > 400 ? `${l.slice(0, 400)}... (whole in session.json)` : l}`) : ["- nothing changed"]), "");
       if (log.beyondTheScreen.length) md.push("## Words only the code has", "", "The persona used the page's own names for its parts, which nothing it was shown says: it read more than the screen.", "",
         ...log.beyondTheScreen.map((l) => `- step ${l.step}: ${l.word}`), "");
       if (log.notes.length) md.push("## Notes", "", ...log.notes.map((n) => `- after step ${n.after + 1}: ${n.words}`), "");

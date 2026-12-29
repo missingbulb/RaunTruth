@@ -28,7 +28,8 @@ expect is then either a requirement you had not read, so search for it before yo
 
 ## What to report
 
-Each finding, the one that hurts a person most first:
+At most **five** findings, the one that hurts a person most first: twenty others walk this week, and each finding is
+weighed by someone. Each one:
 
 - what the page did, in a sentence as a person at the screen would say it, and the steps that led there;
 - what it is meant to do: the requirement's id and its words, quoted. Where no requirement speaks of it, say so, and

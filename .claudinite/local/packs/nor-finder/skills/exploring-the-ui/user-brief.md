@@ -38,8 +38,9 @@ screen tells you so:
 In plain prose, as the person you played:
 
 - Whether you got it done, how sure you are, and what on the screen makes you so.
-- Each step that went otherwise than you expected: what you did, what you expected and what on the screen made you
-  expect it, what happened, and what you now believe it means. A misreading is as useful as a fault: say it as you
-  read it, without deciding which it was.
-- Each moment you hesitated or were confused, and what would have helped.
+- The **three** things that most got in your way, whether a step that went otherwise than you expected or a moment you
+  hesitated; the rest stand in the session's record. For each: what you did, what you expected and what on the screen
+  made you expect it, what happened, and what you now believe it means. A misreading is as useful as a fault: say it as
+  you read it, without deciding which it was.
+- What would have helped at each of the three.
 - Anything you had to do by hand that you expected the application to do for you.

@@ -59,8 +59,8 @@ something from your own Drive, then go and meet it as the page shows it.
 
 ## What to report
 
-Each finding, the most serious first, as one of: **proved** (you made it happen here), **likely** (the code allows it
-and the world could not show it, say why), or **smell** (a weak spot with no way in that you found). For each:
+At most **five** findings, the most serious first, each as one of: **proved** (you made it happen here), **likely**
+(the code allows it and the world could not show it, say why), or **smell** (a weak spot with no way in that you found). For each:
 
 - who attacks, who is hurt, and what the victim has to do;
 - the steps, as commands, and the evidence: a screenshot, a request, a line of what is kept, a file and line of code;

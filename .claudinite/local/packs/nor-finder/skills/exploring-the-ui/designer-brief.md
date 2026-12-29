@@ -52,11 +52,12 @@ loses what moved, is "missing".
 
 ## What to report
 
-Findings, the most bothersome to a person first. Each one:
+At most **five** findings, the most bothersome to a person first: twenty others walk this week, and each finding is
+weighed by someone. Each one:
 
 - what is wrong, in a sentence, and whether it is a fault most would see or your taste;
 - where: the view, and the control by the words on it;
 - the evidence: the path of the screenshot or contact sheet that shows it, or the line of `styles` that counts it;
 - what you would change.
 
-Then a line saying which views you reached. Do not pad: a short list of real faults is worth more than a long one.
+Then a line saying which views you reached. Do not pad, and do not squeeze two into one.

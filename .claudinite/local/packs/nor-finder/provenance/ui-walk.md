@@ -53,5 +53,6 @@
 - **Model:** claude-opus-5-6
 - **Mechanism:** `cast.mjs` casts every character unless told a count, and `session.mjs` refuses an
   action past the walk's length; `goals.mjs` keeps how each user's goal really went.
-- **Rejected:** eight people at 40 actions a week; walking the real studies.
+- **Rejected:** eight people at 40 actions a week; walking the real studies; everything each person
+  noticed, a designer alone bringing fourteen findings: three from a user and five from a tester.
 - **Retire when:** a run's cost or its four hours are overrun.
