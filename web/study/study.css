@@ -26,10 +26,11 @@ body.resizing #layout { transition: none; }
 #image-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* zoom: one rounded segmented control */
 .zoom { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
-.zoom button { border: 0; border-radius: 0; background: transparent; width: 32px; font-size: var(--fs-11); line-height: 1; padding: 5px 0; }
+.zoom button { --glyph-size: 11px; border: 0; border-radius: 0; background: transparent; width: 32px; padding: 5px 0; }
 .zoom button:hover { background: var(--bg); }
 .zoom button:not(:disabled):hover { border-color: var(--dim); }
-#zoom-label { min-width: 44px; text-align: center; align-self: center; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 0; }
+#zoom-label { min-width: 44px; min-height: 29px; box-sizing: border-box; align-content: center; text-align: center; font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 /* the disk, memory, network and CPU, folded into one icon (req/shell/status-bar/resources): unfolded always open,
    or auto-hiding while hovered or raised by what needs watching; the icon goes only always open */
 #sb-res { display: grid; grid-template-columns: minmax(0, auto) max-content; align-items: center; }

@@ -591,6 +591,10 @@ nobody has decided: what the page does there is not a requirement yet.
   one button left reads Close. A row of actions keeps its buttons' widths when a count appears beside them. Rows of a
   list, tabs, the cells of a map, the rail's entries, the zoom's pair and the status bar's items are not buttons of a
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
+  What stands in a row lines up as it is seen, not as its boxes are: a control whose face is a symbol draws it in its
+  middle (`data-glyph`), and words beside one are centred on their capitals (`beside-glyph`), after the owner on
+  2026-12-29: "You repeatedly make a graphic design mistake of misaligning controls. Mostly on the horizontal."
+  Check: `typed-glyph-control`.
   </details>
 
 - `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; its tags are edited there by the study's owner, its areas by whoever the study lets mark them, and an image with neither adds nothing for anyone else.

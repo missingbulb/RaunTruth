@@ -100,17 +100,18 @@
 .tip-card { display: flex; flex-direction: column; height: 285px; box-sizing: border-box; }
 .tip-card .tip-demo { flex: 1 1 0; min-height: 0; }
 .tip-card .tip-demo[hidden] + p { margin-block: auto; }
-.tip-card .tip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--fs-6); color: var(--dim); }
+/* the top row lines up on the title's first line, however many it takes */
+.tip-card .tip-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; font-size: var(--fs-6); color: var(--dim); }
 .tip-pager { display: flex; align-items: center; margin: 0 -8px 0 auto; white-space: nowrap; }
 /* wide enough for any number, so ‹ and › stay put from tip to tip */
 .tip-pager .tip-n { min-width: 4.8em; text-align: center; font-variant-numeric: tabular-nums; }
-.tip-pager button { min-width: 24px; min-height: 24px; padding: 0; font-size: var(--fs-11); line-height: 1; text-align: center; cursor: pointer; }
+.tip-pager button { min-width: 24px; min-height: 24px; padding: 0; cursor: pointer; }
 /* the role a tip is for: a colour and an icon each */
-.tip-for { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; font-weight: 600;
+.tip-for { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0; padding: 1px 8px 1px 6px; line-height: 18px; border-radius: 999px; font-weight: 600;
   color: color-mix(in srgb, var(--text) var(--ink-amt), var(--c)); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .tip-for[data-for=taggers] { --c: var(--series-2); } .tip-for[data-for=owners] { --c: var(--series-7); }
 .tip-for svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.tip-card h3 { margin: 0; color: var(--text); font-size: var(--fs-10); }
+.tip-card h3 { margin: 0; line-height: 24px; color: var(--text); font-size: var(--fs-10); }
 .tip-card p { margin: 0; line-height: 1.5; text-wrap: pretty; }
 .tip-card p a { color: var(--accent); }
 #idle-tip .tip-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px;
@@ -181,7 +182,7 @@
 .channel.v3-slices .v3-spin:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .channel.v3-slices #v3-zs { width: 52px; height: auto; padding: 0 5px; font-size: var(--fs-6); border: 0; border-radius: 0; background: none; outline: none; }
 .channel.v3-slices .v3-steps { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
-.channel.v3-slices .v3-steps button { flex: 1; display: grid; place-items: center; padding: 0 4px; border: 0; border-radius: 0; background: none; font-size: var(--fs-2); line-height: 1; color: var(--dim); cursor: pointer; }
+.channel.v3-slices .v3-steps button { flex: 1; --glyph-size: 7px; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--dim); cursor: pointer; }
 .channel.v3-slices .v3-steps button:hover { color: var(--text); background: var(--line); }
 .channel.v3-slices .v3-spin { box-sizing: border-box; height: 22px; }
 /* the stack flat from straight above, the shell's picture in the 3D view's place (req/shell/image/views-2d) */
