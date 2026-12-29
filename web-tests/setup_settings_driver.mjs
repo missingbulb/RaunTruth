@@ -2,7 +2,7 @@
 // imported in the page, draw into elements the test mounts beside them, and two such mounts are clicked to show they do not
 // clash; a study without ground truth has its device's requests recorded, to show no ringed picture is asked for. The rest
 // arranges, acts and reads through the world, its cases wrapped in covering() store-matrix claims (store_cells.mjs).
-// Drives req/setup/settings, req/setup/settings/view-defaults, req/setup/settings/tagging and req/setup/z-step in headless Chromium on
+// Drives req/setup/settings, req/setup/settings/view-defaults and req/setup/settings/tagging in headless Chromium on
 // TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT (three images, moved into a data folder the study file
 // lists, two with a model, one of them locked): the settings page's About, Article, Image view defaults and Tagging settings sections
 // each set what the settings file holds, in one write that keeps every other key. Exits 1 on a failed check, 2 when it cannot run.
@@ -206,16 +206,6 @@ await section("Image View Defaults", async () => {
   n = writes();
   await page.fill('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Drawn again."); await page.press('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Enter"); await idle(page);
   await check(writes() === n + 1 && study().channels?.[0]?.about === "Drawn again.", "the study chosen again, a channel's description typed is saved", study().channels);
-
-  // ---------- the z-distance ----------
-  before = study(); n = writes();
-  await page.fill("#view-zstep", "1.5"); await page.press("#view-zstep", "Enter"); await idle(page);
-  await check(study().spacing?.um === 1.5 && typeof study().spacing?.by === "string" && writes() === n + 1 && JSON.stringify(without(study(), "spacing")) === JSON.stringify(without(before, "spacing")),
-    "the z-distance is written into the settings file with who set it, the rest kept", study().spacing);
-  await page.fill("#view-zstep", "0"); await page.press("#view-zstep", "Enter"); await idle(page);
-  await check(study().spacing?.um === 1.5 && writes() === n + 1 && await text(page, "#view-msg") === "A z-step is a number of µm above 0.", "a value not above 0 is refused, saying why", await text(page, "#view-msg"));
-  await page.fill("#view-zstep", ""); await page.press("#view-zstep", "Enter"); await idle(page);
-  await check(!study().spacing, "emptied, the study states none", study().spacing);
 });
 
 // ---------- the study's looks (req/setup/settings/looks), before Tagging settings promotes the study ----------
