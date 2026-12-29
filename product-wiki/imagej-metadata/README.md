@@ -140,8 +140,8 @@ whose own scale was 0.55 µm with a 0.5 µm step was saved as 0.2 µm with a 0.2
 says so.
 All the images saved in such a session agree with each other, so comparing images does not catch it. Comparing the pixel
 size with the objective does. Our files show no sign of it: the 30 at 0.55 µm all carry `x20` in their series name, and
-0.55 and 0.1746 µm are what one 11 µm camera pixel gives behind a 20× and a 63× objective. The camera is inferred from
-that fit; no file states it.
+0.55 and 0.1746 µm are what one 11 µm camera pixel gives behind a 20× and a 63× objective. The camera is
+inferred from that fit; no file states it.
 
 ## 4. The hidden block (`IJMetadata`), entry by entry
 
@@ -160,8 +160,8 @@ Read by [TiffDecoder](https://github.com/imagej/ImageJ/blob/master/ij/io/TiffDec
 
 **Channel names can be had, by one setting.** Bio-Formats builds each label from a pattern the user can change, under
 Plugins › Bio-Formats › Bio-Formats Plugins Configuration, General. `%w` is the channel name and `%A` the
-acquisition time ([options](https://bio-formats.readthedocs.io/en/stable/users/imagej/options.html)). The default pattern in the
-source is `%c%z%t- %n`, without either, which is what our files carry. With `%w` added, a lab's later exports would name
+acquisition time ([options](https://bio-formats.readthedocs.io/en/stable/users/imagej/options.html)).
+The default pattern in the source is `%c%z%t- %n`, without either, which is what our files carry. With `%w` added, a lab's later exports would name
 their channels, as far as the microscope's file does. Not run on a SlideBook file.
 
 **What `Info` holds depends on the microscope's format.** From SlideBook, in our files, it is only each series' sizes,
