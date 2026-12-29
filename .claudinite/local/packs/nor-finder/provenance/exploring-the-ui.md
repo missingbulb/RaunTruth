@@ -74,3 +74,11 @@
   requirement it is about, where the next judge reads it anyway. Dropping the unexplained-change
   check: it is evidence for the judge.
 - **Retire when:** the explorer runs on every page pull request and its findings need no judge.
+
+## 2026-12-29 · reworded · every persona and judge runs on Opus
+- **Source:** the owner: "I want the Explorer subagents to use Opus."
+- **Reason:** the first weekly run with personas started its session on the routine's Sonnet,
+  whatever the task's `agent_model` says, and its subagents on Sonnet too.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Retire when:** a session starts on its task's `agent_model`, and its subagents inherit it.

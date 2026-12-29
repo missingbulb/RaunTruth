@@ -5,7 +5,8 @@ its steps 1 to 6 choose, walk and triage, and this run files one issue where the
 not touched here: only `web-tests/explore/` is, where a finding was the explorer's own mistake.
 
 1. Set up the page tests as the repo's environment does. Then the personas first, so that time never cuts them:
-   cast them over all worlds, start each session, and hand each to a fresh subagent, as the skill's steps 3 to 5 say.
+   cast them over all worlds, start each session, and hand each to a fresh subagent on Opus, as the skill's steps
+   3 to 5 say.
 
    ```
    node web-tests/explore/cast.mjs --seed "$(( $(date +%s) / 604800 ))" --out /tmp/explore/cast

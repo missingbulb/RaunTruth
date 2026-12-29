@@ -22,6 +22,9 @@ cannot:
 - **Security** attacks. A fresh subagent, signed in as an ordinary account with its own Google Drive, looks for what
   someone could exploit on the live site.
 
+**Every subagent here, a persona or a judge, runs on Opus**, whatever model you run on: pass `model: "opus"` to the
+Agent tool each time. A scheduled session, and the subagents it starts unnamed, run on a weaker one.
+
 Within its kind each persona is a character of `web-tests/explore/personas.json`, with its own interest, peeve and
 habit, so that no two walks notice the same things. A character is data: add one where a kind of person is missing.
 

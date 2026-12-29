@@ -46,8 +46,9 @@
 
 ## 2026-12-29 · policy-changed · two designers walk each week
 - **Source:** the owner, told that one designer a week takes fourteen weeks over the worlds: "I will
-  appreciate adding one to the designer."
+  appreciate adding one to the designer." the owner: "I want the Explorer subagents to use Opus."
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-6
-- **Mechanism:** the default count in `cast.mjs`; the worlds take seven weeks.
+- **Mechanism:** the default count in `cast.mjs`; the worlds take seven weeks. named in the skill,
+  which the task follows.
 - **Rejected:** more users and security sessions; walking the real studies.
