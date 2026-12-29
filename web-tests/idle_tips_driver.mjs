@@ -52,7 +52,9 @@ for (const n of tips) {
   while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
   pictures.push(await look(page, () => {
     const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
+    const c = document.querySelector("#idle-tip").getBoundingClientRect(), v = document.querySelector("#scroller").getBoundingClientRect();
     return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
+      off: [c.left + c.right - v.left - v.right, c.top + c.bottom - v.top - v.bottom].map((x) => Math.round(x / 2)),
       next: Math.round(document.querySelector("#idle-tip-next").getBoundingClientRect().top),
       arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null,
       wheel: [...d.querySelectorAll(".tp-wheel-way")].map((w) => w.dataset.way) };
@@ -64,6 +66,9 @@ const p34 = pictures.find((p) => p.n === "34");
 check(p34?.shown && p34.wheel.join() === "up-down,sideways", "tip 34 shows the mouse wheel scrolled up and down, then sideways, in the 3D view", p34);
 const nexts = [...new Set(pictures.map((p) => p.next))];
 check(nexts.length === 1, "Next tip stays where it is from tip to tip, whatever each tip holds", pictures.map((p) => [p.n, p.next]));
+// a pixel each way is the browser's rounding
+const astray = pictures.filter((p) => p.off.some((x) => Math.abs(x) > 1));
+check(!astray.length, "every tip's card stands in the viewer's middle, across and down", astray.map((p) => [p.n, ...p.off]));
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
