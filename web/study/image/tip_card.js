@@ -1,4 +1,4 @@
-// A tip's card (req/shell/image/tips): its title, the role it is for, its number, picture and words, [Key] drawn as a key cap and its link's
+// A tip's card (req/shell/image/tips): the role it is for, its title, its number, picture and words, [Key] drawn as a key cap and its link's
 // words as the link; drawn alike on the empty viewer's card and in the popup a change of the version history opens
 // (req/shell/version-history), which pages through every tip of the page.
 "use strict";

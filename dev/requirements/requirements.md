@@ -2644,10 +2644,10 @@ nobody has decided: what the page does there is not a requirement yet.
   animation is fantastic and helpful. If this helps you consider how other tips should be, use this." So every tip that
   teaches an act plays it: the pointer comes and clicks, or the key goes down, and what it does shows. One that only
   names a thing stands still (tip 16), and one with nothing to show has no picture (tip 31).
-  A tip for one role alone says which, by an icon, a colour and a word beside its title: Taggers or Owners, the tip's
+  A tip for one role alone says which, by an icon, a colour and a word before its title: Taggers or Owners, the tip's
   `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
-  title, the mark and the number share the card's top row.
+  mark, the title and the number share the card's top row.
   The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
   Next tip stays put; the picture takes the room the words leave.
   Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its

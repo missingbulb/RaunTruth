@@ -45,7 +45,7 @@ const card = await look(page, () => ({ shown: document.querySelector("#idle-tip"
   n: document.querySelector("#idle-tip-n").textContent, title: document.querySelector("#idle-tip-title").textContent, role: document.querySelector("#idle-tip-for").textContent,
   head: document.querySelector("#idle-tip .tip-head").textContent }));
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
-check(/^Tip #\d+$/.test(card.n) && card.head === card.title + card.role + card.n, "the card's one top row says the tip's title, its role and its number, and not how many tips there are", card);
+check(/^Tip #\d+$/.test(card.n) && card.head === card.role + card.title + card.n, "the card's one top row says the role the tip is for, its title and its number, and not how many tips there are", card);
 const tips = await allTips(page);
 // a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
 const pictures = [];
