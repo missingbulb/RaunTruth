@@ -177,7 +177,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
     if (!r.group) parts.push(dot);
     else {
       const chev = document.createElement("button");
-      chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));
+      chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.dataset.log = "fold"; chev.setAttribute("aria-expanded", String(r.open));
       chev.setAttribute("aria-label", r.open ? "Fold these actions" : "Unfold these actions"); chev.textContent = r.open ? "▾" : "▸";
       parts.push(chev);
     }

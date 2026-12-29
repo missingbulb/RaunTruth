@@ -130,6 +130,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
   // the whole log, as text a person can paste, and as a file to drag into the issue
   const file = logFile(log, page);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
+  link.dataset.log = "download-instead";
   link.onclick = () => $("#report-download").click();
   const notCopied = document.createElement("span");
   notCopied.append(NOT_COPIED[0], link, NOT_COPIED[2]);

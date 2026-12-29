@@ -33,7 +33,7 @@ function control(x) {
     if (x.title) g.dataset.help = x.title;
     for (const o of x.options) {
       const b = el("button", { type: "button", textContent: o.label, disabled: !!x.disabled });
-      b.dataset.v = o.value; b.setAttribute("aria-pressed", String(o.value === x.value));
+      b.dataset.v = o.value; b.dataset.log = `${x.key}.${o.value}`; b.setAttribute("aria-pressed", String(o.value === x.value));
       if (o.title) b.dataset.help = o.title;
       g.append(b);
     }

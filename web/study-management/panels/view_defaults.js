@@ -73,7 +73,7 @@ export function panel(lent) {
     name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
     name.placeholder = "Name"; about.placeholder = "Description";
     for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
-      input.dataset.needsNetwork = "";
+      input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
       // the field on the page, which a later draw may keep in place of this one
       input.onchange = async (e) => {
         const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";

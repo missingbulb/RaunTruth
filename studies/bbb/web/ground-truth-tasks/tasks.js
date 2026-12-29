@@ -120,7 +120,7 @@ export function mount(shell) {
       ["down", said === "no", added ? "Not a vessel: remove it" : said === "no" ? "You said this is not a vessel. Click to undo" : "Not a vessel", said === "no" ? null : "no"],
     ])) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
+      b.type = "button"; b.dataset.log = `verdict.${cls}`; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
       b.dataset.help = help; b.setAttribute("aria-label", help); b.setAttribute("aria-pressed", String(on));
       // a verdict moves the walk on to its next step not done
       b.onclick = (e) => { e.stopPropagation(); if (!act(verdict(c.id, say))) return; if (say) move(moveOn); };

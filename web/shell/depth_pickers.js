@@ -24,7 +24,7 @@ export function depthPickers({ levels, changed, idPrefix = "" }) {
   const palettes = el("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
   const palettesAt = popup(palettes, { align: "end", gap: 4 });
-  redrawHTML(palettes, html`${/** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => html`<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`)}`);
+  redrawHTML(palettes, html`${/** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => html`<button type="button" data-log="palette.${k}" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`)}`);
   let /** @type {C | null} */ choosing = null; // the channel whose palette the popup chooses
   palettes.onclick = (e) => {
     const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-palette]"));
@@ -45,7 +45,7 @@ export function depthPickers({ levels, changed, idPrefix = "" }) {
     tick.onchange = () => { c.depth = tick.checked ? freePalette(levels(), k) : null; changed(c); };
     let /** @type {HTMLElement} */ picker = pick;
     if (c.depth) {
-      const button = el("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[/** @type {PaletteKey} */ (c.depth)].name}: choose its palette` });
+      const button = el("button", { type: "button", id: `${idPrefix}palette-${k}`, className: "v3-palette", help: `${c.name} by depth in ${PALETTES[/** @type {PaletteKey} */ (c.depth)].name}: choose its palette` });
       button.dataset.palette = /** @type {PaletteKey} */ (c.depth); button.style.setProperty("--scale", gradient(/** @type {PaletteKey} */ (c.depth))); button.setAttribute("aria-label", `${c.name} depth palette`);
       button.onclick = () => {
         // a palette another channel coloured by depth has is not offered, so the two read apart

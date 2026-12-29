@@ -186,7 +186,7 @@ export async function fetchOnline(url, init) {
   } catch (e) { throw cut.signal.aborted ? gone : e; } finally { removeEventListener("offline", lost); }
 }
 
-/** @typedef {(kind: StoreKind, v: string) => void} Tell */
+/** @typedef {(kind: StoreKind, v: string | string[]) => void} Tell */
 /** @typedef {{ kind: StoreKind, id: string, name?: string, made?: boolean, plain?: string }} Touch */
 // what one of Drive's answers, or a body the page sent, says of an item
 /** @typedef {{ id?: unknown, name?: unknown, files?: unknown, trashed?: unknown }} Said */
@@ -199,7 +199,7 @@ export const touches = (() => {
   const names = new Map();
   /** @type {Tell | null} */
   let tell = null;
-  /** @type {[StoreKind, string][]} */
+  /** @type {[StoreKind, string | string[]][]} */
   let early = [];
   /** @type {Promise<void>} */
   let queue = Promise.resolve();
@@ -216,14 +216,14 @@ export const touches = (() => {
     learn(body.id, body.name);
     for (const f of Array.isArray(body.files) ? body.files : []) if (f && typeof f === "object") learn(f.id, f.name);
   };
-  // an item as the log names it: “its name” (its id), or the id alone where no answer has named it
+  // an item as the log names it: its name (its id), or the id alone where no answer has named it
   /** @param {string} id @param {string} [name] */
   const item = (id, name = names.get(id)) => {
     if (!name) return id;
-    const room = TOLD_VALUE - id.length - 5;
-    return `“${name.length > room ? name.slice(0, Math.max(room - 1, 1)) + "…" : name}” (${id})`;
+    const room = TOLD_VALUE - id.length - 3;
+    return `${name.length > room ? name.slice(0, Math.max(room - 1, 1)) + "…" : name} (${id})`;
   };
-  /** @param {StoreKind} kind @param {string} v */
+  /** @param {StoreKind} kind @param {string | string[]} v */
   const say = (kind, v) => {
     if (tell) tell(kind, v);
     else if (early.length < TOLD_EARLY) early.push([kind, v]);
@@ -274,11 +274,11 @@ export const touches = (() => {
   };
 
   /** @param {Touch} k @param {number} status @param {Said | null} answer @param {string} [hint] */
-  function told(k, status, answer, hint) {
+  function entryOf(k, status, answer, hint) {
     const made = said(answer?.id);
     if (k.made && made) { learn(made, k.name); k = { ...k, id: made }; }
-    const v = k.plain ? k.plain : k.id ? item(k.id, k.name ?? names.get(k.id) ?? hint) : k.name ? `“${k.name}”` : "an item";
-    say(k.kind, status >= 200 && status < 300 ? v : `${v.slice(0, TOLD_VALUE - 20)}, Drive answered ${status}`);
+    const v = k.plain ? k.plain : k.id ? item(k.id, k.name ?? names.get(k.id) ?? hint) : k.name || "an item";
+    return status >= 200 && status < 300 ? v : `${v.slice(0, TOLD_VALUE - 20)}, Drive answered ${status}`;
   }
   // a batch request's parts: [{status, body}] by Content-ID, in the order of its calls
   /** @param {string} answer @param {number} count */
@@ -310,14 +310,19 @@ export const touches = (() => {
           const calls = [...body.matchAll(BATCH_CALL)].map(([, m, p]) => ({ method: m, url: new URL(p, u.origin) }));
           const got = parts(answer, calls.length);
           got.forEach((g) => learnFrom(g.body));
-          calls.forEach((c, k) => { const touch = kindOf(c.url, c.method, ""); if (touch) told(touch, r.ok ? got[k].status : r.status, got[k].body); });
+          // one request, one entry: each item it asked about, by what was asked
+          const asked = calls.flatMap((c, k) => {
+            const touch = kindOf(c.url, c.method, "");
+            return touch ? [`${touch.kind} ${entryOf(touch, r.ok ? got[k].status : r.status, got[k].body)}`] : [];
+          });
+          if (asked.length) say("batch", asked);
           return;
         }
         const touch = kindOf(u, method, body);
         if (!touch) return;
         const json = parsed(answer);
         learnFrom(json);
-        told(touch, r.status, json, hint);
+        say(touch.kind, entryOf(touch, r.status, json, hint));
       });
       work.during(queue, "the Drive log", { quiet: true });
     },

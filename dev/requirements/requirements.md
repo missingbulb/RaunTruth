@@ -3307,8 +3307,8 @@ nobody has decided: what the page does there is not a requirement yet.
   about storage. The Study page and Study Setup each keep their own log, the same code over a database of its own
   (IndexedDB), never one shared. Each is held to 256 KB and 21 days, the oldest going first, and keeps at most 50
   distinct errors. A record is a code from the shell's table (or, for a study's own code, one its study.json declares in
-  `logCodes`; any other is not written, only counted) with one short value, and says whether the shell or the study on
-  show did it. The same action again straight after is one record counting the repeats, so a hundred small edits are one
+  `logCodes`; any other is not written, only counted) with one short value, and says so where the study on show did
+  it. The same action again straight after is one record counting the repeats, so a hundred small edits are one
   record; a click on the image and a right-click are counted, never written one by one; no position, coordinate or typed
   text is logged. Each page load is a session of its own, so two tabs, of one study or two, never write into each other's
   records; a report quotes the current visit's lines, then an earlier visit's under a line saying so. An error is kept
@@ -3316,18 +3316,24 @@ nobody has decided: what the page does there is not a requirement yet.
   worker, a file that could not load, the content rules, the browser's warnings), the site's version,
   and the 30 records before it; the same error again counts, its first kept, and past ten new errors a minute the rest
   are only counted. Messages are cleared of emails, keys and tokens in addresses, and long ids. A count of every code is
-  kept apart, over the device's life and by week for 8 weeks, and outlives the log's pruning. The records follow the
-  OpenTelemetry log model, numbered in each session, so an upload could be added later; none is built. Tests:
+  kept apart, by week for 8 weeks and, summed, for the weeks before them, and outlives the log's pruning. The records
+  follow the OpenTelemetry log model, in the order they were made. Tests:
   `web-tests/test_client_log_page.py` (the budget under a storm, the days, the repeats, the two pages apart, the codes
   declared and never taken back), `web-tests/test_problem_report_page.py`.
 
+  Changed by the owner on 2026-12-29: the log as copied or downloaded carries nothing a reader does not need. A record
+  has no number of its own, its place in the file saying its order, and names no scope where the shell made it; a value
+  is kept without quotes; the counts are the weeks and the sum of those before them; the table of the codes' words stays
+  in the page. A log kept in the earlier form is read in this one. Test: `web-tests/test_client_log_page.py`.
+
   Changed by the owner on 2026-12-17: what the status line says in red is the page telling the person of something it
   handled (a sign-out during an image's download, a file refused), not an error. It is a line of the log, its first
-  words with any file's name masked, and it neither keeps a stack nor marks the report icon. Test:
+  words, after any opening "Error:", with any file's name masked, and it neither keeps a stack nor marks the report
+  icon. Test:
   `web-tests/test_problem_report_page.py`.
 
-  Set by the owner on 2026-11-03. Each control the user clicks, ticks, chooses or sets is logged by its name
-  as the page shows it, with where it is (the dialog or popup), and never what they type; opening a study, an
+  Set by the owner on 2026-11-03. Each control the user clicks, ticks, chooses or sets is logged by its
+  fixed name (`req/shell/report/control-names`), and never what they type; opening a study, an
   image (where from, its size and slices) and a step done are logged too, and kept apart from them the errors
   the page meets: an error in the status line, and a script error the page did not catch. No image's or
   folder's name is logged: a control that shows one (Load's recents, the Drive list, the image's name, a
@@ -3339,6 +3345,19 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-19: the requests to Google Drive are logged by the item's own name and id
   (`req/shell/report/drive-log`); Drive's sharing guards the names, and the user sees the log a report attaches. The
   controls that show a name are still logged by what they are.
+  </details>
+
+- `req/shell/report/control-names` The log names each control by a fixed name saying where it is and which it is
+  there, as `account.open-settings` or `resources.tab.memory`, never by the words it shows.
+  <details>
+
+  Set by the owner on 2026-12-29: a control's words change with the data ("Junctions 4/4"), do not say where it is
+  ("Show"), and one, the account's, was the signed-in user's name, which a problem report quoted in a public issue. The
+  name comes from the page's code: the dialog, menu or section the control is in, then its id, the setting it holds, its
+  tab, or a mark. The items of a list that shows the user's own content (images, folders, tags) share the list's mark,
+  as do the edits in the menu at the pointer, which the log tells as edits. A control with no name is a mistake the page
+  warns of, which fails the page test that uses it. A log kept from before has the user's name taken out as it is read.
+  Tests: `web-tests/test_control_names.py`, `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
   </details>
 
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
@@ -3394,8 +3413,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Every request is told, whatever it is for (the study's image, its study file, its tags, a folder listed, the
   settings file in the site's own hidden folder): a folder listed, an item's details read, a file's contents read,
   who can see an item read, an item created, a file's contents written anew, a file's properties set, an item moved
-  to the bin or deleted, an item shared or a sharing taken off. Each call of a batch request is told as its own. The
-  item is named by its id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
+  to the bin or deleted, an item shared or a sharing taken off. A batch request is one line
+  listing each item it asked about and what it asked (changed by the owner on 2026-12-29). The item is named by its
+  id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
   Drive nothing more for the telling. A request Drive refused is told with Drive's answer; one refused for a token
   run out is not, as it touched nothing and is sent again. A request repeated straight after is one record counting
   the repeats, and the log keeps them as long as its other records (`req/shell/report/action-log`). Test:

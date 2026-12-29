@@ -23,7 +23,7 @@ try {
     const { problemUrl, URL_BUDGET } = await import(`${location.origin}/web/shell/problem_report.js`);
     let clock = Date.UTC(2026, 11, 1);
     const now = () => clock;
-    const codes = { click: "Clicked {v}", "gt.act": "Edited the annotation: {v}", "gt.undo": "Undid an edit", "study.open": "Opened the study {v}" };
+    const codes = { click: "Clicked “{v}”", "gt.act": "Edited the annotation: {v}", "gt.undo": "Undid an edit", "study.open": "Opened the study {v}" };
     // what a page's database holds: every record of every store, and its size as the log counts it
     const stored = (page) => new Promise((ok) => {
       const r = indexedDB.open(dbName(page));
@@ -47,7 +47,7 @@ try {
     log.add("gt.undo");
     await log.flush();
     const s1 = await stored("study");
-    out.run = { recs: s1.chunks.flatMap((c) => c.recs), counts: s1.meta[0]?.life ?? s1.meta.find((m) => m.life)?.life, bytes: s1.bytes };
+    out.run = { recs: s1.chunks.flatMap((c) => c.recs), counts: Object.values(s1.meta.find((m) => m.weeks).weeks)[0], bytes: s1.bytes };
 
     // ---- a code no one declared ----
     const warned = console.warn; console.warn = () => {};
@@ -62,7 +62,7 @@ try {
     console.warn = () => {};
     own.log("mark.secret", "SECRET-study");
     console.warn = warned;
-    out.study = { line: log.lines(1)[0], counts: log.usage().life, secret: log.lines(5).some((l) => l.includes("SECRET")) };
+    out.study = { line: log.lines(1)[0], counts: Object.values(log.usage().weeks)[0], secret: log.lines(5).some((l) => l.includes("SECRET")) };
 
     // ---- the same error again, and what it keeps ----
     const boom = () => { try { null.x(); } catch (e) { return e; } };
@@ -78,7 +78,7 @@ try {
     // ---- a storm: ten thousand events, hundreds of distinct errors, the clock moving ----
     for (let i = 0; i < 10000; i++) {
       clock += 50;
-      if (i % 3 === 0) log.add("click", `“control ${i}”`);
+      if (i % 3 === 0) log.add("click", `box.control-${i}`);
       else if (i % 3 === 1) log.add("gt.act", `kind-${i % 7}`);
       else log.add("gt.undo");
       if (i % 40 === 0) { clock += 7000; log.error(new Error(`failure number ${i} in step ${i % 13}`), { src: `place${i % 250}` }); }
@@ -97,12 +97,12 @@ try {
     // ---- every visit the device keeps, whole, for the log's view; the counts as rows in words ----
     const visits = await second.visits();
     out.visits = { n: visits.length, newestFirst: visits[0].head.session === second.head.session, own: visits[0].lines.map((l) => l.text),
-      earlier: visits[1]?.lines.length, order: visits[1] && visits[1].lines[0].q > visits[1].lines.at(-1).q };
+      earlier: visits[1]?.lines.length, order: visits[1] && visits[1].lines[0].t > visits[1].lines.at(-1).t };
     second.study("acme", { "mark.add": "Added a mark of {v}" });
     out.rows = second.usageRows();
     const setup = clientLog({ page: "setup", codes, now });
     await setup.ready;
-    setup.add("click", "“in setup”");
+    setup.add("click", "in setup");
     await setup.flush(); await second.flush();
     out.apart = { setup: (await stored("setup")).chunks.flatMap((c) => c.recs).map((r) => r.v), studyHasSetup: JSON.stringify((await stored("study")).chunks).includes("in setup") };
     clock += (KEEP_DAYS + 1) * 24 * 3600 * 1000;
@@ -116,10 +116,43 @@ try {
     await quick.flush(); await quick.ready;
     out.quick = quick.lines(8);
 
+    // ---- the counts past the weeks kept: summed apart, so all time stays the whole ----
+    const aged = clientLog({ page: "setup", codes, now });
+    await aged.ready;
+    for (let i = 0; i < 12; i++) { aged.add("gt.undo"); await aged.flush(); clock += 7 * 24 * 3600 * 1000; }
+    out.aged = { usage: aged.usage(), row: aged.usageRows().find((r) => r.code === "gt.undo") };
+    await aged.clear();
+
+    // ---- the log as downloaded: one request's items in one record, and nothing a reader does not need ----
+    aged.study("acme", { "mark.add": "Added a mark of {v}" });
+    aged.add("click", "account.open"); clock -= 5000; aged.add("click", "tips.next");
+    aged.add("study.open", ["list a (1)", "details b (2)"]); aged.add("study.open", ["list a (1)", "details b (2)"]);
+    aged.forStudy().log("mark.add", "x");
+    out.dump = (await aged.dump()).trim().split("\n").map((l) => JSON.parse(l));
+    out.listed = aged.lines(2)[0];
+    await aged.clear();
+
+    // ---- a log kept in the earlier form: read in today's, the user's name in it gone ----
+    await new Promise((ok) => {
+      const r = indexedDB.open(dbName("setup"));
+      r.onsuccess = () => {
+        const tx = r.result.transaction(["chunks", "errors", "meta"], "readwrite");
+        const head = { session: "early", page: "setup", at: clock - 1000, version: "1", browser: "x" };
+        const recs = [{ q: 1, t: 5, s: "sh", c: "click", v: "“Ada Acme, signed in”" }, { q: 2, t: 5, s: "sh", c: "click", v: "“Storage” in Resource Usage" }];
+        tx.objectStore("chunks").put({ s: "early", i: 0, head, recs, end: clock - 900 });
+        tx.objectStore("errors").put({ fp: "page:e", session: "early", at: clock - 900, last: clock - 900, n: 1, s: "sh", src: "page", type: "Error", msg: "m", stack: "", cause: [], before: recs, head });
+        tx.objectStore("meta").put({ life: { click: 9 }, weeks: { "2026-W40": { click: 4 } } }, "usage");
+        tx.oncomplete = () => { r.result.close(); ok(); };
+      };
+    });
+    const later = clientLog({ page: "setup", codes, now });
+    await later.ready;
+    out.early = { dump: await later.dump(), lines: later.lines(5), before: later.errorText(later.errors()[0]), usage: later.usage(), row: later.usageRows()[0] };
+
     // ---- a report's address: the budget, however long the stack and the lines ----
     const stack = Array.from({ length: 200 }, (_, i) => `    at fn${i} (https://example.test/web/study/very/long/path/module_${i}.js:${i}:${i})`).join("\n");
     const url = problemUrl({ repo: "o/r", browser: { text: "Chrome 153 on Linux (" + "x".repeat(300) + ")", supported: true }, state: [["Page", "Study page"], ["Study", "a".repeat(400)]],
-      actions: Array.from({ length: 15 }, (_, i) => `12:00:0${i % 10} Clicked “a control with a fairly long name number ${i}” in Some Dialog`),
+      actions: Array.from({ length: 15 }, (_, i) => `12:00:0${i % 10} Clicked “some-dialog.a-control-with-a-fairly-long-name-number-${i}”`),
       errors: ["TypeError: x\nWhere: page\n" + stack, "Earlier: Error: y", "Earlier: Error: z"] });
     const q = new URL(url).searchParams;
     out.url = { length: url.length, budget: URL_BUDGET, cut: /Cut to fit/.test(q.get("actions")), error: (q.get("errors") || "").slice(0, 40), lines: (q.get("actions") || "").split("\n").length };
@@ -130,6 +163,9 @@ try {
     const { work } = await import(`${location.origin}/web/base/pending.js`);
     const pageLog = actionLog({ page: "study" });
     await pageLog.ready;
+    pageLog.toldRed("Error: The study acme.json could not be read: 404");
+    out.red = pageLog.lines(1)[0];
+    await pageLog.flush();
     const begun = work.started;
     pageLog.add("report.open");
     out.write = { pending: work.pending, doing: work.doing };
@@ -181,6 +217,16 @@ try {
     "a second visit's lines end with its own, the first's last before them under a line of their own", out.visit);
   holds(out.visits.n === 2 && out.visits.newestFirst && /Opened the study other$/.test(out.visits.own[0]) && out.visits.earlier > 30 && out.visits.order,
     "the visits the device keeps are read whole for the log's view, the newest first and each one's records newest first, not only the 30 a report quotes", out.visits);
+  holds(Object.keys(out.aged.usage.weeks).length <= 9 && out.aged.usage.older["gt.undo"] >= 3 && out.aged.row.life === 12 && out.aged.row.weeks < 12,
+    "the weeks let go are summed as older, and all time is still every one", out.aged);
+  const recs = out.dump.slice(1, -1), tail = out.dump.at(-1);
+  holds(recs.length === 4 && recs.every((r) => !("q" in r)) && recs.filter((r) => "s" in r).length === 1 && recs[3].s === "st" && recs[0].v === "account.open" && recs[1].t < recs[0].t,
+    "a downloaded record has no number and names its scope only where a study did it, in the order done though the clock stepped back", recs);
+  holds(recs[2].v.length === 2 && recs[2].n === 2 && /list a \(1\), details b \(2\) \(×2\)$/.test(out.listed), "a request of several items is one record listing them, its repeat counted", { rec: recs[2], line: out.listed });
+  holds(Object.keys(tail).join() === "usage" && Object.keys(tail.usage).sort().join() === "older,weeks", "the counts end it, with no table of words", tail);
+  holds(!/Ada Acme/.test(out.early.dump + out.early.lines + out.early.before) && !/"q":|"sh"/.test(out.early.dump) && out.early.lines.some((l) => /Clicked “account.open”$/.test(l)) && out.early.lines.some((l) => /Clicked “Storage” in Resource Usage$/.test(l)),
+    "a log kept in the earlier form reads in today's, without the user's name", out.early);
+  holds(out.early.usage.older.click === 5 && out.early.row.life === 9 && out.early.row.weeks === 4, "its total over the device's life is kept", out.early.usage);
   const row = (label) => out.rows.find((r) => r.label === label);
   holds(row("Clicked")?.life >= 3334 && row("Clicked").week === row("Clicked").life && row("Edited the annotation")?.life >= 3333
     && row("acme: Added a mark of")?.life === 1 && out.rows.every((r, i) => i === 0 || out.rows[i - 1].life >= r.life),
@@ -192,6 +238,7 @@ try {
   holds(out.quick.length === 1 && /Opened the study quick$/.test(out.quick[0]), "a visit's own lines, written before its start ends, are never an earlier visit's", out.quick);
   holds(out.refused.tries <= 2 && out.refused.lines.some((l) => /Opened the study refused$/.test(l)),
     "a device refusing the log's writes: the warning that says so writes nothing of its own, and the records stay readable", out.refused);
+  holds(/The status line said: The study … could not be read$/.test(out.red), "a red status line keeps what it said after its opening Error:, a file's name masked", out.red);
   holds(out.write.pending === 1 && out.write.after === 0 && out.write.begun === 0,
     "the log's write is the page's work until it is written, and no work begun: a rest it falls in is not started over", out.write);
   // ---- a device not keeping its log, as every other page test's: the log works, in the page's memory alone ----
