@@ -90,11 +90,9 @@ only for what the live site would suffer, never for holes in the fakes or the ha
 A change that shows what one person wrote to another, reads an address, or asks for a permission runs it.
 
 **What it finds is never written where the public reads it**: no issue, pull request, commit message or test name,
-this repository being public, until the fix is live. Say it to the owner in the session, or in a private draft advisory:
-
-```
-gh api -X POST repos/missingbulb/RaunTruth/security-advisories --input advisory.json
-```
+this repository being public, until the fix is live. The session holds it for the owner: end its last message with each
+weakness whole, in plain words, who could do what to whom first, then the evidence and the smallest fix. Where an
+issue is filed, it says only how many there are and links the session, which opens for the owner alone.
 
 ## 6. Triage each finding
 

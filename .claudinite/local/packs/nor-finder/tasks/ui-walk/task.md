@@ -30,8 +30,8 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
    recurred this week (world, seed, step), one comment an issue however many recurred. One the owner declined, its
    issue closed as
    not planned or its entry struck through, or accepted in its requirement, is left alone.
-6. File **one issue for the whole run**, holding every new finding, only once all are triaged; a run with none files
-   no issue. Title it "Explorer findings, week WW: N new" and label it `explorer`. Its body:
+6. File **one issue for the whole run**, holding every new finding, only once all are triaged; a run with none, and
+   no weakness (step 7), files no issue. Title it "Explorer findings, week WW: N new" and label it `explorer`. Its body:
    - First a checklist, one line a finding, numbered, the bugs first, then gaps, misunderstandings, calls and tests:
      the class and the finding's general cause as a person sees it, in a few words.
    - Then two lines: how many of the week's findings were the explorer's own mistakes, or not found again, and so are
@@ -45,10 +45,16 @@ not touched here: only `web-tests/explore/` is, where a finding was the explorer
    - A misunderstanding's section says instead what the person was trying to do, what they expected and what on the
      screen led them to it, what happened, that it is meant to and by which requirement, quoted; then the three
      choices, each in its best form: accept it, change the words or the look, change what the page does.
-7. A weakness the security persona proved, or thinks likely, goes in no issue, comment, commit or pull request, all
-   public here. Write each in a private draft advisory, as the skill's step 5 says, and only say in the run's summary
-   how many there are. Where the advisory is refused, report the weakness in this session, and say in the summary
-   that this session holds it for the owner.
+7. A weakness the security persona proved, or thinks likely, is described in no issue, comment, commit or pull request,
+   all public here. The owner reads the issue and not the sessions, so the issue's first line, above the checklist,
+   says only how many and where, the link being this session's own (`https://claude.ai/code/` and its id):
+
+   ```
+   **N security weaknesses, described only in [this session](https://claude.ai/code/SESSION_ID).**
+   ```
+
+   A run with a weakness and no new finding files the issue for that line alone. The session's last message then
+   describes each weakness whole, as the skill's step 5 says, so that the link lands on it.
 8. Write the run's counts by its day, a persona's findings with QA's, the owner's to decide as `waiting`, and deliver
    them with step 4's fixes in one pull request, a commit of it saying `Version-history: none`:
 
