@@ -1,15 +1,16 @@
 @layer setup {
-/* Study Setup's Image View Defaults panel (data-panel=view_defaults): the study page's channel control, as wide as its left bar's */
-.view-channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: var(--fs-8); max-width: 296px; }
+/* Study Setup's Image View Defaults panel (data-panel=view_defaults): the study page's channel control, a block for each channel */
+.view-channels { display: grid; grid-template-columns: var(--channel-tracks) minmax(0, 2fr); gap: 10px 6px; font-size: var(--fs-8); }
 .view-channels:empty { display: none; }
-.view-channels > .channel { grid-template-columns: subgrid; }
-.view-fields { display: grid; gap: 6px; }
+/* a channel's own block, its control's columns in line with the other blocks' */
+.view-channel { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 8px 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.view-control { display: grid; grid-column: 1 / -2; grid-template-columns: subgrid; gap: 6px; }
+.view-control > .channel { grid-template-columns: subgrid; }
+#image-view .hint { margin: 0; }
 #view-guess { justify-self: start; }
-/* a z-distance no file and no person gave, asked for and never refused */
-#view-zstep.wanted { outline: 2px solid var(--err); }
 #view-pixel button { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 #view-pixel button[aria-disabled=true] { cursor: default; }
 #view-pixel .share { flex: 0 1 150px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--warn); }
 #view-pixel .share i { display: block; height: 100%; background: var(--yes); }
-.view-field { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.view-field { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }

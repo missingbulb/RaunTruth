@@ -45,8 +45,8 @@ export interface Lent {
 export interface StudyImages {
   /** the TIFFs, once the study's folders are listed */
   tiffs(): Promise<{ id: string; name: string }[]>;
-  /** the stacks the previews know of, and how many of them state no z-step */
-  stacks(): { stacks: number; unstated: number };
+  /** whether the previews know of a stack */
+  stacks(): boolean;
   /** the images selected, in Images & Models */
   pick(ids: string[]): void;
 }

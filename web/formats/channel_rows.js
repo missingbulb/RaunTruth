@@ -5,7 +5,7 @@
 // point is dragged or a colour is being picked, so a caller may fold a burst into one redraw. el is the page's element
 // helper, handed in because this folder reaches nothing outside itself. withRow(channel, k, {row, pick}) may return rows
 // to put under that channel's row; added are elements to put after the last row. idPrefix goes before each checkbox's id, so that
-// two mounts on one page keep their labels apart.
+// two mounts on one page keep their labels apart; first is the place, from 0, of the first of channels among the image's.
 /** @import { Channel } from "./channels.js" */
 /**
  * @typedef {Channel & { on: boolean, base: { black: number, white: number } }} RowChannel
@@ -16,12 +16,13 @@
  * @template {RowChannel} R
  * @param {{
  *   host: Element, channels: R[], el: MakeElement,
- *   onChange?: (change: RowChange, how: { soon: boolean }) => void, withRow?: ((channel: R, k: number, parts: { row: HTMLDivElement, pick: HTMLInputElement }) => Node[] | null | undefined) | null, added?: Node[], idPrefix?: string,
+ *   onChange?: (change: RowChange, how: { soon: boolean }) => void, withRow?: ((channel: R, k: number, parts: { row: HTMLDivElement, pick: HTMLInputElement }) => Node[] | null | undefined) | null, added?: Node[], idPrefix?: string, first?: number,
  * }} options
  */
-export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "" }) {
+export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "", first = 0 }) {
   // redrawn whole: each row listens for its own channel, which a kept row would go on changing
-  host.replaceChildren(...channels.flatMap((c, k) => {
+  host.replaceChildren(...channels.flatMap((c, i) => {
+    const k = first + i;
     const row = el("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
     const box = el("input", { type: "checkbox", className: "eye-check", id: `${idPrefix}show-${k}`, checked: c.on });

@@ -949,11 +949,8 @@ export function dataMode(ctx) {
     stageChanged() { showFrozen(); draw(); },
     // the study's TIFFs, once its folders are listed
     async tiffs() { await load(); return [...nodes.values()].flatMap(imagesOf).filter((f) => /\.tiff?$/i.test(f.name)).map(({ id, name }) => ({ id, name })); },
-    // the stacks the previews know of, and how many of them state no z-step
-    stacks() {
-      const of = [...nodes.values()].flatMap((n) => states(n, previews.get(n.id) ?? null)).flatMap(({ entry }) => (entry?.kind === "stack" ? [entry] : []));
-      return { stacks: of.length, unstated: of.filter((e) => !e.spacing).length };
-    },
+    // whether the previews know of a stack
+    stacks: () => [...nodes.values()].some((n) => states(n, previews.get(n.id) ?? null).some(({ entry }) => entry?.kind === "stack")),
     // these images selected in the list, which shows
     /** @param {string[]} ids */
     pick(ids) { ctx.setup?.viewChosen(); chip = "all"; draw(); batch.pick(ids, false); if (ids[0]) list.focus(ids[0]); },

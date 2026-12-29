@@ -4945,13 +4945,13 @@ nobody has decided: what the page does there is not a requirement yet.
   TIFF of the study's folders, in one request each: ImageJ writes its header and labels there, before the pixels. No
   image is read whole, nothing is read until it is pressed, and nothing read is kept beyond the page's visit but the
   settings it fills, written in one save. It never changes a value the study has: a channel is added for each that
-  most images hold, in the colour, and by the name, most of them give it, and the z-distance is filled in where most
-  of the stacks state the same one. A series name ImageJ keeps, which does not say which channel is which, offers
-  the words the images share as the channels' names, for the person to pick. The **Pixel size** row then draws the
-  share of images of the commonest pixel size as a bar, its figure beside it; its hover help counts the images of
-  each size, and a click selects the images that differ, in Images & Models. An image that cannot be read is counted
-  in a line under the settings, the others being used. Test: `web-tests/test_setup_settings_page.py`,
-  `web-tests/test_data_mode_page.py`.
+  most images hold, in the colour, and by the name, most of them give it, and the z-distance is the one the stacks
+  state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
+  series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
+  channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
+  pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a click selects the
+  images that differ, in Images & Models. An image that cannot be read is counted in a line under the settings, the
+  others being used. Test: `web-tests/test_setup_settings_page.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
@@ -5479,6 +5479,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
   <details>
 
+  Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
+  then its name and description, which the control shows as they are typed. A line under the title says that these
+  are only defaults, which everyone can change for themselves, so that the study's owner need not weigh them.
+
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). Depth colouring is built: each channel's row has
   the 3D view's Colour by depth tick and, ticked, its palette picker in the colour picker's place, the same code
   (`web/shell/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
@@ -5647,8 +5651,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). The z-distance shows only where the study's
   images hold a stack, as their previews or Guess values from images (`req/setup/guess`) tell, or where the study
-  states one. While a stack states no z-step and the study none, it is empty with a red border, which stops nothing
-  from being saved.
+  states one.
 
   Changed by the owner on 2026-12-15. The field sits in the Image view defaults section of the settings page
   (`req/setup/settings/view-defaults`); what it keeps and refuses is unchanged. What follows is the requirement before it, kept for the record.

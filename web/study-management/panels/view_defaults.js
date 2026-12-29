@@ -40,11 +40,13 @@ export function panel(lent) {
   const write = settingsWriter(lent);
   // redrawn whole: the panel's empty form, put in once as it is made
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
-  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
+  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
   const guess = /** @type {HTMLButtonElement} */ (el.querySelector("#view-guess")), zrow = /** @type {HTMLElement} */ (el.querySelector("#view-zrow")),
     pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
   // what the images said when they were last asked, for as long as the study is on show
   let /** @type {Guess | null} */ guessed = null;
+  // each channel's block, in their order: its control, and its name and description under it
+  const /** @type {{ block: HTMLElement, control: HTMLElement, fields: HTMLElement }[]} */ blocks = [];
   const say = refusal(msg);
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
     /** @type {Spacing | null} */ spacing = null;
@@ -74,8 +76,8 @@ export function panel(lent) {
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
   });
-  /** @param {RowChannel} c @param {number} k */
-  const fieldsOf = (c, k) => {
+  /** @param {number} k */
+  const fieldsOf = (k) => {
     const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
     const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
     name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
@@ -84,42 +86,59 @@ export function panel(lent) {
     for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
       input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
       // the field on the page, which a later draw may keep in place of this one
+      input.oninput = (e) => tell(k, { [key]: /** @type {HTMLInputElement} */ (e.currentTarget).value.trim() });
       input.onchange = async (e) => {
         const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
-        if (value === was || (key === "name" && !value)) { field.value = was; return; }
+        if (value === was || (key === "name" && !value)) { field.value = was; tell(k); return; }
         const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) field.value = was;
+        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) { field.value = was; tell(k); }
       };
     }
-    const r = Object.assign(document.createElement("div"), { className: "set-row view-field" });
-    r.append(name, about);
-    return r;
+    return [name, about];
   };
+  // channel k's control naming and describing it as the study says, or as typed so far
+  /** @param {number} k @param {StudyChannel} [typed] */
+  function tell(k, typed = {}) {
+    const { name, about } = resolve(declared.map((d, j) => (j === k ? { ...d, ...typed } : d)), null, declared.length)[k];
+    if (chans[k].name === name && chans[k].about === about) return;
+    Object.assign(chans[k], { name, about });
+    row(k);
+  }
   // the rows, drawn again when a channel is coloured by depth or not, its colour picker then a palette picker
-  function rows() {
-    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
-    for (const i of host.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
+  const rows = () => chans.forEach((_, k) => row(k));
+  /** @param {number} k */
+  function row(k) {
+    const { control } = blocks[k];
+    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
+    for (const i of control.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
+  }
+  // a block for each channel, those there kept
+  function layOut() {
+    while (blocks.length > chans.length) blocks.pop()?.block.remove();
+    while (blocks.length < chans.length) {
+      const control = el_("div", { className: "view-control" }), fields = el_("div", { className: "set-row view-field" }), block = el_("div", { className: "view-channel" });
+      block.append(control, fields); host.append(block);
+      blocks.push({ block, control, fields });
+    }
   }
   function draw() {
     declared = Array.isArray(manifest?.channels) ? manifest.channels : [];
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
+    layOut();
     // drawn first, so that a channel's depth the study leaves to the page is started as the palette the row shows
     rows();
     started = asShown();
-    redraw(fields, ...chans.map(fieldsOf));
+    blocks.forEach(({ fields }, k) => redraw(fields, ...fieldsOf(k)));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
-    for (const i of [step, guess, ...fields.querySelectorAll("input")]) i.disabled = !editable();
+    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll(".view-field input"))]) i.disabled = !editable();
     say.clear(step);
     drawImages();
   }
-  // what is known of the images: the z-distance shown where the study has a stack or states one, marked while neither the files nor
-  // the study give it, and the pixel sizes
+  // what is known of the images: the z-distance shown where the study has a stack or states one, and the pixel sizes
   function drawImages() {
-    const { stacks, unstated } = guessed ?? images.stacks();
-    zrow.hidden = !stacks && !spacing;
-    step.classList.toggle("wanted", !!unstated && !spacing && editable());
+    zrow.hidden = !(guessed ? guessed.stacks : images.stacks()) && !spacing;
     redraw(words, ...(guessed?.words ?? []).map((w) => el_("option", { value: w })));
     const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
     pixel.hidden = !sizes.some((s) => s.um);
@@ -177,7 +196,6 @@ export function panel(lent) {
     const saved = await write({ spacing: next }, "Saved the z-distance to the study.");
     if (!saved) { step.value = spacing ? String(spacing.um) : ""; return; }
     spacing = /** @type {SetupStudy} */ (manifest).spacing = next;
-    drawImages();
   };
   return {
     el,
