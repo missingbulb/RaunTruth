@@ -52,9 +52,9 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   };
 
   const message = el_("p", { className: "hint", role: "status" });
-  const link = el_("input", { type: "url", placeholder: "A folder's link" });
+  const link = el_("input", { type: "url", "data-log": "folder-link", placeholder: "A folder's link" });
   link.setAttribute("aria-label", "A folder's link, to add it to the study"); link.dataset.needsNetwork = "";
-  const add = el_("button", { type: "button", textContent: "Add folder" });
+  const add = el_("button", { type: "button", "data-log": "folder-add", textContent: "Add folder" });
   add.dataset.needsNetwork = "";
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { message.textContent = text; message.classList.toggle("err", !!err); };
@@ -98,7 +98,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const can = editable();
     for (const li of rows) {
       if (li.dataset.row !== "data" || !can || li.dataset.id === d.data) continue;
-      const b = el_("button", { type: "button", className: "unlist icon" });
+      const b = el_("button", { type: "button", className: "unlist icon", "data-log": "folder-remove" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       setHTML(b, html`<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`);
       b.onclick = () => change(d.listed.filter((id) => id !== li.dataset.id));
@@ -106,7 +106,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     }
     const out = can ? (d.unlisted ?? []).map((f) => {
       const li = item("unlisted", "Not in the study", f.name, f.id);
-      const b = el_("button", { type: "button", className: "link add", textContent: "Add to study" });
+      const b = el_("button", { type: "button", className: "link add", "data-log": "folder-add-unlisted", textContent: "Add to study" });
       b.dataset.needsNetwork = ""; b.onclick = () => change([...d.listed, f.id]);
       li.append(b);
       return li;

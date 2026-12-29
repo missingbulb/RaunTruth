@@ -408,7 +408,7 @@ export function analysisBox(shell) {
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded
     const replaces = !!commonOf() || savedHere().has(st.sha) || known.has(st.sha);
-    const goes = `Goes beside ${st.fileName} in its folder, as its model${replaces ? ", adding to the one there" : ""}.`;
+    const goes = `Saves your model as the common model of ${st.fileName}, beside it in its folder${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.dataset.help = why();
@@ -419,7 +419,7 @@ export function analysisBox(shell) {
     /** @returns {Promise<ModelDoc> | ModelDoc} */
     const docOf = () => (shell.gtSession.on() ? shell.gtSession.fileDoc() : /** @type {ModelDoc} */ (gt.doc));
     send.onclick = work.counting("analysis upload", async () => {
-      send.disabled = true; $("#gt-msg").textContent = "Uploading…";
+      send.disabled = true; $("#gt-msg").textContent = "Updating…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
         let r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
@@ -435,10 +435,10 @@ export function analysisBox(shell) {
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote):
         // the stage the save's own read of the study file found
         const late = frozen(stageFrom(shell.manifest, { stage: r.stage }));
-        $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Updated the common model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "upload.late" : "upload.done");
-        status(late ? ofFile(st.fileName, "uploaded after the freeze: not counted") : `Uploaded the model of ${st.fileName}.`);
+        status(late ? ofFile(st.fileName, "updated after the freeze: not counted") : `Updated the common model of ${st.fileName}.`);
         done(true);
       } catch (e) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click
@@ -450,7 +450,7 @@ export function analysisBox(shell) {
           log.add("upload.waits");
           return done(true);
         }
-        $("#gt-msg").textContent = `It was not uploaded: ${/** @type {Error} */ (e).message || e}. Download Analysis, on the Analysis box, keeps a copy.`;
+        $("#gt-msg").textContent = `The common model was not updated: ${/** @type {Error} */ (e).message || e}. Download Analysis, on the Analysis box, keeps a copy.`;
         send.disabled = false;
       }
     });
@@ -466,7 +466,7 @@ export function analysisBox(shell) {
     async function keepMine() {
       await saveAnalysis();
       log.add("upload.kept-store");
-      $("#gt-msg").textContent = "Nothing was uploaded. Your analysis was downloaded as a file.";
+      $("#gt-msg").textContent = "The common model was not updated. Your analysis was downloaded as a file.";
       send.disabled = false;
     }
     /** @type {HTMLDialogElement} */ ($("#gt-dlg")).showModal();
@@ -495,7 +495,7 @@ export function analysisBox(shell) {
     if (all.length < 2 || !dlMenu.hidden) { shutDownloads(); if (all.length === 1) all[0].save(); return; }
     redraw(dlMenu, ...all.map((d) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "item", textContent: d.label });
-      b.setAttribute("role", "menuitem"); b.dataset.key = d.key;
+      b.setAttribute("role", "menuitem"); b.dataset.key = d.key; b.dataset.log = `download.${d.key}`;
       b.onclick = () => { shutDownloads(); d.save(); };
       return b;
     }));

@@ -479,7 +479,7 @@ const save = async () => {
   await page.evaluate(() => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
-  await page.waitForFunction(() => /waits on this device|Uploaded|not uploaded/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /waits on this device|Updated|not updated/.test($("#gt-msg").textContent));
   const msg = await page.textContent("#gt-msg");
   await page.click("#gt-close");
   return msg;
@@ -531,10 +531,10 @@ await page.evaluate(() => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 const goes = await page.evaluate(() => $("#gt-msg").textContent);
 await page.click("#gt-send");
-await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+await page.waitForFunction(() => /^Updated/.test($("#gt-msg").textContent));
 const went = await page.evaluate(() => $("#gt-msg").textContent);
-await check([goes, went].every((t) => /beside .+ in its folder/.test(t) && !/Analysis Files/.test(t)),
-  "the Upload dialog says the model goes, and went, beside the image in its folder, naming no Analysis Files", [goes, went]);
+await check(/common model of .+ in its folder/.test(goes) && /common model of /.test(went) && ![goes, went].some((t) => /Analysis Files/.test(t)),
+  "the Update Common Model dialog says the model goes beside the image as its common model, and that it was updated, naming no Analysis Files", [goes, went]);
 await page.click("#gt-close");
 await idle(page);
 const asCommon = await storedDrafts(page);

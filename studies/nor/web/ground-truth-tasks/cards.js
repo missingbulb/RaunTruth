@@ -137,7 +137,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     /** @type {Element} */ (d.querySelector(".state")).textContent = r === null ? "Finalist" : "Rejected by you";
     const acts = /** @type {Element} */ (d.querySelector(".verdict"));
     const btn = /** @param {string} cls @param {boolean} on @param {string} title @param {"approve" | "reject" | null} d_ */ (cls, on, title, d_) => {
-      const b = /** @type {HTMLElement & SetsAnyAttribute} */ (part("nor-thumb")); b.className = cls + (on ? " on" : "");
+      const b = /** @type {HTMLElement & SetsAnyAttribute} */ (part("nor-thumb")); b.className = cls + (on ? " on" : ""); b.dataset.log = `verdict.${cls}`;
       b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
       // on a task's card, a verdict moves on to the task's next node
       b.onclick = (e) => {

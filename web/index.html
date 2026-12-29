@@ -35,14 +35,14 @@
 </script>
 </head>
 <body>
-<header>
+<header data-log-in="header">
   <img id="logo" src="logo.svg" alt="Sagol School of Neuroscience, Tel Aviv University">
   <details class="menu" id="study-menu">
-    <summary aria-label="Switch study"><span id="title-icon"></span><h1 id="title"></h1><span class="caret" data-help="Switch study"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></span></summary>
+    <summary aria-label="Switch study" data-log="switch"><span id="title-icon"></span><h1 id="title"></h1><span class="caret" data-help="Switch study"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></span></summary>
     <div class="pop" role="dialog" aria-labelledby="study-menu-title">
       <h2 id="study-menu-title">Switch study</h2>
       <label class="search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><input id="study-search" type="search" placeholder="Search studies" autocomplete="off" spellcheck="false" aria-label="Search studies" aria-controls="study-list"></label>
-      <nav id="study-list" aria-label="Studies"></nav>
+      <nav id="study-list" aria-label="Studies" data-log="listed-study"></nav>
       <p id="study-stale" class="dim" hidden></p>
       <p id="study-none" class="dim" hidden>No study matches.</p>
       <button id="study-request" type="button" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
@@ -50,8 +50,8 @@
   </details>
   <a id="article-link" target="_blank" rel="noopener" data-help="The study's article, in a tab of its own" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8h4M6.5 10.5h4"/></svg>Article</a>
   <span class="grow"></span>
-  <details class="menu" id="user-menu">
-    <summary data-help="You, on this device" aria-label="You, on this device"><svg class="avatar" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><circle cx="16" cy="12.5" r="5.5"/><path d="M5.5 27a11 9 0 0 1 21 0"/></svg></summary>
+  <details class="menu" id="user-menu" data-log-in="account">
+    <summary data-help="You, on this device" aria-label="You, on this device" data-log="open"><svg class="avatar" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><circle cx="16" cy="12.5" r="5.5"/><path d="M5.5 27a11 9 0 0 1 21 0"/></svg></summary>
     <div class="pop right">
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
       <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
@@ -62,7 +62,7 @@
       <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
-      <div class="legal"><a href="../privacy">Privacy policy</a> · <a href="../terms">Terms</a> · <a href="../license">License</a></div>
+      <div class="legal"><a href="../privacy" data-log="privacy">Privacy policy</a> · <a href="../terms" data-log="terms">Terms</a> · <a href="../license" data-log="license">License</a></div>
     </div>
   </details>
   <button id="theme" class="icon" data-help="Switch between dark and light" aria-label="Switch between dark and light">
@@ -76,21 +76,21 @@
     <section class="box foldable" id="image-box" data-folds="load">
       <div class="sec-head"><h2>Image</h2><button id="unload" class="link" type="button" hidden data-help="Close the image and clear the page">Unload image</button><button id="image-dl" class="head-icon" type="button" hidden data-help="Download Image: the file as it was opened" aria-label="Download Image"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button></div>
       <div id="load">
-        <details class="menu" id="image-menu"><summary id="image-pick" aria-label="Recently Opened" data-log-as="the image selector"><span class="pick-name">Recently Opened</span><span class="caret"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></span></summary>
-          <div class="pop scrolls" role="dialog" aria-label="Images opened lately"><div id="recent" role="listbox" data-log-as="a recent image"></div></div>
+        <details class="menu" id="image-menu"><summary id="image-pick" aria-label="Recently Opened"><span class="pick-name">Recently Opened</span><span class="caret"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></span></summary>
+          <div class="pop scrolls" role="dialog" aria-label="Images opened lately"><div id="recent" role="listbox" data-log="recent-image"></div></div>
         </details>
         <button id="load-main" class="primary" type="button" data-help="Open from this computer"><svg class="computer-logo" aria-hidden="true"><use href="#computer-logo"/></svg><span class="word">Load</span></button>
         <button id="load-remote" type="button"><svg class="remote-logo" aria-hidden="true"><use href="#remote-logo"/></svg></button>
       </div>
       <div id="file-tags" aria-label="The image's tags" hidden></div>
       <div id="areas" hidden>
-        <div class="tag-field" id="file-tags-add-row" hidden><div id="areas-tags" aria-label="The image's tags to edit"></div><input id="file-tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-log-as="a tag typed to add to the image" data-needs-network><button id="file-tags-go" class="link" type="button" data-needs-network>Add</button></div>
+        <div class="tag-field" id="file-tags-add-row" hidden><div id="areas-tags" data-log="untag" aria-label="The image's tags to edit"></div><input id="file-tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-needs-network><button id="file-tags-go" class="link" type="button" data-needs-network>Add</button></div>
         <div class="areas-row"><input id="areas-damaged-show" class="eye-check" type="checkbox" checked autocomplete="off"><div class="areas-what"><span class="areas-name">Damaged areas</span><span id="areas-damaged-count" class="hint"></span></div><button id="areas-damaged-mark" class="row-act" type="button" aria-label="Add Area" data-needs-network data-help="Lasso a damaged part of the image: no algorithm reads it and every viewer sees it marked"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button><button id="areas-damaged-clear" class="row-act" type="button" data-needs-network hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
         <div class="areas-row"><input id="areas-interest-show" class="eye-check" type="checkbox" checked autocomplete="off"><div class="areas-what"><span class="areas-name">Area of interest</span><span id="areas-interest-count" class="hint"></span></div><button id="areas-interest-mark" class="row-act" type="button" aria-label="Add Area" data-needs-network data-help="Lasso the part of the image the summary counts"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button><button id="areas-interest-clear" class="row-act" type="button" data-needs-network hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
         <p id="areas-hint" class="hint">Load Original to mark the image's areas: they are drawn on the image itself.</p>
       </div>
       <div id="channels"></div>
-      <details id="file-box" class="empty" data-fold hidden><summary id="file-name" data-log-as="the image's name"></summary><dl id="file-info"></dl><details id="file-more" hidden><summary data-log-as="the details' More details">More details (<span id="file-more-n"></span>)</summary><dl id="file-more-list"></dl></details></details>
+      <details id="file-box" class="empty" data-fold hidden><summary id="file-name"></summary><dl id="file-info"></dl><details id="file-more" hidden><summary data-log="more-details">More details (<span id="file-more-n"></span>)</summary><dl id="file-more-list"></dl></details></details>
       <div id="image-foot">
         <input id="file" type="file" hidden>
         <svg hidden id="logos"><symbol id="computer-logo" viewBox="0 0 24 21"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="1" width="20" height="14" rx="2"/><path d="M8 20h8M12 15v5"/></g></symbol></svg>
@@ -100,7 +100,7 @@
     <section class="box foldable study-box" id="analysis-box">
       <div class="sec-head"><h2>Analysis</h2><button id="annotate-clear" class="link" type="button" hidden data-help="Take the analysis off the image, back to just after the image loaded">Unload analysis</button><button id="analysis-dl" class="head-icon" type="button" aria-haspopup="menu" hidden data-help="Download Analysis" aria-label="Download Analysis"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button><div id="analysis-dl-menu" class="pop" role="menu" aria-label="Download Analysis" hidden></div></div>
       <div id="mode-row"><button id="edit-mode" class="mode" type="button" hidden data-help="Edit mode: the model's handles, its edits, undo and the tasks">Enter Edit Mode</button></div>
-      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Tiles <select id="gt-areas" data-help="How many tiles the field is cut into: a bigger tile is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
+      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Tiles <select id="gt-areas" data-help="How many tiles the field is cut into: a bigger tile is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log="task-counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
           <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume" data-help="Resume"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -156,7 +156,7 @@
 
   <main id="view">
     <div class="toolbar">
-      <details class="menu" id="model" hidden><summary>Model</summary><div class="pop" id="model-pop"></div></details>
+      <details class="menu" id="model" hidden><summary data-log="open">Model</summary><div class="pop" id="model-pop"></div></details>
       <slot-here data-slot-for="toolbar"></slot-here>
       <span class="grow"></span>
       <button id="ruler-btn" class="tool" type="button" aria-pressed="false" disabled autocomplete="off" data-help="Ruler: drag across the image to measure a distance. Click again to clear it." aria-label="Ruler"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></g></svg></button>
@@ -173,7 +173,7 @@
         <div id="empty"><div id="idle-tip" class="tip-card" role="note" aria-labelledby="idle-tip-for idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-for" class="tip-for" hidden></span><h3 id="idle-tip-title"></h3><span id="idle-tip-n" class="tip-n"></span></div><div id="idle-tip-demo" class="tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><span class="tip-nav"><button id="idle-tip-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="idle-tip-next" class="link" type="button">Next tip ›</button></span><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-copy" class="link" type="button" hidden>Copy link</button><button id="idle-tip-close" class="link" type="button">Don't show this again</button><button id="idle-tip-off" class="link" type="button">Turn tips off</button></span></div></div></div>
         <div id="stage" hidden><canvas id="base"></canvas><canvas id="shrunk" hidden></canvas><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ruler" xmlns="http://www.w3.org/2000/svg"></svg></div>
       </div>
-      <div id="point-menu" class="pop" role="menu" data-screen="menu" hidden></div>
+      <div id="point-menu" data-log="item" class="pop" role="menu" data-screen="menu" hidden></div>
       <p id="image-hint" data-screen="hint" role="status" hidden><span id="image-hint-text"></span><button id="image-hint-esc" type="button" class="link" hidden>Esc cancels</button></p>
       <div class="dock" data-screen="dock" data-side="left">
         <div class="dock-top">
@@ -242,8 +242,8 @@
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
-    <div id="remote-chips" role="group" aria-label="Show only the images with these tags"></div>
-    <div id="remote-list" class="image-cards scrolls" data-log-as="an item in the remote list"></div>
+    <div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div>
+    <div id="remote-list" class="image-cards scrolls" data-log="listed-item"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>
   </form>
@@ -263,16 +263,16 @@
 </dialog>
 <dialog id="batch-run-dlg" aria-labelledby="batch-run-title" data-starts="#batch-run-list" data-cancel="#batch-run-close">
   <h2 id="batch-run-title">Batch run</h2>
-  <div id="batch-run-list" class="scrolls" data-log-as="an image picked for the batch run"></div>
+  <div id="batch-run-list" class="scrolls" data-log="picked-image"></div>
   <p id="batch-run-msg" class="hint" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button id="batch-run-go" type="button" class="primary" data-needs-network disabled autocomplete="off">Run</button><button id="batch-run-close" type="button">Close</button></div>
 </dialog>
 <dialog id="gt-dlg" aria-labelledby="gt-dlg-title" data-starts="#gt-send" data-cancel="#gt-close">
-  <h2 id="gt-dlg-title">Upload Analysis</h2>
+  <h2 id="gt-dlg-title">Update Common Model</h2>
   <ul id="gt-problems" class="checklist"></ul>
   <p id="gt-msg" class="hint"></p>
   <div class="dlg-row end">
-    <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Upload</button>
+    <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Update</button>
   </div>
 </dialog>
 <dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">
@@ -294,8 +294,8 @@
     <h2 id="log-title">Log &amp; usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
     <section role="tabpanel" data-tab="usage" hidden></section>
-    <section role="tabpanel" data-tab="timeline" hidden data-log-as="the log's timeline"></section>
-    <section role="tabpanel" data-tab="errors" hidden data-log-as="the log's errors"></section>
+    <section role="tabpanel" data-tab="timeline" hidden data-log="timeline"></section>
+    <section role="tabpanel" data-tab="errors" hidden data-log="error"></section>
     <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
   </form>
 </dialog>
@@ -317,7 +317,7 @@
 <dialog id="history-dlg" aria-labelledby="history-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="history-title">Version history</h2>
-    <div id="history-list" class="scrolls"></div>
+    <div id="history-list" data-log="tip-link" class="scrolls"></div>
     <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary">Close</button></div>
   </form>
 </dialog>
@@ -330,8 +330,8 @@
 </dialog>
 <dialog id="offline-dlg" aria-labelledby="offline-title" data-starts="#offline-files" data-cancel="#offline-close">
   <h2 id="offline-title">Prepare for Offline</h2>
-  <label class="file-row python"><input type="checkbox" checked disabled autocomplete="off"><span class="name">Python</span><span class="where">jsDelivr</span><span class="size" id="offline-python"></span></label>
-  <div id="offline-files"></div>
+  <label class="file-row python"><input type="checkbox" data-log="python" checked disabled autocomplete="off"><span class="name">Python</span><span class="where">jsDelivr</span><span class="size" id="offline-python"></span></label>
+  <div id="offline-files" data-log="offline-image"></div>
   <p id="offline-warn" role="alert" hidden></p>
   <progress id="offline-progress" hidden></progress>
   <div class="dlg-row end"><span id="offline-msg" class="hint" role="status"></span><span class="grow"></span><button type="button" id="offline-stop" hidden>Stop</button><button type="button" id="offline-close">Close</button><button type="button" id="offline-go" class="primary" disabled autocomplete="off">Download Now</button></div>
@@ -366,15 +366,15 @@
 </dialog>
 <dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
   <h2 id="sign-in-again-title">Sign-in expired</h2>
-  <button type="button" id="sign-in-again" class="primary"><span class="provider-logo"></span>Click in to sign back in</button>
+  <button type="button" id="sign-in-again" class="primary"><span class="provider-logo"></span>Sign back in</button>
   <p id="sign-in-again-failed" role="alert" hidden></p>
   <button type="button" id="sign-in-again-out" class="link">Log Out</button>
 </dialog>
-<dialog id="usage-dlg" aria-labelledby="usage-title" data-starts="[role=tablist]" data-cancel="button[value=close]">
+<dialog id="usage-dlg" data-log-in="resources" aria-labelledby="usage-title" data-starts="[role=tablist]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="usage-title">Resource Usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="storage">Storage</button><button type="button" role="tab" data-tab="memory">Memory</button><button type="button" role="tab" data-tab="network">Network</button><button type="button" role="tab" data-tab="cpu">CPU</button></div></div>
-    <section role="tabpanel" class="scrolls" data-tab="storage" hidden><div class="storage-sum"><div id="storage-bar" class="stack" role="img" aria-label="What this device keeps, by study"></div><span id="storage-total" class="total"></span><span id="storage-cache" class="help" tabindex="0" role="note" aria-label="What the total does not count">?</span><button type="button" class="link" id="offline-install">Install as an app</button></div><p class="hint" id="offline-app-text" hidden></p><div id="storage-legend" class="legend"></div><div id="storage-list" class="rows" data-log-as="an entry in the Storage tab"></div></section>
+    <section role="tabpanel" class="scrolls" data-tab="storage" hidden><div class="storage-sum"><div id="storage-bar" class="stack" role="img" aria-label="What this device keeps, by study"></div><span id="storage-total" class="total"></span><span id="storage-cache" class="help" tabindex="0" role="note" aria-label="What the total does not count">?</span><button type="button" class="link" id="offline-install">Install as an app</button></div><p class="hint" id="offline-app-text" hidden></p><div id="storage-legend" class="legend"></div><div id="storage-list" class="rows" data-log="storage-entry"></div></section>
     <section role="tabpanel" class="scrolls" data-tab="memory" hidden><p class="hint total" id="ram-total"></p><div id="ram-list" class="rows"></div></section>
     <section role="tabpanel" class="scrolls" data-tab="network" hidden><p class="hint total" id="net-total"></p><div id="net-list" class="rows"></div></section>
     <section role="tabpanel" class="scrolls" data-tab="cpu" hidden><p class="hint total" id="cpu-total"></p><div id="cpu-list" class="rows"></div><div class="motion"><label><input id="motion" type="checkbox"> Animations</label><p class="hint">Stop animations if the website is slow</p></div><div class="unload"><label><input id="unload-python" type="checkbox"> Unload Python after each run</label><p class="hint">Unloading python saves memory between algorithm runs, but the following run will take as long as the first run</p></div></section>

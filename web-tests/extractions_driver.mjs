@@ -69,7 +69,7 @@ const saved = async (page) => {
     w.driveHolds(null); write.release();
     await idle(page);
   } else await page.click("#gt-send");
-  await page.waitForFunction(() => /^Uploaded|not uploaded|^Nothing was uploaded/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /^Updated|not updated/.test($("#gt-msg").textContent));
   const msg = await page.textContent("#gt-msg");
   await page.click("#gt-close");
   return msg;
@@ -92,7 +92,7 @@ await fromScratch(page, "#run");
 await untilModeled(page, "teststudy");
 await page.click("#fx-add");
 const w0 = w.driveWrites().length;
-await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
+await check(/^Updated/.test(await saved(page)), "Save on it lands");
 const model = () => w.driveFiles().find((f) => f.parent === DATA && f.name === modelOf(image));
 await check(!!model() && (await lastBy(bodyOf(model()).history)).by === ME,
   "it is written as the image's model", model() && bodyOf(model()));
@@ -109,10 +109,10 @@ await opened(page, second);
 await fromScratch(page, "#run");
 await untilModeled(page, "teststudy");
 const before = w.driveWrites().length;
-await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extraction lands");
+await check(/^Updated/.test(await saved(page)), "Save on an image with no extraction lands");
 await page.click("#fx-add");
 const marksNow = (await untilModeled(page, "teststudy")).marks.length;
-await check(/^Uploaded/.test(await saved(page)), "and again");
+await check(/^Updated/.test(await saved(page)), "and again");
 const files = w.driveFiles().filter((f) => f.parent === DATA && f.name === modelOf(second));
 await check(files.length === 1 && !files[0].folder && !w.driveFiles().some((f) => f.parent === leftover.id && f.name.startsWith(subName(second))), "one file `<stem>_model.json` beside the image, and nothing in the Analysis folder", files.map((f) => f.name));
 await check(files[0].revisions.length + 1 === 2 && w.driveKeptForever().includes(files[0].name) && bodyOf(files[0]).marks.length === marksNow,
@@ -141,11 +141,11 @@ let said;
 const got = await download(page, async () => { said = await saved(page); });
 await check(askedOver.length === 1 && askedOver[0] === `${YAEL} saved a model of this image on ${dayAsSaid(at)}. Replace it with yours? Theirs stays in Drive's version history.`,
   "the upload finds yael's model there and asks, naming her and the day", askedOver);
-await check(said === "Nothing was uploaded. Your analysis was downloaded as a file." && theModel.bytes.equals(yaels) && w.driveWrites().length === w1 && /_analysis\.json$/.test(got.name),
+await check(said === "The common model was not updated. Your analysis was downloaded as a file." && theModel.bytes.equals(yaels) && w.driveWrites().length === w1 && /_analysis\.json$/.test(got.name),
   "No: nothing written over hers, the user's analysis downloaded", { said, writes: w.driveWrites().slice(w1), name: got.name });
 await check(JSON.stringify(await untilModeled(page, "teststudy")) === JSON.stringify(onScreen), "and the model on screen is the user's, untouched");
 answersDialog(page, true, askedOver);
-await check(/^Uploaded/.test(await saved(page)) && askedOver.length === 2, "Yes: it uploads", askedOver);
+await check(/^Updated/.test(await saved(page)) && askedOver.length === 2, "Yes: it uploads", askedOver);
 const over = bodyOf(theModel), overActs = await readHistory(over.history);
 await check(JSON.stringify(over.marks.map((m) => [m.id, m.x, m.y])) === JSON.stringify(onScreen.marks.map((m) => [m.id, m.x, m.y])) && over.checked === onScreen.checked && !overActs.some((a) => a.by === YAEL && a.at === at)
   && theModel.revisions.length === revs + 1 && w.driveKeptForever().includes(theModel.name),
@@ -174,7 +174,7 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 await untilModeled(page, "teststudy");
 await check(asked.length === 2 && await look(page, () => $("#analysis-box").dataset.edge === "red"), "going on, edit mode is entered, the Analysis box's edge red", await look(page, () => $("#analysis-box").dataset.edge));
 await page.click("#fx-add");
-await check(/^Uploaded/.test(await saved(page)) && await look(page, () => $("#analysis-box").dataset.edge !== "red"), "once the user uploads, the model is theirs last and the edge is red no more",
+await check(/^Updated/.test(await saved(page)) && await look(page, () => $("#analysis-box").dataset.edge !== "red"), "once the user uploads, the model is theirs last and the edge is red no more",
   await look(page, () => $("#analysis-box").dataset.edge));
 await deviceOf(page).close();
 

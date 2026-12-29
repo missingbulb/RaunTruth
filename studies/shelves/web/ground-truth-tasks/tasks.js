@@ -291,7 +291,7 @@ export function mount(shell, { FIELD }) {
     const list = shown(b), rows = /** @type {Element} */ (box.querySelector(".bs-fields"));
     list.forEach((k, i) => {
       if (i) {
-        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
+        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.log = "swap-fields"; sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
         sw.onclick = () => { commitTitle(); swap(b.id, list[i - 1], k); };
         rows.append(sw);
       }
@@ -300,7 +300,7 @@ export function mount(shell, { FIELD }) {
       /** @type {Element} */ (row.querySelector(".bs-chip")).textContent = FIELD[k].letter;
       const t = /** @type {HTMLInputElement} */ (row.querySelector("input"));
       Object.assign(t, { value: valueOf(b, k), placeholder: k === "title" ? "The title, as printed" : `${FIELD[k].name}, as printed` });
-      t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
+      t.dataset.field = k; t.dataset.log = `field.${k}`; t.setAttribute("aria-label", FIELD[k].name);
       t.oninput = () => { pending = { id: b.id, fields: { ...(pending?.id === b.id ? pending.fields : {}), [k]: t.value } }; asked = null; /** @type {HTMLElement} */ (box.querySelector(".bs-confirm")).hidden = true; };
       t.onblur = () => { if (!rightDown) commitTitle(); };
       t.onfocus = () => repaint();
@@ -309,7 +309,7 @@ export function mount(shell, { FIELD }) {
     // redrawn whole: links, a click on which moves the keyboard to its field
     /** @type {Element} */ (box.querySelector(".bs-add")).replaceChildren(...FIELDS.filter((k) => !list.includes(k)).map((k) => {
       const a = Object.assign(document.createElement("a"), { textContent: `+ ${FIELD[k].name}`, tabIndex: -1 });
-      a.dataset.open = k;
+      a.dataset.open = k; a.dataset.log = `field.${k}.add`;
       a.onclick = () => { commitTitle(); opened.add(`${b.id}:${k}`); focusTo = { id: b.id, field: k }; quiet = model(); card(w.get()); };
       return a;
     }));

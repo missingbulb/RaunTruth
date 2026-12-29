@@ -82,17 +82,17 @@ const submit = async () => {
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   const before = await page.textContent("#gt-msg");
   await page.click("#gt-send");
-  await page.waitForFunction(() => /Uploaded/.test($("#gt-msg").textContent) || /not uploaded/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /Updated/.test($("#gt-msg").textContent) || /not updated/.test($("#gt-msg").textContent));
   const msg = await page.textContent("#gt-msg");
   await page.click("#gt-close");
   return Object.assign(new String(msg), { before, status: await page.textContent("#status") });
 };
 let msg = await submit();
 const sub = modelName(png.name);
-await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
+await check(/^Updated/.test(msg), "Save says the file landed", msg);
 await check(msg.before.includes(png.name) && /beside .* in its folder/.test(msg.before) && !/Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
-await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
+await check(/^Updated/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was updated", msg.status);
 await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
 const file = FILES.find((f) => f.parent === ROOT && f.name === sub);
 await check(!!file && !id("Analysis"), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
@@ -106,7 +106,7 @@ await check(run?.version?.site === (await look(page, () => $("#site-version").ti
 await check(await look(page, () => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
 await page.click("#fx-add");
 msg = await submit();
-await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === subOf(png)) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
+await check(/^Updated/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === subOf(png)) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
 await check(!w.driveCalls().some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
@@ -249,7 +249,7 @@ const refused = await (async () => {
   await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open);
   await page.click("#gt-send");
-  await page.waitForFunction(() => /Another image|Uploaded|not uploaded/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /Another image|Updated|not updated/.test($("#gt-msg").textContent));
   return page.textContent("#gt-msg");
 })();
 await check(refused === "Another image in this folder has this name. Rename one in Drive so each can have its own model." && writes.length === before,
@@ -265,8 +265,8 @@ await page.click("#fx-add");
 await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");
-await page.waitForFunction(() => /^Uploaded|Another image|not uploaded/.test($("#gt-msg").textContent));
-await check(/^Uploaded/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
+await page.waitForFunction(() => /^Updated|Another image|not updated/.test($("#gt-msg").textContent));
+await check(/^Updated/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
 await deviceOf(page).close();
 
 // the access to the image's folder not read, which the visit asks once: offline, the line says the work stays on this device

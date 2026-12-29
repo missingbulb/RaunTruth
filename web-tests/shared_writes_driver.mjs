@@ -61,7 +61,7 @@ const upload = async (page, guided = false) => {
   await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
   await page.click("#gt-send");
   if (guided) await throughGuide(page);
-  await page.waitForFunction(() => /^Uploaded|not|refused|could/i.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /^Updated|not|refused|could/i.test($("#gt-msg").textContent));
   const said = await look(page, () => $("#gt-msg").textContent);
   await page.click("#gt-close");
   await idle(page);
@@ -124,7 +124,7 @@ await expecting(/status of 403/, async () => {
   await page.click("#fx-add");
   await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
   const before = modelOf().bytes.toString(), said = await upload(page, true);
-  await check(/^Uploaded/.test(said) && modelOf().id === model.id && modelOf().bytes.toString() !== before,
+  await check(/^Updated/.test(said) && modelOf().id === model.id && modelOf().bytes.toString() !== before,
     "and updates the image's model, which the first manager's page made", { said });
   await check(JSON.stringify(picker.shown.at(-1)?.ids) === JSON.stringify([model.id]), "the picker showing the model alone", picker.shown.at(-1));
 

@@ -56,7 +56,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   /** @param {StepShown} t */
   const makeStep = (t) => {
     const b = Object.assign(document.createElement("button"), { type: "button" });
-    b.dataset.step = t.key; b.onclick = () => stepPick?.(t.key);
+    b.dataset.step = t.key; b.dataset.log = `step.${t.key}`; b.onclick = () => stepPick?.(t.key);
     drawStep(b, t);
     return b;
   };
@@ -89,7 +89,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     const open = [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
     if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
     if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
-    $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
+    $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Save your model as the image's common model");
   }
   /** @param {boolean} now */
   function tagged(now) {
@@ -117,7 +117,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const t of tasks) {
         const li = document.createElement("li");
         li.dataset.task = t.key;
-        setHTML(li, html`<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
+        setHTML(li, html`<div class="task-head"><button class="tick" data-log="task.${t.key}.reopen" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" data-log="task.${t.key}" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
         const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;

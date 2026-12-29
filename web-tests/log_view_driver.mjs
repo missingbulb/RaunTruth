@@ -53,8 +53,8 @@ try {
     const lines = await look(page, () => [...document.querySelectorAll('#log-dlg [data-tab="timeline"] li')].map((l) => l.textContent.trim()));
     await mustHold(/This visit/.test(timeline.text) && /version \d/.test(timeline.text), "Timeline heads the visit with a line naming it and the site's version", timeline.text.slice(0, 200));
     const at = (re) => lines.findIndex((l) => re.test(l));
-    await mustHold(/Clicked “Timeline” in Log & usage/.test(lines[0]) && at(/Clicked “Log & usage…”/) > 0
-      && at(/Clicked “Switch between dark and light” \(×3\)/) > at(/Clicked “Log & usage…”/) && at(/Opened the study/) > at(/dark and light/),
+    await mustHold(/Clicked “log\.tab\.timeline”/.test(lines[0]) && at(/Clicked “account\.open-log”/) > 0
+      && at(/Clicked “header\.theme” \(×3\)/) > at(/Clicked “account\.open-log”/) && at(/Opened the study/) > at(/header\.theme/),
       "its records are the report's lines, the newest first", lines.slice(0, 6));
 
     const noErrors = await tab(page, "errors");
@@ -88,7 +88,7 @@ try {
   {
     w.site.withGoogle();
     const ada = w.user("ada@acme.example").named("Ada").savedSettings({ "rauntruth-theme": "dark" }).annotates("teststudy");
-    const device = w.device().signedInAs(ada).keepsItsLog(), page = await device.opens("teststudy", { until: "none" });
+    const device = w.device().signedInAs(ada).keepsItsLog().allowsClipboard(), page = await device.opens("teststudy", { until: "none" });
     await page.keyboard.press("Escape");
     await idle(page);
     await openView(page);
@@ -100,10 +100,14 @@ try {
     const lines = await look(page, () => [...document.querySelectorAll('#log-dlg [data-tab="timeline"] li')].map((l) => l.textContent.trim()));
     await mustHold(lines.length > 0 && lines.every((l) => /^\S+( [AP]M)? Drive: /.test(l)), "Drive only shows the requests to Drive alone", lines.slice(0, 8));
     await mustHold(lines.some((l) => /rauntruth-settings\.json/.test(l)), "the settings file the sign-in read is among them, by name", lines);
+    await mustHold(lines.some((l) => /asked in one request: .*, /.test(l)), "a request asking about several items is one line listing them", lines);
     await page.click("#log-store");
     await page.waitForFunction(() => $("#log-store")?.getAttribute("aria-pressed") === "false");
     const all = await look(page, () => [...document.querySelectorAll('#log-dlg [data-tab="timeline"] li')].map((l) => l.textContent.trim()));
     await mustHold(all.some((l) => / Clicked /.test(l)), "pressed again, the Timeline shows every record", all.slice(0, 4));
+    await page.click("#log-copy");
+    const whole = (await copied(page)).at(-1) ?? "";
+    await mustHold(whole.includes("account.open") && !/\bAda\b/.test(whole), "the account's button is told by its name, never by the signed-in user's", whole.match(/.*account.*/g));
     await device.close();
   }
 
@@ -113,7 +117,7 @@ try {
     await page.waitForFunction(() => $("#sb-version").textContent && $("#title").textContent);
     await openView(page);
     const timeline = await tab(page, "timeline");
-    await mustHold(/Clicked “Log & usage…”/.test(timeline.text), "Study Setup's item shows Study Setup's own log", timeline.text.slice(0, 200));
+    await mustHold(/Clicked “account\.open-log”/.test(timeline.text), "Study Setup's item shows Study Setup's own log", timeline.text.slice(0, 200));
     await device.close();
   }
 } finally {

@@ -60,7 +60,7 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
   // logged by its field's name (req/shell/report/action-log)
   /** @param {SettingField} f @returns {Markup[]} */
   function ticks(f) {
-    const v = parse(f), own = (/** @type {Markup} */ m) => html`<div class="setting" data-log-as="an entry of “${f.label}”">${m}</div>`;
+    const v = parse(f), own = (/** @type {Markup} */ m) => html`<div class="setting" data-log="${f.key}">${m}</div>`;
     if (f.kind === "remembered") { const words = v === undefined ? null : f.value(v); return words ? [own(box(f.key, "", words, true))] : []; }
     if (f.kind === "device") return f.entries().map((e) => own(box(f.key, e.key, html`${e.label} <span class="dim">${e.size}</span>`, true)));
     if (f.kind === "set") return (Array.isArray(v) ? v : []).map((e) => own(box(f.key, e, f.name(e), true)));
@@ -70,12 +70,12 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
   /** @param {SettingFold} f */
   function fold(f) {
     const items = f.fields.flatMap(ticks);
-    return html`<details class="settings-fold" data-id="${f.id}"><summary><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
-      items.length ? html`<button type="button" class="link" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
+    return html`<details class="settings-fold" data-id="${f.id}"><summary data-log="fold.${f.id}"><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
+      items.length ? html`<button type="button" class="link" data-log="fold.${f.id}.clear" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
   }
   /** @param {SettingGroup} g */
   const group = (g) => html`<div class="settings-group"><h3>${g.title}</h3>${(g.fields ?? []).map(row)}${
-    g.link ? html`<div class="setting"><button type="button" class="link" data-settings-link="${g.link.id}">${g.link.label}</button></div>` : ""}${(g.folds ?? []).map(fold)}</div>`;
+    g.link ? html`<div class="setting"><button type="button" class="link" data-log="${g.link.id}" data-settings-link="${g.link.id}">${g.link.label}</button></div>` : ""}${(g.folds ?? []).map(fold)}</div>`;
 
   // what the dialog now says each field holds, as the browser would keep it: null to forget it
   /**

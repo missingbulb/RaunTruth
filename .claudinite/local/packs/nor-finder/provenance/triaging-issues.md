@@ -14,3 +14,8 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-29 · reworded · an issue listing several findings is triaged finding by finding
+- **Reason:** the weekly explorer run now files one issue for all its findings.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6

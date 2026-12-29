@@ -34,7 +34,7 @@ export function tagsPanel({ $, on }) {
 
   /** @param {string} cls @param {import("../base/dom.js").Markup} icon @param {string} label @param {() => void} act */
   const tool = (cls, icon, label, act) => {
-    const b = el("button", { type: "button", className: "tag-tool " + cls, "aria-label": label, help: label });
+    const b = el("button", { type: "button", className: "tag-tool " + cls, "data-log": cls, "aria-label": label, help: label });
     setHTML(b, icon);
     b.onclick = act;
     return b;
@@ -47,7 +47,7 @@ export function tagsPanel({ $, on }) {
     const visible = kind === "tags", all = shown.either.get(tag) ?? n;
     const line = el("div", { className: "tag-row", "data-id": `${kind}|${tag}` });
     line.dataset.tag = tag; line.dataset.kind = kind;
-    const pick = el("button", { type: "button", className: "tag-pick" }, el("span", { className: "tag-name" + (visible ? "" : " off-page") }, tag), el("span", { className: "n" }, String(n)));
+    const pick = el("button", { type: "button", className: "tag-pick", "data-log": "tag" }, el("span", { className: "tag-name" + (visible ? "" : " off-page") }, tag), el("span", { className: "n" }, String(n)));
     pick.onclick = (e) => on.select(kind, tag, add(e));
     line.append(pick);
     if (shown.editable) {
@@ -66,7 +66,7 @@ export function tagsPanel({ $, on }) {
   return {
     /** @param {TagsShown} shown */
     draw(shown) {
-      const none = el("button", { type: "button", className: "tag-pick tag-none" }, el("span", { className: "tag-name" }, "No tags"), el("span", { className: "n" }, String(shown.untagged)));
+      const none = el("button", { type: "button", className: "tag-pick tag-none", "data-log": "no-tags" }, el("span", { className: "tag-name" }, "No tags"), el("span", { className: "n" }, String(shown.untagged)));
       none.onclick = (e) => on.select("none", null, add(e));
       redraw(lists.tags, ...rowsOf("tags", shown.tags, shown), ...(shown.untagged ? [el("div", { className: "tag-row tag-untagged", "data-id": "none|" }, none)] : []));
       redraw(lists[HIDDEN_TAGS], ...rowsOf(HIDDEN_TAGS, shown.hidden, shown));

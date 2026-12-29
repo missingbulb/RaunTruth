@@ -120,7 +120,7 @@ export function panel(lent, { section, part, rows: where }) {
     let /** @type {HTMLInputElement | null} */ colour = null, /** @type {HTMLInputElement | null} */ width = null;
     if (l.colour != null) {
       const c = colour = Object.assign(document.createElement("input"), { type: "color", id: `look-${l.key}` });
-      c.dataset.needsNetwork = ""; c.dataset.logAs = `the ${l.label} colour`;
+      c.dataset.needsNetwork = "";
       label.htmlFor = c.id;
       c.oninput = () => preview(`--look-${l.key}`, c.value);
       c.onchange = () => change(changed(l.key, { ...set[l.key], colour: c.value }), `Saved the ${l.label} colour to the study.`);
@@ -128,7 +128,7 @@ export function panel(lent, { section, part, rows: where }) {
     }
     if (l.width != null) {
       const w = width = Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", autocomplete: "off", spellcheck: false, id: `look-${l.key}-w` });
-      w.dataset.needsNetwork = ""; w.dataset.logAs = `the ${l.label} width`;
+      w.dataset.needsNetwork = "";
       w.setAttribute("aria-label", `${l.label} width`);
       if (!colour) label.htmlFor = w.id;
       w.oninput = () => { const v = Number(w.value.trim()); if (w.value.trim() && isWidth(v)) preview(`--look-${l.key}-w`, `${v}px`); };
@@ -141,7 +141,7 @@ export function panel(lent, { section, part, rows: where }) {
       controls.append(w);
     }
     const reset = Object.assign(document.createElement("button"), { type: "button", className: "link look-reset", textContent: "Reset" });
-    reset.dataset.needsNetwork = "";
+    reset.dataset.needsNetwork = ""; reset.dataset.log = `look-${l.key}-reset`;
     reset.setAttribute("aria-label", `${l.label}: back to the study's default`);
     reset.onclick = () => change(changed(l.key, {}), `Saved the ${l.label} default to the study.`);
     controls.append(reset);

@@ -253,7 +253,7 @@ def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp
 def test_why_the_flicker_just_after_google_renewed_the_sign_in_is_not_found_wrong(tmp_path):
     # the token has run out: the click signs back in through Google's window, a renewal, and the button slides open
     run = replayed(tmp_path, 'expired-token', [
-        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'},
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Sign back in'},
         {'kind': 'key', 'press': '0'}])
     assert '#why-flicker' in run['steps'][0]['change']['controls']['added'], 'no renewal showed the button, so the case proves nothing'
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates' and 'flicker' in f['sig']], run['findings']
@@ -732,7 +732,7 @@ def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
         {'kind': 'click', 'key': '#stage-up', 'text': 'Promote'},
         {'kind': 'click', 'key': '#stage-change-go', 'text': 'Promote'},
         {'kind': 'event', 'event': 'googleAnswers', 'n': 0},
-        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'}])
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Sign back in'}])
     assert [s['error'] for s in run['steps']] == [None] * 7, [(s['action'].get('key'), s['error']) for s in run['steps']]
     assert 'html.stage' in run['steps'][6]['change']['categories'], run['steps'][6]['change']
     assert not [f for f in run['findings'] if '#sign-in-again' in f['what']], run['findings']
