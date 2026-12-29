@@ -32,7 +32,7 @@ itself. If you catch yourself knowing something the screen did not show you, set
   double-clicks (with `--at` on a picture); `act N --by 80,0` drags an edge so many pixels across and down;
   `--holding Shift` keeps a key down through any act; `key 4 --hold 800` holds a key down that many ms. When the
   computer's file picker would open, a sample picture is chosen for you. `back` returns you if you land outside the
-  application. A thing keeps its number for the whole session.
+  application, and `tab` goes on in a new browser tab when one has opened. A thing keeps its number for the whole session.
 - `{{PAGE}} saw --as-expected yes|partly|no "<what happened, in my words>"` says how the step went.
 - `{{PAGE}} note "<...>"` records a hesitation or a thought at any time.
 - `{{PAGE}} end` when you are done.
@@ -42,7 +42,7 @@ itself. If you catch yourself knowing something the screen did not show you, set
 1. Look. Decide what a person with your goal would try next, from what the screen offers.
 2. **Before acting, commit to a guess**: what do you expect this to do? Say it in `--expect`, concretely ("a window
    opens listing my images", not "something happens"). The command refuses a step with no guess.
-3. Act, then open the new screenshot it names and look.
+3. Act, then open the new screenshot it names and look, before you judge the step.
 4. Say with `saw` whether that is what you expected, and what actually happened. Be honest: "partly" and "no" are
    the valuable answers. The command refuses your next step until you have.
 5. Whenever you hesitate (you do not know what to press, two things look as if they do the same, a word means

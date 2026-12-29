@@ -43,7 +43,7 @@ invented people. The world exists to show you the page, and is not what you are 
   with your image-reading tool.
 - `{{PAGE}} act N --expect "<what I think will happen>"` presses thing N; also, each with `--expect`:
   `type N "text"` (`--enter`), `key Escape`, `hover N`, `act N --choose "an option"`, `act N --at 0.3,0.6` on a
-  picture, `back`, `reload`. Then `{{PAGE}} saw --as-expected yes|partly|no "<what happened>"`: the next action on the
+  picture, `back`, `reload`, `tab` to go on in a new browser tab that has opened. Then `{{PAGE}} saw --as-expected yes|partly|no "<what happened>"`: the next action on the
   page waits for it. An alert the page raises is told as something the browser itself said.
 - `{{PAGE}} visit "/web/..." --expect "..."` opens an address of the site's that you made up.
 - `{{PAGE}} drive ...` is your own hands on Google Drive, outside the page: `list`, `read ID`, `folder "name"`,

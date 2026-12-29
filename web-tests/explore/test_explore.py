@@ -995,3 +995,19 @@ def test_the_tally_says_what_share_of_a_weeks_findings_was_real(tmp_path):
     for bad in (['2026-11-01', 'wrong=1'], ['2026-11-01', 'waiting-5'], ['last week', 'waiting=1']):
         assert tally(*bad).returncode == 2, bad
     assert json.loads(file.read_text(encoding='utf-8')) == {'2026-11-01': {'changed': 1, 'accepted': 2, 'mistakes': 6, 'unconfirmed': 0, 'waiting': 1}}
+
+
+@pytest.mark.chromium_only
+def test_a_persona_goes_on_in_the_tab_the_page_opened(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'owner-setup', '--persona', 'user')
+    try:
+        code, said = s.page('tab', '--expect', 'nothing, no tab has opened')
+        assert code == 2, said
+        code, said = s.page('act', re.search(r'^\s+(\d+)\. .*Open on the study page', s.first, re.M).group(1), '--expect', 'the study page')
+        assert code == 0 and '`tab ' in said, said
+        s.page('saw', '--as-expected', 'yes', 'a new tab opened')
+        code, said = s.page('tab', '--expect', 'the study page')
+        assert code == 0 and 'Open from Google Drive' in said, said
+    finally:
+        s.page('end')

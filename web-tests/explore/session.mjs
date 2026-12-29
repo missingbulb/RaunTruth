@@ -15,6 +15,7 @@
 //   DIR/page key K [--on N] [--hold MS] --expect "..."   a key, anywhere or on a slider, or held down so long
 //   DIR/page hover N --expect "..."
 //   DIR/page back --expect "..."  |  reload --expect "..."
+//   DIR/page tab --expect "..."                      goes on in the tab the page opened last
 //   DIR/page saw --as-expected yes|partly|no "what happened"
 //   DIR/page note "..."                             a hesitation, or a remark on what is on the screen
 //   DIR/page styles                                 how each visible control looks, alike ones together, the odd ones named
@@ -193,7 +194,7 @@ async function serve(flags) {
   fs.mkdirSync(seenDir, { recursive: true });
   const log = { persona: flags.persona || null, character: flags.character || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
-  let page, cdp, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  let page, cdp, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
   const numbers = new Map();
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
@@ -348,7 +349,11 @@ async function serve(flags) {
       : `The page started no animation or transition${h.frames > 2 ? ": what changed over those frames arrived in steps, unanimated" : ""}.`);
     for (const f of h.pickedFiles) lines.push(`The computer's file picker opened, and ${f} was chosen for you.`);
     for (const d of h.downloads) lines.push(`A file was downloaded: ${d}`);
-    for (const p of h.popups) lines.push(`A new browser tab opened (${p}) and was closed again for this session.`);
+    for (const p of h.popups) {
+      const u = URL.canParse(p) ? new URL(p) : null;
+      if (u && u.origin === new URL(page.url()).origin) { tab = u.pathname + u.search + u.hash; lines.push("It opened in a new browser tab: `tab --expect \"...\"` goes on in that one."); }
+      else lines.push(`A new browser tab opened (${p}) and was closed again for this session.`);
+    }
     for (const d of h.dialogs) lines.push(`The browser itself asked or said: ${d} (answered ${action.confirm ? "OK" : "Cancel"}).`);
     const after = await see({ marks: false });
     current.after = { shot: after.shot, numbered: after.marked, listing: after.text };
@@ -444,6 +449,10 @@ async function serve(flags) {
       return step({ kind: "hover", key: x.c.key, text: x.c.text }, `moved the pointer over ${called(x.d)}`, flags.expect);
     },
     back: ({ flags }) => step({ kind: "event", event: "returnToApp" }, "went back to the app", flags.expect),
+    tab({ flags }) {
+      if (!tab) return refuse("no new tab of the application's has opened.");
+      return step({ kind: "event", event: "visit", to: tab }, "went on in the new tab", flags.expect);
+    },
     reload: ({ flags }) => step({ kind: "event", event: "reload" }, "reloaded the page", flags.expect),
     async saw({ flags, words }) {
       if (!awaiting) return refuse("there is no action waiting to be judged; act first.");
