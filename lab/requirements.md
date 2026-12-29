@@ -20,6 +20,13 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
 
+- `req/lab/dictionary-from-source` Every row of the ImageJ dictionary is read from the Java before it is added; only a command a trained model file decides is left unverified.
+  <details>
+
+  Set by the owner on 2026-12-29, who had the rows resting on documentation raised all at once, not one a week. Test:
+  `lab/recipe_book/test_recipe_book.py`.
+  </details>
+
 - `req/lab/freeze` One lab command commits the study's GT, model-only, to `studies/<id>/gt/<freeze date>/` and writes the official scores with their stamp.
   <details>
 
@@ -92,6 +99,14 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   Set by the owner on 2026-12-06, when the studies' image lists were dropped: a pair's scores are an artifact of
   scoring the algorithm, so they sit in the metrics file under each version's `truths`, keyed by the ground truth's
   SHA-256, with its `tp`, `fp`, `fn`, `precision` and `recall`. Test: `lab/tests/test_lab.py`.
+  </details>
+
+- `req/lab/round-on-additions` The weekly improvement round runs only when a person added something to build on since the last one: a study's algorithm, scorer, lab file or article, a trick, a recipe, or a live-list item.
+  <details>
+
+  Set by the owner on 2026-12-29: the round was to "only add new things based on things that were meaningfully added
+  between runs, and not just do random housekeeping". A task's own commits, the owner's merge of a task's pull request,
+  tests, READMEs and re-worded list items start none. Test: `lab/improvement/test_round_gate.py`.
   </details>
 
 - `req/lab/screen` `lab/screen.py` screens a study's variants on crops and scores in full only those the crops do not rule out, at a margin proven on that study's own variants.

@@ -47,3 +47,12 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the same carrier and trigger, in the lab pack.
+
+## 2026-12-29 · trigger-changed · a round starts from what was added, and does no upkeep
+- **Source:** the owner on #1814: let the run "only add new things based on things that were
+  meaningfully added between runs, and not just do random housekeeping for us".
+- **Reason:** the standing verify, scouting, list-rehash and process-review steps always found
+  something small to do. The dictionary's 63 docs-level rows were read in one go instead.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the same skill; its description drops scouting and rehashing as triggers.
+- **Retire when:** the weekly task is dropped.
