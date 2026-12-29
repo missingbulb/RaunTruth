@@ -3813,11 +3813,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A browser key, a cache or a database the page keeps under one name keeps what it holds when the name changes, so a
   person's settings, decisions and measurements survive a release. The thumbnails' keys left for cache storage (owner,
   2026-11-17), their pictures carried over. The shell's own names carry the site's, `rauntruth-`, never a study's
-  (owner, 2026-12-16): what a device kept under the earlier `nor-` ones (its browser keys, its caches and their entries'
-  headers, the database of files opened from this computer) is moved on the first visit after, before the page reads
-  any of it, and the settings a user's Drive file holds under them are read as theirs and saved back under the new; a
-  name already in use keeps its own value, and the earlier name is gone. The move is retired on 2026-12-30 (#1617).
-  Test: `web-tests/test_renamed_storage_page.py`.
+  (owner, 2026-12-16).
   </details>
 
 - `req/shell/storage/manage` The user sees, and can clear, what this device keeps, study by study.

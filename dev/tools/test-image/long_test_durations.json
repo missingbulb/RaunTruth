@@ -380,7 +380,6 @@
 "web-tests/test_python_files.py::test_the_code_hash_moves_with_a_study_python_file_and_with_nothing_else": 0.6,
 "web-tests/test_redrawn_page.py::test_a_redraw_keeps_what_stands_the_same_and_changes_only_what_differs": 2.0,
 "web-tests/test_reload_page.py::test_a_reload_hands_the_page_its_controls_as_the_markup_starts_them": 5.2,
-"web-tests/test_renamed_storage_page.py::test_what_a_device_kept_under_an_earlier_name_is_kept": 7.4,
 "web-tests/test_requirement_tags.py::test_every_cited_tag_exists": 1.7,
 "web-tests/test_ruler_page.py::test_the_ruler_measures_on_each_axis_own_scale": 11.8,
 "web-tests/test_settings_noted_page.py::test_settings_the_page_writes_by_itself_wait_for_the_users_next_save": 7.4,
