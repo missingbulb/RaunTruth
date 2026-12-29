@@ -307,7 +307,7 @@
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
-    <div id="remote-chips" role="group" aria-label="Show only the images with these tags"></div>
+    <div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div>
     <div id="remote-list" class="image-cards scrolls" data-log="listed-item"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>

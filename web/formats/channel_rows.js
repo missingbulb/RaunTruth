@@ -25,15 +25,15 @@ export function channelRows({ host, channels, el, onChange = () => {}, withRow =
     const row = el("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
     const box = el("input", { type: "checkbox", className: "eye-check", id: `${idPrefix}show-${k}`, checked: c.on });
-    const pick = el("input", { type: "color", "data-log": `${idPrefix}colour-${k}`, value: c.colour, help: "The colour " + c.name + " is shown in" });
+    const pick = el("input", { type: "color", "data-log": `colour-${k}`, value: c.colour, help: "The colour " + c.name + " is shown in" });
     pick.setAttribute("aria-label", c.name + " colour");
     const name = el("span", { className: "ch-name" });
     name.append(el("label", { htmlFor: box.id, textContent: c.name, help: c.name }));
     if (c.about) name.append(el("span", { className: "help", tabIndex: 0, textContent: "?", help: c.about }));
     if (c.fileName) name.append(el("span", { className: "from-file", textContent: c.fileName, help: `The file calls this channel ${c.fileName}` }));
     const levels = el("div", { className: "levels", help: "Black and white points: below the black one is dark, above the white one full colour. Double click to put them back." });
-    const black = el("input", { type: "range", className: "black", "data-log": `${idPrefix}black-${k}`, min: 0, max: 255, value: c.black });
-    const white = el("input", { type: "range", className: "white", "data-log": `${idPrefix}white-${k}`, min: 0, max: 255, value: c.white });
+    const black = el("input", { type: "range", className: "black", "data-log": `black-${k}`, min: 0, max: 255, value: c.black });
+    const white = el("input", { type: "range", className: "white", "data-log": `white-${k}`, min: 0, max: 255, value: c.white });
     black.setAttribute("aria-label", c.name + " black point"); white.setAttribute("aria-label", c.name + " white point");
     const bubble = el("span", { className: "bubble", hidden: true });
     levels.append(black, white, bubble);
