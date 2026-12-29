@@ -7,6 +7,9 @@
 //       [--out DIR] [--plant 'throw:#zoom-in'] [--plant write:3]
 //   node web-tests/explore/explore.mjs --replay DIR/steps.json [--upto N] [--out DIR2]   its steps again, exactly
 //   node web-tests/explore/explore.mjs --shrink DIR/steps.json --finding SIG             the fewest of its steps that still find it
+//   node web-tests/explore/explore.mjs --confirm DIR/steps.json                          each finding, whether it comes again
+// --confirm takes the run's steps again as they were, and again without what the walk did to the world around the page
+// (the network gone, the sign-in ended, files changed behind it), and writes DIR/confirmed.json, a verdict a finding.
 // --world: a name in worlds/, or a world file's path; --focus: parts of controls' keys, ancestors' ids, texts,
 // families or events, weighted up; --focus-diff: the ids that the web/ and studies' web/ lines changed since a
 // commit name, added to the focus. Exits 0 when the walk found nothing, 1 when it found something, 2 when it cannot run.
@@ -271,8 +274,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       const had = findings.get(f.sig);
       if (had) { had.times++; had.steps.push(i); continue; }
       if (!shot) { shot = `shots/step-${String(i).padStart(3, "0")}.png`; await page.screenshot({ path: path.join(out, shot) }).catch((e) => { shot = null; error = "no screenshot: " + e.message; }); }
-      if (f.class === "call" && !ownerShot) ownerShot = await ownerScreenshot(page, path.join(out, `owner/step-${String(i).padStart(3, "0")}.png`)) && `owner/step-${String(i).padStart(3, "0")}.png`;
-      findings.set(f.sig, { ...f, step: i, times: 1, steps: [i], shot, ownerShot: f.class === "call" ? ownerShot : null });
+      const owners = ["call", "unfamiliar"].includes(f.class);
+      if (owners && !ownerShot) ownerShot = await ownerScreenshot(page, path.join(out, `owner/step-${String(i).padStart(3, "0")}.png`)) && `owner/step-${String(i).padStart(3, "0")}.png`;
+      findings.set(f.sig, { ...f, step: i, times: 1, steps: [i], shot, ownerShot: owners ? ownerShot : null });
       say(`  ${f.class}: ${f.what}`);
     }
     say(`${i} ${action.kind} ${action.key || action.event || action.press || ""}${error ? " (failed: " + error + ")" : ""} -> ${s.change.categories.join(" ")}`);
@@ -352,10 +356,46 @@ function shrink(file, target) {
   return shrunk;
 }
 
+// what a walk does to the world around the page, which a finding may be only the answer to; online undoes offline
+const TROUBLES = ["offline", "expireToken", "signedOutElsewhere", "googleAnswers", "pickerAnswers", "driveThrottles", "driveAdded", "driveRemoved", "driveRenamed",
+  "driveTrashed", "driveRewritten", "accessRemoved"];
+
+// each finding of a run told by two replays of it, at once: as it was walked, and without the walk's troubles
+async function confirm(file) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")), dir = fs.mkdtempSync(path.join(os.tmpdir(), "confirm-"));
+  if (!run.findings.length) { console.log("the run found nothing to confirm"); return []; }
+  const actions = run.steps.slice(0, Math.max(...run.findings.map((f) => f.step)) + 1).map((s) => s.action);
+  const troubled = actions.map((a, i) => ({ i, event: a.event })).filter((t) => TROUBLES.includes(t.event));
+  const replay = (name, list) => new Promise((ok, no) => {
+    const plan = path.join(dir, `${name}.json`), at = path.join(dir, name);
+    fs.writeFileSync(plan, JSON.stringify({ ...run, steps: list.map((action, i) => ({ i, action })), findings: [] }));
+    spawn(process.execPath, [fileURLToPath(import.meta.url), "--replay", plan, "--out", at, "--quiet"], { stdio: ["ignore", "ignore", "inherit"] }).on("exit", (code) => {
+      // a replay that broke says nothing of the findings, and is not one that found none
+      try { ok(new Set(JSON.parse(fs.readFileSync(path.join(at, "steps.json"), "utf8")).findings.map((f) => f.sig))); } catch (e) { no(new Error(`the replay ${name} did not finish (exit ${code}): ${e.message}`)); }
+    });
+  });
+  const [again, calm] = await Promise.all([replay("again", actions),
+    troubled.length ? replay("without-troubles", actions.filter((a) => a.event !== "online" && !TROUBLES.includes(a.event))) : null]);
+  const said = run.findings.map((f) => {
+    const troubles = troubled.filter((t) => t.i <= f.step).map((t) => `${t.event} (step ${t.i})`);
+    return { sig: f.sig, class: f.class, what: f.what, step: f.step, troubles,
+      verdict: !again.has(f.sig) ? "not found again" : !troubles.length || calm.has(f.sig) ? "holds" : "only after what the walk did to the world" };
+  });
+  const out = path.join(path.dirname(file), "confirmed.json");
+  fs.writeFileSync(out, JSON.stringify(said, null, 1) + "\n");
+  for (const f of said) console.log(`${f.verdict}: ${f.class}: ${f.what}${f.verdict.startsWith("only") ? ` [${f.troubles.join(", ")}]` : ""}`);
+  console.log(out);
+  return said;
+}
+
 // run as a command, and not when the walk is taken by another script
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (args.shrink) {
     process.exit(shrink(args.shrink, args.finding) ? 0 : 1);
+  }
+  if (args.confirm) {
+    await confirm(args.confirm).catch((e) => { console.error(e.message); process.exit(2); });
+    process.exit(0);
   }
   let run;
   if (args.replay) {
@@ -372,6 +412,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     run = await walk({ world, worldPath, seed, budget: Number(args.steps ?? 60), focus, plants: args.plant, out });
   }
   const by = (c) => run.findings.filter((f) => f.class === c).length;
-  console.log(`${run.steps.length} steps, ${by("bug")} bug(s), ${by("gap")} gap(s), ${by("call")} call(s): ${path.join(run.out, "summary.md")}`);
+  console.log(`${run.steps.length} steps, ${by("bug")} bug(s), ${by("gap")} gap(s), ${by("call")} call(s), ${by("unfamiliar")} unfamiliar: ${path.join(run.out, "summary.md")}`);
   process.exit(run.findings.length ? 1 : 0);
 }

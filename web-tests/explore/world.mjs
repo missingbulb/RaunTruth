@@ -21,6 +21,7 @@ import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
 import { ENGINE } from "../engine.mjs";
+import { ownDrive } from "./own_drive.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
@@ -192,5 +193,10 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  // what a person does with their own hands, never drawn for a walk: on their Drive (own_drive.mjs), and an address of the
+  // site's typed or followed
+  const own = world.user ? ownDrive({ drive, folders: w, email: world.user.email, study: s.ROOT }) : null;
+  events.ownDrive = { when: () => false, run: (n, a) => own.act(a.op) };
+  events.visit = { when: () => false, run: (n, a) => page.goto(s.origin + a.to).then(() => a.to) };
+  return { page, ctx, drive, google, own, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }

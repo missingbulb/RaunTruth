@@ -177,7 +177,7 @@ async function act(w, a, files) {
     case "key":
       if (!a.hold) return void await page.keyboard.press(a.press);
       return void await page.keyboard.press(a.press, { delay: a.hold });
-    case "event": return await w.events[a.event].run(a.n);
+    case "event": return await w.events[a.event].run(a.n, a);
   }
   throw new Error("no such kind of action: " + a.kind);
 }

@@ -1,7 +1,8 @@
 // What a step changed, and the checks of it (explore.mjs). change(before, after, outside) names each category the step
 // changed (effects.json says what they are) and what changed among the controls; ORACLES, each a check of one step
 // {i, action, family, before, after, change, heard, settled, writes, popups, shell, previous, repeated}, gives its findings,
-// each {class: bug | gap | call, oracle, sig, what}: sig, the same finding wherever it recurs.
+// each {class: bug | gap | call | unfamiliar, oracle, sig, what}: sig, the same finding wherever it recurs; unfamiliar, what no
+// rule here speaks of, for someone to read, and never a fault by itself.
 
 const glob = (pattern, category) => pattern.endsWith("*") ? category.startsWith(pattern.slice(0, -1)) : pattern === category;
 const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
@@ -74,7 +75,7 @@ export const ORACLES = {
     if (ok) return [];
     // a file an earlier step that writes wrote, written again: a write held back and made late, the owner's to judge
     const late = want === 0 && s.writes.every(([, name]) => s.written?.has(name));
-    if (late) return [{ class: "call", sig: `late write ${s.family.family} ${s.writes.map((w) => w[1]).join(" ")}`,
+    if (late) return [{ class: "unfamiliar", sig: `late write ${s.family.family} ${s.writes.map((w) => w[1]).join(" ")}`,
       what: `Drive took ${s.writes.map((w) => w.join(" ")).join(", ")} after ${where(s.action)}, a file an earlier step wrote: a write held back until now?` }];
     const what = want === 0 ? `Drive took ${n} write(s) (${s.writes.map((w) => w.join(" ")).join(", ")}) after ${where(s.action)}, which implies none`
       : `Drive took ${n} write(s) after ${where(s.action)}, where its family (${s.family.family}) makes ${JSON.stringify(want)}`;
@@ -111,13 +112,13 @@ export const ORACLES = {
       .map((c) => ({ class: "call", sig: `cut off ${s.width} ${c.key}`, what: `${c.key} ("${c.text}") is cut off at the window's right edge at ${s.width}px wide, ${c.right - s.after.width}px past it, after ${where(s.action)}` }));
   },
   settles(s) {
-    return s.settled === true ? [] : [{ class: "call", sig: `unsettled ${s.family.family}`, what: `the page had not settled after ${where(s.action)}: ${s.settled}` }];
+    return s.settled === true ? [] : [{ class: "unfamiliar", sig: `unsettled ${s.family.family}`, what: `the page had not settled after ${where(s.action)}: ${s.settled}` }];
   },
   // shell-states expectations: what the unreviewed harness's rules say each element shows here
   shellStates(s) {
     const wrong = new Set((s.shell?.wrong || []).map((e) => e.name));
     // the outermost of what is wrong together: a box gone takes what is in it with it
-    return (s.shell?.wrong || []).filter((e) => !e.path.some((p) => wrong.has(p))).map((e) => ({ class: e.approval === "owner" ? "bug" : "call", sig: `shell ${s.after.study} ${e.name} ${e.expect} ${e.seen}`,
+    return (s.shell?.wrong || []).filter((e) => !e.path.some((p) => wrong.has(p))).map((e) => ({ class: e.approval === "owner" ? "bug" : "unfamiliar", sig: `shell ${s.after.study} ${e.name} ${e.expect} ${e.seen}`,
       what: `${e.name} (${e.select}) is ${e.seen}, where shell-states.json's ${e.approval} case (${e.req}) says ${e.expect}; vars ${JSON.stringify(s.shell.vars)}` }));
   },
   // action-effect checks, as effects.json declares them
@@ -128,7 +129,7 @@ export const ORACLES = {
   unexpectedChange(s) {
     const allowed = [...(s.family.must || []), ...(s.family.may || []), ...(s.always || [])];
     const odd = s.change.categories.filter((c) => !c.startsWith("drive.") && !allowed.some((p) => glob(p, c)));
-    return odd.length ? [{ class: "call", sig: `unexplained ${s.family.family} ${odd.join(" ")}`,
+    return odd.length ? [{ class: "unfamiliar", sig: `unexplained ${s.family.family} ${odd.join(" ")}`,
       what: `${where(s.action)} changed ${odd.join(", ")}, which its family (${s.family.family}) does not declare: review it` }] : [];
   },
   reverts(s) {
@@ -140,7 +141,7 @@ export const ORACLES = {
     const was = keys(s.previous.before), is = keys(s.after);
     const lost = was.filter((k) => !is.includes(k)), more = is.filter((k) => !was.includes(k));
     if (!lost.length && !more.length) return [];
-    return [{ class: "call", sig: `reverts ${s.family.family}`, what: `${where(s.action)} did not put back what ${where(s.previous.action)} changed: missing ${lost.slice(0, 4).join("; ")}; extra ${more.slice(0, 4).join("; ")}` }];
+    return [{ class: "unfamiliar", sig: `reverts ${s.family.family}`, what: `${where(s.action)} did not put back what ${where(s.previous.action)} changed: missing ${lost.slice(0, 4).join("; ")}; extra ${more.slice(0, 4).join("; ")}` }];
   },
   // a button that answers a click with nothing a person can see
   answers(s) {

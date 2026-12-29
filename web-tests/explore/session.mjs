@@ -4,7 +4,7 @@
 // command prints is what a person at the screen has: what is on it and what can be done, by number, never the page's
 // ids. A step is said before it is taken and judged after it: act refuses without --expect, and the next act refuses
 // until saw has said how the last one went.
-//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--person "..."] [--goal "..."] [--plant style:CSS]
+//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--character hurried] [--person "..."] [--goal "..."] [--plant style:CSS]
 //       boots the world and prints the first look and DIR/page, the command a persona drives the session with:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
@@ -18,6 +18,13 @@
 //   DIR/page saw --as-expected yes|partly|no "what happened"
 //   DIR/page note "..."                             a hesitation, or a remark on what is on the screen
 //   DIR/page styles                                 how each visible control looks, alike ones together, the odd ones named
+//   a security persona alone (--persona security), someone at their own Drive and with the browser's own tools open:
+//   DIR/page drive list | read ID | folder "name" [--in ID] | file "name" [--in ID] (--text "..." | --from FILE | --sample png)
+//                  | rename ID "name" | write ID (--text | --from | --sample) | move ID --in ID | bin ID | delete ID
+//                  | share ID --with EMAIL|anyone [--edit] | unshare ID --with EMAIL|anyone      what drive.google.com lets them do
+//   DIR/page visit "/web/..." --expect "..."        an address of the site's
+//   DIR/page kept                                   what the page keeps in this browser
+//   DIR/page traffic                                each request the browser sent since this was last asked
 //   DIR/page end                                    writes DIR/session.json and DIR/session.md, beside the walk's steps.json
 //   node web-tests/explore/session.mjs goals --world annotator     the world's person and their goals
 import { spawn, spawnSync } from "node:child_process";
@@ -28,6 +35,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { walk } from "./explore.mjs";
 import { look } from "./page_look.mjs";
+import { keptOn } from "../world.mjs";
 import { kindOf, leavesTheApp } from "./actions.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { screenCast } from "./screen_cast.mjs";
@@ -45,7 +53,7 @@ const IDLE = 30 * 60e3;
 
 function parse(argv) {
   const flags = {}, words = [];
-  const lone = new Set(["enter", "confirm", "right", "double"]);
+  const lone = new Set(["enter", "confirm", "right", "double", "edit"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { words.push(a); continue; }
@@ -183,9 +191,9 @@ async function serve(flags) {
   const worldPath = worldFile(flags.world), world = readWorld(flags.world), out = path.resolve(flags.out);
   const seenDir = path.join(out, "seen");
   fs.mkdirSync(seenDir, { recursive: true });
-  const log = { persona: flags.persona || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
+  const log = { persona: flags.persona || null, character: flags.character || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
-  let page, cdp, shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  let page, cdp, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
   const numbers = new Map();
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
@@ -210,6 +218,9 @@ async function serve(flags) {
   const driver = {
     async opened(o) {
       page = o.page;
+      own = o.w.own;
+      prepared = o.files;
+      page.context().on("request", (q) => sent.push(`${q.method()} ${q.url()}${q.postData() ? `  body: ${q.postData().slice(0, 300)}` : ""}`));
       cdp = await screenCast(page);
       page.on("filechooser", () => chosen.push(SAMPLES[current?.action.file || "png"]));
     },
@@ -345,6 +356,36 @@ async function serve(flags) {
     return { code: 0, text: lines.join("\n") };
   }
 
+  // what only a security persona has: a hand on their Drive is a step the walk replays, told and judged as it is taken
+  const tools = {
+    async drive({ flags, words: [op, a, b] }) {
+      if (!own) return refuse("no one is signed in here, so there is no Drive to work on.");
+      if (op === "list") return { code: 0, text: own.list() };
+      let does;
+      try {
+        if (op === "read") return { code: 0, text: own.read(a).toString("utf8").slice(0, 20000) };
+        const bytes = () => (flags.from ? fs.readFileSync(flags.from) : flags.sample ? fs.readFileSync(prepared[flags.sample]) : Buffer.from(flags.text ?? "")).toString("base64");
+        const named = op === "folder" || op === "file";
+        does = { do: op, ...(named ? { name: a } : { id: a }), ...(op === "rename" ? { name: b } : {}), ...(flags.in ? { in: flags.in } : {}),
+          ...(flags.with ? { with: flags.with, edit: !!flags.edit } : {}), ...(op === "file" || op === "write" ? { base64: bytes() } : {}) };
+        if (!a) return refuse("say which file or folder, or the new one's name.");
+        if (awaiting) return refuse("first say how the last action on the page went, with saw.");
+        own.may(does);
+      } catch (e) { return refuse(e.message); }
+      const said = await step({ kind: "event", event: "ownDrive", op: does }, `on Google Drive: ${op} ${a}${b ? ` "${b}"` : ""}`, "Drive does it");
+      current.verdict = { asExpected: "yes", words: current.action.said ?? current.happened.error };
+      awaiting = null;
+      return { code: said.code, text: `${current.action.said ?? "Drive did not: " + current.happened.error}\n(\`look\` to see whether the page noticed)` };
+    },
+    visit({ flags, words: [to] }) {
+      const at = /^\/(?!\/)/.test(to || "") && new URL(to, "https://site.example");
+      if (!at || at.host !== "site.example") return refuse("give an address on the site from its first slash on: visit \"/web/...\" --expect \"...\"");
+      return step({ kind: "event", event: "visit", to }, `opened the address ${to}`, flags.expect);
+    },
+    kept: async () => ({ code: 0, text: JSON.stringify(await keptOn(page), null, 1).slice(0, 30000) }),
+    traffic: async () => ({ code: 0, text: sent.splice(0).join("\n") || "nothing was sent since this was last asked." }),
+  };
+
   const point = (s) => { const [x, y] = String(s).split(",").map(Number); return [x, y].every((v) => v >= 0 && v <= 1) ? [x, y] : null; };
   const commands = {
     look: async () => ({ code: 0, text: (await see()).text }),
@@ -449,6 +490,8 @@ async function serve(flags) {
     },
   };
 
+  if (log.persona === "security") Object.assign(commands, tools);
+
   // one command at a time, in the order they came
   let queue = Promise.resolve(), idle;
   const server = http.createServer((req, res) => {
@@ -460,7 +503,7 @@ async function serve(flags) {
         let answer;
         try {
           const { cmd, flags: f, words } = JSON.parse(body);
-          answer = ended ? refuse("the session has ended.") : commands[cmd] ? await commands[cmd]({ flags: f, words }) : refuse(`no such command: ${cmd}. look, act, type, key, hover, back, reload, saw, note, styles, end.`);
+          answer = ended ? refuse("the session has ended.") : commands[cmd] ? await commands[cmd]({ flags: f, words }) : refuse(`no such command: ${cmd}. ${Object.keys(commands).join(", ")}.`);
         } catch (e) {
           console.error(e);
           answer = { code: 1, text: "The session failed on that: " + String(e.message ?? e).split("\n")[0] };
@@ -500,7 +543,7 @@ async function start(flags) {
   const out = path.resolve(flags.out || path.join(os.tmpdir(), "explore", `session-${world.name}-${Date.now().toString(36)}`));
   fs.mkdirSync(out, { recursive: true });
   const logFile = fs.openSync(path.join(out, "server.log"), "a");
-  const pass = ["persona", "person", "goal"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
+  const pass = ["persona", "character", "person", "goal"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
   const child = spawn(process.execPath, [ME, "serve", "--world", worldFile(flags.world || "visitor"), "--out", out, ...pass, ...(flags.plant || []).flatMap((p) => ["--plant", p])],
     { detached: true, stdio: ["ignore", logFile, logFile, "ipc"] });
   const told = await new Promise((ok) => { child.once("message", ok); child.once("exit", (code) => ok({ failed: `the session's process ended (${code}); see ${path.join(out, "server.log")}` })); });
