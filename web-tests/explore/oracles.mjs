@@ -132,7 +132,7 @@ export const ORACLES = {
     if (s.family.after && ![...made.added, ...made.removed, ...made.changed].some((k) => new RegExp(s.family.after).test(k))) return [];
     // a list rebuilt puts a row at another place, which is not a control lost: a key leaves its place out,
     // and rows then alike are told by how many there are
-    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved/.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
+    const keys = (st) => st.controls.filter((c) => !/gt-undo|gt-redo|eh-|sb-|unsaved|^#point-menu /.test(c.key)).map((c) => `${c.key.replace(/li:nth-of-type\(\d+\)/g, "li")} ${c.pressed} ${c.value}`).sort();
     const was = keys(s.previous.before), is = keys(s.after);
     const beyond = (these, those) => { const left = [...those]; return these.filter((k) => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); return i < 0; }); };
     const lost = beyond(was, is), more = beyond(is, was);
