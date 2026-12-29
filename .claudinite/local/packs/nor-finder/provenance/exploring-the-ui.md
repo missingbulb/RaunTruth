@@ -59,3 +59,18 @@
 - **Actor:** @missingbulb (owner).
 - **Rejected:** telling the personas; their briefs say nothing of the page, by design.
 - **Retire when:** the walks run on a real study.
+
+## 2026-12-29 · strengthened · a finding is confirmed and judged before it is filed; a security persona; characters
+- **Source:** the owner: "making sure the issue was an issue at the time of recording is a must";
+  "think about the finding before filing"; personas given "all different interests, peeves and
+  preferences"; a security persona "to only detect weaknesses that could potentially be exploited on
+  the live site, and not exploit the testing system", allowed "to manipulate their own Google Drive
+  files and folders"; and that a user's misunderstanding "might be okay", to be decided together.
+- **Reason:** half the weekly findings were the explorer's misreadings, seven of them the
+  unexplained-change check alone, which never led to a change of the page.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Rejected:** a list of accepted findings beside the explorer: what the owner accepts refines the
+  requirement it is about, where the next judge reads it anyway. Dropping the unexplained-change
+  check: it is evidence for the judge.
+- **Retire when:** the explorer runs on every page pull request and its findings need no judge.

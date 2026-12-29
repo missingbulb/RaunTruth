@@ -126,6 +126,11 @@ await expecting(/Failed to fetch|ERR_FAILED|not saved|Not saved/i, async () => {
 const failed = await look(page, () => ({ text: document.querySelector("#detail-pane .tags-add").value, msg: document.querySelector("#detail-pane .tags-msg").textContent,
   err: document.querySelector("#detail-pane .tags-msg").classList.contains("err") }));
 await check(failed.text === "late" && /^Not saved to Google Drive: /.test(failed.msg) && failed.err, "a failed save says so in the pane's error line, keeping the tag typed", failed);
+// a line below the pane's fold says nothing to the person who typed
+const sees = () => look(page, () => { const m = document.querySelector("#detail-pane .tags-msg"), r = m.getBoundingClientRect(), hit = document.elementFromPoint(r.left + 4, r.bottom - 4);
+  return { seen: hit === m, line: [r.top, r.bottom], pane: document.querySelector("#detail-pane").getBoundingClientRect().bottom }; });
+await page.setViewportSize({ width: 1400, height: 900 });
+await check((await sees()).seen, "the line is in view in a laptop's window, the pane not scrolled", await sees());
 w.driveDown(false);
 await page.press("#detail-pane .tags-add", "Enter");
 await idle(page);

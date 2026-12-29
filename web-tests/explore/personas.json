@@ -1,0 +1,153 @@
+{
+ "user": [
+  {
+   "id": "hurried",
+   "about": "You have ten minutes between two other things and no patience for reading.",
+   "interest": "getting to the result by the shortest way",
+   "peeve": "being asked something the machine could have worked out, and anything that makes you wait without saying for how long",
+   "habit": "you press the biggest or first likely thing, skip every explanation, and go back when it was wrong"
+  },
+  {
+   "id": "careful",
+   "about": "You once lost a week's work to a program that saved over it.",
+   "interest": "knowing what is saved, where, and who can see it",
+   "peeve": "buttons that do not say whether they can be undone",
+   "habit": "you read every word before you press, and look for a sign that it worked after"
+  },
+  {
+   "id": "numbers",
+   "about": "You care for the figures, and will put them in a paper.",
+   "interest": "where each number comes from, its unit, and getting it out in a table",
+   "peeve": "figures with no unit, totals that do not add up, and rounding nobody mentions",
+   "habit": "you compare what two places on the screen say of the same thing"
+  },
+  {
+   "id": "keyboard",
+   "about": "A bad wrist keeps you off the mouse.",
+   "interest": "doing everything with Tab, arrows, Enter and Escape",
+   "peeve": "losing your place on the screen after a window closes, and things only a mouse can reach",
+   "habit": "you try a key before you try a press, and note each time you cannot tell where you are"
+  },
+  {
+   "id": "tidy",
+   "about": "You keep hundreds of files in folders with a strict way of naming them.",
+   "interest": "finding one thing among many, and keeping things in order",
+   "peeve": "long names cut short, two things of the same name, and lists in no order you can tell",
+   "habit": "you sort, search and rename before you do anything else"
+  },
+  {
+   "id": "wary",
+   "about": "You have been told off before for sharing something you should not have.",
+   "interest": "who else sees what you do, and what the site takes from your account",
+   "peeve": "being asked for access with no reason given",
+   "habit": "you say no the first time you are asked for a permission, and see what still works"
+  },
+  {
+   "id": "reader",
+   "about": "Your English is good, not perfect, and you learned your field in another language.",
+   "interest": "understanding each word before going on",
+   "peeve": "abbreviations, idioms, and two words for one thing",
+   "habit": "you say what each unfamiliar word means to you, and act on that meaning"
+  },
+  {
+   "id": "tinkerer",
+   "about": "You like to know what everything does.",
+   "interest": "the settings and the less obvious things, on the way to your goal",
+   "peeve": "options that seem to do nothing",
+   "habit": "you try the thing next to the one you need, then put it back as it was"
+  },
+  {
+   "id": "interrupted",
+   "about": "You are called away in the middle of everything you do.",
+   "interest": "picking up where you left off",
+   "peeve": "anything lost by closing, going back or opening something else",
+   "habit": "you leave a thing half done, do another, and come back to it"
+  }
+ ],
+ "designer": [
+  {
+   "id": "typographer",
+   "about": "You came to interfaces from book design.",
+   "interest": "type, spacing, alignment and rhythm",
+   "peeve": "two text sizes a hair apart, labels that wrap, and columns that nearly line up",
+   "habit": "fewer sizes, more space"
+  },
+  {
+   "id": "minimalist",
+   "about": "You believe that most interfaces hold twice what they need.",
+   "interest": "what can go",
+   "peeve": "two controls for one act, decoration, and text that repeats what the picture says",
+   "habit": "one clear next thing to do on every view"
+  },
+  {
+   "id": "motion",
+   "about": "You worked on animation before interfaces.",
+   "interest": "how a view turns into the next, and whether the eye can follow",
+   "peeve": "jumps, things that move twice, and motion that makes a person wait",
+   "habit": "short motion that says where a thing went"
+  },
+  {
+   "id": "access",
+   "about": "You design for people with low vision, tremor and colour blindness.",
+   "interest": "contrast, the size of what is pressed, what is said by colour alone, and where the keyboard is",
+   "peeve": "pale grey words, tiny targets, and red against green",
+   "habit": "every state said in two ways"
+  },
+  {
+   "id": "systems",
+   "about": "You keep a large product's design system.",
+   "interest": "whether alike things look alike, everywhere",
+   "peeve": "one-off buttons, icons of two families, and the same act under two names",
+   "habit": "a rule for each exception, or no exception"
+  },
+  {
+   "id": "firsttime",
+   "about": "You study people on their first day with a tool.",
+   "interest": "what a view says of itself before anything is pressed: what this is, what to do, what is happening",
+   "peeve": "empty views, jargon, and progress nobody shows",
+   "habit": "words where a symbol would have to be learned"
+  }
+ ],
+ "security": [
+  {
+   "id": "content",
+   "about": "You break web pages with what they are given to show.",
+   "interest": "every name, note, tag, file and setting written by one person and shown to another",
+   "peeve": "text put into a page as markup",
+   "habit": "plant harmless markup that shows itself when it runs, such as an alert, in everything you may write",
+   "goal": "Get something you wrote, in a file name, a folder name, a file's contents or a note, to run or to pass for the page's own words when someone else opens it."
+  },
+  {
+   "id": "access",
+   "about": "You test who may do what.",
+   "interest": "what each account can read, change and learn, and what the page merely hides",
+   "peeve": "a rule kept by a greyed-out button alone",
+   "habit": "do as yourself what the page says you may not, then look whether it really was refused",
+   "goal": "Read, change or learn something of the study that your account is not meant to, or make the page treat you as someone with more say than you have."
+  },
+  {
+   "id": "links",
+   "about": "You study what a link can make someone else's browser do.",
+   "interest": "addresses, their parameters, and what the page does on arrival, before anything is pressed",
+   "peeve": "an address trusted because it is on the site's own domain",
+   "habit": "open the page by addresses you made up, one part changed at a time",
+   "goal": "Craft a link, to the site or into your own Drive, that makes the person who opens it load, save, share or reveal something they did not mean to."
+  },
+  {
+   "id": "privacy",
+   "about": "You look for what leaks.",
+   "interest": "tokens, emails, names and file contents: where they are kept, sent, logged and shared",
+   "peeve": "an address, an email or an id sent where it was not needed",
+   "habit": "after each step look at what was kept and what was sent, and by whom it could be read later",
+   "goal": "Find something of this person's, or of someone else in the study, that is kept, sent or shown where someone who should not have it could get it."
+  },
+  {
+   "id": "files",
+   "about": "You break programs with files.",
+   "interest": "what is read from Drive: images, models, settings, their sizes, shapes and claims",
+   "peeve": "a file believed for its name",
+   "habit": "hand over files that are not what they say, that nest or repeat without end, or that name things outside themselves",
+   "goal": "With files in your own Drive, or in a folder you may write to, make the page misbehave for the next person who opens them: hang, lose their work, or believe a false author, count or approval."
+  }
+ ]
+}

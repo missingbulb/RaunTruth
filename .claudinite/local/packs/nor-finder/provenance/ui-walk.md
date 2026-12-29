@@ -26,3 +26,20 @@
 - **Model:** claude-opus-5-6
 - **Rejected:** adding recurrences to the new issue; they stay a comment where the finding was first
   filed.
+
+## 2026-12-29 · policy-changed · the personas walk weekly too, and the run fixes the explorer's own mistakes
+- **Source:** the owner, told that of 45 weekly findings 8 had changed the page and 22 were the
+  explorer's mistakes: "All of your suggestions, make sure you run the user persona and the graphic
+  designer persona too." Then: "I won't read the weekly sessions. How will I see the drafts?",
+  then "Issue links to session".
+- **Reason:** the weekly run walked at random alone, whose findings were mostly its own errors,
+  while the persona walks made by hand led to changes twelve times in twenty-one. Creating a draft
+  advisory from a session is refused (403), and the owner reads the issue, not the sessions.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-6
+- **Mechanism:** `fresh_pr`, landing alone only under `web-tests/explore`, so that a mistake is
+  mended with no one's time spent; four hours, for the six sessions and the judging. A weakness
+  is a count and a link to the session, the issue's first line.
+- **Rejected:** a weakness described in the weekly issue, this repository being public; a private
+  draft advisory, refused; an issue in a private repository, which needs one made and reached.
+- **Retire when:** `tally.mjs` shows the share of real findings no better after two months.

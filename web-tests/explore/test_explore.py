@@ -142,7 +142,82 @@ def test_a_press_repeated_that_answers_as_before_is_not_a_dead_control(tmp_path)
     assert not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
 
 
+TIP_PAGED = [{'kind': 'click', 'key': '#sb-version', 'text': ''},
+             {'kind': 'click', 'key': '#history-list button', 'text': 'Tip'},
+             {'kind': 'click', 'key': '#tip-dlg-next', 'text': 'Next tip'}]
+
+
+def test_a_dialog_whose_words_alone_change_is_not_a_dead_control(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    # Next tip draws another tip in the same dialog, no control of it changed (missingbulb/RaunTruth#1815)
+    run = replayed(tmp_path, 'visitor', TIP_PAGED)
+    assert [s['error'] for s in run['steps']] == [None] * 3, run['steps']
+    assert not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
+
+
+def test_a_row_picked_in_a_list_is_a_change():
+    # a click on an image listed selects it, which its row alone shows, as a look at the dialog's words does not
+    script = """
+    import { change } from './oracles.mjs';
+    const st = (selected) => ({ url: '', html: {}, classes: [], storage: {}, dialogs: [], open: [], controls: [{ key: '#row', selected }] });
+    const outside = { writes: [], settings: [], asked: [], popups: [], downloads: [], dialogs: [] };
+    console.log(JSON.stringify([change(st('false'), st('true'), outside), change(st('true'), st('true'), outside)].map((c) => c.controls.changed)));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [['#row'], []]
+
+
+def test_a_tag_refused_again_where_the_refusal_still_stands_is_not_a_dead_control(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    # Enter was refused, saying why under the field; Add says the same, still on show (missingbulb/RaunTruth#1818)
+    field = '#detail-pane .tag-field'
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#images-rows .img-row input', 'text': ''},
+        {'kind': 'fill', 'key': f'{field} input', 'value': '-1', 'enter': True},
+        {'kind': 'click', 'key': '#detail-pane > div > div:nth-of-type(2) > button', 'text': 'Add'}])
+    assert [s['error'] for s in run['steps']] == [None] * 3, run['steps']
+    assert not run['steps'][2]['writes'] and not [f for f in run['findings'] if f['sig'].startswith('dead ')], run['findings']
+
+
+def test_a_refusal_the_walk_itself_caused_is_not_the_pages_fault(tmp_path):
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    # Google throttles, and the page, signed out and opened on another study, says each study's file it could not read; a member signs
+    # out of a private study and starts an analysis, whose areas Drive then refuses (missingbulb/RaunTruth#1819)
+    throttled = replayed(tmp_path / 'throttled', 'owner', [
+        {'kind': 'event', 'event': 'driveThrottles', 'n': 0},
+        {'kind': 'click', 'key': '#user-menu > summary'}, {'kind': 'click', 'key': '#sign-out'},
+        {'kind': 'event', 'event': 'switchStudy', 'n': 0}])
+    signed_out = replayed(tmp_path / 'signed-out', 'member', [
+        {'kind': 'click', 'key': '#load-remote'},
+        {'kind': 'click', 'key': '#remote-list > button:last-of-type'},
+        {'kind': 'click', 'key': '#remote-open'},
+        {'kind': 'click', 'key': '#user-menu > summary'},
+        {'kind': 'click', 'key': '#sign-out'},
+        {'kind': 'click', 'key': '#annotate-scratch'}])
+    for run, line in ((throttled, 'throttling'), (signed_out, 'areas were not read')):
+        assert [s['error'] for s in run['steps']] == [None] * len(run['steps']), run['steps']
+        assert line in json.dumps([s['heard'] for s in run['steps']]), 'the page never said it, so the case proves nothing'
+        assert not [f for f in run['findings'] if f['oracle'] == 'console'], run['findings']
+
+
+def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page():
+    # Python unloaded holds no memory, so the status bar shows none (missingbulb/RaunTruth#1820)
+    script = """
+    import { waitsOn } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const all = { tagged: true, gesture: true, memoryUnread: true }, none = { tagged: false, gesture: false, memoryUnread: false };
+    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone']].map(([select, seen]) =>
+      [waitsOn(effects, select, seen, all), waitsOn(effects, select, seen, none), waitsOn(effects, select, seen === 'on' ? 'gone' : 'on', all)])));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [[True, False, False]] * 3
+
+
 def replayed(tmp_path, world, steps):
+    os.makedirs(tmp_path, exist_ok=True)
     plan = {'world': {'name': world, 'path': os.path.join(HERE, 'worlds', world + '.json')}, 'seed': 1, 'focus': [], 'plants': [],
             'steps': [{'i': i, 'action': {'family': 'a control', 'file': 'png', 'confirm': True, **a}} for i, a in enumerate(steps)]}
     (tmp_path / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
@@ -226,15 +301,19 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: true }, []), { kind: 'click' }),
       bookkeeping(effects, st({ signedIn: false }, ['#model']), st({ signedIn: false }, []), { kind: 'canvas' }),
       bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'drag' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#image-pick']), st({ signedIn: false }, []), { kind: 'edge' }),
+      bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: false }, ['#other']), { kind: 'edge' }),
     ];
     console.log(JSON.stringify(out));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    closes, opens, pressed, nothing, signed, image_clicked, image_dragged = json.loads(r.stdout)
+    closes, opens, pressed, nothing, signed, image_clicked, image_dragged, edge_closes, edge_opens = json.loads(r.stdout)
     assert closes == ['open'] and opens == [] and pressed == [] and nothing == []
     # a press on the image is a press away from the menu as much as a click is
     assert image_clicked == ['open'] and image_dragged == ['open']
+    # and a press on a bar's edge, which opens nothing of its own (missingbulb/RaunTruth#1817)
+    assert edge_closes == ['open'] and edge_opens == []
     assert 'settings' in signed and 'signin' in signed and 'storage.rauntruth-google-sign-in' in signed
 
 
@@ -577,13 +656,19 @@ def test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out(tmp
 
 def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     """The page names an image by its bytes (a mark, an Analysis File's subfolder), so three images of one folder are three."""
-    import hashlib
     import sys
+
+    import numpy as np
+    from PIL import Image
     sys.path.insert(0, HERE)
     import prepare
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+    # what is counted is where the stand-in worker's one answer says it is, whatever the image's name
+    prepare.squares(str(tmp_path / 'squares.png'))
+    bright = lambda p: (np.asarray(Image.open(p)) > 128).tolist()
+    assert all(bright(p) == bright(tmp_path / 'squares.png') for p in acme.iterdir())
 
 
 def a_world(at, names):
@@ -660,7 +745,7 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     import { family } from './actions.mjs';
     import fs from 'node:fs';
     const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
-    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
+    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text, ids: action.ids }), action,
       change: { categories }, always: effects.always }).map((f) => f.sig);
     console.log(JSON.stringify([
       odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
@@ -669,12 +754,15 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
       odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
       odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
       odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin']),
+      odd({ kind: 'click', key: '#images-rows > button', text: '2 previews out of date · Update', ids: ['images-rows'] }, ['dialog', 'popup', 'signin']),
     ]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
+    enter, download, reconnect, elsewhere, log_out, google_window, previews = json.loads(r.stdout)
     assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
+    # updating previews may first ask the person for Google's window (missingbulb/RaunTruth#1816)
+    assert previews == [], previews
     assert elsewhere == ['unexplained a control download'], elsewhere
 
 
@@ -773,3 +861,174 @@ def test_what_the_page_rightly_does_is_declared_and_what_it_should_not_still_fou
     assert got['log'] == [] and got['key'] == [] and got['online'] == [], got
     assert got['checkOut'] == [] and got['checkIn'] == ['dead #request-check'], got
     assert got['sharing'] and not got['other'], got
+
+
+def node(script):
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_a_finding_is_told_apart_by_whether_it_comes_again_and_without_what_the_walk_did_to_the_world(tmp_path):
+    # long: the run, and its two replays at once, each boot a world and its page, which no smaller world shortens
+    # the page wider than its window while offline alone, a button that throws whatever the world does, and a finding
+    # no step makes, as one whose cause was a moment's
+    plan = {'world': {'name': 'visitor', 'path': os.path.join(HERE, 'worlds', 'visitor.json')}, 'seed': 1, 'focus': [],
+            'plants': ['style:.offline { min-width: 4000px } html, body { overflow: visible !important }', 'throw:#user-menu > summary'],
+            'steps': [{'i': i, 'action': {'family': 'a control', 'file': 'png', 'confirm': True, **a}} for i, a in enumerate([
+                {'kind': 'event', 'event': 'offline'}, {'kind': 'event', 'event': 'online'}, {'kind': 'click', 'key': '#user-menu > summary'}])]}
+    (tmp_path / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+    run = explore(tmp_path / 'run', '--replay', str(tmp_path / 'plan.json'))
+    sigs = {f['oracle']: f['sig'] for f in run['findings']}
+    assert {'overflow', 'uncaught'} <= set(sigs), run['findings']
+    run['findings'].append({'class': 'gap', 'sig': 'gone', 'what': 'seen once', 'oracle': 'answers', 'step': 2, 'steps': [2], 'times': 1})
+    file = tmp_path / 'run' / 'steps.json'
+    file.write_text(json.dumps(run), encoding='utf-8')
+    r = run_driver(os.path.join(HERE, 'explore.mjs'), '--confirm', str(file), timeout=WALK_SECONDS, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = {f['sig']: f for f in json.loads((tmp_path / 'run' / 'confirmed.json').read_text(encoding='utf-8'))}
+    assert said[sigs['uncaught']]['verdict'] == 'holds'
+    assert said[sigs['overflow']]['verdict'] == 'only after what the walk did to the world' and said[sigs['overflow']]['troubles'] == ['offline (step 0)']
+    assert said['gone']['verdict'] == 'not found again'
+
+
+def test_a_change_no_rule_declares_is_only_unfamiliar_and_a_broken_promise_a_bug():
+    found = node("""
+    import { ORACLES } from './oracles.mjs';
+    const s = { action: { kind: 'click', key: '#a' }, family: { family: 'f', must: ['dialog'], may: [] }, change: { categories: ['url'] }, settled: 'busy',
+      after: { study: 'teststudy' }, shell: { vars: {}, wrong: [{ name: 'x', select: '#x', path: [], approval: 'agent', expect: 'on', seen: 'gone' }] } };
+    console.log(JSON.stringify(Object.fromEntries(['unexpectedChange', 'mustChange', 'settles', 'shellStates'].map((k) => [k, ORACLES[k](s)[0].class]))));
+    """)
+    assert found == {'unexpectedChange': 'unfamiliar', 'mustChange': 'bug', 'settles': 'unfamiliar', 'shellStates': 'unfamiliar'}
+
+
+@pytest.mark.chromium_only
+def test_a_security_persona_works_its_own_drive_and_never_what_its_account_may_not(tmp_path):
+    s = Session(tmp_path / 's', '--world', 'annotator', '--persona', 'security')
+    ident = lambda said: re.search(r'\b(fake\w+)\b', said).group(1)
+    try:
+        code, said = s.page('drive', 'folder', '<img src=x onerror=alert(1)>')
+        assert code == 0, said
+        folder = ident(said)
+        code, said = s.page('drive', 'file', 'a.png', '--in', folder, '--sample', 'png')
+        assert code == 0, said
+        mine = ident(said)
+        assert s.page('drive', 'rename', mine, 'b.png')[0] == 0
+        assert s.page('drive', 'share', folder, '--with', 'anyone')[0] == 0
+        code, said = s.page('drive', 'list')
+        assert code == 0 and 'b.png' in said and '<img src=x onerror=alert(1)>' in said, said
+        # what Drive lets a tagger only read stays as it was; the data folder they may write takes their file
+        study = re.search(r'(\w+)\s+rauntruth-study\.json', said).group(1)
+        code, refused = s.page('drive', 'write', study, '--text', '{}')
+        assert code == 2 and 'Drive refuses' in refused, refused
+        data = re.search(r'(\w+)\s+Lab images/', said).group(1)
+        assert s.page('drive', 'file', 'theirs.json', '--in', data, '--text', '{"a": 1}')[0] == 0
+        code, said = s.page('visit', 'https://acme.example/', '--expect', 'nothing')
+        assert code == 2, said
+        code, said = s.page('visit', '/web/teststudy?image=' + mine, '--expect', 'the app opens with it')
+        assert code == 0, said
+        s.page('saw', '--as-expected', 'yes', 'it did')
+        code, said = s.page('kept')
+        assert code == 0 and 'rauntruth-google-sign-in' in said, said
+        assert 'googleapis.com/drive' in s.page('traffic')[1]
+        log = s.log()
+    finally:
+        s.page('end')
+    # each is a step the walk replays, the refused one none
+    ops = [t['action']['op']['do'] for t in log['steps'] if t['action'].get('event') == 'ownDrive']
+    assert ops == ['folder', 'file', 'rename', 'share', 'file'], ops
+
+
+@pytest.mark.chromium_only
+def test_only_a_security_persona_has_the_commands_no_one_at_the_screen_has(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'annotator', '--persona', 'user')
+    try:
+        for command in (['drive', 'list'], ['visit', '/web/'], ['kept'], ['traffic']):
+            code, said = s.page(*command)
+            assert code == 2 and 'no such command' in said, said
+    finally:
+        s.page('end')
+
+
+def test_the_weeks_cast_every_character_and_every_goal_in_turn():
+    got = node("""
+    import { cast, personas, worlds } from './cast.mjs';
+    const weeks = Array.from({ length: 52 }, (_, w) => cast({ seed: w + 1 }));
+    console.log(JSON.stringify({ weeks, personas: personas(), worlds: worlds() }));
+    """)
+    for kind, people in got['personas'].items():
+        assert len(people) >= 5, kind
+        seen = [s for week in got['weeks'] for s in week if s['persona'] == kind]
+        assert {s['character'] for s in seen} == {p['id'] for p in people}, kind
+    # one week never sends the same character twice, nor two users after the same thing
+    for week in got['weeks']:
+        assert len({(s['persona'], s['character']) for s in week}) == len(week)
+        assert len({(s['world'], s['goal']) for s in week if s['persona'] == 'user'}) == len([s for s in week if s['persona'] == 'user'])
+    desks = {n: w for n, w in got['worlds'].items() if not w.get('viewport') or w['viewport']['width'] >= 600}
+    walked_goals = {(s['world'], s['goal']) for week in got['weeks'] for s in week if s['persona'] == 'user'}
+    assert walked_goals == {(n, g) for n, w in desks.items() for g in w['goals']['goals']}
+    # someone attacking a study is not who runs it
+    for s in (s for week in got['weeks'] for s in week if s['persona'] == 'security'):
+        w = got['worlds'][s['world']]
+        assert w['user'] and w['user']['email'] not in w['drive']['writers'], s
+
+
+def test_a_cast_session_comes_with_its_brief_filled_in_and_the_command_that_starts_it(tmp_path):
+    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--users', '1', '--worlds', 'annotator', '--out', str(tmp_path), check=False)
+    assert r.returncode == 0, r.stderr
+    briefs = sorted(p for p in tmp_path.glob('*/brief.md'))
+    assert [b.parent.name.split('-')[0] for b in briefs] == ['designer', 'security', 'security', 'user'], r.stdout
+    for b in briefs:
+        text = b.read_text(encoding='utf-8')
+        assert '{{' not in text and f'{b.parent}/page' in text, text
+        assert f'--out {b.parent}' in r.stdout
+    # a world nobody can attack from casts no security persona rather than its owner
+    r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--worlds', 'owner', '--out', str(tmp_path / 'o'), check=False)
+    assert r.returncode == 0 and not list((tmp_path / 'o').glob('security-*')), r.stdout
+
+
+def test_the_tally_says_what_share_of_a_weeks_findings_was_real(tmp_path):
+    file = tmp_path / 'tally.json'
+    tally = lambda *a: run_driver(os.path.join(HERE, 'tally.mjs'), '--file', str(file), *a, check=False)
+    assert tally('2026-11-01', 'waiting=4', 'mistakes=6').returncode == 0
+    said = tally()
+    # none decided yet is unknown, not none real
+    assert re.search(r'2026-11-01 .*\bnot known yet\b', said.stdout), said.stdout
+    assert tally('2026-11-01', 'waiting-3', 'changed+1', 'accepted+2').returncode == 0
+    said = tally()
+    assert re.search(r'2026-11-01 .*\b1 of 9\b', said.stdout), said.stdout
+    for bad in (['2026-11-01', 'wrong=1'], ['2026-11-01', 'waiting-5'], ['last week', 'waiting=1']):
+        assert tally(*bad).returncode == 2, bad
+    assert json.loads(file.read_text(encoding='utf-8')) == {'2026-11-01': {'changed': 1, 'accepted': 2, 'mistakes': 6, 'unconfirmed': 0, 'waiting': 1}}
+
+
+@pytest.mark.chromium_only
+def test_a_persona_goes_on_in_the_tab_the_page_opened(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'owner-setup', '--persona', 'user')
+    try:
+        code, said = s.page('tab', '--expect', 'nothing, no tab has opened')
+        assert code == 2, said
+        code, said = s.page('act', re.search(r'^\s+(\d+)\. .*Open on the study page', s.first, re.M).group(1), '--expect', 'the study page')
+        assert code == 0 and '`tab ' in said, said
+        s.page('saw', '--as-expected', 'yes', 'a new tab opened')
+        code, said = s.page('tab', '--expect', 'the study page')
+        assert code == 0 and 'Open from Google Drive' in said, said
+    finally:
+        s.page('end')
+
+
+@pytest.mark.chromium_only
+def test_a_study_opened_by_its_second_manager_is_as_the_first_left_it(tmp_path):
+    # long: a session boots its world and its page, as every case of this file does, which no smaller world shortens
+    s = Session(tmp_path / 's', '--world', 'co-manager', '--persona', 'user')
+    try:
+        code, said = s.page('look')
+        assert code == 0 and re.search(r'words with help "\d+ images"', said), said
+        assert 'Saving over someone else' not in s.first + said, said
+        # the study walked is on the list its switcher opens, as every published one is
+        code, said = s.page('act', re.search(r'^\s+(\d+)\. .*"TestStudy', said, re.M).group(1), '--expect', 'the list of studies')
+        assert code == 0 and re.search(r'^\s+\d+\. (row|link|button|choice) "TestStudy', said, re.M), said
+    finally:
+        s.page('end')

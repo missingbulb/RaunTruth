@@ -21,6 +21,7 @@ import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
 import { ENGINE } from "../engine.mjs";
+import { ownDrive } from "./own_drive.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
@@ -63,6 +64,12 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const s = await standIn({ answers: prepared.answers, studies: prepared.studies, rootDir: prepared.rootDir, gt: d.gt !== false,
     members: d.access === "private" ? d.members || [] : undefined, pageError });
   const { drive, google, w, root } = s;
+  // the study walked by someone who runs it is on the list of studies with its root, as every study the site publishes is
+  if (world.user && (d.writers || []).includes(world.user.email)) w.studies.editList((list) => {
+    if (!Array.isArray(list)) return list;
+    const own = list.find((m) => m.id === world.study) || { id: world.study, title: world.study === "teststudy" ? "TestStudy" : world.study, stage: world.stage || "Develop" };
+    return [...list.filter((m) => m.id !== world.study), { ...own, root: s.ROOT }];
+  });
   // the public repo holds every study's model schema, the tests' own studies' too
   for (const { id, dir } of studyDirs(path.join(STUDIES, ".."))) {
     const file = path.join(dir, "model.schema.json");
@@ -79,7 +86,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     const images = [], walk = (folder, at) => {
       const held = drive.files.filter((g) => g.parent === folder.id);
       for (const f of held) if (!f.folder && accept.some((e) => f.name.toLowerCase().endsWith(e))) images.push({ id: f.id, name: f.name, folder: folder.id,
-        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: null });
+        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: f.modified || null, tags: [] });
       for (const f of held) if (f.folder) walk(f, [...at, f.name]);
     };
     for (const f of listed) walk(f, [f.name]);
@@ -192,5 +199,10 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  // what a person does with their own hands, never drawn for a walk: on their Drive (own_drive.mjs), and an address of the
+  // site's typed or followed
+  const own = world.user ? ownDrive({ drive, folders: w, email: world.user.email, study: s.ROOT }) : null;
+  events.ownDrive = { when: () => false, run: (n, a) => own.act(a.op) };
+  events.visit = { when: () => false, run: (n, a) => page.goto(s.origin + a.to).then(() => a.to) };
+  return { page, ctx, drive, google, own, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }

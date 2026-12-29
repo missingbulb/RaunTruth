@@ -4978,7 +4978,9 @@ nobody has decided: what the page does there is not a requirement yet.
   image selected, its larger picture, folder, size, the model's facts, its tags (its own with ×, a folder's dashed
   and named "from folder X" in words), its hidden tags, Add a tag, its description, Open, Show in Drive, the two
   links to copy and Lock on the study page ↗; with several, the tags on all of them (× takes one off all) and those
-  on some (+ gives it to the rest), and Add a tag to them all; with none, one dim line. **As members see it**, a
+  on some (+ gives it to the rest), and Add a tag to them all; with none, one dim line.
+  What the pane says of a save, or why a tag was refused, stands right under the tag field, in view where
+  the person typed (missingbulb/RaunTruth#1818). **As members see it**, a
   switch beside By folder, the default, draws the list as Open Image draws it for a member: hide rules applied,
   grouped by the grouping tag, no hidden tag, no checkbox. **The rail's folders** scroll the list to the folder.
   **Removed**: the Study images heading, Group Load by and Hide images tagged as controls (`req/setup/tags-panel`),

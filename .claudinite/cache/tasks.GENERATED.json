@@ -272,17 +272,20 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/ui-walk/task.json",
       "declaration": {
         "id": "ui-walk",
-        "description": "Walks the built page at random in every world of the explorer, on the tests' fakes, and files one issue a run listing the new problems found: a bug, a gap a person would expect filled, or a call for the owner, each with its shrunk steps.",
+        "description": "Walks the built page in every world of the explorer, at random and as user, designer and security personas, judges what they find, files one issue a run with the real problems and misunderstandings, and fixes the explorer's own mistakes.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
           "last-run-not-parked",
           "substantive-change"
         ],
-        "expected_outcome": "no_code_changes",
+        "expected_outcome": "fresh_pr",
+        "automerge": [
+          "under:web-tests/explore"
+        ],
         "agent_model": "opus",
         "agent_instructions": "task.md",
-        "agent_execution_timeout": 10800
+        "agent_execution_timeout": 14400
       }
     },
     "product-wiki/wiki-growth": {
