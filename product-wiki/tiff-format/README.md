@@ -59,7 +59,8 @@ The authoritative definition is ImageJ's own code:
 [`TiffDecoder`](https://github.com/imagej/ImageJ/blob/master/ij/io/TiffDecoder.java),
 [`FileOpener.decodeDescriptionString`](https://github.com/imagej/ImageJ/blob/master/ij/io/FileOpener.java),
 [`Calibration`](https://github.com/imagej/ImageJ/blob/master/ij/measure/Calibration.java). The
-current source is 1.54u.
+current source is 1.54u. What each property means for a study, and how far to trust it, is in
+[imagej-metadata](../imagej-metadata/README.md).
 
 ### 2.1 Pixel layout
 
@@ -104,7 +105,8 @@ The value is a `key=value\n` block that starts with `ImageJ=<version>` and is pa
 - On reading, if the TIFF unit is cm and the description says `um`, ImageJ multiplies by 10 000.
   `Calibration.sanitizeUnit` maps `um` to `µm`. The plural helper knows `micron` → `microns`.
   Units seen in practice therefore include `micron`, `um`, `µm` and `\u00B5m`. Normalise all four.
-- Z spacing is `spacing=` (with optional `zunit=`). There is no TIFF tag for it.
+- Z spacing is `spacing=` (with optional `zunit=`). There is no TIFF tag for it, and a step of exactly 1 is
+  never written ([imagej-metadata](../imagej-metadata/README.md) §2).
 
 ### 2.4 Escaping
 
@@ -124,7 +126,7 @@ followed by typed entries:
 | Type code | tifffile key | Content |
 |---|---|---|
 | `info` | `Info` | Image Info property, UTF-16 |
-| `labl` | `Labels` | **Per-plane slice labels**, UTF-16. Bio-Formats imports often put channel or plane names here; not verified for our files |
+| `labl` | `Labels` | **Per-plane slice labels**, UTF-16. Bio-Formats imports write channel, z and time numbers and the series name here, no channel names (measured on 135 files) |
 | `rang` | `Ranges` | Display min/max per channel, as float64 pairs |
 | `luts` | `LUTs` | Per-channel 3 × 256 uint8 colour tables. These are the "display colours" the repo README discusses |
 | `plot` | `Plot` | Serialized plot |
@@ -360,16 +362,14 @@ its own LZW decoder (growth log, 2026-12-16).
   the open question "vendor imagecodecs or decode in JavaScript". The tifffile measurement stands.
   The lab-export example no longer points at one study's data notes; one study's name read as the page.
 
-## Open questions
+- **2026-12-29** — answered from the headers of our 135 TIFFs: `Labels` holds no channel names, only
+  `c:1/3 z:1/30 - <series name>`, and no OME-XML survives the save. Details in the new
+  [imagej-metadata](../imagej-metadata/README.md) page.
 
-- Do the owner's Bio-Formats-to-ImageJ exports put channel names in `Labels`?
+## Open questions
 
 ## Gaps / not verified
 
-- **What `Labels` holds in Bio-Formats-to-ImageJ exports** (channel names? `.sld` plane titles?)
-  was not checked on our files.
-- **ImageJ's handling of OME-XML** when a Bio-Formats import is saved as ImageJ TIFF (whether any
-  OME fields survive into the `info`/`prop` entries) was not checked.
 - **Pure-Python vendor readers** (`czifile`, `nd2`, `liffile`, `oiffile`) were only looked up on
   PyPI. None was run in Pyodide. Several need imagecodecs for compressed data. No `.sld`/`.sldy`
   Python reader was found.
