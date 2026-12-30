@@ -1380,6 +1380,32 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
+- `req/shell/drive/save-policy` Every save says what it does with a file edited elsewhere since the page read it.
+  <details>
+
+  Set by the owner on 2026-12-30: "I want this decision on read-before-write to be a decision every consumer of
+  the API to decide", and no save fetches a newer version and applies its changes over it as a rule. Whoever
+  asks for a save names one policy (`web/formats/save_policy.js`), with no default: a save that names none fails
+  the type check and the census of `req/checks/store-matrix`.
+
+  - **Refuse**, the policy wherever a value a person saw is replaced: nothing is written where the file no
+    longer holds what they saw, and the page says so. A study's settings and its stage, an image's description,
+    and a model, which is never merged (`req/shell/extractions/save-safe`).
+  - **Reapply**, only for a change that names one thing (a tag, a folder, an area, a lock, a request for a
+    model) and is right whatever else the file holds: made to the file as the save reads it.
+  - **Rebuild**, for a file made whole from others: the study index, a folder's previews, a folder's model
+    summary.
+  - **Override**, written over whatever is there, only in a file the owner allows, listed with their word under
+    `overrides` in `web-tests/store_matrix.json`: the user's own settings ("just override", as it is the same
+    person), and a model once the person asked says so.
+
+  A description refused is told with the one the study holds, and what was typed stays in its field; changed
+  again, it is saved over that one. A new study's file is never written over one made in its root meanwhile.
+  Google Drive offers no write that depends on what a file holds, so an edit that lands between a save's read
+  and its write is still lost. Test: `web-tests/test_study_root.py`, `web-tests/test_store_census.py`,
+  `web-tests/test_data_mode_page.py`.
+  </details>
+
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
 
@@ -4235,6 +4261,8 @@ nobody has decided: what the page does there is not a requirement yet.
   makes that one change in the file as it is now. A save that writes a value whole (the settings of
   `req/setup/settings`, the study's stage) is made only while the file holds what the page showed as the person
   changed it; else nothing is written, the page reads the settings again, shows them, and says they changed elsewhere.
+  An image's description is one of these. Which a save does is said where it is asked for
+  (`req/shell/drive/save-policy`).
   Tentative: a file holding already the value to be written is no conflict. Test: `web-tests/test_study_root.py`,
   `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_sources_page.py`,
   `web-tests/test_image_study_data_page.py`.
@@ -6243,8 +6271,10 @@ nobody has decided: what the page does there is not a requirement yet.
   every operation of the layer against every change on the Drive fake and checks the outcome the table names. Each
   cell's own work, in CPU time with its waiting left out (on Chromium and under Node), stays under a per-cell budget, and
   the cells together under a wall-clock one, `web-tests/store_matrix_budget.json`, so a busy machine breaks neither. `dev/requirements/store-matrix.GENERATED.md`
-  shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
-  `web-tests/test_store_contract.py`.
+  shows the tables and what claims each cell. Since 2026-12-30 a save owes a proof for a file edited elsewhere
+  apart from the one for a file renamed, by its policy (`req/shell/drive/save-policy`): that it was refused, or that
+  it went through and the file then holds what was saved elsewhere too, or is made anew from what it holds. Test:
+  `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`, `web-tests/test_store_contract.py`.
   </details>
 
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.

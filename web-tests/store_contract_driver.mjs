@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import { MATRIX, met } from "./instruments/store_cells.mjs";
-import { override } from "../web/storage/save_policy.js";
+import { override } from "../web/formats/save_policy.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = "owner@acme.example", OTHER = "other@acme.example";

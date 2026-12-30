@@ -198,7 +198,8 @@ export const store = (() => {
       /** @param {string} id */
       ours: (id) => (mine.has(id) ? new Pending(Promise.resolve(new Answer(/** @type {ReadOutcome<boolean>} */ (ok(/** @type {boolean} */ (mine.get(id)))))))
         : after(w.ours(id), (v) => { mine.set(id, v); })),
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [o] */
+      // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there
+      /** @param {string} id @param {Blob} blob @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean }} o */
       replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
       /** @param {string} id @param {Record<string, string>} properties */
       mark: (id, properties) => after(w.mark(id, properties), () => { wrote({ ids: [id] }); }),

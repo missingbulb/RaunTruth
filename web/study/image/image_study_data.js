@@ -12,6 +12,7 @@
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
 import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../storage/image_areas.js";
+import { reapply } from "../../formats/save_policy.js";
 import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
 import { put, redraw } from "../../base/redrawn.js";
@@ -167,7 +168,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     try {
       // a refusal fails the save, as said below and on the status bar
       // kept away: missing: a save makes the study's settings file anew where it is gone
-      const now = await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
+      const now = await calls.saving("store", line, () => writeImage({ onEdited: reapply("the one tag put on or taken off"), reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
         ok: ({ value }) => value,
         missing: ({ error }) => { throw error; },
         denied: ({ error }) => { throw error; },
@@ -213,7 +214,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     const run = work.counting("the image's areas saved", async () => {
       try {
         // a refusal fails the save, as said below and on the status bar
-        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+        const r = await calls.saving("store", line, () => saveAreas({ onEdited: reapply("the one area marked, or those the person saw taken off"), reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
           image: { name: where.name, sha256: where.sha }, names: where.names, change }).settle("areas.save", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; },

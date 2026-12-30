@@ -236,7 +236,7 @@ def test_a_stale_document_is_refused_and_written_anew_passes(good, tmp_path):
     assert 'unsupported #12 (web-tests/page_driver.mjs)' in text
 
 
-# a page that saves, each save saying what it does with a file edited elsewhere (web/storage/save_policy.js)
+# a page that saves, each save saying what it does with a file edited elsewhere (web/formats/save_policy.js)
 SAVING = {
     'held': {'copy': 'a copy'},
     'changes': {'renamed': {'says': 'renamed'}, 'edited': {'says': 'edited'}},
@@ -250,7 +250,7 @@ export const store = { save: (/** @type {string} */ id, /** @type {{ onEdited?: 
   new Pending(Promise.resolve(new Answer(/** @type {Ok<string> | Changed} */ (id === "moved" ? { kind: "changed", message: "moved", error: null } : ok(id))))) };
 '''
 SAVING_PAGE = '''import { store } from "./storage/store.js";
-import { refuse, reapply, rebuild, override } from "./storage/save_policy.js";
+import { refuse, reapply, rebuild, override } from "./formats/save_policy.js";
 const named = reapply("one tag");
 /** @param {string} id */
 export const saved = (id) => store.save(id, { onEdited: %s }).settle("page.save", { ok: (o) => o.value, changed: () => null });
@@ -266,7 +266,8 @@ def saving(censused, tmp_path):
     def census(policy, claims, **matrix):
         root = draw(tmp_path, page=SAVING_PAGE % policy if policy else SAVING_PAGE.replace('{ onEdited: %s }', '{}'), claims=claims, matrix={**SAVING, **matrix})
         (tmp_path / 'web' / 'storage' / 'store.js').write_text(SAVING_LAYER)
-        shutil.copy(os.path.join(HERE, '..', 'web', 'storage', 'save_policy.js'), tmp_path / 'web' / 'storage' / 'save_policy.js')
+        (tmp_path / 'web' / 'formats').mkdir(exist_ok=True)
+        shutil.copy(os.path.join(HERE, '..', 'web', 'formats', 'save_policy.js'), tmp_path / 'web' / 'formats' / 'save_policy.js')
         c = censused(root)
         return [f'{rule}: {what}' for rule, what in c['fails'] if rule != 'doc'], c['doc']
     return census
@@ -314,7 +315,8 @@ def kept_claim(tmp_path, returns):
     """A claim on the reapplying save edited elsewhere, whose case hands back what that is given."""
     root = draw(tmp_path, page=SAVING_PAGE % 'reapply("one tag")', claims='', matrix=SAVING)
     (tmp_path / 'web' / 'storage' / 'store.js').write_text(SAVING_LAYER)
-    shutil.copy(os.path.join(HERE, '..', 'web', 'storage', 'save_policy.js'), tmp_path / 'web' / 'storage' / 'save_policy.js')
+    (tmp_path / 'web' / 'formats').mkdir(exist_ok=True)
+    shutil.copy(os.path.join(HERE, '..', 'web', 'formats', 'save_policy.js'), tmp_path / 'web' / 'formats' / 'save_policy.js')
     script = tmp_path / 'claiming.mjs'
     script.write_text('''import { pathToFileURL } from "node:url";
 import path from "node:path";

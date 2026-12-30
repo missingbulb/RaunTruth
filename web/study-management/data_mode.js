@@ -7,7 +7,8 @@
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
-import { refusalOf } from "../storage/outcomes.js";
+import { refusalKnown, refusalOf } from "../storage/outcomes.js";
+import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
 import { openImage, inOrder } from "../formats/image_open.js";
@@ -408,7 +409,7 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
         ok: ({ value }) => /** @type {Written} */ (value),
         denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
         missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
@@ -449,25 +450,27 @@ export function dataMode(ctx) {
   // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
   // said at target too unless quiet: the caller says it where the person typed.
   // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
-  // pane already shows as typed, whose leaving may be the press on another control
+  // pane already shows as typed, whose leaving may be the press on another control; seen: what the person saw of the records whose
+  // description edit replaces, which is saved over that alone
   const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
-    /** @type {{ drawn?: boolean, quiet?: boolean }} */ { drawn = true, quiet = false } = {}) => {
+    /** @type {{ drawn?: boolean, quiet?: boolean, seen?: Record<string, ImageRecord> | null }} */ { drawn = true, quiet = false, seen = null } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return null;
     tagsDoc = edit(tagsDoc);
     if (drawn) draw();
     const of = epoch, why = indexBlocked(false);
-    let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done;
+    let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done, /** @type {StudyTags | null} */ found = null;
     try {
       done = await calls.saving("store", line, async () => {
-        return writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l, held) => (ix = held.index ? { folders: held.index.folders, images: retagged(held.index.images, held.tags, t), hide: l.hide } : indexOf(t, l)), by: account.email() }).settle("data.tags", {
+        return writeStudyData({ onEdited: seen ? refuse(seen) : reapply("the one tag or mark, on what the person picked"), reader, writer, root: top, tags: (now) => { found = now; return edit(now); }, index: why ? undefined : (t, l, held) => (ix = held.index ? { folders: held.index.folders, images: retagged(held.index.images, held.tags, t), hide: l.hide } : indexOf(t, l)), by: account.email() }).settle("data.tags", {
           ok: ({ value }) => /** @type {Written} */ (value),
           denied: ({ why, error }) => { throw why === "not-ours" ? new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`) : error; },
           missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       });
     } catch (e) {
-      tagsDoc = was; draw();
-      const failed = `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`;
+      const why = refusalKnown(e), theirs = seen && found && why?.kind === "changed" && why.edited ? /** @type {StudyTags} */ (found) : null;
+      tagsDoc = theirs ?? was; draw();
+      const failed = theirs ? describedElsewhere(Object.keys(seen ?? {}).map((id) => theirs.images[id]?.description ?? "").join(" ")) : `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`;
       if (!quiet) say(target, failed, true);
       return failed;
     }
@@ -545,8 +548,11 @@ export function dataMode(ctx) {
   /** @param {string} id @param {string} text */
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
-    saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
+    saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false, seen: { [id]: { description: tagsDoc.images[id]?.description ?? "" } } });
   }
+  // a description someone else changed since this page read it, told beside what was typed, which stays in its field
+  /** @param {string} theirs */
+  const describedElsewhere = (theirs) => `Not saved: this description was changed elsewhere${theirs ? ` to “${theirs}”` : ", and is empty now"}. Yours is still in the field: change it again to save it instead.`;
 
   // ---------- a folder's images, previews and models ----------
   // a folder's images, the kinds the study opens
@@ -730,7 +736,7 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask, on }).settle("data.request", {
+      await calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
@@ -756,7 +762,7 @@ export function dataMode(ctx) {
           const held = await place.settings();
           if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) {
             // kept away: missing: a save makes the study's settings file anew where it is gone
-            await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.catch-up-files", {
+            await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.catch-up-files", {
               ok: () => undefined,
               missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
           }
@@ -821,7 +827,7 @@ export function dataMode(ctx) {
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
           await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
             const saved = f
-              ? await sd.replace(f.id, blob).settle("data.previews-replace", {
+              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images") }).settle("data.previews-replace", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
@@ -837,7 +843,7 @@ export function dataMode(ctx) {
         const held = await place.settings();
         if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
           // kept away: missing: a save makes the study's settings file anew where it is gone
-          await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.name-files", {
+          await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.name-files", {
             ok: () => undefined,
             missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
         }
@@ -897,7 +903,7 @@ export function dataMode(ctx) {
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
     return write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models") }).settle("data.summary-replace", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {

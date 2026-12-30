@@ -133,12 +133,13 @@ export async function readAreas({ reader, folder, image, names }) {
  * @param {AreasImage} save.image
  * @param {string[]} save.names
  * @param {AreasChange} save.change
+ * @param {import("../formats/save_policy.js").Reapply} save.onEdited
  * @returns {Pending<AreasOutcome>}
  */
 export const saveAreas = (save) => new Pending(areasWrite(save).then((v) => new Answer(/** @type {AreasOutcome} */ (ok(v))),
   (e) => new Answer(/** @type {AreasOutcome} */ (refusalOf(e)))));
 /** @type {(save: Parameters<typeof saveAreas>[0]) => Promise<AreasSaved>} */
-async function areasWrite({ reader, writer, folder, image, names, change }) {
+async function areasWrite({ reader, writer, folder, image, names, change, onEdited }) {
   if (repeated(names).includes(image.name)) return { refused: "repeated" };
   reader = reader.fresh ?? reader;
   const f = await fileOf(reader, folder, image);
@@ -146,7 +147,7 @@ async function areasWrite({ reader, writer, folder, image, names, change }) {
   const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
   if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
   const blob = new Blob([areasText(doc)], { type: "application/json" });
-  const w = await (f ? writer.replace(f.id, blob) : writer.create(folder, areasName(image.name), blob)).orThrow();
+  const w = await (f ? writer.replace(f.id, blob, { onEdited }) : writer.create(folder, areasName(image.name), blob)).orThrow();
   const sha = w.sha256Checksum ?? null;
   if (sha) held.set(w.id, { sha, doc });
   return { file: { id: w.id, sha, modified: null }, doc };

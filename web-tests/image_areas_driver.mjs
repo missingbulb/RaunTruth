@@ -2,7 +2,7 @@
 // prints each case's outcome as one JSON object for test_image_areas.py to judge.
 //   node web-tests/image_areas_driver.mjs
 import * as ia from "../web/storage/image_areas.js";
-import { reapply } from "../web/storage/save_policy.js";
+import { reapply } from "../web/formats/save_policy.js";
 import { createHash } from "node:crypto";
 
 // an in-memory Drive: the public reader's calls (named, text, and fresh: the same, past any cache) and the signed-in

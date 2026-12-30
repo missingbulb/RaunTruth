@@ -23,26 +23,26 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, studyFile, open, visitedAgain, deviceOf, check, done, origin } = await standIn({ answers, studies, rootDir });
 w.github.serves("teststudy", { schema: { title: "Fake model format", description: "The format." } });
 
-// the study's folders: T1 to T7 each a TIFF the page makes a preview of, T3 and T6 holding a previews file of its own page's
-// already; S1 to S10 each a picture Drive previews, S1 and S2 its model too, S2, S5 and S10 a model summary of their own page's,
+// the study's folders: T1 to T8 each a TIFF the page makes a preview of, T3 and T6 holding a previews file of its own page's
+// already; S1 to S11 each a picture Drive previews, S1 and S2 its model too, S2, S5 and S10 a model summary of their own page's,
 // which the open brings up to date where there is a model to read; in Data, G0 to G7, offered to add, each of which a load of
 // the folders adds to the study, and Z, added and taken out again for each load after them
 const data = root.folder("Data");
 const tiff = (name) => image.tiff(name, { width: 8, height: 8, planes: 1, value: (p, x, y) => x * 30 + y });
-const [t1, t2, t3, t4, t5, t6, t7] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"].map((name) => data.folder(name));
-const [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10] = Array.from({ length: 10 }, (_, k) => data.folder(`S${k + 1}`));
+const [t1, t2, t3, t4, t5, t6, t7, t8] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"].map((name) => data.folder(name));
+const [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11] = Array.from({ length: 11 }, (_, k) => data.folder(`S${k + 1}`));
 // added first, apart from the cases: the open's listing is cut, so this add is the folders' first whole listing, and the
 // summaries the page then makes once go with it
 const first = data.folder("G0");
 const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map((name) => data.folder(name));
 const z = data.folder("Z");
-const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
+const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7, t8].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
 const [t3Previews, t6Previews] = [t3, t6].map((f) => f.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("not a TIFF") }, { bySite: true }));
 const model = async (f, name) => f.holds({ name: modelName(name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", image: { name }, labels: [] }) });
-[s1, s2, s3, s4, s5, s6, s7, s8, s9, s10].forEach((f, k) => f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })));
+[s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11].forEach((f, k) => f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })));
 await Promise.all([s1, s2].map((f) => model(f, `${f.name.toLowerCase()}.png`)));
 const [s2Summary, s5Summary, s10Summary] = [s2, s5, s10].map((f) => f.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true }));
-const studied = [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10];
+const studied = [t1, t2, t3, t4, t5, t6, t7, t8, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11];
 studyFile({ data: data.id, folders: studied.map((f) => f.id) });
 const settings = root.studyFile();
 
@@ -80,7 +80,7 @@ await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
   await page.context().setOffline(true, { cutting: true });
   letGo = () => { drive.hold = () => null; names.release(); };
-  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 17);
+  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 19);
   await until(page, () => window.shellForTests.work.pending === 0);
   const heads = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-head .group-name")].map((h) => h.textContent));
   await check(heads.every((h) => /Study folder/.test(h)), "the folders' names not read, offline: each folder goes by no name of its own", heads);
@@ -156,12 +156,12 @@ const guessSays = () => page.evaluate(() => document.querySelector("#view-msg").
 await expecting(/404|could not be read/, () => covering(page, "view.guess", "id", "deleted", async () => {
   w.removeFile(t1Image);
   await page.click("#view-guess"); await idle(page);
-  await check(/^1 of 7 images/.test(await guessSays()), "an image deleted in Drive before its start is read: the section says one could not be read", await guessSays());
+  await check(/^1 of 8 images/.test(await guessSays()), "an image deleted in Drive before its start is read: the section says one could not be read", await guessSays());
 }));
 w.restoreFile(t1Image);
 await expecting(new RegExp(NETWORK_GONE.source + "|could not be read"), () => covering(page, "view.guess", "id", "offline", async () => {
   await cutAt((c) => c.piece && c.id === t1Image.id, () => unsettled(page).click("#view-guess"));
-  await check(/of 7 images could not be read/.test(await guessSays()), "offline as the images' starts are read: the section says so", await guessSays());
+  await check(/of 8 images could not be read/.test(await guessSays()), "offline as the images' starts are read: the section says so", await guessSays());
 }));
 await online();
 
@@ -310,10 +310,9 @@ await covering(page, "data.previews-replace", "id", "edited", async () => {
   await changedAt((c) => c.kind === "download" && c.id === t3Image.id, pressHeld(t3), () => w.rewriteFile(t3Previews, "their previews"));
   return async () => !(await folderSays(t3)).err && /^(II|MM)/.test(drive.get(t3Previews.id).bytes.toString("latin1", 0, 2));
 });
-t3.holds(tiff("t3-more.tif"));
 await covering(page, "data.name-files", "copy", "edited", async () => {
-  await changedAt(replaces(t3Previews), pressHeld(t3), () => studyFile({ title: "Their title" }));
-  return () => root.study().title === "Their title" && root.study().previews?.[t3.id] === t3Previews.id;
+  await changedAt(upload, pressHeld(t8), () => studyFile({ title: "Their title" }));
+  return () => root.study().title === "Their title" && !!root.study().previews?.[t8.id];
 });
 await expecting(SAYS, () => covering(page, "data.previews-replace", "id", "offline", async () => {
   await cutAt(replaces(t6Previews), pressHeld(t6));
@@ -324,7 +323,7 @@ await online();
 // ---------- the model summaries the open brings up to date, unasked ----------
 // Each case a model saved to an S folder in Drive, as by a study page elsewhere, then a load of the folders, which reads it into
 // the folder's summary: S1 its model read, S2 its summary saved again, S5 asked whether its page made the summary, S3, S4 and S6
-// a summary made, S7 and S8 the new summary named in the study's file.
+// a summary made, S7, S8 and S11 the new summary named in the study's file.
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
 await idle(page);
@@ -369,13 +368,11 @@ await covering(page, "data.catch-up-files", "copy", "renamed", async () => {
   await check((await folderSays(s7)).err && /under its name/.test((await folderSays(s7)).text), "the study's file renamed as a new model summary is named in it: the folder says it is not there under its name", await folderSays(s7));
 });
 w.renameFile(settings, SETTINGS);
-// the summary made there, not named yet: the next load saves it again and names it, whatever else the study's file says by then
-const s7Summary = w.driveFiles().find((f) => f.parent === s7.id && f.name === s2Summary.name);
-m = await modelled(s7);
+m = await modelled(s11);
 goOn = await loadHeld(reads(m));
 await covering(page, "data.catch-up-files", "copy", "edited", async () => {
-  await changedAt(replaces(s7Summary), goOn, () => studyFile({ title: "Their other title" }));
-  return () => root.study().title === "Their other title" && root.study().summaries?.[s7.id] === s7Summary.id;
+  await changedAt(created, goOn, () => studyFile({ title: "Their other title" }));
+  return () => root.study().title === "Their other title" && !!root.study().summaries?.[s11.id];
 });
 m = await modelled(s2);
 goOn = await loadHeld(reads(m));

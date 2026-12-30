@@ -15,7 +15,7 @@ const WRITTEN = new Set(["writeIndex", "writeStudyData"]);
 /** @param {string} name @returns {(a: any) => any} */
 const valueOf = (name) => (a) => { const o = a.peek(); return WRITTEN.has(name) && o.kind === "denied" && o.why === "not-ours" ? "not ours" : a.orThrow(); };
 const sr = Object.fromEntries(Object.entries(root).map(([k, v]) => [k, typeof v === "function" ? (/** @type {any[]} */ ...a) => { const r = v(...a); return typeof r?.answer === "function" ? r.answer().then(valueOf(k)) : r; } : v]));
-const { refuse, reapply, override } = await import(path.join(repo, "web", "storage", "save_policy.js"));
+const { refuse, reapply, override } = await import(path.join(repo, "web", "formats", "save_policy.js"));
 // what the cases' saves do with a file edited elsewhere, where that is not what the case is about
 const OVER = override("the case sets the key itself"), MERGE = reapply("the case changes one thing");
 const { answering } = await import("./answers.mjs");

@@ -5,6 +5,7 @@
 "use strict";
 import { setStudy } from "../storage/study_root.js";
 import { refusalKnown } from "../storage/outcomes.js";
+import { refuse } from "../formats/save_policy.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -60,7 +61,7 @@ export function setupStage({ $, reader, writer, place, changed, moved, calls }) 
     const seen = { stage: stage() };
     busy = true; draw(); say("");
     try {
-      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to }, seen }).settle("setup.stage", {
+      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to }, onEdited: refuse(seen) }).settle("setup.stage", {
         ok: ({ value }) => value, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
       }));
       busy = false;

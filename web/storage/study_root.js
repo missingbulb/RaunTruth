@@ -9,10 +9,12 @@
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
 "use strict";
+import { reapply } from "../formats/save_policy.js";
 import { lookSetOf } from "../formats/looks.js";
 import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
+/** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
 /** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
@@ -44,7 +46,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
+ * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
@@ -129,6 +131,11 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * @typedef {(doc: SettingsDoc, was: StudySettings) => SettingsDoc | null | undefined} Change
  */
 /** @typedef {"written" | "same" | "not ours"} Written */
+/**
+ * Keys of the settings file to write, each given what the page showed there; or none, the save naming the files learned of
+ * @typedef {{ changes: SettingsDoc, onEdited: Refuse | Override } | { changes: Record<string, never>, onEdited: Reapply }} SettingsChange
+ */
+/** @typedef {{ add?: readonly string[], drop?: readonly string[], onEdited: Reapply }} FoldersChange */
 /**
  * A folder's previews file as a listing gives it
  * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null }} ListedPreviews
@@ -409,6 +416,8 @@ const RENAMED = `The study file, ${SETTINGS}, is not in the study's root under i
 // the refusals a save makes itself, by what it threw
 /** @type {WeakMap<Error, Refusal>} */
 const refusals = new WeakMap();
+// the files as a save writes them: each change in it was made to what the save had just read, by the policy its caller gave
+const MERGED = reapply("each change was made to the file as this save read it");
 const notOurs = () => { const e = new Error(NOT_OURS); refusals.set(e, { kind: "denied", why: "not-ours", message: NOT_OURS, error: e }); return e; };
 const renamed = () => { const e = new Error(RENAMED); refusals.set(e, { kind: "changed", message: RENAMED, error: e }); return e; };
 // a save whose person decided on what the page showed, not what the file holds by now: nothing of it is written
@@ -515,7 +524,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   if ((index || hasTags(tags) || indexFile) && (!indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);
     const body = new Blob([indexBody], { type: "application/json" });
-    if (indexFile) await writer.replace(indexFile, body).orThrow();
+    if (indexFile) await writer.replace(indexFile, body, { onEdited: MERGED }).orThrow();
     else {
       indexFile = (await writer.create(root, IMAGES, body).orThrow()).id; await shared(writer, root, indexFile);
       items.push({ id: indexFile, name: IMAGES, folder: false });
@@ -529,7 +538,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   /** @type {{ id: string } | ListedItem | null} */
   let file = was.file ? { id: was.file } : null;
   // the settings file written only where its document changed (req/setup/open-reads)
-  if (was.file) { if (sameText(doc) !== sameText(was.doc)) await writer.replace(was.file, json(doc)).orThrow(); }
+  if (was.file) { if (sameText(doc) !== sameText(was.doc)) await writer.replace(was.file, json(doc), { onEdited: MERGED }).orThrow(); }
   else {
     file = { id: (await writer.create(root, SETTINGS, json(doc)).orThrow()).id, name: SETTINGS, folder: false };
     madeBy(writer).set(file.id, true); items.push(file);
@@ -565,22 +574,24 @@ export const holds = (items) => ({ data: byName(items, NAMES.data), literature: 
  */
 async function startNow({ reader, writer, root, data, by, at = new Date() }) {
   if ((await readNow(reader, root, { fresh: true })).file) return false;
-  await save({ reader, writer, root, change: (d) => ({ ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) });
-  return true;
+  return (await inTurn({ reader, writer, root, change: (d, was) => (was.file ? null : { ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) })) !== "same";
 }
 
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
-// file the page did not make is left alone. writer.ours(id): whether the page made the file. seen: what the page showed under the
-// keys whose change the person decided on, the save refused where the file holds otherwise by now. Returns read()'s answer afresh.
-/** @type {(set: Place & { changes: SettingsDoc, seen?: OtherKeys }) => Promise<StudySettings>} */
-const setNow = ({ reader, writer, root, changes, seen = {} }) => save({ reader, writer, root, change: (d, was) => {
+// file the page did not make is left alone. writer.ours(id): whether the page made the file. onEdited: refuse(seen), seen what the page
+// showed under every key changed, the save refused where the file holds otherwise by now; reapply for a save that changes no key, and
+// so only names the files learned of. Returns read()'s answer afresh.
+/** @type {(set: Place & SettingsChange) => Promise<StudySettings>} */
+const setNow = ({ reader, writer, root, changes, onEdited }) => save({ reader, writer, root, change: (d, was) => {
+  const seen = onEdited.policy === "refuse" ? onEdited.seen : {}, unseen = Object.keys(changes).filter((k) => onEdited.policy !== "override" && !(k in seen));
+  if (unseen.length) throw new Error(`the save does not say what the page showed under ${unseen.join(", ")}`);
   const moved = movedKeys(was, changes, seen);
   if (moved.length) throw edited(moved);
   return { ...d, ...changes };
 } });
 
 // Folders added to the listed ones, or taken out of them, whatever others the file lists by now (req/shell/data/folders)
-/** @type {(set: Place & { add?: readonly string[], drop?: readonly string[] }) => Promise<StudySettings>} */
+/** @type {(set: Place & FoldersChange) => Promise<StudySettings>} */
 const setFoldersNow = ({ reader, writer, root, add = [], drop = [] }) => save({ reader, writer, root,
   change: (d, was) => ({ ...d, folders: [...new Set([...was.folders.filter((id) => !drop.includes(id)), ...add])] }) });
 
@@ -589,7 +600,7 @@ const setFoldersNow = ({ reader, writer, root, add = [], drop = [] }) => save({ 
 // taking it off; a kind holds one mark per image, so a later change replaces an earlier. A settings file the page did not make
 // is left alone. Returns read()'s answer afresh.
 /**
- * @param {Place & { changes: readonly MarkChange[] }} set
+ * @param {Place & { changes: readonly MarkChange[], onEdited: Reapply }} set
  * @returns {Promise<StudySettings>}
  */
 function marksWrite({ reader, writer, root, changes }) {
@@ -642,16 +653,26 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags, look, held) built from the tags as they
 // are to be written, held the index and tags the save finds: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
 // look, look(now): the hide rules to write of those the save finds, written in the same save, and handed to index.
+// onEdited: refuse(seen), seen what the page showed of each image's record it changes ({id: {description}}), the save refused where the
+// record holds otherwise by now, unless as the save would leave it.
 // checked: compared first with the visit's copy of the root, "same" with no read where nothing differs from it, and saved,
 // reading afresh, only where something does (req/setup/open-reads).
 /**
- * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), look?: (now: Look) => Partial<Look>, index?: BuiltIndex | ((tags: StudyTags, look: Look, held: { index: IndexSection | null, tags: StudyTags }) => BuiltIndex), by?: string | null, at?: Date, checked?: boolean }} set
+ * @param {Place & { onEdited: Reapply | Rebuild | Refuse<Record<string, ImageRecord>>, tags?: StudyTags | ((now: StudyTags) => StudyTags), look?: (now: Look) => Partial<Look>, index?: BuiltIndex | ((tags: StudyTags, look: Look, held: { index: IndexSection | null, tags: StudyTags }) => BuiltIndex), by?: string | null, at?: Date, checked?: boolean }} set
  * @returns {Promise<Written>}
  */
-function dataWrite({ reader, writer, root, tags: asked, look: relook, index: built, by, at = new Date(), checked = false }) {
+function dataWrite({ reader, writer, root, onEdited, tags: asked, look: relook, index: built, by, at = new Date(), checked = false }) {
   /** @type {Change} */
   const change = (d, was) => {
     const tags = typeof asked === "function" ? asked(tagsOf(d.tags)) : asked;
+    if (onEdited.policy === "refuse") {
+      const there = tagsOf(d.tags).images;
+      const moved = Object.entries(onEdited.seen).flatMap(([id, seen]) => Object.entries(seen).filter(([k, v]) => {
+        const now = settingText(Object(there[id])[k]);
+        return now !== settingText(v) && now !== settingText(Object(tags?.images[id])[k]);
+      }).map(([k]) => k));
+      if (moved.length) throw edited([...new Set(moved)]);
+    }
     /** @type {Look} */
     const now = { hide: Array.isArray(d.hide) ? d.hide : [] };
     const look = relook ? { ...now, ...relook(now) } : null;
@@ -678,11 +699,11 @@ function dataWrite({ reader, writer, root, tags: asked, look: relook, index: bui
 // The tags written from doc, or doc(now) of those the save finds, the index file replaced or made; a settings file the page did
 // not make is left alone
 /**
- * @param {Place & { doc: StudyTags | ((now: StudyTags) => StudyTags) }} set
+ * @param {Place & { doc: StudyTags | ((now: StudyTags) => StudyTags), onEdited: Reapply }} set
  * @returns {Promise<void>}
  */
-async function tagsWrite({ reader, writer, root, doc }) {
-  if (await dataWrite({ reader, writer, root, tags: doc }) === "not ours") throw notOurs();
+async function tagsWrite({ reader, writer, root, doc, onEdited }) {
+  if (await dataWrite({ reader, writer, root, tags: doc, onEdited }) === "not ours") throw notOurs();
 }
 
 // One image's own record in the index file changed (req/shell/data/annotations): its tags and description as the tags keep
@@ -691,7 +712,7 @@ async function tagsWrite({ reader, writer, root, doc }) {
 // something) as it is to be, from the one there now; entry(entry, was, now): its index entry as it is to be, from the one
 // there now and the record before and after. A settings file the page did not make is left alone. Returns read()'s answer afresh.
 /**
- * @param {Place & { id: string, own: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} set
+ * @param {Place & { onEdited: Reapply, id: string, own: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} set
  * @returns {Promise<StudySettings>}
  */
 function imageWrite({ reader, writer, root, id, own, entry }) {
@@ -709,7 +730,7 @@ function imageWrite({ reader, writer, root, id, own, entry }) {
 // A model asked for each of the images with an id in ids (req/setup/batch): their index entries given `requested: true`, or with on false
 // the request taken back, the key dropped, in one write that leaves every other key of the entry as it is. Returns read()'s answer afresh.
 /**
- * @param {Place & { ids: Iterable<string>, on?: boolean }} set
+ * @param {Place & { ids: Iterable<string>, on?: boolean, onEdited: Reapply }} set
  * @returns {Promise<StudySettings>}
  */
 function requestedWrite({ reader, writer, root, ids, on = true }) {
@@ -744,8 +765,8 @@ async function indexNow(reader, root, { fresh = false } = {}) {
 
 // The study index written from index ({folders, images}): "written" when it differs from the one there, "same" when it
 // does not, "not ours" when the settings file there is not the page's. by: whose page built it; at: when.
-/** @type {(set: Place & { index: BuiltIndex, by: string | null, at?: Date }) => Promise<Written>} */
-const indexWrite = ({ reader, writer, root, index, by, at }) => dataWrite({ reader, writer, root, index, by, at });
+/** @type {(set: Place & { index: BuiltIndex, by: string | null, at?: Date, onEdited: Rebuild | Reapply }) => Promise<Written>} */
+const indexWrite = ({ reader, writer, root, index, by, at, onEdited }) => dataWrite({ reader, writer, root, index, by, at, onEdited });
 
 // The study's reads and saves, each answering an outcome (req/shell/drive/outcomes)
 /** @type {(reader: RootReader, root: string, options?: { fresh?: boolean }) => Pending<ReadOutcome<{ data: string | null, folders: string[] }>>} */
@@ -760,11 +781,11 @@ export const readTags = (reader, root) => readAnswer(tagsNow(reader, root));
 export const readIndex = (reader, root, options) => readAnswer(indexNow(reader, root, options));
 /** @type {(start: Place & { data: string | null, by: string | null, at?: Date }) => Pending<SaveOutcome<boolean>>} */
 export const startStudy = (start) => answered(startNow(start));
-/** @type {(set: Place & { changes: SettingsDoc, seen?: OtherKeys }) => Pending<SaveOutcome<StudySettings>>} */
+/** @type {(set: Place & SettingsChange) => Pending<SaveOutcome<StudySettings>>} */
 export const setStudy = (set) => answered(setNow(set));
-/** @type {(set: Place & { add?: readonly string[], drop?: readonly string[] }) => Pending<SaveOutcome<StudySettings>>} */
+/** @type {(set: Place & FoldersChange) => Pending<SaveOutcome<StudySettings>>} */
 export const setFolders = (set) => answered(setFoldersNow(set));
-/** @type {(set: Place & { changes: readonly MarkChange[] }) => Pending<SaveOutcome<StudySettings>>} */
+/** @type {(set: Place & { changes: readonly MarkChange[], onEdited: Reapply }) => Pending<SaveOutcome<StudySettings>>} */
 export const writeMarks = (set) => answered(marksWrite(set));
 /** @type {(set: Parameters<typeof dataWrite>[0]) => Pending<SaveOutcome<"written" | "same">>} */
 export const writeStudyData = (set) => answered(dataWrite(set).then((w) => { if (w === "not ours") throw notOurs(); return w; }));
