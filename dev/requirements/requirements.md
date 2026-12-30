@@ -2512,8 +2512,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30: "I want to have the keys look be customizable, in the user settings, that switch
   between the old keyboard look and the laptop keyboard keys look", with "a slider to set the keys size and keys
   transparency" in the same place. Settings (`req/shell/account/settings`) has a part of its own for them, Keys on the
-  image: Look, Old keyboard (`req/shell/image/keys`) or Laptop keyboard, flat low keys apart from each other, each
-  with its key, picture and label on its one face, lit the same way when on; Size, 60% to 150%; and Transparency, 0% to
+  image: Look, Old keyboard (`req/shell/image/keys`) or Laptop keyboard, seen from above and apart from each
+  other, each a low sculpted
+  cap, its key and picture on a top sunk in it and its label on the rim under that, lit the same way when on (the
+  owner, 2026-12-30, of the flat keys tried first: "Your original look for the laptop keyboard made them look much
+  nicer in terms of 3d modeling"); Size, 60% to 150%; and Transparency, 0% to
   80%. A few sample keys over what looks like an image follow the controls before Save. A user who never chose has the
   old keyboard at 100%, 20% transparent ("See-through looks nice"). The three follow the user. Test:
   `web-tests/test_keys_look_page.py`.

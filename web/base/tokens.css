@@ -69,6 +69,9 @@
   --cap-pen: light-dark(#eeb13c, #f6c667); --cap-pen-line: light-dark(#e8567a, #ff7d97);
   --cap-solid-1: light-dark(#7fd6d3, #8fe3e0); --cap-solid-2: light-dark(#35a5a8, #3fb3b5);
   --cap-solid-3: light-dark(#1f7c81, #258489); --cap-grid: light-dark(#b9bfc9, #7d8592);
+  --cap-body: light-dark(#e6e4de, #4d535e); --cap-body-low: light-dark(#d0cdc5, #31353d); --cap-side: light-dark(#a3a099, #060709);
+  --cap-well: light-dark(#f8f7f3, #191b20);
+  --cap-glow-side: light-dark(#0b62b8, #0a4a94);
   --cap-ch-1: #ff3b3b; --cap-ch-2: #35d06a; --cap-ch-3: #4a7dff; --cap-image: #0b0b0b;
   --cap-tile: light-dark(#f58230, #ff9f5a);
   --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;

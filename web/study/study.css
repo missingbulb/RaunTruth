@@ -243,25 +243,34 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .key-mini > .key-hint { top: 7px; left: 13px; }
 .key-mini .key-label { top: 34px; }
 .key-mini > .key-hint::first-letter { text-transform: uppercase; }
-/* a laptop's keys (req/shell/image/keys-look): flat and low, apart from each other, the label on the cap */
+/* a laptop's keys (req/shell/image/keys-look), seen from above and apart from each other: a cap on its low side, its top
+   sunk in it with the key and the picture, its label on the rim under that */
 .keys-legend[data-keys-look="laptop"] {
-  & { gap: 5px; }
+  & { gap: 8px; padding-bottom: 3px; }
   & .cap { display: none; }
-  & .key-tiles { gap: 5px; }
-  & .key-tile > .key-chip { height: 48px; border-radius: 7px; background: var(--cap-top); box-shadow: inset 0 0 0 1px var(--cap-edge), 0 1px 0 var(--cap-lip), 0 2px 4px var(--cap-shadow); }
-  & .key-tile > .key-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cap-glow), 0 1px 0 var(--cap-glow), 0 0 8px var(--cap-glow); }
-  & .key-tile > .key-chip:is(:active, .held), & .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(1px); }
-  & .key-thumb { top: 5px; right: 7px; width: 23px; height: 23px; }
-  & .key-tile > .key-hint { top: 4px; left: 9px; }
-  & .key-tile .key-label { top: 30px; line-height: 14px; }
-  & .key-mini > .key-chip { height: 40px; }
-  & .key-mini .key-thumb { top: 3px; width: 20px; height: 20px; }
-  & .key-mini > .key-hint { top: 3px; }
-  & .key-mini .key-label { top: 23px; }
-  & #esc-key + .key-hint { left: 0; top: 6px; }
+  & .key-tiles { gap: 8px 6px; }
+  & .key-tile > .key-chip { height: 54px; border: 1px solid var(--cap-side); border-radius: 9px;
+    background: linear-gradient(var(--cap-body), var(--cap-body) 60%, var(--cap-body-low));
+    box-shadow: 0 3px 0 var(--cap-side), 0 5px 8px var(--cap-shadow), inset 0 1px 0 var(--cap-rim); }
+  & .key-tile > .key-chip::before { content: ""; position: absolute; inset: 3px 4px auto; height: 32px; border-radius: 6px; background: var(--cap-well);
+    box-shadow: inset 0 0 0 1px var(--cap-edge), inset 0 -7px 9px -3px var(--cap-edge), 0 1px 1px var(--cap-shadow); }
+  & .key-tile > .key-chip[aria-pressed="true"] { border-color: var(--cap-glow);
+    box-shadow: 0 3px 0 var(--cap-glow-side), 0 3px 10px 1px var(--cap-glow), inset 0 0 0 1px var(--cap-glow); }
+  & .key-tile > .key-chip:is(:active, .held), & .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(3px); }
+  & .key-tile > .key-chip:is(:active, .held) { box-shadow: 0 1px 3px var(--cap-shadow), inset 0 1px 0 var(--cap-rim); }
+  & .key-tile > .key-chip[aria-pressed="true"]:is(:active, .held) { box-shadow: 0 0 9px 1px var(--cap-glow), inset 0 0 0 1px var(--cap-glow); }
+  & .key-thumb { top: 6px; right: 8px; width: 24px; height: 24px; }
+  & .key-tile > .key-hint { top: 6px; left: 10px; }
+  & .key-tile .key-label { top: 36px; line-height: 14px; }
+  & .key-mini > .key-chip { height: 44px; }
+  & .key-mini > .key-chip::before { height: 23px; }
+  & .key-mini .key-thumb { top: 4px; right: 10px; width: 20px; height: 20px; }
+  & .key-mini > .key-hint { top: 5px; }
+  & .key-mini .key-label { top: 26px; }
+  & #esc-key + .key-hint { left: 0; top: 11px; }
 }
 /* Settings' sample of them, over what an image looks like, so what shows through is seen */
-.keys-sample { display: flex; align-items: center; justify-content: center; height: 124px; overflow: hidden; border-radius: var(--r-ctl);
+.keys-sample { display: flex; align-items: center; justify-content: center; height: 128px; overflow: hidden; border-radius: var(--r-ctl);
   background: repeating-linear-gradient(115deg, transparent 0 26px, var(--cap-ch-1) 30px 33px, transparent 37px 64px), repeating-linear-gradient(35deg, transparent 0 48px, var(--cap-ch-2) 52px 54px, transparent 58px 90px), var(--cap-image); }
 .keys-sample .key-chip { cursor: default; }
 /* a button's key, small at its end */
