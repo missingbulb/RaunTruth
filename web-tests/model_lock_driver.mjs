@@ -59,6 +59,14 @@ await orMissed(page.waitForSelector('#recent .gt-tag[data-state="locked"] .lock-
 await idle(page);
 const recent = await look(page, () => ({ kept: JSON.parse(localStorage.getItem("rauntruth-recent-tags") || "{}"), recents: localStorage.getItem("rauntruth-drive-recent") }));
 await check(Object.values(recent.kept.teststudy || {}).some((g) => g?.locked), "the recents keep the image's lock on this device", recent.kept);
+// another image's model locked elsewhere since the page read the study: that lock stays as this one comes off and goes on again
+await covering(page, "tagger.lock", "copy", "edited", async () => {
+  studyFile({ marks: { ...root.study().marks, other: { locked: { file: "their-model", by: "other@example.com" } } } });
+  await press(page);
+  return () => !marks().locked && root.study().marks.other?.locked.file === "their-model";
+});
+await press(page);
+await check(marks().locked?.file === model.id && root.study().marks.other?.locked.file === "their-model", "and it is locked again beside it", root.study().marks);
 // req/shell/drive/outcomes: unlocked once the study file is renamed elsewhere, then once the network goes under the write: the lock
 // stays, and the status says it was not changed
 const name = settings.name, stays = async () => ({ locked: marks().locked?.file === model.id, pressed: (await lock(page)).pressed, said: await page.textContent("#status"), whole: await page.getAttribute("#status", "data-help") });

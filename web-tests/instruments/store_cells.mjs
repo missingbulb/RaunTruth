@@ -10,6 +10,10 @@
 // held thing and change as strings written there.
 //   await covering(page, "study.roles", "verdict", "offline", async () => { ...the change, then what makes the place ask... });
 //   await covering(node, "truth.save", "copy", "edited", ...)   node = underNode({ drive, signIn }), for code a test runs under Node
+//   await covering(page, "data.tags", "copy", "edited:reapply", async () => { ...; return () => file holds theirs and ours; })
+//     a save, by what it does with a file edited elsewhere (web/formats/save_policy.js), named after the change where the place has
+//     several: refused as above; one that goes through runs its ok handler, and what the body returns, called after, says
+//     whether the file holds what it should
 //   await unsupportedCell("study.roles", "unknown", 1700, "why the owner does not support it", async () => { ...checks of how it behaves today... });
 //     in a driver whose pytest test carries the unsupported mark of the same issue (req/checks/unsupported)
 // Each cell's seconds are printed as the run ends, on a `store-cells: {...}` line; the work the engine did in each cell, its
@@ -40,6 +44,7 @@ export const KINDS = ["missing", "denied", "changed", "unknown"];
 export function met(held, change, op, matrix = MATRIX) {
   let cell = matrix.cells[held]?.[change] ?? "n/a";
   if (typeof cell === "object" && !("silent" in cell)) cell = (op.downloads && cell.download) || (op.each && cell.each) || (op.gates && cell.gate) || (op.made && cell.made) || (op.bare && cell.bare) || (cell[op.door] ?? "n/a");
+  if (typeof cell === "object" && "refuse" in cell) return cell[op.policy] ?? "by-policy";
   return typeof cell === "object" ? cell.now ?? "silent" : cell;
 }
 
@@ -101,6 +106,7 @@ async function counting(subject) {
 
 // whether the calls Drive got during the body hold the answer that outcome comes from, for that change
 async function answeredAs(kind, change, calls, subject, google) {
+  if (kind === "ok") return calls.some((c) => c.kind === "write" && c.status === 200);
   const failed = calls.filter((c) => c.answered !== undefined && c.status == null), with_ = (...statuses) => calls.some((c) => statuses.includes(c.status));
   if (kind === "missing") return with_(404) || (change === "trashed" && calls.some((c) => c.status === 200 && (/\btrashed\b/.test(c.fields) || c.unbinned)));
   if (kind === "changed") return calls.some((c) => c.status === 200 && c.method === "GET");
@@ -122,12 +128,15 @@ process.on("exit", (code) => {
   if (!check(total <= BUDGET.total_seconds, `the store cells take the budget's ${BUDGET.total_seconds} s at most together`, total) && code === 0) process.exitCode = 1;
 });
 
-export async function covering(subject, site, held, change, body) {
-  const s = await siteNamed(site), cell = `${site} / ${held} x ${change}`;
+export async function covering(subject, site, held, behind, body) {
+  const s = await siteNamed(site), cell = `${site} / ${held} x ${behind}`, [change, named] = behind.split(":");
   const op = MATRIX.operations[s.op] ?? MATRIX.composed?.[s.op], holds = s.holds ?? op?.holds ?? [];
   if (!op || !holds.includes(held) || !(change in MATRIX.changes)) throw new Error(`store cell ${cell}: the site (op ${s.op}) holds ${holds.join(", ") || "nothing the table names"}; the census says what is wrong`);
-  const kind = met(held, change, op);
-  if (!KINDS.includes(kind) || !s.kinds.includes(kind)) throw new Error(`store cell ${cell}: Table 1 gives it ${kind}, no outcome "${site}" handles past ok`);
+  // a save meets an edit by its policy
+  const policies = op.saves && change === "edited" ? s.policies : [], policy = named ?? (policies.length === 1 ? policies[0] : null);
+  if ((policies.length || named) && !policies.includes(policy)) throw new Error(`store cell ${cell}: its policies are ${policies.join(", ") || "none"}: name one after the change`);
+  const kind = met(held, change, policy ? { ...op, policy } : op), through = !!policy && kind === "ok";
+  if (!through && !KINDS.includes(kind) || !s.kinds.includes(kind)) throw new Error(`store cell ${cell}: Table 1 gives it ${kind}, no outcome "${site}" handles past ok`);
   const drive = subject.underNode ? subject.drive : (await import("../fakes/google_drive.mjs")).googleDrive(subject.context());
   const google = subject.underNode ? subject.google : (await import("../fakes/google_sign_in.mjs")).signIn(subject.context());
   // the case's calls: those it makes, and those under way as it begins, a call held for it among them
@@ -138,14 +147,15 @@ export async function covering(subject, site, held, change, body) {
   // what Drive answered read before the count ends: Chromium's ending its DevTools session lifts the page's offline
   try { value = await body(); answered = await answeredAs(kind, change, theCase(), subject, google); } finally { ran = await counted?.(); }
   const took = (performance.now() - began) / 1000, work = await worked?.(), calls = theCase();
-  cells[`${site}/${held}/${change}`] = +took.toFixed(3);
-  if (work != null) works[`${site}/${held}/${change}`] = +work.toFixed(3);
+  cells[`${site}/${held}/${behind}`] = +took.toFixed(3);
+  if (work != null) works[`${site}/${held}/${behind}`] = +work.toFixed(3);
   if (!ran) { console.log(`store cell ${cell}: run with no proof, as this engine counts no calls`); return value; }
   check(answered, `store cell ${cell}: Drive answered as ${kind} comes from`, calls.map((c) => `${c.method} ${c.kind} ${c.status ?? "no answer"}`));
   const handler = s.handlers[kind] && ran(s.file, s.handlers[kind]);
   // every handler's count, so a failure says which outcome the site met instead
   const each = Object.fromEntries(Object.entries(s.handlers).map(([k, at]) => [k, ran(s.file, at)?.calls ?? null]));
   check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each, drive: calls.map((c) => `${c.method} ${c.kind} ${c.id ?? c.parent ?? ""} ${c.status ?? "no answer"}`) } : "the handler is not written at the site");
+  if (through) check(typeof value === "function" && await value(), `store cell ${cell}: what was saved elsewhere is still there, or the file is made anew from what it holds`, { returned: typeof value });
   if (work != null) check(work <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s of its own work`, { work: +work.toFixed(3), took });
   return value;
 }
