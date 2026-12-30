@@ -167,9 +167,9 @@ export function marksDrag(study, way, whole = false) {
 export async function maskShown(study, { count, size }) {
   const { mask, handle } = await study.ask("mask.make", { count, size }), cv = document.createElement("canvas");
   cv.width = cv.height = size; cv.id = "thin-mask";
-  const over = document.createElementNS(SVG, "foreignObject");
-  over.setAttribute("width", size); over.setAttribute("height", size); over.append(cv);
-  shell().viewer.layer("thin-mask", "model").replaceChildren(over);
+  // under the SVG over the image, not in it: WebKit draws no canvas a foreignObject holds
+  cv.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none";
+  document.querySelector("#overlay").before(cv);
   maskDrawn(cv.getContext("2d"), mask);
   const [pad, trail, ring] = ["rect", "path", "circle"].map((k) => document.createElementNS(SVG, k));
   for (const [e, look] of [[pad, { id: "thin-brush", width: size, height: size, fill: "transparent", "pointer-events": "all" }], [trail, { fill: "none", stroke: "#ff00dc", "stroke-width": 2.5, "stroke-linecap": "round" }], [ring, { r: 1.3, fill: "none", stroke: "#fff" }]])

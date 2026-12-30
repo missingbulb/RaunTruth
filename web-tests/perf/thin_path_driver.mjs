@@ -131,10 +131,20 @@ if (wanted("marks")) {
   await page.context().close();
 }
 
+// how many pixels of the window are the mask's colour, as the browser drew it
+const maskSeen = async (page) => look(page, async (png) => {
+  const drawn = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: "image/png" })), g = new OffscreenCanvas(drawn.width, drawn.height).getContext("2d");
+  g.drawImage(drawn, 0, 0);
+  const { data } = g.getImageData(0, 0, drawn.width, drawn.height);
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 80 && data[i + 2] > 150) n++;
+  return n;
+}, (await page.screenshot()).toString("base64"));
 if (wanted("mask")) {
   const page = await onImage();
   say("outlines as a mask, and their pixels", await look(page, ([count, size]) => window.thin.maskShown(window.study, { count, size }), [OUTLINES, SIZE]));
   await frames(page);
+  await check(await maskSeen(page) > 1000, "the mask is seen over the image");
   await again(async (k) => {
     for (const [i, [way, whole]] of WAYS.entries()) {
       const lit = await look(page, () => window.thin.litNow());
