@@ -173,8 +173,15 @@ await check(many.all.join() === "stained" && !many.some.length, "+ gives it to t
 await check(JSON.stringify(await headings()) === '["Tags on all 2"]', "with nothing on some, no On some heading stands over nothing", await headings());
 await clearSelection();
 
-// 4: chips by model state
 const shown = async () => (await listed(page)).map((r) => r.name);
+// 4: chips by model state; a filter matching nothing leaves no folder heading, only the words saying so
+{
+  await page.fill("#images-filter", "no such image");
+  const none = await look(page, () => ({ heads: [...document.querySelectorAll("#images-rows .folder-head")].filter((h) => h.checkVisibility()).length, says: document.querySelector("#images-nomatch").checkVisibility() && document.querySelector("#images-nomatch").textContent }));
+  await check((await shown()).length === 0 && none.heads === 0 && none.says === "No images match.", "a filter matching nothing: the folder headings go and the list reads No images match. (req/setup/images-models)", none);
+  await page.click("#images-filter-clear");
+  await check((await shown()).length === 5 && await look(page, () => document.querySelector("#images-nomatch").hidden), "the filter cleared, the images and their headings are back");
+}
 await check(JSON.stringify((await chips(page)).map((c) => c.slice(0, 2))) === JSON.stringify([["all", 5], ["locked", 1], ["unlocked", 2], ["none", 2]]), "chips All, Locked, Unlocked, No model count 5, 1, 2, 2", await chips(page));
 await check((await chips(page)).filter((c) => c[2] === "true").map((c) => c[0]).join() === "all", "All is chosen at first, one at a time");
 for (const [chip, want] of [["locked", "a1.png"], ["unlocked", "a2.png,b1.png"], ["none", "a3.png,b2.png"], ["all", "a1.png,a2.png,a3.png,b1.png,b2.png"]]) {
@@ -202,7 +209,7 @@ const heads = await look(page, () => Object.fromEntries([...document.querySelect
 await check(heads[A.id].access === null && heads[B.id].access === "View only", "a folder the page may write shows no access badge, one it may only view says View only", heads);
 await check(!heads[A.id].update && !heads[B.id].update, "with every summary up to date and nothing to preview, no folder offers Update previews", heads);
 const menu = await look(page, (id) => [...document.querySelectorAll(`#images-rows .folder-head[data-id="${id}"] .folder-menu .pop .item`)].map((i) => i.textContent.trim() + (i.disabled ? " (off)" : "")), A.id);
-await check(menu.join("|") === "Tag every image in this folder…|Update previews (off)|Show in Drive", "a folder's ⋯ menu: Tag every image in this folder…, Update previews, off with nothing to do, and Show in Drive", menu);
+await check(menu.join("|") === "Update previews (off)|Show in Drive", "a folder's ⋯ menu: Update previews, off with nothing to do, and Show in Drive", menu);
 
 // As members see it (req/setup/images-models/as-members): the study's Open Image dialog over Setup, listing what a member is shown: the
 // hidden images gone, flat by name, no hidden tag; no Open button, and an image opened there opens nothing
@@ -414,7 +421,7 @@ await fresh.setViewportSize({ width: 1400, height: 900 });
 // the folder menu's lines fit the menu
 await fresh.click(`${head(A.id)} .folder-menu > summary`);
 const lines = await look(fresh, (s) => { const p = document.querySelector(`${s} .folder-menu .pop`), r = p.getBoundingClientRect(); return [...p.querySelectorAll(".item")].map((b) => { const q = document.createRange(); q.selectNodeContents(b); const t = q.getBoundingClientRect(); return { text: b.textContent, in: t.left >= r.left && t.right <= r.right, whole: b.scrollWidth <= b.clientWidth }; }); }, head(A.id));
-await check(lines.length === 3 && lines.every((l) => l.in && l.whole), "each line of the folder's menu lies whole inside the menu", lines);
+await check(lines.length === 2 && lines.every((l) => l.in && l.whole), "each line of the folder's menu lies whole inside the menu", lines);
 await fresh.keyboard.press("Escape");
 
 // 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added

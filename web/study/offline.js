@@ -233,7 +233,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       setHTML($("#offline-files"), html`${fresh.length ? html`<label class="all-row"><input type="checkbox" class="all" checked> All ${fresh.length} images on ${remote.label}</label>` : ""}<div class="files"></div>`);
       redraw($("#offline-files .files"), ...images.map((f) => {
         const l = document.createElement("label"); l.className = "file-row";
-        setHTML(l, html`<input type="checkbox" class="file"><span class="name">${f.name}</span><span class="where">${["Folder", ...f.path].join(" / ")}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`);
+        setHTML(l, html`<input type="checkbox" class="file"><span class="name">${f.name}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`);
         const box = /** @type {HTMLInputElement} */ (l.querySelector("input")); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;
         if (f.kept) markOffline(/** @type {Element} */ (l.querySelector(".size")), "image", true);
         box.onchange = () => recount(s, /** @type {FolderImage[]} */ (images));

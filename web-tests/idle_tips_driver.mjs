@@ -63,7 +63,7 @@ for (const n of tips) {
   }));
 }
 const roles = Object.fromEntries(pictures.map((p) => [p.n, p.role]));
-check(roles[12] === "Taggers" && roles[101] === "Taggers" && roles[27] === "Owners" && roles[1] === null && roles[21] === null,
+check(roles[12] === "Taggers" && roles[101] === "Taggers" && roles[28] === "Owners" && roles[1] === null && roles[21] === null,
   "a tip for taggers or for owners says so, the study's own too, and one for everyone says nothing", roles);
 const p16 = pictures.find((p) => p.n === "16");
 check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows the address bar, the open study in it, with an arrow to the study and one to the image", p16);

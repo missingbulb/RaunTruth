@@ -266,10 +266,9 @@ export function imageDialog(shell) {
       if (asked !== listing) return;
       kept.sort((a, b) => Number(b.study === shell.manifest.id) - Number(a.study === shell.manifest.id) || a.name.localeCompare(b.name));
       msg(kept.length ? "You are offline: the images kept on this device" : "No image is kept here: Make Available Offline, in Manage storage, keeps a study's.");
-      const shown = kept.map((f) => ({ ...f, description: [remote.label, ...f.path].join(" / ") }));
-      cards.set([{ key: "", label: "", flat: true, items: shown }]);
-      for (const f of shown) markOffline(/** @type {Element} */ (cards.card(f.id)?.querySelector(".kept")), "image", true);
-      for (const f of shown) {
+      cards.set([{ key: "", label: "", flat: true, items: kept }]);
+      for (const f of kept) markOffline(/** @type {Element} */ (cards.card(f.id)?.querySelector(".kept")), "image", true);
+      for (const f of kept) {
         const pic = await thumbUrl(f.id), at = cards.pic(f.id);
         if (pic && at) at.append(Object.assign(new Image(), { alt: "", src: pic, onload: () => URL.revokeObjectURL(pic), onerror: () => URL.revokeObjectURL(pic) }));
         else if (pic) URL.revokeObjectURL(pic);
@@ -333,12 +332,9 @@ export function imageDialog(shell) {
       groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(/** @type {string} */ (dirOf.get(e.target)))?.(); /** @type {IntersectionObserver} */ (groupsSeen).unobserve(e.target); } }, { root: $("#remote-list") });
       thumbs.cover((f) => coverOf(/** @type {string} */ (f.dir)));
       const opened = Object.fromEntries(recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))).map((r) => [r.id, r.at]));
-      // every image listed once; the chips then hide what they filter out. Images of one name say their folder, what tells
-      // them apart, where they carry no description
-      const named = new Map(); for (const im of all) named.set(im.name, (named.get(im.name) ?? 0) + 1);
-      const told = (/** @type {typeof all[number]} */ im) => im.description || (named.get(im.name) > 1 ? (im.path || []).join(" / ") : "");
+      // every image listed once; the chips then hide what they filter out
       const items = byName(all).map((im) => cardOf({ id: im.id, name: im.name, folder: false,
-        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: told(im), hidden: im.hidden }, { kept, opened, off }));
+        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: im.description || "", hidden: im.hidden }, { kept, opened, off }));
       for (const f of items) coverOf(/** @type {string} */ (f.dir));
       draw(items.length ? [{ key: "", label: "", flat: true, items }] : [], kept);
       for (const f of items) { const el = /** @type {HTMLElement} */ (cards.card(f.id)); dirOf.set(el, /** @type {string} */ (f.dir)); groupsSeen.observe(el); }

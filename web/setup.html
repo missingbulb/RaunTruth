@@ -111,6 +111,7 @@
                 <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
               </div>
               <div class="images-find"><label class="search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><input id="images-filter" type="search" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-label="Filter the images by name" aria-controls="images-rows"><button type="button" id="images-filter-clear" class="x" aria-label="Clear the filter">×</button></label><span class="help" tabindex="0" data-help="Part of a name. * stands for anything, as in treated*20x.">?</span></div></div>
+            <p id="images-nomatch" class="hint" role="status" hidden>No images match.</p>
             <div id="images-rows" class="image-cards scrolls" role="grid" aria-multiselectable="true" data-log="listed-image"></div>
           </div>
           <aside id="detail-pane" class="scrolls" aria-label="The images selected"></aside>
@@ -236,8 +237,8 @@
     <button id="sharing-dlg-go" type="button" class="primary" data-log="sharing-confirm" data-needs-network>Change sharing</button></div>
 </dialog>
 <!-- a folder's tag, a tag renamed or taken off every image (req/setup/tags-panel) -->
-<dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
-  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false">
+<dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2>
+  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" aria-label="The tag's new name">
   <p id="tag-dlg-msg" class="hint err" role="alert" hidden></p>
   <div class="dlg-row end"><span class="grow"></span><button id="tag-dlg-go" type="button" class="primary" data-needs-network></button><button value="close">Cancel</button></div></form></dialog>
 <dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">

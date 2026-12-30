@@ -131,15 +131,15 @@ await check(shown.desc === described && JSON.stringify(shown.tags) === JSON.stri
 await close();
 root.indexes(three);
 
-// two images of one name, in two folders: each row says its folder, what tells them apart; a name of its own says none
+// two images of one name, in two folders: no row names a folder, the owner's tags telling them apart where the owner gave any
 {
   const d1 = data.holds(image.bytes("same.tif", 104)), d7 = data.holds(image.bytes("same.tif", 105));
-  root.indexes([...three, entry(d1, [], { path: ["Data", "Day 1"] }), entry(d7, [], { path: ["Data", "Day 7"] })]);
+  root.indexes([...three, entry(d1, ["day-1"], { path: ["Data", "Day 1"] }), entry(d7, ["day-7"], { path: ["Data", "Day 7"] })]);
   await opened();
   await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].filter((e) => e.textContent === "same.tif").length === 2, null, { timeout: STEP }));
-  const said = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => [r.querySelector(".name")?.textContent, r.querySelector(".desc")?.textContent ?? ""]));
-  await check(JSON.stringify(said.filter(([n]) => n === "same.tif").map(([, d]) => d).sort()) === '["Data / Day 1","Data / Day 7"]' && said.find(([n]) => n === "a.tif")?.[1] === "",
-    "two images of one name each say their folder; an image whose name is its own says none", said);
+  const said = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => [r.querySelector(".name")?.textContent, r.querySelector(".desc")?.textContent ?? "", r.querySelector(".tags")?.textContent ?? ""]));
+  await check(JSON.stringify(said.filter(([n]) => n === "same.tif").map(([, , t]) => t).sort()) === '["day-1","day-7"]' && said.every(([, d]) => d === ""),
+    "two images of one name carry the tags the owner gave them, and none names a folder", said);
   await close();
   root.indexes(three);
 }

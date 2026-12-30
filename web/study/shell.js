@@ -1356,7 +1356,7 @@ const settings = settingsDialog({
     { title: "Privacy", folds: [
       { id: "remembered", title: "Remembered from your work", action: "Clear", clears: "all", fields: [
         { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
-        { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+        { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + r.name },
       ] },
       { id: "device", title: "Kept on this device only", action: "Clear all", clears: "device", fields: [
         { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },

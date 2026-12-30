@@ -10,7 +10,7 @@
 // the page's panes by setting their scrollTop; the device records each address it asks, to count what each section reads.
 // The rest arranges, acts and reads through the world.
 //   node web-tests/setup_layout_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import { standIn, shot as shotIn, idle, until, held, unsettled, expecting, aspect, folderMenu, answerTagDialog, openDetail, look } from "./world.mjs";
+import { standIn, shot as shotIn, idle, until, held, unsettled, expecting, aspect, openDetail, look } from "./world.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, root, open, visitedAgain, check, done, origin, SUB, studyFile, deviceOf } = await standIn({ answers, studies, rootDir });
@@ -209,13 +209,13 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   await check((await cells(page)).join() === first.join() && !(await chip(page)) && (await look(page, () => !$("#images-rows").hasAttribute("aria-busy"))), "the rows drawn, the place and the status bar say no more of it", [await cells(page), await chip(page)]);
 }
 
-// a tag added to a folder: while the store takes the write the status bar says it is saving, not loading
+// a tag added to an image: while the store takes the write the status bar says it is saving, not loading
 {
-  const write = held();
+  const write = held(), field = "#detail-pane .tags-add";
+  await page.click("#images-rows .img-row .label .name");
   w.driveHolds((call) => (call.kind === "write" ? write.hold() : null));
-  await folderMenu(page, top, "Tag every image in this folder…");
-  await page.fill("#tag-dlg-text", "acme-tag");
-  await unsettled(page).click("#tag-dlg-go");
+  await page.fill(field, "acme-tag");
+  await unsettled(page).press(field, "Enter");
   await write.asked;
   const saving = await chip(page);
   await check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
@@ -223,19 +223,25 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   w.driveHolds(null); write.release();
   await idle(page);
   await check(await page.textContent("#status") === "Saved the tag acme-tag to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
-  await page.click("#images-rows .img-row .label .name");
-  const onRow = await look(page, () => [...document.querySelectorAll("#detail-pane .tag-field .tag-chip.inherited")].map((t) => t.dataset.tag).join());
-  await check(/acme-tag/.test(onRow), "and the folder's images show it at once, with no reading of the folder again", onRow);
   await shot(page, "6-tag-saved");
-  await page.focus("#images-rows .img-row"); await page.keyboard.press("Escape");
   // a write the store refuses is said not to be saved
   w.driveRefusesWrites();
-  await folderMenu(page, top, "Tag every image in this folder…");
-  await expecting(/./, async () => { await answerTagDialog(page, { text: "acme-refused" }); await idle(page); }, { maybe: true });
-  const refused = await look(page, () => ({ open: $("#tag-dlg").open, msg: $("#tag-dlg-msg").textContent, text: $("#tag-dlg-text").value }));
-  await check(refused.open && /^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, in the dialog, the tag typed kept", refused);
-  await page.click('#tag-dlg button[value="close"]');
+  await expecting(/./, async () => { await page.fill(field, "acme-refused"); await page.press(field, "Enter"); await idle(page); }, { maybe: true });
+  const refused = await look(page, () => ({ msg: document.querySelector("#detail-pane .tags-msg").textContent, text: document.querySelector("#detail-pane .tags-add").value }));
+  await check(/^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, beside the field, the tag typed kept", refused);
   w.driveRefusesWrites(false);
+  await page.focus("#images-rows .img-row"); await page.keyboard.press("Escape");
+  // another section opened, the status line lets go of what was saved in the one left; Images & Models chosen, the rail is back at its
+  // top (req/shell/status-bar/saved, req/setup/aspects)
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: size.width, height: 300 });
+  await page.click('#setup-rail a[data-section="article"]');
+  const left = await look(page, () => ({ status: $("#status").textContent, rail: $("#setup-rail").scrollTop }));
+  await check(left.status === "Ready." && left.rail > 0, "another section opened, the status line is back to Ready.", left);
+  await page.click('#setup-rail a[data-section="images"]');
+  await check(await look(page, () => $("#setup-rail").scrollTop) === 0, "Images & Models chosen brings the rail back to its top");
+  await page.setViewportSize(size);
+  await idle(page);
 }
 
 // an image selected: its card's links lead to the study page, and nothing of the image is read

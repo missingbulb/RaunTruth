@@ -87,13 +87,13 @@ for (const [n, words] of OPENS) {
   check(says === words && open.length === 1, `tip ${n}'s ${words} opens its dialog`, { says, open });
   await page.keyboard.press("Escape");
 }
-await toTip(page, 27);
+await toTip(page, 28);
 check(await linked(page) === "Study Setup", "a tip names Study Setup as a link to someone who may set the study up", await linked(page));
 await idle(page);
 page = await w.device().signedInAs(w.user("visitor@acme.example").named("Acme Visitor")).opens("teststudy");
 await idle(page);
-await toTip(page, 27);
+await toTip(page, 28);
 const setup = await look(page, () => ({ offered: !document.querySelector("#open-setup").hidden, words: document.querySelector("#idle-tip-text").textContent }));
-check(!setup.offered && await linked(page) === null && setup.words.startsWith("In Study Setup,"), "... and in plain words to someone the page does not offer it", setup);
+check(!setup.offered && await linked(page) === null && setup.words.includes("in Study Setup,"), "... and in plain words to someone the page does not offer it", setup);
 await w.end();
 process.exit(0);

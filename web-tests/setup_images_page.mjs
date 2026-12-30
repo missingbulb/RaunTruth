@@ -40,12 +40,6 @@ export async function answerTagDialog(page, { text } = {}) {
   if (text !== undefined) await page.fill("#tag-dlg-text", text);
   await page.click("#tag-dlg-go");
 }
-// every image in a folder given a tag from its heading's menu
-export async function tagFolder(page, id, tag) {
-  await folderMenu(page, id, "Tag every image in this folder…");
-  await answerTagDialog(page, { text: tag });
-  await idle(page);
-}
 // a row of the tags pane, by its kind ("tags" or "hidden_tags") and tag
 export const tagRow = (tag, kind = "tags") => `#tags-pane .tag-row[data-kind="${kind}"][data-tag="${tag}"]`;
 // one of a tag's icons pressed: "rename" its pencil, "take-off" its bin, "kind" its eye

@@ -285,11 +285,10 @@ kbd.key-on { display: none; }
 #offline-dlg h2 { margin: 0 0 6px; }
 #offline-dlg p { margin: 4px 0; }
 #offline-dlg .file-row, #offline-dlg .all-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-8); }
-#offline-dlg .size, #offline-dlg .where { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; }
+#offline-dlg .size { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; }
 #offline-dlg .file-row .size { margin-left: auto; display: inline-flex; align-items: center; }
 #offline-dlg .files { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 2px 0 4px 22px; }
 #offline-dlg .file-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#offline-dlg .file-row .where { overflow: hidden; text-overflow: ellipsis; }
 #offline-total { font-size: var(--fs-8); }
 #offline-warn { color: var(--err); font-size: var(--fs-8); }
 #offline-progress { width: 100%; margin-top: 8px; }
@@ -300,7 +299,6 @@ kbd.key-on { display: none; }
 #offline-dlg .file-row[data-state=waiting] .name { color: var(--dim); }
 #usage-dlg .install-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #usage-dlg .install-row .hint { margin: 0; }
-@media (max-width: 520px) { #offline-dlg .where { display: none; } }
 #storage-list .group > summary .title { display: inline-flex; align-items: center; }
 #storage-list .entry .del-none { width: 22px; }
 #left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }

@@ -81,7 +81,7 @@ const folder = w.studyFolder("teststudy"), at = { createdTime: "2026-10-01T10:00
 const DRIVE = ["acme one.png", "acme two.png"].map((name) => folder.holds(image.png(name), at));
 const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
 // its index of them (req/shell/data/index), which Open Image lists
-folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub")]);
+folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub").map((i) => ({ ...i, tags: ["later-batch"] }))]);
 
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
 // kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
@@ -354,7 +354,7 @@ try {
   // ---- req/shell/load/selector: the recent images in the image selector ----
   const recents = async () => {
     await pickRecent(page, null);
-    const r = await page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ name: b.querySelector(".name").textContent, where: b.querySelector(".where").textContent, logo: !!b.querySelector("svg.remote-logo") })));
+    const r = await page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ name: b.querySelector(".name").textContent, tags: b.querySelector(".where")?.textContent ?? null, logo: !!b.querySelector("svg.remote-logo") })));
     await page.click("#image-pick");
     return r;
   };
@@ -371,8 +371,8 @@ try {
   await openRow(TWIN);
   await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 2);
   r = await recents();
-  check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && /sub/.test(r[0].where) && r[0].where !== r[2].where,
-    `two images of one name are listed apart, by where they are in Drive: ${JSON.stringify(r)}`);
+  check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && r[0].tags === "later-batch" && r[2].tags === null,
+    `two images of one name are told apart by the tags the owner gave them, no folder named: ${JSON.stringify(r)}`);
   const pick = async (k, id) => {
     await pickRecent(page, k);
     await page.waitForFunction((i) => st.source && st.source.id === i, id);
@@ -380,7 +380,7 @@ try {
   await pick(3, DRIVE[0].id);
   check(downloads[DRIVE[0].id] === 1 && downloads[TWIN.id] === 1, "a recent image kept on this device opens with no download, the one it was chosen as");
   r = await recents();
-  check(r.map((e) => e.name).join() === `${DRIVE[0].name},${TWIN.name},${DRIVE[1].name}` && /sub/.test(r[1].where), `opening it moves it to the top: ${JSON.stringify(r)}`);
+  check(r.map((e) => e.name).join() === `${DRIVE[0].name},${TWIN.name},${DRIVE[1].name}` && r[1].tags === "later-batch", `opening it moves it to the top: ${JSON.stringify(r)}`);
   await pick(3, DRIVE[1].id);
   check(downloads[DRIVE[1].id] === 2, "a recent image not kept is downloaded again");
   // each study lists only the images opened in it

@@ -4,7 +4,7 @@
 // state and the field that filters them by name; and the rail's folders with their progress. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
 import { el, html, setHTML } from "../base/dom.js";
-import { redraw } from "../base/redrawn.js";
+import { put, redraw } from "../base/redrawn.js";
 import { imageCards } from "../shell/image_cards.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SummaryEntry } from "./model_summary.js" */
@@ -58,7 +58,7 @@ import { imageCards } from "../shell/image_cards.js";
  * What the person did in the list
  * @typedef {{ choose(id: string, e: MouseEvent): void, check(id: string, e: MouseEvent): void, folderCheck(id: string): void,
  *   untag(target: TagTarget, tag: string, o?: { hidden?: boolean }): void, update(folderId: string, button: HTMLButtonElement): void,
- *   folderTag(id: string): void, rail(id: string): void, chip(name: Chip): void, filter(): void }} ListActions
+ *   rail(id: string): void, chip(name: Chip): void, filter(): void }} ListActions
  */
 
 const NONE = "—";
@@ -227,12 +227,10 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
       s.stale === 1 ? "1 preview out of date · Update" : `${s.stale} previews out of date · Update`) : null;
     if (update) { update.dataset.needsNetwork = ""; update.onclick = (e) => { e.stopPropagation(); on.update(s.id, /** @type {HTMLButtonElement} */ (e.currentTarget)); }; }
     const menu = el("details", { className: "menu folder-menu" }), sum = el("summary", { "data-log": "folder-more", "aria-label": `More for ${s.name}`, help: `More for ${s.name}` }, "⋯"), pop = el("div", { className: "pop right" });
-    const tagAll = el("button", { type: "button", className: "item folder-tag", "data-log": "folder-tag" }, "Tag every image in this folder…");
-    tagAll.dataset.needsNetwork = ""; tagAll.onclick = (e) => { /** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest("details")).open = false; on.folderTag(s.id); };
     const refresh = el("button", { type: "button", className: "item folder-update", "data-log": "folder-update", help: s.updateHelp, disabled: !s.stale || s.updating }, "Update previews");
     refresh.dataset.needsNetwork = ""; refresh.onclick = (e) => { const b = /** @type {HTMLButtonElement} */ (e.currentTarget); /** @type {HTMLDetailsElement} */ (b.closest("details")).open = false; on.update(s.id, b); };
     const store = el("a", { className: "item", "data-log": "folder-in-store", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
-    pop.append(tagAll, refresh, store);
+    pop.append(refresh, store);
     menu.append(sum, pop);
     redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
@@ -262,8 +260,11 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
       folders = new Map(groups.filter((g) => g.folder).map((g) => [g.key, /** @type {FolderSection} */ (g.folder)]));
       cards.set(groups.map((g) => ({ key: g.key, label: g.label, flat: g.flat, items: g.rows.map(cardOf) })));
       order = cards.filter((f) => pass(/** @type {ImageRow} */ (rows.get(f.id)))).map((f) => f.id);
+      // nothing listed of the images there are: the list says so, with no heading (req/setup/images-models)
+      const none = rows.size > 0 && !order.length;
+      put($("#images-nomatch"), { hidden: !none });
       // a folder with no image listed keeps its heading where it is to be headed: one holding folders, or the list unfiltered
-      for (const g of groups) { const h = g.folder?.headed ? rowsEl.querySelector(`.folder-head[data-id="${CSS.escape(g.key)}"]`) : null; if (h instanceof HTMLElement) h.hidden = false; }
+      for (const g of groups) { const h = !none && g.folder?.headed ? rowsEl.querySelector(`.folder-head[data-id="${CSS.escape(g.key)}"]`) : null; if (h instanceof HTMLElement) h.hidden = false; }
       for (const g of groups) for (const r of g.rows) {
         const card = /** @type {HTMLElement} */ (cards.card(r.id));
         card.classList.add("img-row"); card.dataset.folder = r.folder;

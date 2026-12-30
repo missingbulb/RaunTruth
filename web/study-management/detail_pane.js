@@ -7,7 +7,7 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { HIDDEN_TAGS } from "../formats/tags.js";
+import { HIDDEN_TAGS, TAG_LENGTH } from "../formats/tags.js";
 import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -62,7 +62,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   function field(chips, placeholder, add, typed) {
     const wrap = el("div", { className: "tag-field" });
     wrap.dataset.log = "tag";
-    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
+    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", maxLength: TAG_LENGTH, placeholder, value: typed.text, "aria-label": placeholder });
     input.dataset.needsNetwork = ""; input.dataset.log = "tag-add";
     const go = el("button", { className: "tags-add-go link", "data-log": "tag-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {

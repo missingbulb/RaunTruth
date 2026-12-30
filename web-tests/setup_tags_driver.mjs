@@ -10,7 +10,7 @@
 // How it works: a person's path, but for one check, which opens each folder's menu by its attribute and measures the list
 // at once, before the page can hear of it: the moment between the two is one no wait can stop at.
 //   node web-tests/setup_tags_driver.mjs ANSWERS STUDIES ROOT
-import { expecting, standIn, idle, image, card, head, openDetail, shownTags, addInDetail, tagRow, tagTool, flipKind, answerTagDialog, tagFolder, look } from "./world.mjs";
+import { expecting, standIn, idle, image, card, head, openDetail, shownTags, addInDetail, tagRow, tagTool, flipKind, answerTagDialog, look } from "./world.mjs";
 import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -94,6 +94,10 @@ await check(replaces(k) === 1, "a tag added to two images is one write of the in
 let t = tagsOf(), e = entries();
 await check(["a1.png", "b1.png"].every((n) => t.images[id(n)].tags.includes("stained") && e[n].tags.includes("stained")), "the file and the index entries hold the tag on both images", { t: t.images, e });
 await check(await page.inputValue("#detail-pane .tags-add") === "", "the field is cleared once it is saved");
+// a tag's fields take at most 40 characters; a longer tag of before stays (req/shell/data/tags)
+await page.locator("#detail-pane .tags-add").pressSequentially("x".repeat(45));
+await check((await page.inputValue("#detail-pane .tags-add")).length === 40, "the tag field takes no more than 40 characters", await page.inputValue("#detail-pane .tags-add"));
+await page.fill("#detail-pane .tags-add", "");
 
 // (4) the eye makes a tag hidden: one save, every record holding it moves it to hidden_tags, the index entries lose it, and it lists under
 // Hidden tags; pressed again it is a tag members see again
@@ -169,26 +173,28 @@ await idle(page);
 t = tagsOf();
 await check(replaces(k) === 1 && !JSON.stringify(t).includes("stained"), "confirming takes it off the images and the folders in one write", { w: w.driveWrites().slice(k), t });
 
-// (9) a folder's menu: Tag every image in this folder… writes the folder's record, its heading shows the chip; a tag made hidden, the
-// folder's record holds it under hidden_tags; a folder holding only folders is tagged from its own heading
+// (9) folders carrying tags given them before: each heading shows its chips, the images under it hold them, and its menu offers
+// no tagging (req/shell/data/tags); a tag made hidden, every folder's record holds it under hidden_tags; a chip's × takes it off
+await deviceOf(page).close();
+root.holdsIndex(null, { ...tagsOf(), folders: { [A.id]: { tags: ["day:1", "mouse:7"] }, [B.id]: { tags: ["mouse:7"] }, [C.id]: { tags: ["cohort-a", "cohort-b"] } } });
+page = await visit();
 // (a menu opened is out of the list's own layout from the start, before the page has placed it: WebKit may draw a frame
 // between the two, where the menu would have the list scroll; so each is measured as it opens, before the page hears)
 const opening = await look(page, () => {
   const rows = document.querySelector("#images-rows"), size = () => [rows.clientWidth, rows.clientHeight, rows.scrollWidth, rows.scrollHeight].join();
-  return [...rows.querySelectorAll("details.folder-menu")].map((menu) => { const was = size(); menu.open = true; const now = size(); menu.open = false; return { was, now }; });
+  return [...rows.querySelectorAll("details.folder-menu")].map((menu) => { const was = size(); menu.open = true; const now = size(); menu.open = false;
+    return { was, now, items: [...menu.querySelectorAll(".item")].map((i) => i.textContent).join() }; });
 });
 await check(opening.length === 4 && opening.every((o) => o.was === o.now), "a folder's menu opening leaves the list's size and scroll as they were", opening);
-await tagFolder(page, A.id, "day:1");
-await tagFolder(page, A.id, "mouse:7");
+await check(opening.every((o) => o.items === "Update previews,Show in Drive"), "and it offers no tagging of the folder", opening);
 await flipKind(page, "mouse:7");
 const folder = tagsOf().folders[A.id];
-await check(same(folder?.tags, ["day:1"]) && same(folder?.hidden_tags, ["mouse:7"]), "the folder's record holds the tag and the hidden tag", folder);
+await check(same(folder?.tags, ["day:1"]) && same(folder?.hidden_tags, ["mouse:7"]) && same(tagsOf().folders[B.id]?.hidden_tags, ["mouse:7"]), "each folder's record holds the tag and the hidden tag", tagsOf().folders);
 await check(await page.isVisible(`${head(A.id)} .folder-tags .tag-chip[data-tag="day:1"]`) && await page.isVisible(`${head(A.id)} .folder-tags .tag-chip.off-page[data-tag="mouse:7"]`),
   "the folder's heading shows the chip of each");
-await tagFolder(page, C.id, "cohort-a");
-await check(same(tagsOf().folders[C.id]?.tags, ["cohort-a"]), "a folder of folders, with no image of its own, is tagged from its heading", tagsOf().folders[C.id]);
-await tagFolder(page, B.id, "mouse:7");
-await check(same(tagsOf().folders[B.id]?.hidden_tags, ["mouse:7"]), "a held hidden tag given to a folder is a hidden tag there too", tagsOf().folders[B.id]);
+await page.click(`${head(C.id)} .folder-tags .tag-chip[data-tag="cohort-b"] .untag`);
+await idle(page);
+await check(same(tagsOf().folders[C.id]?.tags, ["cohort-a"]), "a folder's tag is taken off from its heading, a folder of folders' too", tagsOf().folders[C.id]);
 
 // (10) renamed onto a hidden tag, a tag becomes hidden; the pane lists each string once
 await tagTool(page, "late", "rename");

@@ -105,7 +105,7 @@
 //     head, what is listed ...
 //   indexLine, openDetail, shownTags    ... an index line, a detail opened, the tags shown ...
 //   addInDetail, folderMenu             ... added in a detail, a folder's menu ...
-//   answerTagDialog, tagFolder          ... the tag dialog answered, a folder tagged ...
+//   answerTagDialog                     ... the tag dialog answered ...
 //   tagRow, tagTool, flipKind           ... a row and a tool tagged, a kind flipped
 //   kit                                 TestStudy annotated on the stand-in Drive (gt_history_kit.mjs)
 //   aspect, aspectOf                    Study Setup's section chosen in its rail, the one shown (setup_page.mjs)
@@ -181,7 +181,7 @@ export { fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, start
 // a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
-  answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
+  answerTagDialog, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
 // TestStudy annotated on the stand-in Drive: its image opened, counted, its marks dragged (gt_history_kit.mjs)
 export { kit } from "./gt_history_kit.mjs";
 // Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name

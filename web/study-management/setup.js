@@ -541,7 +541,7 @@ const reads = sectionReads(views.page, (name) => {
 // the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
 // every folder's images
 const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
-  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look(), onLeft: () => status(READY) });
 // an address naming a section opens the page there; one it does not know, Images & Models
 let addressed = false;
 const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });

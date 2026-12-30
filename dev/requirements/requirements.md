@@ -53,6 +53,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Changed by the owner on 2026-12-30. An image listed in Settings is named by its study and its name, never by its
+  Drive folder.
+
   Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
   its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); Keys on the image,
   added on 2026-12-30 (`req/shell/image/keys-look`); A slow computer (Animations, Unload Python
@@ -1037,6 +1040,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/tags` A study owner tags images and folders and describes each image; a folder's tags apply to every image in it.
   <details>
 
+  Changed by the owner on 2026-12-30. A folder is no longer tagged from its heading's menu: an owner selects the
+  images, all of them with one key, and tags them. The tags folders carry from before stay, apply to the images in
+  them as before, and are taken off from the folder's heading by the × on each. A field a tag is typed in takes at
+  most 40 characters; a longer tag of before stays as it is. What follows is the requirement before it, kept for the
+  record. Test: `web-tests/test_setup_images_page.py`.
+
   Changed by the owner on 2026-12-15, a third time. Whether a tag is hidden is the study's, not an image's or a folder's:
   a string is a tag everywhere or a hidden tag everywhere, a folder's as an image's (`req/shell/data/hidden-tags`). What
   follows is the requirement before it, kept for the record.
@@ -1234,6 +1243,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
+
+  Changed by the owner on 2026-12-30. No row names an image's folder, not even for two images of one name or offline:
+  their tags tell them apart, where the owner gave any. Test: `web-tests/test_image_dialog_page.py`.
 
   Changed by the owner on 2026-12-15, after the build was verified. The list is flat, sorted by name, with no group head
   (`req/shell/load/study-images`).
@@ -3108,6 +3120,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; the computer's button where the study opens local files; and Drive's button.
   <details>
 
+  Changed by the owner on 2026-12-30. An image's Drive folder is the owner's arrangement and is never named to a
+  person here: an image from Drive shows its name and, under it, the tags the study's owner gave it, where this
+  device's copy of the study's index holds them; a file on this computer still says "This computer". Two images of one
+  name are told apart by their tags, where the owner chose to give any. Test: `web-tests/test_image_line_page.py`,
+  `web-tests/test_storage_page.py`.
+
   Set by the owner on 2026-11-04, in place of Load and its dropdown (`req/shell/load/from`). The Image box's first
   line, above the image's details (`req/shell/image/file-info`, titled Image Properties... since 2026-12-12) and its channels, holds a selector
   looking like the header's study switcher: its face names the image open, or, before one, says "Recently
@@ -3246,6 +3264,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/offline/per-study` Each study can be made available offline from the Storage tab, after a popup with what it takes and how long.
   <details>
+
+  Changed by the owner on 2026-12-30. The popup lists each image with its size and names no folder. Test:
+  `web-tests/test_offline_page.py`.
 
   Set by the owner on 2026-11-02, nothing in it happening until the user asks. The Storage tab
   (`req/shell/storage/manage`) opens with **Install as an app** beside its total (the owner's look of 2026-12-19; an
@@ -3943,6 +3964,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/status-bar/saved` Whatever a person saves or downloads is said on the status line once it is in, in plain words; a save that fails is said not to have been saved.
   <details>
+
+  Set by the owner on 2026-12-30. In Study Setup the words of a save go with its section: another section opened, the
+  status line is back to "Ready." Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): a GT or official mark and a
   batch marked official are gone; locking or unlocking a model is said ("Locked the model of <image>."), and a batch run,
@@ -4919,6 +4943,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail at the left, and beside it either Images & Models, a view of its own filling the window's height, or the one scrolling page of settings.
   <details>
 
+  Set by the owner on 2026-12-30. Images & Models chosen in the rail brings the rail, and the folders in it, back to
+  their top. Test: `web-tests/test_setup_page.py`.
+
   Changed by the owner on 2026-12-15. No tabs and no sub-tabs. **Images & Models** is the rail's first entry, the
   study's image folders listed under it; choosing it or a folder swaps the main column for the image browser
   (`req/setup/images-models`), filling the window's height with its own scrolling. Below it the rail is the table of
@@ -5180,6 +5207,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
+
+  Changed by the owner on 2026-12-30. A folder's `⋯` menu holds Update previews and Show in Drive, with no tagging of
+  the folder (`req/shell/data/tags`). A filter or chip that matches no image leaves no folder heading: the list reads
+  "No images match." Test: `web-tests/test_setup_images_page.py`.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1644): As members see it is a button opening the study's
   Open Image dialog over Setup (`req/setup/images-models/as-members`), no longer a switch redrawing the list, and By

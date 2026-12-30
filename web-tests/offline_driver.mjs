@@ -186,8 +186,8 @@ try {
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: LOAD }));
   check((await page.textContent("#offline-title")) === "Prepare for Offline", "the popup is titled Prepare for Offline: " + (await page.textContent("#offline-title")));
   const data = await page.$$eval("#offline-files .file-row:not(.python)", (rs) => rs.map((r) => ({ text: r.textContent, on: r.querySelector("input").checked })));
-  check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && t.text.includes("sub")) && data.every((t) => t.on),
-    "the popup lists the images in the study's Drive folder, its subfolder's with their folder, all ticked: " + JSON.stringify(data));
+  check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && !t.text.includes("sub")) && data.every((t) => t.on),
+    "the popup lists the images in the study's Drive folder, its subfolder's too, naming no folder, all ticked: " + JSON.stringify(data));
   check(data.length === 2, "and none of the files the page keeps beside them: " + JSON.stringify(data));
   check(driveDownloads() === 0, "listing the folder downloads no image");
   await page.waitForFunction(() => /\d/.test(document.querySelector("#offline-go").textContent));

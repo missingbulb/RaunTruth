@@ -37,9 +37,10 @@ const KEPT = `#remote-list .item[data-id="${FILES[0].id}"]`;
 const entry = (f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Slides"], size: f.bytes.length, sha: null, modified: null });
 slides.indexes(FILES.map(entry));
 const HOUR = 3600000, NOW = new Date().getTime();
+const THREE = "slides from the spring imaging round, second microscope, every channel and every z-step kept.png";
 const RECENT = [
   { id: FILES[0].id, name: "kept.png", path: [], study: "teststudy", at: NOW - HOUR / 2 },
-  { id: "linethree00000000001", name: "three.png", path: ["Old", "slides from the spring imaging round, second microscope, every channel and every z-step kept"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
+  { id: "linethree00000000001", name: THREE, path: ["Old"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
   { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
   { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
   { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: ELSEWHERE, at: NOW },
@@ -134,19 +135,18 @@ try {
   check(driveButton.x > pick.x + pick.w - 1 && Math.abs(driveButton.y + driveButton.h / 2 - (pick.y + pick.h / 2)) < 4, "Drive's button stands at the selector's right, on its line", { pick, driveButton });
   await page.click("#image-pick");
   let r = await rows();
-  check(r.map((x) => x.name).join() === "kept.png,three.png,far.png,undated.png", "the selector lists the study's images opened lately, newest first", r);
+  check(r.map((x) => x.name).join() === `kept.png,${THREE},far.png,undated.png`, "the selector lists the study's images opened lately, newest first", r);
   check(r.map((x) => x.age).join() === "<1h,3h,6d,", "each says how long since it was opened, none for one opened before that was kept", r.map((x) => x.age));
   check(r[0].selected && r.slice(1).every((x) => !x.selected), "the last opened is selected");
   check(r.every((x) => !x.kept), "listed from another device, an image not kept here carries no offline mark", r);
-  check(r[1].where.includes("Old"), "each says where it is in Drive", r[1]);
-  check(r[1].where.startsWith("Data / ") && !r[1].where.includes("Google Drive"), "from the Data folder, Drive itself being the row's logo", r[1]);
+  check(r.every((x) => x.where === undefined), "none names its Drive folder: folders are the owner's, not the members' (req/shell/load/selector)", r);
   // the list may run wider than the selector, for long names, up to a cap; past it a long name is cut short
   const span = await look(page, () => {
-    const pop = $("#image-menu > .pop").getBoundingClientRect(), pick = $("#image-pick").getBoundingClientRect(), long = document.querySelectorAll("#recent .where")[1];
+    const pop = $("#image-menu > .pop").getBoundingClientRect(), pick = $("#image-pick").getBoundingClientRect(), long = document.querySelectorAll("#recent .name")[1];
     return { pop: pop.width, pick: pick.width, left: pop.left - pick.left, cut: long.scrollWidth > long.clientWidth, inside: pop.right <= document.documentElement.clientWidth };
   });
   check(span.pop > span.pick && span.pop <= 480 && Math.abs(span.left) < 1 && span.cut && span.inside,
-    "the list runs wider than the selector, from its left edge, for a long place, up to 480px, past which the place is cut short", span);
+    "the list runs wider than the selector, from its left edge, for a long name, up to 480px, past which the name is cut short", span);
   // the row under the mouse is marked whole, apart from the selected one, as Drive's own lists do
   const colours = () => look(page, () => [...document.querySelectorAll("#image-menu .recent")].map((b) => ({ bg: getComputedStyle(b).backgroundColor, name: getComputedStyle(b.querySelector(".name")).color })));
   const calm = await colours();

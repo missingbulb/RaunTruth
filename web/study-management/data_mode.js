@@ -476,8 +476,7 @@ export function dataMode(ctx) {
     if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
     return null;
   };
-  // a tag added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a folder's left
-  // to the dialog it was typed in
+  // a tag added to an image: why it was refused or not saved, or null, said beside its facts too
   /** @param {TagTarget} target @param {string} text @returns {Promise<string | null>} */
   async function tag(target, text) {
     const why = await (async () => {
@@ -656,7 +655,6 @@ export function dataMode(ctx) {
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
     untag, update: (id, btn) => update(id, btn),
-    folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t }) => tag({ kind: "folder", id }, t) }); },
     rail(id) { ctx.setup?.viewChosen(); scrollTo(id); },
     chip(name) { chip = name; draw(); },
     filter() { draw(); },
