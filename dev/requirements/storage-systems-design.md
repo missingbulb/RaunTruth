@@ -128,7 +128,7 @@ interface StoreSystem {
   file(id, name?, onStart?, onChunk?): StoreFile | StoreFolderLink;
   guessed(id, name): StoreFile;    head(id, n, signal?): ArrayBuffer;
   list(folder, accept): ListedFile[];   all(folder, { pictures? }): StoreItem[];
-  named(folder, names): NamedEntry[];   namedIn(asks: { folder; names }[]): (NamedEntry[] | Refusal)[];
+  named(folder, names): NamedEntry[];   namedIn(asks: { folder; names }[], ids?): { named: (NamedEntry[] | Refusal)[]; readable: (boolean | null)[] };
   name(id): string;   names(ids): (string | null)[];   parent(id): string | null;
   check(id): string | null;        // the system's own checksum of the file, opaque (2.5)
   readable(ids): (boolean | null)[];    // may whoever is connected read each
@@ -252,18 +252,16 @@ study's index holds it", where today it is `remote.owns(source)`.
 ### 2.4 Sharing, in the page's terms
 
 ```ts
-type Level = "own" | "manage" | "edit" | "comment" | "view";
-type Sharing = null | {                       // null: this connection may not read it
-  link: null | { level: "view" | "edit"; grant: string | null };   // grant: what closeLink takes
-  people: { email: string; name: string | null; level: Level; group: boolean }[];
+type Sharing = {
+  link: null | { edits: boolean; grant: string };   // grant: what takes the link off
+  people: { email: string | null; name: string | null; edits: boolean; role: string }[];
 };
 ```
 
-`setup_sharing.js`'s rules (`corrections`, `holders`) read this, not Drive's rows. Drive maps `type: "anyone"`
-to `link`, and `owner`, `organizer`, `fileOrganizer`, `writer`, `commenter`, `reader` to the levels. The names
-the page shows for a level ("Editor", "Content manager") and for general access ("Restricted") are
-`words.sharing.levels` and `words.sharing.general`. The three pictures of Drive's Share dialog move beside the
-Drive system.
+Built in the first stage. `setup_sharing.js`'s rules (`corrections`, `holders`) read this, not Drive's rows: they
+only ever ask whether someone may edit, so a yes or no replaces a scale of levels, and `role` is what the system
+calls it, only shown. The names the page shows for general access ("Restricted") come from the system's
+`sharing.general`, and the three pictures of Drive's Share dialog are beside the Drive system.
 
 ### 2.5 Checksums: two jobs that Drive happens to do with one number
 
@@ -798,8 +796,8 @@ Each commit leaves the tests green. The crossings list shrinks with each.
 | 3 | Check (b), with today's findings as crossings | `declared-checks.json`, crossings, provenance | the same way |
 | 4 | The contract's types in `store_contract.d.ts`; the type imports repointed | about 20 files, comments only | (b) |
 | 5 | `drive.js` moves to `web/storage/systems/drive.js`; `fetchOnline` to its own file; cellSens pairing to the layer; `drive_throttle.js` becomes `throttle.js`, keyed by kind, the wait asked of the system | `storage/*`, 6 importers | (c)'s new assertions |
-| 6 | `namedIn`, `readable` replace `batched`, `batch`, `namedQuery`, `namedEntries`, `memberCalls`, `listing` | `members.js`, `study_directory.js`, `study_menu.js`, `image_dialog.js`, their two unit drivers | (a) |
-| 7 | `Sharing`: Setup's rules on the page's terms; Drive's rows, role names, dialog words and three pictures move to Drive | `setup_sharing.js`, `sources.js`, `drive.js`, its unit driver | (a), (c) |
+| 6 | (done; `namedIn` also takes ids to ask about, so the study list still asks both in one request) `namedIn`, `readable` replace `batched`, `batch`, `namedQuery`, `namedEntries`, `memberCalls`, `listing` | `members.js`, `study_directory.js`, `study_menu.js`, `image_dialog.js`, their two unit drivers | (a) |
+| 7 | (done) `Sharing`: Setup's rules on the page's terms; Drive's rows, role names, dialog words and three pictures move to Drive | `setup_sharing.js`, `sources.js`, `drive.js`, its unit driver | (a), (c) |
 | 8 | `check` beside `sha`; `picture`; `can`; `facts`, and the throttle clock per allowance; `unpermitted` and `allow` words from the system | `truth_folders.js`, `image_areas.js`, `data_mode.js`, `status_line.js`, `truth_tagger.js`, `image_cards.js`, `index.html`, `setup.html` | (a), (c) |
 | 9 | The registry and `layer(system, connection)`; the nine singleton imports go; `place.store`; `ofSource` for `owns` | `storage.js`, `systems.js`, `list.js`, `study_root.js`, about 25 callers | (b) |
 | 10 | `account.js` splits; connections; the token rule's four fixes | `account.js`, `identity/google.js`, `drive.js`, `sign_in_again.js`, `flicker.js`, `load_box.js`, `study_menu.js`, both pages' wiring | (d), written here against Attic |
