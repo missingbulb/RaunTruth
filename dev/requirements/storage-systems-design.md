@@ -706,37 +706,30 @@ and runs for each registered system. Added to what it asserts, for each system:
 It catches an adapter that answers the wrong outcome, lacks a member, or needs a capability the page assumes. It
 does not show that the page uses the right system; that is (d).
 
-### 5.4 (d) Two systems on one page
+### 5.4 (d) The site with two systems, each study on one
 
-(Since question 9.4, read "Attic" below as Dropbox, on a fake of its servers.) A made-up system, "Attic", registered beside Drive for these tests alone: the test serves its own
-`web/storage/systems/list.js` (a route, as `tests-bend-test-surface` asks; `web/` does not change for it). Attic
-is deliberately unlike Drive: ids with `:`, `/`, a space and `é`; no anonymous reading; its own connection with
-its own popup and a token the test can run out; no per-file grant; no fixing of sharing; a checksum that is not
-SHA-256; opposite answers to Drive's in `facts` wherever two answers are possible (limits per account and per folder, told
-by status, one write at a time); pictures by fetch; a 3-second throttle wait; a logo that is not 24 by 21.
+A study lives in one storage system, and no page serves two (the owner, 2026-12-30). What is tested here is
+the site: some of its studies on Drive and others on Dropbox, and that a page of either reaches its own system
+alone. The second system is Dropbox, on a fake of its servers (9.4), so this comes with Dropbox's pull request.
 
 One saga per page (`writing-saga-tests`), each checked at every step:
 
-- **Study page, Attic only.** Open a Attic study, connect, open an image, annotate and save, run its token out
+- **Study page, Dropbox only.** Open a Dropbox study, connect, open an image, annotate and save, run its token out
   and reconnect, meet a throttle, go offline and back. At every step: the Drive fake recorded no request
   (`w.driveCalls()`), Google was asked for no token beyond the sign-in's own (`w.googleAsked()`), the page drew
   no Drive logo, and no text or `data-help` on the page holds a word of the Drive vocabulary. The same four for
   the status bar's chips, the overlay, the flicker, the status line, the log's lines and the Storage tab.
-- **Study Setup, Attic only.** Open Setup, Folders and sources, Images with previews made, People and sharing
+- **Study Setup, Dropbox only.** Open Setup, Folders and sources, Images with previews made, People and sharing
   with a correction shown, promote a stage. The same four assertions.
-- **The reverse.** The same two walks on a Drive study with Attic registered: Attic's fake recorded nothing, its
+- **The reverse.** The same two walks on a Drive study with Dropbox registered: Dropbox's fake recorded nothing, its
   connection was never asked, none of its words or its logo shows.
-- **Both at once.** The switcher lists a Drive and a Attic study with the Attic connection run out: the Drive
-  studies list, and only Attic's button shows. A Drive image open in a Attic study: the Image box says where the
-  image is from in Drive's words and that it is not the study's in Attic's.
+- **The study list.** The switcher lists a Drive and a Dropbox study with the Dropbox connection run out: the
+  Drive studies list all the same. Choosing a study of the other system loads the page anew.
 
 It catches the wrong system's token, request, logo or word anywhere those walks reach, and every place that
 still assumes Drive's shape (the allow button, the 15 minutes, the SHA-256, an id's form). It does not catch a
-place the walks do not reach: the explorer (`web-tests/explore/`) gets a Attic world for that, as the
+place the walks do not reach: the explorer (`web-tests/explore/`) gets a Dropbox world for that, as the
 `exploring-the-ui` hand-off asks.
-
-Attic needs a fake of its server and its window, and world intents to arrange it (9.4, 9.5). Attic is also the
-proof that PR 2 can be small: what Attic needed outside its own file in PR 1 is what Dropbox will not need.
 
 ### 5.5 (e) PR 1 changes nothing: the proof
 
@@ -804,10 +797,10 @@ Each commit leaves the tests green. The crossings list shrinks with each.
 | 7 | (done) `Sharing`: Setup's rules on the page's terms; Drive's rows, role names, dialog words and three pictures move to Drive | `setup_sharing.js`, `sources.js`, `drive.js`, its unit driver | (a), (c) |
 | 8 | `check` beside `sha`; `picture`; `can`; `facts`, and the throttle clock per allowance; `unpermitted` and `allow` words from the system | `truth_folders.js`, `image_areas.js`, `data_mode.js`, `status_line.js`, `truth_tagger.js`, `image_cards.js`, `index.html`, `setup.html` | (a), (c) |
 | 9 | The registry and `layer(system, connection)`; the nine singleton imports go; `place.store`; `ofSource` for `owns` | `storage.js`, `systems.js`, `list.js`, `study_root.js`, about 25 callers | (b) |
-| 10 | `account.js` splits; connections; the token rule's four fixes | `account.js`, `identity/google.js`, `drive.js`, `sign_in_again.js`, `flicker.js`, `load_box.js`, `study_menu.js`, both pages' wiring | (d), written here against Attic |
+| 10 | `account.js` splits; connections; the token rule's four fixes | `account.js`, `identity/google.js`, `drive.js`, `sign_in_again.js`, `flicker.js`, `load_box.js`, `study_menu.js`, both pages' wiring | (d), written here against Dropbox |
 | 11 | Attribution: `refusal.system`; a status-bar server, a log name and a network row per system; logos sized from `box`; labels from `systems` | `network_calls.js`, `log_codes.js`, `action_log.js`, `log_view.js`, `status_resources.js`, `shell.js`, `setup.js`, 12 others for labels | (d) |
 | 12 | The build writes each study's root link; the page parses it; `from: "store"`, `thumbs`; the lab's `GoogleDrive` class in a file of its own | `build.py`, `study_directory.js`, `study_layout.*`, `study_contract.d.ts`, `lab/fetch.py`, `lab/store_drive.py` | (a) on `build.py` and `lab/` |
-| 13 | Attic: the fake, the world intents, the two sagas, the contract test run for it, an explorer world | `web-tests/` only | n/a: it is the test |
+| 13 | Dropbox: the fake, the world intents, the two sagas, the contract test run for it, an explorer world | `web-tests/` only | n/a: it is the test |
 | 14 | The crossings lists cut to what stays; `google-drive-in-one-file` retired with a provenance entry; `REPO_STRUCTURE.md`; the request trace reported | the pack, docs | n/a |
 
 Commits 10 and 13 are written together: the saga is the test the split is built against.
@@ -843,7 +836,7 @@ New:
 | `web/connected.html` | The page Dropbox redirects the popup to; a few lines that hand the code to the opener |
 | `.../storage-vocabularies/dropbox.json` | Its vocabulary, so check (a) holds it in |
 | `web-tests/fakes/dropbox.mjs` | Dropbox's API, token endpoint and window, faked once |
-| `web-tests/dropbox_*_driver.mjs`, `test_dropbox_*.py` | Its page tests: the two sagas of 5.4 with Dropbox in Attic's place, and its own cases (a conflict by `rev`, a 429, a link not a member's) |
+| `web-tests/dropbox_*_driver.mjs`, `test_dropbox_*.py` | Its page tests: the two sagas of 5.4, and its own cases (a conflict by `rev`, a 429, a link not a member's) |
 | `web-tests/explore/worlds/` | A Dropbox world |
 
 Changed, each line with its reason:
@@ -878,8 +871,10 @@ the change goes into a separate preparing PR that names the missing member, as P
 
 ### 7.3 What would have spread, and so is in PR 1
 
-Each of these is a place where Dropbox differs and today's page assumes Drive; Attic differs the same way, so PR
-1 must already handle it.
+Each of these is a place where Dropbox differs and today's page assumes Drive. Those that only show once
+a second system is there move to Dropbox's pull request (2026-12-30), where a test can fail on them: the log's and
+the Storage tab's names of several systems, the system on each recent image, each system's own connection and
+sign-in, and one system's failure leaving the other's studies listed.
 
 | Difference | Where it would have spread | In PR 1 as |
 |---|---|---|
@@ -891,7 +886,7 @@ Each of these is a place where Dropbox differs and today's page assumes Drive; A
 | The page cannot fix sharing | `setup_sharing.js`, `study_root.js:376`, `study_request.js:183` | `can.fixSharing`: "ask" in place of "share" |
 | A second connection waiting | `sign_in_again.js`, `account.js` | the overlay takes a list |
 | "You" differ by system | `setup_sharing.js:241`, the roles kept under the sign-in | `connection.who()`, `connection.learned` |
-| Ids of any shape | anything that builds a selector, a key or a URL from an id | Attic's ids |
+| Ids of any shape | anything that builds a selector, a key or a URL from an id | Dropbox's ids |
 
 ## 8. Risks, and what a spike must show first
 
@@ -974,18 +969,18 @@ Each is its own question. Ordered by what blocks first.
 3. **Requirement ids `req/shell/drive/*` stay as they are.** Recommendation: yes.
 4. **The second system in the tests is Dropbox itself, not a made-up "Attic".** The owner asked that a fake
    replace only the outside calls and answer as the real servers do. So a fake of Dropbox's servers and window,
-   `web-tests/fakes/dropbox.mjs`, comes first and takes Attic's place in 5.4. Recommendation: yes.
+   `web-tests/fakes/dropbox.mjs`, comes first and takes its place in 5.4. Approved on 2026-12-30.
 5. **New world API for it:** `w.dropbox.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`, `.asked()`,
    `.tokenRunsOut()`, `.throttles()`, `.down()`; and two readers, `drawnLogos(page)` and `saidAnywhere(page,
-   words)`. Recommendation: yes, each as listed.
-6. **The Image Viewer stops asking for a sign-in as it opens** (6.1), PR 1's one visible change. Recommendation:
-   yes; it is the token rule applied. No network call is new in PR 1, and the request trace proves it.
+   words)`. The `w.dropbox` commands approved on 2026-12-30; the two readers not yet asked.
+6. **The Image Viewer stops asking for a sign-in as it opens** (6.1). Approved on 2026-12-30, and built.
+   No network call is new in PR 1, and the request trace proves it.
 
 **Blocks PR 2: network calls, each new**
 
 7. **Dropbox's window and token.** `www.dropbox.com/oauth2/authorize` in a popup, in a click on Connect or on
    the overlay's button; then one POST to `api.dropboxapi.com/oauth2/token`. Once per connection and once per
-   run-out token. Recommendation: approve.
+   run-out token. Approved on 2026-12-30.
 8. **Dropbox's API, by what and when** (all with the person's token, from their browser):
    - `users/get_current_account`: once per connection. For "you" and the Storage tab's label.
    - `sharing/get_shared_link_metadata` on a study's root: once per study per visit, and one per Dropbox study
@@ -1004,6 +999,10 @@ Each is its own question. Ordered by what blocks first.
    beyond it.
 
 **Blocks PR 2: decisions**
+
+   Asked for by the owner on 2026-12-30: the Image Viewer opens images from any Dropbox link too, from its own row
+   in the Image box's drop-down (built, `req/shell/load/from`). It needs the two shared-link calls above for a
+   link pasted there, and `files/list_folder` where the link is a folder's.
 
 9. **A Dropbox token that runs out: ask again in the person's click, or keep a refresh token.**
    - *Ask again* (recommended): nothing long-lived is kept; it is what Dropbox tells pure-JavaScript apps to do;
@@ -1077,7 +1076,7 @@ where it shows; hover help unless it reports a refusal)
   file of its own, so a study on another system can never carry it there.
 - **PR 2 is "the adapter, tests, tips and minimal changes" only if PR 1 is larger than "a cleanup".** PR 1
   changes the contract in nine places for differences that only show with a second system (7.3). They are in PR
-  1 because Attic forces them there, which is the point of Attic.
+  1, but for those 7.3 names as moved to Dropbox's.
 - **PR 2 is not everything Dropbox needs.** The lab, the production review and a first study are outside it.
 - **A test "that every aspect is in one place" cannot be only static.** Half of Drive's idioms are ordinary
   English or plain numbers. The static check holds the names and the wire; the two-system saga holds the words,
@@ -1332,7 +1331,7 @@ On Dropbox each reads with Dropbox's name; the joined ones need approval (9.27).
 | `web/version_history.md` | 39 mentions | N | stays: history | a new line from the commit |
 | `web/guide-shots/*.webp` | six screenshots of Google's screens | L | stay; named in Drive's and the identity's home | none |
 | `web-tests/fakes/google_*.mjs`, `stand_in_drive.mjs`, `explore/own_drive.mjs` | the Drive and Google fakes | N | stay | `fakes/dropbox.mjs` |
-| `web-tests/world.mjs:613-667` | 30 or more intents named `drive...`, `google...` | N | stay | its own intents (9.5 for Attic; the same list for Dropbox, to approve) |
+| `web-tests/world.mjs:613-667` | 30 or more intents named `drive...`, `google...` | N | stay | its own intents (9.5) |
 | `dev/requirements/requirements.md` | `req/shell/drive/*`, `req/shell/data/drive-access`, `req/shell/report/drive-log` | N | ids stay; new `req/shell/storage/*` say what holds for every system | `req/shell/storage/dropbox/*` |
 | `dev/requirements/store-matrix.GENERATED.md` | S5, S8, S9, S11 name Drive's bin and owners | B | regenerated; cells by capability | not applicable cells |
 | each study's tips, `study.json` | none names a store (checked) | M | n/a | n/a |
