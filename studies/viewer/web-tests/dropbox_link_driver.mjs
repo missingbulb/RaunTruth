@@ -56,6 +56,8 @@ await opensRow("driven.png");
 await page.click("#image-pick");
 const lately = await recents();
 check(JSON.stringify(lately) === '["driven.png #remote-logo","boxed.png #dropbox-logo"]', "each image opened lately carries its own store's logo", lately);
+const drawn = await look(page, () => [...document.querySelectorAll("#recent .recent svg:has(use[href$=-logo])")].map((e) => Math.round(e.getBoundingClientRect().width)));
+check(drawn.length === 2 && Math.abs(drawn[0] - drawn[1]) <= 2, "both logos drawn at one size", drawn);
 await shot(page, shots, "recents");
 const asked = w.driveCalls().length;
 await page.click('#recent .recent:has-text("boxed.png")');
