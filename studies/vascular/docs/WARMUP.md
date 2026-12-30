@@ -39,8 +39,8 @@ python3 studies/vascular/lab/compare_versions.py STACK OLD NEW OUT --truth TRUTH
 
 ## The page
 
-The page reads the stack itself and shows it in the shell's 3D viewer, flattened and slice by slice, CD31 first
-(`web/channel-display/channel_order.js`) and contrasted up to the 99.9% quantile (`study.json`'s `view.upper`;
+The page reads the stack itself and shows it in the shell's 3D viewer, flattened and slice by slice, the channels in
+the file's order, and contrasted up to the 99.9% quantile (`study.json`'s `view.upper`;
 `req/vascular/stack-view`); `algorithm/vascular.py` is what Python runs, through the shell's bridge: its `read` opens the stack's CD31, and
 Execute runs one of its `VERSIONS` on it in the page
 (`req/vascular/model/run`: Processing's Execute; the page's Python is `algorithm/` as it is; the study's list,

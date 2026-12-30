@@ -76,7 +76,7 @@ with no model does nothing.
 | it is | it goes in | it may import |
 |---|---|---|
 | the study's lifecycle: opening, running its algorithm, results; `viewState`; the only `gt.on` | `web/<id>.js` | everything below |
-| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `channel-display`, `image-browser`) | its own folder, `model/` |
+| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `image-browser`) | its own folder, `model/` |
 | actions, `run`, what is computed from a model | `web/model/` (`gt_actions.js` among it) | `model/` |
 | an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
 | data, no script | any other folder | - |

@@ -7,7 +7,6 @@
 import * as N from "./model/gt_actions.js";
 import * as C from "./model/nodes.js";
 import * as W from "./model/walk.js";
-import * as channelDisplay from "./channel-display/channels.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
 import * as contextMenu from "./context-menu/menu.js";
@@ -30,7 +29,7 @@ import * as summaryBox from "./summary-box/summary.js";
 
 // the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
 /** @satisfies {StudyParts<NorPartShell, NorShared, NodeItem, TruthDoc>} */
-export const parts = { "channel-display": channelDisplay, "model-view-layer": modelViewLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
+export const parts = { "model-view-layer": modelViewLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
 // what the page shows beyond the log's model: run, the nodes on show (model/nodes.js), the finder's answer or
 // the model's own, null before any; back, the walk's steps before the one it is on, newest last; dir, the way the walk
 // last went; went, how many times it moved; show, the Show menu; opt, the cards' options

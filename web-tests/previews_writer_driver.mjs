@@ -1,5 +1,5 @@
 // Makes a folder's rauntruth-previews.tiff with the page's writer (web/study-management/previews_writer.js) under Node: the images
-// in IMAGES (its TIFFs, the only images given one) each opened as the viewer opens them, with the study in the folder STUDY's view, and put in its channel order,
+// in IMAGES (its TIFFs, the only images given one) each opened as the viewer opens them, with the study in the folder STUDY's view,
 // as Update previews does, the ones the OLD previews file already covers with the same SHA-256 kept from it as they were, written to
 // OUT. With TIFFS, each image's preview is also written there as the TIFF Data Management hands a study's Python (NAME.preview.tif).
 // Prints as JSON {kept, made} names, each stack's drawn depth, the µm between its slices SPACING when its file does not say, and,
@@ -13,23 +13,22 @@ import fs from "node:fs";
 import "./cdn_from_node_modules.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { makePreview, buildPreviews } = await import(path.join(repo, "web", "study-management", "previews_writer.js"));
 const { readPreviews, isPreviews, composite } = await import(path.join(repo, "web", "storage", "previews.js"));
-const { previewTiff, studyOrder } = await import(path.join(repo, "web", "study-management", "data_mode.js"));
-const { openImage, inOrder } = await import(path.join(repo, "web", "formats", "image_open.js"));
+const { previewTiff } = await import(path.join(repo, "web", "study-management", "data_mode.js"));
+const { openImage } = await import(path.join(repo, "web", "formats", "image_open.js"));
 const { resolve } = await import(path.join(repo, "web", "formats", "channels.js"));
 const { isTiff } = await import(path.join(repo, "web", "formats", "accepts.js"));
 const given = (a) => (a === undefined || a === "-" ? null : a);
 const [images, out, old, tiffs, spacing, lookArg, study] = process.argv.slice(2).map(given);
 const look = lookArg ? JSON.parse(lookArg) : null;
-let order = null, view = {};
+let view = {};
 if (study) {
   const { complete } = await import(path.join(repo, "web", "storage", "study_layout.js"));
   const manifest = complete(JSON.parse(fs.readFileSync(path.join(study, "study.json"), "utf8")), path.basename(study));
-  order = await studyOrder(pathToFileURL(study + "/").href, manifest.page);
   view = manifest.view || {};
 }
 const pv = old ? readPreviews(new Uint8Array(fs.readFileSync(old)).buffer) : null;
@@ -39,7 +38,7 @@ for (const name of fs.readdirSync(images).sort()) {
   const bytes = new Uint8Array(fs.readFileSync(path.join(images, name))), sha256 = createHash("sha256").update(bytes).digest("hex");
   const e = pv?.entry(name, sha256);
   if (e) { kept.push({ entry: e, pages: await pv.pages(e) }); continue; }
-  made.push({ name, sha256, ...makePreview(inOrder(await openImage(bytes, view), order)) });
+  made.push({ name, sha256, ...makePreview(await openImage(bytes, view)) });
 }
 const bytes = await buildPreviews(kept, made);
 fs.writeFileSync(out, bytes);

@@ -6,7 +6,6 @@
 import { modelOf } from "./model/seen.js";
 import { final, progress } from "./model/gt_actions.js";
 import { fresh, onOf, openList } from "./model/walk.js";
-import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
 import * as groundTruthTasks from "./ground-truth-tasks/controls.js";
@@ -33,7 +32,7 @@ import * as summaryBox from "./summary-box/box.js";
 /** @typedef {{ readonly edges: Json[], readonly score?: { readonly seconds?: number } }} RunMeta */
 
 // the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
-export const parts = { "channel-display": channelDisplay, "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
+export const parts = { "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
 // the panels and stylesheet of the page itself, files beside it
 export const style = "vascular.css";
 

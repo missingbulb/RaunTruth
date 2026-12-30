@@ -708,7 +708,6 @@ export type MenuItem =
 
 // each part's hooks, taken from that part alone
 export interface PartHooks<Thing = unknown, Doc extends object = object> {
-  "channel-display": { order?(image: OpenedImage): number[] | null | undefined };
   "model-view-layer": {
     pickAt?(event: MouseEvent): Thing | null | undefined;
     pick?(thing: Thing | null): void;

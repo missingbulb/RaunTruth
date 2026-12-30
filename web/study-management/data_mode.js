@@ -12,7 +12,7 @@ import { refusalKnown, refusalOf } from "../storage/outcomes.js";
 import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
-import { openImage, inOrder } from "../formats/image_open.js";
+import { openImage } from "../formats/image_open.js";
 import { CONNECTION } from "../base/connection.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -36,7 +36,6 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { TagKind } from "../formats/tags.js" */
 /** @import { SummaryEntry, SummaryFile, StudyRead } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
-/** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
 /** @import { StoreItem, Access } from "../storage/store_contract.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
@@ -114,24 +113,6 @@ export function previewTiff(e, pages) {
   const [Z, C] = e.volume, spacing = e.spacing ? (e.spacing * e.slices) / Z : null;
   return writeTiff({ w: W, h: H, bps: 1, planes,
     description: `ImageJ=1.11a\nimages=${Z * C}\nchannels=${C}\nslices=${Z}\nhyperstack=true\nmode=composite\n${spacing ? `spacing=${spacing}\nunit=micron\n` : ""}` }).buffer;
-}
-
-// the rule that puts an image's channels in a study's order (req/shell/image/open), from its page module's channel display; null
-// for a study with none, or whose rule could not be loaded
-/**
- * @param {string} base the study's folder, its page module's URL relative to it
- * @param {string | undefined} page
- * @returns {Promise<((im: OpenedImage) => number[] | null | undefined) | null>}
- */
-export async function studyOrder(base, page) {
-  if (!page) return null;
-  try {
-    const part = (await import(new URL(page, base).href)).parts?.["channel-display"];
-    return (await part?.mount?.())?.order || null;
-  } catch (e) {
-    console.warn("the study's channel order could not be loaded:", e);
-    return null;
-  }
 }
 
 // ctx: what the shell lends it, named below where it is used
@@ -553,9 +534,6 @@ export function dataMode(ctx) {
     if (!f) return null;
     return asked && asked.id === f.id && asked.check === checkOf(f) ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
-  // the study's channel order, loaded once per study
-  let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
-  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
   /** @param {Previews | null} pv @param {FolderFile} f */
   async function pictureOf(pv, f) {
@@ -808,7 +786,7 @@ export function dataMode(ctx) {
               || await remote.file(s.f.id, s.f.name).settle("data.preview-image", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
+            const im = await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {});
             made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
@@ -934,7 +912,7 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; reading = undefined; order = null;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; reading = undefined;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); catching = new Map(); imageSays = null; chip = "all"; requestedIds = new Set();
       rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();

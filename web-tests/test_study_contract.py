@@ -555,6 +555,15 @@ def test_no_part_paints_while_downloading():
     assert not named, f'a painter of the bytes as they arrive: {named}'
 
 
+def test_no_part_orders_an_images_channels():
+    """req/shell/image/open: an image's channels stay as its file has them: no study has a part that orders them."""
+    pages = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '*.js'))]
+    assert len(pages) >= 5, f'read only {len(pages)} study page modules'
+    named = [os.path.relpath(f, ROOT) for f in [os.path.join(WEB, 'study', 'study_contract.d.ts'), *pages]
+             if 'channel-display' in open(f, encoding='utf8').read()]
+    assert not named, f'a channel display still: {named}'
+
+
 HISTORY_COUNTS = ('cycles', 'tokens', 'owner_prompts', 'options', 'images_tagged')
 LOCKED_METRICS = {'precision', 'recall', 'f1', 'F1'}
 

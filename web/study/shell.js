@@ -67,7 +67,7 @@ import { lockIcon } from "../models/lock.js";
 import { studyPlace, readFolders } from "../storage/study_root.js";
 import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
-import { openImage, inOrder } from "../formats/image_open.js";
+import { openImage } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, SHORT, packagesOf } from "./python_files.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
@@ -119,7 +119,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  * @typedef {PartHooks<unknown, ModelDoc>} Hooks
  */
 /**
- * @typedef {StudyHooks & Hooks["channel-display"] & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
+ * @typedef {StudyHooks & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
  *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
  */
 /**
@@ -980,7 +980,7 @@ async function openNow(name, bytes, source) {
   /** @type {StudyViewer} */ (view).clear();
   busy(true, "Reading the image…");
   let im;
-  try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
+  try { im = await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}); } catch (e) {
     busy(false); page.set({ opening: null });
     return onWorker({ type: "error", short: ofFile(name, "could not be opened"), text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}` });
   }
@@ -1896,7 +1896,6 @@ async function mountNow(id, read, address = false) {
 // the page module, frozen, and the shell narrowed (narrowed()).
 /** @type {Record<PartName, (keyof AllHooks)[]>} */
 const PARTS = {
-  "channel-display": ["order"],
   "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
   "model-edit-layer": ["capturesPointer"],
   "ground-truth-tasks": ["blank", "step"],

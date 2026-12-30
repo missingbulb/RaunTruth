@@ -18,10 +18,10 @@ sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
 from drivers import run_driver
 
 
-def open_images(tmp_path, *files, view=None, order=None):
+def open_images(tmp_path, *files, view=None):
     jobs = []
     for k, f in enumerate(files):
-        job = {'view': view or {}, 'order': order, 'planes': str(tmp_path / f'opened{k}.planes'), 'volume': str(tmp_path / f'opened{k}.volume')}
+        job = {'view': view or {}, 'planes': str(tmp_path / f'opened{k}.planes'), 'volume': str(tmp_path / f'opened{k}.volume')}
         job['file'] = f
         if not f.lower().endswith(('.tif', '.tiff')):
             with Image.open(f) as im:
@@ -44,5 +44,5 @@ def open_images(tmp_path, *files, view=None, order=None):
     return out
 
 
-def open_image(tmp_path, f, view=None, order=None):
-    return open_images(tmp_path, f, view=view, order=order)[0]
+def open_image(tmp_path, f, view=None):
+    return open_images(tmp_path, f, view=view)[0]

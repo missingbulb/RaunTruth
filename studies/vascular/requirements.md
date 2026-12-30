@@ -457,9 +457,10 @@ owner's decisions on the stacks and the vessel model, are
 
   Any multi-page TIFF (an ImageJ hyperstack or plain pages in depth) opens in the 3D viewer
   (`req/shell/viewer-3d`), every channel scaled by one window over the whole stack, so signal that fades with depth
-  still looks faded; 2D shows its brightest-over-depth picture. CD31 is always the first channel: a
-  one-channel stack is CD31, and a two-channel one, DAPI then CD31 as the owner's originals are, is
-  shown CD31 first. It opens in the view the owner approved on 2026-09-29: CD31 alone, coloured by
+  still looks faded; 2D shows its brightest-over-depth picture. The channels are in the file's order
+  (`req/shell/image/open`; owner, 2026-12-30), so the owner's originals, DAPI then CD31, open DAPI first; which channel
+  is shown and named CD31 is what the study file says of each place in the file. It opens in the view the owner approved
+  on 2026-09-29: CD31 alone, coloured by
   depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29 (in `study.json` until
   2026-12-07, since then the study file's z-step, `req/setup/z-step`).
   Test: `studies/vascular/web-tests/test_stack_page.py`.

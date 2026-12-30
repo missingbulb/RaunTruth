@@ -1395,7 +1395,7 @@ nobody has decided: what the page does there is not a requirement yet.
   owner on 2026-12-20: a stack's preview draws a channel coloured by depth (its `depth`, `req/shell/channels/rows`) in
   its depth palette as the 3D view does, each point of the picture in the palette's colour at the depth of the
   brightest point behind it, a channel whose `depth` names no palette taking one no other channel has. So each
-  channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
+  channel is kept apart, in the file's channel order and 8-bit on the viewer's own scale, the one the black and
   white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
   slice and channel, each slice the brightest of its group. An image in a file of an older version has no
   preview, Update previews making it again (where before, set by the owner on 2026-12-09, a flat image had one
@@ -2885,9 +2885,9 @@ nobody has decided: what the page does there is not a requirement yet.
   and its brightest 1.3% full colour, the window the owner set by eye on a study's stack (owner, 2026-11-08). What a study's `study.json` says of a channel (its name, description, whether it shows, its
   black point, its colour, coloured by depth) is only where that channel's row starts, every one of them the
   user's to change (`req/shell/channels/rows`). A file's display colours do not say which channel is which
-  (a stack's may show DAPI red, and one study's files come in three arrangements), so a study may give a rule, in its page
-  part, that puts the file's channels in its own channels' order by what each holds, for these first settings
-  alone; a study with none takes the file's order (owner, 2026-11-07). A study whose `view.stretch` is false
+  (a stack's may show DAPI red, and one study's files come in three arrangements). The channels still stay in the file's
+  order: neither a study nor the shell reorders them or guesses which holds what, and what a study says of a channel goes
+  by its place in the file (owner, 2026-12-30). A study whose `view.stretch` is false
   shows an 8-bit image as stored, a photo as the camera took it. A file the shell cannot read says why in the
   status line. Test: `web-tests/test_image_open.py`.
   </details>
@@ -4555,8 +4555,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
-  each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
-  ordered), `model-view-layer` (the model drawn over the image, and what is
+  each folder named by its part (named by the owner on 2026-12-07): `model-view-layer` (the model drawn over the image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
   `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
   `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
@@ -4567,7 +4566,7 @@ nobody has decided: what the page does there is not a requirement yet.
   such stylesheet is one `@layer studies { … }` block, a layer the shell's declared order puts after its own, so a
   study's rule beats the shell's as it did when it loaded last (owner, 2026-12-12; `web-tests/test_study_contract.py`). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
-  the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
+  the shell mounts the page module first, then each part into its slot, in a fixed order (model view
   layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
   holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
   the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
@@ -4580,8 +4579,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
   page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
   its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
-  hooks from its part alone, never from the page module: how the image is read (`order`)
-  is the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  hooks from its part alone, never from the page module: what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds

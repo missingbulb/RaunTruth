@@ -206,8 +206,6 @@ const CASES = {
       },
       // the edits it lets a person make are the edit below
       "model-edit-layer": async () => true,
-      // its order shows in the channels listed, more than one of them
-      "channel-display": async () => (await page.evaluate(() => shellForTests.page.get("image").channels?.length ?? 0)) > 0,
     };
     await check(parts.length >= 4, "the study gives the shell its parts", parts);
     for (const part of parts) await check(part in SHOWN && await SHOWN[part](), `its ${part} shows`, part in SHOWN ? null : "no case here says how this part shows");

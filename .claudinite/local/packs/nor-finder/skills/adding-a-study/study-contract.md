@@ -7,8 +7,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   root, and to everyone once its stage is released (`web/shell/members.js`). The landing page lists no study.
 - `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
   UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
-  and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `channel-display/` (how its images are read),
-  `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
+  and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
   and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
   `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share). The page module also
   declares `viewState`, its own view-state keys (`{}` where none; a study declaring none is refused); its parts draw
@@ -73,9 +72,8 @@ The shell's controls draw from one page state (`web/study/page_state.js`: the im
 change only it, never each other; a study reaches it as `shell.page`.
 
 The shell reads and shows every image itself (`web/formats/image_open.js`, `req/shell/image/open`): TIFFs and what the
-browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
-module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (a rule by channel role, say). Python starts only at the first `call`
+browser decodes, each channel under the file's name and colour and in the file's order, which no study changes, a stack
+flattened and slice by slice. Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
