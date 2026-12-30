@@ -166,6 +166,6 @@ class View:
         # a photo's red, green and blue go unnamed; what a fluorescence file calls its channels is said
         if own == 'triangle' and any(c.get('name') for c in self.channels):
             shown += ': ' + ', '.join(c.get('name') or 'unnamed' for c in self.channels)
-        self.info = [['Field', field]] + pixel + [['Depth', bits]] + ([['Slices', str(self.Z)]] if self.Z > 1 else []) + [['Channels', shown]]
+        self.info = [['Field', field]] + pixel + [['Depth', bits]] + ([['Slices', str(self.Z)]] if self.Z > 1 else []) + ([['Z-step', f'{self.spacing:g} µm']] if self.Z > 1 and self.spacing else []) + [['Channels', shown]]
         if saved:
             self.info.append(['Saved by', saved])

@@ -72,7 +72,7 @@ def _microscope():
                 _device(1, 0, 'Acme Cam 4', 'Acme', [_inline(100015, 2), _inline(100016, 2)]),
                 _device(2, 40500, 'Frame 1', 'Acme', []),
                 _device(3, 20000, 'Nosepiece', 'Acme', [_said(120063, 'PLAN PH'), double(120060, 20.0), double(120061, 0.7)])]),
-            (21000, 0, None, None, [_said(175266, 'iba1_488 cd68_555')])]
+            (21000, 0, None, None, [_said(175266, 'iba1_488 cd68_555'), _inline(175267, 2 ** 32 - 7)])]
 
 
 def _vsi(Z, C, um, zstep, names, colours, taken=False):

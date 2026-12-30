@@ -90,7 +90,20 @@ def test_the_details_say_what_the_file_says_of_how_it_was_taken(tmp_path):
     assert info['Channels'] == '2: ' + ', '.join(NAMES)
     assert (info['Microscope'], info['Objective'], info['Date']) == ('Acme Frame 1', 'PLAN PH, 20×, NA 0.7', '2025-07-28 13:32 UTC')
     assert info['Saved by'] == 'OLYMPUS cellSens Dimension 4.1.1'
-    assert more == {'Camera': 'Acme Cam 4', 'Binning': '2 × 2', 'Tag 175266': 'iba1_488 cd68_555', **{f'{n} exposure': '150 ms' for n in NAMES}}
+    want = {'Camera': 'Acme Cam 4', 'Binning': '2 × 2', 'Tag 175266': 'iba1_488 cd68_555', **{f'{n} exposure': '150 ms' for n in NAMES}}
+    assert want.items() <= more.items()
+
+
+def test_every_value_of_a_vsis_tree_is_listed(tmp_path):
+    """a value under the names of what it lies in, a measure with its unit, a number of no published name by its tag's."""
+    write_pair(str(tmp_path), 'scan', noise((2, 2, 16, 16), 6), um=0.5, zstep=1.5, names=NAMES, colours=COLOURS, taken=True)
+    pair = tmp_path / 'scan.vsi.zip'
+    pair.write_bytes(zipped(str(tmp_path), 'scan'))
+    more = dict(run(tmp_path, pair)[0]['more'])
+    assert (more['Acme Cam 4 · Binning (X)'], more['Acme Nosepiece · Magnification'], more['Acme Nosepiece · Device subtype']) == ('2', '20', 'Objective revolver')
+    assert (more['Z stack increment'], more['Creation time (UTC)'], more['Calibration']) == ('1.5 µm', '2025-07-28 13:32', '0.5, 0.5')
+    assert more[f'{NAMES[0]} · Camera · Exposure time (microseconds)'] == '150000'
+    assert more['Tag 175267'] == '-7' and more[f'{NAMES[0]} · Stack display LUT'] == 'base64…'
 
 
 def test_an_image_stored_as_jpeg_says_why_it_cannot_be_read(tmp_path):
