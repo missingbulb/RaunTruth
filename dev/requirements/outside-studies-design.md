@@ -8,7 +8,7 @@ RaunTruth's owner and without cloning this repo.
 
 ## The answer in one paragraph
 
-A study lives in its owner's repo and its owner's Drive folder. The Drive root is the study's identity: its settings
+A study lives in its owner's public GitHub repo and its owner's Drive folder. The Drive root is the study's identity: its settings
 file, which the owner already controls, names the code the app runs. A person's list of studies is their own, built
 from the links they opened and the studies they set up. The app runs a study's code in a browser sandbox that reaches
 no network and none of the shell. The lab's tools, skills, tricks and recipes are fetched, pinned, from this public
@@ -39,7 +39,7 @@ keeps it from waiting on another.
 | Pillar | What changes | The seam | What it gives alone |
 |---|---|---|---|
 | 1. Discovery | A person's study list is their own; the site ships none | The settings file gains a `code` entry whose first value is "built in: `<id>`"; the code still ships with the site | A second lab runs an existing study on its own Drive folder, with no release |
-| 2. Code loading | `code` may also name a GitHub repo, folder and commit, or files in the Drive root | Outside code loads unsandboxed only from repos on a short list the site ships, the owner's | The owner's studies move to repos of their own and may go private |
+| 2. Code loading | `code` may also name a public GitHub repo, folder and commit | Outside code loads unsandboxed only from repos on a short list the site ships, the owner's | The owner's studies move to repos of their own |
 | 3. Sandbox and study API | The algorithm in a network-less worker; page parts behind messages; layers as shapes | Done in this repo, study by study, part by part; nothing moves out | The visitor's Google token is out of every study's reach |
 | 4. Lab outside the repo | The lab takes a study's folder from anywhere; skills, tricks and recipes fetched pinned from this repo; an init skill lays out a new repo | Works on a study's algorithm and scorer alone, with no page | Someone else's Claude builds and improves an algorithm in their repo |
 
@@ -77,13 +77,14 @@ short list is the last step of the whole change.
 - **What is loaded.** A bundle built from the study's repo: a manifest (the study API version, a SHA-256 per file),
   `study.json`, the page code, the Python, `model.schema.json`, the metrics. It is what the site's build already
   copies for an in-repo study. The largest study's Python is 207 KB.
-- **Where it is read from.** The browser fetches it directly; RaunTruth serves none of it and runs no server.
-  - *A public repo:* owner, repo, folder and commit, read from `raw.githubusercontent.com`, a host the page already
-    uses. Reviewers and readers get the code's history and can check each hash against the commit.
-  - *A private repo:* two routes, undecided. The bundle's files copied into a `Code/` folder of the Drive root, so
-    whoever reads the root runs the study; or a GitHub sign-in in the page, so the code is read from the repo itself.
-    The copy needs no second account but carries only hashes, no history. The sign-in keeps the history but every
-    tagger needs a GitHub account with access, and no one opens it signed out.
+- **Where it is read from.** A public GitHub repo, and nothing else: owner, repo, folder and commit, read by the
+  browser from `raw.githubusercontent.com`, a host the page already uses. RaunTruth serves none of it and runs no
+  server. Reviewers and readers get the code's history and can check each hash against the commit.
+- **No private repos.** Decided by the owner on 2026-12-30, to be checked with the first labs: a study needs a
+  GitHub repo, and it is public. Their reasoning: a study's author already works in a repo with Claude Code, so the
+  repo is no added hurdle, and public code is what lets a reviewer check what ran. What stays private is what Drive
+  holds: the images, the ground truth and the members. Dropped with it: a copy of the code in the Drive root, and a
+  GitHub sign-in in the page.
 - **One repo, several studies.** Nothing forces a repo per study: `code` names a folder inside the repo. Separate
   repos let one study go public without the others.
 - **Dependencies.** A study declares what it needs beyond its own code (Python packages, and files such as
@@ -130,7 +131,7 @@ layers, drag editing, 3D.
 
 ### Pillar 4: the lab outside the repo
 
-- **Starting.** *Owner's direction.* The person makes an empty repo, private or public, and tells their Claude to run
+- **Starting.** *Owner's direction.* The person makes an empty public repo and tells their Claude to run
   an init skill from this public repo. The skill lays out the study's folders and adds the hook below. No template
   repo.
 - **The tools.** A session-start hook in the study's repo fetches a pinned version of the lab from this repo: the
@@ -176,11 +177,16 @@ layers, drag editing, 3D.
 
 ## Decisions that are the owner's
 
-1. **A private repo's code**: copied into Drive, or read through a GitHub sign-in (pillar 2).
-2. **The Drive search** for studies, a new network call (pillar 1).
-3. **What a new visitor with no link sees**: nothing, or a demo study.
-4. **Readable addresses** for the owner's own studies, kept as aliases or dropped.
-5. **Smooth drag previews**: given up, or kept where a test shows they are fast enough.
-6. **How long a study API version is kept alive** once a paper cites a study.
-7. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
-8. **The order of the pillars.**
+1. **The Drive search** for studies, a new network call (pillar 1).
+2. **What a new visitor with no link sees**: nothing, or a demo study.
+3. **Readable addresses** for the owner's own studies, kept as aliases or dropped.
+4. **Smooth drag previews**: given up, or kept where a test shows they are fast enough.
+5. **How long a study API version is kept alive** once a paper cites a study.
+6. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
+7. **The order of the pillars.**
+
+## Decided
+
+- **A study's code is in a public GitHub repo** (owner, 2026-12-30; to be checked with the first labs). This differs
+  from the adoption plan's "studies private by default": under it a study's algorithm, tagging tools and article
+  notes are public from its first commit, and only its Drive contents are private.
