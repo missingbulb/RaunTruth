@@ -222,7 +222,7 @@ await mustHold(roomy && roomy.value >= 0.4 * roomy.list, "a long name leaves the
 await mustHold(/^3: Ch1, Nuclei/.test(channelsLine), "the image's properties say what the file calls each channel", channelsLine);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
-// the eye that shows a channel: a mask on it would cut off its focus ring (req/shell/controls)
+// the eye that shows a channel: a mask on it would cut off its focus ring
 const eye = await look(page, () => { const b = document.querySelector("#channels input.eye-check"); return { own: getComputedStyle(b).maskImage, drawn: getComputedStyle(b, "::before").maskImage }; });
 await mustHold(eye.own === "none" && eye.drawn !== "none", "the eye of a channel is drawn on a part of its own, its focus ring whole", eye);
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
