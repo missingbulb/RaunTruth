@@ -19,6 +19,7 @@
 "web-tests/explore/test_explore.py::test_a_diff_past_a_megabyte_still_names_the_ids_it_touched": 0.3,
 "web-tests/explore/test_explore.py::test_a_world_kept_is_prepared_once_and_one_of_another_tree_apart": 0.5,
 "web-tests/explore/test_explore.py::test_an_owner_screenshot_puts_the_walks_own_scale_back": 0.5,
+"web-tests/explore/test_explore_saga.py::test_the_explorers_saga": 41.8,
 "web-tests/test_account_page.py::test_account": 11.4,
 "web-tests/test_algorithm_choice_page.py::test_the_study_s_algorithms_are_listed_atop_processing": 8.9,
 "web-tests/test_annotate_mode_page.py::test_annotating": 30.1,
