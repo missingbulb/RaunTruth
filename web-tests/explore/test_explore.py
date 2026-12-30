@@ -6,6 +6,7 @@ How it works: the explorer runs as Node scripts in a process (an inline script r
 node_args=...)) on worlds prepared once a run under a file lock; a case replays a run's recorded steps, plants a fault
 in a copy of the page, or builds a scratch git repo, and reads the report and the frames the walk wrote to disk.
 """
+import glob
 import hashlib
 import json
 import os
@@ -1255,7 +1256,8 @@ def test_what_the_page_is_meant_to_do_is_found_by_the_words_on_the_screen():
 def test_a_study_whose_members_do_not_name_you_is_closed_to_you_on_drive(tmp_path):
     s = Session(tmp_path / 's', '--world', 'stranger', '--persona', 'security')
     try:
-        with open(os.path.join(HERE, '..', '..', 'studies', 'nor', 'study.json'), encoding='utf-8') as f:
+        a_study = sorted(glob.glob(os.path.join(HERE, '..', '..', 'studies', '*', 'study.json')))[0]
+        with open(a_study, encoding='utf-8') as f:
             root = re.search(r'/folders/([\w-]+)', json.load(f)['root']).group(1)
         code, said = s.page('drive', 'read', root)
         assert code == 2 and 'Drive refuses' in said and 'there is nothing' in said, said
