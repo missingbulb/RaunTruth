@@ -20,6 +20,8 @@ export const SETTINGS_WORDS = {
   kept: "Kept in your Google Drive, so they follow you to every device.",
   waiting: "your settings, kept in Drive",
   place: "Google Drive",
+  // the server the page shows as called for them
+  server: "drive",
 };
 
 /** @param {{ send: (url: string, init?: RequestInit & { headers?: Record<string, string> }) => Promise<Response>, tells: (kind: StoreKind, v: string) => void }} deps */

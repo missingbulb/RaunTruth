@@ -1482,6 +1482,11 @@ nobody has decided: what the page does there is not a requirement yet.
   has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
   storage system's (`req/shell/account/settings-apart`).
 
+  A study lives in one system. Everything a page asks for its study goes to that study's system
+  (`web/storage/study_store.js`), and a study of another system chosen in the switcher comes in on a page
+  loaded anew, so one page never serves two. The site lists studies of every system: the switcher asks each
+  study's own system about it, and only that one.
+
   The owner asked that each system "answer a few questions about those limitations and throttlings": the
   contract holds them as `facts`: what someone not connected may do, whose allowance a listing, a download and a
   write use up, how a refusal is told, how long to wait and what stops meanwhile, and how names, ids and writes

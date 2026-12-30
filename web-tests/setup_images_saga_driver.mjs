@@ -71,7 +71,7 @@ const listedN = (page, n = 6) => page.waitForFunction((n) => document.querySelec
 // an image's address in Drive, as the store's sharing link gives it
 const remote = (id) => `https://drive.google.com/file/d/${id}/view?usp=sharing`;
 
-const chip = (page) => look(page, () => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
+const chip = (page) => look(page, () => { const c = document.querySelector('#sb-calls [data-server="drive"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
 // what the selection shows: the cards selected and their checkboxes, the detail pane's heading, Select all, the folders' checkboxes
 const shown = (p) => look(p, () => {
   const name = (c) => c.querySelector(".label .name").textContent;

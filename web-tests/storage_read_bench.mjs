@@ -14,7 +14,7 @@ const OWNER = "owner@acme.example";
 
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
 const page = (p) => import(pathToFileURL(path.join(REPO, "web", p)).href);
-const { store } = await page("storage/systems.js");
+const { systems } = await page("storage/systems.js"), store = systems.store(systems.all[0]);
 const sr = await page("storage/study_root.js"), tf = await page("models/truth_folders.js"), dir = await page("shell/study_directory.js");
 const { MODEL_FORMAT } = await page("models/model_file.js"), { writeHistory, modelOf } = await page("models/truth_actions.js");
 

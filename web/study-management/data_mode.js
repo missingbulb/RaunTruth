@@ -645,7 +645,7 @@ export function dataMode(ctx) {
     const picked = batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r);
     detail.draw(picked, { editable: editable(), said: imageSays?.ids === picked.map((r) => r.id).join(",") ? imageSays : null });
   }
-  const list = imagesList({ $, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+  const list = imagesList({ $, store: remote, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
     choose(id, e) { batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
@@ -667,7 +667,7 @@ export function dataMode(ctx) {
     takeOff(kind, t, n) { dialog.open({ mode: "takeoff", tag: t, n, hidden: kind === HIDDEN_TAGS, go: () => takeOffAll(t) }); },
     kind: (t, hide) => { makeKind(t, hide); },
   } });
-  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), on: {
+  const detail = detailPane({ $, sizeText, status: ctx.status, store: remote, picture: (id) => list.picture(id), on: {
     tag: (id, text) => tag({ kind: "image", id }, text), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
     tagMany: async (ids, text) => { const got = parseTag(text); const why = got.error ?? (await tagMany(ids, /** @type {string} */ (got.tag))); if (why) say(null, why, true); return why; },
     untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids, on) => requestModels(ids, on),

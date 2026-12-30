@@ -138,7 +138,7 @@ let theme;
 await expecting(/401/, async () => {
   await page.click("#theme");
   theme = await look(page, () => localStorage.getItem("rauntruth-theme"));
-  await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="store"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
+  await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="drive"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
     null, { timeout: LOAD });
   await page.click("#user-menu > summary");
   await page.click("#sign-out");

@@ -3,7 +3,6 @@
 // hidden tags answered as a member's are, the images and thumbnails kept on this device, when this person last opened each image,
 // and the study's models' marks. No study whose images Setup lists brings an image browser of its own.
 "use strict";
-import { store as remote } from "../storage/systems.js";
 import { studyPlace } from "../storage/study_root.js";
 import { RECENT } from "../base/follows.js";
 import { agoWords, sizeText } from "../base/text.js";
@@ -12,12 +11,14 @@ import { imageDialog, standingOf } from "../shell/image_dialog.js";
 import { imageKeeping } from "../shell/image_keeping.js";
 import { truthReader } from "../shell/truth_reader.js";
 /** @import { Query } from "../shell/page.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { StudyManifest } from "../study/study_contract.js" */
 /** @import { DialogShell } from "../shell/image_dialog.js" */
 
 /**
  * @param {{
  *   $: Query,
+ *   remote: Store,
  *   readJSON: DialogShell["readJSON"],
  *   writeJSON: DialogShell["writeJSON"],
  *   signIn: DialogShell["signIn"],
@@ -25,12 +26,12 @@ import { truthReader } from "../shell/truth_reader.js";
  *   offline: () => boolean,
  * }} setup
  */
-export function membersView({ $, readJSON, writeJSON, signIn, manifest, offline }) {
+export function membersView({ $, remote, readJSON, writeJSON, signIn, manifest, offline }) {
   const place = studyPlace(remote, manifest);
   const keeping = imageKeeping({ st: { W: 0, H: 0, pictured: null }, diskBar: () => {}, view: null, get manifest() { return manifest(); } });
   // what opens an image, which a dialog that opens nothing never calls
   const opensNothing = () => { throw new Error("As members see it opens no image"); };
-  const dialog = imageDialog({ $, readJSON, writeJSON, signIn, place, sizeText, agoTag, agoWords, RECENT,
+  const dialog = imageDialog({ $, remote, readJSON, writeJSON, signIn, place, sizeText, agoTag, agoWords, RECENT,
     idOf: keeping.idOf, thumbUrl: keeping.thumbUrl, keptIds: keeping.keptIds, turning: keeping.turning,
     recentHere: (list) => list.filter((r) => r.study === manifest()?.id),
     truth: truthReader(place),

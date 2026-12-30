@@ -30,10 +30,11 @@ const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-$
  *   readJSON: (key: string, fallback?: unknown) => unknown,
  *   writeJSON: (key: string, value: unknown) => void,
  *   noteJSON: (key: string, value: unknown) => void,
+ *   store: () => string,
  *   has: Record<TipNeed, () => boolean>,
  * }} shell
  */
-export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
+export function idleTips({ $, readJSON, writeJSON, noteJSON, store, has }) {
   let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null;
   const closed = () => new Set(/** @type {string[]} */ (readJSON(TIPS, [])));
   const off = () => readJSON(TIPS_OFF, false) === true;
@@ -73,7 +74,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put(card, { hidden: !t });
     if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
-    drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
+    drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, { study: study ?? "", store: store() });
     put(/** @type {HTMLInputElement} */ ($("#idle-tip-off")), { checked: isOff });
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-copy"), { hidden: !t.copy });

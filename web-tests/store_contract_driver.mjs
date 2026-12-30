@@ -23,7 +23,8 @@ const OWNER = "owner@acme.example", OTHER = "other@acme.example";
 const ANSWERS_WITHIN = 2000;
 
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
-const { store } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
+const { systems } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
+const store = systems.store(systems.all[0]);
 const on = foldersOn(drive);
 
 // the sign-in, as the page's: signed in as the owner until signed out elsewhere; a token Google refused is renewed, after a

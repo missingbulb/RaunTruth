@@ -9,7 +9,7 @@ import { STAGES } from "./stages.js";
 /** @import { RootedStudy } from "./members.js" */
 /** @import { Stage } from "./stages.js" */
 
-// a study the release lists (studies.json): root the store's id of its root folder, none for a study with none; stage null for
+// a study the release lists (studies.json): root the link to its root folder in its store, none for a study with none; stage null for
 // a study outside the stages
 /** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null }} ListedStudy */
 /** @typedef {{ title?: string, stage?: Stage, description?: string }} StudyValues */

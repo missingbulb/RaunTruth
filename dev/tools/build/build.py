@@ -96,7 +96,7 @@ STAGES = ('Setup', 'Develop', 'Analyze', 'Review', 'Public')
 
 def studies(root):
     """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, icon?, root?}] by title: every study under
-    studies/ as its study.json lists it, with its icon and its Drive root's id; a title the study.json lacks is the study's id, and a
+    studies/ as its study.json lists it, with its icon and its root folder's link; a title the study.json lacks is the study's id, and a
     stage a rooted study's lacks is Setup. A study with no root, the Image Viewer, keeps the stage its study.json names, or none.
     The page reads each study's own settings file, and keeps what they say (req/shell/study/directory)."""
     found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
@@ -104,9 +104,8 @@ def studies(root):
     for m in sorted(found, key=lambda m: m['id']):
         entry = {k: m[k] for k in ('id', 'icon', 'title', 'stage', 'description') if k in m}
         entry.setdefault('title', m['id'])
-        folder = re.search(r'/folders/([\w-]+)', m.get('root') or '')
-        if folder:
-            entry['root'] = folder.group(1)
+        if m.get('root'):
+            entry['root'] = m['root']
             if entry.get('stage') not in STAGES:
                 entry['stage'] = 'Setup'
         else:

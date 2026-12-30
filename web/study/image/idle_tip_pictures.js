@@ -5,7 +5,6 @@
 "use strict";
 import { html } from "../../base/dom.js";
 import { CAP, CAP_SHADES, capBody } from "../key_caps.js";
-import { store as remote } from "../../storage/systems.js";
 
 /** @import { Markup } from "../../base/dom.js" */
 /** @import { Tip } from "../../base/tips.js" */
@@ -71,7 +70,7 @@ const PAGE = (dark) => html`<g class="${dark ? "tp-night" : "tp-day"}"><rect cla
 ${[24, 44, 64].map((y) => html`<rect class="tp-p-panel" x="8" y="${y}" width="42" height="15" rx="3"/><rect class="tp-p-line" x="13" y="${y + 5}" width="20" height="4" rx="2"/>`)}<rect class="tp-p-panel" x="58" y="24" width="84" height="58" rx="3"/>${dark ? html`<circle class="tp-p-line" cx="138" cy="8" r="3.5"/>` : html`<path class="tp-p-line" d="M139 4.5 a4 4 0 1 0 3 6 a3.4 3.4 0 0 1 -3 -6 Z"/>`}</g>`;
 const LAPTOP = html`<path class="tp-dim" d="M-14 94 H164 L158 100 H-8 Z"/><rect class="tp-screen" x="-3" y="-3" width="156" height="96" rx="7"/>`;
 
-/** @type {Record<NonNullable<Tip["demo"]>, (at: { study: string }) => Markup>} */
+/** @type {Record<NonNullable<Tip["demo"]>, (at: { study: string, store: string }) => Markup>} */
 export const PICTURES = {
   // the model alone, the image bare, the markings blinking: one picture, a key pressed in each loop
   alone: () => CELL_DEMO, markings: () => CELL_DEMO, blink: () => CELL_DEMO,
@@ -221,7 +220,7 @@ ${thumb(190, 10, 1.25)}<g class="tp-before">${marks(190, 10, 1.25)}</g><g class=
 <rect class="tp-field" x="13" y="93" width="10" height="10" rx="2"/><path class="tp-check tp-after" transform="translate(14.5 95)" d="${CHECK}"/>${say(30, 102, "Hidden from members")}${pointer(18, 98)}`),
 
   // someone added to the sharing of the study's folder, and in the study from then on
-  sharing: () => wide(html`${panel(0.5, 8, 160, 94)}<path class="tp-folder" transform="translate(12 20)" d="${FOLDER}"/>${say(34, 30, remote.label, "tp-title")}<circle class="tp-blue" cx="22" cy="54" r="8"/>${line(38, 52, 70)}<g class="tp-r1"><circle class="tp-orange" cx="22" cy="82" r="8"/>${line(38, 80, 84)}</g>
+  sharing: ({ store }) => wide(html`${panel(0.5, 8, 160, 94)}<path class="tp-folder" transform="translate(12 20)" d="${FOLDER}"/>${say(34, 30, store, "tp-title")}<circle class="tp-blue" cx="22" cy="54" r="8"/>${line(38, 52, 70)}<g class="tp-r1"><circle class="tp-orange" cx="22" cy="82" r="8"/>${line(38, 80, 84)}</g>
 <rect class="tp-primary" x="112" y="16" width="40" height="20" rx="5"/>${say(132, 30, "Share", "tp-primary-text")}<g class="tp-sent">${arrow(172, 55, 206, 55)}</g>
 ${panel(220, 8, 179, 94)}${say(232, 30, "People & sharing", "tp-title")}<circle class="tp-blue" cx="242" cy="54" r="8"/>${line(258, 52, 70)}<path class="tp-check" transform="translate(372 51)" d="${CHECK}"/><g class="tp-r2"><circle class="tp-orange" cx="242" cy="82" r="8"/>${line(258, 80, 84)}<path class="tp-check" transform="translate(372 79)" d="${CHECK}"/></g><g transform="translate(138 28)"><g class="tp-once"><circle class="tp-click" r="7"/><path class="tp-pointer" d="${POINTER}"/></g></g>`),
 

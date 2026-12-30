@@ -2,7 +2,7 @@
 // req/shell/study/layout, req/shell/study/layers.
 
 import type { ListedFile, StoreSource } from "../storage/store_contract.js";
-import type { Store } from "../storage/storage.js";
+import type { StudyStore } from "../storage/study_store.js";
 import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
@@ -564,7 +564,7 @@ export interface ImageBrowser {
 }
 
 export type StudyViewer = ReturnType<typeof viewer3d>;
-export type RemoteStore = Store;
+export type RemoteStore = StudyStore;
 
 // ---------- the shell a study receives (req/shell/study/parts) ----------
 

@@ -25,10 +25,10 @@ const NONE = "—";
 const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : String(v));
 
 /**
- * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, short: string,
+ * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, store: import("./images_list.js").StoreNamed,
  *   picture: (id: string) => string | null | undefined, on: DetailActions }} deps
  */
-export function detailPane({ $, sizeText, status, short, picture, on }) {
+export function detailPane({ $, sizeText, status, store, picture, on }) {
   const pane = $("#detail-pane");
   // what the pane shows now, to draw it again only when that changes
   let shownAs = "";
@@ -130,7 +130,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const says = said(saidNow);
     const links = el("div", { className: "detail-links" });
     if (r.address) links.append(labelled(openPage(r.address), "Open on the study page"));
-    links.append(labelled(inStore(r.storeLink, short), `Show in ${short}`));
+    links.append(labelled(inStore(r.storeLink, store), `Show in ${store.short}`));
     if (r.address) links.append(copyLink(r.address, false), ...(m ? [copyLink(/** @type {string} */ (r.modelAddress), true)] : []));
     if (r.address && m) links.append(el("a", { className: "lock-link", "data-log": "lock-link", href: r.modelAddress, target: "_blank", rel: "noopener" }, "Lock on the study page ↗"));
     box.append(big(r.id), el("h3", { className: "detail-name" }, r.name),

@@ -68,13 +68,13 @@ export const SIGNED_IN = "rauntruth-google-sign-in";
 export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour";
 
 // keys: the browser keys whose settings follow the user; applied(): runs once the file's settings have replaced them;
-// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
+// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(server, sending): told as
 // each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
-// as a save of the settings is first asked for, it returns what ends it once the file has them or the save is given up; waits(what): told
+// as a save of the settings is first asked for, it returns what ends it once the file has them or the save is given up; waits(server, what): told
 // as work in the background begins to wait for the user to sign back in, it returns what ends the wait; access: what the store
 // needs of the token (its access); tells(kind, v): told each request for the settings file, for the log
 /**
- * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
+ * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
  */
 export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, access, tells }) {
   const scopes = `openid email profile ${SETTINGS_SCOPE} ${access.read} ${access.write}`, signIns = signInGuide(access.steps);
@@ -151,7 +151,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     };
     /** @param {string} t */
     const send = async (t) => {
-      const end = watched(!!init.method && init.method !== "GET");
+      const end = watched(SETTINGS_WORDS.server, !!init.method && init.method !== "GET");
       try {
         const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
         end();
@@ -369,7 +369,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
    * @returns {Promise<string | null>}
    */
   const wait = (shows, what = "") => work.asking(new Promise((ok) => {
-    waiters.push({ ok, shows, end: what ? waits(what) : () => {} });
+    waiters.push({ ok, shows, end: what ? waits(SETTINGS_WORDS.server, what) : () => {} });
     drawOverlay();
   }));
   /** @param {string | null} token */

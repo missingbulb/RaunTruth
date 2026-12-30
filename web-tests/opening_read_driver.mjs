@@ -18,7 +18,7 @@ const OWNER = "owner@acme.example";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
 const page = (p) => import(pathToFileURL(path.join(REPO, "web", p)).href);
-const { store } = await page("storage/systems.js");
+const { systems } = await page("storage/systems.js"), store = systems.store(systems.all[0]);
 const sr = await page("storage/study_root.js");
 
 const who = signIn.signedIn({ email: OWNER });

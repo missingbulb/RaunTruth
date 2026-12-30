@@ -4,7 +4,6 @@
 // state, the settings' storage, what opens an image's bytes, the Open Image dialog and the study's steps.
 "use strict";
 import { BLOB } from "../../formats/file_fields.js";
-import { store as remote } from "../../storage/systems.js";
 import { STUDY_INDEX } from "../../shell/image_dialog.js";
 import { markOffline } from "../../shell/offline_mark.js";
 import { CONNECTION } from "../../base/connection.js";
@@ -24,6 +23,7 @@ export const RECENT_TAGS = "rauntruth-recent-tags";
 const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/store_contract.js" */
+/** @import { Store } from "../../storage/storage.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "../../shell/image_dialog.js" */
 
@@ -42,6 +42,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   st: Pick<ShellState, "kept" | "source" | "img">,
  *   peek: () => PeekPush,
  *   status: (text: string, err?: boolean) => void,
+ *   remote: Store,
  *   signIn: { renew(): void },
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
@@ -63,7 +64,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
+  const { $, remote, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -103,6 +104,9 @@ export function loadBox(shell) {
   const loadHolder = () => $(fromRemote() ? "#image-pick" : "#load-main");
   // the controls to load with take the study's form, and show only once they have one (req/shell/load/from)
   function placeLoad() {
+    const from = /** @type {HTMLButtonElement} */ ($("#load-remote"));
+    /** @type {Element} */ (from.querySelector("use")).setAttribute("href", `#${remote.logo.id}`);
+    from.disabled = !remote.ready; from.ariaLabel = `Open from ${remote.label}`; from.dataset.help = remote.ready ? from.ariaLabel : remote.words.unready;
     $("#load").toggleAttribute("data-remote", fromRemote()); $("#load").toggleAttribute("data-local", fromLocal()); $("#image-box").dataset.placed = "";
     // moved only when it is not already in place, so the keyboard on Load stays there
     if (fromRemote()) { if ($("#file-tags").previousElementSibling !== $("#load")) $("#file-tags").before($("#load")); }
@@ -176,10 +180,6 @@ export function loadBox(shell) {
     openLocal(handle);
   };
   $("#load-remote").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; signIn.renew(); shell.openRemote(); };
-  if (!remote.ready) {
-    const d = /** @type {HTMLButtonElement} */ ($("#load-remote"));
-    d.disabled = true; d.dataset.help = remote.words.unready;
-  }
   $("#image-pick").addEventListener("click", () => signIn.renew());
 
   // Unload: no image open, the study starting over as one that has just come in
@@ -370,5 +370,5 @@ export function loadBox(shell) {
 addTips([
   { n: 14, title: "Your recent images", text: "Open the Image box: the images you opened lately are listed under the image's name, with how long ago. [↑] [↓] and [Enter] work there too.", needs: ["recents"], show: "#image-pick", retires: { clicks: ["#image-pick"] }, demo: "recents" },
   { n: 17, title: "What the file says", text: "Open the Image box and choose Image Properties... to see what the image's file says about it: its size, and for a microscope's file its channels and pixel size.", retires: { clicks: ["#file-name"] }, demo: "properties" },
-  { n: 18, title: "The original file", text: `Open the Image box: its download icon saves the image's own file, exactly as it is in the study's ${remote.label}.`, needs: ["store"], demo: "download" },
+  { n: 18, title: "The original file", text: `Open the Image box: its download icon saves the image's own file, exactly as it is in the study's {store}.`, needs: ["store"], demo: "download" },
 ]);

@@ -5,7 +5,6 @@
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
 // storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { store as remote } from "../storage/systems.js";
 import { every } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
@@ -26,7 +25,7 @@ import { addTips } from "../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../storage/store_contract.js" */
-/** @import { StoreImage } from "../storage/storage.js" */
+/** @import { Store, StoreImage } from "../storage/storage.js" */
 /** @import { Previews, PreviewEntry } from "../storage/previews.js" */
 /** @import { TaggedImage } from "../formats/tags.js" */
 /** @import { CardFile } from "./image_cards.js" */
@@ -95,6 +94,7 @@ export function standingOf(map, marks, name, sha, saved) {
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
+ *   remote: Store,
  *   signIn: { signedIn(): boolean },
  *   say: () => void,
  *   turning: Keeping["turning"],
@@ -111,7 +111,7 @@ export function standingOf(map, marks, name, sha, saved) {
 
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
-  const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+  const { $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
     thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);

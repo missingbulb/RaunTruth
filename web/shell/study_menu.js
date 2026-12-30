@@ -17,7 +17,7 @@ import { addTips } from "../base/tips.js";
 /** @import { ShownStudy } from "./study_stage.js" */
 /** @import { ListedStudy } from "./study_directory.js" */
 /** @import { RootedStudy } from "./members.js" */
-/** @import { Store } from "../storage/storage.js" */
+/** @import { registry } from "../storage/systems.js" */
 
 // a holder showing a study's icon, left as it is while it shows the same study's same icon (req/shell/rendering/no-rebuild)
 /** @type {WeakMap<Element, string>} */
@@ -28,9 +28,9 @@ const iconShown = new WeakMap();
 /**
  * @template {{ id: string }} F
  * @template M
- * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: Store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
+ * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, systems: ReturnType<typeof registry>, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
  */
-/** @typedef {{ readable: string[], took: (answers: (boolean | null)[]) => void }} JoinedCalls */
+/** @typedef {{ took: (ids: string[]) => void }} JoinedCalls */
 /** @typedef {Pick<ShownStudy, "id" | "stage" | "title">} Shown */
 
 /**
@@ -38,13 +38,14 @@ const iconShown = new WeakMap();
  * @template M
  * @param {StudyMenuDeps<F, M>} deps
  */
-export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
+export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
   stagePop, manages = false, offlineCopy, markOffline, markOf }) {
   // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
-  // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
+  // root's link (null for none), and the ids of those the signed-in user can read, asked of each store in one batch request per load; while the
   // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
   let /** @type {ListedStudy[]} */ listed = [], /** @type {string[] | null} */ memberIds = null, memberStale = false,
     /** @type {{ key: string, done: Promise<void> } | null} */ asking = null;
+  const rooted = () => systems.byStore(listed);
   async function readMembers() {
     if (storeUnasked()) return;
     if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; if (wanted()) readDirectory(); return; }
@@ -53,46 +54,50 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (!listed.some((s) => s.root)) return;
     const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
     if (asking?.key !== key) {
-      const asked = /** @type {RootedStudy[]} */ (listed.filter((s) => s.root)), got = (/** @type {string[]} */ ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; };
+      const got = (/** @type {string[]} */ ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; };
       const failed = (/** @type {unknown} */ e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; };
-      if (wanted() && !reading && mayRead()) {
+      if (wanted() && !reading && mayRead() && rooted().every(open)) {
         // the settings files' listings go in the same batch request; opening a study waits for who may open it, not for the files
         let /** @type {(value?: unknown) => void} */ known, /** @type {(e: unknown) => void} */ broke, heard = false;
         const told = new Promise((ok, no) => { known = ok; broke = no; });
-        readDirectory({ readable: asked.map((s) => s.root), took: (answers) => { got(readers(asked, answers)); heard = true; known(); } })
+        readDirectory({ took: (ids) => { got(ids); heard = true; known(); } })
           .catch((e) => { broke(e); if (heard) console.warn("the study list was not read:", e); });
         asking = { key, done: told.catch(failed) };
-      } else asking = { key, done: members(remote, listed).then(got).catch(failed) };
+      } else asking = { key, done: members(rooted()).then(got).catch(failed) };
     }
     await asking.done;
   }
   // The settings files of the studies with a root read for the list (req/shell/study/directory): each root listed for its file, in
-  // one batch request (with whether each of joined.readable can be read, asked of the same request, handed to joined.took), then each file;
+  // one batch request to each store (with whether each root can be read, asked of the same request, the ids of the studies whose root can
+  // be handed to joined.took), then each file;
   // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
   /** @type {Promise<void> | null} */
   let reading = null;
   const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()), signIn.signedIn());
   // whether the settings files may be asked for now: who may open each study is asked whether or not they are
-  const mayRead = () => remote.ready && !storeUnasked() && !remote.wait.on() && (!signIn.signedIn() || !!signIn.token());
+  const mayRead = () => !storeUnasked() && (!signIn.signedIn() || !!signIn.token());
+  const open = (/** @type {ReturnType<typeof rooted>[number]} */ { store }) => store.ready && !store.wait.on();
   /**
    * @param {JoinedCalls | null} [joined]
    * @returns {Promise<void>}
    */
   function readDirectory(joined = null) {
     if (reading && !joined) return reading;
-    const asked = /** @type {RootedStudy[]} */ (listed.filter((s) => s.root));
-    if (!asked.length || !mayRead()) return Promise.resolve();
+    const asked = mayRead() ? rooted().filter(open) : [];
+    if (!asked.length) return Promise.resolve();
     const signedIn = signIn.signedIn();
     const doing = work.during((async () => {
       // holds: listing, id, sign-in
-      const answers = await remote.namedIn(asked.map((s) => listing(s.root)), joined?.readable).settle("menu.directory", {
+      const answers = await Promise.all(asked.map(({ store, studies }) => store.namedIn(studies.map((s) => listing(s.root)), joined ? studies.map((s) => s.root) : undefined).settle("menu.directory", {
         ok: (o) => o.value,
         missing: /** @returns {never} */ (o) => { throw o.error; },
         denied: /** @returns {never} */ (o) => { throw o.error; },
         unknown: /** @returns {never} */ (o) => { throw o.error; },
-      });
-      joined?.took(answers.readable);
-      keep(await refreshed({ remote, studies: asked, answers: answers.named, copy: usable(kept(), signedIn), signedIn }));
+      })));
+      joined?.took(asked.flatMap(({ studies }, k) => readers(studies, answers[k].readable)));
+      let copy = usable(kept(), signedIn);
+      for (const [k, { store, studies }] of asked.entries()) copy = await refreshed({ remote: store, studies, answers: answers[k].named, copy, signedIn });
+      keep(copy);
       drawStudies();
     })(), "the study list's settings files").finally(() => { reading = null; });
     if (joined) reading = doing; else reading = doing.catch((e) => console.warn("the study list was not read:", e));
@@ -128,14 +133,15 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   async function refusal(m) {
     await listFetched;
     if (storeUnasked()) return null;
-    const root = listed.find((x) => x.id === m.id)?.root;
-    if (!root || released(m.stage)) return null;
+    const at = systems.ofLink(listed.find((x) => x.id === m.id)?.root);
+    if (!at || released(m.stage)) return null;
+    const { system, link } = at;
     if (signIn.signedIn()) {
       await listedReady;
       if (!memberIds) return null;
-      return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${remote.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
+      return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${system.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
     }
-    return remote.publicly(root).settle("menu.open", {
+    return systems.store(system).publicly(link.id).settle("menu.open", {
       ok: (o) => (o.value === false ? "That study is not open right now." : null),
       missing: (o) => { console.warn("whether the study is open was not asked:", o.error); return null; },
       denied: (o) => { console.warn("whether the study is open was not asked:", o.error); return null; },
@@ -148,7 +154,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const shownId = current()?.id;
     const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(/** @type {Shown} */ (current()).stage ? { stage: /** @type {Shown} */ (current()).stage } : {}), ...(/** @type {Shown} */ (current()).title ? { title: /** @type {Shown} */ (current()).title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
-    $("#study-stale").textContent = `The list is as ${remote.short} last said.`;
+    $("#study-stale").textContent = `The list is as ${rooted().map(({ store }) => store.short).join(" and ")} last said.`;
     const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds, manages })).map(rowOf);
     shown.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
     while (list.children.length > shown.length) /** @type {Element} */ (list.lastElementChild).remove();

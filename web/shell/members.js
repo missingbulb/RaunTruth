@@ -13,23 +13,20 @@ const RELEASED = ["Public"];
 /** @param {string | null | undefined} stage */
 export const released = (stage) => RELEASED.includes(/** @type {Stage} */ (stage));
 
-// The ids of the studies whose root the signed-in user can read, asked of the store in one batch request.
-// studies: [{id, root}], root the store's id of the study's root folder, null for a study with none (nothing to read).
+// The ids of the studies whose root the signed-in user can read, asked of each store in one batch request.
+// held: each store with its studies (systems.js), [{store, studies: [{id, root}]}], root the store's id of the study's root folder.
 /**
- * @param {Pick<Store, "readable">} remote
- * @param {Pick<ListedStudy, "id" | "root">[]} studies
+ * @param {readonly { store: Pick<Store, "readable">, studies: RootedStudy[] }[]} held
  * @returns {Promise<string[]>}
  */
-export async function members(remote, studies) {
-  const asked = /** @type {RootedStudy[]} */ (studies.filter((s) => s.root));
-  if (!asked.length) return [];
+export async function members(held) {
   // holds: listing, id, sign-in
-  return remote.readable(asked.map((s) => s.root)).settle("members.readable", {
-    ok: (o) => readers(asked, o.value),
+  return (await Promise.all(held.map(({ store, studies }) => store.readable(studies.map((s) => s.root)).settle("members.readable", {
+    ok: (o) => readers(studies, o.value),
     missing: /** @returns {never} */ (o) => { throw o.error; },
     denied: /** @returns {never} */ (o) => { throw o.error; },
     unknown: /** @returns {never} */ (o) => { throw o.error; },
-  });
+  })))).flat();
 }
 // the ids of the studies asked whose root the store answered can be read
 /**

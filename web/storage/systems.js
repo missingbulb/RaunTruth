@@ -17,8 +17,24 @@ export function registry(all) {
     for (const system of text ? all : []) { const link = system.parse(/** @type {string} */ (text)); if (link) return { system, link }; }
     return null;
   }
+  /** @param {StoreSystem} system @returns {Store} */
+  function store(system) {
+    if (!layers.has(system.kind)) layers.set(system.kind, layer(system));
+    return /** @type {Store} */ (layers.get(system.kind));
+  }
   return {
     all, ofLink,
+    // the listed studies whose root a system holds, system by system, each with its root's id in the link's place
+    /** @template {{ root?: string | null }} S @param {readonly S[]} listed @returns {{ store: Store, studies: (S & { root: string })[] }[]} */
+    byStore(listed) {
+      /** @type {Map<StoreSystem, (S & { root: string })[]>} */
+      const found = new Map();
+      for (const s of listed) {
+        const at = ofLink(s.root);
+        if (at) found.set(at.system, [...(found.get(at.system) ?? []), { ...s, root: at.link.id }]);
+      }
+      return [...found].map(([system, studies]) => ({ store: store(system), studies }));
+    },
     /** @param {{ root?: string } | null | undefined} manifest */
     ofStudy: (manifest) => ofLink(manifest?.root)?.system ?? null,
     /** @param {{ kind?: string } | null | undefined} source */
@@ -27,14 +43,8 @@ export function registry(all) {
     /** @param {{ kind?: string }} entry */
     ofKept: (entry) => (entry.kind === undefined ? all[0] : ofKind(entry.kind)),
     // a system's storage layer, the same one whoever asks
-    /** @param {StoreSystem} system @returns {Store} */
-    store(system) {
-      if (!layers.has(system.kind)) layers.set(system.kind, layer(system));
-      return /** @type {Store} */ (layers.get(system.kind));
-    },
+    store,
   };
 }
 
 export const systems = registry(SYSTEMS);
-// the store of the pages' callers that do not yet ask which system they mean
-export const store = systems.store(systems.all[0]);

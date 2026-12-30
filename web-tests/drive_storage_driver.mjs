@@ -40,7 +40,7 @@ const openImages = async ({ turned = false } = {}) => {
   await unsettled(page).click("#load-remote");
   if (turned) {
     await read.asked;
-    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="store"].on')));
+    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="drive"].on')));
     w.driveHolds(null);
     read.release();
   }

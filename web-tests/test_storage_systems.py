@@ -36,6 +36,34 @@ def test_two_systems_share_no_answer_and_no_wait(told):
     assert told['waiting'] == [False, True]
 
 
+def test_what_a_part_holds_from_the_page_s_start_asks_the_system_of_the_study_on_show(told):
+    shown = told['shown']
+    assert shown['labels'] == ['acme', 'birch', 'acme'] and shown['waits'] == [True, False]
+    assert shown['asked'] == [['n', 'f'], ['n', 'f']] and shown['wrote'] == [['s'], ['s']]
+
+
+def test_every_system_hears_of_the_page_and_names_itself(told):
+    shown = told['shown']
+    assert shown['signedAs'] == ['the sign-in'] * 2 and shown['heard'] == ['acme', 'birch'] and shown['received'] == 4
+
+
+def test_one_page_load_serves_the_studies_of_one_system(told):
+    """a study with no root is of the first system"""
+    assert told['shown']['opens'] == {'onAcme': [True, False, True], 'onBirch': [False, True, False]}
+
+
+def test_an_image_s_own_system_says_where_it_is(told):
+    assert told['shown']['sources'] == {'owns': [True, True, False], 'cite': {'acme': 'i'}}
+
+
+def test_a_study_with_no_root_follows_the_link_pasted(told):
+    assert told['shown']['pasted'] == [{'kind': 'folder', 'id': 'x1'}, 'birch', None, 'birch', 'acme']
+
+
+def test_who_may_open_each_listed_study_is_asked_of_its_own_system(told):
+    assert told['list'] == {'members': ['one', 'two'], 'asked': [[['a1', 'closed3']], [['b1']]]}
+
+
 def test_every_system_says_where_each_answer_about_it_comes_from(told):
     text = open(os.path.join(ROOT, 'dev', 'requirements', 'requirements.md'), encoding='utf-8').read()
     assert told['own']

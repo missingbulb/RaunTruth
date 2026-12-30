@@ -116,7 +116,7 @@ studyFile({ show_article: null });
   const got = await look(page, () => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
   await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
   const calls = w.driveCalls().slice(n);
-  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root).filter(Boolean);
+  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root?.split("/").pop()).filter(Boolean);
   await check(members(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && rootsListed.includes(c.id)),
     "signed in, the switcher makes one Drive request, the members' batch, and none for a study's name", calls.map((c) => [c.kind, c.id, c.batched]));
   await deviceOf(page).close();

@@ -515,7 +515,7 @@ const loadPress = await page.evaluate(() => {
   const b = $("#annotate-load"), seen = { held: false, hold: false, call: "" };
   new MutationObserver(() => { if (b.classList.contains("working") && b.disabled) seen.held = true; }).observe(b, { attributes: true });
   new MutationObserver(() => { if (!$("#busy").hidden) seen.hold = true; }).observe($("#busy"), { attributes: true });
-  new MutationObserver(() => { const c = document.querySelector('#sb-calls .net-call.on[data-server="store"]'); if (c) seen.call ||= c.textContent; }).observe($("#sb-calls"), { subtree: true, childList: true, characterData: true, attributes: true });
+  new MutationObserver(() => { const c = document.querySelector('#sb-calls .net-call.on[data-server="drive"]'); if (c) seen.call ||= c.textContent; }).observe($("#sb-calls"), { subtree: true, childList: true, characterData: true, attributes: true });
   window.loadSeen = seen;
 });
 await page.click("#annotate-load");

@@ -28,7 +28,7 @@ try {
   for (const id of Object.keys(SAYS)) {
     w.studies.edit(id, () => ({ id, title: `${id} (study.json)`, stage: "Setup", root: link(id), files: { from: ["drive"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
   }
-  const LIST = Object.keys(SAYS).map((id) => ({ id, title: id, stage: "Setup", root: roots[id].id }));
+  const LIST = Object.keys(SAYS).map((id) => ({ id, title: id, stage: "Setup", root: link(id) }));
   w.studies.editList(() => LIST);
 
   const names = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll("#study-list a")].map((a) => [a.dataset.id, [a.querySelector(".name").textContent, a.querySelector(".stage-tag").dataset.stage]])));

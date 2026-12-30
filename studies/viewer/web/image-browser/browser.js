@@ -40,7 +40,7 @@ export function mount(shell) {
   }
   // the link in the box: an image's opens it, a folder's lists it; kept as the last pasted where it is new
   function go() {
-    const text = link().value.trim(), ref = remote.parse(text);
+    const text = link().value.trim(), ref = remote.linked(text);
     if (ib.offline()) return ib.kept();
     if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.msg(remote.words.notLink, true); }
     if (text !== ib.lastLink()) ib.keepLink(text);
@@ -78,7 +78,7 @@ export function mount(shell) {
       if (folder) { trail = trail.length ? [...trail, { id: folder.id, name: folder.name || "Folder" }] : [{ id: folder.id, name: folder.name || "Folder" }]; return show(); }
       if (ib.offline()) { drawTrail(); return ib.kept(); }
       link().value = ib.lastLink();
-      const ref = remote.parse(link().value);
+      const ref = remote.linked(link().value);
       if (ref?.kind === "folder") { if (trail[0]?.id !== ref.id && !trail.some((t) => t.id === ref.id)) trail = [{ id: ref.id, name: "Folder" }]; return show(); }
       trail = []; drawTrail(); ib.clear();
     },
