@@ -151,12 +151,39 @@
     "on_fail": "block",
     "failureMessage": "Google is a detail of the remote store and the identity provider, so code elsewhere that depends on it breaks when that detail changes",
     "fix": "move it into web/storage/drive.js (behind `remote`) or web/shell/account.js; an older browser key or cache path may stay, as a constant alone on its line",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/drive|shell\\/account|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/drive(_api|_access)?|shell\\/(account|google_settings)|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
-        "what": "names Google or Drive outside web/storage/drive.js and web/shell/account.js: {match}",
+        "what": "names Google or Drive outside the store's, the sign-in's and the settings' own files: {match}",
         "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-|rauntruth-)?(drive|google)[\\w:/-]*\";$/"
+      }
+    ]
+  },
+  {
+    "id": "sign-in-names-no-store",
+    "on_fail": "block",
+    "failureMessage": "the sign-in says who the user is and nothing of where a study's files are, so a study on another store never pulls Drive in through it",
+    "fix": "take it from the store's access (web/storage/drive_access.js), or for the user's settings from web/shell/google_settings.js",
+    "scanFiles": "/^web\\/shell\\/account\\.js$/",
+    "matchLines": [
+      {
+        "match": "/(?<!\\/)drive(?!\\/)/i",
+        "what": "the Google sign-in names the Drive store: {match}"
+      }
+    ]
+  },
+  {
+    "id": "settings-reach-no-store",
+    "on_fail": "block",
+    "failureMessage": "the user's settings stay with their sign-in whatever store a study uses, so the code that saves them may hold no store to save them to",
+    "fix": "use web/storage/drive_api.js or fetch_online.js, which hold no store, or have the page hand the sign-in what it needs",
+    "scanFiles": "/^web\\/shell\\/(account|google_settings)\\.js$/",
+    "matchLines": [
+      {
+        "match": "/(from|import\\()\\s*[\"'][^\"']*storage\\/(?!(drive_api|fetch_online)\\.js)[^\"']*/",
+        "what": "the settings' or the sign-in's code imports a store: {match}",
+        "unlessLineMatches": "/@import/"
       }
     ]
   },
