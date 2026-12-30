@@ -64,7 +64,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       put(load, { hidden: !v.loads, attrs: { "data-loads": has ? "common" : "file", "aria-label": has ? "Load Common Model" : "Load from File" } });
       put(/** @type {HTMLElement} */ (load.querySelector(".label")), { textContent: has ? "Load" : "Load File..." });
       put($("#annotate-load-menu"), { hidden: !v.loads });
-      put($("#annotate-load-common"), { disabled: !has });
+      put($("#annotate-load-common"), { disabled: !has, attrs: { "data-help": has ? null : "This image has no common model yet" } });
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common
       // model, else the common model, else Start New; Load from File never (req/shell/annotate/choice)
       const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);

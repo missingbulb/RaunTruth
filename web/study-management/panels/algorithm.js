@@ -24,7 +24,7 @@ import { redraw } from "../../base/redrawn.js";
 const DASH = "—";
 const COUNTS = ["cycles", "tokens", "owner_prompts", "options", "images_tagged"];
 const COUNT_HEADS = ["Cycles", "Tokens", "Owner prompts", "Options", "Images tagged"];
-const LAB_NOTE = "judged by a model, not the owner";
+const LAB_NOTE = "judged by an AI, not the owner";
 const COUNTS_NOTE = "Counts recorded from the next version on.";
 
 /** @type {(v: unknown) => number | null} */

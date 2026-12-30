@@ -19,6 +19,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/consent-guide` Before the page opens a Google window that will ask the user something, a guide shows its screens, framing what to click, and stays until Google answers.
   <details>
 
+  Set by the owner on 2026-12-30: the button opening Google's window carries Google's logo, in the sign-in's guide and
+  in the picker's, for a feeling of safety. Test: `web-tests/test_account_page.py`.
+
   Set by the owner on 2026-11-17, since while the site is unverified Google hides the way in. Signing in when no
   one is signed in on this device (the welcome popup's Sign in with Google, the avatar menu's) first opens the
   guide: numbered steps, each with a screenshot of Google's screen and what to click framed. Signing in: choose the
@@ -339,6 +342,10 @@ nobody has decided: what the page does there is not a requirement yet.
   and From File...: the button loads the common model, and reads Load File..., opening a file, where the store holds
   none.
   <details>
+
+  Set by the owner on 2026-12-30: New's tooltip reads "Start a new analysis. Others see it only after Update Common
+  Model."; the Load menu's Common Model, greyed where the image has none, says "This image has no common model yet"
+  when hovered. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
   File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the
@@ -2188,7 +2195,9 @@ nobody has decided: what the page does there is not a requirement yet.
   lasts the visit, kept in the tab's own storage and not on the device. Save Draft and Upload rest at the foot of the
   bar while the task above them is taller than it.
 
-  Corrected after the walk of 2026-11-25: where the study says nothing of what is left, Upload's tooltip names the tasks still open.
+  Changed by the owner on 2026-12-30: Update Common Model's help says what it does first: "Saves your model as the one
+  everyone sees. Until then it is only on this device.", then what is left: what the study says of it, else "Tasks
+  left:" and the tasks not done, by name.
 
   Changed by the owner on 2026-11-25, who chose to split the tasks by purpose. Progress is a strip directly under the
   Analysis box's header, there whenever the tasks are listed: the title Analysis Tasks with the Areas menu
@@ -4868,11 +4877,11 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
-  a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by a model,
+  a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by an AI,
   and precision, recall and F1 against the owner's locked models. The current algorithm is the centre of the table, in
   full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each kind of score the table's head says what it was
   measured on, in one dim line (approved by the owner, 2026-12-09): for the owner's models the metrics file's own
-  words, for the lab's grade "judged by a model, not the owner". **Pseudocode**: the current algorithm alone, about eight lines, with no
+  words, for the lab's grade "judged by an AI, not the owner". **Pseudocode**: the current algorithm alone, about eight lines, with no
   per-version layers, and the scorer the same way. **Development history**: one row per version, with its date, its
   idea, and how much it took to reach that performance: cycles, tokens, owner prompts, options considered, images
   tagged, and its F1. A count nobody recorded shows "—", under the dim note "Counts recorded from the next version
@@ -4961,6 +4970,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model or takes the request back.
   <details>
+
+  Set by the owner on 2026-12-30: hovering Request a model says "Marks the images as Wanted in the members' list. It
+  runs nothing." Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-17. Request a model is a flag on each image, as Hidden from members is: a checkbox,
   ticked where every image selected is requested and part-ticked where some are, that asks for a model of each when
@@ -5129,6 +5141,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/guess` Guess values from images fills the view defaults a study has not set from what its images say.
   <details>
+
+  Set by the owner on 2026-12-30: the pixel sizes the images gave, which are shown and not kept, are headed "Found in
+  the images just now:", so that they are not taken for a setting. Test: `web-tests/test_setup_settings_page.py`.
 
   Set by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Pressed, the button reads the first 64 KB of each
   TIFF of the study's folders, in one request each: ImageJ writes its header and labels there, before the pixels. No
@@ -5518,6 +5533,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/results` Study Setup's Results box lists one row per image with a locked model, with totals and a CSV, reading nothing until Show results is pressed.
   <details>
+
+  Set by the owner on 2026-12-30: Show results' help reads "Reads each image's locked model, only when you press it.
+  To run the algorithm on many images at once, use Batch run… on the study page, in the menu under your picture."
+  Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-15. Results is a section of the settings page, in the Finalize & Analyze group,
   Algorithm after it (`req/setup/settings-page`). A measure's column is titled by the measure's own title from

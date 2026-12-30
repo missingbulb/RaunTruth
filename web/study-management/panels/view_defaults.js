@@ -147,7 +147,7 @@ export function panel(lent) {
     zrow.hidden = !(guessed ? guessed.stacks : images.stacks()) && !spacing;
     redraw(words, ...(guessed?.words ?? []).map((w) => el_("option", { value: w })));
     const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
-    pixel.hidden = !sizes.some((s) => s.um);
+    pixel.hidden = !sizes.some((s) => s.um); /** @type {HTMLElement} */ (el.querySelector("#view-found")).hidden = pixel.hidden;
     if (pixel.hidden) return;
     const shown = /** @type {HTMLElement} */ (pixel.querySelector(".sizes")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
     const says = [most.um ? `${most.ids.length} ${most.ids.length === 1 ? "image is" : "images are"} ${most.um} µm a pixel` : `${most.ids.length} ${most.ids.length === 1 ? "image gives" : "images give"} no pixel size`,

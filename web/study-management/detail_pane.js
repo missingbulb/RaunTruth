@@ -95,7 +95,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.log = "request-model";
     request.onchange = async (e) => fail(saysIn(e), await on.request(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
     return el("div", { className: "detail-acts" }, el("label", { className: "act-row" }, box, " Hidden from members"),
-      el("label", { className: "act-row" }, request, " Request a model"));
+      el("label", { className: "act-row", help: "Marks the images as Wanted in the members' list. It runs nothing." }, request, " Request a model"));
   }
   // what is typed in the pane now, where it shows the same images
   /** @param {string} key */

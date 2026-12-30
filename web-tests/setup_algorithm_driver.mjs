@@ -44,7 +44,7 @@ await check(JSON.stringify(scores[0]?.cells.slice(1)) === JSON.stringify(["0.700
   "the current row has the lab's grade from the history, and the owner's models' precision, recall and F1 from the metrics", scores[0]?.cells);
 await check(JSON.stringify(scores[1]?.cells.slice(1)) === JSON.stringify(["—", "—", "—", "—"]), "a version nobody scored shows a dash in each", scores[1]?.cells);
 const dims = await text(page, '[data-panel="algorithm"] table.scores thead .dim');
-await check(dims.includes("on 10 pixels counted by hand") && dims.includes("judged by a model, not the owner"),
+await check(dims.includes("on 10 pixels counted by hand") && dims.includes("judged by an AI, not the owner"),
   "beside each kind of score its head says in one dim line what it was measured on", dims);
 await shot(page, shots, "algorithm");
 

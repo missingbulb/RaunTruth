@@ -53,6 +53,7 @@ await is(page, [], "nothing selected at first: every card has a checkbox, and th
 await click(page, "a2.png");
 await is(page, ["a2.png"], "a click selects the card: aria-selected, its checkbox ticked, the detail pane shows it");
 await check(JSON.stringify(await actions(page)) === JSON.stringify(["Hidden from members", "Request a model"]), "the detail pane offers Hidden from members and Request a model", await actions(page));
+await check(await look(page, () => document.querySelector("#detail-pane .request-model").closest("[data-help]")?.dataset.help) === "Marks the images as Wanted in the members' list. It runs nothing.", "Request a model's help says what it does, and that it runs nothing");
 await click(page, "a3.png");
 await is(page, ["a3.png"], "a click on another card selects it alone");
 

@@ -64,7 +64,7 @@ const UNVERIFIED = [
 const driveLogged = (/** @type {string} */ words) => html`<span class="help" tabindex="0" data-help="${words}">?</span>`;
 /** @type {Guide} */
 const SIGN_IN_GUIDE = {
-  title: "Signing in with Google", go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
+  title: "Signing in with Google", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   steps: [
     { text: "Choose your Google account." },
     ...UNVERIFIED,
@@ -116,7 +116,7 @@ async function pick({ ids, token, key, client }) {
 }
 // the guide to Google's picker, on the files a save writes that someone else's page made (req/shell/data/drive-access)
 const PICK_GUIDE = {
-  title: "Saving over someone else's file", go: "Open Google's window", wait: "Waiting for Google: follow the step in Google's window.",
+  title: "Saving over someone else's file", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow the step in Google's window.",
   steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.${driveLogged("Each file this site saves over is listed by name in Log & usage, in the avatar menu: Timeline, Drive only, with everything else it reads or changes in your Drive.")}` }],
 };
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
@@ -563,5 +563,5 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
   { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
-  { n: 29, for: "owners", title: "Who is in a study", text: "Who sees a study, submits models to it or manages it is decided by sharing its Google Drive folder, shown in Study Setup under People & sharing; there is no other list.", link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
+  { n: 29, for: "owners", title: "Who is in a study", text: "Who sees a study, updates its images' common models or manages it is decided by sharing its Google Drive folder, shown in Study Setup under People & sharing; there is no other list.", link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
 ]);

@@ -261,6 +261,8 @@ html.offline #sb-online .off { display: block; }
 #guide-dlg.brief #guide-steps { display: block; padding-left: 0; list-style: none; }
 #guide-wait { display: none; }
 #guide-dlg.waiting #guide-wait { display: block; }
+#guide-go { display: inline-flex; align-items: center; gap: 8px; }
+#guide-go svg { width: 18px; height: 18px; padding: 3px; box-sizing: content-box; margin: -4px 0 -4px -6px; border-radius: var(--r-chip); background: #fff; }
 #guide-dlg.waiting #guide-go { display: none; }
 html:not(.offline) #welcome-offline { display: none; }
 /* the calls in flight (req/shell/status-bar/calls): each server's logo turning beside what is read from it; and a place a call fills */

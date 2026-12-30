@@ -16,6 +16,7 @@ import { standIn, asksWhereToSave, filePickerOf, openFromDrive, until, idle, exp
   dateIs, orMissed, unsettled } from "./world.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./world.mjs";
+import { helpTip } from "./help_tip.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
 import { personFile } from "./old_extractions.mjs";
@@ -130,8 +131,8 @@ const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-c
   const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.dataset.help, name: b.getAttribute("aria-label") };
 }));
 const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").innerHTML : null);
-await check(row.length === 2 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Load" && badge === null && !/locked|GT|official/i.test(row[1].title),
-  "they are icons in one line, each with its word (New, Load) and named in its tooltip; a GT or official mark of before puts no badge on Load Common Model", { row, badge });
+await check(row.length === 2 && row.every((b) => b.top === row[0].top && b.svg) && row[0].title === "Start a new analysis. Others see it only after Update Common Model." && row[1].title.startsWith(row[1].name) && row.map((b) => b.words).join() === "New,Load" && badge === null && !/locked|GT|official/i.test(row[1].title),
+  "they are icons in one line, each with its word (New, Load), New's tooltip saying what it does and who sees it, Load's naming it; a GT or official mark of before puts no badge on Load Common Model", { row, badge });
 let loads = await loader(page);
 await check(loads.face === "Load" && loads.menu.join() === "Common Model,From File..." && loads.fits,
   "with a common model, the Load button reads Load, its menu offers Common Model and From File..., and the row fits the box", loads);
@@ -428,6 +429,9 @@ await check(!(await update()).off, "with the study's first step not done in this
 await opened(page, second);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
 await check(JSON.stringify(await choices(page)) === NO_MODEL, "the other image, with no draft and no model, offers neither", await choices(page));
+await page.click("#annotate-load-more");
+await check((await helpTip(page, "#annotate-load-common")).text === "This image has no common model yet", "the Load menu's Common Model, greyed, says why when hovered (req/shell/annotate/choice)", await page.textContent("#tip"));
+await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
 await deviceOf(page).close();
 
 // ---- who may not upload: Start and the tools, no Upload, Download Analysis on the box's header, a line saying what to do;

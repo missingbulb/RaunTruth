@@ -44,7 +44,7 @@ await idle(page);
 await aspect(page, "results");
 await check(await look(page, () => document.querySelector("#results-box")?.checkVisibility() === true && !!document.querySelector("#results-box").closest("#results")), "Study Setup has Results, a section of its own");
 const show = await look(page, () => [document.querySelector("#results-show")?.textContent.trim(), document.querySelector("#results-show")?.dataset.help, document.querySelectorAll("#results .hint:not(#results-msg)").length]);
-await check(show[0] === "Show results" && show[1] === "Reads each image's locked model, only when you press it." && !show[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", show);
+await check(show[0] === "Show results" && show[1] === "Reads each image's locked model, only when you press it. To run the algorithm on many images at once, use Batch run… on the study page, in the menu under your picture." && !show[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", show);
 await check(await look(page, () => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
 await check(readsOf(locked).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(locked).map((c) => c.id));
 

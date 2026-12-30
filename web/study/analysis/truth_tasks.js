@@ -88,8 +88,8 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
     const open = [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
     if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
-    if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
-    $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Save your model as the image's common model");
+    const left = said || (open.length ? `Tasks left: ${open.join(", ")}.` : "");
+    $("#gt-submit").dataset.help = `Saves your model as the one everyone sees. Until then it is only on this device.${left ? ` ${left}` : ""}`;
   }
   /** @param {boolean} now */
   function tagged(now) {
