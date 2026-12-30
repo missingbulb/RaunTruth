@@ -76,7 +76,7 @@ import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "../shell/image_keeping.js";
-import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, IMAGE_STORE, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
@@ -911,7 +911,7 @@ function imageOpened(m) {
     info: m.meta.info, more: m.meta.more || [], planes: m.images, channels: m.meta.channels || null, Z: m.meta.Z || 1, spacing: m.meta.spacing ?? null } });
   busy(false); statusBar();
   showImage();
-  const from = remote.owns(st.source) ? remote.label : st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer";
+  const from = systems.ofSource(st.source)?.label ?? (st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer");
   step("load", true);
   log.add("image.open", `${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
@@ -1221,7 +1221,7 @@ async function inventory() {
       if (c === IMAGES) {
         const at = Number(res.headers.get(IMAGE_AT)), id = idOf(req.url);
         sectionOf(studyOf[id]).entries.push({ kind: "image", name: decodeURIComponent(res.headers.get(IMAGE_NAME) || id), size, del,
-          what: `Image from ${remote.label}` + (at ? " · saved " + new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "") });
+          what: `Image from ${(systems.ofKept({ kind: res.headers.get(IMAGE_STORE) ?? undefined }) ?? remote).label}` + (at ? " · saved " + new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "") });
         continue;
       }
       if (itself.has(req.url) || u.pathname.endsWith("/vendor/wheels.json")) { python.size += size; python.dels.push(del); continue; }
@@ -1473,7 +1473,7 @@ let studyTables = [];
 // the page's state as a report quotes it: never the image's name
 /** @returns {import("../shell/problem_report.js").StateLines} */
 function pageNow() {
-  const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => (remote.owns(s) ? remote.label : "this computer");
+  const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => systems.ofSource(s)?.label ?? "this computer";
   return [
     ["Site version", VERSION],
     ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
@@ -2214,7 +2214,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, sizeText, remote, throttled, calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, sizeText, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
   kept: work.counting("whether an image is kept looked up", async (/** @type {string} */ id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null))), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {

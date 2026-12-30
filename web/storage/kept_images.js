@@ -14,7 +14,7 @@ import { checkOf } from "./contents_check.js";
  */
 /**
  * Where an image kept is: its folders under the study's link, and the study it was kept in
- * @typedef {{ path?: string[], study?: string }} KeptWhere
+ * @typedef {{ path?: string[], study?: string, kind?: string }} KeptWhere
  */
 /**
  * A folder in the remote store, as its previews are kept by
@@ -34,6 +34,8 @@ import { checkOf } from "./contents_check.js";
 export const IMAGES = "rauntruth-images-v1", IMAGE_NAME = "x-rauntruth-name", IMAGE_AT = "x-rauntruth-saved-at";
 // and, for one kept since offline came, its folders under the study's link (a JSON list, URI-encoded) and the study
 export const IMAGE_PATH = "x-rauntruth-path", IMAGE_STUDY = "x-rauntruth-study";
+// and, where it is of a store named to it, that store's kind
+export const IMAGE_STORE = "x-rauntruth-store";
 // each entry the page keeps records its body's size, so what this device keeps is sized without reading it
 export const KEPT_SIZE = "content-length";
 // a kept entry's size: the one it records, else, kept before entries recorded it, its body's
@@ -70,7 +72,7 @@ export async function savedImage(id) {
  */
 export function keepImage(id, name, bytes, where = {}) {
   const body = new Blob([bytes]);
-  const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "", [KEPT_SIZE]: String(body.size) };
+  const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "", ...(where.kind ? { [IMAGE_STORE]: where.kind } : {}), [KEPT_SIZE]: String(body.size) };
   return caches.open(IMAGES).then((c) => c.put(imageUrl(id), new Response(body, { headers }))).catch((e) => console.warn("image not saved:", e));
 }
 

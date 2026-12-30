@@ -11,14 +11,14 @@ import { imageDialog, standingOf } from "../shell/image_dialog.js";
 import { imageKeeping } from "../shell/image_keeping.js";
 import { truthReader } from "../shell/truth_reader.js";
 /** @import { Query } from "../shell/page.js" */
-/** @import { Store } from "../storage/storage.js" */
+/** @import { StudyStore } from "../storage/study_store.js" */
 /** @import { StudyManifest } from "../study/study_contract.js" */
 /** @import { DialogShell } from "../shell/image_dialog.js" */
 
 /**
  * @param {{
  *   $: Query,
- *   remote: Store,
+ *   remote: StudyStore,
  *   readJSON: DialogShell["readJSON"],
  *   writeJSON: DialogShell["writeJSON"],
  *   connects: DialogShell["connects"],

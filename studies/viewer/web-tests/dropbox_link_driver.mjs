@@ -63,4 +63,11 @@ await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests.pa
 await idle(page);
 check(w.driveCalls().slice(asked).every((c) => c.id !== there.id), "opened again from its own store, Google asked nothing of it");
 
+// what this device keeps of each, and what a report of a problem says is open
+await page.click("#user-menu > summary");
+await page.click("#manage-storage");
+await until(page, () => /boxed\.png/.test(document.querySelector("#storage-list").textContent));
+const kept = await look(page, () => $("#storage-list").textContent.replace(/\s+/g, " "));
+check(/boxed\.png ?Image from Dropbox/.test(kept) && /driven\.png ?Image from Google Drive/.test(kept), "Manage storage says which store each kept image is from", kept);
+
 await w.end();

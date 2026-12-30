@@ -12,7 +12,7 @@ import { keptChildren } from "../base/kept_children.js";
 import { markOffline } from "./offline_mark.js";
 import { holdOwns, CONNECTION } from "../base/connection.js";
 import { isVsi } from "../formats/vsi.js";
-import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, keptSize } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, IMAGE_STORE, keptSize } from "../storage/kept_images.js";
 import { isPreviews } from "../storage/previews.js";
 import { hiddenImage, byName, chipTags, passes } from "../formats/tags.js";
 import { keptByPage } from "../formats/accepts.js";
@@ -25,7 +25,8 @@ import { addTips } from "../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../storage/store_contract.js" */
-/** @import { Store, StoreImage } from "../storage/storage.js" */
+/** @import { StoreImage } from "../storage/storage.js" */
+/** @import { StudyStore } from "../storage/study_store.js" */
 /** @import { Previews, PreviewEntry } from "../storage/previews.js" */
 /** @import { TaggedImage } from "../formats/tags.js" */
 /** @import { CardFile } from "./image_cards.js" */
@@ -94,7 +95,7 @@ export function standingOf(map, marks, name, sha, saved) {
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
- *   remote: Store,
+ *   remote: StudyStore,
  *   connects: Pick<ReturnType<typeof import("./store_connection.js").storeConnection>, "reader" | "lacking" | "connected">,
  *   say: () => void,
  *   turning: Keeping["turning"],
@@ -251,7 +252,7 @@ export function imageDialog(shell) {
     /** @param {DialogFile} f */
     const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : !shell.opens ? undefined : f.kept ? take(f.id, f.name, /** @type {string[]} */ (f.path), undefined, true) : take(f.id, f.name, f.path || [], f.sha));
     const clear = () => { groupsSeen?.disconnect(); thumbs.stop(); listing++; refilter = null; cards.clear(); chipList.set([]); choose(null); msg(""); };
-    // offline: the images kept on this device, the study's own first (req/shell/offline/default)
+    // offline: the images of this store kept on this device, the study's own first (req/shell/offline/default)
     showKept = work.counting("the images dialog's listing", async () => {
       clear();
       const asked = listing, /** @type {KeptRow[]} */ kept = [];
@@ -259,6 +260,7 @@ export function imageDialog(shell) {
         const c = await caches.open(IMAGES);
         for (const q of await c.keys()) {
           const r = /** @type {Response} */ (await c.match(q)), path = r.headers.get(IMAGE_PATH);
+          if (remote.keeping({ kind: r.headers.get(IMAGE_STORE) ?? undefined }).kind !== remote.kind) continue;
           kept.push({ id: idOf(q.url), name: decodeURIComponent(r.headers.get(IMAGE_NAME) || ""),
             path: path ? JSON.parse(decodeURIComponent(path)) : [], study: r.headers.get(IMAGE_STUDY), size: await keptSize(r), kept: true });
         }
