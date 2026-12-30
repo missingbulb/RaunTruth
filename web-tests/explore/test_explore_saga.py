@@ -214,6 +214,8 @@ def member_walks(told, tmp):
     for name in ('a click on it', 'a drag on it'):
         s = at[name]
         told.check('#base' in s['offered'] and s['vars']['image'] == 'original' and not s['vars'].get('shows3d'), f'{name}: a 2D image under its marks is offered', (s['offered'], s['vars']))
+    listed = [c for c in at['the images']['change']['controls']['added'] if re.match(r'#remote-list .*button', c)]
+    told.check(len(listed) == 7, "every image of a kind the study takes is listed, in folders within folders too, and none of another", listed)
     told.check('details' in at['its details']['action']['key'] or at['its details']['vars']['image'] == 'original', 'the details are of an open image', at['its details']['vars'])
     told.check(browser_said('study.json', at['Start New offline']), 'the study is read again offline', heard(at['Start New offline']))
     told.check(at['another study offline']['vars']['online'] is False, 'another study is asked for offline', at['another study offline']['vars'])
@@ -367,6 +369,7 @@ def user_story(told, s):
     s.press('named "Resources"')
     said = s.press('Make Available Offline"  [in: TestStudy]')
     told.check('A dialog is open, "Prepare for Offline"' in said and re.search(r'^\s+\d+\. .*\[in: Prepare for Offline\]', said, re.M), 'a dialog over another is the one in use', said)
+    told.check(re.search(r'checkbox "Python .*On this device"', said), "the study's Python is kept, as the site's service worker keeps it", said)
     s.step('key', 'Escape'); s.step('key', 'Escape')
     told.check(s.number('named "Report a problem') == report, 'a control keeps its number, whatever opened and closed', s.said)
     s.press('button "Image"')
@@ -411,6 +414,9 @@ def user_log(told, s):
     told.check(log['beyondTheScreen'] == [{'step': 2, 'word': 'history-dlg'}], 'a word only the code has is told', log['beyondTheScreen'])
     told.check(log['done'] == {'said': 'yes', 'words': 'the tile says done'} and 'the tile says done' in (s.out / 'session.md').read_text(encoding='utf-8'), 'what they say they got done is kept', log.get('done'))
     told.check(any('theme' in line for line in log['left']['browser']), 'what the browser was left with is told', log['left']['browser'])
+    # the theme is kept in the person's own settings file too, which Drive lists in no folder
+    told.check(any(f['name'] == 'rauntruth-settings.json' for f in log['left']['drive']), 'what the site keeps on their Drive for them is told', log['left']['drive'])
+    told.check(not [f for t in steps for f in t['qa'] if f['class'] == 'bug'], "the walk under a user's session finds no bug", [f for t in steps for f in t['qa'] if f['class'] == 'bug'])
     by = {(a['kind'], *(str(a.get(k)) for k in ('press', 'hold', 'holding'))): a for a in (step['action'] for step in steps)}
     told.check(('key', 't', '300', 'None') in by and ('drag', 'None', 'None', 'Shift') in by, 'a hold is in the step a replay takes', list(by))
     edge = next(step for step in steps if step['action']['kind'] == 'edge')

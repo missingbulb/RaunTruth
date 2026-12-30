@@ -70,14 +70,16 @@ export const ORACLES = {
       .map((m) => ({ class: "bug", sig: "left " + shape(m.line), what: `a request left the fakes after ${where(s.action)}: ${m.line}` }));
   },
   driveWrites(s) {
-    const want = s.family.writes ?? 0, n = s.writes.length;
+    // a file the family may write however many writes it makes otherwise (mayWrite: its name)
+    const writes = s.writes.filter(([, name]) => !s.family.mayWrite || !new RegExp(s.family.mayWrite).test(name));
+    const want = s.family.writes ?? 0, n = writes.length;
     const ok = want === "any" || (Array.isArray(want) ? n >= want[0] && n <= want[1] : n === want);
     if (ok) return [];
     // a file an earlier step that writes wrote, written again: a write held back and made late, the owner's to judge
-    const late = want === 0 && s.writes.every(([, name]) => s.written?.has(name));
-    if (late) return [{ class: "unfamiliar", sig: `late write ${s.family.family} ${s.writes.map((w) => w[1]).join(" ")}`,
-      what: `Drive took ${s.writes.map((w) => w.join(" ")).join(", ")} after ${where(s.action)}, a file an earlier step wrote: a write held back until now?` }];
-    const what = want === 0 ? `Drive took ${n} write(s) (${s.writes.map((w) => w.join(" ")).join(", ")}) after ${where(s.action)}, which implies none`
+    const late = want === 0 && writes.every(([, name]) => s.written?.has(name));
+    if (late) return [{ class: "unfamiliar", sig: `late write ${s.family.family} ${writes.map((w) => w[1]).join(" ")}`,
+      what: `Drive took ${writes.map((w) => w.join(" ")).join(", ")} after ${where(s.action)}, a file an earlier step wrote: a write held back until now?` }];
+    const what = want === 0 ? `Drive took ${n} write(s) (${writes.map((w) => w.join(" ")).join(", ")}) after ${where(s.action)}, which implies none`
       : `Drive took ${n} write(s) after ${where(s.action)}, where its family (${s.family.family}) makes ${JSON.stringify(want)}`;
     return [{ class: "bug", sig: `writes ${s.family.family} ${s.action.key || s.action.event || ""} ${n}`, what }];
   },

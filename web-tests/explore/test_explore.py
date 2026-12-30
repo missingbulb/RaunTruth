@@ -52,13 +52,51 @@ def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page():
     import { waitsOn } from './oracles.mjs';
     import fs from 'node:fs';
     const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
-    const all = { tagged: true, gesture: true, memoryUnread: true }, none = { tagged: false, gesture: false, memoryUnread: false };
-    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone']].map(([select, seen]) =>
+    const facts = ['tagged', 'gesture', 'memoryUnread', 'damaged', 'tiled'], said = (v) => Object.fromEntries(facts.map((f) => [f, v])), all = said(true), none = said(false);
+    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone'], ['#esc-key', 'on'], ['#areas-damaged-clear', 'on'], ['#gt-areas-row', 'on'], ['#minimap', 'on'], ['#area-key', 'on']].map(([select, seen]) =>
       [waitsOn(effects, select, seen, all), waitsOn(effects, select, seen, none), waitsOn(effects, select, seen === 'on' ? 'gone' : 'on', all)])));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == [[True, False, False]] * 3
+    assert json.loads(r.stdout) == [[True, False, False]] * 8
+
+
+def test_an_area_drawn_may_be_saved_and_nothing_else_a_drag_writes():
+    # an area marked is a file beside the image (missingbulb/RaunTruth#1873)
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import { family } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8')), action = { kind: 'drag', key: '#base' };
+    console.log(JSON.stringify([['a_areas.json'], ['a_areas.json', 'a_model.json'], ['a_model.json']].map((names) =>
+      ORACLES.driveWrites({ action, family: family(effects, action, null), writes: names.map((n) => ['create', n]) }).map((f) => f.class))));
+    """
+    assert node(script) == [[], ['bug'], ['bug']]
+
+
+def test_enter_on_a_button_is_a_press_of_it():
+    # Enter with the keyboard on Update wrote the previews Update writes, and was called a write nobody asked for
+    # (missingbulb/RaunTruth#1863); on a field, or off any control, it is only a key
+    script = """
+    import { familyNow } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8')), at = '#images-rows > button';
+    const now = (control) => ({ focus: { key: at }, controls: [{ key: at, tag: 'button', role: '', text: 'Update previews', ids: ['images-rows'], disabled: false, ...control }] });
+    const writes = (press, control) => familyNow(effects, { kind: 'key', press }, now(control)).writes;
+    console.log(JSON.stringify([writes('Enter'), writes(' '), writes('z'), writes('Enter', { tag: 'input' }), writes('Enter', { disabled: true }), writes('Enter', { key: '#other' })]));
+    """
+    assert node(script) == ['any', 'any', 0, 0, 0, 0]
+
+
+def test_a_line_drawn_by_hand_always_encloses_something():
+    # a drag along a ruler enclosed no area, which no person's hand does (missingbulb/RaunTruth#1863)
+    script = """
+    import { handsWay } from './actions.mjs';
+    const area = (ps) => Math.abs(ps.reduce((s, [x, y], i) => { const [a, b] = ps[(i + 1) % ps.length]; return s + x * b - a * y; }, 0)) / 2;
+    const straight = [[10, 10], [210, 10]], back = [[10, 10], [210, 10], [10, 10]], way = handsWay(straight);
+    console.log(JSON.stringify([area([straight[0], ...way]) > 500, area([back[0], ...handsWay(back)]) > 500, way.at(-1), handsWay(back)[7]]));
+    """
+    assert node(script) == [True, True, [210, 10], [210, 10]]
 
 
 def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():

@@ -92,7 +92,7 @@ const drawn = (job) => new Promise((ok) => {
 // ---------- what a person sees of each control ----------
 
 // each control the walk's look found, by its key, as a person would describe it: its words, where it is, how it stands
-const describe = (page, keys) => page.evaluate((keys) => {
+const describe = (page, keys, helped) => page.evaluate(([keys, helped]) => {
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   const heading = (box) => {
     if (!box) return "";
@@ -112,7 +112,7 @@ const describe = (page, keys) => page.evaluate((keys) => {
     }
     const label = el.labels?.[0] ? clean(el.labels[0].innerText) : "";
     const edge = !el.matches("button, a[href], input, select, textarea, canvas, summary, [role], [tabindex]") && /(col|row|ew|ns)-resize/.test(getComputedStyle(el).cursor);
-    const kind = edge ? "edge" : tag === "CANVAS" ? "picture" : tag === "A" ? "link" : tag === "SELECT" ? "list" : tag === "TEXTAREA" ? "field"
+    const kind = helped.includes(key) ? (clean(el.innerText) ? "words with help" : "mark with help") : edge ? "edge" : tag === "CANVAS" ? "picture" : tag === "A" ? "link" : tag === "SELECT" ? "list" : tag === "TEXTAREA" ? "field"
       : tag === "SUMMARY" ? "fold" : role === "tab" ? "tab" : /^(option|menuitem|treeitem)/.test(role) ? "row"
         : tag === "INPUT" ? ({ checkbox: "checkbox", radio: "choice", range: "slider", color: "colour", file: "file" }[type] || (/^(button|submit|reset)$/.test(type) ? "button" : "field"))
           // words that take the focus for their hover help alone, as the page's own underlined ones do
@@ -136,7 +136,7 @@ const describe = (page, keys) => page.evaluate((keys) => {
       x: r.left, y: r.top, w: r.width, h: r.height,
     };
   });
-}, keys);
+}, [keys, helped]);
 
 // the words a person would name a control by: what is written on it, else what it is read out as, else its tooltip's start
 const wordsOf = (d) => d.text || d.name || (d.kind === "picture" ? "" : d.tip.split(/[.:]/)[0]);
@@ -205,12 +205,13 @@ function styleReport(described, looked) {
 
 // ---------- what a session leaves behind, whatever was said of it ----------
 
-const onDrive = (drive) => new Map(drive.files.map((f) => {
+const onDrive = (drive, google) => new Map([...drive.files.map((f) => {
   const above = [];
   for (let g = drive.get(f.parent); g; g = drive.get(g.parent)) above.unshift(g.name);
   return [f.id, { name: f.name, at: [...above, f.name].join("/"), folder: !!f.folder, bytes: f.bytes, binned: drive.binned(f), marks: JSON.stringify(f.props ?? {}),
     shared: JSON.stringify([f.access ?? null, [...(drive.readers.get(f.id) ?? [])].sort(), [...(drive.writers.get(f.id) ?? [])].sort()]) }];
-}));
+}), // the site's own settings for a person, in a folder of their Drive no listing shows
+...google.settings.map((f) => [f.id, { name: f.name, at: `the site's own folder of ${f.owner}/${f.name}`, folder: false, bytes: Buffer.from(f.body), binned: false, marks: "{}", shared: "[]" }])]);
 
 // a line for each thing kept, by its name; null where the browser shows no page of the site's to ask
 const inBrowser = (page) => page.evaluate(async () => {
@@ -265,7 +266,7 @@ async function serve(flags) {
   fs.mkdirSync(seenDir, { recursive: true });
   const log = { persona: flags.persona || null, character: flags.character || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
-  let page, cdp, drive = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  let page, cdp, drive = null, google = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
   const numbers = new Map(), limit = flags.steps === undefined ? Infinity : Number(flags.steps);
   let taken = 0;
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
@@ -295,7 +296,8 @@ async function serve(flags) {
       page = o.page;
       own = o.w.own;
       drive = o.w.drive;
-      atStart = { drive: onDrive(drive), browser: await inBrowser(page) };
+      google = o.w.google;
+      atStart = { drive: onDrive(drive, google), browser: await inBrowser(page) };
       prepared = o.files;
       page.context().on("request", (q) => sent.push(`${q.method()} ${q.url()}${q.postData() ? `  body: ${q.postData().slice(0, 300)}` : ""}`));
       cdp = await screenCast(page);
@@ -372,10 +374,12 @@ async function serve(flags) {
     const usable = now.controls.filter((c) => !c.disabled && c.inScope && c.reachable && kindOf(c).length && !(c.external && !c.download) && !leavesTheApp(c));
     const out = now.controls.filter((c) => !c.disabled && c.inScope && c.reachable && ((c.external && !c.download) || leavesTheApp(c)));
     const grey = now.controls.filter((c) => c.disabled && c.inScope);
-    const all = await describe(page, [...usable, ...out, ...grey].map((c) => c.key));
+    // what is no control and yet says more under the pointer, to hover alone
+    const helped = now.helped.map((c) => ({ ...c, helped: true }));
+    const all = await describe(page, [...usable, ...helped, ...out, ...grey].map((c) => c.key), helped.map((c) => c.key));
     const of = (c) => all.find((d) => d && d.key === c.key);
     // a control keeps the number it was first given for the session, listed where it stands now
-    const numbered = usable.map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x))
+    const numbered = [...usable, ...helped].map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x))
       .map((x) => ({ n: numbers.get(x.c.key) ?? numbers.set(x.c.key, numbers.size + 1).get(x.c.key), ...x }));
     const id = String(++looksTaken).padStart(3, "0"), shot = path.join(seenDir, `look-${id}.png`), marked = path.join(seenDir, `look-${id}-numbered.png`);
     // the sharp one is kept for a closer look and for whoever judges what was seen: a model pays by the pixel for each picture
@@ -486,6 +490,7 @@ async function serve(flags) {
     async act({ flags, words }) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
+      if (x.c.helped) return refuse("that is nothing to press: it says more under the pointer, with  hover N --expect \"...\"");
       const kinds = kindOf(x.c), base = { key: x.c.key, text: x.c.text, file: flags.file in SAMPLES ? flags.file : "png", confirm: !!flags.confirm, ...(flags.holding ? { holding: flags.holding } : {}) };
       const holding = flags.holding ? `, holding ${flags.holding}` : "";
       if (flags.right || flags.double) {
@@ -517,7 +522,7 @@ async function serve(flags) {
     async type({ flags, words }) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
-      if (kindOf(x.c)[0] !== "fill") return refuse("that is not a field to type into.");
+      if (x.c.helped || kindOf(x.c)[0] !== "fill") return refuse("that is not a field to type into.");
       return step({ kind: "fill", key: x.c.key, text: x.c.text, value: words[1] ?? "", enter: !!flags.enter }, `typed "${words[1] ?? ""}" into ${called(x.d)}${flags.enter ? " and pressed Enter" : ""}`, flags.expect);
     },
     async key({ flags, words }) {
@@ -558,7 +563,7 @@ async function serve(flags) {
     },
     async styles() {
       const now = await see({ marks: false });
-      const d = now.numbered.map((x) => x.d);
+      const d = now.numbered.filter((x) => !x.c.helped).map((x) => x.d);
       return { code: 0, text: `How the controls on show look (screenshot: ${now.shot}).\n` + styleReport(d, await looks(page, d.map((x) => x.key))) };
     },
     // leftIdle: closed for want of anyone to end it, so no one is there to be asked
@@ -573,7 +578,7 @@ async function serve(flags) {
       }
       ended = true;
       await ready;
-      log.left = leftBehind(out, atStart, { drive: onDrive(drive), browser: await inBrowser(page) });
+      log.left = leftBehind(out, atStart, { drive: onDrive(drive, google), browser: await inBrowser(page) });
       give(null);
       const run = await walking;
       const mismatches = log.steps.filter((s) => s.verdict && s.verdict.asExpected !== "yes");
