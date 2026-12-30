@@ -50,7 +50,6 @@
   --shadow-soft: #0004; --shadow-glow: #0005; --shadow: #0006; --shadow-deep: #0007; --shadow-strong: #0008; --scrim: #0007;
   --chip-dark: #000a; --chip-darker: #000c; --sheen: #ffffff90; --hair-light: #fff6; --hair-lighter: #fff3; --fill-faint: #ffffff14;
   /* a colour swatch's lit frame: light from the top left, a transparent stop of each so the halves meet sharp */
-  --bevel-light: #ffffff59; --bevel-light-0: #fff0; --bevel-dark-0: #0000; --bevel-dark: #00000059;
   /* the yellow a study's marks over an image are drawn in */
   --mark: #ffd400;
   /* the study's stage: the yellow light in the shell's lists, and the four steps of Setup's stage bar */
@@ -71,6 +70,8 @@
   --plus-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 5h8M5 1v8'/%3E%3C/svg%3E");
   --up-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5L5 3.5l3 3'/%3E%3C/svg%3E");
   --down-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5L5 6.5l3-3'/%3E%3C/svg%3E");
+  /* a control that opens something, drawn as its background: a grey that reads in either theme */
+  --opens-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23828892' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5L5 6.5l3-3'/%3E%3C/svg%3E");
   /* the light bulb of a tip, on the accent in either theme */
   --bulb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5h6M10 20.5h4M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.9-3 5.3-3 7.5'/%3E%3C/svg%3E");
   --eye-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");

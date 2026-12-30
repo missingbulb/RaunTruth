@@ -154,8 +154,8 @@ const line = await page.$eval("#channels .channel:nth-child(1)", (r) => {
       return { wide: b.width > b.height, thick: parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) >= 3 }; })() };
 });
 await mustHold(line.h <= 24 && Math.max(...line.mids) - Math.min(...line.mids) <= 4 && line.order.every(Boolean), "the row is one line: checkbox, name, slider, then the colour picker", line);
-await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a swatch wider than tall in a thick frame", line.frame);
-// its swatch is shaded on the diagonal: lighter at the top left, darker at the bottom right, the colour at the centre
+await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a button wider than tall, framed around its colour", line.frame);
+// its colour is flat, with an arrow right of it saying it opens
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#808080"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 // the pointer off the row, so no control's help is drawn over the swatch (req/shell/help)
 await page.mouse.move(0, 0); await idle(page);
@@ -164,9 +164,10 @@ const shade = await look(page, async (b64) => {
   const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
   const c = new OffscreenCanvas(im.width, im.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const at = (fx, fy) => g.getImageData(Math.round(fx * (im.width - 1)), Math.round(fy * (im.height - 1)), 1, 1).data[0];
-  return { topLeft: at(0.3, 0.3), centre: at(0.5, 0.5), bottomRight: at(0.7, 0.7) };
+  const right = Array.from({ length: 12 }, (_, k) => at(0.7 + k * 0.02, 0.5));
+  return { colour: [at(0.2, 0.3), at(0.35, 0.5), at(0.5, 0.7)], arrow: Math.max(...right) - Math.min(...right) };
 }, swatch.toString("base64"));
-await mustHold(shade.topLeft > shade.centre + 4 && shade.bottomRight < shade.centre - 4 && Math.abs(shade.centre - 128) <= 8, "its colour is shaded on the diagonal, the channel's colour at the centre", shade);
+await mustHold(shade.colour.every((v) => Math.abs(v - 128) <= 2) && shade.arrow > 20, "its colour is flat, the channel's own, with an arrow beside it", shade);
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#ffffff"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 // the slider's track sits in the middle of the row, its points on it
 const mids = await page.$eval("#channels .channel:nth-child(1) .levels", (l) => { const b = l.getBoundingClientRect(), t = getComputedStyle(l, "::before");
