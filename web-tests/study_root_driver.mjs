@@ -598,4 +598,43 @@ await attempt("oldAreas", async () => {
   out.oldAreas = { read, same, after: { held: held(JSON.parse(file.body)), tags: JSON.parse(file.body).tags.images } };
 });
 
+// a save whose own read of the study's files fails, or brings bytes that are not JSON, writes nothing and says so: the file is not
+// taken for an empty one and written over; the same save once the file reads again goes through
+await attempt("unreadSave", async () => {
+  const saves = {
+    image: { save: sr.writeImage, with: { id: "I1", own: (r) => ({ ...r, tags: ["new"] }), entry: (e) => ({ ...e, tags: ["new"] }) } },
+    stage: { save: sr.setStudy, with: { changes: { stage: "Review" } } },
+  };
+  const ways = { down: (f) => { f.failing = true; return () => { f.failing = false; }; }, damaged: (f) => { const body = f.body; f.body = body.slice(0, -1); return () => { f.body = body; }; } };
+  out.unreadSave = {};
+  for (const [which, name] of [["settings", sr.SETTINGS], ["index", IMAGES]]) for (const [how, spoil] of Object.entries(ways)) for (const [asked, { save, with: given }] of Object.entries(saves)) {
+    const m = memory(), ROOT = `UNREAD-${which}-${how}-${asked}`;
+    const index = m.add({ parent: ROOT, name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", folders: [{ id: "F", name: "Data" }], next: 3,
+      images: ["I1", "I2"].map((id, k) => ({ id, name: `${id}.png`, folder: "F", path: [], tags: [], n: k + 1 })), tags: { images: { I2: { description: "kept" } }, folders: {} } }) });
+    const settings = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, title: "Kept", stage: "Develop", folders: ["F"], index_file: index.id,
+      marks: { S1: { locked: { file: "E1", by: "owner@lab.example" } } } }) });
+    const mended = spoil({ settings, index }[which]), before = [settings.body, index.body], args = { reader: m.reader, writer: m.writer, root: ROOT, ...given };
+    const failed = await save(args).then(() => "saved", () => "refused");
+    const writes = m.calls.filter(([k]) => k === "create" || k === "replace").length, untouched = settings.body === before[0] && index.body === before[1];
+    mended();
+    await save(args);
+    const doc = JSON.parse(settings.body), images = JSON.parse(index.body);
+    out.unreadSave[`${which} ${how}, ${asked}`] = { failed, writes, untouched,
+      after: [doc.title, doc.stage, Object.keys(doc.marks ?? {}), images.images?.length, images.tags.images.I2?.description, images.tags.images.I1?.tags ?? null] };
+  }
+});
+
+// the marks as the settings file says them now, where the store does not give the file: unknown, never no lock
+await attempt("marksUnread", async () => {
+  const now = async (spoil, visited) => {
+    const m = memory(), ROOT = `MARKS-${visited}-${spoil.name}`;
+    const f = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, marks: { S1: { locked: { file: "E1", by: "owner@lab.example" } } } }) });
+    if (visited) await sr.read(m.reader, ROOT, { fresh: true });
+    spoil(f);
+    return sr.readMarksNow(m.reader, ROOT).then((r) => Object.keys(r.marks), () => "unread");
+  };
+  const down = (f) => { f.failing = true; }, damaged = (f) => { f.body = "{"; }, deleted = (f) => { f.id = "under another id"; };
+  out.marksUnread = { down: await now(down, true), downUnvisited: await now(down, false), damaged: await now(damaged, true), deleted: await now(deleted, true) };
+});
+
 console.log(JSON.stringify(out));

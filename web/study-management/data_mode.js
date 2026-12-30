@@ -7,6 +7,7 @@
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
+import { refusalOf } from "../storage/outcomes.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
 import { openImage, inOrder } from "../formats/image_open.js";
@@ -863,7 +864,9 @@ export function dataMode(ctx) {
     if (!ours) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
     /** @type {Record<string, SummaryEntry | undefined>} */
     let entries = {};
-    if (file) try { entries = entriesOf(JSON.parse(await reader.text(file.id))); } catch { entries = {}; }
+    // a summary there that could not be read fails the save: it is not an empty one
+    const text = file && await reader.text(file.id).catch((e) => { if (refusalOf(e).kind === "missing") return null; throw e; });
+    if (text) try { entries = entriesOf(JSON.parse(text)); } catch { console.warn(`${SUMMARY} is not JSON: it is made again.`); }
     if (reading === undefined) reading = await studyReading(manifest);
     const measures = (/** @type {SetupStudy} */ (manifest).results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
     for (const id of wanted.orphans) delete entries[id];

@@ -4247,7 +4247,9 @@ nobody has decided: what the page does there is not a requirement yet.
   tags files go. The index and tags files of before (`rauntruth-index.json`, `rauntruth-tags.json`) are not read, and a
   save leaves them where they are (set by the owner on 2026-12-13, no root holding them since). A study
   file is read once per root a visit, as the storage layer keeps it (`req/shell/drive/storage`); each write reads it afresh and merges into what it finds, as two managers may edit
-  at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
+  at once. A settings or index file a save cannot read, Drive failing to give it or its bytes not JSON, is never taken for
+  an empty one: the save fails and writes nothing; so too a data folder's model summary Drive fails to give, and a lock
+  that could not be read fails the upload rather than pass for none. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
   </details>
