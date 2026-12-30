@@ -22,7 +22,12 @@ export const cancellable = () => [...live.values()].some((d) => d.moved && !d.vi
 const hearing = [];
 /** @param {() => void} fn */
 export function whenCancellable(fn) { hearing.push(fn); }
-const told = () => { for (const fn of hearing) fn(); };
+let was = false;
+function told() {
+  if (was === cancellable()) return;
+  was = !was;
+  for (const fn of hearing) fn();
+}
 
 /** @param {Event} e */
 const hush = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };

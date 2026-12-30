@@ -29,7 +29,7 @@ const hint = () => look(page, () => {
   const cap = $("#esc-key");
   if (!cap?.checkVisibility()) return null;
   const others = [...document.querySelectorAll("#keys-legend .key-chip")].filter((k) => k !== cap && k.checkVisibility()).map((k) => k.getBoundingClientRect().top);
-  return { key: cap.nextElementSibling.textContent, label: cap.textContent.trim(), over: others.every((t) => t >= cap.getBoundingClientRect().bottom) };
+  return { key: cap.nextElementSibling.textContent, label: cap.textContent.trim(), over: others.every((t) => t >= cap.querySelector(".key-label").getBoundingClientRect().bottom) };
 });
 // a drag that only changes the view shows no Esc key, and Escape cancels it all the same
 async function escaped(from, to, during, { view = false } = {}) {

@@ -2282,6 +2282,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
+- `req/shell/image/channel-keys` The number keys 1 to 9 each show or hide one channel of the image, in the Image
+  box's order.
+  <details>
+
+  Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
+  the Image box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the
+  first nine from 1, the number pad's keys as the row's. Its label is the channel's name and its picture a small dot of
+  the channel's colour, whether it shows or not; it is on while the channel shows. Held, it flips the channel
+  until let go; a
+  click on it keeps the channel shown or hidden, the same as its tick in the Image box. A key let go after another image
+  has opened changes nothing in that image. Test: `web-tests/test_channel_keys_page.py`.
+  </details>
+
 - `req/shell/image/cursor` A study declares the image's cursor as data, by the states it reports; the shell draws it, a tool's own icon as the pointer while that tool is on.
   <details>
 
@@ -2371,19 +2384,6 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_idle_view_page.py`.
   </details>
 
-- `req/shell/image/channel-keys` The number keys 1 to 9 each show or hide one channel of the image, in the Image
-  box's order.
-  <details>
-
-  Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
-  the Image
-  box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the first nine
-  from 1, the number pad's keys as the row's. Its label is the channel's name and its top the channel's colour alone, a
-  trace of it while the channel is hidden; it is on while the channel shows. Held, it flips the channel until let go; a
-  click on it keeps the channel shown or hidden, the same as its tick in the Image box. A key let go after another image
-  has opened changes nothing in that image. Test: `web-tests/test_channel_keys_page.py`.
-  </details>
-
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those
   that act now at the image's bottom left, as a keyboard's keys.
   <details>
@@ -2393,15 +2393,14 @@ nobody has decided: what the page does there is not a requirement yet.
   3D view's, `req/shell/viewer-3d`, from the toolbar) and **T** Tile, and **1** to **9** the channels
   (`req/shell/image/channel-keys`); each shows where it did before. The shell keeps these keys: a study's action on one
   is refused with an error naming it, never wired. The legend is drawn as a keyboard seen by the person working
-  on it, in
-  rows top to bottom: a study's own rows, Esc while it cancels something (`req/shell/drag/hint`), the channels, Q to T,
-  and Shift, a wide key, for the 3D view's Panning. Each key is a cap seen from about 38° over the desk: its top
-  carries
-  its letter and its picture, and its front its label, centred. The keys are white on the dark page and black on
-  the light
-  one. On, a cap is lit blue from under it, its letter and picture bright; off, they are quiet; held or pressed, it is
-  down. Between the keys the image takes the pointer. Where what follows says numbered views, 1 to 5, tiles or a dashed
-  ring, it now reads so. Test: `web-tests/test_keys_page.py`, `web-tests/test_image_layers_page.py`,
+  on it, in rows top to bottom: a study's own rows, Esc while it cancels something (`req/shell/drag/hint`), the
+  channels, Q to T, and Shift, a wide key, for the 3D view's Panning. Each row stands over the foot of the one behind
+  it. Each key is a cap seen from about 38° over the desk: its top carries its letter and its picture, one unlike the
+  others', and its front its label. The keys are white on the dark page and black on the light one. On, a cap is lit
+  blue from under it, and that alone says so: its letter, picture and label look the same on and off. Held or pressed,
+  it is down. Between the keys the image takes the pointer. Where
+  what follows says numbered views, 1 to 5, tiles or a dashed ring, it now reads so. Test:
+  `web-tests/test_keys_page.py`, `web-tests/test_image_layers_page.py`,
   `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,

@@ -13,10 +13,11 @@ w.studies.edit("teststudy", (m) => ({ ...m, view: { stretch: false },
   channels: [{ name: "CD31", colour: "#ff0000", shown: true }, { name: "DAPI", colour: "#0000ff", shown: true }, { name: "Iba1", colour: "#00ff00", shown: false }] }));
 const page = await w.device().opens("teststudy");
 
-const caps = () => look(page, () => [...document.querySelectorAll("#keys-legend .key-row[data-ink]")].filter((r) => r.checkVisibility()).map((r) => {
-  const b = r.querySelector("button"), t = b.querySelector(".cap-top");
+const caps = () => look(page, () => [...document.querySelectorAll("#keys-legend .key-row[data-channel]")].filter((r) => r.checkVisibility()).map((r) => {
+  const b = r.querySelector("button"), at = (el, pseudo) => { const s = getComputedStyle(el, pseudo); return [s.color, s.opacity, s.fill, s.backgroundColor].join(); };
   return { key: r.querySelector(".key-hint").textContent, name: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true",
-    colour: getComputedStyle(t).fill.match(/[\d.]+/g).map(Number), bare: !b.querySelector(".key-thumb").childElementCount, help: b.dataset.help, top: b.getBoundingClientRect().top };
+    colour: getComputedStyle(b.querySelector(".key-thumb"), "::before").backgroundColor, edge: getComputedStyle(b.querySelector(".cap-rim")).stroke,
+    rest: [at(r.querySelector(".key-hint")), at(b.querySelector(".key-label")), at(b.querySelector(".key-thumb")), at(b.querySelector(".cap-top"))].join(" | "), help: b.dataset.help, top: b.getBoundingClientRect().top };
 }));
 const said = async () => (await caps()).map((c) => `${c.key} ${c.name}${c.on ? "*" : ""}`).join(", ");
 // what the picture shows in its middle, and which rows of the Image box are ticked
@@ -31,10 +32,8 @@ check(!(await caps()).length, "with no image open no channel has a key");
 await openFromDrive(page, FLAT);
 const at = await caps();
 check(await said() === "1 CD31*, 2 DAPI*, 3 Iba1", "each channel has a keycap on its number, on while it shows", at);
-// how far a cap's top leans to the colour at k of red, green and blue
-const lean = (c, k) => c.colour[k] - Math.max(...c.colour.filter((_, i) => i < 3 && i !== k));
-check(at.every((c) => c.bare) && lean(at[0], 0) > 0.6 && lean(at[1], 2) > 0.6 && lean(at[2], 1) > 0.1 && lean(at[2], 1) < 0.4,
-  "a cap's top is its channel's colour alone, a trace of it while it is hidden", at);
+check(at.map((c) => c.colour).join(" ") === "rgb(255, 0, 0) rgb(0, 0, 255) rgb(0, 255, 0)", "each cap has a dot of its channel's colour, a hidden one's too", at);
+check(at[0].edge === at[1].edge && at[1].edge !== at[2].edge && new Set(at.map((c) => c.rest)).size === 1, "its lit edge alone says a key is on: the letter, the label, the dot and the top are the same off", at);
 check(at[0].help === "CD31: hold 1 to show or hide it while held; click to keep it", "its tooltip says what it does", at[0]);
 check(same(await shown(), [true, true, false]), "the image opens as the study shows it", await shown());
 

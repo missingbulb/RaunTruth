@@ -24,7 +24,7 @@ const refused = (page, ...args) => look(page, (a) => { try { window.shellForTest
 
 // the keys legend's views as keycaps (req/shell/image/keys): in one row, whether its label lies
 // on its front edge, under its picture, and what shows behind the tray
-const tiles = (page) => look(page, () => [...document.querySelectorAll(".key-tiles > .key-row:not([data-ink])")].filter((r) => r.checkVisibility()).map((r) => {
+const tiles = (page) => look(page, () => [...document.querySelectorAll(".key-tiles > .key-row:not([data-channel])")].filter((r) => r.checkVisibility()).map((r) => {
   const b = r.querySelector(".key-chip"), box = b.getBoundingClientRect();
   const icon = b.querySelector(".key-thumb").getBoundingClientRect(), label = b.querySelector(".key-label").getBoundingClientRect();
   return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent,

@@ -92,8 +92,8 @@ const in2d = async (page) => { await home(page); await dim(page, "2d"); };
 const back = async (page) => { await dim(page, "3d"); await idle(page); };
 // where on the screen a point of the first vessel shows in the view's last draw, on whichever view shows
 const first = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(), m = window.vascular.model(), p = m.points[m.model.edges[0].a]; return [r.left + p[0], r.top + p[1]]; });
-// the view's bottom-left corner, where no vessel of the first tile runs
-const corner = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 5, r.bottom - 5]; });
+// the middle of the view's bottom edge, clear of the keys legend and of every vessel of the first tile
+const edge = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 5]; });
 // the point of the first tile, in µm, farthest from any of its vessels' points
 const EMPTY = (() => {
   const pts = stack.edges.flatMap((e) => e.via).concat(stack.nodes), [W, H] = stack.size_px.map((p) => p * stack.um_per_px);
@@ -131,8 +131,8 @@ export const scenarios = [
   // the pointer run over the view, nothing pressed
   { name: "hover", before: async (page) => { await home(page); return first(page); }, act: hover },
   // the 3D view turned, panned and zoomed
-  { name: "turn", before: async (page) => { await home(page); return corner(page); }, act: (page, at) => drag(page, at, [60, -40]) },
-  { name: "pan", before: async (page) => { await home(page); return corner(page); },
+  { name: "turn", before: async (page) => { await home(page); return edge(page); }, act: (page, at) => drag(page, at, [60, -40]) },
+  { name: "pan", before: async (page) => { await home(page); return edge(page); },
     act: async (page, at) => { await page.keyboard.down("Shift"); await drag(page, at, [60, -40]); await page.keyboard.up("Shift"); } },
   { name: "zoom", before: async (page) => { await home(page); return centreOf(page, "#mcv"); }, act: (page, at) => wheel(page, at, -240) },
   // the view switched to 2D, and there the walk's item said yes to, the view zoomed and panned, one after the other in

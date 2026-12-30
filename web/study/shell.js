@@ -2001,7 +2001,7 @@ const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // is under way hears the key itself, and a click here gives a gesture up
 keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
   active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
-whenCancellable(() => keys.refresh());
+whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
 const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
   model: () => !!manifest?.python,

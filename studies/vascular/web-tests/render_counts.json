@@ -3,7 +3,7 @@
   "10x": 2150,
   "1x": 215
  },
- "recorded": "claude/dreamy-pascal-tn1bsr f0e5baf8",
+ "recorded": "claude/nifty-pascal-8sndjt 7decf4ce",
  "scenarios": {
   "drag": {
    "10x": {
@@ -31,16 +31,16 @@
       "summary-box/numbers": 1
      },
      "items": {},
-     "layouts": 10,
+     "layouts": 8,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 33,
+      "minimap": 0,
       "summary": 35,
       "tasks": 64
      },
-     "recalcs": 14,
+     "recalcs": 12,
      "webgl": {
       "draws": 1,
       "frames": 1,
@@ -113,16 +113,16 @@
       "summary-box/numbers": 1
      },
      "items": {},
-     "layouts": 10,
+     "layouts": 8,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 33,
+      "minimap": 0,
       "summary": 38,
       "tasks": 64
      },
-     "recalcs": 14,
+     "recalcs": 12,
      "webgl": {
       "draws": 1,
       "frames": 1,
@@ -197,7 +197,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 20,
+    "layouts": 11,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -206,7 +206,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 26,
+    "recalcs": 15,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -237,7 +237,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 20,
+    "layouts": 11,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -246,7 +246,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 26,
+    "recalcs": 15,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -289,7 +289,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 14,
+    "recalcs": 13,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -329,7 +329,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 14,
+    "recalcs": 13,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -363,12 +363,12 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 9,
     "loops": 0,
     "mutations": {
      "layer": 3,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 5,
      "tasks": 65
     },
@@ -403,12 +403,12 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 9,
     "loops": 0,
     "mutations": {
      "layer": 3,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 5,
      "tasks": 65
     },
@@ -701,7 +701,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 132,
+     "minimap": 12,
      "summary": 12,
      "tasks": 260
     },
@@ -740,7 +740,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 21,
+    "layouts": 15,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -749,7 +749,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 73,
+    "recalcs": 60,
     "webgl": {
      "draws": 11,
      "frames": 11,
@@ -780,7 +780,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 21,
+    "layouts": 15,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -789,7 +789,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 73,
+    "recalcs": 60,
     "webgl": {
      "draws": 11,
      "frames": 11,
@@ -869,7 +869,7 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 33,
+      "minimap": 0,
       "summary": 0,
       "tasks": 62
      },
@@ -951,7 +951,7 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 33,
+      "minimap": 0,
       "summary": 0,
       "tasks": 62
      },
@@ -995,7 +995,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 165,
+     "minimap": 11,
      "summary": 21,
      "tasks": 325
     },
@@ -1035,7 +1035,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 165,
+     "minimap": 11,
      "summary": 21,
      "tasks": 325
     },
@@ -1073,7 +1073,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 22,
+    "layouts": 11,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1082,7 +1082,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 72,
+    "recalcs": 56,
     "webgl": {
      "draws": 11,
      "frames": 11,
@@ -1113,7 +1113,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 22,
+    "layouts": 11,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1122,7 +1122,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 72,
+    "recalcs": 56,
     "webgl": {
      "draws": 11,
      "frames": 11,
@@ -1161,7 +1161,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 40,
      "tasks": 58
     },
@@ -1201,7 +1201,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 47,
      "tasks": 58
     },
@@ -1244,7 +1244,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 38,
      "tasks": 58
     },
@@ -1284,7 +1284,7 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 33,
+     "minimap": 3,
      "summary": 45,
      "tasks": 58
     },

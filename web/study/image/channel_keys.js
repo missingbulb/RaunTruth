@@ -5,14 +5,6 @@
 /** @import { Action } from "../actions.js" */
 
 const MOST = 9;
-
-// a channel's colour under the cap's number: dark ink on a light colour, light on a dark one
-/** @param {string} colour "#rrggbb" */
-export function inkOn(colour) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
-  return 0.3 * r + 0.59 * g + 0.11 * b > 170 ? "dark" : "light";
-}
-
 // channels() is those with a row now, none while no image is open; flip(channel) shows or hides one. draw() puts
 // each channel's name and colour on its cap, one kept for as long as there is a channel for it.
 /**
@@ -47,7 +39,7 @@ export function channelKeys({ actions, channels, flip }) {
         const { label, row } = made[k].a, name = /** @type {HTMLElement} */ (label.querySelector(".key-label"));
         if (name.textContent !== c.name) name.textContent = c.name;
         label.dataset.help = `${c.name}: hold ${k + 1} to show or hide it while held; click to keep it`;
-        row.dataset.ink = inkOn(c.colour); row.style.setProperty("--ch", c.colour);
+        row.dataset.channel = String(k + 1); row.style.setProperty("--ch", c.colour);
       });
       actions.refresh();
     },

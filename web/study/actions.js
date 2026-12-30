@@ -203,6 +203,8 @@ export function actions(legend, acted = () => {}) {
       report(s) { state = { ...state, ...s }; paint(); for (const fn of hearing) fn(holds); },
     },
     refresh: () => paint(),
+    // the same with the next frame, for what changes in the middle of a drag
+    refreshSoon: later,
     // fn(holds) as the states the study reports change, holds(c) over them as a declared condition reads
     /** @param {(holds: (c: string) => boolean) => void} fn */
     states(fn) { hearing.push(fn); },

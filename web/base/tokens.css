@@ -58,11 +58,13 @@
   --done-ink: #2e9e4f;
   /* the keys legend draws a study's chips, and the tips their pictures, dark over the image in either theme */
   --key-ink: #b4b9c0; --key-edge: #6b7078; --key-thumb-edge: #4a5059;
-  /* a keycap is black on the light page and white on the dark one, its lit edge and letter blue in either */
+  /* a keycap is black on the light page and white on the dark one, its lit edge blue in either */
   --cap-top: light-dark(#3a3f48, #f3f4f6); --cap-light: light-dark(#ffffff14, #ffffff40); --cap-front: light-dark(#262a30, #d5d8de); --cap-dark: light-dark(#0c0e11, #8d94a0);
   --cap-rim: light-dark(#fff3, #fff); --cap-lip: light-dark(#0b0d10, #8d94a0); --cap-shadow: light-dark(#39404a80, #00000080); --cap-glow: light-dark(#0a84ff, #1f9bff);
-  --cap-ink: light-dark(#c9ced6, #4c535e); --cap-off: light-dark(#8d949f, #858b95); --cap-lit: light-dark(#7cc4ff, #0070e0); --cap-label: light-dark(#e8eaee, #30353d);
-  --cap-cell: light-dark(#63b877, #5dbd70); --cap-mark: light-dark(#e87f95, #e0607c); --cap-mark-fill: light-dark(#e87f9533, #e0607c33); --cap-frame: light-dark(#e2b04a, #d99a16);
+  --cap-ink: light-dark(#d4d8df, #434a55); --cap-label: light-dark(#e8eaee, #30353d);
+  /* the pictures on the caps, each its own colour: the model's shapes, a pen and its line, a solid's three faces, a grid and its tile */
+  --cap-shape: light-dark(#a78bfa, #8b6cf0); --cap-shape-in: light-dark(#ddd0ff, #d9ccff); --cap-pen: light-dark(#f6c667, #eeb13c); --cap-pen-line: light-dark(#ff7d97, #e8567a);
+  --cap-solid-1: light-dark(#8fe3e0, #7fd6d3); --cap-solid-2: light-dark(#3fb3b5, #35a5a8); --cap-solid-3: light-dark(#258489, #1f7c81); --cap-grid: light-dark(#7d8592, #b9bfc9); --cap-tile: light-dark(#ff9f5a, #f58230);
   --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;
 
 }

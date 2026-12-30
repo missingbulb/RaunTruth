@@ -3,7 +3,7 @@
 import { html } from "../base/dom.js";
 
 /** @typedef {[number, number]} At */
-const H = 62, TOP = 38;
+const H = 66, TOP = 38;
 
 // a shape through the points, its corners rounded
 /**

@@ -178,9 +178,9 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .del::after { content: ""; position: absolute; inset: -4px; }
 /* the keys legend (req/shell/image/keys): at the image's bottom left, the keys that act now as keycaps, in a keyboard's
    rows: Esc's while something can be cancelled, the channels' on the numbers, the views' under them, Shift under those.
-   A cap's top carries its key and its picture, a channel's its colour alone, and its front its label. On, it is lit from
-   under it, its key and picture bright; off, they are quiet; held or pressed, it is down. A study's own rows stand above
-   them, a chip each */
+   A row stands over the foot of the one behind it. A cap's top carries its key and its picture, a channel's a dot of its
+   colour, and its front its label. On, it is lit blue from under it, and nothing else of it changes; held or pressed, it is
+   down. A study's own rows stand above them, a chip each */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
 /* a chip is dark in either theme, so its words are light in either */
@@ -188,12 +188,15 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   color: var(--key-ink); background: var(--chip-dark); border: 1px solid var(--key-edge); border-radius: var(--r-chip); cursor: pointer; }
 .key-row:not(.key-tile) > .key-chip[aria-pressed="true"], .key-row:not(.key-tile) > .key-chip.held { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
 .key-hint { font-size: var(--fs-4); color: var(--dim); opacity: .6; }
-.key-tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+.key-tiles { display: flex; flex-wrap: wrap; gap: 0 1px; padding-top: 12px; }
+.key-tiles > .key-row { margin-top: -12px; }
+.key-tiles:has(> .key-row:not([hidden])) ~ .key-tiles { margin-top: -18px; }
+.key-tiles:has(> .key-row:not([hidden])) ~ .key-mini { margin-top: -18px; }
 .key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
 .key-tile { position: relative; }
 .cap-shades { position: absolute; }
 .cap-dark { stop-color: var(--cap-dark); } .cap-light { stop-color: var(--cap-light); }
-.key-tile > .key-chip { position: relative; display: block; width: 64px; height: 62px; padding: 0; background: none; border: 0; cursor: pointer; }
+.key-tile > .key-chip { position: relative; display: block; width: 64px; height: 66px; padding: 0; background: none; border: 0; cursor: pointer; }
 .cap { position: absolute; left: 0; top: 0; overflow: visible; }
 .cap-glow { fill: none; filter: blur(5px); }
 .cap-shadow { fill: var(--cap-shadow); filter: blur(3px); }
@@ -204,33 +207,31 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .key-chip[aria-pressed="true"] {
   & .cap-glow { fill: var(--cap-glow); }
   & .cap-lip { fill: var(--cap-glow); opacity: 1; transform: translateY(1.6px); }
-  & .cap-rim { stroke: var(--cap-glow); stroke-width: 1.2; }
+  & .cap-rim { stroke: var(--cap-glow); stroke-width: 2; }
 }
 .key-tile > .key-chip:is(:active, .held), .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(2px); }
 .key-tile > .key-chip:is(:active, .held) .cap-shadow { opacity: 0; }
 /* the picture at the top's right, clear of the key at its left */
-.key-thumb { position: absolute; top: 7px; right: 8px; width: 26px; height: 26px; }
+.key-thumb { position: absolute; top: 7px; right: 8px; width: 27px; height: 27px; }
 .key-thumb svg { display: block; width: 100%; height: 100%; }
-.key-chip[aria-pressed="false"] .key-thumb { opacity: .5; }
-/* the icons' drawings: an image's cells, the marks a model draws round them, the area framed, a box of slices */
+/* the pictures: the model's shapes, a pen drawing a line, a solid or flat, an arrow back, a grid's one tile */
 .key-thumb {
-  & .k-cell { fill: var(--cap-cell); }
-  & .k-faint { opacity: .35; }
-  & .k-mark { fill: none; stroke: var(--cap-mark); }
-  & .k-mark.k-filled { fill: var(--cap-mark-fill); }
-  & .k-frame { fill: none; stroke: var(--cap-frame); }
+  & .k-shape { fill: var(--cap-shape); }
+  & .k-shape-in { fill: var(--cap-shape-in); }
+  & .k-pen { fill: var(--cap-pen); }
+  & .k-pen-line { fill: none; stroke: var(--cap-pen-line); }
+  & .k-solid-1 { fill: var(--cap-solid-1); } & .k-solid-2 { fill: var(--cap-solid-2); } & .k-solid-3 { fill: var(--cap-solid-3); }
+  & .k-grid { fill: var(--cap-grid); }
+  & .k-tile { fill: var(--cap-tile); }
   & .k-line { fill: none; stroke: var(--cap-ink); }
+  & .k-ink { fill: var(--cap-ink); }
 }
-/* a channel's cap: its colour while it shows, a trace of it while it does not */
-.key-row[data-ink] .cap-top { fill: color-mix(in srgb, var(--ch) 24%, var(--cap-top)); }
-.key-row[data-ink] > [aria-pressed="true"] .cap-top { fill: color-mix(in srgb, var(--ch) 82%, var(--cap-top)); }
-.key-label { position: absolute; left: 2px; right: 2px; top: 41px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 18px; color: var(--cap-label); }
-.key-chip[aria-pressed="false"] .key-label { opacity: .8; }
+/* a channel's: a dot of its colour */
+[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--ch); box-shadow: 0 0 0 1px var(--shadow-soft); }
+.key-label { position: absolute; left: 2px; right: 2px; top: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 16px; color: var(--cap-label); }
+/* where another row stands over its foot, in the middle of what shows of the front */
+.key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
 .key-tile > .key-hint { position: absolute; top: 4px; left: 11px; padding: 0; background: none; border: 0; box-shadow: none; text-transform: none; font-family: inherit; font-size: var(--fs-10); font-weight: 650; line-height: 18px; color: var(--cap-ink); opacity: 1; pointer-events: none; }
-.key-tile > [aria-pressed="false"] + .key-hint { color: var(--cap-off); }
-.key-tile > [aria-pressed="true"] + .key-hint { color: var(--cap-lit); }
-.key-row[data-ink] > [aria-pressed="true"] + .key-hint { color: var(--white); }
-.key-row[data-ink="dark"] > [aria-pressed="true"] + .key-hint { color: var(--black); }
 /* Esc has no picture: its name stands in the middle of its top */
 #esc-key + .key-hint { left: 0; right: 0; top: 11px; text-align: center; }
 /* a wide cap, its name in the middle of its left, its picture what it does now (the 3D view's Panning on Shift) */
@@ -238,7 +239,6 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .key-mini .key-thumb { right: 16px; }
 .key-mini > .key-hint { top: 11px; left: 15px; }
 .key-mini > .key-hint::first-letter { text-transform: uppercase; }
-.key-mini > [aria-pressed="false"] + .key-hint { color: var(--cap-ink); }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 /* the left bar's drawers sliding open or shut, those below sliding to their new places, all clipped to the bar */

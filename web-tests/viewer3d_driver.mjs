@@ -327,18 +327,18 @@ try {
       `a wide Panning keycap shows at the 3D view's bottom left, off, an orbit icon, its tooltip saying to press Shift: ${JSON.stringify(off)}`);
     const key = await look(page, () => {
       const t = $("#v3-pan").getBoundingClientRect(), k = $("#v3-pan").nextElementSibling, r = k?.getBoundingClientRect();
-      const lowest = Math.max(...[...document.querySelectorAll("#keys-legend .key-tiles .key-chip")].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().bottom));
-      return k && { text: k.textContent.trim(), shown: k.checkVisibility(), under: t.top > lowest,
+      const lowest = Math.max(...[...document.querySelectorAll("#keys-legend .key-tiles .key-label")].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().bottom));
+      return k && { text: k.textContent.trim(), shown: k.checkVisibility(), under: t.top >= lowest,
         corner: r.left >= t.left && r.right <= $("#v3-pan .key-thumb").getBoundingClientRect().left && r.top >= t.top && r.bottom <= t.bottom };
     });
-    check(key && key.text === "shift" && key.shown && key.corner && key.under, `"shift" stands at the left of the Panning cap, under the other rows: ${JSON.stringify(key)}`);
+    check(key && key.text === "shift" && key.shown && key.corner && key.under, `"shift" stands at the left of the Panning cap, under the other rows, over none of their labels: ${JSON.stringify(key)}`);
     const helped = await helpTip(page, "#v3-pan");
     const covers = await look(page, () => {
       const t = $("#tip").getBoundingClientRect();
-      return [...document.querySelectorAll("#keys-legend .key-tile, #keys-legend button")].filter((k) => k.id !== "v3-pan" && k.checkVisibility()).map((k) => ({ id: k.id, r: k.getBoundingClientRect() }))
-        .filter(({ r }) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top).map(({ id }) => id);
+      return [...document.querySelectorAll("#keys-legend .key-label, #keys-legend .key-hint, #keys-legend .key-thumb")].filter((k) => !k.closest(".key-mini") && k.checkVisibility()).map((k) => ({ id: k.textContent, r: k.getBoundingClientRect() }))
+        .filter(({ r }) => r.left < t.right && r.right > t.left && r.top < t.bottom - 1 && r.bottom > t.top + 1).map(({ id }) => id); // the box stands on whole pixels
     });
-    check(helped.text && !covers.length, `the Panning tile's help covers none of the keys beside it: ${JSON.stringify({ helped, covers })}`);
+    check(helped.text && !covers.length, `the Panning tile's help covers no letter, picture or label of the keys beside it: ${JSON.stringify({ helped, covers })}`);
     await page.mouse.move(...mid);
     const d0 = await drag();
     check(d0.turned && !d0.panned, `with panning off a drag turns the view: ${JSON.stringify(d0)}`);

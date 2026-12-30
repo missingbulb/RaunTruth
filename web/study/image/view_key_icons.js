@@ -3,26 +3,21 @@
 import { replaceChangedHTML } from "../../base/redrawn.js";
 import { html } from "../../base/dom.js";
 
-// a few cells of an image, and the marks a model draws round them
-const CELLS = [[11, 12, 6], [28, 10, 4.5], [22, 25, 7], [9, 31, 4.5], [32, 31, 5.5]];
-const image = (cls = "k-cell") => CELLS.map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`);
-const marks = (filled = false) => html`<g class="${filled ? "k-mark k-filled" : "k-mark"}" stroke-width="1.7">${CELLS.map(([x, y, r]) =>
-  html`<circle cx="${x}" cy="${y}" r="${filled ? r * 0.9 : r + 1.2}"/>`)}</g>`;
-
 /** @type {Record<string, () => import("../../base/dom.js").Markup>} */
 const ICONS = {
-  // Q the model alone
-  "alone-key": () => marks(true),
-  // W the image with its markings over it
-  "markings-key": () => html`${image()}${marks()}`,
-  // T the area framed, the rest faint
-  "area-key": () => html`${image("k-cell k-faint")}<circle cx="22" cy="25" r="7" class="k-cell"/><rect x="11.5" y="14.5" width="21" height="21" rx="2.5" class="k-frame" stroke-width="2.2"/>`,
-  // R the stack from the top: an arrow down onto its top face
-  "v3-reset-key": () => html`<g class="k-line" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M20 15 32 21 20 27 8 21ZM8 21v8l12 6 12-6v-8M20 27v8M20 3v9M16 8.5 20 12.5l4-4"/></g>`,
-  // E the stack in 3D, a box of slices; or flat, from straight above
-  "swap-3d": () => html`<g class="k-line" stroke-width="2" stroke-linejoin="round"><path d="M20 5 34 12v16L20 35 6 28V12zM6 12l14 7 14-7M20 19v16"/></g>`,
-  "swap-2d": () => html`<rect x="5" y="5" width="30" height="30" rx="3" class="k-line" stroke-width="2"/><g transform="translate(8.5 8.5) scale(.57)">${image()}</g>`,
+  // Q the model alone: the shapes it is made of
+  "alone-key": () => html`<path class="k-shape" d="M12 4c7-2 12 2 11 8s-3 8-9 9S3 18 3 13s3-7 9-9z"/><circle class="k-shape-in" cx="12.5" cy="12.5" r="3.6"/>
+    <path class="k-shape" d="M27 20c6-2 10 2 10 7s-4 10-11 10-10-4-9-9 4-6 10-8z"/><circle class="k-shape-in" cx="27" cy="28.5" r="3.6"/>`,
+  // W what is drawn over the image: a pen and the line it leaves
+  "markings-key": () => html`<path class="k-pen-line" d="M4 33c5-6 8 4 13 0s6-3 9-1" stroke-width="3.4" stroke-linecap="round"/>
+    <path class="k-pen" d="M30.5 3.5a3.4 3.4 0 0 1 4.8 0l1.7 1.7a3.4 3.4 0 0 1 0 4.8L22 25l-6.5-6.5z"/><path class="k-ink" d="M14 20l6.5 6.5L11.5 29z"/>`,
+  // T one tile of the image's grid
+  "area-key": () => html`${[4, 15, 26].flatMap((y) => [4, 15, 26].map((x) => html`<rect x="${x}" y="${y}" width="9.5" height="9.5" rx="2" class="${x === 15 && y === 15 ? "k-tile" : "k-grid"}"/>`))}`,
+  // R back to where the view started
+  "v3-reset-key": () => html`<g class="k-line" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M7 21a13.5 13.5 0 1 0 4-10.5L6 15"/><path d="M6 5.5V15h9.5"/></g>`,
+  // E the stack in 3D, a solid; or flat, one face
+  "swap-3d": () => html`<g stroke-linejoin="round"><path class="k-solid-1" d="M20 4 34 11.5 20 19 6 11.5z"/><path class="k-solid-2" d="M6 11.5 20 19v17L6 28.5z"/><path class="k-solid-3" d="M34 11.5 20 19v17l14-7.5z"/></g>`,
+  "swap-2d": () => html`<rect class="k-solid-2" x="6" y="6" width="28" height="28" rx="4"/><path class="k-solid-1" d="M10 6h20L6 30V10a4 4 0 0 1 4-4z"/>`,
 };
 
 // the icon of the view key id names onto its cap; key E's by the view a click turns to
