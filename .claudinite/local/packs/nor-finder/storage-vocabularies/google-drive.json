@@ -1,11 +1,11 @@
 {
   "home": [
-    "web/storage/drive.js",
+    "web/storage/systems/drive.js",
     "web/storage/drive_api.js",
-    "web/storage/drive_access.js",
-    "web/storage/drive-sharing/link.svg",
-    "web/storage/drive-sharing/named.svg",
-    "web/storage/drive-sharing/editor.svg"
+    "web/storage/systems/drive_access.js",
+    "web/storage/systems/drive-sharing/link.svg",
+    "web/storage/systems/drive-sharing/named.svg",
+    "web/storage/systems/drive-sharing/editor.svg"
   ],
   "idioms": [
     "googleapis\\.com/(upload/|batch/)?drive",

@@ -33,7 +33,7 @@ import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
-import { store as remote } from "../storage/storage.js";
+import { store as remote } from "../storage/systems.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
@@ -75,7 +75,6 @@ import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "../shell/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
-import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
 import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR, REMOTE_LINK, RECENT } from "../base/follows.js";
@@ -96,7 +95,7 @@ import { hostLoad } from "../formats/package_host.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
-/** @import { StoreError, StoreSource, StoreFile } from "../storage/drive.js" */
+/** @import { StoreError, StoreSource, StoreFile } from "../storage/store_contract.js" */
 /** @import { StudyIndex } from "../storage/study_root.js" */
 /**
  * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
@@ -1077,7 +1076,7 @@ const OWN_SETTINGS = {
   [LOCAL_RECENT]: "Recent files from this computer",
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
-  [THROTTLE]: `Wait after ${remote.short} downloads were throttled`,
+  [remote.wait.key]: `Wait after ${remote.short} downloads were throttled`,
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",

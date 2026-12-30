@@ -2,7 +2,7 @@
 // decides. A study's root is members-only until the owner shares it by link, so whoever can read the root is a member;
 // the stage only says whether the study is also listed for everyone.
 "use strict";
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { ListedStudy } from "./study_directory.js" */
 /** @import { Stage } from "./stages.js" */
 /** @typedef {{ id: string, root: string }} RootedStudy a study listed with its root */
@@ -16,7 +16,7 @@ export const released = (stage) => RELEASED.includes(/** @type {Stage} */ (stage
 // The ids of the studies whose root the signed-in user can read, asked of the store in one batch request.
 // studies: [{id, root}], root the store's id of the study's root folder, null for a study with none (nothing to read).
 /**
- * @param {Pick<typeof store, "readable">} remote
+ * @param {Pick<Store, "readable">} remote
  * @param {Pick<ListedStudy, "id" | "root">[]} studies
  * @returns {Promise<string[]>}
  */

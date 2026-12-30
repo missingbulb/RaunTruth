@@ -37,7 +37,7 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
-/** @import { StoreItem, Access } from "../storage/drive.js" */
+/** @import { StoreItem, Access } from "../storage/store_contract.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**

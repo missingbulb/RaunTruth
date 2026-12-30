@@ -11,7 +11,7 @@ import { cards } from "./cards.js";
 /** @import { TruthDoc } from "../model/gt_actions.js" */
 /** @import { Grid, Place, Step, StepType } from "../model/walk.js" */
 /** @import { Frozen, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { StoreSource } from "../../../../web/storage/drive.js" */
+/** @import { StoreSource } from "../../../../web/storage/store_contract.js" */
 /** @import { SetsAnyAttribute } from "../dom_strings.js" */
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";

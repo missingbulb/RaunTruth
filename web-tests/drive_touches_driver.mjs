@@ -1,4 +1,4 @@
-// req/shell/report/drive-log: every request the page's own Drive code (web/storage/drive.js) makes, run under Node against
+// req/shell/report/drive-log: every request the page's own Drive code (web/storage/systems/drive.js) makes, run under Node against
 // the Drive fake, told to the log as what it did and to which item, by the item's id and, where Drive's answers have named
 // it, its name; one told for each request, and none asked of Drive for the telling.
 // The settings file's requests are the page's sign-in's, tested in a browser (log_view_driver.mjs).
@@ -16,7 +16,7 @@ import { check } from "./checks.mjs";
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
 const OWNER = "owner@acme.example";
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
-const { remote } = await import(pathToFileURL(path.join(WEB, "storage", "drive.js")).href);
+const { drive: remote } = await import(pathToFileURL(path.join(WEB, "storage", "systems", "drive.js")).href);
 const { STORE_CODES } = await import(pathToFileURL(path.join(WEB, "base", "log_codes.js")).href);
 
 /** @type {{ code: string, v: any }[]} */

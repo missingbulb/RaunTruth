@@ -4,7 +4,7 @@
 // state, the settings' storage, what opens an image's bytes, the Open Image dialog and the study's steps.
 "use strict";
 import { BLOB } from "../../formats/file_fields.js";
-import { store as remote } from "../../storage/storage.js";
+import { store as remote } from "../../storage/systems.js";
 import { STUDY_INDEX } from "../../shell/image_dialog.js";
 import { markOffline } from "../../shell/offline_mark.js";
 import { CONNECTION } from "../../base/connection.js";
@@ -23,7 +23,7 @@ export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}]
 export const RECENT_TAGS = "rauntruth-recent-tags";
 const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
-/** @import { StoreSource } from "../../storage/drive.js" */
+/** @import { StoreSource } from "../../storage/store_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "../../shell/image_dialog.js" */
 

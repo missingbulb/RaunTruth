@@ -15,7 +15,7 @@ import { redraw } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
 /** @import { Guide, GuideDialog, GuideStep } from "./guide.js" */
-/** @import { StoreAccess } from "../storage/drive_access.js" */
+/** @import { StoreAccess } from "../storage/store_contract.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 /** @import { Override } from "../formats/save_policy.js" */
 

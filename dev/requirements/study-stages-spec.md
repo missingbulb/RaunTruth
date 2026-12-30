@@ -190,7 +190,7 @@ Depends on WP1.
     "as Drive last said" under it. Sign out then in as y: x's list is gone.
   - **Build:** `web/study/shell.js` `studyMenu()`/`drawStudies()` take the list from a new `web/shell/members.js`
     (`members(remote, studies)` returning ids, cached per account through `signIn.learn("members")`).
-    `web/storage/drive.js` gains `batch(calls)`.
+    `web/storage/systems/drive.js` gains `batch(calls)`.
 - `req/shell/study/visibility` (rewritten) A study's address opened by someone who may not see it says so: signed
   in, naming the account; signed out, "not open right now".
   - **Test:** in `test_study_members_page.py`: open `app/A` as y: the message names y and offers Sign out; signed
@@ -344,7 +344,7 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
     Then press Fix on "Share the root by link" and confirm: the log holds exactly one permission write, on the
     root, and the correction clears; Fix then Cancel writes nothing.
   - **Build:** a rules table in `web/study-management/setup_sharing.js` (stage, item, expected), checked against the permissions read
-    of `setup/people`; the corrections list renders above People. Fix calls `web/storage/drive.js` `share(id)` (exists)
+    of `setup/people`; the corrections list renders above People. Fix calls `web/storage/systems/drive.js` `share(id)` (exists)
     or a new `unshare(id, permissionId)`. Verify first, with a real run, that the owner's sign-in scope may change
     sharing on a folder the page did not make; where it may not, the correction keeps its pictures and link and
     shows no Fix button.

@@ -1,4 +1,4 @@
-// Everything the page knows of Google Drive, behind one storage-neutral interface, `remote`: the rest of the page
+// Everything the page knows of Google Drive, behind one storage-neutral interface, `drive`: the rest of the page
 // opens, lists and writes "the remote store" and never learns it is Drive. Google answers a page on another site only
 // through the Drive API (its plain download link refuses any request a browser marks cross-site), and every read
 // carries one credential (req/shell/drive/credentials): signed in, the user's own token alone, reaching whatever their
@@ -9,80 +9,26 @@
 // Setup's sharing check (req/setup/sharing-check). Reading keeps nothing: a file goes to the study
 // like one loaded from the computer.
 "use strict";
-import { accepts, isTiff, previewedHere } from "../formats/accepts.js";
-import { isVsi, pairBytes } from "../formats/vsi.js";
-import { work } from "../base/pending.js";
-import { random } from "../base/random.js";
-import { html } from "../base/dom.js";
-import { Answer, Pending, ok } from "./outcomes.js";
-import { throttle } from "./drive_throttle.js";
-import { fetchOnline, OFFLINE } from "./fetch_online.js";
+import { accepts, isTiff, previewedHere } from "../../formats/accepts.js";
+import { isVsi, pairBytes } from "../../formats/vsi.js";
+import { work } from "../../base/pending.js";
+import { random } from "../../base/random.js";
+import { html } from "../../base/dom.js";
+import { Answer, Pending, ok } from "../outcomes.js";
+import { storeWait } from "../store_wait.js";
+import { fetchOnline, OFFLINE } from "../fetch_online.js";
 import { driveAccess } from "./drive_access.js";
-import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } from "./drive_api.js";
-/** @import { IndexImage } from "./study_root.js" */
-/** @import { Ok, Missing, Denied, Unknown, Refusal } from "./outcomes.js" */
-/** @import { StoreKind } from "../base/log_codes.js" */
+import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } from "../drive_api.js";
+/** @import { IndexImage } from "../study_root.js" */
+/** @import { Refusal } from "../outcomes.js" */
+/** @import { StoreKind } from "../../base/log_codes.js" */
+/** @import { StoreSystem, StoreFacts, StoreSignIn, StoreAccount, ReadOutcome, CallEnd, StoreWatch, StoreError, StoreFile, StoreFolderLink, OnStart, OnChunk, ListedFile, StoreItem, NamedEntry, Written, Access, StoreSource, StoreStudy, StoreManifest, Sharing, NamedAsk, NamedIn } from "../store_contract.js" */
 
+/** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
 /**
- * The sign-in the store reads as (account.js)
- * @typedef {{ signedIn(): boolean, forRead(): Promise<string | null>, refused(): void }} StoreSignIn
- */
-/**
- * The sign-in a writer writes as (account.js); refused(): told Google refused its token
- * @typedef {{ forRead(): Promise<string | null>, signedIn(): boolean, writes(): boolean, token(): string | null, refused?(): void, permit?(ids: string[]): Promise<string[]> }} StoreAccount
- */
-/**
- * What a read of the store can meet (req/shell/drive/outcomes)
- * @template T
- * @typedef {Ok<T> | Missing | Denied | Unknown} ReadOutcome
- */
-/**
- * What a question the store answers for anyone can meet: its answer, or none now
- * @template T
- * @typedef {Ok<T> | Unknown} AskOutcome
- */
-/**
- * What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js)
- * @template T
- * @typedef {Ok<T> | Missing | Denied | Unknown} WriteOutcome
- */
-/**
- * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
- * @typedef {(sending: boolean, what?: string) => CallEnd} StoreWatch
- * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean, binned?: boolean, unpermitted?: boolean }} StoreError
- * @typedef {{ name: string, bytes: ArrayBuffer, folder?: undefined }} StoreFile
- * @typedef {{ folder: true, id: string, name: string }} StoreFolderLink
- * @typedef {(name: string) => void} OnStart
- * @typedef {(buffer: ArrayBuffer, got: number, total: number | null) => void} OnChunk
- * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
- * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
- * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
  * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[], nextPageToken?: string }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
- * @typedef {{ id: string, sha: string | null }} Written
- * @typedef {"write" | "view" | "unpermitted" | null} Access
- * @typedef {{ kind: string, id: string, name?: string, folder?: string | null }} StoreSource
- * @typedef {{ opens: boolean, root: string | null, thumbs: string | null }} StoreStudy
  */
-/**
- * The parts of a study's study.json that name the store
- * @typedef {{ root?: string, files?: { from?: string[] }, driveThumbs?: string }} StoreManifest
- */
-/**
- * Who an item is shared with: anyone with its link, edits whether the link may change it and grant what takes the link off
- * (null for no link), and those named on it, role what the store calls what they may do
- * @typedef {{ link: { edits: boolean, grant: string } | null, people: { email: string | null, name: string | null, edits: boolean, role: string }[] }} Sharing
- */
-/**
- * A folder and the names looked for in it
- * @typedef {{ folder: string, names: readonly string[] }} NamedAsk
- */
-/**
- * What a look in several folders answers: each folder's entries of those names, or why it was not listed, and whether each
- * item asked about can be read (null where the store does not say)
- * @typedef {{ named: (NamedEntry[] | Exclude<Refusal, { kind: "changed" }>)[], readable: (boolean | null)[] }} NamedIn
- */
-/** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
 /**
  * A file as Drive's API answers it, of the fields asked
  * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string>, lastModifyingUser?: { displayName?: string } }} DriveFile
@@ -109,9 +55,29 @@ const LIMITED = /"reason"\s*:\s*"\w*(rateLimit|dailyLimit|downloadQuota)Exceeded
 const NOT_PICKED = "Not saved: the file was not picked in Google's window, so Google lets this site save over it only for whoever made it";
 const SIGNED_OUT = "Signed out of Google";
 
+// how long the page leaves Drive alone once it throttles the site's downloads: Google never says how long, and the page's wait has done
+const DOWNLOAD_WAIT = 15 * 60000;
+const GUIDES = "https://developers.google.com/workspace/drive/api/guides/";
+/** @type {StoreFacts} */
+const FACTS = {
+  anonymous: { is: { list: true, read: true, pictures: true, write: false }, from: "req/shell/drive/credentials", on: "2026-11-06" },
+  listing: { is: { counts: ["site", "account"], told: "status", wait: "growing", holds: ["list"] }, from: GUIDES + "limits", on: "2026-12-30" },
+  downloads: { is: { counts: ["site"], told: "silent", wait: DOWNLOAD_WAIT, holds: ["read"] }, from: "req/shell/drive/throttle", on: "2026-10-30" },
+  writes: { is: { counts: ["site", "account"], told: "status", wait: "growing", holds: ["write"] }, from: GUIDES + "limits", on: "2026-12-30" },
+  signingInLifts: { unknown: "whether someone who signs in is throttled with the site's signed-out visitors", assume: false },
+  writesAtOnce: { unknown: "how many writes at once one folder takes; the page's own six have met no refusal", assume: 6 },
+  uniqueNames: { is: false, from: "req/shell/extractions/unique-names", on: "2026-12-10" },
+  caseMatters: { unknown: "whether names that differ only in case are two", assume: true },
+  idsKeepThroughMoves: { is: true, from: GUIDES + "about-files", on: "2026-12-30" },
+  idsSameForAll: { is: true, from: "req/shell/drive/credentials", on: "2026-11-06" },
+  writeSeenAtOnce: { unknown: "how old a listing may be", assume: false },
+  refusesStaleWrites: { is: false, from: "req/shell/drive/save-policy", on: "2026-12-30" },
+};
+const wait = storeWait(KIND, DOWNLOAD_WAIT);
+
 // The outcome a failure of the store's client is (req/shell/drive/outcomes), what it threw kept for the layer's own modules
 /** @param {unknown} e @returns {Exclude<Refusal, { kind: "changed" }>} */
-export function classify(e) {
+function classify(e) {
   const x = /** @type {StoreError | null | undefined} */ (e), message = x?.message ?? String(e);
   if (x?.name === "AbortError") return { kind: "unknown", why: "stopped", message, error: e };
   if (x?.throttled || x?.status === 429) return { kind: "unknown", why: "throttled", message, error: e };
@@ -303,7 +269,7 @@ const touches = (() => {
   };
 })();
 
-export const remote = (() => {
+export const drive = (() => {
   const key = GOOGLE.apiKey || "";
   const API = FILES;
   // the bytes Drive's answers have brought, for the status bar's network: Google does not let a page read their size
@@ -401,7 +367,7 @@ export const remote = (() => {
   // Google answers a burst of downloads by refusing the site's for a while, without the header that lets a page
   // read the refusal: a download that fails while the file's details still answer is that, an Error with
   // throttled set, the store's wait begun (req/shell/drive/throttle)
-  const throttled = () => { throttle(); return Object.assign(new Error(THROTTLING), { throttled: true }); };
+  const throttled = () => { wait.begin(); return Object.assign(new Error(THROTTLING), { throttled: true }); };
   /** @param {string} id @param {RequestInit} [init] @param {boolean} [missing] */
   async function download(id, init = {}, missing = false) {
     const at = `${API}/${encodeURIComponent(id)}`;
@@ -835,6 +801,7 @@ export const remote = (() => {
   };
 
   return {
+    kind: KIND, classify, wait, facts: FACTS,
     // what the page calls the store, in full and short
     label: "Google Drive", short: "Drive",
     // the store's logo, an SVG <symbol> the page's sprite takes in, of this id

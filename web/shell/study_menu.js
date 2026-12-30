@@ -10,7 +10,6 @@ import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refr
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML, nodeOf } from "../base/dom.js";
-import { throttled } from "../storage/drive_throttle.js";
 import { addTips } from "../base/tips.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
@@ -18,7 +17,7 @@ import { addTips } from "../base/tips.js";
 /** @import { ShownStudy } from "./study_stage.js" */
 /** @import { ListedStudy } from "./study_directory.js" */
 /** @import { RootedStudy } from "./members.js" */
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 
 // a holder showing a study's icon, left as it is while it shows the same study's same icon (req/shell/rendering/no-rebuild)
 /** @type {WeakMap<Element, string>} */
@@ -29,7 +28,7 @@ const iconShown = new WeakMap();
 /**
  * @template {{ id: string }} F
  * @template M
- * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: typeof store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
+ * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: Store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
  */
 /** @typedef {{ readable: string[], took: (answers: (boolean | null)[]) => void }} JoinedCalls */
 /** @typedef {Pick<ShownStudy, "id" | "stage" | "title">} Shown */
@@ -74,7 +73,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   let reading = null;
   const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()), signIn.signedIn());
   // whether the settings files may be asked for now: who may open each study is asked whether or not they are
-  const mayRead = () => remote.ready && !storeUnasked() && !throttled() && (!signIn.signedIn() || !!signIn.token());
+  const mayRead = () => remote.ready && !storeUnasked() && !remote.wait.on() && (!signIn.signedIn() || !!signIn.token());
   /**
    * @param {JoinedCalls | null} [joined]
    * @returns {Promise<void>}

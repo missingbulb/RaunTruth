@@ -23,7 +23,7 @@ const OWNER = "owner@acme.example", OTHER = "other@acme.example";
 const ANSWERS_WITHIN = 2000;
 
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
-const { store } = await import(pathToFileURL(path.join(REPO, "web", "storage", "storage.js")).href);
+const { store } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
 const on = foldersOn(drive);
 
 // the sign-in, as the page's: signed in as the owner until signed out elsewhere; a token Google refused is renewed, after a
@@ -108,7 +108,6 @@ const CHANGES = {
 // the browser's storage, where the store keeps the wait a throttled download begins
 const kept = new Map();
 globalThis.localStorage = /** @type {Storage} */ (/** @type {unknown} */ ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }));
-const { throttled: waiting } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive_throttle.js")).href);
 const restored = () => {
   kept.clear();
   offline = false; drive.outage = null;
@@ -141,7 +140,7 @@ async function played(op, change) {
   // the reason too, where the change has one of its own and the outcome carries one
   const reason = why && MATRIX.changes[change].why ? `(${MATRIX.changes[change].why})` : why;
   // a download Drive throttles begins the store's wait itself (req/shell/drive/throttle)
-  const waits = o.kind === "unknown" && o.why === "throttled" ? waiting() : true;
+  const waits = o.kind === "unknown" && o.why === "throttled" ? store.wait.on() : true;
   return { ...row, expected: expected + (o.kind === expected ? reason : ""), got: o.kind + why + (waits ? "" : ", no wait begun"), as: o.kind === expected && why === reason && waits ? "met" : "not met" };
 }
 

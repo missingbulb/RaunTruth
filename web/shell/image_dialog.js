@@ -5,7 +5,7 @@
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
 // storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { store as remote } from "../storage/storage.js";
+import { store as remote } from "../storage/systems.js";
 import { every } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
@@ -18,7 +18,6 @@ import { isPreviews } from "../storage/previews.js";
 import { hiddenImage, byName, chipTags, passes } from "../formats/tags.js";
 import { keptByPage } from "../formats/accepts.js";
 import { REMOTE_LINK } from "../base/follows.js";
-import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../storage/drive_throttle.js";
 import { modelName } from "../formats/image_names.js";
 import { imageCards } from "./image_cards.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
@@ -26,7 +25,7 @@ import { lockedFile } from "../models/lock.js";
 import { addTips } from "../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
-/** @import { ListedFile, StoreError } from "../storage/drive.js" */
+/** @import { ListedFile, StoreError } from "../storage/store_contract.js" */
 /** @import { StoreImage } from "../storage/storage.js" */
 /** @import { Previews, PreviewEntry } from "../storage/previews.js" */
 /** @import { TaggedImage } from "../formats/tags.js" */
@@ -136,7 +135,7 @@ export function imageDialog(shell) {
   // for nothing. waitEnded is the dialog's, which lists again.
   let /** @type {(() => void) | 0} */ ticker = 0, waitEnded = () => {};
   function holdRemote() {
-    const on = throttled(), left = Math.max(0, throttledUntil() - Date.now()), two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+    const on = throttled(), left = Math.max(0, remote.wait.until() - Date.now()), two = (/** @type {number} */ n) => String(n).padStart(2, "0");
     $("#remote-throttle").hidden = !on; $("#remote-dlg").classList.toggle("throttled", on);
     if (on) /** @type {HTMLButtonElement} */ ($("#remote-open")).disabled = true;
     browser()?.browserHeld?.(on);
@@ -144,11 +143,12 @@ export function imageDialog(shell) {
     if (on && !ticker) ticker = every(1000, holdRemote, { whenHidden: true });
     if (!on && ticker) {
       ticker(); ticker = 0;
-      try { localStorage.removeItem(THROTTLE); } catch { /* nothing kept */ }
+      try { localStorage.removeItem(remote.wait.key); } catch { /* nothing kept */ }
       waitEnded();
     }
   }
-  function throttle() { throttleNow(); holdRemote(); }
+  const throttled = () => remote.wait.on();
+  function throttle() { remote.wait.begin(); holdRemote(); }
 
   // what a study's own image browser draws and opens through (req/shell/study/parts)
   const imageBrowser = /** @type {ImageBrowser} */ ({});

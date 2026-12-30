@@ -93,7 +93,7 @@ nobody has decided: what the page does there is not a requirement yet.
   own (`drive.appdata`). One file (`web/shell/google_settings.js`) finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
   sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store
-  (`web/storage/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  (`web/storage/systems/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
   writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
   `storage-vocabulary-in-its-home`.
   </details>
@@ -1447,7 +1447,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-10. One storage layer (`web/storage/storage.js`) is the page's only way to the study's
-  files, images included, and one file under it (`web/storage/drive.js`) alone talks to Google Drive, the file the tests
+  files, images included, and one file under it (`web/storage/systems/drive.js`) alone talks to Google Drive, the file the tests
   fake Drive's answers for. The sign-in and the user's own settings file are another provider, not this layer
   (`req/shell/account/sign-in`), though that file is kept in Drive. The layer decides, per kind of file, where an answer
   comes from:
@@ -1471,6 +1471,23 @@ nobody has decided: what the page does there is not a requirement yet.
   The status bar's Drive logo turns only while a request is out to Drive (`req/shell/status-bar/calls`): a read the
   layer answers from memory or this device shows nothing. Test: `web-tests/test_drive_storage_page.py`,
   `web-tests/test_study_root.py`.
+  </details>
+
+- `req/shell/drive/systems` A study is on the storage system its root link belongs to; Google Drive is the first.
+  <details>
+
+  Set by the owner on 2026-12-30, before Dropbox is added (`dev/requirements/storage-systems-design.md` on its
+  pull request). Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
+  (`web/storage/systems/list.js`); a link says which system it belongs to, and so does an image's source. Each
+  has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
+  storage system's (`req/shell/account/settings-apart`).
+
+  The owner asked that each system "answer a few questions about those limitations and throttlings": the
+  contract holds them as `facts`: what someone not connected may do, whose allowance a listing, a download and a
+  write use up, how a refusal is told, how long to wait and what stops meanwhile, and how names, ids and writes
+  behave. Each answer says where it comes from and on what day, or that it is not known, with the cautious
+  answer the page goes by. A question left unanswered fails the type check. Test:
+  `web-tests/test_storage_systems.py`. Check: `storage-system-behind-registry`.
   </details>
 
 - `req/shell/drive/throttle` When Google throttles the site's Drive downloads, the Drive dialog says so and waits 15 minutes.

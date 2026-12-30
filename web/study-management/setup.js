@@ -10,7 +10,7 @@ import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
 import { account } from "../shell/account.js";
-import { store as remote } from "../storage/storage.js";
+import { store as remote } from "../storage/systems.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
@@ -39,7 +39,6 @@ import { header, headerPopups } from "../shell/header.js";
 import { helps } from "../base/help.js";
 import { sizeText } from "../base/text.js";
 import { html, fragment } from "../base/dom.js";
-import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
 import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
@@ -397,9 +396,9 @@ async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
-remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => remote.wait.begin() });
 /** @type {Lent} */
-const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
+const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
   settingsMoved: () => settingsMoved(),

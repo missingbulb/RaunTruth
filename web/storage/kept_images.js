@@ -3,10 +3,9 @@
 // (req/shell/drive/previews). Both pages read them through the layer, so neither downloads what this device holds.
 "use strict";
 import { readPreviews } from "./previews.js";
-import { store as remote } from "./storage.js";
-import { throttled } from "./drive_throttle.js";
 /** @import { Previews, StudyLook } from "./previews.js" */
-/** @import { StoreError } from "./drive.js" */
+/** @import { StoreError, StoreFile, StoreFolderLink, ReadOutcome } from "./store_contract.js" */
+/** @import { Pending } from "./outcomes.js" */
 
 /**
  * An image kept on this device
@@ -24,7 +23,10 @@ import { throttled } from "./drive_throttle.js";
  * A folder's previews file, as a listing or the settings file gives it
  * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
  */
-/** @typedef {{ spacing?: number | null, look?: StudyLook, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions */
+/**
+ * from: the store the file is read from
+ * @typedef {{ from: { wait: { on(): boolean }, file(id: string, name: string): Pending<ReadOutcome<StoreFile | StoreFolderLink>> }, spacing?: number | null, look?: StudyLook, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions
+ */
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
 // in the headers
@@ -82,10 +84,10 @@ const reading = new Map();
 /**
  * @param {PreviewsFolder} folder
  * @param {PreviewsFile} f
- * @param {PreviewsOptions} [options]
+ * @param {PreviewsOptions} options
  * @returns {Promise<Previews | null>}
  */
-export function folderPreviews(folder, f, options = {}) {
+export function folderPreviews(folder, f, options) {
   const k = `${folder.id}\0${f.id}\0${f.sha || ""}`;
   if (!reading.has(k)) reading.set(k, readFolderPreviews(folder, f, options).finally(() => reading.delete(k)));
   return /** @type {Promise<Previews | null>} */ (reading.get(k));
@@ -93,16 +95,16 @@ export function folderPreviews(folder, f, options = {}) {
 /**
  * @param {PreviewsFolder} folder
  * @param {PreviewsFile} f
- * @param {PreviewsOptions} [options]
+ * @param {PreviewsOptions} options
  * @returns {Promise<Previews | null>}
  */
-async function readFolderPreviews(folder, f, { spacing = null, look, study = "", throttle = () => {}, stored = () => {} } = {}) {
+async function readFolderPreviews(folder, f, { from, spacing = null, look, study = "", throttle = () => {}, stored = () => {} }) {
   const url = keptPreviewsUrl(folder);
   try {
     const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);
     if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing, look);
-    if (throttled()) return null;
-    const got = await remote.file(f.id, f.name).orThrow();
+    if (from.wait.on()) return null;
+    const got = /** @type {StoreFile} */ (await from.file(f.id, f.name).orThrow());
     const body = new Blob([got.bytes]);
     await cache.put(url, new Response(body, { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "", [KEPT_SIZE]: String(body.size) } }));
     stored();

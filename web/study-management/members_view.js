@@ -3,7 +3,7 @@
 // hidden tags answered as a member's are, the images and thumbnails kept on this device, when this person last opened each image,
 // and the study's models' marks. No study whose images Setup lists brings an image browser of its own.
 "use strict";
-import { store as remote } from "../storage/storage.js";
+import { store as remote } from "../storage/systems.js";
 import { studyPlace } from "../storage/study_root.js";
 import { RECENT } from "../base/follows.js";
 import { agoWords, sizeText } from "../base/text.js";

@@ -3,7 +3,7 @@
 // unfolding on hover and while one needs watching; their numbers rolling to each new value; and the meters of what this tab downloads and how
 // busy its threads are. It needs of the shell the store's count of bytes received, what the page keeps and Python's state.
 "use strict";
-import { store as remote } from "../storage/storage.js";
+import { store as remote } from "../storage/systems.js";
 import { every } from "../base/pacing.js";
 import { redraw, replaceChanged } from "../base/redrawn.js";
 

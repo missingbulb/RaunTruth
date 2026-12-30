@@ -12,7 +12,7 @@ import { modelName, repeated } from "../formats/image_names.js";
 /** @import { Columns } from "./truth_actions.js" */
 /** @import { ImageMarks, Marks } from "./lock.js" */
 /** @import { Pending } from "../storage/outcomes.js" */
-/** @import { ReadOutcome } from "../storage/drive.js" */
+/** @import { ReadOutcome } from "../storage/store_contract.js" */
 
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */

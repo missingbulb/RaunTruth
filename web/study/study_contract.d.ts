@@ -1,8 +1,8 @@
 // The contract between the shell (shell.js) and a study's page code: req/shell/study/parts, req/shell/study/watched,
 // req/shell/study/layout, req/shell/study/layers.
 
-import type { ListedFile, StoreSource } from "../storage/drive.js";
-import type { store } from "../storage/storage.js";
+import type { ListedFile, StoreSource } from "../storage/store_contract.js";
+import type { Store } from "../storage/storage.js";
 import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
@@ -564,7 +564,7 @@ export interface ImageBrowser {
 }
 
 export type StudyViewer = ReturnType<typeof viewer3d>;
-export type RemoteStore = typeof store;
+export type RemoteStore = Store;
 
 // ---------- the shell a study receives (req/shell/study/parts) ----------
 

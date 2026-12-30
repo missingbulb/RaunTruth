@@ -9,9 +9,9 @@ import { work } from "../base/pending.js";
 import { settle } from "../base/pacing.js";
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 
-/** @typedef {import("../storage/drive.js").StoreItem} RootItem */
+/** @typedef {import("../storage/store_contract.js").StoreItem} RootItem */
 /** @typedef {{ files: number, deeper: boolean }} Counted */
 /** @typedef {{ id: string, data: string | null, literature: string | null, files: RootItem[], open: boolean | null, counts: Record<"data" | "literature", Counted | "" | null> }} FoundRoot */
 
@@ -28,7 +28,7 @@ const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document
 
 // what a folder holds, counted two levels deep: {files, deeper}, deeper whether a folder lies below the second level, not looked into
 /**
- * @param {Pick<typeof store, "all">} remote
+ * @param {Pick<Store, "all">} remote
  * @param {string} id
  * @returns {Promise<Counted>}
  */
@@ -55,7 +55,7 @@ const WHAT = { data: ["image", "images"], literature: ["article", "articles"] };
  */
 const counted = ({ files, deeper }, [one, many]) => `${files}${deeper ? "+" : ""} ${files === 1 && !deeper ? one : many}`;
 
-/** @param {{ $: Query, remote: typeof store, signIn: Account }} deps */
+/** @param {{ $: Query, remote: Store, signIn: Account }} deps */
 export function studyRequest({ $, remote, signIn }) {
   const dlg = /** @type {HTMLDialogElement} */ ($("#request-dlg")), reader = rootReader(remote), writer = remote.writer(signIn);
   // found: the root as its last check found it, {id, data, literature, files,

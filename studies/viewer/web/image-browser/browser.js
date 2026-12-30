@@ -3,7 +3,7 @@
 // one listed. It draws its rows and opens an image through the shell's imageBrowser.
 export const panels = "browser.html", style = "browser.css";
 /** @import { PartShell, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { ListedFile } from "../../../../web/storage/drive.js" */
+/** @import { ListedFile } from "../../../../web/storage/store_contract.js" */
 /** @typedef {{id: string, name: string}} Crumb */
 /** @param {PartShell} shell @returns {PartHooks["image-browser"]} */
 export function mount(shell) {

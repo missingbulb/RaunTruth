@@ -46,14 +46,14 @@ func TestAnImportBetweenTheTwoPagesIsFoundEitherWay(t *testing.T) {
 
 func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 	got := pageFolderFindings(t, map[string]string{
-		"web/study/viewer.js":           "import { s } from \"../storage/drive.js\";\nimport { o } from \"./image/other.js\";\n// from \"../study-management/x.js\"\n",
+		"web/study/viewer.js":           "import { s } from \"../storage/files.js\";\nimport { o } from \"./image/other.js\";\n// from \"../study-management/x.js\"\n",
 		"web/study/image/other.js":      "import { h } from \"../../shell/header.js\";\nimport { v } from \"../shell.js\";\n",
-		"web/study-management/setup.js": "import { s } from \"../storage/drive.js\";\nimport { m } from \"../models/lock.js\";\n",
-		"web/shell/header.js":           "import { d } from \"../storage/drive.js\";\nimport { m } from \"../models/lock.js\";\nimport { p } from \"../base/pending.js\";\n",
-		"web/storage/drive.js":          "import { p } from \"../base/pending.js\";\nimport { t } from \"../formats/tiff_file.js\";\n",
+		"web/study-management/setup.js": "import { s } from \"../storage/files.js\";\nimport { m } from \"../models/lock.js\";\n",
+		"web/shell/header.js":           "import { d } from \"../storage/files.js\";\nimport { m } from \"../models/lock.js\";\nimport { p } from \"../base/pending.js\";\n",
+		"web/storage/files.js":          "import { p } from \"../base/pending.js\";\nimport { t } from \"../formats/tiff_file.js\";\n",
 		"web/models/lock.js":            "import { t } from \"../formats/tiff_file.js\";\n",
 		"web/formats/tiff_file.js":      "import { c } from \"./tiff_codecs.js\";\n",
-		"web/base/pending.js":           "// import { d } from \"../storage/drive.js\";\n",
+		"web/base/pending.js":           "// import { d } from \"../storage/files.js\";\n",
 		"web/worker.js":                 "import { t } from \"./formats/tiff_file.js\";\nimport { b } from \"./study/bridge.js\";\n",
 	})
 	want(t, got)
@@ -61,9 +61,9 @@ func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 
 func TestAnImportUpTheLayersIsFound(t *testing.T) {
 	got := pageFolderFindings(t, map[string]string{
-		"web/base/pending.js":      "import { d } from \"../storage/drive.js\";\nimport { c } from \"../config.js\";\n",
+		"web/base/pending.js":      "import { d } from \"../storage/files.js\";\nimport { c } from \"../config.js\";\n",
 		"web/formats/tiff_file.js": "import { p } from \"../base/pending.js\";\n",
-		"web/storage/drive.js":     "const m = await import(\"../models/lock.js\");\n",
+		"web/storage/files.js":     "const m = await import(\"../models/lock.js\");\n",
 		"web/models/lock.js":       "import { p } from \"../base/pending.js\";\n",
 		"web/shell/header.js":      "import { v } from \"../study/image/viewer2d.js\";\nimport { s } from \"../study-management/setup.js\";\n",
 	})

@@ -15,7 +15,7 @@ import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
-/** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
+/** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./store_contract.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
 /**

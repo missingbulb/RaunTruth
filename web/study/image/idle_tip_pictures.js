@@ -5,7 +5,7 @@
 "use strict";
 import { html } from "../../base/dom.js";
 import { CAP, CAP_SHADES, capBody } from "../key_caps.js";
-import { store as remote } from "../../storage/storage.js";
+import { store as remote } from "../../storage/systems.js";
 
 /** @import { Markup } from "../../base/dom.js" */
 /** @import { Tip } from "../../base/tips.js" */
