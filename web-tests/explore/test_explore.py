@@ -6,7 +6,6 @@ How it works: the explorer runs as Node scripts in a process (an inline script r
 node_args=...)) on worlds prepared once a run under a file lock; a case replays a run's recorded steps, plants a fault
 in a copy of the page, or builds a scratch git repo, and reads the report and the frames the walk wrote to disk.
 """
-import glob
 import hashlib
 import json
 import os
