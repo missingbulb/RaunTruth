@@ -188,6 +188,13 @@ try {
   const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
   const titled = (id) => titles.find((t) => t.group === "study:" + id) || {};
   check(titled("viewer").mark && !titled("teststudy").mark && /Image Viewer/.test(titled("viewer").text) && /TestStudy/.test(titled("teststudy").text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
+  // whether a study is available offline reads down one column: the mark where it is, the button that makes it so where it is not
+  const column = await page.$$eval("#storage-list .group > summary", (ss) => ss.filter((s) => /^study:/.test(s.parentElement.dataset.group)).map((s) => {
+    const m = s.querySelector(".offline-mark"), r = (m ?? s.querySelector(".make-offline"))?.getBoundingClientRect();
+    return { group: s.parentElement.dataset.group, mark: !!m, inTitle: !!s.querySelector(".title .offline-mark"), middle: r ? (r.left + r.right) / 2 : null };
+  }));
+  check(column.some((c) => c.mark) && column.some((c) => !c.mark) && column.every((c) => !c.inTitle && c.middle !== null && Math.abs(c.middle - column[0].middle) <= 1),
+    "each study's row has its mark or its button in one column at the right", column);
   check(names("study:teststudy", "python").join() === `${OWN_PACKAGE},${VIEW_PACKAGE}` && /300 KB/.test(g["study:teststudy"].find((e) => e.kind === "python").size), `a study's own Python packages, by package: ${JSON.stringify(g["study:teststudy"])}`);
   check(names("study:teststudy", "image").sort().join() === "old.tif,slide 1.tif", `the images kept in a study, by name, one kept before studies were told apart with the study on show: ${names("study:teststudy", "image")}`);
   const pics = g["study:teststudy"].filter((e) => e.kind === "thumb");

@@ -181,7 +181,7 @@ web-tests/test_setup_sharing_rules.py: node-unit
 web-tests/test_setup_sources_page.py: playwright-other, 4 devices, 3 page loads
 web-tests/test_setup_study_saga.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_shared_page_parts.py: python-unit
-web-tests/test_shared_writes_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_shared_writes_page.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_shell_states.py: process
 web-tests/test_shell_states_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 1 devices, 1 page loads

@@ -144,7 +144,7 @@ const tabIs = async (page, tab) => {
   await mustHold(await look(page, (t) => document.querySelector("#usage-dlg").open && document.querySelector(`#usage-dlg [role=tab][data-tab=${t}]`).getAttribute("aria-selected") === "true"
     && !document.querySelector(`#usage-dlg [role=tabpanel][data-tab=${t}]`).hidden, tab), `the dialog is open on its ${tab} tab`);
   const title = await look(page, () => { const d = document.querySelector("#usage-dlg"), h = document.getElementById(d.getAttribute("aria-labelledby")); return h && d.contains(h) && h.textContent; });
-  await mustHold(title === "Resource Usage", `the dialog is open on ${tab}, titled Resource Usage`, title);
+  await mustHold(title === "Resources and Offline", `the dialog is open on ${tab}, titled Resources and Offline`, title);
 };
 const loadImage = async (page) => { await page.setInputFiles("#file", image); await page.waitForFunction(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden && document.querySelector("#run")?.disabled === false); };
 // Start, and Run in its dialog: the study's Count runs
@@ -565,10 +565,10 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await page.mouse.move(700, 300);
   const icon = () => look(page, () => {
     const b = document.querySelector("#sb-online"), seen = (sel) => { const e = b.querySelector(sel); return !!e && e.getBoundingClientRect().width > 0; };
-    return { on: seen(".on"), off: seen(".off"), title: b.dataset.help, colour: getComputedStyle(b.querySelector(".off")).color };
+    return { on: seen(".on"), off: seen(".off"), word: seen(".word") ? b.querySelector(".word").textContent : "", title: b.dataset.help, colour: getComputedStyle(b.querySelector(".off")).color };
   });
   const on = await icon();
-  await mustHold(on.on && !on.off && /online/i.test(on.title) && /offline/i.test(on.title), "online, a Wi-Fi icon, its tooltip saying online and that it sets up offline", on);
+  await mustHold(on.on && !on.off && !on.word && /online/i.test(on.title) && /offline/i.test(on.title), "online, a Wi-Fi icon and no word, its tooltip saying online and that it sets up offline", on);
   await mustHold(!(await page.$("#statusbar .no-net")), "no other item in the status bar carries an offline mark");
   // offline, what the page still asks of the network fails as it would, when it asks anything then
   await expecting(NETWORK_GONE, async () => {
@@ -576,7 +576,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
     await orMissed(page.waitForFunction(() => document.documentElement.classList.contains("offline"), null, { timeout: NETWORK }));
     const off = await icon();
     const [r, g, bl] = off.colour.match(/\d+/g).map(Number);
-    await mustHold(!off.on && off.off && /offline/i.test(off.title) && !/^online/i.test(off.title), "offline, the Wi-Fi crossed out, its tooltip saying offline", off);
+    await mustHold(!off.on && off.off && off.word === "Offline" && /offline/i.test(off.title) && !/^online/i.test(off.title), "offline, the Wi-Fi crossed out and the word Offline beside it, its tooltip saying offline", off);
     await mustHold(r > 150 && g < 120 && bl < 120, "in red", off.colour);
     await shot(page, "13-online-offline");
     await page.click("#sb-online");
@@ -596,7 +596,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   }, { maybe: true });
   await orMissed(page.waitForFunction(() => !document.documentElement.classList.contains("offline"), null, { timeout: NETWORK }));
   const back = await icon();
-  await mustHold(back.on && !back.off, "back online, the Wi-Fi icon again", back);
+  await mustHold(back.on && !back.off && !back.word, "back online, the Wi-Fi icon again, alone", back);
   await ctx.close();
 }
 

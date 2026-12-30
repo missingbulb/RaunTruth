@@ -1250,6 +1250,7 @@ async function listStorage(fresh) {
   const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
   const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
+  const moreToKeep = ordered.some((x) => x.study && x.mark && x.folders);
   redraw(list, ...ordered.map((x) => {
     const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
@@ -1258,14 +1259,17 @@ async function listStorage(fresh) {
     const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
     const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
     setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
-    if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
+    const row = /** @type {HTMLElement} */ (box.firstChild), slot = () => { const s = document.createElement("span"); s.className = "slot"; row.append(s); return s; };
+    // the row's right-hand columns, each kept where it is empty: more to keep, offline or not, and clearing
+    const more = moreToKeep ? slot() : null, offline = slot(), bin = slot();
+    if (x.mark) markOffline(offline, x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
       make.dataset.log = "make-offline";
       setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
       make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
-      /** @type {HTMLElement} */ (box.firstChild).append(make);
+      (x.mark ? /** @type {HTMLElement} */ (more) : offline).append(make);
     }
     if (gone.length) {
       const clear = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn clear" });
@@ -1274,7 +1278,7 @@ async function listStorage(fresh) {
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
       clear.onclick = (e) => { e.preventDefault(); act(gone, ask); };
-      /** @type {HTMLElement} */ (box.firstChild).append(clear);
+      bin.append(clear);
     }
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
@@ -1535,14 +1539,14 @@ function drawEdges() {
   }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
-// an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
-function foldLoad() {
-  if (st.source?.kind !== "preview" && steps.length > 1) fold($("#image-box"), true);
-}
 /** @param {HTMLElement} box @param {boolean} folded */
 function fold(box, folded) {
   box.classList.toggle("folded", folded);
   /** @type {HTMLElement} */ (box.querySelector(":scope > .sec-head h2")).setAttribute("aria-expanded", String(!folded));
+}
+// an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
+function foldLoad() {
+  if (st.source?.kind !== "preview" && steps.length > 1) fold($("#image-box"), true);
 }
 // a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent; a file
 // may give it as its lines, so that a word changed in it changes one short line
@@ -1649,6 +1653,8 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
+// asked before the version seen is noted: a device that has seen none is on its first visit
+const newcomer = readJSON(SEEN_VERSION, null) === null;
 const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "" }) });
 
 const inView = pauseOffscreen();
@@ -1658,8 +1664,6 @@ const inView = pauseOffscreen();
 // address from before paths, ?study=<id>, names the same study.
 const HOME = new URL("../", import.meta.url).pathname;
 /** @param {Location} loc */
-// asked before the version seen is noted: a device that has seen none is on its first visit
-const newcomer = readJSON(SEEN_VERSION, null) === null;
 function studyOf(loc) {
   const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
   return (rest && rest !== "index" ? rest : new URLSearchParams(loc.search).get("study")) || DEFAULT_STUDY;

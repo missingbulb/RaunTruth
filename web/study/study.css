@@ -172,6 +172,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .group > summary .title { flex: 0 1 auto; min-width: 0; }
 #storage-list .group > summary .bar { flex: 1; display: block; height: 4px; margin: 0 6px; border-radius: 2px; background: color-mix(in srgb, var(--line) 60%, transparent); }
 #storage-list .group > summary .bar > i { display: block; height: 100%; border-radius: 2px; background: var(--dim); }
+#storage-list .slot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
+#storage-list .slot .offline-mark { margin: 0; }
 #storage-list .icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--dim); }
 #storage-list .icon-btn:hover { color: var(--accent); }
 #storage-list .icon-btn.clear:hover { color: var(--no); }

@@ -240,9 +240,9 @@ html.offline #user-menu .item[data-needs-network] { opacity: 1; text-decoration:
 /* the message's line kept while empty, so the dialog does not move when it speaks */
 #report-msg { min-height: 1lh; }
 /* no network: a red mark on the network's icon and the resources' icon, the one red in the status bar */
-#sb-online .off, html.offline #sb-online .on { display: none; }
-html.offline #sb-online .off { display: block; }
-#statusbar #sb-online .off { color: var(--no); }
+#sb-online :is(.off, .word), html.offline #sb-online .on { display: none; }
+html.offline #sb-online :is(.off, .word) { display: block; }
+#statusbar #sb-online :is(.off, .word) { color: var(--no); }
 /* what is available offline (req/shell/offline/mark): a small green mark, a state rather than a prompt */
 .offline-mark { display: inline-flex; align-items: center; margin-left: 5px; color: var(--yes); vertical-align: -1px; }
 /* the sign-in popup on opening the page (req/shell/account/welcome) */
@@ -297,7 +297,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #sign-in-again .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 #sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
 
-/* tabs alike in Resource Usage and Log & usage (req/shell/report/log-view) */
+/* tabs alike in Resources and Offline and Log & usage (req/shell/report/log-view) */
 :is(#usage-dlg, #log-dlg) .tab-row { display: flex; gap: 4px; margin: -4px 0 10px; border-bottom: 1px solid var(--line); }
 :is(#usage-dlg, #log-dlg) [role=tab] { padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; margin-bottom: -1px; }
 :is(#usage-dlg, #log-dlg) [role=tab]:hover { color: var(--text); }

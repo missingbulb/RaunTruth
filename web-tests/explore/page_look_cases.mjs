@@ -11,7 +11,7 @@ const link = (await look(page)).controls.find((c) => c.tag === "a");
 check(link?.reachable === true && (await page.evaluate(() => document.querySelector("a").getClientRects().length)) === 2,
   "a link wrapped over two lines is one a person can press", link);
 
-// the one opened last stands first in the page, as the Prepare for Offline box before Resource Usage
+// the one opened last stands first in the page, as the Prepare for Offline box before Resources and Offline
 await page.setContent(`<dialog id="over" style="width: 120px; height: 80px"><button>Over</button></dialog>
   <dialog id="under" style="width: 300px; height: 200px"><button>Under</button></dialog>`);
 await page.evaluate(() => { document.querySelector("#under").showModal(); document.querySelector("#over").showModal(); });

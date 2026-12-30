@@ -108,7 +108,7 @@ OWNER_PLANTS = ['style:.offline { min-width: 4000px } html, body { overflow: vis
 # from the study's page, on a private study
 MEMBER = [
     ('Resources', click('#sb-res-icon')), ('install', click('#offline-install')), ('install again', click('#offline-install')),
-    ('keep a study offline', click('#storage-list > details:has-text("Bookshelf") > summary > button')), ('that box closes', ESCAPE),
+    ('keep a study offline', click('#storage-list > details:has-text("Bookshelf") > summary .make-offline')), ('that box closes', ESCAPE),
     ('Memory', MEMORY), ('Memory again', MEMORY), ('Resources closes', ESCAPE),
     ('the versions', click('#sb-version')), ('a tip', click('#history-list button', text='Tip')), ('the next tip', click('#tip-dlg-next')), ('the tip closes', ESCAPE), ('the versions close', ESCAPE),
     ('the images', click('#load-remote')), ('one is picked', click('#remote-list > button:nth-of-type(1)')), ('it is opened', click('#remote-open')),
@@ -121,7 +121,7 @@ MEMBER = [
     ('another is picked', click('#remote-list > button:last-of-type')), ('that is opened', click('#remote-open')),
     ('the account menu', click('#user-menu > summary')), ('signed out', click('#sign-out')), ('Start New signed out', click('#annotate-scratch')), ('Edit History', click('#history-btn')),
     ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
-    ('Resources again', click('#sb-res-icon')), ('offline again', event('offline')), ('keep this study', click('#storage-list > details:has-text("TestStudy") > summary > button')),
+    ('Resources again', click('#sb-res-icon')), ('offline again', event('offline')), ('keep this study', click('#storage-list > details:has-text("TestStudy") > summary .make-offline')),
     ('access taken away', event('accessRemoved')), ('online again', event('online')), ('the page anew', event('reload')), ('the images, refused', click('#load-remote')),
 ]
 
@@ -317,7 +317,7 @@ def user_session(told, tmp):
 
 def user_story(told, s):
     told.check('Switch between dark and light' in s.first and not re.search(r'#[\w-]+|\bid=|nth-of-type', s.first.split('You can use')[1]), "a control is told by its words, never the page's name for it", s.first)
-    told.check(re.search(r'words with help "\d+ images"', s.first) and 'Saving over someone else' not in s.first, 'a second manager finds the study as the first left it', s.first)
+    told.check(re.search(r'link "Images & Models \d+"', s.first) and 'Saving over someone else' not in s.first, 'a second manager finds the study as the first left it', s.first)
     for command in (['drive', 'list'], ['visit', '/web/'], ['kept'], ['traffic']):
         code, said = s.do(*command)
         told.check(code == 2 and 'no such command' in said, f'a user has no {command[0]}', said)
@@ -353,7 +353,7 @@ def user_story(told, s):
     s.step('key', 'Escape')
 
     # the study's page, in the tab Study Setup opens for one image
-    row = re.search(r'(\d+)\. .*Open on the study page"\n\s+\d+\. checkbox "Select mouse01_slice03\.png"', s.said).group(1)
+    row = re.search(r'checkbox "Select mouse01_slice03\.png".*\n\s+(\d+)\. .*Open on the study page"', s.said).group(1)
     told.check('`tab ' in s.step('act', row), 'a new tab is offered to go on in')
     s.step('tab')
     styles = s.do('styles')[1].split('\n')

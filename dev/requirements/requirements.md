@@ -3245,6 +3245,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/load/study-images` Open Image lists the study's images as one flat list sorted by name, never grouped, the study's tags as filter chips above.
   <details>
 
+  Set by the owner on 2026-12-30. A funnel and the words "Show only" stand before the tag chips, saying that they
+  filter; with no chips neither shows. Test: `web-tests/test_image_dialog_page.py`.
+
   Accepted by the owner on 2026-12-30: a person may see Study Setup list the images in another order than Open Image,
   and both stay: Study Setup goes by folder, which a member is told nothing of.
 
@@ -3252,9 +3255,6 @@ nobody has decided: what the page does there is not a requirement yet.
   the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
   settings file's `group` key is no longer read or written, and a settings file holding one keeps it as it is. A chip
   stands for each tag the listed images carry, every tag alike; with chips on, an image shows only when it carries every
-  Set by the owner on 2026-12-30. A funnel and the words "Show only" stand before the tag chips, saying that they
-  filter; with no chips neither shows. Test: `web-tests/test_image_dialog_page.py`.
-
   tag a chip on names. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The grouping tag is set and cleared from a multi-value tag's menu in Study
@@ -3334,6 +3334,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/offline/mark` What is available offline says so, quietly: a study, and an image from Google Drive.
   <details>
+
+  Changed by the owner on 2026-12-30. In the Storage tab a study's mark stands in the row's right-hand column, where
+  the button Make Available Offline stands for a study that is not, so one column says it for all; the button that
+  keeps more images of a marked study stands before it. Test: `web-tests/test_storage_page.py`.
 
   Set by the owner on 2026-11-02, so the user knows before doing anything what works with no network
   (`req/shell/offline/default`). A small green mark, the same everywhere, an arrow into a tray for saved on this device,
@@ -3740,7 +3744,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
-  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
+  The item opens a dialog titled Log & usage, with three tabs alike in look to Resources and
+  Offline's. Usage, first: a row
   for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
   device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
   device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
@@ -3753,8 +3758,14 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/resources-dialog` Storage, memory, network and CPU are four tabs of one dialog, alike.
   <details>
 
+  Changed by the owner on 2026-12-30. The dialog is titled Resources and Offline, as offline is set up in its
+  Storage tab.
+
+  Accepted by the owner on 2026-12-30: a person may meet Prepare for Offline as a second dialog over this one, each
+  with its own Close, and the two stay.
+
   Set by the owner on 2026-10-31. The disk, memory, network and CPU in the status bar each open
-  the same dialog, titled Resource Usage, on their own tab, and its tabs switch between them. Every tab is laid out the
+  the same dialog on their own tab, and its tabs switch between them. Every tab is laid out the
   same way: a line with the total, then rows of a name, what it is in grey beneath, and a size at
   the right, then a row of the tab's own buttons and Close. Switching tabs leaves the dialog as it is, the same width
   and height, a tab longer than it scrolling within it (set by the owner on 2026-11-07). Test:
@@ -3926,6 +3937,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/status-bar` The status bar: what the page is doing at the left, the disk, memory, network, CPU and version at the right.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may find the shell's small controls, its grey words and the stages'
+  colours small or pale, and they stay as they are; only Study Setup's image list has larger checkboxes
+  (`req/setup/images-models`).
+
   From the left edge:
   the spinner and what the page is doing now (each stage of Python's loading, the study's progress,
   an error in red) and the thumbnails' progress (`req/shell/drive/dialog`). From the right edge inward: the site's
@@ -4014,6 +4029,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/status-bar/online` The online icon says whether the page is online, and opens where offline is set up.
   <details>
+
+  Changed by the owner on 2026-12-30. While offline, the word Offline stands beside the icon, in its red; online,
+  the icon is alone.
 
   Set by the owner on 2026-11-03, in the place of a red mark on the network's and the resources' icons. Between the
   resources and the report icon, a grey Wi-Fi icon while online; offline, a crossed-out cloud (set by the owner on
@@ -5085,6 +5103,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model or takes the request back.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may select several images and look for a description to give them
+  all, and a description stays one image's.
+
   Accepted by the owner on 2026-12-30: a person may tick several images and then click one card to look at it, and the
   ticks go: a plain click selects that card alone.
 
@@ -5117,9 +5138,6 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-15, after the build was verified. Add a tag… is refused, saying so, where a selected
   image holds the tag as the other kind (`req/shell/data/hidden-tags`). A tag dialog stays open until its save is done;
   a save that fails says so in the dialog, in an error line, and keeps what was typed.
-  Accepted by the owner on 2026-12-30: a person may select several images and look for a description to give them
-  all, and a description stays one image's.
-
 
   Changed by the owner on 2026-12-15. The selection is of Images & Models' cards (`req/setup/images-models`). A plain
   click selects that card alone; Ctrl/Cmd-click and the card's checkbox add it to the selection or take it out;
@@ -5304,6 +5322,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
 
+  Changed by the owner on 2026-12-30. The image count is plain text, with no underline and no hover help; while the
+  Study index is well nothing is said of it, and its failure stays a visible line. The list's checkboxes, a card's,
+  a folder's and Select all, are 18 px. Test: `web-tests/test_setup_images_saga.py`.
+
   Changed by the owner on 2026-12-30. A folder's `⋯` menu holds Update previews and Show in Drive, with no tagging of
   the folder (`req/shell/data/tags`). A filter or chip that matches no image leaves no folder heading: the list reads
   "No images match." Test: `web-tests/test_setup_images_page.py`.
@@ -5336,10 +5358,6 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/images-models/repeated-names`). The chips All · Locked · Unlocked · No model, with their counts, stay over
   the list: they are where the counts of images with a model and with a locked one live. **Folder headings** stay at
   the list's top as it scrolls; each has a checkbox (all, some or none of its listed images, `req/setup/batch`), its
-  Changed by the owner on 2026-12-30. The image count is plain text, with no underline and no hover help; while the
-  Study index is well nothing is said of it, and its failure stays a visible line. The list's checkboxes, a card's,
-  a folder's and Select all, are 18 px. Test: `web-tests/test_setup_images_saga.py`.
-
   tags, and a `⋯` menu: Tag every image in this folder… (the folder's tag, `req/shell/data/tags`, in place of the
   field in the heading), Update previews and Show in Drive. "View only" or "No permission" shows only where the
   folder is not writable, and "Writable" never; Update previews shows as a button in the heading only while the
@@ -5579,7 +5597,7 @@ nobody has decided: what the page does there is not a requirement yet.
   network is back. The page and what only it loads are left out of the list kept for working offline; no study may
   be named `setup`. Set by the owner on 2026-12-08 (#1320): its status bar has the status line, the calls in flight, an
   online icon that opens nothing, Report a problem (`req/shell/report/bug`) and the version; it has no resources meters,
-  Resource Usage, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
+  Resources and Offline, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
   `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
   </details>
 
