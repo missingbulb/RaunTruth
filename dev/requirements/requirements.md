@@ -5767,6 +5767,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-30. A channel's name is typed in its control, in the name's own place, and its
   description alone in the field under it. Unnamed, the field offers what the channel is called without a name, its
   colour; emptied, the study names it nothing. A description, as it is typed, puts the (?) by the name.
+  Enter saves the field in every browser, Safari's included, which gives Enter to the names the field offers.
 
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
   then its name and description, which the control shows as they are typed. A line under the title says that these
