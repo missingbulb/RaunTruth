@@ -10,13 +10,10 @@
 "studies/nor/algorithm-tests/test_speedups.py::test_grow_matches_iterated_dilation": 0.6,
 "studies/nor/algorithm-tests/test_speedups.py::test_hmax_above_matches_h_maxima": 19.9,
 "studies/nor/algorithm-tests/test_speedups.py::test_median_matches_numpy": 2.6,
-"studies/nor/web-tests/test_ground_truth_page.py::test_ground_truth_is_marked_and_submitted": 29.0,
-"studies/nor/web-tests/test_gt_actions_page.py::test_nor_tagging_is_gt_actions": 22.9,
 "studies/nor/web-tests/test_nor_model_js.py::test_model[test_mirrors_equal.mjs]": 4.1,
+"studies/nor/web-tests/test_nor_tagging_saga.py::test_a_tagger_works_a_slide_tile_by_tile": 18.0,
 "studies/nor/web-tests/test_own_words.py::test_the_shell_names_none_of_this_studys_words": 0.5,
-"studies/nor/web-tests/test_page_layout.py::test_images_keep_their_proportions": 26.4,
 "studies/nor/web-tests/test_peek.py::test_ends_in_the_brightness_python_draws": 1.6,
 "studies/nor/web-tests/test_peek.py::test_every_frame_is_grey_black_or_a_shade_of_the_final_colours": 5.7,
-"studies/nor/web-tests/test_peek.py::test_paints_each_channel_in_the_colour_of_its_role_early_and_the_same_in_pieces": 1.6,
-"studies/nor/web-tests/test_truth_tasks_page.py::test_truth_tasks": 31.7
+"studies/nor/web-tests/test_peek.py::test_paints_each_channel_in_the_colour_of_its_role_early_and_the_same_in_pieces": 1.6
 }
