@@ -247,6 +247,8 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
   const recount = work.counting("the download counted", async (/** @type {StudyFiles} */ s, /** @type {FolderImage[]} */ images) => {
     const asked = ++run;
+    const all = /** @type {HTMLInputElement | null} */ ($("#offline-files input.all")), boxes = [.../** @type {NodeListOf<HTMLInputElement>} */ ($("#offline-files").querySelectorAll("input.file:not(:disabled)"))];
+    if (all) { all.checked = boxes.every((b) => b.checked); all.indeterminate = !all.checked && boxes.some((b) => b.checked); }
     const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
     const chosen = images.filter((f) => ticked.has(f.id)), imageBytes = chosen.reduce((a, f) => a + (f.size || 0), 0);
