@@ -11,6 +11,8 @@ from drivers import run_driver
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
+pytestmark = pytest.mark.full
+
 
 @pytest.fixture(scope='module')
 def told():
