@@ -1410,7 +1410,13 @@ nobody has decided: what the page does there is not a requirement yet.
     nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
     change that finds nothing to do in the copy reads the file before it says so.
   - **A folder's previews, its model summary**: written, then checked; on a clash made again from the folder as it is.
-  - **A study's settings, its stage, an image's description**: read before the write, as before, and checked after
+  - **One of a study's settings** (its name, a channel's colour, a drawing style): written first, as a tag is. On a
+    clash it is made again beside what the other changed; where they changed the same setting, theirs stands and the
+    person is told. A list, as the channels are, is one setting, so that no change in it is undone unseen. The file is
+    read first where the page's copy of it does not hold what the person saw. Set by the owner on 2026-12-30: "Why not
+    optimistically write the setting, and in case of a problem, load the previous version and apply that single
+    setting again? [...] this is a common action and a small change, so it's solvable and valuable at the same time."
+  - **A study's stage, an image's description**: read before the write, as before, and checked after
     it. Where the other changed the same value, theirs stands in the file and the person is told; where they changed
     something else in the file, both stay.
   - **A model**: read before the write, never checked after it, and never merged. Changed by the owner on 2026-12-30:
@@ -1439,8 +1445,9 @@ nobody has decided: what the page does there is not a requirement yet.
   asks for a save names one policy (`web/formats/save_policy.js`), with no default: a save that names none fails
   the type check and the census of `req/checks/store-matrix`.
 
-  - **Refuse**, the policy wherever a value a person saw is replaced: nothing is written where the file no
-    longer holds what they saw, and the page says so. A study's settings and its stage, an image's description,
+  - **Refuse**, the policy wherever a value a person saw is replaced: nothing is kept where the file no
+    longer holds what they saw, and the page says so; the caller says whether the file is read before the write or,
+    for one of a study's settings, looked into after it. A study's settings and its stage, an image's description,
     and a model, which is never merged (`req/shell/extractions/save-safe`).
   - **Reapply**, only for a change that names one thing (a tag, a folder, an area, a lock, a request for a
     model) and is right whatever else the file holds: made to the page's own copy of the file, and made again on

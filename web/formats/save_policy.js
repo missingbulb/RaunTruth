@@ -3,9 +3,10 @@
 "use strict";
 
 /**
- * Nothing is written where what the person changed is no longer what they saw; seen: what they saw, under the keys changed
+ * Nothing is kept where what the person changed is no longer what they saw; seen: what they saw, under the keys changed.
+ * writeFirst: written from the page's copy of the file with nothing read, and looked into after, as Reapply is
  * @template {Record<string, unknown>} [S=Record<string, unknown>]
- * @typedef {{ policy: "refuse", seen: S }} Refuse
+ * @typedef {{ policy: "refuse", seen: S, writeFirst?: boolean }} Refuse
  */
 /**
  * The change is made to the page's copy of the file, and again to what another saved meanwhile. For a change that names one thing (a tag, a folder, a mark) and is right
@@ -23,8 +24,8 @@
  */
 /** @typedef {Refuse | Reapply | Rebuild | Override} SavePolicy */
 
-/** @template {Record<string, unknown>} S @param {S} seen @returns {Refuse<S>} */
-export const refuse = (seen) => ({ policy: "refuse", seen });
+/** @template {Record<string, unknown>} S @param {S} seen @param {{ writeFirst?: boolean }} [how] @returns {Refuse<S>} */
+export const refuse = (seen, { writeFirst = false } = {}) => ({ policy: "refuse", seen, writeFirst });
 /** @param {string} why @returns {Reapply} */
 export const reapply = (why) => ({ policy: "reapply", why });
 /** @param {string} why @returns {Rebuild} */

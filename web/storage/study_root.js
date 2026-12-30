@@ -13,7 +13,7 @@ import { reapply } from "../formats/save_policy.js";
 import { lookSetOf } from "../formats/looks.js";
 import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
-import { TRIES, beginSave, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
+import { TRIES, beginSave, leaveFile, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
 /** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
@@ -564,17 +564,17 @@ async function uncounted(asking, { copies }, owed) {
   return any;
 }
 const CROWDED = "Others were saving the study at the same moment, again and again. Try again.";
-// The save of every change waiting. Where each of them is right whatever the files hold by now, they are made to the copies this visit
-// holds and written with nothing read first; else to the files as read now. Where a write then proves not to count, another's having come
+// The save of every change waiting. Where each of them is right whatever the files hold by now, or asks to be written first, they are
+// made to the copies this visit holds and written with nothing read; else to the files as read now. Where a write then proves not to count, another's having come
 // first, the changes are made again to what that one left (req/shell/drive/save-check).
 /** @param {Waiting[]} batch */
 async function saveNow(batch) {
   const { reader, writer, root } = batch[0], policies = batch.map((it) => it.onEdited?.policy);
   const saving = beginSave(policies.includes("refuse") ? "theirs" : "ours");
   // the files left holding a save that does not count, each to be written again whatever the changes come to
-  const owed = /** @type {Set<string>} */ (new Set()), went = /** @type {Set<Waiting>} */ (new Set());
+  const owed = /** @type {Set<string>} */ (new Set()), went = /** @type {Set<Waiting>} */ (new Set()), left = /** @type {Set<string>} */ (new Set());
   try {
-    let held = policies.every((p) => p === "reapply" || p === "rebuild") ? await readHeld(root) : null, base = held ?? await readForSave(reader, root);
+    let held = batch.every(({ onEdited: o }) => o?.policy === "reapply" || o?.policy === "rebuild" || (o?.policy === "refuse" && o.writeFirst)) ? await readHeld(root) : null, base = held ?? await readForSave(reader, root);
     const asking = past(reader, true);
     // sure: made of the files as read by this save
     let sure = !held;
@@ -582,7 +582,7 @@ async function saveNow(batch) {
       while (await uncounted(asking, base, owed)) base = held = await readHeld(root, { from: base.copies, asking }) ?? base;
       const { was, copies } = base;
       // an index file of our own making that the study has not taken up is no more this save's
-      for (const id of owed) if (id !== was.file && id !== was.indexFile) owed.delete(id);
+      for (const id of owed) if (id !== was.file && id !== was.indexFile) { owed.delete(id); left.add(id); }
       const seen = settingsSeen.get(root);
       if (!was.file && seen && asking.exists) { if (await asking.exists(seen)) throw renamed(); settingsSeen.delete(root); }
       const theirs = was.file && !(await madeHere(writer, was.file));
@@ -598,13 +598,15 @@ async function saveNow(batch) {
         try { next = it.change(draft, was); } catch (e) {
           // one save refused leaves the others going out with it
           if (!(e instanceof Error) || !refusals.has(e)) throw e;
+          // judged by a copy that may be behind what the person saw, unless another's save is what it met
+          if (!sure && !went.has(it)) idle = true;
           settledOn.set(it, { error: e }); continue;
         }
         if (!sure && (next === null || sameText(next || draft) === sameText(d))) idle = true;
         if (next === null) { settledOn.set(it, went.has(it) ? { written: true } : { value: "same" }); continue; }
         d = next || draft; any = true; went.add(it); settledOn.set(it, { written: true });
       }
-      // a change that finds nothing to do in a copy may have been taken back since, and with nothing written none would be told
+      // a change that a copy refuses may be right by now, and one that finds nothing to do in it may have been taken back since, and with nothing written none would be told
       if (idle && k + 1 < TRIES) {
         if (!k) went.clear();
         sure = true; held = null; base = await readForSave(reader, root);
@@ -622,6 +624,7 @@ async function saveNow(batch) {
         }
         answer = wrote;
       }
+      for (const id of left) leaveFile(id, saving);
       for (const it of batch) {
         const s = /** @type {Settled} */ (settledOn.get(it));
         if (s.error) it.fail(s.error);

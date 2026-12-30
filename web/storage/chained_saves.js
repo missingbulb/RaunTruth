@@ -124,6 +124,10 @@ export function beginSave(how = "ours") {
   return { id, how, end };
 }
 
+// the note of a save taken off a file that the save has left for another
+/** @param {string} file @param {Saving} saving */
+export const leaveFile = (file, saving) => keepNotes(without(file, saving.id));
+
 // ---------- the check ----------
 // whether someone else saved the file after since, before the save that answered wrote: only where its version moved by more than one,
 // and by the revision before that save. false where the store does not say
