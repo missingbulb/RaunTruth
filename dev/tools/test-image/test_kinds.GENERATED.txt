@@ -223,6 +223,7 @@ web-tests/test_tip_closed_by_use_page.py: playwright-aaa, 1 devices, 1 page load
 web-tests/test_tips_cover_keys.py: repo-scan
 web-tests/test_truth_actions.py: repo-scan
 web-tests/test_truth_folders.py: node-unit
+web-tests/test_tube_js.py: node-unit
 web-tests/test_types.py: process
 web-tests/test_version_history.py: process
 web-tests/test_version_history_page.py: playwright-other, 10 devices, 10 page loads
