@@ -630,10 +630,10 @@ await attempt("marksUnread", async () => {
     const m = memory(), ROOT = `MARKS-${visited}-${spoil.name}`;
     const f = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, marks: { S1: { locked: { file: "E1", by: "owner@lab.example" } } } }) });
     if (visited) await sr.read(m.reader, ROOT, { fresh: true });
-    spoil(f, m);
+    spoil(f);
     return sr.readMarksNow(m.reader, ROOT).then((r) => Object.keys(r.marks), () => "unread");
   };
-  const down = (f) => { f.failing = true; }, damaged = (f) => { f.body = "{"; }, deleted = (f, m) => { m.files.splice(m.files.indexOf(f), 1); };
+  const down = (f) => { f.failing = true; }, damaged = (f) => { f.body = "{"; }, deleted = (f) => { f.id = "under another id"; };
   out.marksUnread = { down: await now(down, true), downUnvisited: await now(down, false), damaged: await now(damaged, true), deleted: await now(deleted, true) };
 });
 
