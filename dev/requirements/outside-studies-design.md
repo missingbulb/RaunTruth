@@ -40,7 +40,7 @@ this repo with nothing moving out; after it, the other three pillars are indepen
 |---|---|---|---|
 | 1. Discovery | A person's study list is their own; the site ships none | The settings file gains a `code` entry whose first value is "built in: `<id>`"; the code still ships with the site | A second lab runs an existing study on its own Drive folder, with no release |
 | 2. Code loading | `code` may also name a public GitHub repo, folder and commit | None: it waits for pillar 3, because outside code never runs unsandboxed | The owner's studies move to repos of their own |
-| 3. Sandbox and study API | The algorithm in a network-less worker; page parts behind messages; layers as shapes | Done in this repo, study by study, part by part; nothing moves out | The visitor's Google token is out of every study's reach |
+| 3. Sandbox and study API | The algorithm in a network-less worker; page parts behind messages; layers sent as SVG, masks and glTF | Done in this repo, study by study, part by part; nothing moves out | The visitor's Google token is out of every study's reach |
 | 4. Lab outside the repo | The lab takes a study's folder from anywhere; skills, tricks and recipes fetched pinned from this repo; an init skill lays out a new repo | Works on a study's algorithm and scorer alone, with no page | Someone else's Claude builds and improves an algorithm in their repo |
 
 **The one dependency:** code loading (pillar 2) needs the sandbox (pillar 3) first. An earlier draft let the owner's
@@ -93,64 +93,18 @@ own repos load unsandboxed from a short list meanwhile; that was a second way of
 
 ### Pillar 3: sandbox and study API
 
-Tracked, with its steps and open questions, in #1879.
+Specified in #1879, which is the one place its design, decisions, budgets and steps are kept. In short:
 
-- **The algorithm.** One worker the browser refuses network to (#1879): the image and settings in, a model out.
-  Because it reaches nothing, any package may run in it; the hashed list is for repeatable runs, not for safety.
-- **The page parts.** The tagging tools and the summary box each draw inside a sandboxed `iframe`
-  (`sandbox="allow-scripts"`, a Content-Security-Policy allowing no network), handed their code as bytes, speaking to
-  the shell only by messages the shell treats as data (#1879).
-- **The layers: the study does not draw on the image.** *Owner's direction.* The model and edit layers send the shell
-  a list of shapes in image coordinates, and the shell draws them. A shape is vector (an outline, a line with a
-  width, a dot, a label) or a pixel mask in a colour; both are offered. A transparent frame over the image was
-  considered and dropped: it trails the image on pan and zoom, swallows the pointer, and cannot sit inside the 3D
-  view.
-- **Picking.** The shell answers "what is under this point" from the shapes it holds.
-- **Dragging.** *Owner's direction.* While the pointer moves, the shell moves the glyph alone; the study is told where
-  it was let go and answers with the changed model. A brush stroke is the same: the shell draws the stroke, the study
-  gets it whole. Smooth previews of the model during a drag are given up unless a test shows the round trip is fast
-  enough.
-- **3D.** The same shapes with a depth added; no 3D library, no scene format and no rewrite of the viewer. Read from
-  the code on 2026-12-30, not run:
-  - *Today.* The shell's 3D view is its own WebGL2 ray-caster, which draws the stack. Vascular, the one 3D study,
-    draws its model on a flat 2D canvas the shell lays over that view: it projects each 3D point to the screen with
-    the shell's camera and strokes lines, tubes as wide as the vessel, dots, dashes, a hatch and text. Nothing of the
-    model is a mesh, lit, or hidden behind the stack's signal.
-  - *With shapes.* The study sends lines whose points carry x, y, slice and a radius, with a look, a dash and an
-    alpha. The shell projects and strokes them each frame on the same flat canvas, so turning the stack asks the
-    study nothing. The projecting, stroking and picking code moves from vascular into the shell, written once.
-  - *Picking.* Today the nearest point within 9 px, or line within 6 px, of the pointer on the screen. The shell can
-    do that over the lines it holds.
-  - *Four things the study does in 3D beyond drawing*, each needing its own answer:
-    1. It hands the ray-caster a mask of the stack's voxels (one byte each), to show only the signal on or off the
-       model. As a message this is tens of megabytes per change; the shell could build it from the lines instead.
-    2. A click places a point at the brightest voxel under the pointer. The shell already computes this; it would
-       send the study the point.
-    3. It reads the stack's voxels, for the tasks' item pictures and the walk. The sandbox must be handed them: a
-       copy of a 170 MB stack, or shared memory, which needs the site served cross-origin isolated. Unexamined.
-    4. Its drawing depends on the view: handles appear only past a zoom, lines fade away from a dragged point, a
-       line's colour follows its depth. Each becomes an option of a shape, or the shell's own rule.
-- **Shelves is switched off when the sandbox lands** (owner, 2026-12-30). It needs Tesseract, onnxruntime and their
-  data files from outside, and loading a study's outside libraries is not to weigh this change down. It runs in no
-  other way meanwhile, and comes back when library loading is built.
-- **Versions.** A bundle names the study API version it was written to, and the shell keeps serving each version it
-  published, so a release cannot break a study whose paper is in print.
-
-Where the studies stand against the shapes route, read from their layer files, not run:
-
-| Study | How its model and edit layers draw in 2D today | Fits? |
-|---|---|---|
-| NoR | SVG shapes in the shell's overlay; no edit layer | Yes |
-| Microglia | SVG shapes, and each cell's outline as a pixel picture; a brush that paints pixels | Yes, with masks |
-| BBB | SVG rings, and three pixel maps laid over the image | Yes, with masks |
-| Shelves | SVG outlines and text; reads a sample of the photo's pixels; drags a book's corners | Switched off until library loading; then yes, handed the image's pixels |
-| Vascular | A canvas in the 3D view, redrawn in the shell's camera, its tools pass included | The 3D case |
-
-Two exceptions to "only the model and edit layers are the study's": NoR paints the image itself while it downloads
-(`channel-display`), and vascular's canvas paints a tools pass. Neither is examined here.
-
-The parts can be done one at a time, easiest first: the algorithm worker, the summary box, the tagging tools, the 2D
-layers, drag editing, 3D.
+- **The algorithm** runs in a worker the browser refuses network to: the image and settings in, a model out. Python
+  packages load in it as today.
+- **The page parts** that are panels (the tagging tools, the summary box) draw inside a sandboxed frame; everything
+  else a study does is a message the shell treats as data.
+- **A study does not draw on the image.** It sends the shell a drawing in a standard form (SVG for 2D, a mask for
+  pixels, glTF for 3D, drawn by a 3D library), coloured in the study's looks, and the shell shows it and does the
+  picking.
+- **Drags** are built both ways in a first spike and chosen by the owner from the measurements.
+- **Shelves is switched off when it lands**, and comes back with #1880, which loads a study's non-Python libraries.
+- **No study paints the image while it downloads**, and no check of a study's source is kept: the sandbox refuses.
 
 ### Pillar 4: the lab outside the repo
 
@@ -183,7 +137,8 @@ layers, drag editing, 3D.
 | Drive's limits for signed-out visitors | [Google's quotas page](https://developers.google.com/workspace/drive/api/guides/quotas), read 2026-12-30; the per-visit cost counted from the requirements | About 500 visits a minute; per day about 13,000 visitors at 25 MB an image, about 2,000 at 170 MB a stack, against a 1 TiB daily limit Google does not yet enforce | Estimates: the per-visit cost is not measured, and how Google counts a "user" for a key is not on the page |
 | A message round trip to a frame is fast enough for clicks and drags | Not run | - | Unproven |
 | Large files pass into the sandbox without a copy | Not run | - | Unproven |
-| The studies' layers fit a shape list | Their files read, the drawing calls counted | Four of five draw SVG in 2D; two add pixel pictures | Not ported, not run |
+| The studies' 2D layers can be sent as SVG and masks | Their files read, the drawing calls counted | Four of five draw SVG in 2D; two add pixel pictures | Not ported, not run |
+| A 3D library draws glTF over the shell's ray-cast stack | Not run | - | Unproven; #1879's spike |
 
 ## Gaps no pillar covers yet
 
@@ -203,7 +158,7 @@ layers, drag editing, 3D.
 1. **The Drive search** for studies, a new network call (pillar 1).
 2. **What a new visitor with no link sees**: nothing, or a demo study.
 3. **Readable addresses** for the owner's own studies, kept as aliases or dropped.
-4. **Smooth drag previews**: given up, or kept where a test shows they are fast enough.
+4. **Drags**: the glyph alone or the model too, chosen from the measurements of #1879's spike.
 5. **How long a study API version is kept alive** once a paper cites a study.
 6. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
 7. **The order of pillars 1, 2 and 4**, after the sandbox.
