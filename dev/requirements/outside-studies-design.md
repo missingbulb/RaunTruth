@@ -1,138 +1,186 @@
 # Studies outside this repo: a design proposal
 
-**Status: proposal, nothing here is decided or built.** Written 2026-12-30 for the owner's review. It answers one
-question: how a person with no write access to this repo starts a study in a repo of their own, has the app load it,
-and improves its algorithm with their own Claude, with no help from RaunTruth's owner and without cloning this repo.
+**Status: proposal, nothing here is built.** Written 2026-12-30 and reshaped the same day after a walk-through with the
+owner. Where a choice is marked *owner's direction*, the owner leaned that way in the walk-through and has not yet
+confirmed it in writing. It answers one question: how a person with no write access to this repo starts a study in a
+repo of their own, has the app load it, and improves its algorithm with their own Claude, with no help from
+RaunTruth's owner and without cloning this repo.
 
 ## The answer in one paragraph
 
-A study becomes **a repo of its own made from a template**, and reaches RaunTruth through three things this repo
-publishes: **a Python package** holding the lab and its skills, **a versioned study API** the page code is written to,
-and **the app's loader**, which opens any study from its Drive root. The study's Drive settings file, which its owner
-already controls, names the code the app runs. Nothing is registered with RaunTruth and no release of this site is
-needed. The one large piece of work is the browser boundary of #1842, #1728 and #1678: a stranger's study cannot run
-in the shell's origin, as every study does today.
+A study lives in its owner's repo and its owner's Drive folder. The Drive root is the study's identity: its settings
+file, which the owner already controls, names the code the app runs. A person's list of studies is their own, built
+from the links they opened and the studies they set up. The app runs a study's code in a browser sandbox that reaches
+no network and none of the shell. The lab's tools, skills, tricks and recipes are fetched, pinned, from this public
+repo by the study's own Claude session. Nothing is registered with RaunTruth, and no release of this site is needed
+to add a study.
 
 ## What ties a study to this repo today
 
-| # | Tie | Where |
-|---|---|---|
-| 1 | The site's build copies `studies/<id>/` into the site, lists it in `studies.json` and writes `app/<id>.html` | `dev/tools/build/build.py` |
-| 2 | The study's page code runs in the shell's own origin, on a wide API of shared objects (757 lines of types; 13,500 lines of study JS use it) | `web/study/study_contract.d.ts`, `web/study/shell.js` |
-| 3 | The worker fetches the study's Python from the site, by path | `web/worker.js` |
-| 4 | The lab finds a study at `<this repo>/studies/<id>` | `lab/study.py`, `lab/fetch.py`, `lab/freeze.py` |
-| 5 | The skills are Claudinite packs local to this repo, and name `lab/` and `studies/` paths | `.claudinite/local/packs/lab/`, `nor-finder/` |
-| 6 | The study's page tests run on this repo's test world | `web-tests/world.mjs` |
-| 7 | The model format is read from this repo on GitHub | `web/storage/github.js` |
-| 8 | The shell and the studies change together, in one pull request; no API version exists | everywhere |
-
-What is already outside: the images, the ground truth, the members and the stage all live in the study's Drive root
-and its settings file (`rauntruth-study.json`). That root is the study's identity in this design.
-
-## The flow, end to end
-
-Dana runs a lab. She has a GitHub account and Claude Code; she has never seen this repo.
-
-| Step | What Dana does | What makes it work | New? |
+| # | Tie | Where | Pillar that cuts it |
 |---|---|---|---|
-| 1. Start | Presses "Use this template" on the study template repo; names it; private or public | A template repo: `study.json`, `algorithm/`, `scorer.py`, `web/`, `model.schema.json`, `docs/`, `.claude/settings.json`, one workflow | new |
-| 2. Tools arrive | Opens the repo in Claude Code (web or terminal) | A SessionStart hook in the template runs `pip install rauntruth-lab==<pin>` and `rauntruth sync`, which writes the package's skills into `.claude/skills/` (git-ignored) | new |
-| 3. Storage | Makes a Drive folder with `Data/` and `Literature/`, opens rauntruth.com/app/setup, signs in, picks the folder | Study Setup writes the settings file into the root, as today; a new study needs no listing on the site | changed |
-| 4. First algorithm | Tells Claude "start the study"; answers its questions | The `adding-a-study`, `paper-intake`, `image-algorithm-development` and `designing-a-scoring-method` skills, from the package; `rauntruth run` | moved |
-| 5. Tagging tools | Asks Claude for the ground-truth controls | `designing-ground-truth-tasks`, written against the study API; `rauntruth preview` serves the bundle and a headless browser opens the live shell on it, with a local image | new |
-| 6. Publish code | Merges to `main` | The template's workflow runs `rauntruth build` and `rauntruth check`, and commits the bundle to a `bundle` branch | new |
-| 7. Load in the app | In Study Setup's Algorithm panel, points the study at her repo, or drops the bundle file | The settings file records the code: by reference (repo and commit) or by value (files in the Drive root). The app at `/app/s/<root>` reads it, checks each hash, and runs the code in a sandbox | new |
-| 8. Ground truth | Shares the Drive root with her taggers; they open the link and tag | As today: Drive decides who is a member; the stage decides what is open | none |
-| 9. Improve | Tells Claude "improve the algorithm" | `rauntruth fetch` reads the locked models and images, `rauntruth run --write` scores; the lab's skills, trick pool and recipe book come from the package | moved |
-| 10. Ship a version | Merges; the app offers the new version in Study Setup | Step 6 and 7 again; the settings file's pin moves only when she says so | new |
-| 11. Review and publish | Moves the stage to Review, then Public; makes the repo public if it was private | `rauntruth freeze` commits the ground truth into her repo; the pin names the commit a reader can run | moved |
+| 1 | The site's release lists every study (`studies.json`) and writes `app/<id>.html` | `dev/tools/build/build.py` | 1 |
+| 2 | The build copies `studies/<id>/` into the site; the worker fetches the study's Python from the site | `build.py`, `web/worker.js` | 2 |
+| 3 | The model format is read from this repo on GitHub | `web/storage/github.js` | 2 |
+| 4 | The study's page code runs in the shell's own origin, on a wide API of shared objects (757 lines of types; 13,500 lines of study JS use it) | `web/study/study_contract.d.ts`, `web/study/shell.js` | 3 |
+| 5 | The shell and the studies change together, in one pull request; no API version exists | everywhere | 3 |
+| 6 | The lab finds a study at `<this repo>/studies/<id>` | `lab/study.py`, `lab/fetch.py`, `lab/freeze.py` | 4 |
+| 7 | The skills are Claudinite packs local to this repo, and name `lab/` and `studies/` paths | `.claudinite/local/packs/lab/`, `nor-finder/` | 4 |
+| 8 | A study's page tests run on this repo's test world | `web-tests/world.mjs` | none yet |
 
-### Each piece
+Already outside: the images, the ground truth, the members and the stage live in the study's Drive root and its
+settings file (`rauntruth-study.json`).
 
-**The package (`rauntruth-lab`).** `lab/` as it is, with the study's folder the working directory rather than
-`studies/<id>`. It carries the trick pool, the recipe book and the skills as package data, so one pinned version fixes
-all three. This repo's own studies use the same package, from the checkout. Published to PyPI at each site release.
-Why a package and a hook rather than a Claude Code plugin: a repo-declared plugin marketplace is not loaded in cloud
-sessions, and is not downloaded for a collaborator without a command of their own
-([cloud environments](https://code.claude.com/docs/en/cloud-environments.md),
-[plugin install](https://code.claude.com/docs/en/plugins/install.md)); a SessionStart hook is part of the clone and
-runs in both.
+## The four pillars
 
-**The bundle.** What the app loads, built by `rauntruth build`: `manifest.json` (the study API version, the lab
-version, a SHA-256 per file), `study.json`, the page code as one module and one stylesheet, the Python as one
-archive, `model.schema.json`, the metrics. A bundle is a handful of small files; the largest study today holds
-207 KB of Python.
+Each pillar ships alone, while the studies still live in this repo and run in the main page. One seam per pillar
+keeps it from waiting on another.
 
-**Where the code is read from.** The settings file names it, in one of two ways:
+| Pillar | What changes | The seam | What it gives alone |
+|---|---|---|---|
+| 1. Discovery | A person's study list is their own; the site ships none | The settings file gains a `code` entry whose first value is "built in: `<id>`"; the code still ships with the site | A second lab runs an existing study on its own Drive folder, with no release |
+| 2. Code loading | `code` may also name a GitHub repo, folder and commit, or files in the Drive root | Outside code loads unsandboxed only from repos on a short list the site ships, the owner's | The owner's studies move to repos of their own and may go private |
+| 3. Sandbox and study API | The algorithm in a network-less worker; page parts behind messages; layers as shapes | Done in this repo, study by study, part by part; nothing moves out | The visitor's Google token is out of every study's reach |
+| 4. Lab outside the repo | The lab takes a study's folder from anywhere; skills, tricks and recipes fetched pinned from this repo; an init skill lays out a new repo | Works on a study's algorithm and scorer alone, with no page | Someone else's Claude builds and improves an algorithm in their repo |
 
-- *By reference*, for a public repo: owner, repo and commit. The app reads
-  `raw.githubusercontent.com/<owner>/<repo>/<commit>/...`, a host the page already uses.
-- *By value*, for a private repo or no repo at all: the bundle's files sit in a `Code/` folder of the Drive root. The
-  owner drops the bundle into Study Setup, which writes them there. Whoever may read the root may run the study, and
-  no one else can read its code. No GitHub token ever reaches the page, and RaunTruth runs no server.
+**The one dependency:** a stranger's study opening for other people needs pillars 2 and 3 together. Lifting pillar 2's
+short list is the last step of the whole change.
 
-Going public is switching from the second to the first.
+### Pillar 1: discovery
 
-**The sandbox.** The study's page code runs in an `iframe` with `sandbox="allow-scripts"`, served with a
-Content-Security-Policy that allows no network, and is handed its code as bytes by the shell. It speaks to the shell
-only by messages, which the shell treats as data: the study API of #1842, part by part. The Python runs the same way,
-in #1678's network-less worker. This is the same boundary Figma plugins and VS Code webviews use.
+- **Address.** A study opens at `/app/s/<root id>`, the id of its Drive root. The readable addresses (`/app/nor`) are
+  lost for outside studies; a short link can stand in for print. Whether the owner's studies keep theirs as aliases
+  is open.
+- **Entering a person's list.** A study enters when they set it up in Study Setup (Google's folder picker) or open
+  its link. The page does not search the account's Drive: today it only checks roots it was given.
+- **Keeping the list.** Signed in, the list is kept in the account's app-data folder on Drive, which the page already
+  uses, so it follows the person to another device. Signed out, on the device only. On each load the page asks Drive
+  which of those roots the account can still read: the one batched request `req/shell/study/members` makes today over
+  the site's list.
+- **Finding more, optional.** A search of the account's Drive for settings files, by name, is possible under the
+  `drive.readonly` scope the page holds. It finds a file the account owns or was shared by name, never one shared
+  only by link and not yet opened. A new network call: the owner's to approve, not run here.
+- **Signed out.** Unchanged: the page reads link-shared files with the site's key (`req/shell/drive/credentials`), a
+  study in Review opens at its address for anyone (`req/shell/study/review-link`).
+- **A new visitor with no link** sees an empty list. Whether a demo study greets them is the owner's.
 
-**The study API's version.** The manifest names the API version the study was written to. The shell serves each
-version it ever published from a frozen adapter (`/frame/v1/`), so a shell release cannot break a study whose paper
-is in print. Today's `study-contributes-data` rule already pushes studies toward data the shell reads; the API is
-that rule made a contract.
+| Persona | How they reach a study | Works? |
+|---|---|---|
+| Study owner | Sets it up in Study Setup | Yes |
+| Tagger | Opens the link the owner sent; the root is shared with their account | Yes |
+| Viewer in the lab | The same | Yes |
+| Publication reviewer | Opens the link signed out; the root is shared by link | Yes, as today |
+| Reader of the article | The link in the article, signed out | Yes, while the owner keeps the folder where it is and shared |
 
-**The study's address and list.** `/app/s/<root id>`. A study enters a person's list when they set it up in Study
-Setup or open its link; signed in, that list is kept in the account's app-data folder on Drive, which the page already
-uses, so it follows them to another device. On each load the page asks Drive which of those roots the account can
-still read, the one batched request `req/shell/study/members` makes today over the site's list. The release's
-`studies.json` goes. The page does not search the account's Drive for studies: today it only checks roots it was
-given, and a search (possible under the `drive.readonly` scope the page holds, by the settings file's name) would be a
-new call, not run here, and the owner's to approve.
+### Pillar 2: code loading
 
-**This repo's own studies** move out the same way, into repos of their own, so the mechanism has one path and the
-owner's studies test it daily.
+- **What is loaded.** A bundle built from the study's repo: a manifest (the study API version, a SHA-256 per file),
+  `study.json`, the page code, the Python, `model.schema.json`, the metrics. It is what the site's build already
+  copies for an in-repo study. The largest study's Python is 207 KB.
+- **Where it is read from.** The browser fetches it directly; RaunTruth serves none of it and runs no server.
+  - *A public repo:* owner, repo, folder and commit, read from `raw.githubusercontent.com`, a host the page already
+    uses. Reviewers and readers get the code's history and can check each hash against the commit.
+  - *A private repo:* two routes, undecided. The bundle's files copied into a `Code/` folder of the Drive root, so
+    whoever reads the root runs the study; or a GitHub sign-in in the page, so the code is read from the repo itself.
+    The copy needs no second account but carries only hashes, no history. The sign-in keeps the history but every
+    tagger needs a GitHub account with access, and no one opens it signed out.
+- **One repo, several studies.** Nothing forces a repo per study: `code` names a folder inside the repo. Separate
+  repos let one study go public without the others.
+- **Dependencies.** A study declares what it needs beyond its own code (Python packages, and files such as
+  Tesseract's engine and language data) in one pinned, hashed list, #1678's `needs`. The shell downloads them, checks
+  each hash and hands the bytes to the sandbox. Shelves loads these from jsDelivr itself today.
+
+### Pillar 3: sandbox and study API
+
+- **The algorithm.** One worker the browser refuses network to (#1678): the image and settings in, a model out.
+  Because it reaches nothing, any package may run in it; the hashed list is for repeatable runs, not for safety.
+- **The page parts.** The tagging tools and the summary box each draw inside a sandboxed `iframe`
+  (`sandbox="allow-scripts"`, a Content-Security-Policy allowing no network), handed their code as bytes, speaking to
+  the shell only by messages the shell treats as data (#1842, #1728).
+- **The layers: the study does not draw on the image.** *Owner's direction.* The model and edit layers send the shell
+  a list of shapes in image coordinates, and the shell draws them. A shape is vector (an outline, a line with a
+  width, a dot, a label) or a pixel mask in a colour; both are offered. A transparent frame over the image was
+  considered and dropped: it trails the image on pan and zoom, swallows the pointer, and cannot sit inside the 3D
+  view.
+- **Picking.** The shell answers "what is under this point" from the shapes it holds.
+- **Dragging.** *Owner's direction.* While the pointer moves, the shell moves the glyph alone; the study is told where
+  it was let go and answers with the changed model. A brush stroke is the same: the shell draws the stroke, the study
+  gets it whole. Smooth previews of the model during a drag are given up unless a test shows the round trip is fast
+  enough.
+- **3D.** The same idea, undesigned: shapes with depth (centre lines with widths), drawn by the shell in its own
+  camera, so turning the stack never asks the study.
+- **Versions.** A bundle names the study API version it was written to, and the shell keeps serving each version it
+  published, so a release cannot break a study whose paper is in print.
+
+Where the studies stand against the shapes route, read from their layer files, not run:
+
+| Study | How its model and edit layers draw in 2D today | Fits? |
+|---|---|---|
+| NoR | SVG shapes in the shell's overlay; no edit layer | Yes |
+| Microglia | SVG shapes, and each cell's outline as a pixel picture; a brush that paints pixels | Yes, with masks |
+| BBB | SVG rings, and three pixel maps laid over the image | Yes, with masks |
+| Shelves | SVG outlines and text; reads a sample of the photo's pixels; drags a book's corners | Yes, handed the image's pixels |
+| Vascular | A canvas in the 3D view, redrawn in the shell's camera, its tools pass included | The 3D case |
+
+Two exceptions to "only the model and edit layers are the study's": NoR paints the image itself while it downloads
+(`channel-display`), and vascular's canvas paints a tools pass. Neither is examined here.
+
+The parts can be done one at a time, easiest first: the algorithm worker, the summary box, the tagging tools, the 2D
+layers, drag editing, 3D.
+
+### Pillar 4: the lab outside the repo
+
+- **Starting.** *Owner's direction.* The person makes an empty repo, private or public, and tells their Claude to run
+  an init skill from this public repo. The skill lays out the study's folders and adds the hook below. No template
+  repo.
+- **The tools.** A session-start hook in the study's repo fetches a pinned version of the lab from this repo: the
+  runner, the skills, the trick pool and the recipe book, so one pin fixes all of them. The study never copies or
+  clones them by hand. A hook rather than a Claude Code plugin: a repo-declared plugin marketplace is not loaded in
+  cloud sessions ([cloud environments](https://code.claude.com/docs/en/cloud-environments.md)), and a hook is part
+  of the clone.
+- **The loop.** As today: fetch the locked models and their images through the study file, run every version, score,
+  record. The lab's commands take the study's folder as an argument; this repo's studies pass `studies/<id>`.
+- **Tests.** The contract and algorithm tests come with the pinned tools and run in the study's repo. Page tests are
+  the gap (below).
+- **Building.** A workflow the init skill adds builds the bundle on merge.
+- **Not carried over:** the weekly improvement round and the mutation sweep are scheduled tasks of this repo. An
+  outside repo gets the skills, not the schedule.
 
 ## What was checked
 
 | Claim | How | Result | Trust |
 |---|---|---|---|
-| A sandboxed frame given a module as bytes can run it and draw, and reaches nothing | A scratch page, Chromium only: 12 probes from the study's module (fetch, image, WebSocket, beacon, import, worker, the parent's document and storage, its own storage, IndexedDB, Cache Storage, navigating the top page) | The module ran and drew on its canvas; 0 requests reached a logging server; every read of the shell threw | Chromium only. Firefox and WebKit are not installed here; untested |
-| The same frame without the `sandbox` attribute, on another origin | Same page | Its own storage, IndexedDB and Cache Storage opened, and it navigated the top page | So the attribute is needed, not only another origin |
-| Python with no network | #1678's experiment, 2026-12-20 | 0 requests; Pyodide and onnxruntime ran | Chromium only, as #1678 says |
-| The page may read a public repo's files at a commit | `curl` with an `Origin` header | `access-control-allow-origin: *`, served as `text/plain` | Measured. Text is enough: the shell hands code over as bytes |
-| A cloud session can install a public package | `curl` and `git ls-remote` from this session | PyPI 200; an unattached public repo's git, archive and raw files all 200 | One session, one environment. The docs say an unattached repo's archive is refused, so PyPI is the route to rely on |
-| A SessionStart hook travels into cloud sessions; a repo-declared plugin marketplace does not | Claude Code's docs, read 2026-12-30 | As stated | From the docs, not run |
-| `rauntruth preview` against the live shell from a headless browser | Not run | - | Unproven. An `https` page reading `http://localhost` is allowed in Chromium; untested here |
-| A view layer drawn in a frame keeps up with zoom and pan | Not run | - | Unproven, and the largest technical risk: vascular's layers follow the pointer every frame |
+| A sandboxed frame given a module as bytes runs it, draws, and reaches nothing | A scratch page: 12 probes from the module (fetch, image, WebSocket, beacon, import, worker, the parent's document and storage, its own storage, IndexedDB, Cache Storage, navigating the top page) | It ran and drew; 0 requests reached a logging server; every read of the shell threw | Chromium only; Firefox and WebKit untested |
+| The same frame without the `sandbox` attribute | Same page | Its own storage opened and it navigated the top page | So the attribute is needed, not only another origin |
+| Python with no network | #1678's experiment, 2026-12-20 | 0 requests; Pyodide and onnxruntime ran | Chromium only |
+| The page may read a public repo's files at a commit | `curl` with an `Origin` header | `access-control-allow-origin: *` | Measured |
+| A cloud session reaches this public repo and PyPI | `git ls-remote`, archive, raw file and PyPI from one session | All 200 | One session; the docs say an unattached repo's archive is refused, so the route needs a second look |
+| Signed out, a study opens for anyone | The requirements | As stated | Read, not run |
+| Drive's limits for signed-out visitors | [Google's quotas page](https://developers.google.com/workspace/drive/api/guides/quotas), read 2026-12-30; the per-visit cost counted from the requirements | About 500 visits a minute; per day about 13,000 visitors at 25 MB an image, about 2,000 at 170 MB a stack, against a 1 TiB daily limit Google does not yet enforce | Estimates: the per-visit cost is not measured, and how Google counts a "user" for a key is not on the page |
+| A message round trip to a frame is fast enough for clicks and drags | Not run | - | Unproven |
+| Large files pass into the sandbox without a copy | Not run | - | Unproven |
+| The studies' layers fit a shape list | Their files read, the drawing calls counted | Four of five draw SVG in 2D; two add pixel pictures | Not ported, not run |
 
-## What the walk-through found missing
+## Gaps no pillar covers yet
 
-1. **The browser boundary is the critical path.** #1842, #1728 and #1678 stop being tentative: without them, a link to
-   a stranger's study is code running with the visitor's Google token. All five studies' page code (13,500 lines)
-   must move from shared objects to the message API.
-2. **An API version and a compatibility promise**, which nothing has today (tie 8).
-3. **The lab reads Drive only through link-shared files.** A lab with unpublished images may refuse "anyone with the
-   link". The lab needs a second way in: a local folder (`rauntruth fetch --from <dir>`), filled by Drive for desktop
-   or a download.
-4. **Shelves' outside code** (Tesseract, onnxruntime, models from jsDelivr) has to become #1678's declared, hashed
-   `needs`, fetched by the shell.
-5. **A study's page tests** need the test world outside this repo, or a smaller one in the package. Not designed here.
-6. **Abuse.** Anyone can make `/app/s/<root>` show anything. The frame should be served from a domain that is not
-   rauntruth.com, and the page should say whose study this is.
-7. **Google's quota and consent screen** are the site's, shared by every lab's users.
-8. **The weekly improvement round** and the mutation sweep are Claudinite tasks of this repo. An outside repo gets the
-   skills, not the schedule; a scheduled round there is the lab's own to set up.
+1. **A study's page tests** need the test world outside this repo, or a smaller one shipped with the tools.
+2. **Drive refuses a popular link-shared file** for a time once many people download it; Google publishes no number.
+   A published study's images are the likely case, and the lock is on the file, so it would reach signed-in readers
+   too. Not verified from Google's own pages.
+3. **A link lasts only as long as the Drive folder.** A printed article's link breaks if the owner moves or unshares
+   it.
+4. **The lab reads Drive only through link-shared files.** A lab with unpublished images may refuse that; a
+   local-folder route would be needed.
+5. **Abuse.** Anyone can make `/app/s/<root>` show anything; the page should say whose study it is.
+6. **Google's quota and consent screen** are the site's, shared by every lab's users.
 
 ## Decisions that are the owner's
 
-1. **The order.** Open loading first for repos the owner trusts (their own, moved out and private), then the sandbox
-   for everyone; or the sandbox first, and nothing moves out until it is done.
-2. **How private the improvement loop must be**: link-shared files as today, or a local-folder route from the start
-   (gap 3).
-3. **A public list of studies**: none, one a lab opts into, or one the owner curates.
-4. **How long an API version is kept alive** once a paper cites a study.
-5. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
-6. **Who the study author is assumed to be**: this design needs a GitHub account and Claude Code. A biologist with
-   neither can tag and review, but cannot author.
+1. **A private repo's code**: copied into Drive, or read through a GitHub sign-in (pillar 2).
+2. **The Drive search** for studies, a new network call (pillar 1).
+3. **What a new visitor with no link sees**: nothing, or a demo study.
+4. **Readable addresses** for the owner's own studies, kept as aliases or dropped.
+5. **Smooth drag previews**: given up, or kept where a test shows they are fast enough.
+6. **How long a study API version is kept alive** once a paper cites a study.
+7. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
+8. **The order of the pillars.**
