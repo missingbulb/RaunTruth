@@ -1,8 +1,7 @@
-"""req/shell/ground-truth/setup, req/shell/ground-truth/summary, req/shell/data/roles, req/shell/annotate/no-save, req/shell/extractions/save,
-req/shell/ground-truth/layout, req/shell/ground-truth/shared, req/shell/extractions/marks-shown, req/shell/extractions/lock,
-req/shell/ground-truth/view, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT): TestStudy's extractions, in headless Chromium against a stand-in Google
-(gt_drive_driver.mjs), from Set up in Data Management through a person's Save, the owner's lock and an
-outsider's Load annotation from Drive."""
+"""req/shell/data/roles, req/shell/annotate/no-save, req/shell/extractions/unique-names, req/shell/extractions/marks-shown (an image
+whose ground truth is wanted), req/shell/study/early-reads: who may save an image's model on TestStudy, in headless Chromium against
+a stand-in Google (gt_drive_driver.mjs): one the store lets only view the folder, an image whose name another shares, and the access,
+the roles and the root asked as the network goes, Drive fails or the root is deleted."""
 import os
 
 import pytest
@@ -20,7 +19,7 @@ def folder(path, image):
     Image.open(image).rotate(90, expand=True).save(path / 'beta.png')
 
 
-def test_a_person_saves_to_the_extractions_folder(answers, png, tmp_path):
+def test_who_may_save_and_what_a_save_or_an_opening_meets(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root, png)
     run('gt_drive_driver.mjs', answers[0], answers[1], str(root))
