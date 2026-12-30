@@ -1,0 +1,31 @@
+{
+  "home": ["web/storage/drive.js", "web/storage/drive_api.js", "web/storage/drive_access.js"],
+  "idioms": [
+    "googleapis\\.com/(upload/|batch/)?drive",
+    "drive\\.google\\.com",
+    "auth/drive\\.(readonly|file)",
+    "supportsAllDrives",
+    "includeItemsFromAllDrives",
+    "in parents",
+    "files\\?q=",
+    "files/\\$\\{",
+    "\\bnamedQuery\\b",
+    "\\bnamedEntries\\b",
+    "\\.batche?d?\\(",
+    "appProperties",
+    "thumbnailLink",
+    "sha256Checksum",
+    "nextPageToken",
+    "canAddChildren",
+    "fileOrganizer",
+    "emailAddress",
+    "keepRevisionForever",
+    "vnd\\.google-apps",
+    "usp=sharing",
+    "[lL]imitExceeded",
+    "Anyone with the link",
+    "drive_id",
+    "driveThumbs",
+    "apis\\.google\\.com/js/api"
+  ]
+}

@@ -1,0 +1,22 @@
+# Idioms of a storage system outside its home the storage-vocabulary-in-its-home check
+# allows until each is moved home: one "path : idiom" a line. Entries are only ever removed: one no longer made fails the check.
+web/config.js : Anyone with the link
+web/globals.d.ts : Anyone with the link
+web/models/truth_folders.js : sha256Checksum
+web/shell/image_dialog.js : \.batche?d?\(
+web/shell/image_dialog.js : \bnamedEntries\b
+web/shell/image_dialog.js : \bnamedQuery\b
+web/shell/members.js : \.batche?d?\(
+web/shell/members.js : files/\$\{
+web/shell/study_directory.js : \bnamedEntries\b
+web/shell/study_directory.js : \bnamedQuery\b
+web/shell/study_menu.js : \.batche?d?\(
+web/storage/image_areas.js : sha256Checksum
+web/storage/storage.js : \.batche?d?\(
+web/study-management/data_mode.js : sha256Checksum
+web/study-management/panels/sources.js : Anyone with the link
+web/study-management/setup_sharing.js : Anyone with the link
+web/study-management/setup_sharing.js : emailAddress
+web/study-management/setup_sharing.js : fileOrganizer
+web/study-management/sharing-link.svg : Anyone with the link
+web/study-management/sharing-named.svg : Anyone with the link
