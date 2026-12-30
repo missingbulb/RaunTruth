@@ -1,7 +1,10 @@
 // An Olympus cellSens image (req/shell/image/cellsens): a .vsi, whose tag tree says what the image is, and beside it
 // _<name>_/stack1/frame_t_0.ets, whose tiles hold its pixels, one per channel and slice. The page keeps the two as one
 // stored zip, the .vsi first (pairBytes), so the image is one file to everything that holds one.
+import { BLOB } from "./file_fields.js";
 import { hostLoad, tryAgain } from "./package_host.js";
+import { textFields } from "./text_fields.js";
+import { DEVICES, DOCUMENT_NAMES, NAMES } from "./vsi_names.js";
 
 // OpenJPEG's WebAssembly build, fetched the first time a JPEG 2000 tile is decoded
 const OPENJPEG = "https://cdn.jsdelivr.net/npm/@cornerstonejs/codec-openjpeg@1.3.6/dist/";
@@ -14,8 +17,8 @@ const IMAGE = 2001, DIMENSIONS = 2003, STACK = 2005, PIXEL = 2019, DIMENSION = 2
 // each with its settings, and its camera's and objective's; in the document's own details, the software's name and version
 const TAKEN = 2015, PATH = 2043, SETTINGS = 120114, DEVICE = 120116, SUBTYPE = 120130, MAKER = 120133, EXPOSURE = 100002, BINNING = [100015, 100016],
   MAGNIFICATION = 120060, APERTURE = 120061, OBJECTIVE = 120063, DOCUMENT = 2109, AUTHOR = 15, SOFTWARE = [34, 35];
-const CAMERA = 0, FRAME = 40500;
-const NESTED = 0x10000000, EXTRA = 0x08000000, INLINE = 0x40000000, UNICODE = 8192;
+const CAMERA = 0, FRAME = 40500, FRAMES = 2002;
+const INDEX = new Set([8195, 8199, 8200]), NESTED = 0x10000000, EXTRA = 0x08000000, INLINE = 0x40000000, UNICODE = 8192;
 
 /** @import { FileChannel } from "./channels.js" */
 /** @import { Field } from "./file_fields.js" */
@@ -121,8 +124,7 @@ function microns(n) {
   return m && value != null ? value * 10 ** (Number(m[1]) + 6) : null;
 }
 
-// how the image was taken, as the .vsi says, each [label, text]; a text the file holds under a tag no published name is known for is listed by
-// its number, as a TIFF's is
+// how the image was taken, as the .vsi says, each [label, text]
 /**
  * @param {VsiNode[]} nodes
  * @param {VsiNode} image
@@ -133,14 +135,13 @@ function microns(n) {
 function takenFields(nodes, image, channels, entries) {
   const stack = kid(image, STACK), devices = kid(stack, PATH)?.kids || [], out = /** @type {Field[]} */ ([]);
   const add = (/** @type {string} */ label, /** @type {string | false | null | undefined} */ said) => { if (said) out.push([label, said]); };
-  const called = (/** @type {VsiNode | undefined} */ d) => { const maker = text(kid(d, MAKER)?.data), name = text(kid(d, DEVICE)?.data); return name.startsWith(maker) ? name : `${maker} ${name}`; };
   const camera = devices.find((d) => kid(d, SUBTYPE)?.value === CAMERA), lens = devices.map((d) => kid(d, SETTINGS)).find((d) => kid(d, OBJECTIVE));
-  add("Microscope", called(devices.find((d) => kid(d, SUBTYPE)?.value === FRAME)).trim());
+  add("Microscope", called(devices.find((d) => kid(d, SUBTYPE)?.value === FRAME)));
   const times = double(kid(lens, MAGNIFICATION)?.data), aperture = double(kid(lens, APERTURE)?.data);
   add("Objective", [text(kid(lens, OBJECTIVE)?.data), times && `${times}×`, aperture && `NA ${aperture}`].filter(Boolean).join(", "));
   const when = kid(stack, TAKEN)?.data;
-  add("Date", when?.length === 8 && `${new Date(Number(view(when).getBigInt64(0, true)) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`);
-  add("Camera", called(camera).trim());
+  add("Date", when?.length === 8 && `${whenOf(when)} UTC`);
+  add("Camera", called(camera));
   const bins = BINNING.map((t) => kid(kid(camera, SETTINGS), t)?.value);
   add("Binning", bins.every(Boolean) && bins.join(" × "));
   entries.forEach((e, k) => {
@@ -150,9 +151,60 @@ function takenFields(nodes, image, channels, entries) {
   const doc = find(nodes, DOCUMENT);
   add("Saved by", SOFTWARE.map((t) => text(kid(doc, t)?.data)).filter(Boolean).join(" "));
   add("Author", text(kid(doc, AUTHOR)?.data));
-  for (const n of (stack?.kids || []).flatMap((n) => (n.tag !== PATH && n.kids) || [])) if (n.type === UNICODE) add(`Tag ${n.tag}`, text(n.data));
+  return [...out, ...treeFields(nodes)];
+}
+
+// a value of the tree as text; "" for one that only orders the tree, or is empty
+/** @param {VsiNode} n */
+function valueOf(n) {
+  const d = n.data ?? new Uint8Array(Uint32Array.of(n.value ?? 0).buffer), v = view(d), all = (/** @type {number} */ size, /** @type {(at: number) => number | bigint} */ at) =>
+    Array.from({ length: Math.floor(d.length / size) }, (_, i) => String(at(i * size)));
+  const some = (/** @type {string[]} */ list) => (list.length > 16 ? `${list.length} values…` : list.join(", "));
+  const short = (/** @type {number} */ x) => +x.toPrecision(9), t = n.type;
+  if (INDEX.has(t) || !d.length) return "";
+  if (t === 13 || t === UNICODE || t === 8194) return text(d);
+  if (t === 1 || t === 2) return new TextDecoder("latin1").decode(d).replace(/\0+$/, "").trim();
+  if (t === 12) return d[0] ? "yes" : "no";
+  if (t === 3 || t === 4) return String(t === 3 ? v.getInt16(0, true) : v.getUint16(0, true));
+  if (t === 6 || t === 14) return some(all(4, (o) => v.getUint32(o, true)));
+  if (t === 7 || t === 8 || t === 17) return some(all(8, (o) => v.getBigInt64(o, true)));
+  if (t === 9) return some(all(4, (o) => short(v.getFloat32(o, true))));
+  if (t === 5 || (t >= 256 && t <= 259) || t === 267 || (t >= 274 && t <= 277)) return some(all(4, (o) => v.getInt32(o, true)));
+  if (t === 10 || (t >= 260 && t <= 266) || t === 268 || t === 279 || t === 280) return some(all(8, (o) => short(v.getFloat64(o, true))));
+  return BLOB;
+}
+/** @type {Record<string, string>} */
+const UNITS = { "10^-6m^1": "µm", "10^-9m^1": "nm", "10^-3m^1": "mm", "10^-3s^1": "ms", "10^-6s^1": "µs", "10^0s^1": "s", "10^0%^1": "%", "10^0^1": "" };
+const inUnit = (/** @type {string} */ said, /** @type {string} */ unit) => `${said} ${UNITS[unit] ?? unit}`.trim();
+
+// every value the tree holds, each named by what it lies in (a channel, a frame, a device) and by its tag's published name, or by the
+// tag's number where it has none
+/** @param {VsiNode[]} nodes @returns {Field[]} */
+function treeFields(nodes) {
+  const out = /** @type {Field[]} */ ([]);
+  /** @param {VsiNode[]} list @param {string[]} at @param {Record<number, string>} names */
+  const walk = (list, at, names) => {
+    for (const n of list) {
+      const label = names[n.tag] || NAMES[n.tag] || `Tag ${n.tag}`, value = n.kids && kid(n, VALUE);
+      const add = (/** @type {string} */ said) => { if (said) out.push([[...at, label].join(" · "), said]); };
+      if (value) add(inUnit(valueOf(value), text(kid(n, UNIT)?.data)));
+      else if (n.kids) {
+        const kind = kid(n, SUBTYPE)?.value, name = text(kid(n, NAME)?.data);
+        const own = kind != null ? [text(kid(n, DEVICE)?.data) && called(n) || DEVICES[kind] || `Device ${n.tag}`] : name ? [name] : n.tag === FRAMES ? [`Frame ${n.second + 1}`] : [];
+        walk(n.kids, [...at, ...own], n.tag === DOCUMENT ? DOCUMENT_NAMES : names);
+      } else if (n.tag === UNIT || n.tag === VALUE || n.tag === UNIT + 3) continue;
+      else if (n.tag === SUBTYPE) add(DEVICES[n.value ?? -1] || String(n.value));
+      else if ((n.tag === TAKEN || label === "Document creation time") && n.data?.length === 8) add(whenOf(n.data));
+      else if (n.type === 13 && UNITS[text(n.data)]) add(UNITS[text(n.data)]);
+      else { const said = valueOf(n); if (said) out.push(...textFields([...at, label].join(" · "), said)); }
+    }
+  };
+  walk(nodes, [], {});
   return out;
 }
+const whenOf = (/** @type {Uint8Array} */ d) => new Date(Number(view(d).getBigInt64(0, true)) * 1000).toISOString().slice(0, 16).replace("T", " ");
+// a device by its maker and its name, which may open with the maker's
+const called = (/** @type {VsiNode | undefined} */ d) => { const maker = text(kid(d, MAKER)?.data), name = text(kid(d, DEVICE)?.data); return (name.startsWith(maker) ? name : `${maker} ${name}`).trim(); };
 
 // what the .vsi says of its image: {um, spacing, channels: [{name, colour}], taken: [[label, text]]}
 /**
@@ -177,7 +229,11 @@ function details(vsi) {
     if (lut?.length === 768) c.colour = "#" + [lut[767], lut[766], lut[765]].map((x) => x.toString(16).padStart(2, "0")).join("");
     channels.push(c); entries.push(e);
   }
-  return { um: /** @type {number} */ (um) > 0 ? um : null, spacing: /** @type {number} */ (spacing) > 0 ? spacing : null, channels, taken: takenFields(nodes, image, channels, entries) };
+  /** @type {Field[]} */
+  let taken = [];
+  // a value written wrong costs the details, never the image
+  try { taken = takenFields(nodes, image, channels, entries); } catch (e) { console.warn("the file's details could not all be read:", e); }
+  return { um: /** @type {number} */ (um) > 0 ? um : null, spacing: /** @type {number} */ (spacing) > 0 ? spacing : null, channels, taken };
 }
 
 /**

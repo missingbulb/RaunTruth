@@ -2314,8 +2314,25 @@ nobody has decided: what the page does there is not a requirement yet.
   calls each channel, beside how many it holds. A cellSens image's details say how it was taken, as its `.vsi` has it:
   the microscope, the objective with its magnification and aperture, and the date (in UTC, the file giving no zone) up
   front, the software with its version; in More details the camera, its binning, each channel's exposure and the author.
-  A text the file holds under a tag of no published name is listed there by the tag's number; a number under one is not,
-  its meaning unknown.
+  The date, the camera and the rest stand again among the fields below, as the file has them.
+
+  Changed by the owner on 2026-12-30: "please make sure that all file readers extract all the properties from all file
+  types they can handle." More details lists every property the file carries:
+
+  - a TIFF: each page's tags, a later page's where they differ from the first's; ImageJ's Info, slice labels, display
+    ranges and properties; OME's XML; Micro-Manager's, MetaMorph's, Zeiss's and FEI's own text; XMP, captions (IPTC)
+    and the name of the colour profile. An OME-TIFF's pixel size and z-step set the image's scale, as ImageJ's do, and
+    its microscope, objective and date stand up front.
+  - a cellSens `.vsi`: every value of its tree, named by the channel, the frame or the device it lies in and by the
+    tag's published name (Bio-Formats' list), or by the tag's number where it has none.
+  - a photo: EXIF, XMP (the extended part too), captions, and each further block by its name; a HEIC's XMP and coding.
+  - a PNG: its texts, the compressed ones too, and its colour, scale and offset chunks; a WebP: its coding, EXIF, XMP
+    and profile; a BMP: its header.
+
+  A text that is lines of "key = value", JSON or XML gives a field for each value; any other is shown whole, up to
+  20,000 letters. A label the file gives two values is listed for each, the later numbered. What is bytes and nothing
+  the page can read (a maker note, a lookup table) is still named with "base64…", and what only says where the pixels
+  lie is still left out. Test: `web-tests/test_file_properties.py`, `web-tests/test_cellsens.py`.
 
   Folded at first: the field in µm and px, the pixel size, the bit depth, the ImageJ series, the
   microscope and date when the file names them (the lab's ImageJ exports never do), and the software that saved

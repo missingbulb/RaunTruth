@@ -1,38 +1,41 @@
 // What an image file says about itself, read from its own bytes with no decoding of its pixels
-// (req/shell/image/file-info): a TIFF's tags and ImageJ header, a photo's EXIF, JFIF and XMP, a HEIC's container, a
-// PNG's chunks. Each field is [label, text]; a binary blob (a maker note, a profile's bytes) is named, with BLOB for
+// (req/shell/image/file-info): a TIFF's tags, page by page, with ImageJ's, OME's and the microscopes' own blocks, a photo's EXIF,
+// XMP and captions, a HEIC's container, a PNG's chunks, a WebP's and a BMP's header. Each field is [label, text]; a binary blob (a maker note, a profile's bytes) is named, with BLOB for
 // its text, and a list of more than MOST values with how many it holds.
 "use strict";
 import { unescaped } from "./length_units.js";
-import { ifdAt } from "./tiff_file.js";
-/** @import { Ifd, Rational, TagValue } from "./tiff_file.js" */
+import { short, textFields, xmlFields } from "./text_fields.js";
+import { ifdAt, readIJ } from "./tiff_file.js";
+/** @import { Ifd, ImageJMeta, Rational, TagValue } from "./tiff_file.js" */
 
-const MOST = 16, LONGEST = 500;
+const MOST = 16;
 // what stands for a value that is bytes
 export const BLOB = "base64…";
 
-// {format: "tiff" | "heic" | "jpeg" | "png" | "image", fields, facts: {camera?, taken?, bits?}}
+// {format, fields, facts: {camera?, taken?, bits?}}
 /**
  * @typedef {[label: string, text: string]} Field
  * @typedef {{ camera?: string, taken?: string, bits?: number }} PhotoFacts
- * @typedef {"tiff" | "heic" | "jpeg" | "png" | "image"} FileFormat
+ * @typedef {"tiff" | "heic" | "jpeg" | "png" | "webp" | "bmp" | "image"} FileFormat
  * @typedef {{ format: FileFormat, fields: Field[], facts: PhotoFacts }} FileFields
  * @typedef {{ fields?: Field[], facts?: PhotoFacts }} FormatFields
  * @typedef {{ type: string, at: number, end: number }} Box
  */
 /**
  * @param {Uint8Array} b
- * @returns {FileFields}
+ * @returns {Promise<FileFields>}
  */
-export function fileFields(b) {
+export async function fileFields(b) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), four = (/** @type {number} */ at) => String.fromCharCode(...b.subarray(at, at + 4));
   /** @type {FileFields} */
   const out = { format: "image", fields: [], facts: {} };
   try {
     if ((b[0] === 0x49 && b[1] === 0x49) || (b[0] === 0x4d && b[1] === 0x4d)) Object.assign(out, { format: "tiff" }, tiff(b, v));
     else if (b[0] === 0xff && b[1] === 0xd8) Object.assign(out, { format: "jpeg" }, jpeg(b, v));
-    else if (b[0] === 0x89 && four(1) === "PNG\r") Object.assign(out, { format: "png" }, png(b, v));
+    else if (b[0] === 0x89 && four(1) === "PNG\r") Object.assign(out, { format: "png" }, await png(b, v));
     else if (four(4) === "ftyp") Object.assign(out, { format: "heic" }, heif(b, v));
+    else if (four(0) === "RIFF" && four(8) === "WEBP") Object.assign(out, { format: "webp" }, webp(b, v));
+    else if (b[0] === 0x42 && b[1] === 0x4d) Object.assign(out, { format: "bmp" }, bmp(v));
   } catch (e) { console.warn("the file's details could not all be read:", e); }
   return out;
 }
@@ -63,7 +66,13 @@ const TAGS = {
   0xa430: "CameraOwnerName", 0xa431: "BodySerialNumber", 0xa432: "LensSpecification", 0xa433: "LensMake",
   0xa434: "LensModel", 0xa435: "LensSerialNumber", 0xa460: "CompositeImage", 0xa461: "CompositeImageCount",
   0xa462: "CompositeImageExposureTimes", 0x8769: "ExifIFD", 0x8825: "GPSIFD", 0xa005: "InteropIFD",
-  0x927c: "MakerNote", 0x8773: "ICCProfile", 0x02bc: "XMLPacket", 0x83bb: "IPTC", 50839: "ImageJMetaData",
+  0x927c: "MakerNote", 0x8773: "ICCProfile", 0x02bc: "XMLPacket", 0x83bb: "IPTC",
+  0x0107: "Threshholding", 0x010a: "FillOrder", 0x0118: "MinSampleValue", 0x0119: "MaxSampleValue", 0x011d: "PageName", 0x011e: "XPosition",
+  0x011f: "YPosition", 0x0122: "GrayResponseUnit", 0x0123: "GrayResponseCurve", 0x0129: "PageNumber", 0x012d: "TransferFunction", 0x0140: "ColorMap",
+  0x0154: "SMinSampleValue", 0x0155: "SMaxSampleValue", 0x4746: "Rating", 0x8649: "Photoshop", 0x9400: "AmbientTemperature", 0x9401: "Humidity",
+  0x9402: "Pressure", 0xa500: "Gamma", 0x9c9b: "XPTitle", 0x9c9c: "XPComment", 0x9c9d: "XPAuthor", 0x9c9e: "XPKeywords", 0x9c9f: "XPSubject",
+  51123: "Micro-Manager", 34118: "Zeiss metadata", 34682: "FEI metadata", 34680: "FEI metadata", 33628: "MetaMorph UIC1", 33629: "MetaMorph UIC2",
+  33630: "MetaMorph UIC3", 33631: "MetaMorph UIC4", 34361: "FluoView", 34362: "FluoView stamp", 34412: "Zeiss LSM",
 };
 const GPS_TAGS = ["GPSVersionID", "GPSLatitudeRef", "GPSLatitude", "GPSLongitudeRef", "GPSLongitude", "GPSAltitudeRef",
   "GPSAltitude", "GPSTimeStamp", "GPSSatellites", "GPSStatus", "GPSMeasureMode", "GPSDOP", "GPSSpeedRef", "GPSSpeed",
@@ -73,9 +82,11 @@ const GPS_TAGS = ["GPSVersionID", "GPSLatitudeRef", "GPSLatitude", "GPSLongitude
 /** @type {Record<number, string>} */
 const INTEROP_TAGS = { 1: "InteroperabilityIndex", 2: "InteroperabilityVersion" };
 // tags that hold only where other data lies: the pixels' offsets and sizes, a thumbnail's, the IFDs under this one
-const SKIP = new Set([0x0111, 0x0117, 0x0144, 0x0145, 0x0201, 0x0202, 50838, 0x014a, 0x8769, 0x8825, 0xa005]);
+const SKIP = new Set([0x0111, 0x0117, 0x0144, 0x0145, 0x0201, 0x0202, 50838, 50839, 0x014a, 0x8769, 0x8825, 0xa005]);
 // tags whose value is bytes, whatever type the file gives them
-const BYTES = new Set([0x927c, 0x8773, 0x02bc, 0x83bb, 50839]);
+const BYTES = new Set([0x927c, 0x8773, 0x83bb, 0x8649]);
+// tags Windows writes as UTF-16 bytes
+const WIDE = new Set([0x9c9b, 0x9c9c, 0x9c9d, 0x9c9e, 0x9c9f]);
 
 // a rational as its fraction where that is how it is read (1/8 s), else as a short decimal
 const ratio = (/** @type {Rational} */ [n, d], /** @type {boolean} */ fraction) => (!d ? String(n) : d === 1 ? String(n) : fraction && n > 0 && n < d && d % n === 0 ? `1/${d / n}` : String(+(n / d).toPrecision(6)));
@@ -89,8 +100,10 @@ const printable = (/** @type {number[]} */ u) => u.every((c) => c === 0 || (c >=
  */
 function text(tag, val) {
   if (BYTES.has(tag)) return BLOB;
-  if (typeof val === "string") { const t = val.trim(); return t.length > LONGEST ? t.slice(0, LONGEST) + "…" : t; }
+  if (typeof val === "string") return short(val);
   if (val instanceof Uint8Array) {
+    if (WIDE.has(tag)) return short(new TextDecoder("utf-16le").decode(val).replace(/\0+$/, ""));
+    if (tag === 0x9286 && String.fromCharCode(...val.subarray(0, 7)) === "UNICODE") return short(new TextDecoder(val[8] ? "utf-16le" : "utf-16be").decode(val.subarray(8)).replace(/\0+$/, ""));
     if (tag === 0x9286 && val.length > 8 && String.fromCharCode(...val.subarray(0, 5)) === "ASCII") val = val.subarray(8);
     if (val.length <= 64 && printable([...val]) && val.some((c) => c >= 32)) return String.fromCharCode(...val).replace(/\0+$/, "").trim();
     return val.length <= 8 ? [...val].join(", ") : BLOB;
@@ -99,6 +112,17 @@ function text(tag, val) {
   const seconds = tag === 0x829a;
   return val.map((x) => (Array.isArray(x) ? ratio(x, seconds) : seconds && x > 0 && x < 1 && Number.isInteger(+(1 / x).toFixed(6)) ? `1/${Math.round(1 / x)}`
     : String(Number.isInteger(x) ? x : +x.toPrecision(6)))).join(", ");
+}
+
+const bytesOf = (/** @type {TagValue} */ val) => (typeof val === "string" ? new TextEncoder().encode(val) : new Uint8Array(/** @type {ArrayLike<number>} */ (val)));
+// a tag that holds a block of its own, as the block's fields; null for one that is a single value
+/** @param {number} tag @param {TagValue} val @param {string} name @returns {Field[] | null} */
+function blockFields(tag, val, name) {
+  if (tag === 0x02bc) return xmp(bytesOf(val));
+  if (tag === 0x83bb) return iptc(bytesOf(val));
+  if (tag === 0x8649) return photoshop(bytesOf(val));
+  if (tag === 0x8773) { const p = iccName(bytesOf(val)); return p ? [["Colour profile", p]] : null; }
+  return typeof val === "string" ? textFields(name, val) : null;
 }
 
 // the fields of an IFD and the EXIF, GPS and interoperability IFDs it points at, offsets counted from v's start
@@ -116,8 +140,10 @@ function exifFields(v, at, little, skip = new Set()) {
     for (const [k, val] of Object.entries(/** @type {Record<number, TagValue>} */ (ifd))) {
       const tag = +k;
       if (SKIP.has(tag) || skip.has(tag)) continue;
-      const t = text(tag, val), name = names[tag];
-      if (t !== "") { fields.push([name || `Tag 0x${tag.toString(16).padStart(4, "0")}`, t]); all[name] = t; }
+      const t = text(tag, val), name = names[tag], label = name || `Tag 0x${tag.toString(16).padStart(4, "0")}`, within = blockFields(tag, val, label);
+      if (within?.length) fields.push(...within);
+      else if (t !== "") fields.push([label, t]);
+      if (t !== "") all[name] = t;
     }
   };
   const ifd0 = ifdAt(v, at, little);
@@ -161,11 +187,32 @@ function photoFacts(all) {
 function tiff(b, v) {
   const little = b[0] === 0x49;
   if (v.getUint16(2, little) !== 42) return {};
-  const ifd = v.getUint32(4, little), desc = ifdAt(v, ifd, little)[270];
+  const ifd = v.getUint32(4, little), first = ifdAt(v, ifd, little), desc = first[270];
   const ij = typeof desc === "string" && desc.startsWith("ImageJ=");
   const { fields, all } = exifFields(v, ifd, little, new Set(ij ? [270] : []));
-  if (ij) for (const l of unescaped(desc).split("\n")) { const m = l.match(/^([^=]+)=(.*)$/); if (m && m[2].trim()) fields.push([`ImageJ ${m[1].trim()}`, m[2].trim().slice(0, LONGEST)]); }
+  if (ij) for (const l of unescaped(desc).split("\n")) { const m = l.match(/^([^=]+)=(.*)$/); if (m && m[2].trim()) fields.push([`ImageJ ${m[1].trim()}`, short(m[2])]); }
+  fields.push(...imageJFields(readIJ(first[50838], first[50839], little)));
+  // each later page's tags that differ from the first's
+  const said = new Map(fields), seen = new Set([ifd]), next = (/** @type {number} */ at) => { const o = at + 2 + 12 * v.getUint16(at, little); return o + 4 <= v.byteLength ? v.getUint32(o, little) : 0; };
+  let pages = 1;
+  for (let at = next(ifd); at && !seen.has(at) && at + 2 <= v.byteLength; at = next(at)) {
+    seen.add(at); pages++;
+    for (const [k, t] of exifFields(v, at, little).fields) if (said.get(k) !== t) fields.push([`Page ${pages} ${k}`, t]);
+  }
+  if (pages > 1) fields.push(["Pages", String(pages)]);
   return { fields, facts: photoFacts(all) };
+}
+// what ImageJ keeps in a TIFF's own tags beside its header: the image's Info, its slices' labels, each channel's display range,
+// the properties; its lookup tables, regions and overlays are bytes
+/** @param {ImageJMeta} meta @returns {Field[]} */
+function imageJFields(meta) {
+  const out = /** @type {Field[]} */ ([]), { info, labels = [], ranges = [], props = [], luts, other = [] } = meta;
+  if (info) out.push(...textFields("Info", info));
+  labels.forEach((l, k) => { if (l.trim()) out.push([`Slice label ${k + 1}`, short(l)]); });
+  for (let k = 0; k + 1 < ranges.length; k += 2) out.push([`Display range ${k / 2 + 1}`, `${+ranges[k].toPrecision(6)} – ${+ranges[k + 1].toPrecision(6)}`]);
+  for (let k = 0; k + 1 < props.length; k += 2) if (props[k + 1].trim()) out.push(...textFields(props[k], props[k + 1]));
+  if (luts?.length) out.push(["Lookup tables", BLOB]);
+  return [...out, ...other.map((name) => /** @type {Field} */ ([name, BLOB]))];
 }
 
 // ---------- JPEG ----------
@@ -176,7 +223,7 @@ function tiff(b, v) {
  */
 function jpeg(b, v) {
   /** @type {Field[]} */
-  const fields = [], icc = /** @type {Uint8Array[]} */ ([]);
+  const fields = [], icc = /** @type {Uint8Array[]} */ ([]), more = /** @type {Uint8Array[]} */ ([]);
   /** @type {PhotoFacts} */
   let facts = {};
   for (let at = 2; at + 4 <= b.length && b[at] === 0xff;) {
@@ -189,31 +236,62 @@ function jpeg(b, v) {
     } else if (kind === 0xe1 && tag("Exif\0\0")) {
       const e = exifAt(b, at + 10); fields.push(...e.fields); facts = { ...facts, ...e.facts };
     } else if (kind === 0xe1 && tag("http://ns.adobe.com/xap/1.0/\0")) fields.push(...xmp(body.subarray(29)));
+    else if (kind === 0xe1 && tag("http://ns.adobe.com/xmp/extension/\0")) more.push(body.subarray(75));
     else if (kind === 0xe2 && tag("ICC_PROFILE\0")) icc.push(body.subarray(14));
-    else if (kind === 0xfe) fields.push(["Comment", String.fromCharCode(...body.subarray(0, LONGEST)).trim()]);
+    else if (kind === 0xed && tag("Photoshop 3.0\0")) fields.push(...photoshop(body.subarray(14)));
+    else if (kind === 0xee && tag("Adobe")) fields.push(["Adobe transform", ["none", "YCbCr", "YCCK"][body[11]] || String(body[11])]);
+    else if (kind >= 0xe0 && kind <= 0xef) fields.push([`APP${kind - 0xe0} ${String.fromCharCode(...body.subarray(0, 32)).match(/^[ -~]*/)?.[0] || ""}`.trim(), BLOB]);
+    else if (kind === 0xfe) fields.push(["Comment", textOf(body)]);
     else if (kind >= 0xc0 && kind <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(kind)) {
       facts.bits = body[0];
       fields.push(["Coding", [0xc2, 0xc6, 0xca, 0xce].includes(kind) ? "progressive" : kind === 0xc3 || kind === 0xc7 ? "lossless" : "baseline"]);
       fields.push(["Components", String(body[5])]);
+      if (body[5] > 1) fields.push(["Sampling", Array.from({ length: body[5] }, (_, i) => `${body[7 + 3 * i] >> 4}×${body[7 + 3 * i] & 15}`).join(", ")]);
     }
     at += 2 + n;
   }
+  if (more.length) fields.push(...xmp(concat(more)));
   if (icc.length) { const p = iccName(concat(icc)); if (p) fields.push(["Colour profile", p]); }
   return { fields, facts };
 }
 const concat = (/** @type {Uint8Array[]} */ parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 
-// an XMP packet's simple properties, attributes and leaf elements alike
-/**
- * @param {Uint8Array} u
- * @returns {Field[]}
- */
-function xmp(u) {
-  const s = new TextDecoder().decode(u), out = /** @type {Field[]} */ ([]), seen = new Set();
-  const add = (/** @type {string} */ k, /** @type {string} */ val) => { val = val.trim(); if (!val || seen.has(k) || /^(xmlns|rdf|x):/.test(k)) return; seen.add(k); out.push([`XMP ${k}`, val.slice(0, LONGEST)]); };
-  for (const m of s.matchAll(/\s([\w-]+:[\w-]+)="([^"]*)"/g)) add(m[1], m[2]);
-  for (const m of s.matchAll(/<([\w-]+:[\w-]+)>([^<]+)<\/\1>/g)) add(m[1], m[2]);
+// a text in the file's bytes: UTF-8, or where it is not, a byte a letter
+/** @param {Uint8Array} u */
+function textOf(u) {
+  try { return short(new TextDecoder("utf-8", { fatal: true }).decode(u).replace(/\0+$/, "")); } catch { return short(new TextDecoder("latin1").decode(u).replace(/\0+$/, "")); }
+}
+/** @param {Uint8Array} u @returns {Field[]} */
+const xmp = (u) => xmlFields("XMP", new TextDecoder().decode(u));
+// Photoshop's resource blocks: the caption block among them, the rest bytes under their numbers
+/** @param {Uint8Array} u @returns {Field[]} */
+function photoshop(u) {
+  const out = /** @type {Field[]} */ ([]), v = new DataView(u.buffer, u.byteOffset, u.byteLength);
+  for (let at = 0; at + 12 <= u.length && String.fromCharCode(...u.subarray(at, at + 4)) === "8BIM";) {
+    const id = v.getUint16(at + 4), o = at + 6 + ((u[at + 6] + 2) & ~1);
+    if (o + 4 > u.length) break;
+    const n = v.getUint32(o), d = u.subarray(o + 4, o + 4 + n);
+    if (id === 0x0404) out.push(...iptc(d)); else out.push([`Photoshop ${id}`, BLOB]);
+    at = o + 4 + n + (n & 1);
+  }
   return out;
+}
+/** @type {Record<number, string>} */
+const IPTC = { 5: "Title", 10: "Urgency", 15: "Category", 20: "Supplemental category", 25: "Keyword", 40: "Instructions", 55: "Date created",
+  60: "Time created", 62: "Digitized date", 63: "Digitized time", 65: "Program", 70: "Program version", 80: "By-line", 85: "By-line title", 90: "City", 92: "Sublocation",
+  95: "Province", 100: "Country code", 101: "Country", 103: "Job", 105: "Headline", 110: "Credit", 115: "Source", 116: "Copyright", 118: "Contact", 120: "Caption",
+  122: "Caption writer" };
+// a photo's captions, as IPTC writes them
+/** @param {Uint8Array} u @returns {Field[]} */
+function iptc(u) {
+  const out = /** @type {Field[]} */ ([]);
+  for (let at = 0; at + 5 <= u.length && u[at] === 0x1c;) {
+    const part = u[at + 1], id = u[at + 2], n = (u[at + 3] << 8) | u[at + 4];
+    if (n & 0x8000) break;
+    if (part === 2 && id) out.push([`IPTC ${IPTC[id] || id}`, textOf(u.subarray(at + 5, at + 5 + n))]);
+    at += 5 + n;
+  }
+  return out.filter(([, t]) => t);
 }
 // an ICC profile's description: its desc tag, as v2 ('desc') or v4 ('mluc') writes it
 /**
@@ -239,9 +317,9 @@ const PNG_COLOUR = { 0: "grey", 2: "RGB", 3: "palette", 4: "grey and alpha", 6: 
 /**
  * @param {Uint8Array} b
  * @param {DataView} v
- * @returns {FormatFields}
+ * @returns {Promise<FormatFields>}
  */
-function png(b, v) {
+async function png(b, v) {
   /** @type {Field[]} */
   const fields = [], latin = (/** @type {Uint8Array} */ u) => new TextDecoder("latin1").decode(u);
   /** @type {PhotoFacts} */
@@ -251,20 +329,67 @@ function png(b, v) {
     if (kind === "IEND") break;
     if (kind === "IHDR") { facts.bits = d[8]; fields.push(["Colour type", PNG_COLOUR[d[9]] || String(d[9])], ["Interlace", d[12] ? "Adam7" : "none"]); }
     else if (kind === "pHYs") fields.push(["Pixel density", `${dv.getUint32(0)} × ${dv.getUint32(4)} ${d[8] === 1 ? "px/m" : "(aspect, no unit)"}`]);
-    else if (kind === "tEXt") { const z = d.indexOf(0); fields.push([latin(d.subarray(0, z)), latin(d.subarray(z + 1, z + 1 + LONGEST)).trim()]); }
+    else if (kind === "tEXt") { const z = d.indexOf(0); fields.push([latin(d.subarray(0, z)), short(latin(d.subarray(z + 1)))]); }
+    else if (kind === "zTXt") { const z = d.indexOf(0); fields.push([latin(d.subarray(0, z)), textOr(await inflate(d.subarray(z + 2)), latin)]); }
     else if (kind === "iTXt") {
       const z = d.indexOf(0), key = latin(d.subarray(0, z));
-      if (d[z + 1] === 0) { let o = d.indexOf(0, z + 3); o = d.indexOf(0, o + 1); const t = new TextDecoder().decode(d.subarray(o + 1)).trim();
-        if (key === "XML:com.adobe.xmp") fields.push(...xmp(d.subarray(o + 1))); else fields.push([key, t.slice(0, LONGEST)]); }
+      const o = d.indexOf(0, d.indexOf(0, z + 3) + 1) + 1, said = d[z + 1] ? await inflate(d.subarray(o)) : d.subarray(o);
+      if (said && key === "XML:com.adobe.xmp") fields.push(...xmp(said)); else fields.push([key, textOr(said, textOf)]);
     } else if (kind === "tIME") fields.push(["Modified", `${dv.getUint16(0)}-${String(d[2]).padStart(2, "0")}-${String(d[3]).padStart(2, "0")} ${[d[4], d[5], d[6]].map((x) => String(x).padStart(2, "0")).join(":")}`]);
     else if (kind === "gAMA") fields.push(["Gamma", String(dv.getUint32(0) / 100000)]);
     else if (kind === "sRGB") fields.push(["sRGB intent", String(d[0])]);
     else if (kind === "iCCP") fields.push(["Colour profile", latin(d.subarray(0, d.indexOf(0)))]);
     else if (kind === "acTL") fields.push(["Frames", String(dv.getUint32(0))]);
     else if (kind === "eXIf") { const e = exifAt(b, at + 8); fields.push(...e.fields); facts = { ...facts, ...e.facts }; }
+    else if (kind === "cHRM") ["White point", "Red primary", "Green primary", "Blue primary"].forEach((name, i) => fields.push([name, [0, 4].map((o) => dv.getUint32(8 * i + o) / 100000).join(", ")]));
+    else if (kind === "oFFs") fields.push(["Offset", `${dv.getInt32(0)}, ${dv.getInt32(4)} ${d[8] === 1 ? "µm" : "px"}`]);
+    else if (kind === "sCAL") fields.push(["Pixel scale", `${latin(d.subarray(1)).split("\0").join(" × ")} ${d[0] === 1 ? "m" : "rad"}`]);
+    else if (kind === "PLTE") fields.push(["Palette colours", String(n / 3)]);
+    else if (kind === "sBIT") fields.push(["Significant bits", [...d].join(", ")]);
+    else if (kind === "bKGD") fields.push(["Background", (n === 1 ? [d[0]] : Array.from({ length: n >> 1 }, (_, i) => dv.getUint16(2 * i))).join(", ")]);
+    else if (kind === "cICP") fields.push(["Colour primaries", String(d[0])], ["Transfer", String(d[1])]);
+    else if (kind === "cLLI") fields.push(["Brightest light", `${dv.getUint32(0) / 10000} cd/m²`]);
+    // the pixels, and what an animation's frames are made of, are no property of the image
+    else if (!["IDAT", "fcTL", "fdAT"].includes(kind) && !fields.some(([k]) => k === `Chunk ${kind}`)) fields.push([`Chunk ${kind}`, BLOB]);
     at += 12 + n;
   }
   return { fields, facts };
+}
+
+// a compressed text's bytes, null where they do not come apart
+/** @param {Uint8Array} u */
+async function inflate(u) {
+  try { return new Uint8Array(await new Response(new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (u)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); } catch { return null; }
+}
+const textOr = (/** @type {Uint8Array | null} */ u, /** @type {(u: Uint8Array) => string} */ read) => (u ? short(read(u)) : BLOB);
+
+// ---------- WebP and BMP ----------
+/** @param {Uint8Array} b @param {DataView} v @returns {FormatFields} */
+function webp(b, v) {
+  const fields = /** @type {Field[]} */ ([]);
+  let facts = /** @type {PhotoFacts} */ ({});
+  for (let at = 12; at + 8 <= b.length;) {
+    const kind = String.fromCharCode(...b.subarray(at, at + 4)), n = v.getUint32(at + 4, true), o = at + 8, d = b.subarray(o, o + n);
+    if (kind === "VP8 " || kind === "VP8L") fields.push(["Coding", kind === "VP8L" ? "lossless" : "lossy"]);
+    else if (kind === "VP8X") fields.push(["Transparency", d[0] & 16 ? "yes" : "no"], ["Animated", d[0] & 2 ? "yes" : "no"]);
+    else if (kind === "EXIF") { const e = exifAt(b, String.fromCharCode(...d.subarray(0, 4)) === "Exif" ? o + 6 : o); fields.push(...e.fields); facts = e.facts; }
+    else if (kind === "XMP ") fields.push(...xmp(d));
+    else if (kind === "ICCP") { const p = iccName(d); if (p) fields.push(["Colour profile", p]); }
+    else if (!["ALPH", "ANIM", "ANMF"].includes(kind)) fields.push([`Chunk ${kind.trim()}`, BLOB]);
+    at = o + n + (n & 1);
+  }
+  return { fields, facts };
+}
+const BMP_CODING = ["none", "RLE8", "RLE4", "bit fields", "JPEG", "PNG", "bit fields and alpha"];
+/** @param {DataView} v @returns {FormatFields} */
+function bmp(v) {
+  const head = v.getUint32(14, true), fields = /** @type {Field[]} */ ([]);
+  if (head < 40) return { fields: [["Bits per pixel", String(v.getUint16(24, true))]] };
+  const coding = v.getUint32(30, true), across = v.getInt32(38, true), down = v.getInt32(42, true), colours = v.getUint32(46, true);
+  fields.push(["Bits per pixel", String(v.getUint16(28, true))], ["Compression", BMP_CODING[coding] || String(coding)]);
+  if (across && down) fields.push(["Pixel density", `${across} × ${down} px/m`]);
+  if (colours) fields.push(["Palette colours", String(colours)]);
+  return { fields };
 }
 
 // ---------- HEIC ----------
@@ -362,6 +487,12 @@ function heif(b, v) {
     const irot = prop(primary, "irot");
     const turn = irot ? (b[irot.at] & 3) * 90 : 0;
     if (turn) fields.push(["Rotation", turn === 270 ? "90° clockwise" : `${turn}° anticlockwise`]);
+    const coded = prop(primary, "hvcC") || prop((refs.find((r) => r.type === "dimg" && r.from === primary)?.to || [])[0], "hvcC");
+    if (coded) fields.push(["Coding", `HEVC, profile ${b[coded.at + 1] & 31}, level ${b[coded.at + 12] / 30}`], ["Chroma", ["4:0:0", "4:2:0", "4:2:2", "4:4:4"][b[coded.at + 16] & 3]]);
+    const mirror = prop(primary, "imir"), pasp = prop(primary, "pasp"), light = prop(primary, "clli");
+    if (mirror) fields.push(["Mirrored", b[mirror.at] & 1 ? "left to right" : "top to bottom"]);
+    if (pasp) fields.push(["Pixel shape", `${v.getUint32(pasp.at)}:${v.getUint32(pasp.at + 4)}`]);
+    if (light) fields.push(["Brightest light", `${v.getUint16(light.at)} cd/m²`]);
     const colr = prop(primary, "colr");
     if (colr) {
       const k = four(colr.at);
@@ -372,22 +503,29 @@ function heif(b, v) {
   // the EXIF item the primary image carries, where iloc says it lies
   const exifId = [...items].find(([id, t]) => t === "Exif" && refs.some((r) => r.type === "cdsc" && r.from === id && r.to.includes(/** @type {number} */ (primary))))?.[0]
     ?? [...items].find(([, t]) => t === "Exif")?.[0];
-  const at = exifId != null && get("iloc") ? itemAt(b, v, /** @type {Box} */ (get("iloc")), exifId) : null;
-  if (at !== null && at + 4 <= b.length) {
-    const e = exifAt(b, at + 4 + v.getUint32(at));
+  const iloc = get("iloc"), idat = get("idat"), bytesAt = (/** @type {number | undefined} */ id) => (id != null && iloc ? itemBytes(b, v, iloc, idat, id) : null);
+  const held = bytesAt(exifId);
+  if (held && held.length > 4) {
+    const e = exifAt(held, 4 + new DataView(held.buffer, held.byteOffset).getUint32(0));
     fields.push(...e.fields); Object.assign(facts, e.facts);
+  }
+  for (const [id, t] of items) if (t === "mime") {
+    const said = bytesAt(id);
+    if (said && new TextDecoder().decode(said.subarray(0, 200)).includes("xmpmeta")) fields.push(...xmp(said));
   }
   return { fields, facts };
 }
-// where an item's data starts in the file, from the iloc box (its first extent; data in the file itself)
+// an item's bytes, from the iloc box: its extents one after another, in the file or in the box of the metadata's own data; null
+// for one that lies elsewhere
 /**
  * @param {Uint8Array} b
  * @param {DataView} v
  * @param {Box} iloc
+ * @param {Box | undefined} idat
  * @param {number} want
- * @returns {number | null}
+ * @returns {Uint8Array | null}
  */
-function itemAt(b, v, iloc, want) {
+function itemBytes(b, v, iloc, idat, want) {
   const ver = b[iloc.at], sizes = (b[iloc.at + 4] << 8) | b[iloc.at + 5];
   const offSize = sizes >> 12, lenSize = (sizes >> 8) & 15, baseSize = (sizes >> 4) & 15, idxSize = ver ? sizes & 15 : 0;
   const num = (/** @type {number} */ o, /** @type {number} */ n) => (n === 8 ? Number(v.getBigUint64(o)) : n === 4 ? v.getUint32(o) : n === 2 ? v.getUint16(o) : 0);
@@ -398,11 +536,10 @@ function itemAt(b, v, iloc, want) {
     const method = ver ? v.getUint16(o) & 15 : 0; if (ver) o += 2;
     o += 2;
     const base = num(o, baseSize); o += baseSize;
-    const n = v.getUint16(o); o += 2;
-    /** @type {number | null} */
-    let first = null;
-    for (let j = 0; j < n; j++) { o += idxSize; const off = num(o, offSize); o += offSize + lenSize; if (j === 0) first = base + off; }
-    if (id === want) return method === 0 ? first : null;
+    const n = v.getUint16(o), parts = []; o += 2;
+    const from = base + (method === 1 && idat ? idat.at : 0);
+    for (let j = 0; j < n; j++) { o += idxSize; const at = from + num(o, offSize); o += offSize; const len = num(o, lenSize); o += lenSize; parts.push(b.subarray(at, len ? at + len : b.length)); }
+    if (id === want) return method === 0 || (method === 1 && idat) ? concat(parts) : null;
   }
   return null;
 }

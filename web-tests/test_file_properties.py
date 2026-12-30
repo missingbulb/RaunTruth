@@ -99,12 +99,13 @@ def test_a_pngs_compressed_text_and_colour_chunks_are_read(tmp_path):
     png = photo('PNG')
     extra = (chunk(b'zTXt', b'Notes\0\0' + zlib.compress(b'packed')) + chunk(b'iTXt', 'Título\0'.encode('latin1') + b'\1\0es\0\0' + zlib.compress('señal'.encode()))
              + chunk(b'cHRM', struct.pack('>8I', 31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)) + chunk(b'oFFs', struct.pack('>iiB', 7, -3, 1))
-             + chunk(b'sCAL', b'\x010.25\x000.5') + chunk(b'tEXt', b'Comment\0one') + chunk(b'tEXt', b'Comment\0two') + chunk(b'prVt', b'\1\2'))
+             + chunk(b'sCAL', b'\x010.25\x000.5') + chunk(b'tEXt', b'Comment\0one') + chunk(b'tEXt', b'Comment\0two') + chunk(b'prVt', b'\1\2')
+             + chunk(b'zTXt', b'Torn\0\0nothing'))
     _, _, more = said(tmp_path, 'a.png', png[:33] + extra + png[33:])
     assert (more['Notes'], more['Título']) == ('packed', 'señal')
     assert more['White point'] == '0.3127, 0.329' and more['Offset'] == '7, -3 µm' and more['Pixel scale'] == '0.25 × 0.5 m'
     assert (more['Comment'], more['Comment (2)']) == ('one', 'two')
-    assert more['Chunk prVt'] == 'base64…'
+    assert more['Chunk prVt'] == 'base64…' and more['Torn'] == 'base64…'
 
 
 def segment(n, body):
