@@ -4430,6 +4430,244 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_members_page.py`.
   </details>
 
+- `req/shell/study/sandbox` A study's code never runs in the page: it runs in a sandbox, and all that passes between
+  the two is messages the page treats as data.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), in the study page and in Study Setup alike. The study's
+  algorithm runs in a worker, its page code in sandboxed frames; neither has a network, an origin of the site's or any
+  storage. A study is never given:
+  - the user's Google token, or Drive: the shell reads, saves and submits;
+  - the network, by any route: a request, a socket, WebRTC, a name looked up, a frame sending itself to an address;
+  - storage: a study keeps nothing on the device, and what one kept before is not read;
+  - the page's elements, its address, another study, or any place on it but the study's own panels
+    (`req/shell/study/sandbox/panels`).
+
+  The browser refuses each of these; a study's source is not checked for them. The policy that refuses is part of the
+  frame's own document (owner, 2026-12-30), so a study opened offline is held by the same one. Every study runs this
+  way, with no second route for one the sandbox does not serve yet. A study still ships with the site. Not covered:
+  what a study's own panels say to the user.
+  Undecided: whether the shell keeps for the user what a study kept on the device, such as which of its Model menu's
+  toggles were on.
+  Not built yet: all of it, and each `req/shell/study/sandbox` entry below. Until it is, a line elsewhere in this file
+  that says otherwise describes the page as it is. `req/checks/hostile-study` is what holds it.
+  </details>
+
+- `req/shell/study/sandbox/algorithm` A study's algorithm is handed the image and the settings and answers a model; it
+  can ask for nothing else.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The page fetches all that Python needs, Python itself,
+  the packages and wheels the study's `study.json` names (`req/shell/python/packages`) and the study's own modules,
+  and hands them over before the algorithm starts; a module or package not handed over is missing, never fetched. The
+  same holds for a study's `STAGES`, which are also handed the last run's answer, and what `req/shell/data/damaged`
+  gives a version is part of the settings. Each study has a Python of its own (owner, 2026-12-30): nothing a study
+  leaves in Python is there for another, and coming back to a study starts its Python again. Unload Python after each
+  run keeps its checkbox and its timing (`req/shell/resources-dialog/unload-python`).
+  Tentative: while it runs, the algorithm also says how far it has come, which the status bar shows
+  (`req/shell/python/on-run`), and stopping it ends its Python.
+  </details>
+
+- `req/shell/study/sandbox/drawings` A study does not draw on the image: it sends the shell a drawing, as SVG, a mask
+  or glTF, and the shell draws it as sent.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A drawing is a layer of one kind, tools, model or
+  edit (`req/shell/image/layers`), which the shell shows, hides and orders. The study colours it
+  (`req/shell/study/sandbox/looks`); the shell adds only the highlight of `req/shell/study/sandbox/picking`. Each
+  element that stands for one of the model carries that element's `id`. To change what shows, a study sends the
+  drawing again, or only its changed elements; what did not change stays in place (`req/shell/rendering/no-rebuild`).
+  Each form has a list of what it may hold, and the shell checks a drawing against it before any of it is used.
+  Tentative: a drawing holding anything else is refused whole, as a malformed message is
+  (`req/shell/study/sandbox/messages`), and the layer keeps the drawing it had.
+  Tentative: a study's sample pictures of its looks (`req/setup/settings/looks`) pass the SVG list too.
+  </details>
+
+- `req/shell/study/sandbox/drawings/gltf` A 3D drawing is binary glTF 2.0 in the stack's coordinates, drawn by a 3D
+  library over the stack, in the stack's camera.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879).
+  - **Coordinates**: x and y in pixels, z in slices; the shell applies the spacing between slices, so a change of it
+    asks the study nothing, and nor does turning the stack.
+  - **What it may hold**: triangle meshes, for surfaces and tubes; `LINES` for hairlines; `POINTS` for points; one
+    node per model element, its name the element's `id`. There are no dashed lines: an element awaiting a verdict is
+    told apart by colour or transparency.
+  - **Over the stack**: the drawing is never hidden behind the stack's signal.
+  - **Tubes**: a vessel is a tube as wide, at each point of its centre line, as the vessel there. The library the
+    sandbox gives a study makes one from a line with radii.
+  - **The library**: three.js at one pinned version, checked against a fixed SHA-256 as the site is built, served from
+    the site, and loaded only when a study shows a 3D drawing (owner, 2026-12-30).
+
+  Tentative: all its data is in the one file. A file naming any address, or holding an image, a texture, a camera, a
+  skin, an animation or an extension, is refused, as is one over the size and counts the shell allows.
+  Undecided: text in a 3D drawing, which glTF does not have.
+  </details>
+
+- `req/shell/study/sandbox/drawings/mask` A picture made of pixels is sent as a mask: the image's width by its height,
+  one byte a pixel, with its look.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A mask of any other size is refused.
+  Tentative: a byte names one of the looks sent with the mask, each a colour and an opacity, so one mask can hold
+  several; 0 is clear, and a byte naming no look is refused.
+  </details>
+
+- `req/shell/study/sandbox/drawings/svg` A 2D drawing is an SVG fragment in the image's coordinates, holding shapes,
+  paths, text and groups alone.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): no script, link, `image`, `foreignObject`, event
+  attribute or outside reference.
+  Tentative, the whole list, anything not on it refused:
+  - elements: `g`, `path`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `rect`, `text`, `tspan`, `title`;
+  - attributes: an element's own geometry, `transform`, `fill`, `stroke`, `stroke-width`, `stroke-dasharray`,
+    `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-opacity`, `stroke-opacity`, `font-size`, `text-anchor`,
+    `dominant-baseline`, `pointer-events`, `vector-effect`, `data-id` (the element's `id`) and `data-fixed`;
+  - no `class` or `style`, and no value holding `url(`.
+
+  Tentative: a group with `data-fixed`, naming a point of the image, keeps its size on the screen about that point at
+  every zoom, as handles and labels do, with no message to the study.
+  </details>
+
+- `req/shell/study/sandbox/gestures` A pointer gesture over the image is the shell's; the study draws the handles and
+  answers an ended gesture with an action.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A study's edit layer sends a drawing of its handles.
+  When a gesture on one ends, the shell asks the study once for the action it makes and logs it like any other
+  (`req/shell/ground-truth/history`). Escape cancels the gesture with nothing changed (`req/shell/drag/escape`).
+  Tentative: the study says with each handle which gesture it takes, and when its tool takes a press anywhere on the
+  image (a brush, a line being drawn) and with which of the shell's cursors.
+  Undecided: what a drag shows until it is let go. Either the shell moves the handle alone and asks the study at the
+  end, or each move goes to the study, which answers with a new drawing of the model. Both are built and measured, and
+  the owner chooses from the numbers.
+  </details>
+
+- `req/shell/study/sandbox/ground-truth` The shell holds the model and its log; the study says what an action makes of
+  a model.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). Handed a model and an action, a study's ground-truth
+  code answers the model after it. The same model and action give the same answer
+  (`req/shell/ground-truth/history-replay`). But for a run of its algorithm, a study changes the model in no
+  other way: a panel, a menu item or a gesture sends an action. A model's
+  progress, in Study Setup too, is its tasks done out of all its tasks (owner, 2026-12-30).
+  Tentative: an action the study fails to run, or answers with what is no model, is not logged and the model stays as
+  it was; a whole log is replayed in one exchange, the answer naming the actions skipped.
+  </details>
+
+- `req/shell/study/sandbox/image-browser` A study's own way to find an image is handed the list of images and answers
+  the one chosen; the shell fetches and opens it.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879).
+  Tentative: a choice naming nothing on the list it was handed is refused.
+  Undecided: where it is drawn. The issue has the study draw it in its frame, in the Open Image dialog
+  (`req/shell/study/parts`); the owner's later word is that a study draws in two frames, both in the left bar
+  (`req/shell/study/sandbox/panels`).
+  </details>
+
+- `req/shell/study/sandbox/looks` The study's looks, set in Study Setup, are the colours of what it draws: the shell
+  hands them over as the study starts and whenever one changes.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879; `req/setup/settings/looks`). On a change the study sends
+  its drawing again in the new colours; the shell recolours nothing itself.
+  </details>
+
+- `req/shell/study/sandbox/menu` The right-click menu asks the study what it offers for what is under the pointer, and
+  the shell draws it.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The study is handed the `id` under the pointer and
+  answers the items of `req/shell/image/menu`; choosing one does the action the study gave it.
+  Tentative: it is also handed the point of the image, since an item may add something where there is nothing; an
+  answer that comes after the user has pressed elsewhere opens no menu.
+  Undecided: a point the study offers nothing at. `req/shell/image/menu` leaves it the browser's own menu, which the
+  page must allow or refuse before a study can answer.
+  </details>
+
+- `req/shell/study/sandbox/messages` A message from a study does only what its kind allows; one that is malformed does
+  nothing.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell treats a message as data. Text in one shows
+  as text (`req/shell/rendering/outside-text`), and nothing in one is run or taken as markup, an address to fetch or a
+  file to open.
+  Tentative: a message is malformed when its kind is unknown, a field is missing or of the wrong type, a number is not
+  finite, an `id` it answers was never asked, or a text or a buffer is over its kind's limit. It is dropped whole,
+  changes nothing and is counted in the page's log as that study's; the study goes on, and its next good message is
+  taken. Malformed messages, however many, neither throw in the page nor fill its log.
+  Tentative: messages are taken only from the frames the shell made for the study on show; what arrives after the
+  study has left is dropped. A study built for another version of the messages opens with no page code of its own.
+  </details>
+
+- `req/shell/study/sandbox/panels` A study draws in two places, both in the left bar: its ground-truth tasks and its
+  summary box.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): "2 rendering frames in the left bar and that's it."
+  Each is a sandboxed frame; a third, never shown, holds the study's logic. A study adds nothing to the toolbar and
+  floats nothing over the image. What is selected on the image shows inside the tasks, in the same box in every study.
+  Each panel is handed the model and the current item, and sends actions. The shell's own parts of those boxes stay
+  the shell's (`req/shell/ground-truth/tasks`, `req/shell/summary/mask`).
+  Tentative: a panel is as tall as its content, with no scroll bar of its own; it follows the page's theme; the page's
+  keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
+  is on show; and it is handed a picture of a part of the image when it asks for one.
+  Undecided: a menu or hover help opened inside a panel, which cannot leave its frame, where
+  `req/shell/popups/placement` has it placed within the window.
+  </details>
+
+- `req/shell/study/sandbox/picking` The shell finds the element under the pointer and highlights it, and the selected
+  one, asking the study nothing.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). In 2D it is the SVG element under the pointer, in 3D
+  the first node a ray through the scene meets; both give the `id` the study put on it. The highlight is the shell's,
+  the same in every study.
+  Tentative: a pointer within a few screen pixels of a thin line or a point is on it; an element with no `id` is never
+  picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
+  which may be clear. A pick is told to the study, which says what task it belongs to
+  (`req/shell/ground-truth/selection`).
+  </details>
+
+- `req/shell/study/sandbox/unanswering` A study that fails or does not answer costs the user its own part of the page
+  and nothing more.
+  <details>
+
+  Tentative, the whole of it (missingbulb/RaunTruth#1879 asks for the sandbox and does not say):
+  - An error in a study's code is written to the page's log as that study's, and the page goes on.
+  - A study asked something has 2 seconds to answer; a run of the algorithm has no limit and can be stopped. Past the
+    limit the shell stops waiting, says so on the status line and offers to start the study again; a late answer is
+    dropped.
+  - The image, the model, its log and the draft are the shell's: nothing marked is lost, and the study started again
+    is handed them as they stand.
+  - An algorithm that does not stop when told is ended all the same.
+
+  Undecided: the words on the status line and of the control that starts the study again; and a study that never
+  yields, where the browser runs its frame on the page's own thread, which the page cannot then interrupt.
+  </details>
+
+- `req/shell/study/sandbox/view-changes` A drawing that depends on the view is sent again only when the zoom crosses a
+  threshold the study named, or the depth colouring changes.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those two alone, and
+  nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
+  Tentative: the study is told once per crossing, in either direction, with the zoom it is now at.
+  </details>
+
+- `req/shell/study/sandbox/voxels` A study whose code reads the stack is handed one copy of it for each image opened.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The copy is at full resolution and is let go with the
+  image. A mask the study makes from it is handed to the shell, not copied back. Memory shared between the two is
+  considered only if the copy misses its target (`req/checks/study-cost`).
+  Tentative: a flat image's planes are handed over the same way; only the hidden frame of
+  `req/shell/study/sandbox/panels` is handed either.
+  </details>
+
 - `req/shell/study/scorer` A study that makes a model scores one model against a ground-truth model in `scorer.py` at the top of its folder: how it scores, in words, and the code that does it.
   <details>
 
@@ -5988,6 +6226,20 @@ nobody has decided: what the page does there is not a requirement yet.
   cell. Test: `web-tests/test_host_cells_page.py`, `web-tests/test_host_census.py`.
   </details>
 
+- `req/checks/hostile-study` A test study written to break out tries every way out of the sandbox, and reaches nothing
+  in any engine the tests run.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), for all that `req/shell/study/sandbox` says a study is
+  never given, from its page code and from its algorithm.
+  Tentative: what it reached is read outside the browser too, by the server and the network it tried, not only from
+  what the study says, and each try is shown to have run and to get out where there is no sandbox. It also
+  sends malformed messages and refused drawings of every kind (`req/shell/study/sandbox/messages`,
+  `req/shell/study/sandbox/drawings`). It runs on Chromium on every pull request, and on Firefox and WebKit in their
+  own run (`req/checks/other-engines`).
+  Not built yet: the study and its test.
+  </details>
+
 - `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
   <details>
 
@@ -6249,6 +6501,28 @@ nobody has decided: what the page does there is not a requirement yet.
   the cells together under a wall-clock one, `web-tests/store_matrix_budget.json`, so a busy machine breaks neither. `dev/requirements/store-matrix.GENERATED.md`
   shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
   `web-tests/test_store_contract.py`.
+  </details>
+
+- `req/checks/study-cost` Opening a study, drawing its model and showing an edit each take at most 20% longer than
+  before studies were sandboxed.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), for each study, against numbers taken before the
+  change:
+  - the time to open the study;
+  - the time to draw a model once the algorithm has answered;
+  - the time to show an edit, from the action to the frame that shows the changed model;
+  - the frames a second while panning and zooming in 2D, and turning the stack in 3D, with a model shown. Tentative:
+    held to the same 20%.
+
+  This one check holds time, where `req/checks/render-cost` holds counts alone.
+  Tentative: the time held is the processor's, measured against a fixed piece of work done beside it, so that neither
+  a slower nor a busier machine fails it.
+  Tentative, proposed in the issue and the owner's to change, each reported once and failing no test: a message to a
+  study and its answer in 5 ms at the median; a 170 MB stack copied in under 1 s, with no more than one extra copy in
+  memory; the largest vascular model built, sent and drawn in under 200 ms; 30 frames a second turning the stack with
+  it shown. One that is missed goes to the owner with what was measured.
+  Not built yet: the check and its numbers.
   </details>
 
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
