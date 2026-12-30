@@ -184,6 +184,11 @@ every repo gets it.
   and runs in the quick loop (a smaller world, one page for several cases, a Node unit under the
   page test), or say on its line why it cannot. (long-test-shortened)
 
+- **Adding a test that starts a page, a world or a session others already start** - make it a step
+  of the saga that starts it, where there is one, and weigh a saga once several short tests share a
+  start; what needs no start stays a unit. The `writing-saga-tests` skill says when one fits, what
+  stays out and how to move tests into it. (saga-over-shared-start)
+
 - **Starting or finishing work on how long the tests take** - start from
   `dev/tools/test-image/long_test_durations.json` as main holds it, waking the weekly `test-balance`
   task where it is stale, to see where the time goes; finish by refreshing it from the pull
