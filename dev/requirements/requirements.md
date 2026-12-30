@@ -237,7 +237,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `image.sha256`) is refused, the status line saying so, and nothing is loaded; one that is not JSON is refused too.
   Changed by the owner on 2026-12-08: a model drawn read-only, from a file or the store, says on the status line that it
   is loaded, so the line never keeps what it said before (a stale "Press Start" or a refusal).
-  **Tentative**: the button's label, Open file. Test: `web-tests/test_annotate_mode_page.py`.
+  **Tentative**: the button's label, Open file. Test: `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
@@ -248,7 +248,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
   History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
-  box. Test: `web-tests/test_annotate_mode_page.py`.
+  box. Test: `web-tests/test_tagger_saga.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)). Having a model on the image is
   one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
@@ -269,7 +269,7 @@ nobody has decided: what the page does there is not a requirement yet.
   actions, the model stays on view as it was. **Tentative**: an analysis Start began counts as a model on view from
   Start on, so that, where a study's spec allows, it can be edited from the image alone before the run answers.
   The toolbar's button takes the place of the Analysis box's Edit this analysis. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
@@ -300,7 +300,7 @@ nobody has decided: what the page does there is not a requirement yet.
   it, or none where the study cannot make one before a run. The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
   run or something is marked (`req/shell/processing/runner`; since 2026-12-13, `req/shell/ground-truth/run-first`). In a stage that does not annotate (Review, Public), Start runs the default
   algorithm as before. Run algorithm pressed before Start still starts the analysis in view mode with the algorithm's
-  model. Test: `web-tests/test_annotate_mode_page.py`.
+  model. Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Start enters no annotation mode in any stage; the
   model it makes is in view mode, and Enter Edit Mode takes it on. Where what follows says Start enters annotation
@@ -336,7 +336,7 @@ nobody has decided: what the page does there is not a requirement yet.
   of its own (a Find step, then a Read step, say), has its runner opened by Run and no step pressed, so
   its user sets what the runner offers and presses each step; in a stage that does not annotate (Review, Public) Start
   runs the algorithm with no annotation mode, and stays on show to run another. Test:
-  `web-tests/test_annotate_mode_page.py`, `web-tests/test_algorithm_choice_page.py`.
+  `web-tests/test_tagger_saga.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
 - `req/shell/analysis/whose` Retired: no line under the Analysis header names where the model on view came from or its last edit.
@@ -344,7 +344,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Retired by the owner on 2026-11-30: "the label saying 'Made by the algorithm.' is redundant", and with it the whole
   line, for every source. A model shown read-only keeps its own line, Showing … read-only. Test:
-  `web-tests/test_annotate_mode_page.py`. As it was set before:
+  `web-tests/test_tagger_saga.py`. As it was set before:
 
   Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes) §2): once there is a model, the
   box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
@@ -352,7 +352,7 @@ nobody has decided: what the page does there is not a requirement yet.
   ` · last edit by <who>, <when>`. Who is **you** for the signed-in user, their address to a member of the study,
   and **another person** to anyone else; when is said as Continue says it (the time alone for today). A model shown
   read-only keeps its own line, Showing … read-only. **Tentative**: every word of the line. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line,
@@ -373,21 +373,21 @@ nobody has decided: what the page does there is not a requirement yet.
   the button face to "Load File..." (and disable the Common Model option in the dropdown)." The row fits the box at
   the left bar's default width; the button keeps Load Common Model's lead, its lock badge and its spinner, and Load
   File... never leads.
-  Test: `web-tests/test_annotate_mode_page.py`.
+  Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-12-22 (issue 1753): one name, Resume, on the button, in its tooltip and to a screen
   reader, which had said Local and Resume work. Resuming says "Your work is back: 3 edits."; a model loaded from a file
   or the store says "<name> loaded: 3 edits.", and a load over the user's edits asks whether to replace their 3 edits.
-  Test: `web-tests/test_annotate_mode_page.py`.
+  Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the GT and Official badge on Load Common Model's
   corner is the lock icon, shown where the study's owner locked the model, its tooltip adding "locked by the study's
-  owner". **Tentative**: the model loaded is named "the common model, locked". Test: `web-tests/test_annotate_mode_page.py`.
+  owner". **Tentative**: the model loaded is named "the common model, locked". Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-30: "the buttons probably need some text after all. 'Local', 'New', and 'Load' sound
   right." Each icon carries its word beside it: Local, New, Common (the owner's choice for Load Common Model the same
   day) and File (the owner's change from Load the same day); the tooltips and the names a screen reader hears are as before. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-30: "The 'Resume' button should be shining if there's a local file that's different from
   common, 'Common' should be highlighted when there's no local draft file, 'New' should be shining where there's no local
@@ -396,12 +396,12 @@ nobody has decided: what the page does there is not a requirement yet.
   where there is one, else Start New; Load from File never. A draft counts as the same as the common model where it was
   kept, or Update Common Model was pressed, with the model as this device uploaded it and the store's file has not changed
   since, by its SHA-256, which the image's opening reads in the request it makes already; a draft with no common model
-  to compare leads. Test: `web-tests/test_annotate_mode_page.py`.
+  to compare leads. Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-30: "Clicking 'common', when loading the model from drive - there's no good indication
   of loading, and blocking the main image view, or showing the network call to drive with the spinning logo." While Load
   Common Model reads the model, its button is held with its spinner, the image is held under the page's busy cover, and
-  the store's logo turns on the status bar saying it loads the common model. Test: `web-tests/test_annotate_mode_page.py`.
+  the store's logo turns on the status bar saying it loads the common model. Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
   Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
@@ -412,7 +412,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the same day): the list of the image's Analysis Files, and loading anyone's file of before from it, are gone. A GT or
   Official mark the study file puts on the model shows as a badge on its corner and in its tooltip. Signed out, the
   store is not asked as the image opens, so Load Common Model shows and asks at its press, saying where there is none.
-  Load from File is Open file renamed (`req/shell/analysis/from-file`). Tests: `web-tests/test_annotate_mode_page.py`,
+  Load from File is Open file renamed (`req/shell/analysis/from-file`). Tests: `web-tests/test_tagger_saga.py`,
   `web-tests/test_model_to_lock_saga.py`. What follows is the choice as it was.
 
   Set by the owner on 2026-11-26, after the walk: the button beside Start reads Open saved analysis, and so does its
@@ -439,7 +439,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening
   another image leaves the mode and offers the choice again, so does Unload, and the mode is not kept across a reload.
   A study whose stage does not annotate (Review, Public) is offered Start alone. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/annotate/clear` Unload analysis, a link on the Analysis box's header, takes the model off the image, the page back as just after the image opened; the device's draft and the store are untouched.
@@ -452,7 +452,7 @@ nobody has decided: what the page does there is not a requirement yet.
   whenever a model is on the image, one shown read-only as well as one being annotated. It asks only where actions
   are unsaved, naming how many would be lost; nothing unsaved, it asks nothing. **Tentative**: the draft kept on
   this device is no longer discarded, so the image then offers Continue again, as unload image leaves it; Start over
-  still replaces it. Test: `web-tests/test_annotate_mode_page.py`.
+  still replaces it. Test: `web-tests/test_tagger_saga.py`.
 
   Before:
 
@@ -461,7 +461,7 @@ nobody has decided: what the page does there is not a requirement yet.
   annotates and the box is open, as the Image box's "Unload image" is. It asks first, naming how many unsaved actions
   would be lost; accepted, annotation mode ends, the page is as it was just after the image opened, with Start and Load
   offered again, this device's draft of the image is discarded, and nothing in the store is touched. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/annotate/held` While the study comes in again on the image open, the page stays on screen as it was until the image is open in it.
@@ -479,7 +479,7 @@ nobody has decided: what the page does there is not a requirement yet.
   same image; the browser keeps showing the page as it was until the image is open again in the study come in, and
   then shows the new page at once, with no motion between. A browser without view transitions, or one that gives the
   hold up after its own time limit, shows the page as it then is. While held the page takes no press. Test:
-  `web-tests/test_annotate_mode_page.py`, which checks that the hold begins and ends with the image open, never how it
+  `web-tests/test_tagger_saga.py`, which checks that the hold begins and ends with the image open, never how it
   looks on the way.
   </details>
 
@@ -502,7 +502,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Set by
   the owner on 2026-12-15: where the access to the image's folder could not be read, the line says what is wrong, never a
   sign-in: offline, that the work stays on this device and an upload waits for a click online; after an error, the error.
-  With no image open it says nothing. Test: `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
+  With no image open it says nothing. Test: `web-tests/test_tagger_saga.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
 - `req/shell/annotate/survives` Annotation mode and unsaved work survive the token running out and going offline; a save waits for the next click, and a count says how many images wait.
@@ -514,7 +514,7 @@ nobody has decided: what the page does there is not a requirement yet.
   saved, an upload waiting) and counts, beneath Save, how many images are waiting to upload. The waiting uploads go with
   the next click of the user, online, which renews the token as `req/shell/drive/renewal` has it; a refusal by the
   store itself is final and is said, as before (`req/shell/extractions/save`). Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/batch` Batch run…, in the avatar's menu, runs the study's default algorithm over the images picked in its dialog and saves each result as the image's model where it has none.
@@ -643,7 +643,8 @@ nobody has decided: what the page does there is not a requirement yet.
   areas." (approved by the owner on 2026-12-17). Test: `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-17. An area marked or removed is written to the image's areas file
-  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: read afresh, changed and written back,
+  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: changed, written and checked
+  (`req/shell/drive/save-check`),
   shown at once, put back where the write fails, and shown as written once it is in, so an area another person added
   meanwhile appears. The image's tags and description stay in the study file's tags and its index entry, in one write, as
   below. Test: `web-tests/test_image_study_data_page.py`, `web-tests/test_shared_writes_page.py`.
@@ -1422,6 +1423,48 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
+- `req/shell/drive/save-check` After a save, the file's version says whether someone else saved it at the same moment,
+  and what then happens is set for each file.
+  <details>
+
+  Set by the owner on 2026-12-30: "switch to immediate update and check if the version moved more than expected, and
+  deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
+  the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
+  more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
+  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
+  approved it:
+
+  - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
+    nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
+    change that finds nothing to do in the copy reads the file before it says so.
+  - **A folder's previews, its model summary**: written, then checked; on a clash made again from the folder as it is.
+  - **One of a study's settings** (its name, a channel's colour, a drawing style): written first, as a tag is. On a
+    clash it is made again beside what the other changed; where they changed the same setting, theirs stands and the
+    person is told. A list, as the channels are, is one setting, so that no change in it is undone unseen. The file is
+    read first where the page's copy of it does not hold what the person saw. Set by the owner on 2026-12-30: "Why not
+    optimistically write the setting, and in case of a problem, load the previous version and apply that single
+    setting again? [...] this is a common action and a small change, so it's solvable and valuable at the same time."
+  - **A study's stage, an image's description**: read before the write, as before, and checked after
+    it. Where the other changed the same value, theirs stands in the file and the person is told; where they changed
+    something else in the file, both stay.
+  - **A model**: read before the write, never checked after it, and never merged. Changed by the owner on 2026-12-30:
+    "start with a read, make sure the user can update, and then send the update. And if there's a problem with same
+    second update, then last one wins. Don't merge the files." (`req/shell/extractions/save-safe`)
+
+  A study's settings, index and areas files say, under `made_from`, which revision they were made from, so that every
+  device reads from Drive's past versions alone which saves count: one that was made from the last that counts. The edit
+  history the app keeps inside a model is another thing, and no save reads or joins it. A file changed by
+  another program, or by a page of before this one, counts as it is: the words of `made_from` hold a sum of the file
+  they were written with, and say nothing of another. Whoever's does
+  not makes its own change again, so each device answers for its own change and no two repair the same one. Before a
+  write the page notes on the device the file's and the revision's ids, and nothing of what is saved; a tab closed
+  before its check is thus finished by the next study page opened there for someone who may save. A save made over and
+  over beside others' gives up after twelve times, and says so. How far each version moved past one is in the console,
+  so that real use shows how often Google moves it by more with no one else saving. The two calls this adds, a file's
+  list of revisions and one revision's download, go out only then and for a save cut short (approved by the owner on
+  2026-12-30). Test: `web-tests/test_saves_crossing.py`, `web-tests/test_saves_checked.py`,
+  `web-tests/test_saves_meeting.py`.
+  </details>
 - `req/shell/drive/save-policy` Every save says what it does with a file edited elsewhere since the page read it.
   <details>
 
@@ -1430,11 +1473,13 @@ nobody has decided: what the page does there is not a requirement yet.
   asks for a save names one policy (`web/formats/save_policy.js`), with no default: a save that names none fails
   the type check and the census of `req/checks/store-matrix`.
 
-  - **Refuse**, the policy wherever a value a person saw is replaced: nothing is written where the file no
-    longer holds what they saw, and the page says so. A study's settings and its stage, an image's description,
+  - **Refuse**, the policy wherever a value a person saw is replaced: nothing is kept where the file no
+    longer holds what they saw, and the page says so; the caller says whether the file is read before the write or,
+    for one of a study's settings, looked into after it. A study's settings and its stage, an image's description,
     and a model, which is never merged (`req/shell/extractions/save-safe`).
   - **Reapply**, only for a change that names one thing (a tag, a folder, an area, a lock, a request for a
-    model) and is right whatever else the file holds: made to the file as the save reads it.
+    model) and is right whatever else the file holds: made to the page's own copy of the file, and made again on
+    another's save where the check after the write finds one (`req/shell/drive/save-check`).
   - **Rebuild**, for a file made whole from others: the study index, a folder's previews, a folder's model
     summary.
   - **Override**, written over whatever is there, only in a file the owner allows, listed with their word under
@@ -1444,11 +1489,11 @@ nobody has decided: what the page does there is not a requirement yet.
   A description refused is told with the one the study holds, and what was typed stays in its field; changed
   again, it is saved over that one. A new study's file is never written over one made in its root meanwhile.
   Google Drive offers no write that depends on what a file holds, so an edit that lands between a save's read
-  and its write is still lost. Every change that is reapplied is tested against every other: a device whose copy is
-  out of date leaves in the files what one that read them afresh would. A save's reads (the root's listing, the
-  settings and the index file, or the look for an areas file and its text) are sent together where the visit knows the
-  files, always reading them afresh: Google does not say how old a listing may be, so a file's checksum in one is no
-  proof that a kept copy is current. Test: `web-tests/test_saves_meeting.py`, `web-tests/test_study_root.py`,
+  and its write is found after it (`req/shell/drive/save-check`). Every change that is reapplied is tested against
+  every other: a device whose copy is out of date leaves in the files what one that read them afresh would. Where a
+  save does read first, its reads (the root's listing, the settings and the index file, or the look for an areas file
+  and its text) are sent together where the visit knows the files.
+  Test: `web-tests/test_saves_meeting.py`, `web-tests/test_study_root.py`,
   `web-tests/test_image_areas.py`, `web-tests/test_store_census.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
@@ -1555,7 +1600,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The one request as an image opens
   asks the image's own folder for `<stem>_model.json` by name; nothing else is asked for, and no other folder. Test:
-  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_truth_folders.py`.
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_tagger_saga.py`, `web-tests/test_truth_folders.py`.
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Load Common Model loads the image's model directly, with
   no dialog; the list of an image's Analysis Files, and loading one of them, are gone. What follows is the list as it was.
@@ -1584,7 +1629,7 @@ nobody has decided: what the page does there is not a requirement yet.
   added to the label ("by hand · GT"). The click
   on a row reads that one file and shows it read-only; **Edit this annotation** enters annotation mode on it, and the
   next Save writes the user's own extraction with `base`, the id of the file it was edited from, leaving that file
-  unchanged. Tests: `web-tests/test_annotate_mode_page.py`, `web-tests/test_model_to_lock_saga.py`,
+  unchanged. Tests: `web-tests/test_tagger_saga.py`, `web-tests/test_model_to_lock_saga.py`,
   `web-tests/test_truth_folders.py`.
 
   Set by the owner on 2026-11-28, after a tagger's three Analysis Files, saved before 2026-11-23 as `gt_<email>.json`,
@@ -1724,13 +1769,13 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-13: whether Update Common Model is on is judged by the model loaded against the
   store's copy, never by what was done in the page: a model loaded from the device's draft, from a file or from the store
   carries the run it stands on, so a study's first step not done in this visit (its finder, say) does not keep the
-  button off. Test: `web-tests/test_annotate_mode_page.py`.
+  button off. Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
 
   Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
   the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
-  once it is changed, off again once the change is undone. Test: `web-tests/test_annotate_mode_page.py`,
+  once it is changed, off again once the change is undone. Test: `web-tests/test_tagger_saga.py`,
   `web-tests/test_model_to_lock_saga.py`.
 
   Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): what Upload writes is
@@ -1764,7 +1809,7 @@ nobody has decided: what the page does there is not a requirement yet.
   online, counted beneath Save ("2 images waiting to upload"), keyed on no HTTP status: the store refusing is final
   (`req/shell/annotate/survives`). Saving also keeps the draft (`req/shell/ground-truth/save-draft`). Approved by the
   owner (study-stages-spec.md, approvals): the write of the person's extraction is the one call Save makes beyond the
-  listings. Tests: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`,
+  listings. Tests: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_tagger_saga.py`,
   `web-tests/test_truth_folders.py`.
   </details>
 
@@ -1778,8 +1823,7 @@ nobody has decided: what the page does there is not a requirement yet.
   name (`req/shell/extractions/layout`) and reads it, if any. It writes at once where that model's history is the one this
   page last loaded or saved for the image, or where the history being saved holds it (the store's lines are the first lines
   of ours, `req/shell/ground-truth/history-file`), asking for the model again just before the write and judging one that
-  changed meanwhile again; Drive offers no write conditional on a file's content, so this narrows the race and does not
-  close it. Otherwise the page asks "WHO saved a model of this image on DATE. Replace it with yours? Theirs stays in
+  changed meanwhile again. Of two saved in the same second the last one wins, whole (the owner, 2026-12-30). Otherwise the page asks "WHO saved a model of this image on DATE. Replace it with yours? Theirs stays in
   Drive's version history.", WHO the email of whoever made its last action to a member, else "Someone". Yes writes the
   model on screen over it, Drive keeping the one replaced as a past version for good; No writes nothing, downloads the
   person's analysis as a file and says "Nothing was uploaded. Your analysis was downloaded as a file." A save waiting on
@@ -1793,9 +1837,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-30: the summary is written with nothing read first, neither it nor the settings
   file, as it is made of the models alone. The entries are those the visit opened with and those of the models it
-  reads; where the visit could not read the summary, every model is read and it is made whole again. An entry
-  another device wrote in between is found missing or older than its model at the next opening, and that model is
-  read again. Test: `web-tests/test_setup_images_page.py`, `web-tests/test_data_mode_page.py`.
+  reads; where the visit could not read the summary, every model is read and it is made whole again. Where another
+  device wrote it in between, the folder is listed again and what is missing is read
+  (`req/shell/drive/save-check`). Test: `web-tests/test_setup_images_page.py`, `web-tests/test_data_mode_page.py`.
 
   Changed by the owner on 2026-12-16: "Updating models sounds like a banal, quick action that the app can do at will.
   No approval needed, no button, no clicks. Just update." Study Setup, opening a study for one the store lets write a
@@ -1886,7 +1930,7 @@ nobody has decided: what the page does there is not a requirement yet.
   saved by Save Draft (`req/shell/ground-truth/save-draft`) and offered by Load draft (`req/shell/ground-truth/draft-offer`);
   Continue local annotation work, in the Annotations box (`req/shell/annotate/choice`), loads it and enters annotation
   mode, the walk beginning at the first item not done. Manage storage lists a draft among its image's selections; one an earlier version kept in the settings' storage
-  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Tests: `web-tests/test_gt_history_page.py`.
+  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Tests: `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Continue in the Analysis box; nothing is loaded unasked, and edit mode offers no load of its own.
@@ -1911,7 +1955,7 @@ nobody has decided: what the page does there is not a requirement yet.
   file read only on that click, checked as a draft is, and one from before the log loaded as a base with no history.
   Nothing is cached, and no other call is made. Set by the owner on 2026-11-17: those two listings, and the one download
   on the click, are the only calls this adds. Tentative: both offers show when the device holds a draft too, and
-  an extraction saved or loaded in this visit withdraws its offer. Tests: `web-tests/test_gt_history_page.py`,
+  an extraction saved or loaded in this visit withdraws its offer. Tests: `web-tests/test_tagger_saga.py`,
   `web-tests/test_truth_folders.py`.
   </details>
 
@@ -1931,7 +1975,7 @@ nobody has decided: what the page does there is not a requirement yet.
   verify a final model later) and never "ground truth". The Analysis box's edge shows it
   (`req/shell/left-bar/edges`). Tentative: for a document shown read-only, the shell asks the study about the model it
   loads from it; where the study cannot tell, the model is not final. Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/folders` Retired: a study's models live beside its images (`req/shell/extractions/layout`), in no folder of their own.
@@ -1962,11 +2006,12 @@ nobody has decided: what the page does there is not a requirement yet.
   the bar into the Edit History window and collapses it back. The bar stays where it is, as the window's bottom-right
   corner, and the window grows out of it up and to the left and shrinks back into it, animated where animations are
   on; the window's ✕ collapses it too. Its foot is the bar's row, with no hint line (the switch's tooltip says a row is
-  clicked to go back to it), and no Clear all history (`req/shell/ground-truth/shared`). Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  clicked to go back to it), and no Clear all history (`req/shell/ground-truth/shared`).
+  Test: `web-tests/test_left_bar_page.py`, `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
   mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
-  `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-24: Edit History's switch is not a checkbox in the left bar but a button among the
   toolbar's tools, after the minimap's, a small numbered list, pressed while the window shows, as the minimap's button
@@ -2002,7 +2047,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (Tentative: in the 3D view the ring sits at the stack's middle depth and nothing pans). The ring is yellow, or the
   colour a study names for it in its `study.json` (`groundTruth.ring`) where its image or its own marks carry yellow.
   Undo's tooltip names what it
-  will undo. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_gt_history_page.py`.
+  will undo. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/history-file` The saved file is the study's model with one more key, `history`, the log that made it; a file without it still loads.
@@ -2046,7 +2091,7 @@ nobody has decided: what the page does there is not a requirement yet.
   names one): the page may hand an action in its own units, and the log holds, replays and writes the study's form, its
   values rounded there. Tentative: an action whose time is not a whole ISO time keeps it as an
   `at` among its fields; an algorithm that is not `{key, params}` is kept whole among a run's fields. Tests:
-  `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_gt_history_page.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
@@ -2054,7 +2099,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-08: a mismatch is no error. The status line says the model loaded, and that its earlier
   edits cannot be undone one by one because an earlier version of the study made them, in the line's plain colour; a
-  model with no log says only that it loaded. Test: `web-tests/test_gt_history_page.py`.
+  model with no log says only that it loaded. Test: `web-tests/test_tagger_saga.py`.
 
   Set by the owner on 2026-11-17. A replay is the model of the last run (or base), then the study's `run` for every
   other action in order, those from before a later run too, by id: no algorithm, no page, no clock, the same under Node
@@ -2094,7 +2139,7 @@ nobody has decided: what the page does there is not a requirement yet.
   image is dropped, its model unused, and the status line says "Answer not used: this image already
   has a model". A stored history of before this, holding a later run, replays that run from its output alone; where that
   is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
-  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
@@ -2106,7 +2151,7 @@ nobody has decided: what the page does there is not a requirement yet.
   drag, a burst of answers) is one write, and at once as edit mode is left, the analysis unloaded, another image or study
   opened, or the page hidden. Nothing asks about unsaved actions then; leaving the page while a write cannot be sure to
   land still asks. Loading other work over the user's own actions asks first, naming how many. A write that fails is
-  said, never swallowed. Tests: `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`. What follows
+  said, never swallowed. Tests: `web-tests/test_tagger_saga.py`. What follows
   is Save Draft as it was.
 
   Set by the owner on 2026-11-17. The log and its model live in the page while the tagger works, so they can try
@@ -2121,7 +2166,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study menu, and Unload analysis, which names them (`req/shell/annotate/clear`). What no question can stop gives up the
   unsaved actions without asking, and the spec says so plainly here: the browser's Back and
   Forward buttons, which swap the study at once. A sign-in that runs out gives up nothing (`req/shell/annotate/survives`).
-  The count beside Undo and Save Draft are the guard against all of them. Test: `web-tests/test_gt_history_page.py`.
+  The count beside Undo and Save Draft are the guard against all of them. Test: `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/selection` While the user annotates, what is selected on the image is the open task's item: picking a thing opens its task there.
@@ -2173,7 +2218,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the owner the same day: what lies under the Common Model is in it too, so the run and the image's opening under it are
   blue; the times are one column, a fold's chevron in the column of the current row's dot, and only the edits unfolded
   from the Common Model's row indented, a little; the count after "Common Model" greyed a little. Tests:
-  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_gt_history_page.py`.
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.
@@ -2275,7 +2320,7 @@ nobody has decided: what the page does there is not a requirement yet.
   blacked-out areas, no rejected candidates, no work areas). A line follows: whose file or which version, when it was made
   and its counts. Changed by the owner on 2026-11-16, an image shows its annotation or the algorithm's results, never
   both: once an annotation is loaded, Processing is not shown, nor the Items view and its switch, until another image
-  opens. Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`.
+  opens. Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/header` A header with the logo, the study switcher, the user's avatar and, last, a dark/light switch (remembered).
@@ -2418,7 +2463,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Load Original. Each of the three downloads opens the browser's Save as dialog, its file's name offered, saving where and
   under the name the person picks and nothing when they close it; in a browser with no such dialog to offer (Firefox and
   Safari), or where it refuses to show one, the file downloads as before, the browser's own settings saying where. Test:
-  `web-tests/test_image_study_data_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/study_page_driver.mjs`
+  `web-tests/test_image_study_data_page.py`, `web-tests/test_tagger_saga.py`, `web-tests/study_page_driver.mjs`
   (`web-tests/test_study_runs.py`).
   </details>
 
@@ -2598,7 +2643,8 @@ nobody has decided: what the page does there is not a requirement yet.
   while panning and an orbit while a drag turns the view, rimmed blue while on.
   Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
-  browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
+  browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles
+  `web-tests/test_image_layers_page.py`; the shell's Undo and Redo, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/image/keys-look` The user sets how the keys over the image look: an old keyboard's or a laptop's,
@@ -3030,7 +3076,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): the Analysis edge is the
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
   2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
-  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_model_to_lock_saga.py`.
+  `web-tests/test_left_bar_page.py`, `web-tests/test_tagger_saga.py`, `web-tests/test_model_to_lock_saga.py`.
   Set by the owner on 2026-11-29, after the release: nothing said why a box had its colour or what would change it.
   Hovering a box's title says both, for each colour: Image red, opened from this computer so nothing uploads, and
   opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another
@@ -3082,7 +3128,8 @@ nobody has decided: what the page does there is not a requirement yet.
   and a box it puts nothing in is not shown (the Image Viewer has Load alone). A box's header carries its title at the
   near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, Unload
   analysis and Download Analysis; on Summary, Download Summary. Test: `web-tests/test_study_contract.py`,
-  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_left_bar_page.py`,
+  `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/left-bar/static` The left bar stays open: nothing collapses it, and it has no chevron and no Steps label.
@@ -3362,7 +3409,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-30: "the (?) icon should be round, not oval. It should be the standard (?) control we
   have everywhere else." It is the page's round help mark, its size the same as everywhere else. Test:
-  `web-tests/test_annotate_mode_page.py`.
+  `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-29: "Don't remove 'How the analysis works.' Collapse it into a (?) popup button beside
   Run algorithm." The fold and the fold within it are gone; a (?) beside Run algorithm, the page's help button, opens a
@@ -3411,7 +3458,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Common Model or Load from File; after Start New they show while the model stands on the study's empty one, and the
   Analysis Tasks show only once they are gone. The study's own marking on the image is unchanged. What follows of
   Run algorithm beside Start, before an analysis, no longer holds: a batch run on Study Setup still presses the hidden
-  button. Test: `web-tests/test_annotate_mode_page.py`.
+  button. Test: `web-tests/test_tagger_saga.py`.
 
   Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
   model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
@@ -4909,7 +4956,7 @@ nobody has decided: what the page does there is not a requirement yet.
   action runs (a finder, say), a photocopier's light sweeps back and forth over the image, with
   what it is doing and the elapsed time below. Set by the owner on 2026-11-10, the light is the shell's: a
   study says only that it works and what it is doing, and over an image the shell sweeps it, in every study
-  alike. Test: `web-tests/test_status_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  alike. Test: `web-tests/test_status_bar_page.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page

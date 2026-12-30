@@ -186,7 +186,7 @@ await deviceOf(page).close();
 {
   const shaOf = (name) => createHash("sha256").update(FILES.find((f) => f.name === name).bytes).digest("hex");
   const sha = { acme: shaOf("acme.png"), beta: shaOf("beta.png") };
-  settings.bytes = Buffer.from(JSON.stringify({ ...studyFile(), marks: {
+  w.rewriteFile(settings, JSON.stringify({ ...studyFile(), marks: {
     [sha.acme]: { locked: { file: "F1", by: "owner@lab.example" } },
     [sha.beta]: { gt: { file: "F2", by: "yael@lab.org" }, official: { file: "F3", by: "yael@lab.org" } } } }));
   page = await open(true);
