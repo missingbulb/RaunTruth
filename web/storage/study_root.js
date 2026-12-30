@@ -113,7 +113,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * The study as its root holds it (read())
  * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
-/** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
+/** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean, sure?: boolean }} ReadOptions */
 // who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
 /** @typedef {"owner" | "taggers"} AreasBy */
 /**
@@ -194,6 +194,14 @@ const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "applicat
 const sameText = (doc) => JSON.stringify(doc, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v));
 /** @param {RootReads} reader @param {string} id */
 const parsed = async (reader, id) => { try { return JSON.parse(await reader.text(id)); } catch { return null; } };
+// the same for what a save or an upload goes by: null only where the store says the file is not there, any other failure thrown, as
+// one not read is not an empty one (req/shell/study/one-file); name: the file's, for one that is not JSON
+/** @param {RootReads} reader @param {string} id @param {string} name */
+const parsedOrThrow = async (reader, id, name) => {
+  let text;
+  try { text = await reader.text(id); } catch (e) { if (refusalOf(e).kind === "missing") return null; throw e; }
+  try { return JSON.parse(text); } catch { throw Object.assign(new Error(`${name}, in the study's root, is damaged and could not be read, so nothing was saved. Restore an earlier version of it`), { status: 400 }); }
+};
 /** @template T @param {T} v @returns {(T & object) | null} */
 const plain = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 /** @param {unknown} v @returns {Record<string, string>} */
@@ -232,14 +240,15 @@ function numbered(index, held) {
 // what reads past what the storage layer keeps, where the reader offers that (req/shell/drive/storage)
 /** @param {RootReader} reader @param {boolean} fresh @returns {RootReads} */
 const past = (reader, fresh) => (fresh && reader.fresh) || reader;
-// The root's listing and its settings file's document, read once for every caller of the visit: {items, file, doc}
-/** @param {RootReader} reader @param {string} root @param {boolean} fresh @returns {Promise<Head>} */
-function readHead(reader, root, fresh) {
+// The root's listing and its settings file's document, read once for every caller of the visit: {items, file, doc}; sure: a
+// settings file that could not be read fails the read
+/** @param {RootReader} reader @param {string} root @param {boolean} fresh @param {boolean} [sure] @returns {Promise<Head>} */
+function readHead(reader, root, fresh, sure = false) {
   const kept = heads.get(root);
   if (!fresh && kept) return kept.value;
   const r = past(reader, fresh), value = (async () => {
     const items = await r.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
-    return { items, file, doc: file ? await parsed(r, file.id) : null };
+    return { items, file, doc: file ? await (sure ? parsedOrThrow(r, file.id, SETTINGS) : parsed(r, file.id)) : null };
   })();
   heads.set(root, { value });
   value.catch(() => { if (heads.get(root)?.value === value) heads.delete(root); });
@@ -273,18 +282,19 @@ async function foldersNow(reader, root, { fresh = false } = {}) {
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
 // past the visit's copy; fallback the values to give where the file holds none, written by the next ordinary write; previews
-// and summaries also read each named previews file's bytes (previewData) and model summary (summaryData), all in one go.
+// and summaries also read each named previews file's bytes (previewData) and model summary (summaryData), all in one go; sure
+// fails where the settings or the index file is there and could not be read, for a save to go by.
 /**
  * @param {RootReader} reader
  * @param {string} root
  * @param {ReadOptions} [options]
  * @returns {Promise<StudySettings>}
  */
-async function readNow(reader, root, { fresh = false, fallback, previews = false, summaries = false } = {}) {
+async function readNow(reader, root, { fresh = false, fallback, previews = false, summaries = false, sure = false } = {}) {
   if (fallback) fallbacks.set(root, fallback);
   const kept = known.get(root);
   if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
-  const { items, file, doc } = await readHead(reader, root, fresh);
+  const { items, file, doc } = await readHead(reader, root, fresh, sure);
   reader = past(reader, fresh);
   let indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
@@ -296,11 +306,12 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
   /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
   const [held, previewData, summaryData] = await Promise.all([
     indexFile ? limit(async () => {
-      try { return JSON.parse(await reader.text(/** @type {string} */ (indexFile))); } catch (e) {
+      try {
+        const read = await parsedOrThrow(reader, /** @type {string} */ (indexFile), IMAGES);
         // an index file deleted behind the page is forgotten, so the next ordinary write makes it again (req/shell/data/index)
-        if (refusalOf(e).kind === "missing") indexFile = null;
-        return null;
-      }
+        if (!read) indexFile = null;
+        return read;
+      } catch (e) { if (sure) throw e; return null; }
     }) : null,
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await limit(() => attempt(() => reader.bytes(id)))])).then(Object.fromEntries) : null,
     summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await limit(() => parsed(reader, id))])).then(Object.fromEntries) : null,
@@ -436,7 +447,7 @@ const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id
 async function saveNow(batch) {
   const { reader, writer, root } = batch[0];
   try {
-    const was = await readNow(reader, root, { fresh: true }), held = settingsSeen.get(root);
+    const was = await readNow(reader, root, { fresh: true, sure: true }), held = settingsSeen.get(root);
     const asking = past(reader, true);
     if (!was.file && held && asking.exists) { if (await asking.exists(held)) throw renamed(); settingsSeen.delete(root); }
     const theirs = was.file && !(await madeHere(writer, was.file));
@@ -560,7 +571,8 @@ function marksWrite({ reader, writer, root, changes }) {
 }
 
 // The marks and the stage as the settings file says them now (req/shell/extractions/lock), {marks, stage}: one download of the
-// file, by the id the visit read it by, past the visit's copy, which takes them; a root the visit has not read is listed first
+// file, by the id the visit read it by, past the visit's copy, which takes them; a root the visit has not read is listed first;
+// a file that could not be read fails it, a lock not read being no word that there is none
 /**
  * @param {RootReader} reader
  * @param {string} root
@@ -568,7 +580,7 @@ function marksWrite({ reader, writer, root, changes }) {
  */
 async function marksNow(reader, root) {
   const id = known.get(root)?.value.file;
-  const doc = id ? await parsed(past(reader, true), id) : (await readHead(reader, root, true)).doc;
+  const doc = id ? await parsedOrThrow(past(reader, true), id, SETTINGS) : (await readHead(reader, root, true, true)).doc;
   const now = { marks: locksOf(doc?.marks), stage: typeof doc?.stage === "string" ? doc.stage : null };
   const kept = known.get(root);
   if (kept && id) kept.value = { ...kept.value, ...now };
