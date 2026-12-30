@@ -1,4 +1,4 @@
-"""req/shell/image/layers, req/shell/image/markings-key: the image's layers by kind, their order and which of them show, key 2
+"""req/shell/image/layers, req/shell/image/markings-key: the image's layers by kind, their order and which of them show, key W
 included, on TestStudy in headless Chromium against a stand-in Google (image_layers_driver.mjs)."""
 import pytest
 

@@ -90,6 +90,8 @@ export interface ViewerActionSpec extends ActionSpec {
   readonly on?: string | (() => boolean);
   readonly handler?: ActionHandler;
   readonly wired?: boolean;
+  // its keycap's place in the legend: the row, and where in it
+  readonly cap?: { readonly row: "cancel" | "channels" | "views"; readonly at: number };
 }
 
 // the toolbar's Model menu (req/shell/image/toolbar)

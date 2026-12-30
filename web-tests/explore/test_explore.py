@@ -599,7 +599,7 @@ def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
         code, said = s.page('act', edge, '--double', '--expect', 'the left bar goes back')
         assert code == 0 and 'double-clicked' in said and 'did not take it' not in said, said
         judge()
-        code, said = s.page('key', '4', '--hold', '300', '--expect', 'nothing, no image is open')
+        code, said = s.page('key', 't', '--hold', '300', '--expect', 'nothing, no image is open')
         assert code == 0 and 'held the 4 key for 300 ms' in said, said
         judge()
         # a dialog over a dialog: what is in the top one can be used
@@ -643,7 +643,7 @@ def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
 @pytest.mark.chromium_only
 def test_a_world_whose_images_are_tagged_or_cut_into_tiles_shows_them(tmp_path):
     """The worlds a tip about tags or tiles is tried in: the tagged world's tags to filter by, and the tiles world's map,
-    a tile picked and begun, done once the count is checked in it, with key 4 held over it."""
+    a tile picked and begun, done once the count is checked in it, with key t held over it."""
     s = Session(tmp_path / 't', '--world', 'tagged')
     try:
         code, said = s.page('act', numbered(s.first, 'named "Open from Google Drive"'), '--expect', 'the images, with their tags')
@@ -662,7 +662,7 @@ def test_a_world_whose_images_are_tagged_or_cut_into_tiles_shows_them(tmp_path):
         assert len(re.findall(r'named "Tile \d: not started"', said)) == 9, said
         said = go(said, 'named "Tile 5: not started"', 'the middle tile, framed'); judge()
         assert 'named "Tile 5: begun"' in said, said
-        code, said = s.page('key', '4', '--hold', '300', '--expect', 'the whole image while held'); judge()
+        code, said = s.page('key', 't', '--hold', '300', '--expect', 'the whole image while held'); judge()
         assert code == 0, said
         said = go(said, 'checkbox "The count is right"', 'the tile is done'); judge()
         assert 'named "Tile 5: done"' in said, said

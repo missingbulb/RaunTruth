@@ -1,13 +1,14 @@
 // The keyboard's actions (req/shell/image/keys): what a study declares in its study.json's `actions`, and what a
 // viewer adds of its own, wired to the keys here, each listed in the keys legend at the image's bottom left while it
 // acts. A study hands over only its handlers and the states its actions wait on.
-import { el, setHTML } from "../base/dom.js";
+import { el, setHTML, nodeOf } from "../base/dom.js";
 /** @import { Markup } from "../base/dom.js" */
 import { owning } from "../base/redrawn.js";
+import { CAP_SHADES, capBody } from "./key_caps.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
 /**
  * @typedef {{ code: string, mods: string[] }} ParsedKey
- * @typedef {{ spec: ViewerActionSpec, keys: ParsedKey[], order: number, codes: string[], held: boolean, number: number | null,
+ * @typedef {{ spec: ViewerActionSpec, keys: ParsedKey[], order: number, codes: string[], held: boolean,
  *   control: () => HTMLElement | null, active: () => boolean, on: () => boolean, tile: boolean, mini: boolean,
  *   label: HTMLButtonElement, hint: HTMLElement, row: HTMLDivElement }} Action
  */
@@ -31,9 +32,8 @@ owning(actionsOwn);
  */
 function parse(key) { const parts = key.split("+"), code = /** @type {string} */ (parts.pop()); return { code, mods: parts }; }
 const hintOf = (/** @type {readonly string[]} */ keys) => { const { code, mods } = parse(keys[0]); return [...mods, nameOf(code)].join("+"); };
-// the number a view's key is on, null for a key of no number: the numbered rows lead the legend in their numbers' order
-const numberOf = (/** @type {string} */ code) => { const m = /^(?:Digit|Numpad)(\d)$/.exec(code); return m ? +m[1] : null; };
-const rank = (/** @type {{ number: number | null }} */ a) => (a.number == null ? 0 : a.number - 10);
+// the keys the shell keeps for the channels and the views, in every study
+const KEPT = /^(?:Digit[1-9]|Numpad[1-9]|Key[QWERT])$/;
 // the modifiers held with the key, those it is itself aside, exactly those it names
 /**
  * @param {ParsedKey} key
@@ -49,15 +49,15 @@ export const busy = () => !!document.querySelector("dialog[open], details.menu[o
   || [...document.querySelectorAll('[role="menu"]:not([hidden])')].some((m) => m.checkVisibility());
 const shown = (/** @type {HTMLElement | null} */ el) => !!el && !(/** @type {HTMLButtonElement} */ (el)).disabled && el.checkVisibility() && !el.closest("[inert]");
 
-// legend: the element the rows go into: the numbered views as tiles in a tray, an icon of the view over each label, the
-// other rows above it as chips; acted(id) hears each action taken by its key
+// legend: the element the rows go into, top to bottom as on a keyboard: a study's own rows as chips, Esc's keycap, the
+// channels', the views' (their picture on top, their label on the front edge), and Shift's; acted(id) hears each action taken by its key
 /**
  * @param {HTMLElement} legend
  * @param {(id: string) => void} [acted]
  */
 export function actions(legend, acted = () => {}) {
-  const tray = el("div", { className: "key-tiles" });
-  legend.append(tray);
+  const trays = { cancel: el("div", { className: "key-tiles" }), channels: el("div", { className: "key-tiles" }), views: el("div", { className: "key-tiles" }) };
+  legend.append(nodeOf(CAP_SHADES), trays.cancel, trays.channels, trays.views);
   // every action now: {spec, keys, codes, order, row, label, hint, active(), on(), control(), held: its key went down
   // and it acted}; down: the codes held now, typed in no field
   /** @type {Action[]} */
@@ -81,9 +81,7 @@ export function actions(legend, acted = () => {}) {
   function add(spec, order, signal) {
     if (typeof spec.legend !== "boolean") return console.error(`the action ${spec.id} says nothing of the legend: give it legend true or false`);
     const keys = spec.keys.map(parse);
-    const a = /** @type {Action} */ ({ spec, keys, order, codes: keys.map((k) => k.code), held: false, number: numberOf(keys[0].code) });
-    // every numbered view behaves alike: its key shows it while held, a click on its row keeps it
-    if (spec.legend && a.number != null && spec.kind !== "hold") return console.error(`the action ${spec.id} is a numbered view: give it kind hold, not ${spec.kind}`);
+    const a = /** @type {Action} */ ({ spec, keys, order, codes: keys.map((k) => k.code), held: false });
     a.control = () => (typeof spec.control === "string" ? document.querySelector(/** @type {string} */ (spec.control)) : null);
     a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()));
     a.on = () => {
@@ -92,26 +90,25 @@ export function actions(legend, acted = () => {}) {
       const c = a.control();
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!(/** @type {HTMLInputElement} */ (c)).checked);
     };
-    a.tile = a.number != null && spec.legend;
-    // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a small tile of no words
+    a.tile = !!spec.cap;
+    // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a wide keycap
     a.mini = !a.tile && !!spec.icons;
-    a.label = el("button", { type: "button", "data-log": `key.${spec.id}`, className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
+    a.label = el("button", { type: "button", "data-log": `key.${spec.id}`, className: "key-chip", help: spec.title || "" });
     if (a.tile) {
-      // the icon the shell draws of the view, and the label on its lower edge
-      a.label.append(el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
+      // the picture on the cap's top, and the label on its front
+      a.label.append(nodeOf(capBody(64)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else if (a.mini) {
-      a.label.append(el("span", { className: "key-thumb" }));
-      a.label.setAttribute("aria-label", spec.label ?? "");
+      a.label.append(nodeOf(capBody(118)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else a.label.textContent = spec.label ?? "";
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };
     a.hint = el(a.tile || a.mini ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
     a.row = el("div", { className: a.tile ? "key-row key-tile" : a.mini ? "key-row key-tile key-mini" : "key-row" }); a.row.append(a.label, a.hint);
-    if (a.tile) a.row.dataset.number = String(a.number);
-    list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
+    list.push(a); list.sort((x, y) => (x.spec.cap?.at ?? 0) - (y.spec.cap?.at ?? 0) || x.order - y.order);
     const listed = list.filter((x) => x.spec.legend);
-    tray.append(...listed.filter((x) => x.tile).map((x) => x.row));
-    legend.prepend(...listed.filter((x) => !x.tile).map((x) => x.row));
+    if (spec.cap) trays[spec.cap.row].append(...listed.filter((x) => x.spec.cap?.row === spec.cap?.row).map((x) => x.row));
+    else if (a.mini) legend.append(...listed.filter((x) => x.mini).map((x) => x.row));
+    else legend.prepend(...listed.filter((x) => !x.tile && !x.mini).map((x) => x.row));
     signal?.addEventListener("abort", () => {
       list.splice(list.indexOf(a), 1); a.row.remove();
       const c = a.control();
@@ -144,7 +141,7 @@ export function actions(legend, acted = () => {}) {
       if (a.row.hidden === on) a.row.hidden = !on;
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
-      const icon = pressed === "true" ? "on" : "off", thumb = a.mini && /** @type {HTMLElement | null} */ (a.label.firstChild);
+      const icon = pressed === "true" ? "on" : "off", thumb = a.mini && /** @type {HTMLElement | null} */ (a.label.querySelector(".key-thumb"));
       if (thumb && thumb.dataset.state !== icon) { thumb.dataset.state = icon; setHTML(thumb, /** @type {{ on: Markup, off: Markup }} */ (a.spec.icons)[icon]); }
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
       const c = a.control();
@@ -192,7 +189,11 @@ export function actions(legend, acted = () => {}) {
      */
     mount(declared, signal) {
       handlers = {}; state = {};
-      (declared || []).forEach((spec, k) => add(spec, k, signal));
+      (declared || []).forEach((spec, k) => {
+        const taken = spec.keys.find((key) => KEPT.test(key));
+        if (taken) return console.error(`the action ${spec.id} is on ${taken}, a key the shell keeps for the channels and the views: give it another`);
+        add(spec, k, signal);
+      });
       signal.addEventListener("abort", () => { handlers = {}; state = {}; paint(); for (const fn of hearing) fn(holds); });
     },
     // for the study: its handlers by action id, and its states as they change

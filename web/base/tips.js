@@ -17,7 +17,7 @@ import { html, setHTML } from "./dom.js";
 /** @typedef {"taggers" | "owners"} TipFor */
 /**
  * @typedef {{ n: number, for?: TipFor, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
- *   show?: string, demo?: "alone" | "markings" | "blink" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
+ *   show?: string, demo?: "alone" | "markings" | "blink" | "channel" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
  *   | "leftbar" | "stack" | "whole" | "turn3d" | "scroll3d" | "undo" | "resume" | "recents" | "filter" | "properties" | "download" | "offline"
  *   | "dark" | "travel" | "addstudy" | "looks" | "tagfolder" | "hide" | "sharing" | "star", link?: { words: string, href: string }, copy?: string }} Tip
  */

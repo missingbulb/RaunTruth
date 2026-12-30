@@ -104,3 +104,6 @@
 - **Rejected:** the phone world, whose every finding was accepted already
   (`req/shell/browsers/supported`).
 - **Retire when:** subagents start without the project's rules by themselves.
+
+## 2026-12-30 · reworded · the held-key example is Tile's new key, t
+- **Reason:** the view keys moved from the numbers to Q, W, E, R and T.

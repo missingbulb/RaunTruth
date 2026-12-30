@@ -374,7 +374,7 @@ owner's decisions on the stacks and the vessel model, are
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
   the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
   viewer frames as it comes to show, and No markings hides them. Side by side in 2D is the 2D viewer's, and a drag pans
-  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key 5. Where what
+  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key E. Where what
   follows says the grey picture, it reads so. **Tentative**: Model (1) in 2D shows the widths alone over black. Test:
   `studies/vascular/web-tests/test_vessel_keys_page.py`.
 
@@ -420,7 +420,8 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, the shell's key 4 shows the whole stack while held, and its row clicked keeps it (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
+  Analysis Tasks is open, the shell's key T shows the whole stack while held, and its row clicked keeps it
+  (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
   Changed by the owner on 2026-11-29: 1 was the shell's Model, which hid the model and its glyphs to show the stack
   alone, and the model alone was the Show menu's Model alone, with no key. Changed by the owner the same day, correcting
@@ -558,8 +559,12 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/web-tests/test_model_js.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, U says can't tell,
+  Space does the step; − + and ⌫ step the chosen point's width.
   <details>
+
+  Changed by the owner on 2026-12-30: can't tell is on **U**; Q until then, which the shell took for Model
+  (`req/shell/image/keys`).
 
   Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): there is no vessel chosen apart from the
   width card's, so − + and ⌫ are the card's buttons alone, on its chosen point or every point of its vessel.
@@ -578,7 +583,8 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-15, one scheme for every study's ground-truth tasks, the keys read by their place on the
   keyboard so they work in any layout: F gives the verdict the box offers first, J the other. In the four steps of
   `req/vascular/truth/tasks` (owner, 2026-11-28): F is Keep, Junction or Agree, and J is Reject, They cross or Not a
-  vessel; Q is Can't tell, on a junction or a width; − and + make the vessel's width 0.25 µm narrower or wider and ⌫
+  vessel; U is Can't tell, on a junction or a width; − and + make the vessel's width 0.25 µm narrower or wider
+  and ⌫
   puts the algorithm's back; `,` and `.` step the slices in the Missed step; Space is the step's own button, Nothing
   else missing or Tile done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
   Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`). A key
@@ -738,7 +744,9 @@ owner's decisions on the stacks and the vessel model, are
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
   1 shows the model alone and 2, the shell's No markings, hides the lines over the stack (owner, 2026-11-29,
-  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 4 (5 until the owner's renumbering of 2026-11-29) leaves the area for the whole stack while held, its row clicked keeping it, and let go returns to the
+  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key T (4 until the
+  owner's change of 2026-12-30) leaves the area for the whole stack while held, its row clicked keeping it, and
+  let go returns to the
   area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
@@ -773,7 +781,7 @@ owner's decisions on the stacks and the vessel model, are
   point's width, the other rim mirroring it, in 0.25 µm steps; clicking a dot chooses that point. − and + step the chosen
   point's width, with no point chosen every point of the vessel, and ⌫ puts it at its half-height width, measured across
   the vessel at that point. The card keeps one per vessel, without the vessel straightened or the brightness across it:
-  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (Q) records
+  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (U) records
   that on each of its points. Each change is one `set-width` GT action naming its points; a vessel from a junction to a
   junction with no point of its own is named by its segments, and the action adds the point at its middle. The grey widths view draws the rims through the points' widths and has
   no lens. Where what follows says a vessel's one width, the card's straightened vessel or profile, or a rim dragged, this
@@ -799,7 +807,7 @@ owner's decisions on the stacks and the vessel model, are
   the algorithm's. The main view draws the vessel whole, with its two rims at the width the buttons record; dragging either rim moves
   both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
-  drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
+  drew; Can't tell (U) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
   point's `width` in the model is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
   from it) or `unclear`, `um` on the first two; a vessel nobody said anything of has none, which never reads as
   agreement. The file (`req/vascular/model/ground-truth`) keeps `{um, how}` of a `measured` or `nudge` width, and of a

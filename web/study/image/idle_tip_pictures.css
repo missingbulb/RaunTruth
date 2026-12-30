@@ -7,16 +7,18 @@
 .tip-pic { width: auto; height: min(100%, 120px); aspect-ratio: 5 / 3; border-radius: 6px; flex: none; }
 .tip-bg { fill: var(--key-bg); }
 .tip-cells { fill: var(--key-cell); }
+.tip-second { fill: var(--blue); }
 .tip-marks { fill: none; stroke: var(--mark); stroke-width: 1.4; }
 .tip-model { fill: var(--pink); opacity: 0; }
 .tip-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
-.tip-demo[data-demo="alone"] .tip-key::after { content: "1"; }
-.tip-demo[data-demo="markings"] .tip-key::after, .tip-demo[data-demo="blink"] .tip-key::after { content: "2"; }
+.tip-demo[data-demo="alone"] .tip-key::after { content: "Q"; }
+.tip-demo[data-demo="markings"] .tip-key::after, .tip-demo[data-demo="blink"] .tip-key::after { content: "W"; }
+.tip-demo[data-demo="channel"] .tip-key::after { content: "1"; }
 .tip-demo[data-demo="alone"] .tip-model { animation: tip-on 2.4s infinite; }
 .tip-demo[data-demo="alone"] .tip-cells, .tip-demo[data-demo="alone"] .tip-marks { animation: tip-off 2.4s infinite; }
-.tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
+.tip-demo[data-demo="channel"] .tip-cells, .tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
 .tip-demo[data-demo="blink"] .tip-marks { animation: tip-off .5s infinite; }
-.tip-demo[data-demo="alone"] .tip-key, .tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
+.tip-demo[data-demo="alone"] .tip-key, .tip-demo[data-demo="channel"] .tip-key, .tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
 .tip-demo[data-demo="blink"] .tip-key { animation: tip-press .5s infinite; }
 @keyframes tip-on { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tip-off { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }

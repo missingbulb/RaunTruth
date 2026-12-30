@@ -293,7 +293,7 @@ export const onOf = (shell) => ({ areas: shell.tasks.areas, zum: shell.viewer.th
  */
 export function ioOf(shell) {
   const w = shell.watched, walk = () => w.get().study.walk, set = (/** @type {Walk} */ k) => w.set({ walk: k });
-  // the shell's key 4 frames the open area anew
+  // the shell's key T frames the open area anew
   const frame = () => set(changed(walk(), { reframe: walk().reframe + 1 }));
   return { model: () => modelOf(w.get()), act: shell.gt.act, walk, set, offer: (/** @type {boolean} */ on) => shell.area.current(on ? frame : null) };
 }

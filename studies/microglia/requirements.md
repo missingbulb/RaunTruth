@@ -141,7 +141,10 @@ are the study's results, so the outlines must be exact and the page gives tools 
   <details>
 
   Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Brush paints,
-  Erase cuts and keeps the part joined to the nucleus; B and E pick a tool. Each change is one GT action, `outline`, undone as any other; a cell added by a click is outlined at once
+  Erase cuts and keeps the part joined to the nucleus; B and X pick a tool (E until 2026-12-30, when the shell
+  took it for
+  3D / 2D, `req/shell/image/keys`). Each change is one GT action, `outline`, undone as any other; a cell added
+  by a click is outlined at once
   by the brightest paths from where it was clicked (`web/model/grow.js`). A third tool, Grow (a click on a process
   taking in what the soma's brightest path reaches there), was dropped by the owner on 2026-12-13 as not useful, and
   the two left became icons then, with one brush radius, 0.7 µm, and no slider or [ ] keys to change it; the history

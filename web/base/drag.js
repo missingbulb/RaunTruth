@@ -2,8 +2,8 @@
 // and Escape before the release cancels it. drag(el, down, {move, drop, cancel}) holds the pointer `down` pressed
 // on `el`: move(e) hears each move, drop(e) the release, cancel() a pointercancel or an Escape, and puts back what
 // the drag changed. After an Escape the rest of that press, its moves, its release and the click it would make,
-// reaches no one, nor does the Escape itself. Once a held pointer moves, a label at the page's bottom center says
-// so (req/shell/drag/hint) until no drag is left, but for a drag that says it only changes the view ({view: true}).
+// reaches no one, nor does the Escape itself. cancellable() says whether a held pointer has moved in a drag, but for one that
+// says it only changes the view ({view: true}), and whenCancellable(fn) hears it change (req/shell/drag/hint).
 //
 // These listeners are on the window, capturing, and added when the page first imports this module, ahead of the
 // page's own: they hear each event before any other listener can.
@@ -17,18 +17,12 @@ const live = new Map(); // pointerId → {el, move, drop, cancel, view, x, y, mo
 const cancelled = new Set(); // pointers whose press was cancelled and is not yet let go
 let eatClick = false;
 
-/** @type {HTMLDivElement | null} */
-let label = null;
-function hint() {
-  const on = [...live.values()].some((d) => d.moved && !d.view);
-  if (on && !label) {
-    label = document.createElement("div");
-    label.id = "drag-hint";
-    label.textContent = "Hit 'esc' to cancel";
-    document.body.append(label);
-  }
-  if (label) label.hidden = !on;
-}
+export const cancellable = () => [...live.values()].some((d) => d.moved && !d.view);
+/** @type {(() => void)[]} */
+const hearing = [];
+/** @param {() => void} fn */
+export function whenCancellable(fn) { hearing.push(fn); }
+const told = () => { for (const fn of hearing) fn(); };
 
 /** @param {Event} e */
 const hush = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -36,7 +30,7 @@ const hush = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 function end(id) {
   const d = /** @type {Drag} */ (live.get(id));
   live.delete(id);
-  hint();
+  told();
   if (d.el.hasPointerCapture?.(id)) d.el.releasePointerCapture(id);
   return d;
 }
@@ -45,7 +39,7 @@ addEventListener("pointermove", (e) => {
   if (cancelled.has(e.pointerId)) return hush(e);
   const d = live.get(e.pointerId);
   if (!d) return;
-  if (!d.moved && (e.clientX !== d.x || e.clientY !== d.y)) { d.moved = true; hint(); }
+  if (!d.moved && (e.clientX !== d.x || e.clientY !== d.y)) { d.moved = true; told(); }
   d.move?.(e);
 }, true);
 addEventListener("pointerup", (e) => {

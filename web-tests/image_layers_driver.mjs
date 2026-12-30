@@ -1,14 +1,14 @@
 // Drives the image's layers (req/shell/image/layers, req/shell/image/markings-key) in headless Chromium on TestStudy, against the stand-in Google
 // of stand_in_drive.mjs: the overlay's three kinds in their order, each study layer inside its kind's, a layer asked for with
 // no kind or another refused, and which kinds show in view mode, in edit mode and with the markings turned off, by the Show
-// menu's Markings or by key 2 (req/shell/image/markings-key); the 2D viewer's Model alone on 1 (req/shell/image/views-2d),
+// menu's Markings or by key W (req/shell/image/markings-key); the 2D viewer's Model alone on Q (req/shell/image/views-2d),
 // held or kept by a click, and no side by side.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_layers_driver.mjs ANSWERS STUDIES ROOT
 // How it works: past a person's acts and reads, one case calls the 2D viewer's own layer() in the page with no kind
 // and with a kind it lacks, to read the error each is refused with: no control of the page asks for a layer.
 import { fromScratch, standIn, kit, until, untilModeled, look } from "./world.mjs";
-import { legend } from "./keys_legend.mjs";
+import { views } from "./keys_legend.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });
@@ -22,20 +22,20 @@ const kinds = (page) => look(page, () => [...document.querySelectorAll("#overlay
 const shownKinds = async (page) => (await kinds(page)).filter((k) => k.shown).map((k) => k.kind).join(" ");
 const refused = (page, ...args) => look(page, (a) => { try { window.shellForTests.viewer.layer(...a); return null; } catch (e) { return e.message; } }, args);
 
-// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, whether its label lies
-// across its icon's lower edge, and what shows behind the tray
-const tiles = (page) => look(page, () => [...document.querySelectorAll(".key-tiles > .key-row")].filter((r) => r.checkVisibility()).map((r) => {
+// the keys legend's views as keycaps (req/shell/image/keys): in one row, whether its label lies
+// on its front edge, under its picture, and what shows behind the tray
+const tiles = (page) => look(page, () => [...document.querySelectorAll(".key-tiles > .key-row:not([data-ink])")].filter((r) => r.checkVisibility()).map((r) => {
   const b = r.querySelector(".key-chip"), box = b.getBoundingClientRect();
   const icon = b.querySelector(".key-thumb").getBoundingClientRect(), label = b.querySelector(".key-label").getBoundingClientRect();
   return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent,
-    top: Math.round(box.top), left: Math.round(box.left), onEdge: label.top < icon.bottom && label.bottom > icon.bottom,
+    top: Math.round(box.top), left: Math.round(box.left), onEdge: label.top >= icon.bottom - 0.5 && label.bottom <= box.bottom,
     tray: getComputedStyle(r.parentElement).backgroundColor };
 }));
 
 let page = await open(true);
 await openImage(page);
 const unmodelled = await tiles(page);
-await check(unmodelled.length === 0, "an image open with no model yet shows no view tiles: 1, 2 and 3 are hidden until there is a model", unmodelled);
+await check(unmodelled.length === 0, "an image open with no model yet shows no view tiles: Q, W and E are hidden until there is a model", unmodelled);
 await fromScratch(page, "#run", { edit: false });
 await counted(page);
 await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
@@ -49,49 +49,49 @@ await check(await shownKinds(page) === "tools model", "in view mode the tools an
 // the toolbar has no Show menu: its views are the keys legend's (req/shell/image/toolbar)
 await check(!(await page.locator("#show").count()) && !(await page.locator("#show-markings").count()), "the toolbar has no Show menu");
 
-// the numbered views (req/shell/image/keys, req/shell/image/views-2d): 1 Model alone and 2 Markings, the shell's in the
+// the views (req/shell/image/keys, req/shell/image/views-2d): Q Model alone and W Markings, the shell's in the
 // 2D viewer, and no side by side; each held shows its view until let go, and a click on its row keeps it
 const ticked = () => look(page, () => window.shellForTests.page.get("modelShown"));
 const layers = () => look(page, () => ({ image: getComputedStyle($("#base")).visibility !== "hidden" && getComputedStyle($("#shrunk")).visibility !== "hidden",
   canvases: document.querySelectorAll("#stage canvas").length }));
-let rows = await legend(page);
+let rows = await views(page);
 const drawn = await tiles(page);
 await check(drawn.length === 2 && drawn[0].top === drawn[1].top && drawn[1].left > drawn[0].left,
   "with a model, the two tiles sit in one row", drawn);
-await check(drawn.every((t) => t.onEdge && t.tray === "rgba(0, 0, 0, 0)"), "each tile's label lies across its icon's lower edge, the tray behind them clear", drawn);
-await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, Markings 2" && rows.map((r) => r.lit).join() === "false,true",
-  "with a model on the image, the keys legend lists Model on 1 and Markings on 2, only Markings blue, the markings showing", rows);
-await page.keyboard.down("Digit1");
-const alone = { look: await layers(), kinds: await shownKinds(page), lit: (await legend(page))[0].lit };
-await page.keyboard.up("Digit1");
+await check(drawn.every((t) => t.onEdge && t.tray === "rgba(0, 0, 0, 0)"), "each cap's label lies on its front edge under its picture, the tray behind them clear", drawn);
+await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model Q, Markings W" && rows.map((r) => r.lit).join() === "false,true",
+  "with a model on the image, the keys legend lists Model on Q and Markings on W, only Markings blue, the markings showing", rows);
+await page.keyboard.down("KeyQ");
+const alone = { look: await layers(), kinds: await shownKinds(page), lit: (await views(page))[0].lit };
+await page.keyboard.up("KeyQ");
 await check(!alone.look.image && alone.kinds === "tools model" && alone.lit && (await layers()).image,
-  "1 held hides the image and keeps the model over it, its row blue; let go, the image is back", alone);
+  "Q held hides the image and keeps the model over it, its row blue; let go, the image is back", alone);
 await page.click("#alone-key");
 const keptAlone = await layers();
 await page.click("#alone-key");
 await check(!keptAlone.image && (await layers()).image, "a click on Model keeps the model alone, another shows the image again", keptAlone);
 const one = await layers();
-await page.keyboard.down("Digit3");
+await page.keyboard.down("KeyE");
 const side = { look: await layers(), kinds: await shownKinds(page) };
-await page.keyboard.up("Digit3");
+await page.keyboard.up("KeyE");
 await check(side.look.image && side.look.canvases === one.canvases && side.kinds === "tools model" && !(await page.locator("#side-key").count()),
-  "there is no side by side: 3 on a flat image shows nothing else", side);
-await page.keyboard.down("Digit2");
-const bare = { kinds: await shownKinds(page), ticked: await ticked(), lit: (await legend(page))[1].lit };
-await page.keyboard.up("Digit2");
-await check(bare.kinds === "tools" && !bare.ticked && !bare.lit && await shownKinds(page) === "tools model" && await ticked() && (await legend(page))[1].lit,
-  "2 held hides the markings, Markings unticked in the menu and off in the legend; let go, they are back, both on again", bare);
-await page.keyboard.press("Numpad2");
-await check(await shownKinds(page) === "tools model", "2 pressed and let go on the number pad leaves the markings as they were", await kinds(page));
+  "there is no side by side: E on a flat image shows nothing else", side);
+await page.keyboard.down("KeyW");
+const bare = { kinds: await shownKinds(page), ticked: await ticked(), lit: (await views(page))[1].lit };
+await page.keyboard.up("KeyW");
+await check(bare.kinds === "tools" && !bare.ticked && !bare.lit && await shownKinds(page) === "tools model" && await ticked() && (await views(page))[1].lit,
+  "W held hides the markings, Markings unticked in the menu and off in the legend; let go, they are back, both on again", bare);
+await page.keyboard.press("w");
+await check(await shownKinds(page) === "tools model", "W pressed and let go leaves the markings as they were", await kinds(page));
 await page.click("#markings-key");
-rows = await legend(page);
+rows = await views(page);
 await check(await shownKinds(page) === "tools" && !rows[1].lit && !(await ticked()), "clicking Markings hides the model, its tile off", { kinds: await kinds(page), rows });
 await page.click("#markings-key");
-await check(await shownKinds(page) === "tools model" && (await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, its tile with them", await kinds(page));
+await check(await shownKinds(page) === "tools model" && (await views(page))[1].lit && await ticked(), "clicking it again shows the markings, its tile with them", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "and again hides them", await kinds(page));
 
-// edit mode: the model off stays off, its edit glyphs with it; 1 shows both, the selected mark's ring among the glyphs
+// edit mode: the model off stays off, its edit glyphs with it; W shows both, the selected mark's ring among the glyphs
 await page.click("#edit-mode");
 await until(page, () => document.documentElement.hasAttribute("data-annotating"));
 await untilModeled(page, "teststudy");
