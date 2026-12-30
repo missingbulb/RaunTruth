@@ -15,7 +15,7 @@ import { unescaped } from "./length_units.js";
  * }} Ifd
  */
 /**
- * @typedef {{ info?: string, labels?: string[], ranges?: number[], luts?: Uint8Array[], props?: string[] }} ImageJMeta
+ * @typedef {{ info?: string, labels?: string[], ranges?: number[], luts?: Uint8Array[], props?: string[], other?: string[] }} ImageJMeta
  * @typedef {Omit<ImageJMeta, "luts"> & { luts?: (Uint8Array | number[])[] }} PlanesMeta
  * @typedef {{
  *   W: number, H: number, bps: number, sampleFormat: number, C: number, Z: number, T: number,
@@ -40,7 +40,9 @@ const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 
  */
 function value(v, type, count, at, little) {
   const bytes = new Uint8Array(v.buffer, v.byteOffset + at, count * SIZE[type]);
-  if (type === 2) return new TextDecoder("latin1").decode(bytes).replace(/\0+$/, "");
+  if (type === 2) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/\0+$/, ""); } catch { return new TextDecoder("latin1").decode(bytes).replace(/\0+$/, ""); }
+  }
   if (type === 1 || type === 7) return bytes;
   /** @type {(number | Rational)[]} */
   const out = [];
@@ -208,15 +210,18 @@ async function decodePage(buf, page, little) {
 
 // ImageJ's own metadata, tags 50838 and 50839: its Info, each plane's label, the display ranges, the LUTs and its
 // properties
-/** @type {Readonly<Record<keyof ImageJMeta, number>>} */
+/** @type {Readonly<Record<"info" | "labels" | "ranges" | "luts" | "props", number>>} */
 const IJ = { info: 0x696e666f, labels: 0x6c61626c, ranges: 0x72616e67, luts: 0x6c757473, props: 0x70726f70 };
+// its regions and its overlay, bytes the page reads nothing of
+/** @type {Record<number, string>} */
+const IJ_BYTES = { 0x726f6920: "Region of interest", 0x6f766572: "Overlay" };
 /**
  * @param {number[] | undefined} counts
  * @param {Uint8Array | undefined} data
  * @param {boolean} little
  * @returns {ImageJMeta}
  */
-function readIJ(counts, data, little) {
+export function readIJ(counts, data, little) {
   /** @type {ImageJMeta} */
   const out = {};
   if (!counts || !data || data.length < 4) return out;
@@ -225,7 +230,8 @@ function readIJ(counts, data, little) {
   for (let h = 4; h + 8 <= counts[0]; h += 8) {
     const type = v.getUint32(h, little), n = v.getUint32(h + 4, little), items = [];
     for (let i = 0; i < n; i++, k++) { items.push(data.subarray(at, at + counts[k])); at += counts[k]; }
-    const key = /** @type {(keyof ImageJMeta)[]} */ (Object.keys(IJ)).find((name) => IJ[name] === type);
+    if (IJ_BYTES[type]) (out.other ??= []).push(IJ_BYTES[type]);
+    const key = /** @type {(keyof typeof IJ)[]} */ (Object.keys(IJ)).find((name) => IJ[name] === type);
     if (key === "info") out.info = utf16.decode(items[0]);
     else if (key === "labels") out.labels = items.map((b) => utf16.decode(b));
     else if (key === "props") out.props = items.map((b) => utf16.decode(b));

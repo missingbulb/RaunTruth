@@ -1,16 +1,14 @@
 @layer setup {
 /* Study Setup's Permissions panel (data-panel=permissions): its own rules */
 
-/* a correction is a card of one line, the item, what to change and its Fix or its link; unfolded, the rest */
-#sharing-corrections .sharing-correction { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
-#sharing-corrections .sharing-how { flex: 1 1 0; min-width: 0; }
-#sharing-corrections .sharing-correction > :is(button, a) { flex: none; margin: 0; line-height: 20px; white-space: nowrap; }
-#sharing-corrections .sharing-line { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; line-height: 20px; white-space: nowrap; }
-#sharing-corrections .sharing-line::-webkit-details-marker { display: none; }
-#sharing-corrections .sharing-line::before { content: "\25B8"; flex: none; width: 1em; color: var(--accent); }
-#sharing-corrections details[open] > .sharing-line::before { content: "\25BE"; }
-#sharing-corrections .sharing-item { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#sharing-corrections .sharing-change { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a row an item: its name, who may open it, OK or the button that puts it right; what is to change under it, unfolding to why */
+#sharing-corrections .sharing-row { border-top: 1px solid var(--line); padding: 5px 0; }
+#sharing-corrections .sharing-at { display: flex; align-items: center; gap: 12px; min-height: 28px; }
+#sharing-corrections .sharing-item { flex: 0 1 14ch; min-width: 0; overflow-wrap: anywhere; }
+#sharing-corrections .sharing-access { flex: 1 1 0; min-width: 0; color: var(--dim); }
+#sharing-corrections .sharing-at > :last-child { flex: none; margin: 0; white-space: nowrap; }
+#sharing-corrections .sharing-ok { color: var(--done-ink); }
+#sharing-corrections summary { line-height: 20px; cursor: pointer; color: var(--warn); }
 #sharing-corrections .sharing-body { padding: 2px 0 4px 1.5em; }
 #sharing-corrections .sharing-body > * { margin: 4px 0; }
 

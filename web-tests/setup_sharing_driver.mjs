@@ -38,13 +38,14 @@ const settled = async (page, was = 0) => check(await look(page, (n) => $("#shari
 const checks = (page) => look(page, () => +$("#sharing-box").dataset.checks);
 const shown = (page) => look(page, () => ({
   state: $("#sharing-state").textContent,
+  rows: [...document.querySelectorAll("#sharing-corrections > .sharing-row")].map((li) => [".sharing-item", ".sharing-access", ".sharing-ok"].map((q) => li.querySelector(q)?.textContent ?? "").join(" | ")),
   corrections: [...document.querySelectorAll("#sharing-corrections .sharing-correction")].map((li) => ({
-    item: li.querySelector(".sharing-item").textContent, change: li.querySelector(".sharing-change").textContent,
-    where: li.querySelector("a.sharing-where")?.href ?? null, pictures: li.querySelectorAll("img").length,
+    item: li.closest(".sharing-row").querySelector(".sharing-item").textContent, change: li.querySelector(".sharing-change").textContent,
+    where: li.closest(".sharing-row").querySelector("a.sharing-item").href, pictures: li.querySelectorAll("img").length,
     height: li.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(li.querySelector("summary")).lineHeight),
     pictureShown: [...li.querySelectorAll("img")].some((i) => i.checkVisibility()),
     inSummary: li.querySelectorAll("summary :is(button, a, input, select)").length,
-    fix: !!li.querySelector("button.sharing-fix"), refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
+    fix: li.closest(".sharing-row").querySelector("button.sharing-fix")?.dataset.key === li.dataset.key, refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
 }));
 // the words the panel shows that are a value's own name and nothing a person wrote: a missing part drawn as text
 const stray = (page) => look(page, () => {
@@ -56,6 +57,15 @@ const clean = async (page, where) => { const found = await stray(page); await ch
 const permissionWrites = () => w.driveWrites().filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
+// the dialog a Fix opens, in the order it is read: the change, then the sharing after it, then as it is before
+const LINK = "Anyone with the link", NAMED = "Restricted";
+const asked = (page) => look(page, () => {
+  const text = (q) => [...document.querySelectorAll(`#sharing-dlg ${q}`)].filter((e) => e.checkVisibility()).map((e) => e.textContent);
+  const tops = ["change", "after", "before"].map((p) => $(`#sharing-dlg-${p}`).getBoundingClientRect().top);
+  return { open: $("#sharing-dlg").open, title: text("h2").join(), go: text("#sharing-dlg-go").join(), change: text("#sharing-dlg-change strong, #sharing-dlg-change .role").join(": "),
+    after: text("#sharing-dlg-after .general strong").join(), before: text("#sharing-dlg-before strong, #sharing-dlg-before .role").join(": "), inOrder: tops[0] < tops[1] && tops[1] < tops[2],
+    people: [...document.querySelectorAll("#sharing-dlg-after .person")].map((l) => [l.querySelector(".who > span"), l.querySelector(".role")].map((e) => e.textContent).join(": ")).sort(), items: document.querySelectorAll("#sharing-dlg [data-access]").length };
+});
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 // a case on a page already open: the sharing seeded as it needs, then changed by tweak(), and Check again pressed, which reads the
 // stage and the sharing anew
@@ -63,21 +73,28 @@ const reseeded = async (page, seeds, tweak = () => {}) => { await idle(page); se
 
 // a Develop root shared by link: one correction, naming the root; the pictures and the link to its sharing dialog with it
 let page = await opened({ root: "link" });
-await check(await page.locator("#people-list .people-link").count() === 1, "anyone with the link is said once, beside the table");
 let s = await shown(page);
+await check(s.rows.join("; ") === `Study's root | ${LINK} can view | ; "Data" folder | ${LINK} can view | \u2713 OK; Settings file | ${LINK} can view | \u2713 OK; Index file | ${LINK} can view | \u2713 OK`,
+  "each folder and file has its row, saying who may open it, and OK where that is as the stage needs", s.rows);
 await check(s.corrections.length === 1 && /root/i.test(s.corrections[0].item) && s.corrections[0].change === "Make it shared with named people only",
   "a Develop root shared by link: one correction, naming the root, Make it shared with named people only", s);
 await check(s.corrections[0].where === link(ROOT) && s.corrections[0].pictures >= 1 && s.corrections[0].fix, "it holds a link to the root's sharing dialog, a picture and a Fix button", s.corrections[0]);
 await check(s.corrections.every((c) => c.height <= 1.6 * c.lineHeight && !c.pictureShown), "each correction is one card of one line, its picture not shown while it is folded", s.corrections);
 await check(s.corrections.every((c) => c.inSummary === 0), "the line that unfolds a card holds no control of its own: its Fix stands beside it", s.corrections);
 await clean(page, "a card folded, the root shared by link");
-await page.click("#sharing-corrections .sharing-correction summary .sharing-item");
+await page.click("#sharing-corrections .sharing-correction summary");
 s = await shown(page);
 await check(s.corrections[0].pictureShown && s.corrections[0].height > 1.6 * s.corrections[0].lineHeight, "unfolding the card shows the picture of Drive's dialog", s.corrections[0]);
 await clean(page, "a card unfolded");
 await page.click("#sharing-corrections .sharing-fix");
-await clean(page, "a card asking to confirm");
-await page.click("#sharing-corrections .sharing-confirm-cancel");
+let ask = await asked(page);
+await check(ask.open && ask.title === "Restrict the study's root" && ask.go === "Restrict" && ask.change === `${LINK}: Viewer` && ask.inOrder,
+  "Fix opens a dialog that leads with the change it makes, then what it leaves, then what is there now", ask);
+await check(ask.after === NAMED && ask.before === `${LINK}: Viewer`, "the general access after it, and before", ask);
+await check(ask.people.join() === `${EMAIL} (you): Editor`, "and of each person who keeps access, and as what", ask.people);
+await check(ask.items === 2, "the dialog speaks of the one item, after and before, and of no other", ask.items);
+await page.click("#sharing-dlg-cancel");
+await check(!(await asked(page)).open && await look(page, () => document.activeElement?.classList.contains("sharing-fix")), "Cancel closes it, the keyboard back on the Fix");
 // the Develop cases that follow run on this page, each seeded and checked again
 const develop = page;
 
@@ -101,14 +118,14 @@ await check(s.corrections.length === 2 && /settings file/i.test(s.corrections[1]
   "an unreadable settings file and a data folder no one but the link may write: each its correction, the data folder's with no Fix", s);
 await check(s.corrections.every((c) => c.height <= 1.6 * c.lineHeight), "the card with no Fix is one line too, its link on it", s.corrections);
 await check(s.corrections.every((c) => c.inSummary === 0), "and its link stands beside the line that unfolds it, not in it", s.corrections);
-await page.click("#sharing-corrections .sharing-correction summary .sharing-item");
+await page.click("#sharing-corrections .sharing-correction summary");
 await clean(page, "a card with no Fix, unfolded");
 await check(!/Analysis/.test(JSON.stringify(s)), "no correction names an Analysis folder", s);
 
 // everything right
 await reseeded(page, {});
 s = await shown(page);
-await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "everything right: Sharing is as this stage needs, and no correction", s);
+await check(s.corrections.length === 0 && s.rows.length === 4 && s.rows.every((r) => / OK$/.test(r)) && /Sharing is as this stage needs/.test(s.state), "everything right: Sharing is as this stage needs, every row OK", s);
 
 // Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models;
 // read after Check again, which reads the settings file and its folders afresh
@@ -118,15 +135,15 @@ const table = await look(page, () => ({
   rows: Object.fromEntries([...document.querySelectorAll("#people-list table tbody tr")].map((tr) => [tr.dataset.email,
     Object.fromEntries([...tr.querySelectorAll("td[data-level]")].map((td) => [td.dataset.level, td.textContent.trim()]))])),
   corner: document.querySelector("#people-list table thead tr").firstElementChild.tagName,
-  links: [...document.querySelectorAll("#people-list a")].map((a) => a.href), anyone: document.querySelectorAll("#people-list .people-link").length }));
+  links: [...document.querySelectorAll("#sharing-corrections a.sharing-item")].map((a) => a.href), access: $("#sharing-corrections .sharing-access").textContent }));
 await check(JSON.stringify(table.heads.slice(-3)) === JSON.stringify(["Sees", "Submits models", "Manages"]), "the table has the three column heads Sees, Submits models, Manages", table.heads);
 await check(JSON.stringify(Object.entries(table.rows).sort()) === JSON.stringify([
   [EMAIL, { sees: "\u2713", submits: "", manages: "\u2713" }], [Y, { sees: "\u2713", submits: "\u2713", manages: "" }], [Z, { sees: "\u2713", submits: "1 of 2", manages: "" }]].sort()),
   "one row per person holding a level, a mark where they hold it, and the number of folders for a part of Submits models", table.rows);
-await check(table.links.includes(link(ROOT)) && table.links.includes(link(DATA)) && table.links.includes(link(MORE)), "and links to the sharing dialog of the root and of each data folder", table.links);
+await check(table.links.includes(link(ROOT)) && table.links.includes(link(DATA)) && table.links.includes(link(MORE)), "and above it each row's name opens the sharing dialog of its item", table.links);
 await check(table.corner === "TD", "the table's corner, over the people, is no heading", table.corner);
 await clean(page, "the table of people");
-await check(table.anyone === 0, "nobody is said to read the root by link where the root is named people only", table.anyone);
+await check(table.access === NAMED, "a root for named people only is said to be Restricted", table.access);
 await reseeded(page, { members: [EMAIL, Y], writing: [Y] });
 await idle(page);
 
@@ -147,16 +164,16 @@ await check(w.driveCalls().some((c) => /\/permissions/.test(c.url)) && w.driveCa
 page = await opened({ stage: "Review" });
 const review = page;
 await page.click("#sharing-corrections .sharing-fix");
-const asks = await look(page, () => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
-await check(/anyone with the link/i.test(asks), "Fix asks to confirm, saying what will change", asks);
-await page.click("#sharing-corrections .sharing-confirm-cancel");
+ask = await asked(page);
+await check(ask.title === "Share the study's root by link" && ask.change === `${LINK}: Viewer` && ask.after === LINK && ask.before === NAMED, "Fix asks to confirm, showing the root before and after", ask);
+await page.click("#sharing-dlg-cancel");
 s = await shown(page);
 await check(permissionWrites().length === 0 && s.corrections.length === 1 && s.corrections[0].fix, "Cancel writes nothing, and the correction keeps its Fix", s);
 
 // Fix, then Confirm: exactly one permission write, on the root, and the correction clears
 const n = await checks(page);
 await page.click("#sharing-corrections .sharing-fix");
-await page.click("#sharing-corrections .sharing-confirm-go");
+await page.click("#sharing-dlg-go");
 await settled(page, n);
 s = await shown(page);
 await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && w.driveShared().find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
@@ -167,50 +184,85 @@ page = develop;
 await reseeded(page, { root: "link" });
 const m = await checks(page);
 await page.click("#sharing-corrections .sharing-fix");
-await page.click("#sharing-corrections .sharing-confirm-go");
+await page.click("#sharing-dlg-go");
 await settled(page, m);
 s = await shown(page);
 await check(JSON.stringify(w.driveUnshared()) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", w.driveUnshared());
 await check(s.corrections.length === 0, "and the correction clears", s);
 
-// anyone with the link may edit a data folder: a correction taking that off, not a writer; Fix removes that one permission, then a link that reads is offered
+// anyone with the link may edit a data folder: a correction taking that off, not a writer; the one press leaves a link that reads
 await reseeded(page, { writing: [EMAIL] }, () => { dataFolder.public(); dataFolder.linkEditable(); });
 s = await shown(page);
 await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Take off the link's edit access" && s.corrections[0].fix,
   "anyone with the link may edit the data folder: one correction, with a Fix", s);
 const q = await checks(page), wrote = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
-await check(/no longer edit/i.test(await page.textContent("#sharing-corrections .sharing-confirm p")) && permissionWrites().length === wrote, "Fix asks to confirm, saying the link will no longer edit, and writes nothing yet");
-await page.click("#sharing-corrections .sharing-confirm-go");
+ask = await asked(page);
+await check(ask.change === `${LINK}: Viewer` && ask.after === LINK && ask.before === `${LINK}: Editor` && permissionWrites().length === wrote,
+  "Fix asks to confirm, the link going from editing to viewing, and writes nothing yet", ask);
+await page.click("#sharing-dlg-go");
 await settled(page, q);
 s = await shown(page);
-await check(JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", w.driveUnshared());
-await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
+await check(permissionWrites().slice(wrote).map((x) => x.slice(0, 2).join(" ")).join() === "unshare Data,share Data" && w.driveShared().at(-1)[1].role === "reader",
+  "Confirm: the link that edits taken off, and one that only reads put in its place", permissionWrites().slice(wrote));
+await check(s.corrections.length === 0, "and nothing is left to change", s);
 dataFolder.public();
 
-// a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
-await reseeded(page, { root: "link" }, () => study.sharedAsItsFolder());
+// items with no link of their own lose the root's: the one press shares each by link again
+await reseeded(page, { root: "link", writing: [EMAIL, Y] }, () => { studyRoot.readableBy(Y); studyRoot.public(); for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
-const foretold = await page.textContent("#sharing-corrections .sharing-confirm p");
-await check(/settings file/i.test(foretold) && /shared by link/i.test(foretold), "the root's confirmation says the settings file will then be shared by link itself", foretold);
-await page.click("#sharing-corrections .sharing-confirm-go");
+ask = await asked(page);
+await check(ask.people.join() === [`${EMAIL} (you): Editor`, `${Y}: Viewer`].sort().join(), "and everyone named on the item, who keeps access", ask.people);
+await page.click("#sharing-dlg-go");
 await settled(page, both);
 s = await shown(page);
-await check(JSON.stringify(permissionWrites().slice(wroteBefore)) === JSON.stringify([["unshare", "Study folder one"], ["share", "rauntruth-study.json"]]),
-  "the one Confirm takes the link off the root and shares the settings file by link", permissionWrites().slice(wroteBefore));
-await check(s.corrections.length === 0, "and nothing is left to change", s);
+const wroteAll = w.driveWrites().filter((x) => x[0] === "share" || x[0] === "unshare").slice(-4).map((x) => x.slice(0, 2).join(" "));
+await check(permissionWrites().length === wroteBefore + 3 && wroteAll[0] === "unshare Study folder one"
+  && JSON.stringify(wroteAll.slice(1).sort()) === JSON.stringify(["share Data", "share RaunTruth-images.json", "share rauntruth-study.json"]),
+  "the one press takes the link off the root and shares the data folder and both files by link", wroteAll);
+await check(s.corrections.length === 0 && s.rows.filter((r) => / OK$/.test(r)).length === 4, "and nothing is left to change, every row OK", s);
+// an item that loses its link with the root's edit link is shown as one that edits
+await reseeded(page, { root: "link" }, () => { studyRoot.linkEditable(); indexFile.private(); });
+await page.click(`#sharing-corrections .sharing-fix[data-key="root:${ROOT}:unshare"]`);
+ask = await asked(page);
+await check(ask.change === `${LINK}: Editor`,
+  "an editing link on the root is shown as one", ask);
+await page.click("#sharing-dlg-cancel");
+// Drive refusing the link that reads, the one that edits already off: the folder's row offers to share it by link
+await reseeded(page, { writing: [EMAIL, Y] }, () => dataFolder.linkEditable());
+const half = await checks(page), given = held();
+w.driveHolds((c) => (c.method === "POST" && /\/permissions/.test(c.url) ? given.hold() : null));
+await page.click("#sharing-corrections .sharing-fix");
+await expecting(/403|not shared/i, async () => {
+  await unsettled(page).click("#sharing-dlg-go");
+  await given.asked;
+  w.driveRefusesSharing(true).driveHolds(null);
+  given.release();
+  await until(page, (was) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > was, half);
+});
+s = await shown(page);
+await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link" && s.corrections[0].fix, "the link that reads refused: the row shows it is still to share, with its Fix", s);
 await deviceOf(page).close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
 page = review;
+// the root's own link, which may edit it: one press leaves it, and what it opened, read by link
+await reseeded(page, { stage: "Review", root: "link" }, () => { studyRoot.linkEditable(); for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
+const narrowed = await checks(page), wroteThen = permissionWrites().length;
+await page.click(`#sharing-corrections .sharing-fix[data-key="root:${ROOT}:unshare"]`);
+await page.click("#sharing-dlg-go");
+await settled(page, narrowed);
+s = await shown(page);
+await check(permissionWrites().slice(wroteThen, wroteThen + 2).map((x) => x.slice(0, 2).join(" ")).join() === "unshare Study folder one,share Study folder one" && s.corrections.length === 0,
+  "a root its link may edit: one press leaves it to be viewed by link, and nothing is left to change", { s, wrote: permissionWrites().slice(wroteThen) });
 await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
 w.driveRefusesSharing(true);
 const k = await checks(page);
-await page.click("#sharing-corrections .sharing-correction:first-child .sharing-fix");
+await page.click("#sharing-corrections .sharing-row:first-child .sharing-fix");
 await expecting(/403/, async () => {
-  await page.click("#sharing-corrections .sharing-confirm-go");
+  await page.click("#sharing-dlg-go");
   await settled(page, k);
 });
 s = await shown(page);
@@ -252,8 +304,8 @@ const recheckCut = async () => {
 };
 // a correction's Fix pressed and confirmed; held: the confirmation ends as soon as it is pressed
 const fixKey = async (key, { held: on = false } = {}) => {
-  await page.click(`#sharing-corrections [data-key="${key}"] .sharing-fix`);
-  await (on ? unsettled(page) : page).click(`#sharing-corrections [data-key="${key}"] .sharing-confirm-go`);
+  await page.click(`#sharing-corrections .sharing-fix[data-key="${key}"]`);
+  await (on ? unsettled(page) : page).click("#sharing-dlg-go");
 };
 // a Fix confirmed, waited on until its change is answered and the check that follows it has begun
 const fixedOnly = async (key) => {
@@ -262,7 +314,7 @@ const fixedOnly = async (key) => {
   await until(page, (was) => $("#sharing-box").dataset.state === "checking" || +$("#sharing-box").dataset.checks > was, n);
   return n;
 };
-const placesSaid = () => look(page, () => [...document.querySelectorAll("#people-list .people-where a")].map((a) => a.textContent));
+const placesSaid = () => look(page, () => [...document.querySelectorAll("#sharing-corrections .sharing-item")].map((a) => a.textContent));
 let back;
 // the network back: the account's roles asked again, and the network gone again under that read
 await deviceOf(page).goesOffline(page);
@@ -277,7 +329,7 @@ await expecting(/not read|not synced|offline|disconnected/i, async () => {
   await covering(page, "sharing.names", "id", "offline", async () => {
     back = await recheckCut();
     const said = await placesSaid();
-    await check(said.includes("data sharing") && !said.includes("More images sharing"), "the folders' names not read, offline: a folder stands under the word data", said);
+    await check(said.includes('"data" folder') && !said.includes('"More images" folder'), "the folders' names not read, offline: a folder stands under the word data", said);
   });
   await back();
   await covering(page, "sharing.permissions", "listing", "offline", async () => {

@@ -1,6 +1,6 @@
 @layer setup {
 /* Study Setup's Image View Defaults panel (data-panel=view_defaults): the study page's channel control, a block for each channel */
-.view-channels { display: grid; grid-template-columns: var(--channel-tracks) minmax(0, 2fr); gap: 10px 6px; font-size: var(--fs-8); }
+.view-channels { display: grid; grid-template-columns: auto auto minmax(60px, 100px) auto minmax(0, 1fr); gap: 10px 6px; font-size: var(--fs-8); }
 .view-channels:empty { display: none; }
 /* a channel's own block, its control's columns in line with the other blocks' */
 .view-channel { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 8px 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
@@ -8,9 +8,10 @@
 .view-control > .channel { grid-template-columns: subgrid; }
 #image-view .hint { margin: 0; }
 #view-guess { justify-self: start; }
-#view-pixel button { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-#view-pixel button[aria-disabled=true] { cursor: default; }
-#view-pixel .share { flex: 0 1 150px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--warn); }
+.pixel-sizes { display: flex; align-items: center; gap: 16px; }
+#view-pixel .sizes { display: flex; align-items: center; gap: 8px; }
+#view-pixel .share { width: 150px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--warn); }
 #view-pixel .share i { display: block; height: 100%; background: var(--yes); }
-.view-field { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.view-field { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
+.view-control .view-name { flex: 1; width: 11ch; min-width: 0; padding-block: 3px; }
 }

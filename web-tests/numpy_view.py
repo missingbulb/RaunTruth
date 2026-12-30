@@ -163,6 +163,9 @@ class View:
         field = f'{W * x:.1f} × {H * y:.1f} µm ({W} × {H} px)' if x and y else f'{W} × {H} px'
         pixel = [['Pixel', f'{x:.4f} µm' if x == y else f'{x:.4f} × {y:.4f} µm']] if x and y else []
         shown = str(n) if n == len(chans) else f'{n}, the first {len(chans)} shown'
-        self.info = [['Field', field]] + pixel + [['Depth', bits]] + ([['Slices', str(self.Z)]] if self.Z > 1 else []) + [['Channels', shown]]
+        # a photo's red, green and blue go unnamed; what a fluorescence file calls its channels is said
+        if own == 'triangle' and any(c.get('name') for c in self.channels):
+            shown += ': ' + ', '.join(c.get('name') or 'unnamed' for c in self.channels)
+        self.info = [['Field', field]] + pixel + [['Depth', bits]] + ([['Slices', str(self.Z)]] if self.Z > 1 else []) + ([['Z-step', f'{self.spacing:g} µm']] if self.Z > 1 and self.spacing else []) + [['Channels', shown]]
         if saved:
             self.info.append(['Saved by', saved])

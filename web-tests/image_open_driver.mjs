@@ -20,7 +20,7 @@ for (const job of JSON.parse(fs.readFileSync(process.argv[2], "utf8"))) {
   try {
     const rule = job.order && (await import(pathToFileURL(path.resolve(job.order)).href)).order;
     const bytes = new Uint8Array(fs.readFileSync(job.file)), view = job.view || {};
-    const im = inOrder(job.rgba ? withDetails(bytes, fromPixels(job.W, job.H, new Uint8Array(fs.readFileSync(job.rgba)), view, greyFile(bytes)), view)
+    const im = inOrder(job.rgba ? await withDetails(bytes, fromPixels(job.W, job.H, new Uint8Array(fs.readFileSync(job.rgba)), view, greyFile(bytes)), view)
       : await openImage(bytes, view), rule);
     fs.writeFileSync(job.planes, im.planes);
     if (im.volume) fs.writeFileSync(job.volume, im.volume);
