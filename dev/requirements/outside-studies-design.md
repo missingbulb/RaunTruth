@@ -93,6 +93,8 @@ own repos load unsandboxed from a short list meanwhile; that was a second way of
 
 ### Pillar 3: sandbox and study API
 
+Tracked, with its steps and open questions, in #1879.
+
 - **The algorithm.** One worker the browser refuses network to (#1678): the image and settings in, a model out.
   Because it reaches nothing, any package may run in it; the hashed list is for repeatable runs, not for safety.
 - **The page parts.** The tagging tools and the summary box each draw inside a sandboxed `iframe`
