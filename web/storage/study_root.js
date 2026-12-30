@@ -680,7 +680,12 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
   let file = was.file ? { id: was.file } : null;
   // the settings file written only where its document changed (req/setup/open-reads)
   if (was.file) { if (owed.has(was.file) || sameText(doc) !== sameText(was.doc)) {
-    try { await over(was.file, doc, { name: SETTINGS, folder: root }); } catch (e) { if (!held || refusalOf(e).kind !== "missing") throw e; gone = true; }
+    try { await over(was.file, doc, { name: SETTINGS, folder: root }); } catch (e) {
+      const o = refusalOf(e);
+      // one in the store's bin still holds the study, so it is told of, and none is made in its place
+      if (!held || o.kind !== "missing" || o.binned) throw e;
+      gone = true;
+    }
   } }
   else {
     const made = await writer.create(root, SETTINGS, json(doc)).orThrow();
