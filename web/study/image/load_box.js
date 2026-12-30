@@ -23,7 +23,7 @@ export const RECENT_TAGS = "rauntruth-recent-tags";
 const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/store_contract.js" */
-/** @import { Store } from "../../storage/storage.js" */
+/** @import { StudyStore } from "../../storage/study_store.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "../../shell/image_dialog.js" */
 
@@ -42,7 +42,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   st: Pick<ShellState, "kept" | "source" | "img">,
  *   peek: () => PeekPush,
  *   status: (text: string, err?: boolean) => void,
- *   remote: Store,
+ *   remote: StudyStore,
  *   signIn: { renew(): void },
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
@@ -84,7 +84,7 @@ export function loadBox(shell) {
     if (!rows) /** @type {HTMLDetailsElement} */ ($("#file-box")).open = false;
   }
   // where the study opens images from (req/shell/load/from): Load at the box's foot for this computer alone; else the
-  // image selector on its top line, with the computer's button where it opens local files and the remote store's button
+  // image selector on its top line, with the store's button, a drop-down where it opens from more than one place
   const fromRemote = () => remote.study(shell.manifest).opens;
   const fromLocal = () => !!shell.manifest?.files.from.includes("local");
   // the browser keeps a reference to a file a page chose only where the page chooses it itself (Chrome and Edge)
@@ -100,13 +100,25 @@ export function loadBox(shell) {
     return [...recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))), ...local].sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity)).slice(0, RECENT_KEEP);
   }
   // the control the Load image step points at, and the one held while an image opens
-  const loadButton = () => (!fromRemote() ? "#load-main" : recentAll().length ? "#image-pick" : fromLocal() ? "#load-main" : "#load-remote");
+  const loadButton = () => (!fromRemote() ? "#load-main" : recentAll().length ? "#image-pick" : "#load-remote");
   const loadHolder = () => $(fromRemote() ? "#image-pick" : "#load-main");
+  /** @param {string} kind @param {string} logo @param {string} name @param {string} unready why it cannot be opened from, "" where it can */
+  const way = (kind, logo, name, unready) => {
+    const b = el("button", { type: "button", "data-from": kind, "data-log": "load-from", disabled: !!unready });
+    if (unready) b.dataset.help = unready;
+    setHTML(b, html`<svg viewBox="0 0 24 21" aria-hidden="true"><use href="#${logo}"/></svg>${name}`);
+    b.onclick = () => { /** @type {HTMLDetailsElement} */ ($("#load-from")).open = false; if (kind === "local") fromComputer(); else fromStore(kind); };
+    return b;
+  };
   // the controls to load with take the study's form, and show only once they have one (req/shell/load/from)
   function placeLoad() {
-    const from = /** @type {HTMLButtonElement} */ ($("#load-remote"));
-    /** @type {Element} */ (from.querySelector("use")).setAttribute("href", `#${remote.logo.id}`);
-    from.disabled = !remote.ready; from.ariaLabel = `Open from ${remote.label}`; from.dataset.help = remote.ready ? from.ariaLabel : remote.words.unready;
+    const button = /** @type {HTMLButtonElement} */ ($("#load-remote")), stores = remote.from(), [first] = stores;
+    /** @type {Element} */ (button.querySelector("use")).setAttribute("href", `#${first.logo.id}`);
+    button.disabled = !first.ready; button.ariaLabel = `Open from ${first.label}`; button.dataset.help = first.ready ? button.ariaLabel : first.words.unready;
+    // with more than one place to open from, the button's drop-down lists them all, the store it opens itself first
+    const ways = [...stores.map((s) => way(s.kind, s.logo.id, s.label, s.ready ? "" : s.words.unready)), ...(fromLocal() ? [way("local", "computer-logo", "This computer", "")] : [])];
+    /** @type {HTMLDetailsElement} */ ($("#load-from")).open = false; $("#load-from").hidden = ways.length < 2;
+    redraw($("#load-ways"), ...ways);
     $("#load").toggleAttribute("data-remote", fromRemote()); $("#load").toggleAttribute("data-local", fromLocal()); $("#image-box").dataset.placed = "";
     // moved only when it is not already in place, so the keyboard on Load stays there
     if (fromRemote()) { if ($("#file-tags").previousElementSibling !== $("#load")) $("#file-tags").before($("#load")); }
@@ -125,8 +137,7 @@ export function loadBox(shell) {
     const listed = remoteOn && recentAll().length > 0;
     $("#image-pick .pick-name").textContent = name || (listed ? "Recently Opened" : "No image opened here yet");
     $("#image-pick").classList.toggle("dim", !name);
-    $("#image-pick").classList.toggle("primary", !im && listed); $("#load-remote").classList.toggle("primary", !im && !listed && !fromLocal());
-    $("#load-main").classList.toggle("primary", !remoteOn || (!im && !listed));
+    $("#image-pick").classList.toggle("primary", !im && listed); $("#load-remote").classList.toggle("primary", !im && !listed);
   }
   page.watch(["image", "opening"], imageBox);
 
@@ -161,7 +172,7 @@ export function loadBox(shell) {
   });
   // a file from this computer: through the browser's own picker where it keeps a reference to the file, so the file
   // opens again from the recents (req/shell/load/selector); else through the file chooser
-  $("#load-main").onclick = async () => {
+  async function fromComputer() {
     if (wantsEts && remembersFiles()) {
       let /** @type {FileSystemFileHandle} */ ets;
       try { [ets] = await /** @type {NonNullable<typeof showOpenFilePicker>} */ (showOpenFilePicker)({ types: [{ description: "cellSens pixels", accept: { "application/octet-stream": [".ets"] } }], ...(wantsEts.handle ? { startIn: wantsEts.handle } : {}) }); } catch (e) {
@@ -178,8 +189,11 @@ export function loadBox(shell) {
       return;
     }
     openLocal(handle);
-  };
-  $("#load-remote").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; signIn.renew(); shell.openRemote(); };
+  }
+  /** @param {string} kind the store to open from */
+  function fromStore(kind) { /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; remote.pick(kind); signIn.renew(); shell.openRemote(); }
+  $("#load-main").onclick = fromComputer;
+  $("#load-remote").onclick = () => fromStore(remote.from()[0].kind);
   $("#image-pick").addEventListener("click", () => signIn.renew());
 
   // Unload: no image open, the study starting over as one that has just come in

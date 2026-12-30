@@ -52,6 +52,13 @@ const pasted = [follow.linked("https://birch.example/x1"), follow.label, follow.
 shown = A;
 pasted.push(follow.label);
 
+// where a study may open from, and the one a study with no root of its own opens from once chosen
+let free = null;
+const chosen = studyStore(registry([made("acme"), made("birch")]), () => free), places = () => chosen.from().map((s) => s.kind);
+const ways = { rootless: places(), first: chosen.kind };
+chosen.pick("birch"); ways.picked = chosen.kind;
+free = A; ways.rooted = places(); chosen.pick("birch"); ways.stays = chosen.kind;
+
 // the listed studies, asked each of its own system
 const [acme3, birch3] = [made("acme"), made("birch")], listed = registry([acme3, birch3]).byStore([{ id: "one", root: A.root }, { id: "two", root: B.root }, { id: "none" }, { id: "three", root: "https://acme.example/closed3" }]);
 const list = { members: await members(listed), asked: [acme3.asked, birch3.asked] };
@@ -63,7 +70,7 @@ console.log("storage-systems: " + JSON.stringify({
   kept: [{ kind: "birch" }, {}, { kind: "gone" }].map((e) => kindOf(two.ofKept(e))),
   names, asked: [acme.asked, birch.asked], sameLayer: two.store(acme) === two.store(acme),
   shown: { labels, waits, opens, sources, pasted, heard, asked: [acme2.asked, birch2.asked], wrote: [acme2.wrote, birch2.wrote], signedAs: [acme2, birch2].map((s) => s.signedAs?.who), received: follow.received() },
-  list, waiting: [two.store(acme).wait.on(), two.store(birch).wait.on()],
+  list, ways, waiting: [two.store(acme).wait.on(), two.store(birch).wait.on()],
   own: systems.all.map((s) => ({ kind: s.kind, facts: s.facts, waitKey: s.wait.key, others: systems.all.filter((o) => o !== s).map((o) => !!o.parse(s.sharing.link("folder", "0123456789abcdefghij"))),
     parsed: ["file", "folder"].map((kind) => s.parse(s.sharing.link(kind, "0123456789abcdefghij"))) })),
 }));

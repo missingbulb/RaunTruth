@@ -3110,7 +3110,13 @@ nobody has decided: what the page does there is not a requirement yet.
   ground truth, opens from both; a study whose images and ground truth live in
   Drive, from Google Drive alone, with no way to a file on the computer. Corrected by the owner on 2026-11-04: the
   Image Viewer is the only study that may use local files, not one limited to them. Where Load reads from is no
-  setting of the user's. Test: `web-tests/test_image_line_page.py`.
+  setting of the user's.
+
+  Set by the owner on 2026-12-30: a study that opens from one place has one button, bearing that place's logo; one
+  that opens from more has a drop-down on it, listing each place with its logo, the button itself opening from the
+  first. So the Image Viewer's button is Google Drive's, and its drop-down lists every storage system the site has
+  and this computer; a study with a root lists its own system alone, so it has no drop-down
+  (`req/shell/drive/systems`). Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_systems.py`.
   </details>
 
 - `req/shell/load/recents-tip` A tip bubble points at the image selector when an image opened from Drive is one of the recent ones.
@@ -3124,7 +3130,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_drive_cache_page.py`.
   </details>
 
-- `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; the computer's button where the study opens local files; and Drive's button.
+- `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; and the store's button, with a drop-down where the study opens from more than one place.
   <details>
 
   Set by the owner on 2026-11-04, in place of Load and its dropdown (`req/shell/load/from`). The Image box's first
@@ -3147,9 +3153,10 @@ nobody has decided: what the page does there is not a requirement yet.
   file, never a copy (set by the owner on 2026-11-04); a file moved, deleted or refused says so and opens nothing.
   The browser keeps such a reference only where it lets a page choose files itself (Chrome and Edge); in any
   other the list holds the images from Drive alone. With none opened yet the selector says so. At the line's right,
-  where the study opens local files, a button bearing a computer opens the computer's own file chooser; last, a
-  button bearing Drive's logo opens the Open Image dialog (`req/shell/drive/dialog`), offline too. Until an image is open, the selector, or when it lists nothing the
-  computer's button, else Drive's, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
+  a button bearing the store's logo, with a drop-down where the study opens from more than one place
+  (`req/shell/load/from`), whose This computer opens the computer's own file chooser; the button
+  opens the Open Image dialog (`req/shell/drive/dialog`), offline too. Until an image is open, the
+  selector, or when it lists nothing the store's button, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
   on 2026-11-24: the line holds no Unload button, so its controls stand where they stood before the image; the box's
   header carries "Unload image" (`req/shell/load/button`). The selector's list
   is as wide as the selector at least, and wider where a name or a place needs it, up to 480px (set by the owner

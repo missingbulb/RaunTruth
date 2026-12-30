@@ -93,11 +93,11 @@ check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.
 const local = await open(false, { study: { files: { from: ["local", "drive"], accept: ".vsi" } } }), picker = filePickerOf(local);
 if (await look(local, () => typeof window.showOpenFilePicker === "function")) {
   picker.picks("scan.vsi", vsi.bytes);
-  await local.click("#load-main");
+  await local.click("#load-more"); await local.click('#load-ways [data-from="local"]');
   await local.waitForFunction(() => /^Choose _scan_\/stack1\/frame_t_0\.ets/.test(document.querySelector("#status").textContent));
   check(!(await look(local, () => !!shellForTests.page.get("image"))), "from this computer, a .vsi chosen alone waits for its .ets");
   picker.picks("frame_t_0.ets", ets.bytes);
-  await local.click("#load-main");
+  await local.click("#load-more"); await local.click('#load-ways [data-from="local"]');
   check(picker.asked?.accept.join() === ".ets" && picker.asked.startIn, "Load then offers .ets files alone, from the .vsi's folder", picker.asked);
   await local.waitForFunction(() => shellForTests.page.get("image"));
   const got = await look(local, () => { const i = shellForTests.page.get("image"); return { W: i.W, H: i.H, Z: i.Z }; });

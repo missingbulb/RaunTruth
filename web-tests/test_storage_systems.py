@@ -60,6 +60,10 @@ def test_a_study_with_no_root_follows_the_link_pasted(told):
     assert told['shown']['pasted'] == [{'kind': 'folder', 'id': 'x1'}, 'birch', None, 'birch', 'acme']
 
 
+def test_a_study_with_a_root_opens_from_its_own_system_and_one_without_from_the_one_chosen(told):
+    assert told['ways'] == {'rootless': ['acme', 'birch'], 'first': 'acme', 'picked': 'birch', 'rooted': ['acme'], 'stays': 'acme'}
+
+
 def test_who_may_open_each_listed_study_is_asked_of_its_own_system(told):
     assert told['list'] == {'members': ['one', 'two'], 'asked': [[['a1', 'closed3']], [['b1']]]}
 

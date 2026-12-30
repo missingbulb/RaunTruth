@@ -451,7 +451,8 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
+    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 
+                                             'root': 'https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing'},
                                             {'id': 'mine', 'title': 'My Own', 'icon': icon, 'stage': None},
                                             {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon, 'stage': None}]
 

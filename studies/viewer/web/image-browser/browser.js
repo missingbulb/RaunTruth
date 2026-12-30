@@ -67,13 +67,12 @@ export function mount(shell) {
   }
   /** @type {HTMLElement} */ ($("#viewer-go")).onclick = go;
   /** @type {HTMLElement} */ ($("#viewer-up")).onclick = up;
-  link().placeholder = remote.words.placeholder;
-  link().setAttribute("aria-label", `A ${remote.label} link`);
   link().addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   return {
     // the dialog opened, or a folder to list: a row opened from the listing goes down into it, a link that named a folder starts
     // the trail; opened bare, the last link pasted, a folder's listed at once
     browserOpened(folder) {
+      link().placeholder = remote.words.placeholder; link().setAttribute("aria-label", `A ${remote.label} link`);
       link().dataset.help = remote.words.hint(ib.signedIn());
       if (folder) { trail = trail.length ? [...trail, { id: folder.id, name: folder.name || "Folder" }] : [{ id: folder.id, name: folder.name || "Folder" }]; return show(); }
       if (ib.offline()) { drawTrail(); return ib.kept(); }

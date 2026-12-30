@@ -1,6 +1,7 @@
 // The store of the study on show (req/shell/drive/systems), for the page's parts to hold from the page's start: each thing asked of
 // it is asked, at that moment, of the storage system the study's root is in, so a part made before the study came in, or before
-// another did, never holds another system's. A study with no root of its own takes the system of the link last pasted there.
+// another did, never holds another system's. A study with no root of its own takes the
+// system last chosen there, or of the link last pasted.
 // What the page tells a store of itself (the sign-in, this device, who hears its requests) is told to every system's.
 "use strict";
 /** @import { StoreSystem, StoreManifest, StoreLink, StoreAccount, StoreWatch, CallEnd } from "./store_contract.js" */
@@ -20,9 +21,12 @@ const following = (get) => over({}, get);
 /**
  * What the page holds in place of one system's store: opens(manifest), whether the study can come in on this page, which serves
  * the studies of one system until it is loaded again; linked(text), a pasted link of any system, its system the one asked from then
- * on where the study has no root; watched and tells name the system of each request
+ * on where the study has no root; from(), the stores the study on show may open an image from, and pick(kind) the one asked from
+ * then on, where it has no root; watched and tells name the system of each request
  * @typedef {Omit<Store, "watched" | "tells"> & {
  *   opens(manifest: StoreManifest | null | undefined): boolean,
+ *   from(): Store[],
+ *   pick(kind: string): void,
  *   linked(text: string): StoreLink | null,
  *   watched(w: (sending: boolean, what: string | undefined, system: StoreSystem) => CallEnd): void,
  *   tells(fn: (kind: StoreKind, v: string | string[], system: StoreSystem) => void): void,
@@ -36,8 +40,8 @@ const following = (get) => over({}, get);
  */
 export function studyStore(systems, manifest) {
   /** @type {StoreSystem | null} */
-  let pasted = null;
-  const system = () => systems.ofStudy(manifest()) ?? pasted ?? systems.all[0];
+  let chosen = null;
+  const system = () => systems.ofStudy(manifest()) ?? chosen ?? systems.all[0];
   const now = () => systems.store(system());
   /** @param {(s: Store, system: StoreSystem) => void} tell */
   const each = (tell) => { for (const s of systems.all) tell(systems.store(s), s); };
@@ -64,9 +68,11 @@ export function studyStore(systems, manifest) {
     owns: (src) => !!systems.ofSource(src),
     cite: (/** @type {{ kind?: string, id: string }} */ src) => holding(src).cite(src), locate: (/** @type {{ kind?: string, id: string }} */ src) => holding(src).locate(src),
     opens: (next) => (systems.ofStudy(next) ?? systems.all[0]) === (systems.ofStudy(manifest()) ?? systems.all[0]),
+    from: () => { const s = systems.ofStudy(manifest()); return (s ? [s] : systems.all).map((x) => systems.store(x)); },
+    pick(kind) { chosen = systems.all.find((s) => s.kind === kind) ?? chosen; },
     linked(text) {
       const at = systems.ofLink(text);
-      if (at) pasted = at.system;
+      if (at) chosen = at.system;
       return at?.link ?? null;
     },
     use: (/** @type {LayerSignIn | null} */ signIn) => each((s) => s.use(signIn)),
