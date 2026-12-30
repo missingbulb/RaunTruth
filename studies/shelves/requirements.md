@@ -403,11 +403,11 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
   Test: `studies/shelves/web-tests/test_shelves_page.py`; Undo and Redo, and the walk to its end,
-  `web-tests/test_every_study_page.py`; the draft kept and continued, `web-tests/test_gt_history_page.py`.
+  `web-tests/test_every_study_page.py`; the draft kept and continued, `web-tests/test_tagger_saga.py`.
 
   Set by the owner on 2026-11-29 (`req/shell/analysis/modes`): an analysis Start began counts as a model on view from
   Start on, so its photo can be edited before Find books answers; a press of Enter Edit Mode or Back to View Mode asks
-  Python nothing and keeps the study as it is. Test: `web-tests/test_annotate_mode_page.py`.
+  Python nothing and keeps the study as it is. Test: `web-tests/test_tagger_saga.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),

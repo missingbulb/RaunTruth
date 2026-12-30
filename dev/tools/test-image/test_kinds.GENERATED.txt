@@ -62,7 +62,6 @@ web-tests/explore/test_explore.py: process
 web-tests/explore/test_explore_saga.py: process
 web-tests/test_account_page.py: playwright-other, 7 devices, 3 page loads
 web-tests/test_algorithm_choice_page.py: playwright-aaa, 4 devices, 3 page loads
-web-tests/test_annotate_mode_page.py: playwright-other, 10 devices, 10 page loads
 web-tests/test_background_tab_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_batch_run_page.py: playwright-other, 5 devices, 5 page loads
 web-tests/test_cellsens.py: playwright-aaa, 6 devices, 6 page loads
@@ -104,7 +103,6 @@ web-tests/test_fold_motion_page.py: playwright-other, 5 devices, 5 page loads
 web-tests/test_github_facts_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_gt_areas.py: node-unit
 web-tests/test_gt_drive_page.py: playwright-other, 7 devices, 7 page loads
-web-tests/test_gt_history_page.py: playwright-other, 5 devices, 6 page loads
 web-tests/test_harness.py: playwright-other, 3 devices, 4 page loads
 web-tests/test_help_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_hidden_rule.py: repo-scan
@@ -220,6 +218,7 @@ web-tests/test_study_settings_page.py: playwright-aaa, 11 devices, 11 page loads
 web-tests/test_study_switcher_icons_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_style_diff.py: repo-scan
 web-tests/test_style_sweep_page.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_tagger_saga.py: playwright-other, 6 devices, 7 page loads
 web-tests/test_tags.py: node-unit
 web-tests/test_task_selection_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_test_browser.py: process
