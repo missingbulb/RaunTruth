@@ -3,15 +3,19 @@ the before-numbers, and a run judged against those. It measures nothing itself (
 
 A sample's cost is the processor time of the act over that of a fixed job run just before it, so it has no unit and a
 slower or a busier machine changes it little; a measure's is the middle one of its samples'."""
+import glob
 import json
 import os
 import re
 import statistics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
 BEFORE = os.path.join(HERE, 'before.json')
-# the studies measured: each has an input of its own
-STUDIES = sorted(f[:-len('.mjs')] for f in os.listdir(os.path.join(HERE, 'inputs')))
+# what each study measured is measured on, by its id: a file in its own folder, the tests' own study's here
+INPUTS = {'teststudy': os.path.join(HERE, 'teststudy_input.mjs'),
+          **{p.split(os.sep)[-3]: p for p in glob.glob(os.path.join(REPO, 'studies', '*', 'web-tests', 'perf_input.mjs'))}}
+STUDIES = sorted(INPUTS)
 # how much more than before a measure may cost
 ALLOWED = 1.2
 # the widest band, in percent, runs of one commit may leave a measure that is gated: past it the measure is only told

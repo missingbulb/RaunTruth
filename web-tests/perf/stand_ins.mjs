@@ -1,4 +1,4 @@
-// What the studies' perf inputs are made with (inputs/): the greys of a drawn image, and a worker that answers a run at
+// What the studies' perf inputs are made with (each study's perf_input.mjs): the greys of a drawn image, and a worker that answers a run at
 // once with a model drawn beforehand.
 // How it works: the worker is a script made here, put in the place of the page's own, which answers each call the page
 // makes on the way to a run, and the run with the answer given: a run is then the page's own work and no Python's.

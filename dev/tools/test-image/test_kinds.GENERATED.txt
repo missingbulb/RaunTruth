@@ -59,6 +59,8 @@ lab/tests/test_screen.py: process
 lab/trick_pool/test_pool.py: repo-scan
 web-tests/explore/test_explore.py: process
 web-tests/explore/test_explore_saga.py: process
+web-tests/perf/test_guard.py: repo-scan
+web-tests/perf/test_perf_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/perf/test_thin_path_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_account_page.py: playwright-other, 7 devices, 3 page loads
 web-tests/test_algorithm_choice_page.py: playwright-aaa, 4 devices, 3 page loads

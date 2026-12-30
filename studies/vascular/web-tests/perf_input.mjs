@@ -1,7 +1,7 @@
 // Vascular as the perf driver measures it: a large network on one field, drawn in 3D over its stack.
-import { network } from "../../../studies/vascular/web-tests/drawn_models.mjs";
+import { network } from "./drawn_models.mjs";
 import { writeTiff } from "../../../web/formats/tiff_file.js";
-import { answering } from "../stand_ins.mjs";
+import { answering } from "../../../web-tests/perf/stand_ins.mjs";
 
 // The largest model, in vessels (its network's edges): a stated size, the largest real one's not yet read.
 export const VESSELS = 1200;

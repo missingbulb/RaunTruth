@@ -1,6 +1,6 @@
 // The tests' own study as the perf driver measures it: four marks, the most its page draws.
-import { image } from "../../world.mjs";
-import { answering, checks } from "../stand_ins.mjs";
+import { image } from "../world.mjs";
+import { answering, checks } from "./stand_ins.mjs";
 
 // what its Count answers: the pixels above its threshold, one in five of a tenth of the image, of which its page makes
 // a mark in each quarter

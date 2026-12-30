@@ -1,8 +1,8 @@
 // BBB as the perf driver measures it: 200 fragments, the model its render-cost scenarios take for a usual one.
-import { image } from "../../world.mjs";
-import { fragmentsOf } from "../../../studies/bbb/web-tests/render_cost.mjs";
-import { finderWorker } from "../../../studies/bbb/web-tests/finder_stand_in.mjs";
-import { checks } from "../stand_ins.mjs";
+import { image } from "../../../web-tests/world.mjs";
+import { fragmentsOf } from "./render_cost.mjs";
+import { finderWorker } from "./finder_stand_in.mjs";
+import { checks } from "../../../web-tests/perf/stand_ins.mjs";
 
 const METRICS = {
   primary: { igg_positive_pct_inside: 40, igg_positive_pct_outside: 2, igg_mean_inside: 280, igg_mean_outside: 120 },

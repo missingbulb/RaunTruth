@@ -23,7 +23,8 @@ def measure(study, folder, slowed=0):
     """The study's page played once: its measures; slowed: the share its page is made slower by."""
     from render_cost import studies_list
     env = {**os.environ, 'PERF_SLOWED': str(slowed)}
-    r = run_driver(os.path.join(HERE, 'perf_driver.mjs'), study, studies_list(folder), timeout=PLAY, env=env)
+    r = run_driver(os.path.join(HERE, 'perf_driver.mjs'), study, guard.INPUTS[study], studies_list(folder), timeout=PLAY,
+                   env=env)
     line = next(l for l in r.stdout.splitlines() if l.startswith('perf-samples: '))
     said = json.loads(line[len('perf-samples: '):])
     if os.environ.get('PERF_KEEP'):

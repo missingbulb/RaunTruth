@@ -6,7 +6,7 @@
 //   zoom, pan   the 2D picture zoomed in and out, and dragged there and back, the model on it, a frame a step
 //   turn   the 3D picture turned there and back, the model on it, a frame a step, of a study that draws in 3D
 //   zoom-rate, pan-rate, turn-rate   the frames a second of the same gestures under a mouse that does not wait for them
-//   node web-tests/perf/perf_driver.mjs STUDY STUDIES
+//   node web-tests/perf/perf_driver.mjs STUDY INPUT STUDIES
 // PERF_SAMPLES: how many samples of each measure, and half those of an edit: 9 unless said, or the study's own where its
 // acts are long.
 // PERF_SLOWED=0.3: each sample on a page slowed by that share of what the same act has just cost there, burnt on its
@@ -23,18 +23,20 @@
 // (JOB: a loop, drawing 2,000 circles, copying 8 MB) runs in a page beside, its cost read the same way: guard.py
 // divides one by the other, so a slower machine cancels out.
 import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { launch, pw } from "../harness.mjs";
 import { serveSite } from "../site_server.mjs";
 import { SOFTWARE_3D } from "../engine.mjs";
 import { BOOT, RUN } from "../deadlines.mjs";
 import { world, openFromDrive, fromScratch, frames, idle, unsettled, mustHold } from "../world.mjs";
 
-const [study, studies] = process.argv.slice(2);
-if (!studies) { console.error("usage: node web-tests/perf/perf_driver.mjs STUDY STUDIES"); process.exit(2); }
+const [study, inputPath, studies] = process.argv.slice(2);
+if (!studies) { console.error("usage: node web-tests/perf/perf_driver.mjs STUDY INPUT STUDIES"); process.exit(2); }
 // what the study is measured on. file: the image; worker: the stand-in for its algorithm; given: what the page is given
 // of the study; stage, says: what its folder keeps; in3D: whether it draws its image in 3D first; edit: "drag" where a
 // mark is dragged; samples: how many of each measure, where the acts are long
-const input = await import(`./inputs/${study}.mjs`);
+const input = await import(pathToFileURL(path.resolve(inputPath)).href);
 const SAMPLES = +(process.env.PERF_SAMPLES || input.samples || 9), SLOWED = +(process.env.PERF_SLOWED || 0);
 
 // ---------- in the page, before its own scripts ----------

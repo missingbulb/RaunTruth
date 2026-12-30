@@ -1,7 +1,7 @@
 // NoR as the perf driver measures it: 170 NoRs, the model its render-cost scenarios take for a usual one.
-import { image } from "../../world.mjs";
-import { nodesOf } from "../../../studies/nor/web-tests/render_cost.mjs";
-import { answering, checks } from "../stand_ins.mjs";
+import { image } from "../../../web-tests/world.mjs";
+import { nodesOf } from "./render_cost.mjs";
+import { answering, checks } from "../../../web-tests/perf/stand_ins.mjs";
 
 // each NoR's outline of H x W pixels, the Caspr ends 2 and the Nav middle 1, and its measuring lines
 const H = 8, W = 18;
