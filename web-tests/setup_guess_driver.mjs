@@ -18,7 +18,7 @@ const calls = (kind) => w.driveCalls().filter((c) => c.kind === kind);
 const panel = (page) => look(page, () => {
   const q = (s) => document.querySelector(`[data-panel=view_defaults] ${s}`), z = q("#view-zstep"), px = q("#view-pixel");
   return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value,
-    pixel: px.getClientRects().length ? px.querySelector("button").textContent.trim() : null, help: px.querySelector("button").dataset.help ?? "",
+    pixel: px.getClientRects().length ? px.querySelector(".um").textContent : null, help: px.querySelector(".sizes").dataset.help, differ: px.querySelector("button")?.checkVisibility() ? px.querySelector("button").textContent : null,
     words: [...document.querySelectorAll("#view-words option")].map((o) => o.value), offered: q(".view-channel input[type=text]")?.getAttribute("list") ?? null,
     blocks: [...document.querySelectorAll("[data-panel=view_defaults] .view-channel")].map((b) => [b.querySelectorAll(".channel").length, b.querySelector(".ch-name label").textContent, ...[...b.querySelectorAll("input[type=text]")].map((i) => i.placeholder)].join()), msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
 });
@@ -51,7 +51,7 @@ await check(study().kept?.other === "key" && study().spacing?.um === 1 && typeof
 await check(p.offered === "view-words" && p.words.join() === "CD31,488,IGG,555", "the words the images' series names share are offered as channel names, an animal's own left out", p);
 await check(p.zShown && p.z === "1", "with stacks, the z-distance shows", p);
 await check(p.blocks.join("|") === "1,Red,Name,Description|1,Green,Name,Description", "each channel has a block of its own: its control, then its name and description", p.blocks);
-await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2. Click to select the 1.", "the pixel size the images share, and how many differ", p);
+await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2." && p.differ === "1 image differs", "the pixel size the images share, and a link saying how many differ", p);
 await shot(page, shots, "after", "#image-view");
 
 // ---------- a channel's name, in its control as it is typed ----------
@@ -87,7 +87,8 @@ await check(writes() === n && study().channels?.[0]?.name === "CD31", "pressed a
 await page.click("#view-pixel button"); await idle(page);
 await until(page, () => !document.querySelector("#images-view").hidden);
 const picked = await look(page, () => [...document.querySelectorAll("#images-rows [aria-selected=true], #images-rows .selected")].map((r) => r.textContent.includes("s3.tif")));
-await check(picked.length >= 1 && picked.every(Boolean), "a click on the pixel size selects the images that differ, in Images & Models", picked);
+await check(picked.length >= 1 && picked.every(Boolean), "the link selects the images that differ, in Images & Models", picked);
+await check(await page.textContent("#status") === "Selected the image whose pixel size differs.", "and the status line says why they are selected", await page.textContent("#status"));
 await page.close();
 
 // ---------- an image Drive does not give ----------

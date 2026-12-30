@@ -231,6 +231,7 @@ const members = await asMembers();
 await check(members.title === "Open Image" && JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "the study's Open Image dialog opens over Setup, a hidden image absent, the rest flat by name", members);
 await check(!/secret-word/.test(members.text) && !members.chips.includes("secret-word") && members.chips.includes("group:sick"), "no hidden tag on a card or a chip, a tag members see among the chips", members);
 await check(!members.open, "it has no Open button", members);
+await check(await look(page, () => /blur/.test(getComputedStyle(document.querySelector("#remote-dlg"), "::backdrop").backdropFilter)), "the page behind it is out of focus, so it does not read as Open Image itself");
 const downloadsBefore = w.driveCalls().filter((c) => c.kind === "download").length;
 await page.dblclick(`#remote-list .item[data-id="${rec.a2.id}"]`);
 await page.focus(`#remote-list .item[data-id="${rec.a1.id}"]`);

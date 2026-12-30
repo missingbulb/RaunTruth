@@ -243,9 +243,16 @@ await section("Looks", async () => {
   await page.fill("#look-fx-mark-w", "3"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
   await check(writes() === n + 2 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef", width: 3 } }), "a width changed is kept beside the colour", study().looks);
   await page.fill("#look-fx-mark-w", "20"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
-  const refused = await look(page, () => [document.querySelector("#model-view .looks-msg").textContent, document.querySelector("#look-fx-mark-w").getAttribute("aria-invalid")]);
-  await check(writes() === n + 2 && refused[0] === "A width is 0.25 to 8." && refused[1] === "true", "a width out of bounds is refused beside the field and not written", refused);
+  const refused = await look(page, () => {
+    const w = document.querySelector("#look-fx-mark-w"), row = w.closest(".look-row"), m = row.querySelector(".set-msg"), probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = "var(--err)";
+    const red = getComputedStyle(probe).color; probe.remove();
+    return [m?.textContent, w.getAttribute("aria-invalid"), !!m && getComputedStyle(m).color === red, [...w.labels].map((l) => l.textContent).join()];
+  });
+  await check(writes() === n + 2 && refused[0] === "A width is 0.25 to 8." && refused[1] === "true" && refused[2], "a width out of bounds is refused in its own row, in red, and not written", refused);
+  await check(refused[3] === "Width", "the width box is labelled Width", refused);
   await page.click("#model-view .look-reset"); await idle(page);
+  await check(await look(page, () => document.querySelector("#look-fx-mark-w").getAttribute("aria-invalid") === null && document.querySelector("#model-view .look-row .set-msg").hidden), "the reset takes the refusal away");
   got = await looks();
   await check(writes() === n + 3 && JSON.stringify(study().looks) === JSON.stringify({}) && JSON.stringify(got["model-view"].rows) === JSON.stringify([["Marks", mark, "1.5", false]]),
     "the reset writes the look back to its default, and the row shows it", { file: study().looks, rows: got["model-view"].rows });

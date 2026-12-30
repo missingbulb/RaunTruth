@@ -56,6 +56,10 @@ const clean = async (page, where) => { const found = await stray(page); await ch
 const permissionWrites = () => w.driveWrites().filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
+// the dialog a Fix opens: each item's name, its sharing before and after, and whether its row is marked as changing
+const VIEW = "Anyone with the link can view", EDIT = "Anyone with the link can edit", NAMED = "Only the people named on it";
+const asked = (page) => look(page, () => ({ open: $("#sharing-dlg").open,
+  rows: [...document.querySelectorAll("#sharing-dlg tbody tr")].map((r) => [...[...r.children].map((c) => c.textContent), r.classList.contains("changes")]) }));
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 // a case on a page already open: the sharing seeded as it needs, then changed by tweak(), and Check again pressed, which reads the
 // stage and the sharing anew
@@ -76,8 +80,13 @@ s = await shown(page);
 await check(s.corrections[0].pictureShown && s.corrections[0].height > 1.6 * s.corrections[0].lineHeight, "unfolding the card shows the picture of Drive's dialog", s.corrections[0]);
 await clean(page, "a card unfolded");
 await page.click("#sharing-corrections .sharing-fix");
-await clean(page, "a card asking to confirm");
-await page.click("#sharing-corrections .sharing-confirm-cancel");
+let ask = await asked(page);
+await check(ask.open && JSON.stringify(ask.rows) === JSON.stringify([
+  ["The study's root", VIEW, NAMED, true], ['The "Data" folder', VIEW, "No change", false],
+  ["The settings file", VIEW, "No change", false], ["The index file", VIEW, "No change", false]]),
+  "Fix opens a dialog of every item's sharing before and after, the root alone changing", ask);
+await page.click("#sharing-dlg-cancel");
+await check(!(await asked(page)).open && await look(page, () => document.activeElement?.classList.contains("sharing-fix")), "Cancel closes it, the keyboard back on the Fix");
 // the Develop cases that follow run on this page, each seeded and checked again
 const develop = page;
 
@@ -147,16 +156,16 @@ await check(w.driveCalls().some((c) => /\/permissions/.test(c.url)) && w.driveCa
 page = await opened({ stage: "Review" });
 const review = page;
 await page.click("#sharing-corrections .sharing-fix");
-const asks = await look(page, () => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
-await check(/anyone with the link/i.test(asks), "Fix asks to confirm, saying what will change", asks);
-await page.click("#sharing-corrections .sharing-confirm-cancel");
+ask = await asked(page);
+await check(JSON.stringify(ask.rows[0]) === JSON.stringify(["The study's root", NAMED, VIEW, true]), "Fix asks to confirm, showing the root before and after", ask);
+await page.click("#sharing-dlg-cancel");
 s = await shown(page);
 await check(permissionWrites().length === 0 && s.corrections.length === 1 && s.corrections[0].fix, "Cancel writes nothing, and the correction keeps its Fix", s);
 
 // Fix, then Confirm: exactly one permission write, on the root, and the correction clears
 const n = await checks(page);
 await page.click("#sharing-corrections .sharing-fix");
-await page.click("#sharing-corrections .sharing-confirm-go");
+await page.click("#sharing-dlg-go");
 await settled(page, n);
 s = await shown(page);
 await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && w.driveShared().find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
@@ -167,7 +176,7 @@ page = develop;
 await reseeded(page, { root: "link" });
 const m = await checks(page);
 await page.click("#sharing-corrections .sharing-fix");
-await page.click("#sharing-corrections .sharing-confirm-go");
+await page.click("#sharing-dlg-go");
 await settled(page, m);
 s = await shown(page);
 await check(JSON.stringify(w.driveUnshared()) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", w.driveUnshared());
@@ -180,26 +189,36 @@ await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && 
   "anyone with the link may edit the data folder: one correction, with a Fix", s);
 const q = await checks(page), wrote = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
-await check(/no longer edit/i.test(await page.textContent("#sharing-corrections .sharing-confirm p")) && permissionWrites().length === wrote, "Fix asks to confirm, saying the link will no longer edit, and writes nothing yet");
-await page.click("#sharing-corrections .sharing-confirm-go");
+ask = await asked(page);
+await check(JSON.stringify(ask.rows.filter((r) => r[3])) === JSON.stringify([['The "Data" folder', EDIT, NAMED, true]]) && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
+await page.click("#sharing-dlg-go");
 await settled(page, q);
 s = await shown(page);
 await check(JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", w.driveUnshared());
 await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
 dataFolder.public();
 
-// a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
-await reseeded(page, { root: "link" }, () => study.sharedAsItsFolder());
+// items with no link of their own lose the root's: the one press shares each by link again, as the dialog says
+await reseeded(page, { root: "link" }, () => { for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
-const foretold = await page.textContent("#sharing-corrections .sharing-confirm p");
-await check(/settings file/i.test(foretold) && /shared by link/i.test(foretold), "the root's confirmation says the settings file will then be shared by link itself", foretold);
-await page.click("#sharing-corrections .sharing-confirm-go");
+ask = await asked(page);
+await check(ask.rows.length === 4 && ask.rows.slice(1).every((r) => r[1] === VIEW && r[2] === "No change"), "the dialog says each keeps its link", ask);
+await page.click("#sharing-dlg-go");
 await settled(page, both);
 s = await shown(page);
-await check(JSON.stringify(permissionWrites().slice(wroteBefore)) === JSON.stringify([["unshare", "Study folder one"], ["share", "rauntruth-study.json"]]),
-  "the one Confirm takes the link off the root and shares the settings file by link", permissionWrites().slice(wroteBefore));
+const wroteAll = w.driveWrites().filter((x) => x[0] === "share" || x[0] === "unshare").slice(-4).map((x) => x.slice(0, 2).join(" "));
+await check(permissionWrites().length === wroteBefore + 3 && wroteAll[0] === "unshare Study folder one"
+  && JSON.stringify(wroteAll.slice(1).sort()) === JSON.stringify(["share Data", "share RaunTruth-images.json", "share rauntruth-study.json"]),
+  "the one press takes the link off the root and shares the data folder and both files by link", wroteAll);
 await check(s.corrections.length === 0, "and nothing is left to change", s);
+// an item that loses its link with the root's edit link comes back to view alone; one with no link of its own to lose is left as it was
+await reseeded(page, { root: "link" }, () => { studyRoot.linkEditable(); indexFile.private(); });
+await page.click(`#sharing-corrections [data-key="root:${ROOT}:unshare"] .sharing-fix`);
+ask = await asked(page);
+await check(JSON.stringify(ask.rows[0]) === JSON.stringify(["The study's root", EDIT, NAMED, true]) && JSON.stringify(ask.rows[3]) === JSON.stringify(["The index file", NAMED, "No change", false]),
+  "an editing link on the root is shown as one, and an item with no link is not promised one", ask);
+await page.click("#sharing-dlg-cancel");
 await deviceOf(page).close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
@@ -210,7 +229,7 @@ w.driveRefusesSharing(true);
 const k = await checks(page);
 await page.click("#sharing-corrections .sharing-correction:first-child .sharing-fix");
 await expecting(/403/, async () => {
-  await page.click("#sharing-corrections .sharing-confirm-go");
+  await page.click("#sharing-dlg-go");
   await settled(page, k);
 });
 s = await shown(page);
@@ -253,7 +272,7 @@ const recheckCut = async () => {
 // a correction's Fix pressed and confirmed; held: the confirmation ends as soon as it is pressed
 const fixKey = async (key, { held: on = false } = {}) => {
   await page.click(`#sharing-corrections [data-key="${key}"] .sharing-fix`);
-  await (on ? unsettled(page) : page).click(`#sharing-corrections [data-key="${key}"] .sharing-confirm-go`);
+  await (on ? unsettled(page) : page).click("#sharing-dlg-go");
 };
 // a Fix confirmed, waited on until its change is answered and the check that follows it has begun
 const fixedOnly = async (key) => {
