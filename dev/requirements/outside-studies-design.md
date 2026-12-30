@@ -33,18 +33,18 @@ settings file (`rauntruth-study.json`).
 
 ## The four pillars
 
-Each pillar ships alone, while the studies still live in this repo and run in the main page. One seam per pillar
-keeps it from waiting on another.
+There is one way of running a study, never two side by side (owner, 2026-12-30). So the sandbox comes first, done in
+this repo with nothing moving out; after it, the other three pillars are independent of each other.
 
 | Pillar | What changes | The seam | What it gives alone |
 |---|---|---|---|
 | 1. Discovery | A person's study list is their own; the site ships none | The settings file gains a `code` entry whose first value is "built in: `<id>`"; the code still ships with the site | A second lab runs an existing study on its own Drive folder, with no release |
-| 2. Code loading | `code` may also name a public GitHub repo, folder and commit | Outside code loads unsandboxed only from repos on a short list the site ships, the owner's | The owner's studies move to repos of their own |
+| 2. Code loading | `code` may also name a public GitHub repo, folder and commit | None: it waits for pillar 3, because outside code never runs unsandboxed | The owner's studies move to repos of their own |
 | 3. Sandbox and study API | The algorithm in a network-less worker; page parts behind messages; layers as shapes | Done in this repo, study by study, part by part; nothing moves out | The visitor's Google token is out of every study's reach |
 | 4. Lab outside the repo | The lab takes a study's folder from anywhere; skills, tricks and recipes fetched pinned from this repo; an init skill lays out a new repo | Works on a study's algorithm and scorer alone, with no page | Someone else's Claude builds and improves an algorithm in their repo |
 
-**The one dependency:** a stranger's study opening for other people needs pillars 2 and 3 together. Lifting pillar 2's
-short list is the last step of the whole change.
+**The one dependency:** code loading (pillar 2) needs the sandbox (pillar 3) first. An earlier draft let the owner's
+own repos load unsandboxed from a short list meanwhile; that was a second way of running a study, and is dropped.
 
 ### Pillar 1: discovery
 
@@ -87,7 +87,7 @@ short list is the last step of the whole change.
   GitHub sign-in in the page.
 - **One repo, several studies.** Nothing forces a repo per study: `code` names a folder inside the repo. Separate
   repos let one study go public without the others.
-- **Dependencies.** A study declares what it needs beyond its own code (Python packages, and files such as
+- **Dependencies, a later step.** Not part of this change (see Shelves, under pillar 3). When it is built: a study declares what it needs beyond its own code (Python packages, and files such as
   Tesseract's engine and language data) in one pinned, hashed list, #1678's `needs`. The shell downloads them, checks
   each hash and hands the bytes to the sandbox. Shelves loads these from jsDelivr itself today.
 
@@ -110,6 +110,9 @@ short list is the last step of the whole change.
   enough.
 - **3D.** The same idea, undesigned: shapes with depth (centre lines with widths), drawn by the shell in its own
   camera, so turning the stack never asks the study.
+- **Shelves is switched off when the sandbox lands** (owner, 2026-12-30). It needs Tesseract, onnxruntime and their
+  data files from outside, and loading a study's outside libraries is not to weigh this change down. It runs in no
+  other way meanwhile, and comes back when library loading is built.
 - **Versions.** A bundle names the study API version it was written to, and the shell keeps serving each version it
   published, so a release cannot break a study whose paper is in print.
 
@@ -120,7 +123,7 @@ Where the studies stand against the shapes route, read from their layer files, n
 | NoR | SVG shapes in the shell's overlay; no edit layer | Yes |
 | Microglia | SVG shapes, and each cell's outline as a pixel picture; a brush that paints pixels | Yes, with masks |
 | BBB | SVG rings, and three pixel maps laid over the image | Yes, with masks |
-| Shelves | SVG outlines and text; reads a sample of the photo's pixels; drags a book's corners | Yes, handed the image's pixels |
+| Shelves | SVG outlines and text; reads a sample of the photo's pixels; drags a book's corners | Switched off until library loading; then yes, handed the image's pixels |
 | Vascular | A canvas in the 3D view, redrawn in the shell's camera, its tools pass included | The 3D case |
 
 Two exceptions to "only the model and edit layers are the study's": NoR paints the image itself while it downloads
@@ -183,10 +186,24 @@ layers, drag editing, 3D.
 4. **Smooth drag previews**: given up, or kept where a test shows they are fast enough.
 5. **How long a study API version is kept alive** once a paper cites a study.
 6. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
-7. **The order of the pillars.**
+7. **The order of pillars 1, 2 and 4**, after the sandbox.
 
 ## Decided
+
+- **One way of running a study** (owner, 2026-12-30): no second route kept for a study the main one does not serve.
+  It puts the sandbox first and switches Shelves off until outside libraries can be loaded.
 
 - **A study's code is in a public GitHub repo** (owner, 2026-12-30; to be checked with the first labs). This differs
   from the adoption plan's "studies private by default": under it a study's algorithm, tagging tools and article
   notes are public from its first commit, and only its Drive contents are private.
+
+## Raised in the walk-through, not decided
+
+- **Code from any address, not only GitHub.** What the app needs is an address it can fetch and a known folder
+  layout, the repo being where changes are tracked. A lab wanting private source could then serve its built files
+  from GitHub Pages or a host of its own. That host must allow other sites to read its files; the shell would fetch
+  from any `https` address, run none of it itself, check each hash and hand the bytes to the sandbox. This would
+  loosen "a public GitHub repo" above to "a public address".
+- **Phishing is what the sandbox does not stop.** A study's own panels could draw a box that looks like a sign-in.
+  Answers raised: the page says whose study this is; the study's area looks apart from the shell's; or a study
+  describes its controls and the shell draws them.
