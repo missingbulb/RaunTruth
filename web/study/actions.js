@@ -98,7 +98,7 @@ export function actions(legend, acted = () => {}) {
       // the picture on the cap's top, and the label on its front
       a.label.append(nodeOf(capBody(64)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else if (a.mini) {
-      a.label.append(nodeOf(capBody(118)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
+      a.label.append(nodeOf(capBody(98)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else a.label.textContent = spec.label ?? "";
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };

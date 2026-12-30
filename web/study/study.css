@@ -179,7 +179,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 /* the keys legend (req/shell/image/keys): at the image's bottom left, the keys that act now as keycaps, in a keyboard's
    rows: Esc's while something can be cancelled, the channels' on the numbers, the views' under them, Shift under those.
    A row stands over the foot of the one behind it. A cap's top carries its key and its picture, a channel's a dot of its
-   colour, and its front its label. On, it is lit blue from under it, and nothing else of it changes; held or pressed, it is
+   colour, and its front its label. On, it is lit blue from under it and its key is blue, and nothing else of it changes; held or pressed, it is
    down. A study's own rows stand above them, a chip each */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
@@ -232,12 +232,13 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 /* where another row stands over its foot, in the middle of what shows of the front */
 .key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
 .key-tile > .key-hint { position: absolute; top: 4px; left: 11px; padding: 0; background: none; border: 0; box-shadow: none; text-transform: none; font-family: inherit; font-size: var(--fs-10); font-weight: 650; line-height: 18px; color: var(--cap-ink); opacity: 1; pointer-events: none; }
+.key-tile > [aria-pressed="true"] + .key-hint { color: var(--cap-lit); }
 /* Esc has no picture: its name stands in the middle of its top */
 #esc-key + .key-hint { left: 0; right: 0; top: 11px; text-align: center; }
 /* a wide cap, its name in the middle of its left, its picture what it does now (the 3D view's Panning on Shift) */
-.key-mini > .key-chip { width: 118px; }
-.key-mini .key-thumb { right: 16px; }
-.key-mini > .key-hint { top: 11px; left: 15px; }
+.key-mini > .key-chip { width: 98px; }
+.key-mini .key-thumb { right: 12px; }
+.key-mini > .key-hint { top: 11px; left: 13px; }
 .key-mini > .key-hint::first-letter { text-transform: uppercase; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }

@@ -63,7 +63,7 @@
   --cap-front: light-dark(#262a30, #d5d8de); --cap-dark: light-dark(#0c0e11, #8d94a0);
   --cap-rim: light-dark(#fff3, #fff); --cap-lip: light-dark(#0b0d10, #8d94a0);
   --cap-shadow: light-dark(#39404a80, #00000080); --cap-glow: light-dark(#0a84ff, #1f9bff);
-  --cap-ink: light-dark(#d4d8df, #434a55); --cap-label: light-dark(#e8eaee, #30353d);
+  --cap-ink: light-dark(#d4d8df, #434a55); --cap-lit: light-dark(#4aa3ff, #0a7cf5); --cap-label: light-dark(#e8eaee, #30353d);
   /* the pictures on the caps, each its own colour: the model's shapes, a pen and its line, a solid's three faces,
      a grid and its tile */
   --cap-shape: light-dark(#a78bfa, #8b6cf0); --cap-shape-in: light-dark(#ddd0ff, #d9ccff);

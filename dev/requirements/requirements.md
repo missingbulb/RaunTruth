@@ -2397,8 +2397,10 @@ nobody has decided: what the page does there is not a requirement yet.
   channels, Q to T, and Shift, a wide key, for the 3D view's Panning. Each row stands over the foot of the one behind
   it. Each key is a cap seen from about 38° over the desk: its top carries its letter and its picture, one unlike the
   others', and its front its label. The keys are white on the dark page and black on the light one. On, a cap is lit
-  blue from under it, and that alone says so: its letter, picture and label look the same on and off. Held or pressed,
-  it is down. Between the keys the image takes the pointer. Where
+  blue from under it and its letter is blue, and nothing else says so: its picture and label look the same on and off.
+  Held or pressed, it is down. Between the keys the image takes the pointer. Accepted by the owner on
+  2026-12-30: a person
+  may tap a key and take its blink for nothing, a key acting only while it is held and a click on it keeping it. Where
   what follows says numbered views, 1 to 5, tiles or a dashed ring, it now reads so. Test:
   `web-tests/test_keys_page.py`, `web-tests/test_image_layers_page.py`,
   `web-tests/test_viewer3d_page.py`.
