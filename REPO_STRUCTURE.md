@@ -12,6 +12,7 @@ web/                  everything rauntruth.com serves
   base/ formats/ storage/ models/ shell/
                       what both pages share: primitives, image formats, Drive and the device, the model file,
                       the header and account
+  sandbox/            the frame a study's code runs in, and what it starts from there
 web-tests/            the shell's tests, on the test study (web-tests/studies/teststudy/), their fakes and the explorer
 studies/<id>/         a study: study.json, its page part (web/), its algorithm, scorer, lab notes, docs and tests
 unsupported-studies/  studies out of the build, kept as they were until they return; nothing builds or tests them

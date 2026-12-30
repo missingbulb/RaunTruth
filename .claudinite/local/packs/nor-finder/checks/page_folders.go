@@ -9,8 +9,9 @@ import (
 )
 
 // web/'s scripts sit in folders by layer, and each folder imports only from the folders below it: base/ and formats/
-// from nothing, storage/ from base/ and formats/, models/ from formats/, shell/ from those four, and the two pages, the
-// study page (web/study/) and Study Management (web/study-management/), from all five but never from each other, since
+// from nothing, storage/ from base/ and formats/, models/ from formats/, sandbox/ (the frame a study's code runs in) from
+// base/, shell/ from the four before it, and the two pages, the study page (web/study/) and Study Management
+// (web/study-management/), from all six but never from each other, since
 // an import between the pages ties them together where neither can change alone. The site's own pages (web/www/) stand
 // apart from the app and import none of it. The files at web/'s top are the app's entry points and may import any
 // folder. A script in a folder under web/ the layering does not name is a finding, so a new folder is placed in it
@@ -31,7 +32,7 @@ func init() {
 const pfCrossings = ".claudinite/local/packs/nor-finder/page-folder-crossings.txt"
 
 var (
-	pfShared = []string{"web/base/", "web/formats/", "web/storage/", "web/models/", "web/shell/"}
+	pfShared = []string{"web/base/", "web/formats/", "web/storage/", "web/models/", "web/shell/", "web/sandbox/"}
 	pfPages  = []string{"web/study/", "web/study-management/"}
 	// each folder, the folders below it it may import from
 	pfReaches = map[string][]string{
@@ -39,6 +40,7 @@ var (
 		"web/formats/":          nil,
 		"web/storage/":          {"web/base/", "web/formats/"},
 		"web/models/":           {"web/formats/"},
+		"web/sandbox/":          {"web/base/"},
 		"web/www/":              nil,
 		"web/shell/":            {"web/base/", "web/formats/", "web/models/", "web/storage/"},
 		"web/study/":            pfShared,
