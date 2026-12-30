@@ -65,11 +65,24 @@ await attempt("empty", async () => {
   await save(ia.withArea("damaged", SQ, "ada@acme.example", "2026-12-17T10:00:00.000Z"));
   await save(ia.withArea("interest", BIG, "ada@acme.example", "2026-12-17T10:00:01.000Z"));
   d.writes.length = 0;
-  const emptied = await save(ia.without("damaged"));
+  const emptied = await save(ia.without("damaged", [SQ]));
   const none = memoryDrive();
-  const nothing = await ia.saveAreas({ reader: none.reader, writer: none.writer, folder: "D", image: IMG, names: NAMES, change: ia.without("interest") }).orThrow();
+  const nothing = await ia.saveAreas({ reader: none.reader, writer: none.writer, folder: "D", image: IMG, names: NAMES, change: ia.without("interest", [BIG]) }).orThrow();
   out.empty = { writes: d.writes, body: body(d), files: d.files.filter((f) => !f.trashed).length, outlines: ia.outlinesOf(emptied.doc),
     nothing: { writes: none.writes, files: none.files.length, file: nothing.file ?? null, outlines: ia.outlinesOf(nothing.doc) } };
+});
+
+// a kind emptied takes off the areas the person saw, never one another page added since; and a file whose bytes are not JSON is
+// not one with no areas: the save fails and leaves it as it is
+await attempt("unseen", async () => {
+  const d = memoryDrive(), save = (change) => ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change });
+  await save(ia.withArea("damaged", SQ, "ada@acme.example", "2026-12-17T10:00:00.000Z")).orThrow();
+  await save(ia.withArea("damaged", TRI, "bob@acme.example", "2026-12-17T10:01:00.000Z")).orThrow();
+  const left = ia.outlinesOf((await save(ia.without("damaged", [SQ])).orThrow()).doc);
+  const cut = d.files[0].body = d.files[0].body.slice(0, -1);
+  d.writes.length = 0;
+  const kind = (await save(ia.withArea("damaged", BIG, "ada@acme.example", "2026-12-17T10:02:00.000Z")).answer()).peek().kind;
+  out.unseen = { left, refused: kind !== "ok", writes: d.writes, untouched: d.files[0].body === cut };
 });
 
 // reading is tolerant: a file that is not JSON is no areas, an area without an outline of three points is dropped, and a
