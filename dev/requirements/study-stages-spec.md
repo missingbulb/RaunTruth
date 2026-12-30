@@ -311,7 +311,7 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
   - **Test:** `test_setup_page.py` with `setup_marks_driver.mjs`: mark y's extraction GT: the study file (read from
     the fake) holds `marks[<image sha256>] = {gt: {file, by}}`, the format the main app already reads (`marksOf`);
     y saves again: the mark still names the file and the main app shows y's new model as GT; marking another GT for
-    the image replaces the first. "Mark all of this batch" is tested with the batch (`setup_batch_driver.mjs`).
+    the image replaces the first. "Mark all of this batch" is tested with the batch (`setup_images_saga_driver.mjs`).
   - **Build:** `web/storage/study_root.js` `writeMarks` (one write, merged into the marks the root holds now).
     (Retired 2026-12-09 with `req/setup/marks`: Study Setup no longer has an extractions box.)
 - `setup/batch` The owner runs a chosen algorithm over chosen images; each image gets an extraction at that
