@@ -117,7 +117,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const t of tasks) {
         const li = document.createElement("li");
         li.dataset.task = t.key;
-        setHTML(li, html`<div class="task-head"><button class="tick" data-log="task.${t.key}.reopen" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" data-log="task.${t.key}" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
+        setHTML(li, html`<div class="task-head"><button class="tick" data-log="task.${t.key}.reopen" type="button" role="checkbox" aria-checked="true" aria-label="Task done" data-help="Done. Press to open it again"></button><button class="t" data-log="task.${t.key}" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
         const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;
