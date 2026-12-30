@@ -147,13 +147,14 @@ export function analysisBox(shell) {
     let doc;
     holdView(true, `Loading the common model from ${remote.short}…`);
     try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return shell.failed("Common model not read", e); } finally { holdView(false); }
+    const held = doc;
     doc = await shell.gtSession.withWork(doc);
     if (mine !== shell.listing || shell.annotating || !st.img) return;
-    showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored");
+    showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored", held);
     if (shell.manifest && st.sha) keepModel(signIn, shell.manifest.id, st.sha, /** @type {string} */ (c.id));
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
-  // store or null, from: where it came from, "stored" | "file"
+  // store or null, from: where it came from, "stored" | "file", held: the document as it was read, which a download gives
   /** @type {(doc: ModelDoc) => ModelDoc} */
   const withoutHistory = ({ history: _, ...plain }) => plain;
   /**
@@ -161,10 +162,11 @@ export function analysisBox(shell) {
    * @param {string} label
    * @param {string | null} id
    * @param {Viewing["from"]} from
+   * @param {ModelDoc} held
    */
-  function showRead(doc, label, id, from) {
+  function showRead(doc, label, id, from, held) {
     const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
-    shell.viewing = { label, doc, id, counts, from };
+    shell.viewing = { label, doc, id, counts, from, held };
     showBoxes(); drawAnnotate();
     status(`Loaded ${label}, read-only.`);
     log.add("analysis.view", from);
@@ -180,9 +182,10 @@ export function analysisBox(shell) {
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(ofFile(file.name, "not loaded: not a readable analysis file"), true);
     const of = doc.image?.sha256;
     if (of && of !== st.sha) return status(ofFile(file.name, "not loaded: it is for another image"), true, { full: `${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.` });
+    const held = doc;
     doc = await shell.gtSession.withWork(doc);
     if (!st.img || shell.annotating) return;
-    showRead(doc, file.name, null, "file");
+    showRead(doc, file.name, null, "file", held);
   });
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
   $("#annotate-file-input").onchange = (e) => { const f = /** @type {HTMLInputElement & {files: FileList}} */ (e.target).files[0]; /** @type {HTMLInputElement} */ (e.target).value = ""; openFile(f); };
@@ -474,7 +477,7 @@ export function analysisBox(shell) {
   const imageStem = () => st.fileName.replace(/\.[^.]*$/, "");
 
   const downloadsNow = () => [
-    ...(shell.gtSession.on() && !!shell.gtSession.api.model() && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
+    ...((shell.viewing || (shell.gtSession.on() && !!shell.gtSession.api.model())) && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
     ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save() {
       saveFile(imageStem() + t.suffix, [t.head(), ...t.rows()].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
       log.add("download.table", t.key);
@@ -503,8 +506,9 @@ export function analysisBox(shell) {
   document.addEventListener("pointerdown", (e) => { if (!dlMenu.hidden && !/** @type {Element} */ (e.target).closest("#analysis-dl-menu, #analysis-dl")) shutDownloads(); });
   dlMenu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shutDownloads(); $("#analysis-dl").focus(); } });
   async function saveAnalysis() {
-    if (!shell.gtSession.on() || !st.img) return;
-    saveFile(imageStem() + "_analysis.json", await modelText(await shell.gtSession.fileDoc()), "application/json");
+    const v = shell.viewing;
+    if (!(v || shell.gtSession.on()) || !st.img) return;
+    saveFile(imageStem() + "_analysis.json", await modelText(v ? v.held : await shell.gtSession.fileDoc()), "application/json");
     log.add("download.analysis");
     if (makesTruth() && (!maySave() || truth.blocked())) step("submit", true);
   }

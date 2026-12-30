@@ -1494,30 +1494,33 @@ function drawBoxes() {
 // Each box's left edge says its state (req/shell/left-bar/edges): Image green for an image of the study's store, red for one
 // from this computer; Analysis red in edit mode on a model another person saved last (req/shell/analysis/others-model), else
 // green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
-// red where the area it counts is not the study's, green otherwise; none where there is nothing to say
+// red where the area it counts is not the study's, else as Analysis's, with no mark of its own; none where there is nothing to say
 addTips([
   { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why.", demo: "edges" },
 ]);
+const COUNTED = "The summary counts the study's area.";
 function drawEdges() {
   if (!manifest) return;
-  const im = page.get("image"), model = !!im && hasModel();
+  const im = page.get("image"), model = !!im && hasModel(), final = gtSession.final(viewing?.doc) ? "green" : "orange";
   /** @type {{ [box: string]: string | null }} */
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
-    "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
-    "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
+    "analysis-box": !model ? null : annotating && othersModel() ? "red" : final,
+    "summary-box": !model || $("#summary-box").hidden || !watched?.get().result ? null : !$("#mask-warning").hidden ? "red" : final };
   // why each edge has its colour, and what changes it: a warning's on a round mark at the box's corner, in the tip box
   // while it is hovered; green's on the box's title (a tooltip)
   /** @type {{ [box: string]: { [colour: string]: string } }} */
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
-    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: annotating ? "The model is not final yet: finish the Analysis Tasks to make it final."
+    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: !viewing && nothingYet() && runs() ? "Nothing is analyzed yet: press Run algorithm to start."
+      : !stageAllows("annotate") ? `The algorithm's own result: nobody has checked it. The study is ${manifest.stage === "Public" ? "published" : "submitted"}, so it can't be edited.`
+      : annotating ? "The model is not final yet: finish the Analysis Tasks to make it final."
       : "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
       red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
-    "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
+    "summary-box": { green: COUNTED, orange: COUNTED, red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
   for (const b of boxes()) {
     const e = edge[b.id], h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
     put(b, { attrs: { "data-edge": e } });
-    const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
+    const text = e && why[b.id]?.[e], warns = !!text && e !== "green" && text !== COUNTED;
     let dot = /** @type {HTMLElement | null} */ (h.querySelector(":scope > .edge-why"));
     if (warns && !dot) {
       dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
@@ -1820,7 +1823,7 @@ async function mountNow(id, read, address = false) {
   studyCursor.mount(manifest.cursors, lifetime.signal);
   gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
-  watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
+  watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
   gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
   // the Summary box follows whether the image carries a model
@@ -1977,6 +1980,8 @@ function selecting(s) {
 // puts nothing in is not shown.
 const STUDY_BOXES = { tasks: "#tasks-box", summary: "#summary-box" };
 // whether the image open carries a model: the log's, or one a store's Analysis File shows; a study keeping no GT actions has none
+// an analysis begun with nothing counted or marked in it yet
+const nothingYet = () => gtSession.api.blank() && !gtSession.api.count();
 const hasModel = () => !!viewing || (gtSession.on() && !!gtSession.api.model());
 function showBoxes() {
   if (!manifest) return;
@@ -2298,6 +2303,7 @@ async function addressModel() {
 }
 // the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
 function viewingChanged() {
+  watched?.touch();
   if (applying) return;
   if (modelOpen()) return void nameWhatIsOpen();
   const at = imageAddress.parse(location.hash);

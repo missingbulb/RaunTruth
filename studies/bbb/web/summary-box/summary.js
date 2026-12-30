@@ -80,6 +80,6 @@ export function mount(shell) {
     ];
     shell.summary.set({ over: "the whole stack", rows });
   };
-  w.watch("metrics", /** @param {BbbSnapshot} s */ (s) => s.model?.metrics ?? null, draw);
+  w.watch("metrics", /** @param {BbbSnapshot} s */ (s) => s.result?.metrics ?? null, draw);
   return {};
 }

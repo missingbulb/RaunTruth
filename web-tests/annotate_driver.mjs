@@ -48,8 +48,9 @@ const seed = async (who, marks, bySite = false) => sub.holds({ name: await perso
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
 // the image's common model, beside the image, the one the study file marked GT and official before the owner's lock
-const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true }) }, { bySite: true });
+const storedBytes = await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true });
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: storedBytes }, { bySite: true });
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
@@ -157,6 +158,15 @@ await check(/^Ground truth: 7 pixels/.test(await page.textContent("#fx-result"))
   "the one loaded is in view mode: no tool, no runner, and the toolbar offers Enter Edit Mode", { annotating: await annotating(page), edit: await editMode(page), analysis: await analysisIs(page) });
 await check(await shown(page, "#summary-box") && await page.evaluate(() => !$("#summary-box").classList.contains("waits") && !$("#summary-box").classList.contains("folded")) && !(await shown(page, "#tasks-box")),
   "a model loaded read-only opens Summary");
+// what is shown can be counted and downloaded, read-only as it is (req/shell/summary/download, req/shell/extractions/save)
+{
+  const now = await page.evaluate(() => ({ sum: $("#fx-sum").textContent, analysis: $("#analysis-dl").checkVisibility(), summary: $("#summary-dl").checkVisibility() }));
+  await check(/^7 pixels/.test(now.sum) && now.analysis && now.summary, "Summary shows its result, and both downloads are offered", now);
+  const [file, table] = [await download(page, () => page.click("#analysis-dl")), await download(page, () => page.click("#summary-dl"))];
+  const same = JSON.stringify(JSON.parse(file.text)) === JSON.stringify(JSON.parse(String(storedBytes)));
+  await check(/_analysis\.json$/.test(file.name) && same && /,7(,|$)/m.test(table.text),
+    "Download Analysis saves the document as it was read, Download Summary its numbers", { name: file.name, saved: file.text, table: table.text });
+}
 await check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
   "a model on view, read-only, carries Unload analysis on the Analysis header");
 await page.click("#annotate-clear");

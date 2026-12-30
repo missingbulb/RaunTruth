@@ -2976,8 +2976,8 @@ nobody has decided: what the page does there is not a requirement yet.
   | Box | Green | Orange | Red | No colour |
   |---|---|---|---|---|
   | Image | an image of the study's store | | an image from this computer | no image |
-  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
-  | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
+  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final, or an analysis begun with nothing run or marked | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
+  | Summary | the model is Final and the area it counts is the study's | the model is not Final | the area it counts is not the study's (the mask warning shows) | no model, nothing counted or marked yet, or no Summary |
 
   Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): the Analysis edge is the
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
@@ -2992,6 +2992,13 @@ nobody has decided: what the page does there is not a requirement yet.
   a round mark of its colour at the box's top-left corner, folded or open, and hovering it (or its keyboard focus) says
   that reason in the page's own tip box, not the browser's tooltip; a click on it neither folds nor opens the box. A
   green edge has no mark, its reason staying on the title. Test: `web-tests/test_left_bar_page.py`.
+  Changed by the owner on 2026-12-30: Summary's edge follows Analysis's, orange while the model is not final and green
+  once it is, red where the area it counts is not the study's; orange, it carries no mark of its own, Analysis's saying
+  why. A press on a mark shows its reason at once, as a (?) does. In an analysis begun with nothing run or marked yet,
+  where the study has an algorithm to run, Analysis's mark reads "Nothing is analyzed yet: press Run algorithm to
+  start." Tentative: where the stage lets nobody edit, it reads "The algorithm's own result: nobody has checked it. The
+  study is submitted, so it can't be edited.", "published" in the Published stage. Tests:
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
@@ -4660,6 +4667,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
   <details>
+
+  Changed by the owner on 2026-12-30: Summary shows no result, and offers no download, until something is counted or
+  marked; a real 0 after a run still shows. A model shown read-only, of the store or a file of this computer, has its
+  own result in Summary, and both Download Summary and Download Analysis are offered, the second giving the document as
+  it was read. The studies count the watched state's `result`. Tests: `web-tests/test_left_bar_page.py`,
+  `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-24: the button is not at the box's foot with its name written out but on the box's
   header, a download icon alone, Download Summary its tooltip, as Download Analysis is on the Analysis box's.

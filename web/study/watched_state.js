@@ -31,14 +31,15 @@ const SHELL_ONLY = new Set(["tagging", "areas", "mask", "zoom"]);
 // passes of one flush before a watch is taken to be writing what it selects
 const PASSES = 25;
 
-// model(): the log's model; page(): a frozen copy of the page's state; declared: the study's own keys and their first
+// model(): the log's model; blank(): whether nothing has been counted or marked in it; read(): the model of the document shown
+// read-only, or null; page(): a frozen copy of the page's state; declared: the study's own keys and their first
 // values; signal: the study's lifetime, which every watch ends with unless given its own
 /**
  * @template {object} View
  * @template Model
- * @param {{ model: () => Model | null, page: () => Readonly<PageValues>, declared?: View, signal?: AbortSignal }} opts
+ * @param {{ model: () => Model | null, blank?: () => boolean, read?: () => Model | null, page: () => Readonly<PageValues>, declared?: View, signal?: AbortSignal }} opts
  */
-export function watchedState({ model, page, declared = /** @type {View} */ ({}), signal }) {
+export function watchedState({ model, blank = () => false, read = () => null, page, declared = /** @type {View} */ ({}), signal }) {
   for (const k of Object.keys(declared)) if (k in SHELL_KEYS) throw new Error(`view state "${k}" is the shell's`);
 
   /** @typedef {Snapshot<View, Model>} Snap */
@@ -70,8 +71,8 @@ export function watchedState({ model, page, declared = /** @type {View} */ ({}),
   /** @returns {Snap} */
   function get() {
     if (!snap) {
-      const m = model();
-      snap = Object.freeze({ model: m, shown: ui.preview ?? m, why, action, ui, study, page: page() });
+      const m = model(), r = read();
+      snap = Object.freeze({ model: m, shown: ui.preview ?? m, read: r, result: r ?? (blank() ? null : m), why, action, ui, study, page: page() });
     }
     return snap;
   }
