@@ -50,8 +50,13 @@ const w = await testWorld({ serves: {
 w.site.withoutGoogleClient();
 const say = (what, value) => console.log(`${ENGINE} ${what}: ${JSON.stringify(value, (_, v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v))}`);
 
-// the study in its frame, on the page
-const started = (page) => look(page, async (modules) => { const T = window.thin = await import("/web-tests/perf/thin_path_shell.js"); window.study = await T.frame(modules); return window.study.element.isConnected; }, modules);
+// the study in its frame, on the page; Firefox may warn that the frame was laid out as it loaded
+const started = async (page) => {
+  let on;
+  await expecting(/Layout was forced before the page was fully loaded/, async () => { on = await inFrame(page); }, { maybe: true });
+  return on;
+};
+const inFrame = (page) => look(page, async (modules) => { const T = window.thin = await import("/web-tests/perf/thin_path_shell.js"); window.study = await T.frame(modules); return window.study.element.isConnected; }, modules);
 const blank = async () => {
   const page = await w.device().visits("/thin-path", { until: "none" });
   await check(await started(page), "a study's modules, handed over as text, run in the sandboxed frame");
