@@ -158,7 +158,7 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
   if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
   const blob = new Blob([areasText(doc)], { type: "application/json" });
   const w = await (f ? writer.replace(f.id, blob, { onEdited }) : writer.create(folder, areasName(image.name), blob)).orThrow();
-  const sha = w.sha256Checksum ?? null;
+  const sha = w.sha ?? null;
   found.set(at(folder, image), w.id);
   if (sha) held.set(w.id, { sha, doc });
   return { file: { id: w.id, sha, modified: null }, doc };

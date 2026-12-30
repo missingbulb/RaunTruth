@@ -59,8 +59,7 @@ import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } fro
  * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
  * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[], nextPageToken?: string }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
- * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
- * @typedef {{ id: string, sha256Checksum?: string }} Written
+ * @typedef {{ id: string, sha: string | null }} Written
  * @typedef {"write" | "view" | "unpermitted" | null} Access
  * @typedef {{ kind: string, id: string, name?: string, folder?: string | null }} StoreSource
  * @typedef {{ opens: boolean, root: string | null, thumbs: string | null }} StoreStudy
@@ -68,6 +67,20 @@ import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } fro
 /**
  * The parts of a study's study.json that name the store
  * @typedef {{ root?: string, files?: { from?: string[] }, driveThumbs?: string }} StoreManifest
+ */
+/**
+ * Who an item is shared with: anyone with its link, edits whether the link may change it and grant what takes the link off
+ * (null for no link), and those named on it, role what the store calls what they may do
+ * @typedef {{ link: { edits: boolean, grant: string } | null, people: { email: string | null, name: string | null, edits: boolean, role: string }[] }} Sharing
+ */
+/**
+ * A folder and the names looked for in it
+ * @typedef {{ folder: string, names: readonly string[] }} NamedAsk
+ */
+/**
+ * What a look in several folders answers: each folder's entries of those names, or why it was not listed, and whether each
+ * item asked about can be read (null where the store does not say)
+ * @typedef {{ named: (NamedEntry[] | Exclude<Refusal, { kind: "changed" }>)[], readable: (boolean | null)[] }} NamedIn
  */
 /** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
 /**
@@ -81,6 +94,12 @@ const KIND = "drive";
 const FOLDER = "application/vnd.google-apps.folder";
 // the private property every file the page creates carries, which only this site's own reads see
 const MINE = { rauntruth: "made" };
+// Drive's roles that may change an item, and what its Share dialog calls each role
+const EDITS = ["owner", "organizer", "fileOrganizer", "writer"];
+/** @type {Record<string, string>} */
+const ROLES = { owner: "Owner", organizer: "Manager", fileOrganizer: "Content manager", writer: "Editor", commenter: "Commenter", reader: "Viewer" };
+/** @param {string} name */
+const shareDialog = (name) => new URL(`./drive-sharing/${name}.svg`, import.meta.url).href;
 const THROTTLING = "Google is throttling this site's downloads";
 // a 403 whose reason is one of Google's limits, the site's or the account's: not now, where any other 403 is a no
 // (req/shell/drive/outcomes)
@@ -118,6 +137,9 @@ const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`
 // what: what would be binned, the file or the folder it went into
 /** @template {{ trashed?: boolean }} W @param {W} w @param {string} what @returns {W} */
 const unbinned = (w, what) => { if (w.trashed) throw binned(what); return w; };
+// what a save of a file wrote, from Drive's answer to it
+/** @param {{ id: string, sha256Checksum?: string, trashed?: boolean }} w @param {string} what @returns {Written} */
+const written = (w, what) => ({ id: unbinned(w, what).id, sha: w.sha256Checksum ?? null });
 // Drive's batch endpoint, and the calls it takes in one request
 const BATCH = "https://www.googleapis.com/batch/drive/v3", BATCH_CALLS = 100;
 
@@ -536,7 +558,7 @@ export const remote = (() => {
     return { name, bytes: (await pairBytes(name, new Uint8Array(await vsi.arrayBuffer()), new Uint8Array(await ets.arrayBuffer()))).buffer };
   }
 
-  // the query of the request that lists a folder's entries of those names (named), for a batch request too: the search narrowed to the names
+  // the query of the request that lists a folder's entries of those names, alone or in a batch request: the search narrowed to the names
   /** @param {string} folder @param {readonly string[]} names */
   const namedQuery = (folder, names) => {
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
@@ -615,13 +637,24 @@ export const remote = (() => {
     }));
     return out;
   }
-  // the HTTP status of each of calls, asked in one batch request, in order (null for one the answer lacks)
-  /** @param {readonly string[]} calls @returns {Promise<(number | null)[]>} */
-  const batch = async (calls) => (await batched(calls)).map((a) => a?.status ?? null);
+  const readCall = (/** @type {string} */ id) => `files/${encodeURIComponent(id)}?fields=id`;
+  /** @param {BatchAnswer | null} a */
+  const mayRead = (a) => (a?.status === 200 ? true : a?.status === 403 || a?.status === 404 ? false : null);
+  // whether each of ids can be read, all asked in one batch request, in order
+  /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
+  const readable = async (ids) => (await batched(ids.map(readCall))).map(mayRead);
+  // a look by name in several folders, and whether each of ids can be read, all asked in one batch request
+  /** @param {readonly NamedAsk[]} asks @param {readonly string[]} [ids] @returns {Promise<NamedIn>} */
+  async function namedIn(asks, ids = []) {
+    const answers = await batched([...ids.map(readCall), ...asks.map((a) => `files?${namedQuery(a.folder, a.names)}`)]);
+    return { readable: answers.slice(0, ids.length).map(mayRead),
+      named: answers.slice(ids.length).map((a, k) => (a?.status === 200 ? namedEntries(a.body?.files ?? [], asks[k].names)
+        : classify(Object.assign(new Error(`the folder could not be listed (${a?.status ?? "no answer"})`), { status: a?.status })))) };
+  }
 
-  // who an item is shared with, as Drive lists it (req/setup/people): [{id, type, role, emailAddress, name}], an Error with
+  // who an item is shared with, as Drive lists it (req/setup/people): Sharing, an Error with
   // status set where Drive does not let the signed-in account read it
-  /** @param {string} id @returns {Promise<Permission[]>} */
+  /** @param {string} id @returns {Promise<Sharing>} */
   async function permissions(id) {
     need();
     const all = /** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }[]} */ (await everyPage(async (u) => {
@@ -629,7 +662,9 @@ export const remote = (() => {
       if (!r.ok) throw Object.assign(refused(r, "sharing"), { status: r.status });
       return r.json();
     }, `${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100`, { key: "permissions" }));
-    return all.map((p) => ({ id: p.id, type: p.type, role: p.role, emailAddress: p.emailAddress, name: p.displayName }));
+    const edits = (/** @type {{ role: string }} */ p) => EDITS.includes(p.role), links = all.filter((p) => p.type === "anyone"), link = links.find(edits) ?? links[0];
+    return { link: link ? { edits: edits(link), grant: link.id } : null,
+      people: all.filter((p) => p.type !== "anyone").map((p) => ({ email: p.emailAddress || null, name: p.displayName || null, edits: edits(p), role: ROLES[p.role] ?? p.role })) };
   }
 
   // the names of files or folders, in order, all asked in one batch request; null where the store gives none
@@ -740,7 +775,7 @@ export const remote = (() => {
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
       async create(parent, name, blob) {
         const upload = await multipart({ name, parents: [parent], appProperties: MINE }, blob, blob.type || "application/octet-stream");
-        return unbinned(await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum,trashed&supportsAllDrives=true`, { method: "POST", ...upload })).json(), "folder");
+        return written(await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum,trashed&supportsAllDrives=true`, { method: "POST", ...upload })).json(), "folder");
       },
       // a new folder in folder parent, the page's own: its id
       /** @param {string} parent @param {string} name @returns {Promise<string>} */
@@ -759,7 +794,7 @@ export const remote = (() => {
       // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
       /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
       async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => unbinned(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
+        return picked(id, async () => written(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
       },
       // public properties set on a file the page made, which a reader with no sign-in sees too
       /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */
@@ -824,21 +859,26 @@ export const remote = (() => {
     sharing: {
       link: (/** @type {"file" | "folder"} */ kind, /** @type {string} */ id) => (kind === "file" ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/view?usp=sharing`
         : `https://drive.google.com/drive/folders/${encodeURIComponent(id)}?usp=sharing`),
+      // what Drive calls who may open an item beyond the people named on it
+      general: {
+        link: { name: "Anyone with the link", view: "Anyone on the internet with the link can view", edit: "Anyone on the internet with the link can edit", viewer: ROLES.reader, editor: ROLES.writer },
+        named: { name: "Restricted", says: "Only people with access can open with the link" },
+      },
       check: "Check its sharing in Drive",
       open: "Open its sharing in Drive",
       refused: "Drive did not let this sign-in change it: change it there, with the link above and the picture.",
-      pictures: { link: ["sharing-link.svg", "Drive's Share dialog: General access set to Anyone with the link, as Viewer"],
-        named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
-        editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
+      pictures: { link: [shareDialog("link"), "Drive's Share dialog: General access set to Anyone with the link, as Viewer"],
+        named: [shareDialog("named"), "Drive's Share dialog: General access set to Restricted, the named people kept"],
+        editor: [shareDialog("editor"), "Drive's Share dialog: a person's email added as an Editor"] },
     },
     // what it needs of the sign-in (account.js)
     access: driveAccess,
     // fn told each request to Drive, (kind, v), for the log; told(): settled once every answer met so far is told
     tells: touches.listen, told: touches.settled,
-    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, indexed, namedQuery, namedEntries, writer, study,
+    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, indexed, writer, study,
     file: answering("store read file", file), guessed: answering("store read guessed", guessed), head: answering("store read head", head),
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
-    named: answering("store read named", named), batched: answering("store read batched", batched), batch: answering("store read batch", batch),
+    named: answering("store read named", named), namedIn: answering("store read namedIn", namedIn), readable: answering("store read readable", readable),
     name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
     permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),
     canWrite: answering("store read canWrite", canWrite),

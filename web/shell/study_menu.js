@@ -5,7 +5,7 @@
 // the offline marks (offlineCopy, markOffline, markOf); on the page that manages studies (manages), only those it can manage. Each
 // study is shown as the settings file its owner keeps names it, as this
 // device last read it (req/shell/study/directory), the list the release wrote standing in until it has.
-import { members, memberCalls, readable, offers, released } from "./members.js";
+import { members, readers, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -16,7 +16,7 @@ import { addTips } from "../base/tips.js";
 /** @import { NetworkCalls } from "./network_calls.js" */
 /** @import { Account } from "./account.js" */
 /** @import { ShownStudy } from "./study_stage.js" */
-/** @import { ListedStudy, BatchAnswer } from "./study_directory.js" */
+/** @import { ListedStudy } from "./study_directory.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { store } from "../storage/storage.js" */
 
@@ -31,7 +31,7 @@ const iconShown = new WeakMap();
  * @template M
  * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: typeof store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
  */
-/** @typedef {{ calls: string[], took: (answers: BatchAnswer[]) => void }} JoinedCalls */
+/** @typedef {{ readable: string[], took: (answers: (boolean | null)[]) => void }} JoinedCalls */
 /** @typedef {Pick<ShownStudy, "id" | "stage" | "title">} Shown */
 
 /**
@@ -60,7 +60,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
         // the settings files' listings go in the same batch request; opening a study waits for who may open it, not for the files
         let /** @type {(value?: unknown) => void} */ known, /** @type {(e: unknown) => void} */ broke, heard = false;
         const told = new Promise((ok, no) => { known = ok; broke = no; });
-        readDirectory({ calls: memberCalls(asked), took: (answers) => { got(readable(asked, answers.map((a) => a?.status ?? null))); heard = true; known(); } })
+        readDirectory({ readable: asked.map((s) => s.root), took: (answers) => { got(readers(asked, answers)); heard = true; known(); } })
           .catch((e) => { broke(e); if (heard) console.warn("the study list was not read:", e); });
         asking = { key, done: told.catch(failed) };
       } else asking = { key, done: members(remote, listed).then(got).catch(failed) };
@@ -68,7 +68,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     await asking.done;
   }
   // The settings files of the studies with a root read for the list (req/shell/study/directory): each root listed for its file, in
-  // one batch request (with joined.calls, asked of the same request, their answers handed to joined.took), then each file;
+  // one batch request (with whether each of joined.readable can be read, asked of the same request, handed to joined.took), then each file;
   // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
   /** @type {Promise<void> | null} */
   let reading = null;
@@ -83,17 +83,17 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (reading && !joined) return reading;
     const asked = /** @type {RootedStudy[]} */ (listed.filter((s) => s.root));
     if (!asked.length || !mayRead()) return Promise.resolve();
-    const signedIn = signIn.signedIn(), n = joined?.calls.length ?? 0;
+    const signedIn = signIn.signedIn();
     const doing = work.during((async () => {
       // holds: listing, id, sign-in
-      const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]).settle("menu.directory", {
+      const answers = await remote.namedIn(asked.map((s) => listing(s.root)), joined?.readable).settle("menu.directory", {
         ok: (o) => o.value,
         missing: /** @returns {never} */ (o) => { throw o.error; },
         denied: /** @returns {never} */ (o) => { throw o.error; },
         unknown: /** @returns {never} */ (o) => { throw o.error; },
       });
-      joined?.took(answers.slice(0, n));
-      keep(await refreshed({ remote, studies: asked, answers: answers.slice(n), copy: usable(kept(), signedIn), signedIn }));
+      joined?.took(answers.readable);
+      keep(await refreshed({ remote, studies: asked, answers: answers.named, copy: usable(kept(), signedIn), signedIn }));
       drawStudies();
     })(), "the study list's settings files").finally(() => { reading = null; });
     if (joined) reading = doing; else reading = doing.catch((e) => console.warn("the study list was not read:", e));
