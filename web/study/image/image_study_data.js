@@ -12,8 +12,10 @@
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
 import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../storage/image_areas.js";
+import { reapply } from "../../formats/save_policy.js";
 import { repeated } from "../../formats/image_names.js";
-import { parseTag, addTag, effective } from "../../formats/tags.js";
+import { parseTag, addTag } from "../../formats/tags.js";
+import { ownTags, retag } from "../../formats/tag_edits.js";
 import { put, redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
 /** @import { ImageRecord, IndexImage, StudySettings, studyPlace } from "../../storage/study_root.js" */
@@ -167,7 +169,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     try {
       // a refusal fails the save, as said below and on the status bar
       // kept away: missing: a save makes the study's settings file anew where it is gone
-      const now = await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
+      const now = await calls.saving("store", line, () => writeImage({ onEdited: reapply("the one tag put on or taken off"), reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
         ok: ({ value }) => value,
         missing: ({ error }) => { throw error; },
         denied: ({ error }) => { throw error; },
@@ -213,7 +215,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     const run = work.counting("the image's areas saved", async () => {
       try {
         // a refusal fails the save, as said below and on the status bar
-        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+        const r = await calls.saving("store", line, () => saveAreas({ onEdited: reapply("the one area marked, or those the person saw taken off"), reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
           image: { name: where.name, sha256: where.sha }, names: where.names, change }).settle("areas.save", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; },
@@ -261,9 +263,6 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   }
 
   // ---------- the tags ----------
-  // the image's tags in the study once its own are next: those its folders give it kept, its own over them
-  /** @type {(tags: readonly string[], was: readonly string[], now: string[]) => string[]} */
-  const retag = (tags, was, now) => effective(now, [tags.filter((t) => !was.includes(t))]);
   // edit: the one tag put on or taken off, made of the tags shown and again of those the save finds, which another device may have changed
   /**
    * @param {(tags: string[]) => string[]} edit
@@ -271,7 +270,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
    */
   function writeTags(edit, line) {
     const id = /** @type {string} */ (of), was = /** @type {string[]} */ (own), next = edit(was), shown = page.get("tags"), before = shown?.of === id ? shown.tags : [];
-    save({ id, line,
+    const { own: change, entry } = ownTags(edit);
+    save({ id, line, change, entry,
       show: () => { own = next; page.set({ tags: { of: id, tags: retag(before, was, next) } }); },
       undo: () => { own = was; page.set({ tags: { of: id, tags: before } }); },
       saved: (now) => {
@@ -279,9 +279,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
         if (own !== next) return;
         own = now.tags.images[id]?.tags ?? [];
         page.set({ tags: { of: id, tags: now.index?.images.find((i) => i.id === id)?.tags ?? retag(before, was, own) } });
-      },
-      change: (r) => ({ ...r, tags: edit(r.tags || []) }),
-      entry: (e, w, now) => ({ ...e, tags: retag(e.tags || [], w.tags || [], now.tags || []) }) });
+      } });
   }
   function tag() {
     if (!may() || own == null) return;

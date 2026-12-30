@@ -236,6 +236,106 @@ def test_a_stale_document_is_refused_and_written_anew_passes(good, tmp_path):
     assert 'unsupported #12 (web-tests/page_driver.mjs)' in text
 
 
+# a page that saves, each save saying what it does with a file edited elsewhere (web/formats/save_policy.js)
+SAVING = {
+    'held': {'copy': 'a copy'},
+    'changes': {'renamed': {'says': 'renamed'}, 'edited': {'says': 'edited'}},
+    'cells': {'copy': {'renamed': 'changed', 'edited': {'read': 'ok', 'write': {'refuse': 'changed', 'reapply': 'ok', 'rebuild': 'ok', 'override': 'ok'}}}},
+    'silent': {},
+    'operations': {'save': {'door': 'write', 'holds': ['copy'], 'saves': True}},
+}
+SAVING_LAYER = '''import { Answer, Pending, ok } from "./outcomes.js";
+/** @import { Ok, Changed } from "./outcomes.js" */
+export const store = { save: (/** @type {string} */ id, /** @type {{ onEdited?: unknown }} */ options) =>
+  new Pending(Promise.resolve(new Answer(/** @type {Ok<string> | Changed} */ (id === "moved" ? { kind: "changed", message: "moved", error: null } : ok(id))))) };
+'''
+SAVING_PAGE = '''import { store } from "./storage/store.js";
+import { refuse, reapply, rebuild, override } from "./formats/save_policy.js";
+const named = reapply("one tag");
+/** @param {string} id */
+export const saved = (id) => store.save(id, { onEdited: %s }).settle("page.save", { ok: (o) => o.value, changed: () => null });
+'''
+RENAMED = 'await covering(page, "page.save", "copy", "renamed", async () => {});\n'
+EDITED = 'await covering(page, "page.save", "copy", "edited", async () => {});\n'
+BY_POLICY = 'await covering(page, "page.save", "copy", "edited:%s", async () => {});\n'
+
+
+@pytest.fixture
+def saving(censused, tmp_path):
+    """The census of a page whose one save has that policy, with those claims: its fails but the document's, and the document."""
+    def census(policy, claims, **matrix):
+        root = draw(tmp_path, page=SAVING_PAGE % policy if policy else SAVING_PAGE.replace('{ onEdited: %s }', '{}'), claims=claims, matrix={**SAVING, **matrix})
+        (tmp_path / 'web' / 'storage' / 'store.js').write_text(SAVING_LAYER)
+        (tmp_path / 'web' / 'formats').mkdir(exist_ok=True)
+        shutil.copy(os.path.join(HERE, '..', 'web', 'formats', 'save_policy.js'), tmp_path / 'web' / 'formats' / 'save_policy.js')
+        c = censused(root)
+        return [f'{rule}: {what}' for rule, what in c['fails'] if rule != 'doc'], c['doc']
+    return census
+
+
+@pytest.mark.parametrize('policy, claims', [
+    ('refuse({ title: "a" })', RENAMED + EDITED),
+    ('reapply("one tag")', RENAMED + EDITED),
+    ('rebuild("from the models")', RENAMED + EDITED),
+    ('id ? refuse({ title: "a" }) : reapply("one tag")', RENAMED + BY_POLICY % 'refuse' + BY_POLICY % 'reapply'),
+])
+def test_a_save_whose_policy_is_said_and_proven_passes(saving, policy, claims):
+    assert saving(policy, claims)[0] == []
+
+
+@pytest.mark.parametrize('policy, claims, what', [
+    # a save that says nothing, or whose policy is made somewhere else
+    (None, RENAMED + EDITED, '"page.save" does not say what it does with a file edited elsewhere'),
+    ('named', RENAMED + EDITED, '"page.save" does not say what it does with a file edited elsewhere'),
+    # the file renamed is no proof for the file edited, nor the other way
+    ('refuse({ title: "a" })', RENAMED, 'page.save / changed(edited): no test claims it (by copy x edited)'),
+    ('refuse({ title: "a" })', EDITED, 'page.save / changed: no test claims it (by copy x renamed)'),
+    ('reapply("one tag")', RENAMED, 'page.save / ok(edited): no test claims it (by copy x edited)'),
+    # each of several policies is proven, and a claim says which it is of
+    ('id ? refuse({ title: "a" }) : reapply("one tag")', RENAMED + BY_POLICY % 'refuse', 'page.save / ok(edited): no test claims it'),
+    ('id ? refuse({ title: "a" }) : reapply("one tag")', RENAMED + EDITED, 'says none of its policies: refuse, reapply'),
+    ('reapply("one tag")', RENAMED + BY_POLICY % 'refuse', 'says none of its policies: reapply'),
+    # a reason is owed
+    ('reapply("")', RENAMED + EDITED, 'reapply() gives no reason'),
+    # writing over what another saved is the owner's to allow
+    ('override("the same person")', RENAMED, 'web/page.js overrides, which no decision of the owner under "overrides" allows'),
+])
+def test_the_census_refuses_a_save_whose_policy_is_unsaid_or_unproven(saving, policy, claims, what):
+    fails = saving(policy, claims)[0]
+    assert any(what in f for f in fails), '\n'.join(fails)
+
+
+def test_an_override_the_owner_decided_passes_and_the_document_says_it(saving):
+    fails, doc = saving('override("the same person")', RENAMED, overrides={'web/page.js': {'by': 'owner', 'on': '2026-12-30', 'says': 'one person'}})
+    assert fails == []
+    assert '| `web/page.js` | override | the same person | one person (owner, 2026-12-30) |' in doc, doc
+
+
+def kept_claim(tmp_path, returns):
+    """A claim on the reapplying save edited elsewhere, whose case hands back what that is given."""
+    root = draw(tmp_path, page=SAVING_PAGE % 'reapply("one tag")', claims='', matrix=SAVING)
+    (tmp_path / 'web' / 'storage' / 'store.js').write_text(SAVING_LAYER)
+    (tmp_path / 'web' / 'formats').mkdir(exist_ok=True)
+    shutil.copy(os.path.join(HERE, '..', 'web', 'formats', 'save_policy.js'), tmp_path / 'web' / 'formats' / 'save_policy.js')
+    script = tmp_path / 'claiming.mjs'
+    script.write_text('''import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { covering, underNode } from %s;
+const { saved } = await import(pathToFileURL(path.join(process.env.STORE_MATRIX_ROOT, "web", "page.js")).href);
+const drive = { calls: [] }, node = underNode({ drive, signIn: { tokens: new Map() } });
+await covering(node, "page.save", "copy", "edited", async () => { drive.calls.push({ method: "PATCH", kind: "write", status: 200, answered: 1 }); await saved("a"); return %s; });
+''' % (json.dumps('file://' + os.path.join(HERE, 'instruments', 'store_cells.mjs')), returns))
+    r = run_driver(str(script), env={**os.environ, 'STORE_MATRIX_ROOT': root}, check=False)
+    return r.returncode, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize('returns, holds', [('() => true', True), ('() => false', False), ('undefined', False)])
+def test_a_save_that_goes_through_an_edit_is_proven_by_what_the_file_then_holds(tmp_path, returns, holds):
+    code, out = kept_claim(tmp_path, returns)
+    assert (code == 0) == holds and ('FAILED' in out) != holds, out
+    assert 'what was saved elsewhere is still there' in out, out
+
+
 # a claim made under Node on the drawn page: Drive said to have answered 404, and the title asked of an id that is gone,
 # then of one that is there, whose missing handler never runs
 CLAIMING = '''import { pathToFileURL } from "node:url";

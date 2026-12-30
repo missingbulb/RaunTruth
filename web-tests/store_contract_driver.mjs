@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import { MATRIX, met } from "./instruments/store_cells.mjs";
+import { override } from "../web/formats/save_policy.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = "owner@acme.example", OTHER = "other@acme.example";
@@ -65,6 +66,8 @@ const OPERATIONS = {
   guessed: { of: (w) => w.doc, ask: (w) => store.guessed(w.doc.id, "doc.json") },
   head: { of: (w) => w.image, ask: (w) => store.head(w.image.id, 8) },
   checksum: { of: (w) => w.doc, ask: (w) => store.checksum(w.doc.id) },
+  revisions: { of: (w) => w.doc, ask: (w) => store.revisions(w.doc.id) },
+  revision: { of: (w) => w.doc, ask: (w) => store.revision(w.doc.id, "1") },
   name: { of: (w) => w.doc, ask: (w) => store.name(w.doc.id) },
   parent: { of: (w) => w.doc, ask: (w) => store.parent(w.doc.id) },
   names: { of: (w) => w.doc, ask: (w) => store.names([w.doc.id]) },
@@ -73,8 +76,8 @@ const OPERATIONS = {
   list: { of: (w) => w.folder.record, ask: (w) => store.list(w.folder.id, ".png") },
   all: { of: (w) => w.folder.record, ask: (w) => store.all(w.folder.id) },
   named: { of: (w) => w.folder.record, ask: (w) => store.named(w.folder.id, ["doc.json"]) },
-  batched: { of: (w) => w.folder.record, ask: (w) => store.batched([`files?${store.namedQuery(w.folder.id, ["doc.json"])}`]) },
-  batch: { of: (w) => w.folder.record, ask: (w) => store.batch([`files?${store.namedQuery(w.folder.id, ["doc.json"])}`]) },
+  namedIn: { of: (w) => w.folder.record, ask: (w) => store.namedIn([{ folder: w.folder.id, names: ["doc.json"] }]) },
+  readable: { of: (w) => w.folder.record, ask: (w) => store.readable([w.folder.id]) },
   permissions: { of: (w) => w.folder.record, ask: (w) => store.permissions(w.folder.id) },
   publicly: { of: (w) => w.folder.record, ask: (w) => store.publicly(w.folder.id) },
   canWrite: { of: (w) => w.folder.record, ask: (w) => store.canWrite([w.folder.id]) },
@@ -83,7 +86,7 @@ const OPERATIONS = {
   ours: { of: (w) => w.doc, ask: (w) => writer.ours(w.doc.id) },
   create: { of: (w) => w.folder.record, ask: (w) => writer.create(w.folder.id, "new.json", blob()) },
   folder: { of: (w) => w.folder.record, ask: (w) => writer.folder(w.folder.id, "New") },
-  replace: { of: (w) => w.doc, ask: (w) => writer.replace(w.doc.id, blob()) },
+  replace: { of: (w) => w.doc, ask: (w) => writer.replace(w.doc.id, blob(), { onEdited: override("the contract asks what the store answers") }) },
   mark: { of: (w) => w.doc, ask: (w) => writer.mark(w.doc.id, { seen: "yes" }) },
   share: { of: (w) => w.folder.record, ask: (w) => writer.share(w.folder.id) },
   unshare: { of: (w) => w.folder.record, ask: (w) => writer.unshare(w.folder.id, "anyoneWithLink") },
@@ -146,7 +149,8 @@ async function played(op, change) {
 
 // each kind of operation Table 1 reads apart, by its door and the marks that pick another cell than the door's
 const READINGS = { read: { door: "read" }, download: { door: "read", downloads: true }, write: { door: "write" }, each: { door: "read", each: true },
-  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true } };
+  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true }, past: { door: "read", past: true },
+  ...Object.fromEntries(["refuse", "reapply", "rebuild", "override"].map((policy) => [policy, { door: "write", policy }])) };
 const out = [];
 for (const op of Object.keys(MATRIX.operations)) for (const change of Object.keys(MATRIX.changes)) out.push(await played(op, change));
 const table = {};

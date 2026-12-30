@@ -23,26 +23,26 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, studyFile, open, visitedAgain, deviceOf, check, done, origin } = await standIn({ answers, studies, rootDir });
 w.github.serves("teststudy", { schema: { title: "Fake model format", description: "The format." } });
 
-// the study's folders: T1 to T7 each a TIFF the page makes a preview of, T3 and T6 holding a previews file of its own page's
-// already; S1 to S10 each a picture Drive previews, S1 and S2 its model too, S2, S5 and S10 a model summary of their own page's,
+// the study's folders: T1 to T8 each a TIFF the page makes a preview of, T3 and T6 holding a previews file of its own page's
+// already; S1 to S11 each a picture Drive previews, S1 and S2 its model too, S2, S5 and S10 a model summary of their own page's,
 // which the open brings up to date where there is a model to read; in Data, G0 to G7, offered to add, each of which a load of
 // the folders adds to the study, and Z, added and taken out again for each load after them
 const data = root.folder("Data");
 const tiff = (name) => image.tiff(name, { width: 8, height: 8, planes: 1, value: (p, x, y) => x * 30 + y });
-const [t1, t2, t3, t4, t5, t6, t7] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"].map((name) => data.folder(name));
-const [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10] = Array.from({ length: 10 }, (_, k) => data.folder(`S${k + 1}`));
+const [t1, t2, t3, t4, t5, t6, t7, t8] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"].map((name) => data.folder(name));
+const [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11] = Array.from({ length: 11 }, (_, k) => data.folder(`S${k + 1}`));
 // added first, apart from the cases: the open's listing is cut, so this add is the folders' first whole listing, and the
 // summaries the page then makes once go with it
 const first = data.folder("G0");
-const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7"].map((name) => data.folder(name));
+const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map((name) => data.folder(name));
 const z = data.folder("Z");
-const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
+const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7, t8].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
 const [t3Previews, t6Previews] = [t3, t6].map((f) => f.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("not a TIFF") }, { bySite: true }));
 const model = async (f, name) => f.holds({ name: modelName(name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", image: { name }, labels: [] }) });
-[s1, s2, s3, s4, s5, s6, s7, s8, s9, s10].forEach((f, k) => f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })));
+[s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11].forEach((f, k) => f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })));
 await Promise.all([s1, s2].map((f) => model(f, `${f.name.toLowerCase()}.png`)));
 const [s2Summary, s5Summary, s10Summary] = [s2, s5, s10].map((f) => f.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true }));
-const studied = [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10];
+const studied = [t1, t2, t3, t4, t5, t6, t7, t8, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11];
 studyFile({ data: data.id, folders: studied.map((f) => f.id) });
 const settings = root.studyFile();
 
@@ -80,7 +80,7 @@ await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
   await page.context().setOffline(true, { cutting: true });
   letGo = () => { drive.hold = () => null; names.release(); };
-  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 17);
+  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 19);
   await until(page, () => window.shellForTests.work.pending === 0);
   const heads = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-head .group-name")].map((h) => h.textContent));
   await check(heads.every((h) => /Study folder/.test(h)), "the folders' names not read, offline: each folder goes by no name of its own", heads);
@@ -130,17 +130,31 @@ await expecting(NETWORK_GONE, () => covering(page, "data.index", "copy", "offlin
   await check(/not written/.test(await indexLine()), "offline as the index is written: the Study index line says it was not", await indexLine());
 }), { maybe: true });
 await online();
-await covering(page, "data.index", "copy", "renamed", async () => {
-  await changedAt(afterOne((c) => c.kind === "list" && c.parent === added?.id, (c) => c.kind === "list" && c.parent === ROOT), addHeld, () => w.renameFile(settings, "renamed.json"));
-  await check(/not written: .*under its name/.test(await indexLine()), "the study's file renamed in Drive as the index is written: the Study index line says it is not there under its name", await indexLine());
+// what each image's record and entry in the index file hold now
+const pictured = (name) => w.driveFiles().find((f) => f.name === name);
+const indexed = (name) => { const doc = JSON.parse(indexRecord().bytes.toString()), id = pictured(name).id; return { own: doc.tags?.images?.[id] ?? {}, entry: doc.images.find((i) => i.id === id) }; };
+await covering(page, "data.index", "copy", "edited", async () => {
+  await changedAt((c) => c.kind === "list" && c.parent === added?.id, addHeld, () => root.annotatedElsewhere(pictured("t1.tif"), { tags: ["theirs-index"] }));
+  return () => indexed("t1.tif").own.tags?.includes("theirs-index") && indexed("t1.tif").entry.tags.includes("theirs-index") && JSON.parse(indexRecord().bytes.toString()).folders.some((f) => f.id === added.id);
 });
-w.renameFile(settings, SETTINGS);
 await covering(page, "data.index", "copy", "trashed", async () => {
   w.trashFile(indexRecord());
   await addNext();
   await check(/not written/.test(await indexLine()), "the index file put in Drive's bin: the Study index line says it was not written", await indexLine());
 });
 w.restoreFile(indexRecord());
+// that folder taken off by two at once, the other renaming the study's file too: the save made again on theirs finds nothing to
+// change, and reads the study's folder before it says so
+await covering(page, "data.index", "copy", "renamed", async () => {
+  const index = indexRecord(), remove = `[data-panel="sources"] li[data-id="${added.id}"] button[aria-label="Remove from study"]`;
+  await changedAt((c) => c.kind === "write" && c.id === index.id, () => unsettled(page).click(remove), () => {
+    const doc = JSON.parse(index.bytes.toString());
+    w.rewriteFile(index, JSON.stringify({ ...doc, folders: doc.folders.filter((f) => f.id !== added.id) }));
+    w.renameFile(settings, "renamed.json");
+  });
+  await check(/not written: .*under its name/.test(await indexLine()), "the study's file renamed in Drive as the index is written: the Study index line says it is not there under its name", await indexLine());
+});
+w.renameFile(settings, SETTINGS);
 
 // ---------- Image View Defaults: Guess values from images ----------
 await aspect(page, "view_defaults");
@@ -149,12 +163,12 @@ const guessSays = () => page.evaluate(() => document.querySelector("#view-msg").
 await expecting(/404|could not be read/, () => covering(page, "view.guess", "id", "deleted", async () => {
   w.removeFile(t1Image);
   await page.click("#view-guess"); await idle(page);
-  await check(/^1 of 7 images/.test(await guessSays()), "an image deleted in Drive before its start is read: the section says one could not be read", await guessSays());
+  await check(/^1 of 8 images/.test(await guessSays()), "an image deleted in Drive before its start is read: the section says one could not be read", await guessSays());
 }));
 w.restoreFile(t1Image);
 await expecting(new RegExp(NETWORK_GONE.source + "|could not be read"), () => covering(page, "view.guess", "id", "offline", async () => {
   await cutAt((c) => c.piece && c.id === t1Image.id, () => unsettled(page).click("#view-guess"));
-  await check(/of 7 images could not be read/.test(await guessSays()), "offline as the images' starts are read: the section says so", await guessSays());
+  await check(/of 8 images could not be read/.test(await guessSays()), "offline as the images' starts are read: the section says so", await guessSays());
 }));
 await online();
 
@@ -181,8 +195,31 @@ let tags = 0;
 const tagIt = async (how = page) => { await page.fill("#detail-pane .tags-add", `cell-tag-${++tags}`); await how.click("#detail-pane .tags-add-go"); };
 const tagSays = () => said("#detail-pane .tags-msg");
 // a model asked for an image of its own each time, for the same reason, from its facts; what fails said there
-const asked = ["t2.tif", "t3.tif", "t4.tif", "t5.tif"];
+const asked = ["t2.tif", "t3.tif", "t4.tif", "t5.tif", "t6.tif"];
 const askModel = async (how = page) => { await page.click(`#images-rows .img-row:has(.name:text-is("${asked.shift()}")) .label .name`); await how.click("#detail-pane .request-model"); };
+// saved elsewhere since the page read the study: a tag added here joins that one, a model is asked for beside it, and a description
+// is not written over the other
+await covering(page, "data.tags", "copy", "edited:reapply", async () => {
+  root.annotatedElsewhere(pictured("s1.png"), { tags: ["theirs-tag"] });
+  await tagIt();
+  return () => ["theirs-tag", `cell-tag-${tags}`].every((t) => indexed("s1.png").own.tags?.includes(t) && indexed("s1.png").entry.tags.includes(t));
+});
+const describe = async (text) => { await page.fill("#detail-pane textarea.desc", text); await page.locator("#detail-pane textarea.desc").blur(); await idle(page); };
+await covering(page, "data.tags", "copy", "edited:refuse", async () => {
+  root.annotatedElsewhere(pictured("s1.png"), { description: "Their words" });
+  await describe("My words");
+  await check(indexed("s1.png").own.description === "Their words" && (await tagSays()).err && /Their words/.test((await tagSays()).text), "an image described elsewhere: the description typed here is not saved over that one, and the page says what it is", { held: indexed("s1.png").own, said: await tagSays() });
+});
+await check(await page.inputValue("#detail-pane textarea.desc") === "My words", "and what was typed stays in its field");
+await describe("My words again");
+await check(indexed("s1.png").own.description === "My words again" && indexed("s1.png").entry.description === "My words again" && indexed("s1.png").own.tags.includes("theirs-tag"), "changed again, it is saved over the one the page told of", indexed("s1.png"));
+await covering(page, "data.request", "copy", "edited", async () => {
+  const name = asked[0];
+  root.annotatedElsewhere(pictured(name), { tags: ["theirs-asked"] });
+  await askModel();
+  return () => indexed(name).entry.requested === true && indexed(name).entry.tags.includes("theirs-asked");
+});
+await page.click(`#images-rows .img-row:has(.name:text-is("s1.png")) .label .name`);
 // each case's body, for a site saving through act and telling through says
 const binned = (site, act, says) => async () => {
   w.trashFile(indexRecord());
@@ -223,7 +260,7 @@ await expecting(SAYS, () => covering(page, "data.relist", "listing", "deleted", 
 }), { maybe: true });
 w.restoreFile(t1);
 await expecting(SAYS, () => covering(page, "data.previews-create", "id", "deleted", async () => {
-  await changedAt((c) => c.kind === "download" && c.id === t1Image.id, pressHeld(t1), () => w.removeFile(t1.record));
+  await changedAt(upload, pressHeld(t1), () => w.removeFile(t1.record));
   await check((await folderSays(t1)).err, "the folder deleted in Drive as its previews are made: the folder says they were not saved", await folderSays(t1));
 }), { maybe: true });
 w.restoreFile(t1);
@@ -276,6 +313,14 @@ await expecting(SAYS, () => covering(page, "data.previews-replace", "id", "trash
   await check((await folderSays(t3)).err, "the previews file put in Drive's bin: the folder says they were not saved", await folderSays(t3));
 }), { maybe: true });
 w.restoreFile(t3Previews);
+await covering(page, "data.previews-replace", "id", "edited", async () => {
+  await changedAt((c) => c.kind === "download" && c.id === t3Image.id, pressHeld(t3), () => w.rewriteFile(t3Previews, "their previews"));
+  return async () => !(await folderSays(t3)).err && /^(II|MM)/.test(drive.get(t3Previews.id).bytes.toString("latin1", 0, 2));
+});
+await covering(page, "data.name-files", "copy", "edited", async () => {
+  await changedAt(upload, pressHeld(t8), () => studyFile({ title: "Their title" }));
+  return () => root.study().title === "Their title" && !!root.study().previews?.[t8.id];
+});
 await expecting(SAYS, () => covering(page, "data.previews-replace", "id", "offline", async () => {
   await cutAt(replaces(t6Previews), pressHeld(t6));
   await check((await folderSays(t6)).err, "offline as the previews file is saved: the folder says so", await folderSays(t6));
@@ -285,7 +330,7 @@ await online();
 // ---------- the model summaries the open brings up to date, unasked ----------
 // Each case a model saved to an S folder in Drive, as by a study page elsewhere, then a load of the folders, which reads it into
 // the folder's summary: S1 its model read, S2 its summary saved again, S5 asked whether its page made the summary, S3, S4 and S6
-// a summary made, S7 and S8 the new summary named in the study's file.
+// a summary made, S7, S8 and S11 the new summary named in the study's file.
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
 await idle(page);
@@ -330,6 +375,20 @@ await covering(page, "data.catch-up-files", "copy", "renamed", async () => {
   await check((await folderSays(s7)).err && /under its name/.test((await folderSays(s7)).text), "the study's file renamed as a new model summary is named in it: the folder says it is not there under its name", await folderSays(s7));
 });
 w.renameFile(settings, SETTINGS);
+m = await modelled(s11);
+goOn = await loadHeld(reads(m));
+await covering(page, "data.catch-up-files", "copy", "edited", async () => {
+  await changedAt(created, goOn, () => studyFile({ title: "Their other title" }));
+  return () => root.study().title === "Their other title" && !!root.study().summaries?.[s11.id];
+});
+m = await modelled(s2);
+goOn = await loadHeld(reads(m));
+await covering(page, "data.summary-replace", "id", "edited", async () => {
+  await meets(goOn, () => w.rewriteFile(s2Summary, "{}"))();
+  // an entry for each image of the folder with a model
+  const names = w.driveFiles().filter((f) => f.parent === s2.id).map((f) => f.name), ids = w.driveFiles().filter((f) => f.parent === s2.id && names.includes(modelName(f.name)) && f.name.endsWith(".png")).map((f) => f.id);
+  return () => ids.length >= 2 && ids.every((id) => JSON.parse(drive.get(s2Summary.id).bytes.toString()).images?.[id]);
+});
 m = await modelled(s8);
 goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.catch-up-files", "copy", "offline", async () => {
@@ -377,9 +436,8 @@ await expecting(SAYS, () => covering(page, "data.summary-ours", "verdict", "offl
   await check((await folderSays(s5)).err, "offline as the page asks whether it made the model summary: the folder says so", await folderSays(s5));
 }), { maybe: true });
 await online();
-// the model summary Drive fails to give is not an empty one: nothing is written over it
+// the model summary Drive fails to give is made whole again of every model of the folder, never of the new one alone
 s2Summary.bytes = Buffer.from(JSON.stringify({ format: "rauntruth-models/1", images: { "acme-image": { modified: "2026-11-01T10:00:00Z", values: {} } } }));
-const summaryWas = s2Summary.bytes;
 m = await modelled(s2);
 await expecting(/ERR_FAILED|not read/, async () => {
   w.driveFails(reads(s2Summary));
@@ -387,8 +445,9 @@ await expecting(/ERR_FAILED|not read/, async () => {
   await goOn();
   await idle(page);
   w.driveFails(null);
-  await check(s2Summary.bytes.equals(summaryWas) && (await folderSays(s2)).err, "the model summary not given by Drive: it is left as it was, and the folder says so",
-    { bytes: String(s2Summary.bytes).slice(0, 200), said: await folderSays(s2) });
+  const inS2 = w.driveFiles().filter((f) => f.parent === s2.id), modelNames = inS2.map((f) => f.name), theirs = inS2.filter((f) => f.name.endsWith(".png") && modelNames.includes(modelName(f.name))).map((f) => f.id);
+  const made = Object.keys(JSON.parse(drive.get(s2Summary.id).bytes.toString()).images);
+  await check(theirs.length >= 2 && String(made.sort()) === String(theirs.sort()), "the model summary not given by Drive: it is made again of every model in the folder", { made, theirs });
 });
 m = await modelled(s2);
 goOn = await loadHeld(replaces(s2Summary));

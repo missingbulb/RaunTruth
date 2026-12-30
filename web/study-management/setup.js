@@ -9,7 +9,7 @@ import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
-import { account, FLICKER_WHY } from "../shell/account.js";
+import { account } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
@@ -134,8 +134,10 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
-const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
+const flickers = flicker({ $, why: remote.access.why, readJSON, writeJSON });
 const signIn = account({
+  access: remote.access,
+  tells: (kind, v) => log.add(STORE_CODES[kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
@@ -205,7 +207,7 @@ async function readRoles() {
     ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
   if (slot) $("#setup-note").hidden = false;
   return place.roles().settle("setup.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); return value; },
+    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); if (value.tagger) work.during(place.finishCutShort(sd), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); slot?.failed(error); return { ...last(), failed: true }; },
   });
 }

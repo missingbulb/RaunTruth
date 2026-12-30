@@ -9,16 +9,16 @@ import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
 /** @import { Stage } from "../shell/stages.js" */
-/** @import { Permission } from "../storage/drive.js" */
+/** @import { Sharing } from "../storage/drive.js" */
 /** @import { store } from "../storage/storage.js" */
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 
 /**
  * An item whose sharing the stage rules: the root, a data folder, the settings file or the index file; data true on a root that is
- * itself a listed data folder; perms what the store lists on it, null where it could not be read
+ * itself a listed data folder; shared who it is shared with, null where it could not be read
  * @typedef {"root" | "data" | "file" | "index"} ItemKind
  */
-/** @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, perms: Permission[] | null }} SharedItem */
+/** @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, shared: Sharing | null }} SharedItem */
 /**
  * What the store says of changing sharing there
  * @typedef {typeof store.sharing} StoreSharing
@@ -51,8 +51,6 @@ export const RULES = {
 const BY_LINK = ["data", "file", "index"];
 /** @type {Partial<Record<ItemKind, "file">>} */
 const LINK_KIND = { index: "file" };
-const WRITES = ["owner", "organizer", "fileOrganizer", "writer"];
-const PERSON = ["user", "group"];
 const isData = (/** @type {SharedItem} */ it) => it.kind === "data" || it.data;
 
 const WHY = {
@@ -60,17 +58,17 @@ const WHY = {
   link: `From ${NAME.Review} on the study opens by its address, so its root is shared by link.`,
   linked: "Visitors and the lab read it with no sign-in, so it is shared by link.",
   writer: "In this stage people submit models: someone besides the link must be able to add files to this folder.",
-  linkEdit: "Anyone with the link may edit it, which no stage allows: the link may only let them view it.",
+  linkEdit: "may edit it, which no stage allows: the link may only let them view it.",
   unread: "This account may not read its sharing from here, so the page cannot check it.",
 };
 
-// The corrections the stage's rules ask of items [{kind: root | data | file | index, id, label, perms, data}], data true on a root that
-// is itself a listed data folder, perms what the store lists on the item ([{id, type, role, emailAddress}]) or null where it could not be read. Each is {key, kind, id, label, link,
+// The corrections the stage's rules ask of items [{kind: root | data | file | index, id, label, shared, data}], data true on a root that
+// is itself a listed data folder, shared who the item is shared with or null where it could not be read. Each is {key, kind, id, label, link,
 // change, why, how: "share" | "unshare" | "ask", permission, picture}; "ask" ones the site cannot make. An item absent from items has none.
 /**
  * @param {Stage} stage
  * @param {readonly SharedItem[]} items
- * @param {Pick<StoreSharing, "link" | "check">} sharing
+ * @param {Pick<StoreSharing, "link" | "check" | "general">} sharing
  * @returns {Correction[]}
  */
 export function corrections(stage, items, sharing) {
@@ -79,15 +77,14 @@ export function corrections(stage, items, sharing) {
     const at = { kind: it.kind, id: it.id, label: it.label, link: sharing.link(/** @type {"file" | "folder"} */ (LINK_KIND[it.kind] || it.kind), it.id) };
     /** @param {How} how @param {string} change @param {string} why @param {Correction["picture"]} picture @param {string} [permission] @param {boolean} [narrows] */
     const add = (how, change, why, picture, permission, narrows) => out.push({ key: `${it.kind}:${it.id}:${how}`, ...at, how, change, why, picture, permission, narrows });
-    if (!it.perms) { add("ask", sharing.check, WHY.unread, null); continue; }
-    const anyone = it.perms.find((p) => p.type === "anyone");
+    if (!it.shared) { add("ask", sharing.check, WHY.unread, null); continue; }
+    const { link, people } = it.shared;
     if (it.kind === "root") {
-      if (rule.root === "named" && anyone) add("unshare", "Make it shared with named people only", WHY.named, "named", anyone.id);
-      if (rule.root === "link" && !anyone) add("share", "Share the root by link", WHY.link, "link");
-    } else if (BY_LINK.includes(it.kind) && !anyone) add("share", "Share it by link", WHY.linked, "link");
-    const wide = it.perms.find((p) => p.type === "anyone" && WRITES.includes(p.role));
-    if (wide && !(it.kind === "root" && rule.root === "named")) { add("unshare", "Take off the link's edit access", WHY.linkEdit, "link", wide.id, true); }
-    if (isData(it) && rule.annotating && !it.perms.some((p) => p.type !== "anyone" && WRITES.includes(p.role))) {
+      if (rule.root === "named" && link) add("unshare", "Make it shared with named people only", WHY.named, "named", link.grant);
+      if (rule.root === "link" && !link) add("share", "Share the root by link", WHY.link, "link");
+    } else if (BY_LINK.includes(it.kind) && !link) add("share", "Share it by link", WHY.linked, "link");
+    if (link?.edits && !(it.kind === "root" && rule.root === "named")) { add("unshare", "Take off the link's edit access", `${sharing.general.link.name} ${WHY.linkEdit}`, "link", link.grant, true); }
+    if (isData(it) && rule.annotating && !people.some((p) => p.edits)) {
       add("ask", "Share it with someone who may edit it", WHY.writer, "editor");
     }
   }
@@ -105,37 +102,28 @@ export function corrections(stage, items, sharing) {
 export function holders(items) {
   /** @type {Map<string, { email: string, name: string | null, sees: boolean, wrote: number, manages: boolean }>} */
   const found = new Map(), root = items.find((i) => i.kind === "root"), data = items.filter(isData);
-  /** @param {Permission} p */
+  /** @param {Sharing["people"][number]} p */
   const person = (p) => {
-    if (!PERSON.includes(p.type) || !p.emailAddress) return null;
-    if (!found.has(p.emailAddress)) found.set(p.emailAddress, { email: p.emailAddress, name: p.name || null, sees: false, wrote: 0, manages: false });
-    return found.get(p.emailAddress);
+    if (!p.email) return null;
+    if (!found.has(p.email)) found.set(p.email, { email: p.email, name: p.name, sees: false, wrote: 0, manages: false });
+    return found.get(p.email);
   };
-  for (const p of root?.perms || []) { const m = person(p); if (m) { m.sees = true; m.manages = WRITES.includes(p.role); } }
-  for (const it of data) for (const p of it.perms || []) { const m = person(p); if (m && WRITES.includes(p.role)) m.wrote++; }
+  for (const p of root?.shared?.people || []) { const m = person(p); if (m) { m.sees = true; m.manages = p.edits; } }
+  for (const it of data) for (const p of it.shared?.people || []) { const m = person(p); if (m && p.edits) m.wrote++; }
   return { members: [...found.values()].map((m) => ({ email: m.email, name: m.name, sees: m.sees, submits: m.wrote ? { of: data.length, holds: m.wrote } : null, manages: m.manages }))
-    .filter((m) => m.sees || m.submits || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
+    .filter((m) => m.sees || m.submits || m.manages), link: !!root?.shared?.link };
 }
-
-// what the store calls who may open an item beyond the people named on it, and what one named on it may do
-const GENERAL = {
-  link: { name: "Anyone with the link", view: "Anyone on the internet with the link can view", edit: "Anyone on the internet with the link can edit" },
-  named: { name: "Restricted", says: "Only people with access can open with the link" },
-};
-/** @type {Record<string, string>} */
-const ROLES = { owner: "Owner", organizer: "Manager", fileOrganizer: "Content manager", writer: "Editor", commenter: "Commenter", reader: "Viewer" };
 
 // the items read by the link the root holds, which taking it off the root may take off them too: each that the link opens now
 /** @param {Correction} c @param {readonly SharedItem[]} items */
-const linkedBeside = (c, items) => (c.kind === "root" && c.how === "unshare" ? items.filter((i) => i.id !== c.id && i.perms?.some((p) => p.type === "anyone")) : []);
+const linkedBeside = (c, items) => (c.kind === "root" && c.how === "unshare" ? items.filter((i) => i.id !== c.id && i.shared?.link) : []);
 
 const midway = (/** @type {string} */ label) => label.replace(/^The /, "the ");
 // who may open an item, as its row says it
-/** @param {SharedItem} it */
-const accessOf = ({ perms }) => {
-  if (!perms) return "Sharing not readable here";
-  const link = perms.filter((p) => p.type === "anyone");
-  return !link.length ? GENERAL.named.name : `${GENERAL.link.name} can ${link.some((p) => WRITES.includes(p.role)) ? "edit" : "view"}`;
+/** @param {SharedItem} it @param {StoreSharing["general"]} general */
+const accessOf = ({ shared }, general) => {
+  if (!shared) return "Sharing not readable here";
+  return !shared.link ? general.named.name : `${general.link.name} can ${shared.link.edits ? "edit" : "view"}`;
 };
 
 // ctx: what the shell lends it, named below where it is used
@@ -154,11 +142,11 @@ export function sharingPanel(ctx) {
 
   // what the store lists of an item's sharing, or what it threw where it could not say; the check, a correction's second
   // item and the read ahead ask it the same way
-  /** @param {Pick<typeof remote, "permissions">} reads @param {string} id @returns {Promise<{ perms: Permission[] } | { unread: unknown }>} */
+  /** @param {Pick<typeof remote, "permissions">} reads @param {string} id @returns {Promise<{ shared: Sharing } | { unread: unknown }>} */
   const sharingOf = (reads, id) =>
     // holds: listing, id, sign-in
     reads.permissions(id).settle("sharing.permissions", {
-      ok: ({ value }) => ({ perms: value }), missing: ({ error }) => ({ unread: error }), denied: ({ error }) => ({ unread: error }), unknown: ({ error }) => ({ unread: error }),
+      ok: ({ value }) => ({ shared: value }), missing: ({ error }) => ({ unread: error }), denied: ({ error }) => ({ unread: error }), unknown: ({ error }) => ({ unread: error }),
     });
 
   // fresh: past what the storage layer keeps, for a press asking what the store says now (req/shell/drive/storage); else from the
@@ -173,18 +161,18 @@ export function sharingPanel(ctx) {
     const ids = [top, ...folders, ...(s.file ? [s.file] : []), ...(s.indexFile ? [s.indexFile] : [])];
     /** @returns {(string | null)[]} */
     const unnamed = () => folders.map(() => null);
-    const [names, perms] = await Promise.all([
+    const [names, shared] = await Promise.all([
       // holds: id, sign-in
       reads.names(folders).settle("sharing.names", { ok: ({ value }) => value, missing: () => unnamed(), denied: () => unnamed(), unknown: () => unnamed() }),
       Promise.all(ids.map((id) => sharingOf(reads, id)))]);
-    const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
+    const spec = /** @type {Omit<SharedItem, "shared">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
       ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])]);
     const items = spec.map((it, k) => {
-      const p = perms[k];
-      if ("unread" in p) { console.warn(`${it.label}'s sharing was not read:`, p.unread); return { ...it, perms: null }; }
-      return { ...it, perms: p.perms };
+      const p = shared[k];
+      if ("unread" in p) { console.warn(`${it.label}'s sharing was not read:`, p.unread); return { ...it, shared: null }; }
+      return { ...it, shared: p.shared };
     });
     return { stage: stageOf(s, manifest), items };
   }
@@ -238,7 +226,7 @@ export function sharingPanel(ctx) {
   /** @param {Correction} c */
   function confirm(c) {
     asked = c;
-    const perms = last?.items.find((i) => i.id === c.id)?.perms ?? [], link = perms.filter((p) => p.type === "anyone"), edits = link.some((p) => WRITES.includes(p.role)), me = account.email();
+    const { link = null, people = [] } = last?.items.find((i) => i.id === c.id)?.shared ?? {}, edits = !!link?.edits, words = remote.sharing.general, me = account.email();
     const shares = c.how === "share", opens = shares || !!c.narrows, item = midway(c.label);
     $("#sharing-dlg-title").textContent = shares ? `Share ${item} by link` : c.narrows ? `Make the link to ${item} view-only` : `Restrict ${item}`;
     $("#sharing-dlg-go").textContent = shares ? "Share by link" : c.narrows ? "Make view-only" : "Restrict";
@@ -246,16 +234,16 @@ export function sharingPanel(ctx) {
     const line = (row, face, name, says, role) => el("li", row, el("span", { className: "face", "aria-hidden": "true", textContent: face }),
       el("span", { className: "who" }, name, says ? el("small", { textContent: says }) : null), role ? el("span", { className: "role", textContent: role }) : null);
     const strong = (/** @type {string} */ textContent) => el("strong", { textContent });
-    const linked = (/** @type {boolean} */ editing) => (editing ? "Editor" : "Viewer");
+    const linked = (/** @type {boolean} */ editing) => (editing ? words.link.editor : words.link.viewer);
     const general = (/** @type {boolean} */ open, /** @type {boolean} */ editing) => (open
-      ? line({ className: "general", "data-access": "link" }, "", strong(GENERAL.link.name), GENERAL.link[editing ? "edit" : "view"], linked(editing))
-      : line({ className: "general", "data-access": "named" }, "", strong(GENERAL.named.name), GENERAL.named.says));
-    redraw($("#sharing-dlg-change"), line({ "data-change": shares ? "add" : "remove" }, shares ? "+" : "−", strong(GENERAL.link.name), shares ? "gets access" : c.narrows ? "can no longer edit, only view" : "loses access", linked(!opens && edits)));
-    redraw($("#sharing-dlg-after"), general(opens, false), ...perms.filter((p) => p.type !== "anyone").map((p) => {
-      const mail = p.emailAddress ?? "", name = p.name || mail || "Someone", you = !!mail && mail === me ? " (you)" : "";
-      return line({ className: "person" }, name[0].toUpperCase(), el("span", { textContent: name + you }), name !== mail ? mail : "", ROLES[p.role] ?? p.role);
+      ? line({ className: "general", "data-access": "link" }, "", strong(words.link.name), words.link[editing ? "edit" : "view"], linked(editing))
+      : line({ className: "general", "data-access": "named" }, "", strong(words.named.name), words.named.says));
+    redraw($("#sharing-dlg-change"), line({ "data-change": shares ? "add" : "remove" }, shares ? "+" : "−", strong(words.link.name), shares ? "gets access" : c.narrows ? "can no longer edit, only view" : "loses access", linked(!opens && edits)));
+    redraw($("#sharing-dlg-after"), general(opens, false), ...people.map((p) => {
+      const mail = p.email ?? "", name = p.name || mail || "Someone", you = !!mail && mail === me ? " (you)" : "";
+      return line({ className: "person" }, name[0].toUpperCase(), el("span", { textContent: name + you }), name !== mail ? mail : "", p.role);
     }));
-    redraw($("#sharing-dlg-before"), general(link.length > 0, edits));
+    redraw($("#sharing-dlg-before"), general(!!link, edits));
     ask.showModal();
   }
   $("#sharing-dlg-cancel").onclick = () => ask.close();
@@ -273,7 +261,7 @@ export function sharingPanel(ctx) {
     } else if (fixes.length) end = el("a", { className: "sharing-where", href, target: "_blank", rel: "noopener", textContent: remote.sharing.open });
     return el("li", { className: "sharing-row", "data-id": it.id }, el("div", { className: "sharing-at" },
       el("a", { className: "sharing-item", href, target: "_blank", rel: "noopener", textContent: name[0].toUpperCase() + name.slice(1) }),
-      el("span", { className: "sharing-access", textContent: accessOf(it) }), end), ...fixes.map(card));
+      el("span", { className: "sharing-access", textContent: accessOf(it, remote.sharing.general) }), end), ...fixes.map(card));
   }
 
   /** @param {Correction} c */
@@ -282,7 +270,7 @@ export function sharingPanel(ctx) {
     const body = el("div", { className: "sharing-body" });
     body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
       refused.has(c.key) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
-      src && el("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean)));
+      src && el("img", { src, alt, width: "280", height: "150" })].filter(Boolean)));
     return el("div", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" },
       el("summary", {}, el("span", { className: "sharing-change", textContent: c.change })), body));
   }
@@ -317,7 +305,7 @@ export function sharingPanel(ctx) {
         await Promise.all(beside.map(async (i) => {
           const now = await sharingOf(remote.fresh, i.id);
           if ("unread" in now) return notLinked(i, now.unread);
-          if (!now.perms.some((p) => p.type === "anyone")) await linkAgain(i);
+          if (!now.shared.link) await linkAgain(i);
         }));
       }), "an item's sharing changed");
     } catch (e) {

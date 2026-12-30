@@ -2,12 +2,14 @@
 // TypeScript's own reading of it: each .settle("<site>", { kind: (o) => ... }) on a Pending or an Answer of the storage
 // layer's, with the operation that made the answer, the outcomes it handles, what it holds, and where each handler's
 // text is; and every call outside the layer's own modules that reaches an answer some other way.
-//   node dev/tools/build/store_sites.mjs [--root DIR]     prints {sites: [...], escapes: [...]}
+//   node dev/tools/build/store_sites.mjs [--root DIR]     prints {sites: [...], escapes: [...], policies: [...]}
 //   node dev/tools/build/store_sites.mjs --keep           keeps it for the test drivers, printing nothing
-// a site: {site, literal, file, line, op, chain, kinds, inline, holds, handlers: {kind: [start, end]}, readsWhy: {kind: bool}}
+// a site: {site, literal, file, line, op, chain, kinds, inline, holds, handlers: {kind: [start, end]}, readsWhy: {kind: bool}, policies: [name]}
 //   op: the store method nearest the settle that made the answer, or what a `// op:` line above the statement names, or null;
 //   holds: what a `// holds:` line above it names, or null; handlers: each inline arrow function's offsets in its file;
 //   keptAway: each `// kept away: <outcome>: <why>` line above it, {cell, why}
+//   policies: what its save does with a file edited elsewhere, the calls written in its onEdited (web/formats/save_policy.js)
+// a policy, wherever the page's code gives one: {file, policy, why}, why its reason as written there, null for refuse, which gives none
 // an escape: {file, line, call}, call one of orThrow, peek, answer
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +25,7 @@ const typescript = async () => (await import(pathToFileURL(path.join(REPO, "web-
 const OUTCOMES = "web/storage/outcomes.js";
 export const inLayer = (file) => file.startsWith("web/storage/") || file === "web/models/truth_folders.js";
 const ESCAPES = new Set(["orThrow", "peek", "answer"]);
+const POLICIES = new Set(["refuse", "reapply", "rebuild", "override"]);
 const PAGE = /^(web\/|studies\/[^/]+\/web\/).*\.js$/;
 
 // the page's files under root: git's where root is a checkout (tracked, and new ones not ignored), else every one there
@@ -98,7 +101,28 @@ export async function storeSites(root = REPO) {
     return found;
   };
 
-  const sites = [], escapes = [];
+  // the policy calls written in the code at node, [{policy, why}]
+  const policyCalls = (node) => {
+    const found = [];
+    const visit = (n) => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && POLICIES.has(n.expression.text)) {
+        const [why] = n.arguments, policy = n.expression.text;
+        found.push({ policy, why: policy !== "refuse" && why && ts.isStringLiteralLike(why) ? why.text : null });
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(node);
+    return found;
+  };
+  // those the save that made an answer is given, in its onEdited
+  const policiesOf = (node) => {
+    const found = [];
+    const visit = (n) => { if (ts.isPropertyAssignment(n) && n.name.getText() === "onEdited") found.push(...policyCalls(n.initializer)); else ts.forEachChild(n, visit); };
+    visit(node);
+    return [...new Set(found.map((p) => p.policy))];
+  };
+
+  const sites = [], escapes = [], policies = [];
   for (const sf of program.getSourceFiles()) {
     if (sf.isDeclarationFile) continue;
     const file = rel(sf);
@@ -123,15 +147,16 @@ export async function storeSites(root = REPO) {
               why[key] = readsWhy(p.initializer);
             }
             sites.push({ site: literal ? first.text : first ? first.getText(sf) : null, literal, file, line: line + 1,
-              op: above.op?.[0] ?? chain.find((m) => m !== "map") ?? null, chain, kinds: Object.keys(handlers), inline, holds: above.holds ?? null, handlers, readsWhy: why, keptAway: above.kept ?? [] });
+              op: above.op?.[0] ?? chain.find((m) => m !== "map") ?? null, chain, kinds: Object.keys(handlers), inline, holds: above.holds ?? null, handlers, readsWhy: why, policies: policiesOf(receiver), keptAway: above.kept ?? [] });
           }
         }
       }
       ts.forEachChild(node, visit);
     };
     visit(sf);
+    if (/^import .*\/save_policy\.js";/m.test(sf.text)) policies.push(...policyCalls(sf).map((p) => ({ file, ...p })));
   }
-  return { sites, escapes };
+  return { sites, escapes, policies };
 }
 
 // the same listing, kept under the root's .pytest_cache while no page file changed: a test's driver asks for it at its start

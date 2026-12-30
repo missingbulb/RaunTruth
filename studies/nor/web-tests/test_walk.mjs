@@ -65,6 +65,8 @@ const tests = {
     assert.equal(p.state, 'part');
     assert.deepEqual(p.items.map((t) => t.ok), [true, false, false, true]);
     assert.equal(W.progress(m, run, true, w, checked, grid.count, false, 'Drive'), p, 'the same inputs, the same object');
+    assert.equal(W.progress(m, run, true, w, new Set([0, 1, 2, 3]), grid.count, false, 'Drive').state, 'part',
+      'every area checked, a NoR left without a verdict');
     assert.equal(W.progress(null, null, false, [], new Set(), 0, true, 'Drive').state, 'todo');
   },
 };

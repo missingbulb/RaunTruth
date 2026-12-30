@@ -4,6 +4,7 @@
 import { work } from "../base/pending.js";
 import { setStudy } from "../storage/study_root.js";
 import { refusalKnown } from "../storage/outcomes.js";
+import { refuse } from "../formats/save_policy.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SettingsDoc, StudySettings } from "../storage/study_root.js" */
 
@@ -31,7 +32,7 @@ export function refusal(msg) {
   };
 }
 
-// the write under way: each write reads the file and writes it whole, so two at once would each undo the other's change
+// the write under way: each writes the file whole, so two at once would each undo the other's change
 /** @type {Promise<unknown>} */
 let last = Promise.resolve();
 
@@ -58,7 +59,7 @@ export function settingsWriter({ remote, account, place, calls, settingsMoved })
       // made over a change of the page's own that was never saved, it goes over what that one was to go over
       const over = Object.fromEntries(Object.entries(seen).map(([k, v]) => { const f = failed.get(`${root} ${k}`); return [k, f && same(f.asked, v) ? f.seen : v]; }));
       try {
-        const saved = await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes, seen: over }).settle("setup.settings", {
+        const saved = await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes, onEdited: refuse(over, { writeFirst: true }) }).settle("setup.settings", {
           ok: ({ value }) => value, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
         }));
         for (const k of Object.keys(over)) failed.delete(`${root} ${k}`);

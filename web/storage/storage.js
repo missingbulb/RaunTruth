@@ -12,6 +12,7 @@
 import { remote, classify } from "./drive.js";
 import { work } from "../base/pending.js";
 import { Answer, Pending, ok } from "./outcomes.js";
+import { savedBetween } from "./chained_saves.js";
 import { savedImage, keepImage, folderPreviews, keptPreviews } from "./kept_images.js";
 import { isVsiAlone, storedPart } from "../formats/vsi.js";
 import { throttled } from "./drive_throttle.js";
@@ -106,7 +107,7 @@ export const store = (() => {
     drop((k) => ids.some((id) => holds.get(k)?.has(id) || k.split("\0")[1] === id) || folders.some((f) => k.split("\0")[1] === f));
   };
   /** @param {string} k */
-  const sharing = (k) => /^(permissions|publicly|batch|canWrite|access|accessOf)\0/.test(k);
+  const sharing = (k) => /^(permissions|publicly|readable|canWrite|access|accessOf)\0/.test(k);
   // whether the signed-in user may write each folder a kept write question answered, by id
   const mayWrite = () => {
     /** @type {Map<string, boolean>} */
@@ -130,7 +131,10 @@ export const store = (() => {
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
     publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
     permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
-    batch: (/** @type {readonly string[]} */ calls) => once(key("batch", ...calls), () => remote.batch(calls), { fresh }),
+    // what a file held before, which no one asks but a save checking what came between, so none of it is kept
+    revisions: (/** @type {string} */ id) => remote.revisions(id),
+    revision: (/** @type {string} */ id, /** @type {string} */ revision) => remote.revision(id, revision),
+    readable: (/** @type {readonly string[]} */ ids) => once(key("readable", ...ids), () => remote.readable(ids), { fresh }),
     // a file's contents: a document's kept for the visit, an image's or another file's asked of the store each time, as the
     // device keeps those (kept_images.js); a download under way with no one following its progress is shared
     /**
@@ -198,8 +202,21 @@ export const store = (() => {
       /** @param {string} id */
       ours: (id) => (mine.has(id) ? new Pending(Promise.resolve(new Answer(/** @type {ReadOutcome<boolean>} */ (ok(/** @type {boolean} */ (mine.get(id)))))))
         : after(w.ours(id), (v) => { mine.set(id, v); })),
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [o] */
-      replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
+      // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there. since: how far the
+      // file had come when the caller read it: the answer's between then says whether someone else saved it after that, their save
+      // now under this one among the store's past versions (req/shell/drive/save-check)
+      /**
+       * @param {string} id @param {Blob} blob
+       * @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: import("./drive.js").Seen | null }} o
+       * @returns {Pending<import("./drive.js").WriteOutcome<import("./drive.js").Written & { between?: boolean }>>}
+       */
+      replace: (id, blob, { since, ...o }) => {
+        const name = named(id);
+        /** @type {boolean | undefined} */
+        let between;
+        return after(w.replace(id, blob, o), async (r) => { wrote({ ids: [id] }); await keep(id, name, blob); if (since) between = await savedBetween((f) => remote.revisions(f).orThrow(), id, since, r); })
+          .map((r) => (between === undefined ? r : { ...r, between }));
+      },
       /** @param {string} id @param {Record<string, string>} properties */
       mark: (id, properties) => after(w.mark(id, properties), () => { wrote({ ids: [id] }); }),
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes

@@ -35,7 +35,7 @@ def test_a_first_area_creates_the_file_beside_the_image_with_its_outline_who_mar
 
 def test_a_second_area_is_added_to_what_the_file_holds_read_afresh(out):
     a = out['save']['added']
-    assert a['calls'] == ['named', 'text'] and a['writes'] == [['replace', NAME]]
+    assert (a['asked'], a['calls']) == (['named', 'text'], 2) and a['writes'] == [['replace', NAME]]
     assert [x['outline'] for x in a['body']['damaged']] == [SQ] and a['body']['interest'] == [{'outline': BIG, 'by': 'bob@acme.example', 'at': '2026-12-17T10:01:00.000Z'}]
     assert a['outlines'] == {'damaged': [SQ], 'interest': [BIG]}
 

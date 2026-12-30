@@ -1,0 +1,2 @@
+# Idioms of a storage system outside its home the storage-vocabulary-in-its-home check
+# allows until each is moved home: one "path : idiom" a line. Entries are only ever removed: one no longer made fails the check.
