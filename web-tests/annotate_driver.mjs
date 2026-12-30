@@ -53,6 +53,8 @@ const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
+// the line under the ways to an analysis, "" for none on show
+const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 // the choices on show, a disabled one in brackets
 // the ways to an analysis on show, by the name each icon button carries, a greyed one in brackets
 // which of the ways to an analysis leads: the primary ones and the ones that shine, by id
@@ -61,7 +63,7 @@ const leads = (page) => page.evaluate(() => ({ primary: [...document.querySelect
 // the Load button's face and its menu: the face's word, what the menu offers, enabled or (disabled)
 const loader = (page) => page.evaluate(() => ({ face: $("#annotate-load .label").textContent.trim(),
   menu: [...document.querySelectorAll("#annotate-load-menu .pop button")].map((b) => (b.disabled ? `(${b.textContent.trim()})` : b.textContent.trim())),
-  fits: $("#annotate-choices").scrollWidth <= $("#annotate-choices").clientWidth }));
+  fits: $("#annotate-choices").scrollWidth <= $("#annotate-choices").clientWidth, widths: [$("#annotate-choices").scrollWidth, $("#annotate-choices").clientWidth] }));
 // a file chooser the press opens, or null: listening before the press
 const chooses = async (page, press) => { const chosen = orMissed(page.waitForEvent("filechooser", { timeout: STEP })); await press(); return !!(await chosen); };
 const choices = (page) => page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility())
@@ -157,6 +159,11 @@ await check(await shown(page, "#summary-box") && await page.evaluate(() => !$("#
   "a model loaded read-only opens Summary");
 await check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
   "a model on view, read-only, carries Unload analysis on the Analysis header");
+await check(await shown(page, "#analysis-dl"), "a model shown read-only can be downloaded");
+{
+  const saved = await download(page, () => page.click("#analysis-dl")), doc = JSON.parse(saved.text ?? "null");
+  await check(/_analysis\.json$/.test(saved.name) && (doc === null || doc.model?.labels?.[0]?.count === 7), "Download Analysis saves the model on view", { name: saved.name, doc });
+}
 await page.click("#annotate-clear");
 await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
   "Unload analysis takes the model off the image, asking nothing where nothing is unsaved: the choices are back");
@@ -231,6 +238,7 @@ await check((await update()).off, "and off again once the change is undone, the 
   page.once("dialog", (d) => d.accept());
   await inPlace(page);
 }
+await check(!(await sayIs(page)), "and no line names where the model came from (req/shell/analysis/whose)", await sayIs(page));
 await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
   "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
   changed);
@@ -253,6 +261,17 @@ loads = await loader(page);
 await check(loads.face === "Load File..." && loads.menu.join() === "(Common Model),From File..." && loads.fits,
   "with no common model, the Load button reads Load File... and its menu's Common Model is disabled", loads);
 await check(await chooses(page, () => page.click("#annotate-load")), "and the button opens the file selection");
+// a draft and no common model: the row at its widest
+await page.click("#annotate-scratch");
+await until(page, () => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden);
+await page.click("#run");
+await until(page, () => $("#fx-add").checkVisibility() && !$("#fx-add").disabled);
+await page.click("#fx-add");
+await idle(page);
+await page.click("#annotate-clear");
+await until(page, () => $("#annotate-local").checkVisibility() && $("#annotate-load").checkVisibility());
+loads = await loader(page);
+await check(loads.face === "Load File..." && loads.fits, "Resume, New and Load File... fit the box in one line too", loads);
 // unload image: the page is held as it was until the study has come in again, so nothing of the change between shows
 const heldBefore = await page.evaluate(() => window.holds.length);
 await page.evaluate(() => $("#unload").click());
@@ -278,7 +297,6 @@ const helpBox = await page.evaluate(() => { const r = $("#algorithm-help").getBo
 const tipBox = await page.evaluate(() => { const e = document.querySelector(".help:not(button)") || Object.assign(document.body.appendChild(document.createElement("span")), { className: "help" }); return getComputedStyle(e).width; });
 await check(helpBox.w === helpBox.h && helpBox.radius === "50%" && helpBox.size === tipBox,
   "the (?) beside Run algorithm is the page's round help mark, the same size as everywhere else", { helpBox, tipBox });
-const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 await check(await sayIs(page) === "", "no line says where the model came from", await sayIs(page));
 await check(await page.evaluate(() => !!$("#edit-mode").closest("#analysis-box") && ["#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#image-view") && !$(sel).closest(".toolbar"))),
   "Enter Edit Mode is in the Analysis box; Edit History, Undo and Redo are over the image, not in its toolbar (req/shell/analysis/modes)");

@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { standIn, idle, personFile, aspect, modelBytes, look, download } from "./world.mjs";
+import { standIn, idle, personFile, aspect, modelBytes, look, download, unsettled } from "./world.mjs";
 import { writeHistory } from "../web/models/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -48,7 +48,16 @@ await check(show[0] === "Show results" && show[1] === "Reads each image's locked
 await check(await look(page, () => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
 await check(readsOf(locked).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(locked).map((c) => c.id));
 
-await page.click("#results-show");
+// read slowly, the line of its own says so
+let go;
+const slow = new Promise((ok) => { go = ok; });
+w.driveHolds((call) => (call.kind === "download" && locked.has(call.id) ? slow : null));
+await unsettled(page).click("#results-show");
+await page.waitForFunction(() => document.querySelector("#results-show").disabled);
+await check(/^Reading the locked models/.test(await page.textContent("#results-msg")), "while the results are read their own line says so", await page.textContent("#results-msg"));
+go();
+w.driveHolds(null);
+await idle(page);
 let t = await table(page);
 await check(JSON.stringify(t.head) === JSON.stringify(["Image", "Algorithm", "Pixels counted"]), "the table's columns are the image, the algorithm and the study's measures, by the study's own titles", t.head);
 await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"], ["img2.png", "by hand", "5"]]), "one row per image with a locked model, none for the image with only the GT and official marks of before", t.rows);

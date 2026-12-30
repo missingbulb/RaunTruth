@@ -211,6 +211,12 @@ try {
   await page.uncheck("#offline-files input.all"); await page.check("#offline-files input.all");
   await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   await shot(page, "offline-dialog");
+  const files = await page.$$("#offline-files input.file:not(:disabled)"), all = () => page.$eval("#offline-files input.all", (b) => [b.checked, b.indeterminate].join());
+  const seenAll = [await all()];
+  await files[0].uncheck(); seenAll.push(await all());
+  await files[0].check(); seenAll.push(await all());
+  check(files.length > 1 && seenAll.join(" ") === "true,false false,true true,false", "All images shows some are ticked once one is not, and all again once it is: " + JSON.stringify({ n: files.length, seenAll }));
+  await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   await page.click("#offline-go");
   await page.waitForFunction(() => /available offline/i.test(document.querySelector("#offline-msg").textContent) || /could not/i.test(document.querySelector("#offline-msg").textContent), null, { timeout: DOWNLOAD });
   check(/available offline/i.test(await page.textContent("#offline-msg")), "Download ends saying what is on this device: " + (await page.textContent("#offline-msg")));

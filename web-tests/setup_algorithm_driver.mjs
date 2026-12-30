@@ -4,7 +4,7 @@
 // and shows the scores per version, the current algorithm's and the scorer's pseudocode, and the development history.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_algorithm_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import { standIn, idle, until, expecting, look, shot, aspect } from "./world.mjs";
+import { standIn, idle, until, expecting, look, shot, aspect, unsettled, orMissed, held } from "./world.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, open, deviceOf, check, done } = await standIn({ answers, studies, rootDir });
@@ -77,6 +77,36 @@ await check(!filled.note && filled.rows[0]?.slice(2, 7).join() === "3,1000,2,4,1
   "a history with every count shows them with no note, and a version nobody dated shows a dash for its date", filled);
 await deviceOf(page).close();
 
+// the wait for the reads is shown where the scores will be
+{
+  let go;
+  const kept = new Promise((ok) => { go = ok; });
+  page = await open(true, { setup: true });
+  await page.context().route(`**/studies/teststudy/web/${HISTORY}`, async (r) => { await kept; await r.fallback(); });
+  await unsettled(page).click('#setup-rail [data-section="algorithm"]');
+  const waits = () => look(page, () => document.querySelectorAll('[data-panel="algorithm"] .net-wait').length);
+  await orMissed(page.waitForFunction(() => document.querySelector('[data-panel="algorithm"] .net-wait')));
+  const during = await waits();
+  go();
+  await until(page, () => document.querySelector('[data-panel="algorithm"][data-read="done"]'));
+  await check(during === 1 && (await waits()) === 0, "while the algorithm's files are read the section shows the page's waiting control, gone once they are in", { during, after: await waits() });
+  await deviceOf(page).close();
+}
+// so too for Folders & sources, for the store's part and GitHub's
+{
+  const read = held();
+  w.github.holds(() => read.hold());
+  page = await open(true, { setup: true });
+  await unsettled(page).click('#setup-rail [data-section="sources"]');
+  await read.asked;
+  const waits = () => look(page, () => document.querySelectorAll('[data-panel="sources"] .net-wait').length);
+  const during = await waits();
+  read.release(); w.github.holds(() => null);
+  await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
+  await idle(page);
+  await check(during >= 1 && (await waits()) === 0, "while Folders & sources is read it shows the page's waiting control, gone once it is in", { during, after: await waits() });
+  await deviceOf(page).close();
+}
 // 5. no history file: the three parts stand with their heads, empty, and nothing else is said
 page = await open(true, { setup: true, arranging: (d) => d.answers(`**/studies/teststudy/web/${HISTORY}`, { status: 404, body: "" }) });
 await expecting(/404/, async () => {

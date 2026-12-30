@@ -9,7 +9,7 @@
 // chips, the rail's folders, the view as members see it, the selection's actions, and no model's file read to list them.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_images_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, idle, image, unsettled, held as answerHeld, card, pickOf, head, listed, openDetail, addInDetail, tagRow, flipKind, look } from "./world.mjs";
+import { standIn, idle, image, unsettled, held as answerHeld, card, pickOf, head, listed, openDetail, addInDetail, tagRow, flipKind, look, act } from "./world.mjs";
 import { createHash } from "node:crypto";
 import { CLIPBOARD } from "./engine.mjs";
 
@@ -380,6 +380,42 @@ await check(!!tab && described.description === "half a sentence" && await look(f
   "pressing Open on the study page with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
 await fresh.context().unroute(blank);
+
+// the count of images is underlined only where it has something to say
+const underline = (page) => look(page, () => { const c = document.querySelector("#images-count"), line = () => getComputedStyle(c).borderBottomStyle, help = c.dataset.help, said = line(); delete c.dataset.help; const bare = line(); c.dataset.help = help; return { said, bare }; });
+const lined = await underline(fresh);
+await check(lined.said === "dotted" && lined.bare === "none", "the count of images is underlined where it has hover help, and only there", lined);
+// a description saved shows on its card and is still in its field when the image is chosen again; As members see it, pressed as
+// the field is left, lists it
+await openDetail(fresh, "a2.png");
+await fresh.fill("#detail-pane .desc", "acme described");
+await fresh.press("#detail-pane .desc", "Tab");
+await idle(fresh);
+await openDetail(fresh, "a1.png"); await openDetail(fresh, "a2.png");
+const redrawn = await look(fresh, (c) => ({ card: document.querySelector(c).textContent, field: document.querySelector("#detail-pane .desc").value }), card("a2.png").replace(/:has\(.*$/, `[data-id="${rec.a2.id}"]`));
+await check(/acme described/.test(redrawn.card) && redrawn.field === "acme described", "a description saved shows on its card, and in its field when the image is chosen again", redrawn);
+await openDetail(fresh, "a1.png");
+await fresh.fill("#detail-pane .desc", "acme for members");
+await fresh.click("#images-members");
+await fresh.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length > 0);
+await idle(fresh);
+await check(/acme for members/.test(await fresh.textContent(`#remote-list .item[data-id="${rec.a1.id}"]`)), "As members see it, pressed as a description is left, lists the description", await fresh.textContent(`#remote-list .item[data-id="${rec.a1.id}"]`));
+await fresh.click("#remote-dlg button[value=close]");
+// a folder in the rail brings its heading back from below, its images scrolled past; from the settings too
+const headAt = (id) => look(fresh, (id) => { const r = document.querySelector("#images-rows"), h = document.querySelector(`#images-rows .folder-head[data-id="${id}"]`); return { top: r.scrollTop, room: r.scrollHeight - r.clientHeight, head: Math.round(h.getBoundingClientRect().top - r.getBoundingClientRect().top) }; }, id);
+await fresh.setViewportSize({ width: 1400, height: 420 });
+await act(fresh, () => { document.querySelector("#images-rows").scrollTop = 189; });
+const down = await headAt(A.id);
+await fresh.click(`#rail-folders [data-folder="${A.id}"]`);
+await fresh.waitForFunction(() => document.querySelector("#images-rows").scrollTop < 60).catch(() => {});
+const back = await headAt(A.id);
+await check(down.top > 100 && back.top < 60, "a folder pressed in the rail while its heading is held at the top scrolls its images back to their start", { down, back });
+await fresh.setViewportSize({ width: 1400, height: 900 });
+// the folder menu's lines fit the menu
+await fresh.click(`${head(A.id)} .folder-menu > summary`);
+const lines = await look(fresh, (s) => { const p = document.querySelector(`${s} .folder-menu .pop`), r = p.getBoundingClientRect(); return [...p.querySelectorAll(".item")].map((b) => { const q = document.createRange(); q.selectNodeContents(b); const t = q.getBoundingClientRect(); return { text: b.textContent, in: t.left >= r.left && t.right <= r.right, whole: b.scrollWidth <= b.clientWidth }; }); }, head(A.id));
+await check(lines.length === 3 && lines.every((l) => l.in && l.whole), "each line of the folder's menu lies whole inside the menu", lines);
+await fresh.keyboard.press("Escape");
 
 // 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
 // here writes that tag, never the page's copy of the rest, and the index rebuilt by a tag made hidden takes each

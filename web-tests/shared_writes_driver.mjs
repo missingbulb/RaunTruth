@@ -4,9 +4,9 @@
 // The second, whom Drive's sharing lets write the root and the data folder as well, unlocks the model and updates it: each
 // refused save opens Google's picker, after its guide, on exactly the files it writes; closed, nothing is saved; picked, the
 // save goes through and the file is not asked for again. So too for the image's areas file (req/shell/data/areas-file), which
-// the first's page made: the picker shows that one file. Exits 1 on a failed check, 2 when it cannot run.
+// the first's page made: the picker shows that one file. A third, in Study Setup, picks the study's two files once. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/shared_writes_driver.mjs ANSWERS STUDIES ROOT IMAGE
-import { standIn, openFromDrive, unfold, untilModeled, googlePickerOf, idle, fromScratch, expecting, look, act, answersDialog } from "./world.mjs";
+import { standIn, openFromDrive, unfold, untilModeled, googlePickerOf, idle, fromScratch, expecting, look, act, answersDialog, openDetail } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -158,6 +158,26 @@ await expecting(/status of 403/, async () => {
   await page.click("#areas-damaged-mark"); await lasso(page, 44, 44, 54, 54);
   await idle(page);
   await check(areasOf().damaged.length === 3 && pickerAgain.shown.length === shown, "and a third is saved with no picker", { areas: areasOf().damaged.length, shown: pickerAgain.shown.length });
+});
+await deviceOf(page).close();
+
+// a third manager in Study Setup, which writes the study's index on opening: its files, which others' pages made, are asked for in
+// one picker, both together, so a change after it asks nothing
+const THIRD = "third@example.com";
+w.of(ROOT).writableBy(THIRD); w.of(DATA).writableBy(THIRD);
+let setupPicker;
+await expecting(/status of 403/, async () => {
+  page = await open(true, { setup: true, email: THIRD, name: "Third" });
+  setupPicker = googlePickerOf(page);
+  setupPicker.picks();
+  await throughGuide(page);
+  await idle(page);
+  await openDetail(page, NAME);
+  await page.fill("#detail-pane .desc", "described by a third");
+  await page.press("#detail-pane .desc", "Tab");
+  await idle(page);
+  await check(setupPicker.shown.length === 1 && JSON.stringify([...setupPicker.shown[0].ids].sort()) === JSON.stringify(studyIds) && !(await look(page, () => $("#guide-dlg").open)),
+    "Study Setup asks for the study's two files in one picker, and a description saved after it asks nothing", setupPicker.shown);
 });
 await deviceOf(page).close();
 await done(0);

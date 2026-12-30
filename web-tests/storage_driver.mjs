@@ -255,11 +255,15 @@ try {
   await page.click("#storage-settings");
   check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the legend's Settings opens Settings in the dialog's place");
   const before = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => i.value));
+  const theme = await page.$eval('#settings-dlg select[name="rauntruth-theme"]', (s) => [...s.options].map((o) => o.value).find((v) => v !== s.value));
+  await page.selectOption('#settings-dlg select[name="rauntruth-theme"]', theme);
   await page.click('#settings-dlg [data-fold-action="device"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
-    listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
-  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && after.listed <= 1,
-    "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
+    listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length, theme: document.querySelector('#settings-dlg select[name="rauntruth-theme"]').value,
+    says: document.querySelector('#settings-dlg details[data-id="device"] .count').textContent, offers: !!document.querySelector('#settings-dlg [data-fold-action="device"]') }), before);
+  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && !after.listed && after.says === "None" && !after.offers,
+    "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so; the row then says None and offers nothing", { before, after });
+  check(after.theme === theme, "and a choice made in the dialog but not saved yet stays as chosen", { theme, after });
   // and Settings' Manage storage… is the way back
   await page.click('#settings-dlg [data-settings-link="storage"]');
   await page.waitForFunction(() => $("#usage-dlg").open && !$("#settings-dlg").open && !/Reading/.test($("#storage-list").textContent));

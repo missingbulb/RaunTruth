@@ -144,6 +144,18 @@ root.indexes(three);
   root.indexes(three);
 }
 
+// one image in two folders, asked for in one: the other, the same name and bytes, is not wanted (req/setup/batch)
+{
+  const twin = [image.bytes("twin.tif", 106), image.bytes("twin.tif", 106)].map((f) => data.holds(f));
+  root.indexes([...three, entry(twin[0], [], { path: ["Data", "Day 1"], requested: true }), entry(twin[1], [], { path: ["Data", "Day 7"] })]);
+  await opened();
+  await orMissed(page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), twin[0].id, { timeout: STEP }));
+  const wanted = await page.evaluate((ids) => ids.map((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted")), twin.map((f) => f.id));
+  await check(wanted.join() === "true,false", "a model asked for one image is not shown as wanted on its identical copy in another folder", wanted);
+  await close();
+  root.indexes(three);
+}
+
 // an image indexed since the dialog last opened is listed on the next open, read by one request for the index file
 const d = data.holds(image.bytes("d.tif", 100));
 root.indexes([...three, entry(d, ["group:sick"])]);
