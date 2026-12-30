@@ -128,7 +128,14 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
     /** @type {HTMLElement} */ (part.querySelector(".setting-sample")).replaceChildren(node);
     part.oninput = follow; follow();
   }
-  // a fold's action: clears its ticks, for Save; the device's forgets them at once, with no Save, and says so
+  // one fold drawn again from what is kept now, the rest of the dialog as the person left it
+  /** @param {HTMLElement} el @param {SettingFold} f */
+  function redrawFold(el, f) {
+    const items = f.fields.flatMap(ticks), b = /** @type {HTMLButtonElement | null} */ (el.querySelector("[data-fold-action]"));
+    /** @type {HTMLElement} */ (el.querySelector(".count")).textContent = items.length ? String(items.length) : "None";
+    redrawHTML(/** @type {HTMLElement} */ (el.querySelector(".fold-body")), html`${items}`);
+    if (!items.length) b?.remove();
+  }
   function draw() {
     const all = groups(), folds = all.flatMap((g) => g.folds ?? []);
     redrawHTML($("#settings-list"), html`${all.map(group)}`);
@@ -137,13 +144,18 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
       dialog.close();
       /** @type {NonNullable<SettingGroup["link"]>} */ (all.find((g) => g.link?.id === b.dataset.settingsLink)?.link).open();
     };
-    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-fold-action]"))) b.onclick = (e) => {
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-fold-action]"))) acts(b, /** @type {SettingFold} */ (folds.find((x) => x.id === b.dataset.foldAction)));
+  }
+  // a fold's action wired: clears its ticks, for Save; the device's forgets them at once, with no Save, and says so
+  /** @param {HTMLButtonElement} b @param {SettingFold} f */
+  function acts(b, f) {
+    b.onclick = (e) => {
       e.preventDefault();
-      const f = /** @type {SettingFold} */ (folds.find((x) => x.id === b.dataset.foldAction));
       const boxes = /** @type {NodeListOf<HTMLInputElement>} */ (/** @type {HTMLElement} */ (b.closest("details")).querySelectorAll("input[type=checkbox]"));
       if (f.clears === "device") {
         for (const i of boxes) set(i.value, null);
-        draw();
+        const now = groups().flatMap((g) => g.folds ?? []).find((x) => x.id === f.id);
+        if (now) redrawFold(/** @type {HTMLElement} */ (b.closest("details")), now);
         cleared();
       } else for (const i of boxes) i.checked = false;
     };
