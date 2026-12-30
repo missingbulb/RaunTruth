@@ -179,6 +179,19 @@
     ]
   },
   {
+    "id": "page-asks-the-studys-store",
+    "on_fail": "block",
+    "failureMessage": "a page that takes one storage system for all of them reads a study kept on another from the wrong place",
+    "fix": "ask the study's own, through the studyStore (web/storage/study_store.js) the shell hands every part as remote",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!storage\\/)(?!vendor\\/|www\\/)[^]*\\.(m?js|ts)$/",
+    "matchLines": [
+      {
+        "match": "/\\.all(\\[0\\]|\\.at\\(0\\))/",
+        "what": "takes the first storage system for the study's: {match}"
+      }
+    ]
+  },
+  {
     "id": "sign-in-names-no-store",
     "on_fail": "block",
     "failureMessage": "the sign-in says who the user is and nothing of where a study's files are, so a study on another store never pulls Drive in through it",
