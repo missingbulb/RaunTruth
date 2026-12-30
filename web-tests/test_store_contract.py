@@ -50,7 +50,7 @@ def test_every_storage_system_of_the_site_is_played(contract):
 
 def test_the_driver_and_the_census_read_table_1_alike(contract, matrix):
     doors = {'read': {'door': 'read'}, 'download': {'door': 'read', 'downloads': True}, 'write': {'door': 'write'}, 'each': {'door': 'read', 'each': True},
-             'gates': {'door': 'read', 'gates': True}, 'made': {'door': 'write', 'made': True}, 'bare': {'door': 'write', 'bare': True},
+             'gates': {'door': 'read', 'gates': True}, 'made': {'door': 'write', 'made': True}, 'bare': {'door': 'write', 'bare': True}, 'past': {'door': 'read', 'past': True},
              **{p: {'door': 'write', 'policy': p} for p in store_census.POLICIES}}
     ours = {f'{h}/{c}/{d}': store_census.met(matrix, h, c, op) for h in matrix['held'] for c in matrix['changes'] for d, op in doors.items()}
     assert len(ours) >= 100, len(ours)

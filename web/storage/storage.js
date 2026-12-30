@@ -11,6 +11,7 @@
 "use strict";
 import { work } from "../base/pending.js";
 import { Answer, Pending, ok } from "./outcomes.js";
+import { savedBetween } from "./chained_saves.js";
 import { savedImage, keepImage, folderPreviews, keptPreviews } from "./kept_images.js";
 import { isVsiAlone, storedPart } from "../formats/vsi.js";
 import { CONNECTION } from "../base/connection.js";
@@ -130,6 +131,9 @@ export function layer(remote) {
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
     publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
     permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
+    // what a file held before, which no one asks but a save checking what came between, so none of it is kept
+    revisions: (/** @type {string} */ id) => remote.revisions(id),
+    revision: (/** @type {string} */ id, /** @type {string} */ revision) => remote.revision(id, revision),
     readable: (/** @type {readonly string[]} */ ids) => once(key("readable", ...ids), () => remote.readable(ids), { fresh }),
     // a file's contents: a document's kept for the visit, an image's or another file's asked of the store each time, as the
     // device keeps those (kept_images.js); a download under way with no one following its progress is shared
@@ -198,9 +202,21 @@ export function layer(remote) {
       /** @param {string} id */
       ours: (id) => (mine.has(id) ? new Pending(Promise.resolve(new Answer(/** @type {ReadOutcome<boolean>} */ (ok(/** @type {boolean} */ (mine.get(id)))))))
         : after(w.ours(id), (v) => { mine.set(id, v); })),
-      // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there
-      /** @param {string} id @param {Blob} blob @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean }} o */
-      replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
+      // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there. since: how far the
+      // file had come when the caller read it: the answer's between then says whether someone else saved it after that, their save
+      // now under this one among the store's past versions (req/shell/drive/save-check)
+      /**
+       * @param {string} id @param {Blob} blob
+       * @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: import("./store_contract.js").Seen | null }} o
+       * @returns {Pending<import("./store_contract.js").WriteOutcome<import("./store_contract.js").Written & { between?: boolean }>>}
+       */
+      replace: (id, blob, { since, ...o }) => {
+        const name = named(id);
+        /** @type {boolean | undefined} */
+        let between;
+        return after(w.replace(id, blob, o), async (r) => { wrote({ ids: [id] }); await keep(id, name, blob); if (since) between = await savedBetween((f) => remote.revisions(f).orThrow(), id, since, r); })
+          .map((r) => (between === undefined ? r : { ...r, between }));
+      },
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes
       /** @param {string} id */
       share: (id) => after(w.share(id), () => { wrote({ ids: [id] }); drop(sharing); }),

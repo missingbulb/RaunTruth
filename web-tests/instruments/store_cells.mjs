@@ -43,7 +43,7 @@ export const KINDS = ["missing", "denied", "changed", "unknown"];
 // reads the table the same way (store_census.py's met); test_store_contract.py holds the two to each other.
 export function met(held, change, op, matrix = MATRIX) {
   let cell = matrix.cells[held]?.[change] ?? "n/a";
-  if (typeof cell === "object" && !("silent" in cell)) cell = (op.downloads && cell.download) || (op.each && cell.each) || (op.gates && cell.gate) || (op.made && cell.made) || (op.bare && cell.bare) || (cell[op.door] ?? "n/a");
+  if (typeof cell === "object" && !("silent" in cell)) cell = (op.downloads && cell.download) || (op.each && cell.each) || (op.gates && cell.gate) || (op.made && cell.made) || (op.bare && cell.bare) || (op.past && cell.past) || (cell[op.door] ?? "n/a");
   if (typeof cell === "object" && "refuse" in cell) return cell[op.policy] ?? "by-policy";
   return typeof cell === "object" ? cell.now ?? "silent" : cell;
 }

@@ -14,6 +14,9 @@ export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): bool
 export type ReadOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 /** What a question the store answers for anyone can meet: its answer, or none now */
 export type AskOutcome<T> = Ok<T> | Unknown;
+/** How far a file had come when the store answered of it: version, a number that grows with every change of the file, and head, the id of
+ * the revision holding its contents; each null where the store gave none */
+export type Seen = { version?: number | null; head?: string | null };
 /** What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js) */
 export type WriteOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 export type CallEnd = ((error?: unknown) => void) & { says?: (what: string) => void };
@@ -24,9 +27,9 @@ export type StoreFolderLink = { folder: true; id: string; name: string };
 export type OnStart = (name: string) => void;
 export type OnChunk = (buffer: ArrayBuffer, got: number, total: number | null) => void;
 export type ListedFile = { id: string; name: string; folder: boolean; size: number | null; created: Date | null; preview: string | null; sha: string | null };
-export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; modified: string | null; properties: Record<string, string>; preview: string | null };
-export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; by: string | null };
-export type Written = { id: string; sha: string | null };
+export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
+export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; by: string | null } & Seen;
+export type Written = { id: string; sha: string | null; name?: string; parents?: string[] } & Seen;
 export type Access = "write" | "view" | "unpermitted" | null;
 export type StoreSource = { kind: string; id: string; name?: string; folder?: string | null };
 export type StoreStudy = { opens: boolean; root: string | null; thumbs: string | null };
@@ -136,6 +139,9 @@ export interface StoreSystem {
   guessed(id: string, name: string): Pending<ReadOutcome<StoreFile>>;
   head(id: string, n: number, signal?: AbortSignal): Pending<ReadOutcome<ArrayBuffer>>;
   checksum(id: string): Pending<ReadOutcome<string | null>>;
+  /** the ids of the revisions kept of a file, oldest first, and what it held at one (req/shell/drive/save-check) */
+  revisions(id: string): Pending<ReadOutcome<string[]>>;
+  revision(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>>;
   list(id: string, accept: string): Pending<ReadOutcome<ListedFile[]>>;
   all(id: string, options?: { pictures?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
   named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>;

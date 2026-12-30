@@ -17,6 +17,7 @@ import { folderImages } from "./folder_index.mjs";
 import { WHAT, NEXT, move } from "../web/shell/stages.js";
 import { writeHistory } from "../web/models/truth_actions.js";
 import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
+import { STAMP } from "../web/storage/chained_saves.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, ROOT, EMAIL, studyFile, open, deviceOf, done, origin } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -81,7 +82,8 @@ const status = (page) => look(page, () => $("#status").textContent);
 const value = (page, sel) => page.inputValue(sel);
 const text = (page, sel) => look(page, (s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
 // what a file holds but for these keys, whatever order it keeps them in
-const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
+// what a save says of itself (req/shell/drive/save-check) is no key of the study
+const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => ![STAMP, ...keys].includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
 // each looks section's rows: label, colour, width, whether its reset shows; and whether the section and its rail entry show
 const looks = () => look(page, () => Object.fromEntries(["model-view", "model-edit", "tagging", "areas-looks"].map((id) => {
   const s = document.getElementById(id);

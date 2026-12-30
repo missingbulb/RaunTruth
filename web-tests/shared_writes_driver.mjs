@@ -1,9 +1,9 @@
 // Drives req/shell/data/areas-file and req/shell/data/drive-access in headless Chromium on TestStudy, against the stand-in
 // Google of stand_in_drive.mjs serving ROOT: a study's second manager marks an area in the image's areas file the first's page
 // made. The refused save opens Google's picker, after its guide, on that one file; closed, nothing is saved; picked, the save
-// goes through and the file is not asked for again. Exits 1 on a failed check, 2 when it cannot run.
+// goes through and the file is not asked for again. Then a tab closed in the middle of a save, finished by the next. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/shared_writes_driver.mjs ANSWERS STUDIES ROOT IMAGE
-import { standIn, openFromDrive, unfold, googlePickerOf, idle, expecting, look } from "./world.mjs";
+import { standIn, openFromDrive, unfold, googlePickerOf, idle, unsettled, held, expecting, look } from "./world.mjs";
 import path from "node:path";
 import { areasName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
@@ -80,5 +80,23 @@ await expecting(/status of 403/, async () => {
   await idle(page);
   await check(areasOf().damaged.length === 3 && picker.shown.length === shown, "and a third is saved with no picker", { areas: areasOf().damaged.length, shown: picker.shown.length });
 });
-await deviceOf(page).close();
+// req/shell/drive/save-check: the tab closed after its area went over another's, before it had made it again: the next opening does
+{
+  const checking = held(), was = areasOf(), theirs = { ...was.damaged[0], outline: square.map(([x, y]) => [x + 20, y]), by: EMAIL };
+  w.rewriteFile(areas.record ?? areas, JSON.stringify({ ...was, damaged: [...was.damaged, theirs] }));
+  w.driveHolds((call) => (/\/revisions\?/.test(call.url) ? checking.hold() : null));
+  await page.click("#areas-damaged-mark"); await lasso(unsettled(page), 4, 44, 14, 54);
+  await checking.asked;
+  const device = deviceOf(page), cut = areasOf().damaged;
+  await check(cut.length === 4 && !cut.some((a) => a.by === EMAIL && a.outline[0][0] === 24), "a save from the page's own copy goes over what another saved meanwhile, until it is checked", cut);
+  // second-visit-in-test: what a visit cut short left to be finished is the case
+  await page.close();
+  w.driveHolds(null); checking.release();
+  const next = await device.opens("teststudy", { until: "none" });
+  await next.waitForFunction(() => !!window.shellForTests);
+  await idle(next);
+  const whole = areasOf().damaged;
+  await check(whole.length === 5 && whole.some((a) => a.by === EMAIL && a.outline[0][0] === 24), "a save cut short by its tab closing is finished as the study next opens: both areas are in the file", whole);
+  await device.close();
+}
 await done(0);
