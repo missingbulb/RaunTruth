@@ -2203,6 +2203,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/tasks` The shell shows the study's tasks in the Analysis box, split by purpose: progress in a strip under the header, the open task under the runner, Upload last; how a task is worked through is the study's.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may take a finished task's check for a sign of its state, and pressing
+  it takes the task back.
+
   Changed by the owner on 2026-11-30: a study walked by areas (`req/shell/ground-truth/areas`) has a task per area, and
   the bar keeps a part per area, as wide as the area has steps and filled as far as they are done, a click on one going
   there; the list shows the open area's row alone, "Tile 23", no counter per area, and at the head of its work the
@@ -2763,6 +2766,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/opens-fitted` Every image opens whole in the view, never above 100%.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may expect a small image to fill the view, and it opens at 100%.
+
   Set by the owner on 2026-11-10, in every study and the 2D viewer. An image larger than the view opens shrunk to
   fit it; one smaller opens at 100%, centred in the view. The next image opens the same way, whatever the last one
   was zoomed to. Test: `web-tests/test_image_fit_page.py`.
@@ -3168,6 +3173,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/load/study-images` Open Image lists the study's images as one flat list sorted by name, never grouped, the study's tags as filter chips above.
   <details>
+
+  Accepted by the owner on 2026-12-30: a person may see Study Setup list the images in another order than Open Image,
+  and both stay: Study Setup goes by folder, which a member is told nothing of.
 
   Changed by the owner on 2026-12-15, after the build was verified. Open Image lists every image the index holds, less
   the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
@@ -3973,6 +3981,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/status-bar/saved` Whatever a person saves or downloads is said on the status line once it is in, in plain words; a save that fails is said not to have been saved.
   <details>
+
+  Accepted by the owner on 2026-12-30: a person may wonder where "Saved your settings." were saved, and the line stays
+  as it is; Settings itself says where they are kept.
 
   Set by the owner on 2026-12-30. In Study Setup the words of a save go with its section: another section opened, the
   status line is back to "Ready." Test: `web-tests/test_setup_page.py`.
@@ -4998,6 +5009,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model or takes the request back.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may tick several images and then click one card to look at it, and the
+  ticks go: a plain click selects that card alone.
+
   Set by the owner on 2026-12-30: hovering Request a model says "Marks the images as Wanted in the members' list. It
   runs nothing." Test: `web-tests/test_setup_page.py`.
 
@@ -5291,6 +5305,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models/as-members` Images & Models' As members see it opens, over Study Setup, the study page's own Open Image dialog, listing what a member is shown, with no Open button.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may look for a window named after the members' view, and what opens is
+  the members' own dialog under its own title, Open Image.
+
   Asked by the owner in the review of missingbulb/RaunTruth#1643 and built on 2026-12-18 (missingbulb/RaunTruth#1644), in place
   of the switch that redrew the list (`req/setup/images-models`). **As members see it** is one button over the list,
   with By folder gone from beside it. It opens the dialog the study page opens from Load (`req/shell/drive/dialog`,
@@ -5300,7 +5317,7 @@ nobody has decided: what the page does there is not a requirement yet.
   when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
   double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
   list stays as it was. The page behind the dialog is out of focus, so it does not read as Open Image itself (owner,
-  2026-12-30). **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  2026-12-30). The dialog keeps its title, Open Image. **Tentative**: a model saved from this device but not
   found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
   owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
   out, no hidden tag, nothing to open." Test:
