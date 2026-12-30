@@ -23,12 +23,12 @@ function memoryDrive() {
   const writer = {
     create: answers(async (parent, name, blob) => {
       writes.push(["create", name]); const g = add({ parent, name, body: await blob.text() });
-      return { id: g.id, sha256Checksum: sha(g.body) };
+      return { id: g.id, sha: sha(g.body) };
     }),
     replace: answers(async (id, blob) => {
       const f = files.find((g) => g.id === id);
       writes.push(["replace", f.name]); f.body = await blob.text(); f.modified = new Date(clock += 1000).toISOString();
-      return { id, sha256Checksum: sha(f.body) };
+      return { id, sha: sha(f.body) };
     }),
     trash: async (id) => { writes.push(["trash", files.find((g) => g.id === id).name]); files.find((g) => g.id === id).trashed = true; },
   };

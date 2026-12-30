@@ -9,3 +9,8 @@
 - **Rejected:** scanning for words Drive shares with English (owner, bin, picker), mostly false
   alarms.
 - **Retire when:** the page reaches one storage system for good.
+
+## 2026-12-30 · scope-changed · Drive's list of leaks emptied, its dialog pictures added to its home
+- **Reason:** the twenty places left were moved into Drive's files, so any new one now blocks.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the same data files, the crossings list empty.
