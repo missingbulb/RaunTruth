@@ -396,7 +396,7 @@ What stays Google-named after PR 1, and why:
   Named in the checks' data as the deploy's settings.
 - `web/www/privacy.html`, `terms.html`, `index.html`: prose that tells people which companies receive what. It
   must name them.
-- Requirement ids `req/shell/drive/*` and `req/shell/data/drive-access`: identifiers that 100 or more comments
+- Requirement ids `shell/drive/*` and `req/shell/data/drive-access`: identifiers that 100 or more comments
   and tests cite. Renaming them is a diff of thousands of lines that changes nothing a user or a reader of the
   code gains. The check allows `req/...drive...` ids by an explicit pattern, where today they pass by an
   accident of a lookaround.
@@ -794,7 +794,7 @@ Each commit leaves the tests green. The crossings list shrinks with each.
 
 | # | Commit | Files, roughly | Seen failing first |
 |---|---|---|---|
-| 1 | Requirements: `req/shell/storage/systems`, `/connections`, `/attribution`, `/contract`; this design linked | `requirements.md` | n/a |
+| 1 | Requirements: `shell/storage/systems`, `/connections`, `/attribution`, `/contract` (names proposed); this design linked | `requirements.md` | n/a |
 | 2 | Check (a), with today's findings as crossings | the pack: check, test, two vocabularies, crossings, provenance | with an empty crossings list: about 150 findings |
 | 3 | Check (b), with today's findings as crossings | `declared-checks.json`, crossings, provenance | the same way |
 | 4 | The contract's types in `store_contract.d.ts`; the type imports repointed | about 20 files, comments only | (b) |
@@ -855,7 +855,7 @@ Changed, each line with its reason:
 | `web/www/privacy.html` | Dropbox among the services, what is kept, how to disconnect; the date | the contract with users, in the same commit as the code |
 | `web/www/terms.html` | Dropbox's terms beside Google's | the same |
 | `web/www/index.html` | "a shared Google Drive folder" gains Dropbox, if the owner wants it there (9.17) | the landing page's own words |
-| `dev/requirements/requirements.md` | `req/shell/storage/dropbox/*` | the requirements |
+| `dev/requirements/requirements.md` | `shell/storage/dropbox/*` | the requirements |
 | `web-tests/fakes/index.mjs`, `web-tests/world.mjs` | the fake listed; its intents | the tests' one way in |
 | `web-tests/store_contract_driver.mjs` | nothing if it reads the list; else one entry | n/a |
 | `web/version_history_tips.md` | nothing: the commit's `Version-history:` line names the tips | n/a |
@@ -972,7 +972,7 @@ Each is its own question. Ordered by what blocks first.
 
 2. **PR 1 as one pull request of 14 commits, or two** (commits 1 to 8, then 9 to 14). Recommendation: one,
    reviewed commit by commit, with the split held in reserve.
-3. **Requirement ids `req/shell/drive/*` stay as they are.** Recommendation: yes.
+3. **Requirement ids `shell/drive/*` stay as they are.** Recommendation: yes.
 4. **The second system in the tests is Dropbox itself, not a made-up "Attic".** The owner asked that a fake
    replace only the outside calls and answer as the real servers do. So a fake of Dropbox's servers and window,
    `web-tests/fakes/dropbox.mjs`, comes first and takes its place in 5.4. Approved on 2026-12-30.
@@ -1003,7 +1003,7 @@ Each is its own question. Ordered by what blocks first.
      when the bytes are in hand anyway (4.7), and decide later from how a real study feels.
    Approved on 2026-12-30, with a demand: "There needs to be a way to examine that our storage access patterns fit
    all of the storage systems." Built: the same visit is made on a study in each system and its requests are
-   counted side by side (`req/shell/drive/traffic`, `web-tests/store_traffic.json`). A step over its count fails,
+   counted side by side (in #1894, `web-tests/store_traffic.json`). A step over its count fails,
    and so does a read asked twice with nothing written between and no reason given. The fake turns away any
    request beyond this list. Its first run found Dropbox's folders listed again for each name looked for, up to
    three times as an image opened; one listing now answers what one act asks, and a visit asks Dropbox no more
@@ -1346,6 +1346,6 @@ On Dropbox each reads with Dropbox's name; the joined ones need approval (9.27).
 | `web/guide-shots/*.webp` | six screenshots of Google's screens | L | stay; named in Drive's and the identity's home | none |
 | `web-tests/fakes/google_*.mjs`, `stand_in_drive.mjs`, `explore/own_drive.mjs` | the Drive and Google fakes | N | stay | `fakes/dropbox.mjs` |
 | `web-tests/world.mjs:613-667` | 30 or more intents named `drive...`, `google...` | N | stay | its own intents (9.5) |
-| `dev/requirements/requirements.md` | `req/shell/drive/*`, `req/shell/data/drive-access`, `req/shell/report/drive-log` | N | ids stay; new `req/shell/storage/*` say what holds for every system | `req/shell/storage/dropbox/*` |
+| `dev/requirements/requirements.md` | `shell/drive/*`, `req/shell/data/drive-access`, `req/shell/report/drive-log` | N | ids stay; new `shell/storage/*` say what holds for every system | `shell/storage/dropbox/*` |
 | `dev/requirements/store-matrix.GENERATED.md` | S5, S8, S9, S11 name Drive's bin and owners | B | regenerated; cells by capability | not applicable cells |
 | each study's tips, `study.json` | none names a store (checked) | M | n/a | n/a |
