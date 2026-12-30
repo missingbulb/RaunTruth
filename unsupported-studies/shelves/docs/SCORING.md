@@ -202,7 +202,7 @@ No pixel count anywhere.
 
 ### Perturbation tests
 
-`python3 -m pytest studies/shelves/algorithm-tests/test_score.py`: 29 tests, each spoiling a drawn shelf in one way at rising
+`python3 -m pytest unsupported-studies/shelves/algorithm-tests/test_score.py`: 29 tests, each spoiling a drawn shelf in one way at rising
 severity. Spoiling the scorer made them fail (in the validation of the first draft: a 0.5 cut on credit, titles
 ignored, a 0.5 minimum overlap, pairing in file order).
 

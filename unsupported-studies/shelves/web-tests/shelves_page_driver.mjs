@@ -10,7 +10,7 @@
 // titles typed) and req/shell/image/toolbar (no ruler on a photo). What every study's page must hold is
 // test_every_study_page.py's, and the real engines' readings are test_reading.py's.
 // Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES
+//   node unsupported-studies/shelves/web-tests/shelves_page_driver.mjs STUDIES
 // How it works: it wraps the page's Worker in an init script to count and hold the study's Python calls (started, ended,
 // released), observes the page's looks and scrolls in the page, and reads the canvas's pixels; the rest arranges, acts
 // and reads through the world.

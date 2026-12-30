@@ -60,11 +60,12 @@ def test_every_file_a_study_page_fetches_is_published():
     """A file a study's page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
-    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
+    modules = glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True)
+    assert len(modules) >= 20, f'found {len(modules)} study modules: the sweep is not looking at the study pages'
+    for module in modules:
         rel = os.path.relpath(module, ROOT)
         for target in re.findall(r'new URL\("([^"]+)", import\.meta\.url\)', open(module).read()):
             fetched.append((rel, os.path.normpath(os.path.join(os.path.dirname(rel), target))))
-    assert len(fetched) >= 1, 'found no module-relative fetch: the sweep is not looking at the study pages'
     missing = [f'{m} fetches {t}' for m, t in fetched if t not in got and not any(g.startswith(t + '/') for g in got)]
     assert not missing, missing
 
@@ -95,6 +96,22 @@ def test_a_type_declaration_stays_home_beside_the_module_it_describes():
 def test_the_repo_around_the_site_never_ships():
     for p in published():
         assert p.split('/')[0] in ('web', 'studies'), p
+
+
+def test_no_unsupported_study_is_built(tmp_path):
+    """A study under unsupported-studies/ is out of the build: not shipped, listed, given a page, kept offline or fetched for."""
+    held = glob.glob(os.path.join(ROOT, 'unsupported-studies', '*', 'study.json'))
+    gone = {os.path.basename(os.path.dirname(p)): build.study_layout.read(os.path.dirname(p)) for p in held}
+    assert len(gone) >= 1, 'found no unsupported study: the sweep is not looking at them'
+    build.assemble(ROOT, str(tmp_path), {})
+    offline = [f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']]
+    assert not set(gone) & {s['id'] for s in build.studies(ROOT)}, 'listed in the Study Directory'
+    pinned = set(build.wheels())
+    for sid, m in gone.items():
+        assert not [p for p in published() if sid in p.split('/')], sid
+        assert not (tmp_path / 'studies' / sid).exists() and not (tmp_path / 'app' / f'{sid}.html').exists(), sid
+        assert not [p for p in offline if re.search(rf'(^|/){re.escape(sid)}(/|\.html$)', p)], sid
+        assert not pinned & set((m.get('python') or {}).get('wheels', [])), sid
 
 
 def test_assembling_copies_the_set_under_the_published_tree(tmp_path):

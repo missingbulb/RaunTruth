@@ -109,7 +109,7 @@ load rather than kept 30 days as the CDN's are (`req/shell/site/caching`).
 ```
 python3 -m pytest studies/shelves -q -m "not full"
 python3 -m pytest studies/shelves -q
-python3 -m pytest studies/shelves/algorithm-tests/finder_scenes.py -q   # the drawn shelves, when the finder changes
+python3 -m pytest unsupported-studies/shelves/algorithm-tests/finder_scenes.py -q   # the drawn shelves, when the finder changes
 ```
 
 The photos and the ground truth (the files the study file's GT marks name on Drive), then every version end to end, natively, scored

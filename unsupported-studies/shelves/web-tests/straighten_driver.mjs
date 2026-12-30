@@ -1,6 +1,6 @@
 // The page's straightening (web/model/straighten.js) on a photo and boxes read from a JSON file, its crops written to
 // another, for test_straighten.py to hold against books.straighten.
-//   node studies/shelves/web-tests/straighten_driver.mjs IN OUT
+//   node unsupported-studies/shelves/web-tests/straighten_driver.mjs IN OUT
 import fs from "node:fs";
 import { straighten } from "../web/model/straighten.js";
 

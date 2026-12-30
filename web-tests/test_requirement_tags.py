@@ -21,7 +21,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SPEC = os.path.join(ROOT, 'dev', 'requirements', 'requirements.md')
 LAB_SPEC = os.path.join(ROOT, 'lab', 'requirements.md')
 TAG = r'req(?:/[a-z0-9]+(?:-[a-z0-9]+)*)+'
-SKIP_DIRS = {'.git', 'node_modules', '__pycache__', 'vendor', 'build'}
+SKIP_DIRS = {'.git', 'node_modules', '__pycache__', 'vendor', 'build', 'unsupported-studies'}
 TEXT = ('.md', '.py', '.js', '.mjs', '.css', '.html', '.yml', '.yaml', '.json', '.go', '.sh', '.txt')
 
 

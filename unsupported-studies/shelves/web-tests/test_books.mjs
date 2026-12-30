@@ -1,7 +1,7 @@
 // The Bookshelf Reader's books as its page reads them (web/model/books.js), and the pure pieces its page straightens and
 // turns a book's picture with (web/model/straighten.js, web/model/rotate.js), under Node, on inputs frozen through, so a
 // function writing what it was given throws.
-// Run: node studies/shelves/web-tests/test_books.mjs
+// Run: node unsupported-studies/shelves/web-tests/test_books.mjs
 import assert from 'node:assert/strict';
 import * as B from '../web/model/books.js';
 import { start, run } from '../web/model/gt_actions.js';

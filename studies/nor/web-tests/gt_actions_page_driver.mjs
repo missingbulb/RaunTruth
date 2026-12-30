@@ -285,7 +285,7 @@ try {
   mustHold(!items.includes("No missed NoRs here"), "an area checked is offered no check again", items);
   await page.keyboard.press("Escape");
   // an analysis file of this computer, its NoRs ringed read-only, then Enter Edit Mode: the rings let go, the file's verdicts
-  // the session's; that it changes the mode in place is the shell's, test_annotate_mode_page.py's and test_shelves_page.py's
+  // the session's; that it changes the mode in place is the shell's, test_annotate_mode_page.py's
   const fileDoc = await look(page, () => { nor.decide(nor.state.order.find((c) => !nor.state.forced.has(c.i)).i, "approve"); return nor.document(); });
   // the NoRs approved: the finder's and those added by hand
   const approvedNow = () => look(page, () => [...nor.model().nodes, ...(nor.model().added ?? [])].filter((c) => c.approved).length);

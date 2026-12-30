@@ -108,7 +108,7 @@ OWNER_PLANTS = ['style:.offline { min-width: 4000px } html, body { overflow: vis
 # from the study's page, on a private study
 MEMBER = [
     ('Resources', click('#sb-res-icon')), ('install', click('#offline-install')), ('install again', click('#offline-install')),
-    ('keep a study offline', click('#storage-list > details:has-text("Bookshelf") > summary > button')), ('that box closes', ESCAPE),
+    ('keep a study offline', click('#storage-list > details:has-text("Microglia") > summary > button')), ('that box closes', ESCAPE),
     ('Memory', MEMORY), ('Memory again', MEMORY), ('Resources closes', ESCAPE),
     ('the versions', click('#sb-version')), ('a tip', click('#history-list button', text='Tip')), ('the next tip', click('#tip-dlg-next')), ('the tip closes', ESCAPE), ('the versions close', ESCAPE),
     ('the images', click('#load-remote')), ('one is picked', click('#remote-list > button:nth-of-type(1)')), ('it is opened', click('#remote-open')),

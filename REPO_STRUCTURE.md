@@ -14,6 +14,7 @@ web/                  everything rauntruth.com serves
                       the header and account
 web-tests/            the shell's tests, on the test study (web-tests/studies/teststudy/), their fakes and the explorer
 studies/<id>/         a study: study.json, its page part (web/), its algorithm, scorer, lab notes, docs and tests
+unsupported-studies/  studies out of the build, kept as they were until they return; nothing builds or tests them
 lab/                  algorithm improvement for every study: fetch, run and score versions, the mutation sweep over
                       the trick pool (trick_pool/), the recipe book of published pipelines (recipe_book/), the
                       improvement census (improvement/)
