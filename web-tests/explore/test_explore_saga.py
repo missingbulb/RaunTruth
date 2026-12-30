@@ -91,7 +91,7 @@ OWNER = [
     ('Google throttles', event('driveThrottles', 0)), ('the account menu', click('#user-menu > summary')), ('signed out, throttled', click('#sign-out')),
     ('Google throttles no more', event('driveThrottles', 1)),
     ('to the viewer', event('visit', to='/web/viewer')), ('without an account', click('#welcome-anonymous')),
-    ('a stack opens', click('#load-main', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
+    ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > button:nth-of-type(2)', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
     ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
     ('to Study Setup', event('visit', to='/web/setup?study=teststudy')),
     ('People & sharing', click('#setup-rail a:has-text("People & sharing")')),
@@ -485,7 +485,7 @@ def security_story(told, s):
     made('file', 'theirs.json', in_=re.search(r'(\w+)\s+Lab images/', listed).group(1), text='{"a": 1}')
     # a study whose members do not name them
     with open(os.path.join(HERE, '..', '..', 'web', 'studies.json'), encoding='utf-8') as f:
-        root = next(study['root'] for study in json.load(f) if 'root' in study)
+        root = next(study['root'].rsplit('/', 1)[1] for study in json.load(f) if 'root' in study)
     code, said = s.do('drive', 'read', root)
     told.check(code == 2 and 'Drive refuses' in said and 'there is nothing' in said, "another study's folder is closed to them", said)
     told.check(s.do('visit', 'https://acme.example/', expect='nothing')[0] == 2, 'an address of another site is refused')

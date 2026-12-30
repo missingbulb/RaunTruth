@@ -3,7 +3,7 @@
 // one listed. It draws its rows and opens an image through the shell's imageBrowser.
 export const panels = "browser.html", style = "browser.css";
 /** @import { PartShell, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { ListedFile } from "../../../../web/storage/drive.js" */
+/** @import { ListedFile } from "../../../../web/storage/store_contract.js" */
 /** @typedef {{id: string, name: string}} Crumb */
 /** @param {PartShell} shell @returns {PartHooks["image-browser"]} */
 export function mount(shell) {
@@ -31,7 +31,7 @@ export function mount(shell) {
     const failed = (message) => { if (now === asked) ib.msg(message, true); return null; };
     // holds: listing, id, sign-in
     const all = /** @type {ListedFile[] | null} */ (await remote.list(at.id, ib.accept()).settle("viewer.listing", {
-      ok: ({ value }) => value, missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
+      ok: ({ value }) => /** @type {ListedFile[] | null} */ (value), missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
       unknown: ({ why, message }) => { if (why === "throttled" && now === asked) ib.throttle(); return why === "throttled" ? null : failed(message); },
     }));
     if (!all || now !== asked) return;
@@ -40,7 +40,7 @@ export function mount(shell) {
   }
   // the link in the box: an image's opens it, a folder's lists it; kept as the last pasted where it is new
   function go() {
-    const text = link().value.trim(), ref = remote.parse(text);
+    const text = link().value.trim(), ref = remote.linked(text);
     if (ib.offline()) return ib.kept();
     if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.msg(remote.words.notLink, true); }
     if (text !== ib.lastLink()) ib.keepLink(text);
@@ -67,18 +67,17 @@ export function mount(shell) {
   }
   /** @type {HTMLElement} */ ($("#viewer-go")).onclick = go;
   /** @type {HTMLElement} */ ($("#viewer-up")).onclick = up;
-  link().placeholder = remote.words.placeholder;
-  link().setAttribute("aria-label", `A ${remote.label} link`);
   link().addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   return {
     // the dialog opened, or a folder to list: a row opened from the listing goes down into it, a link that named a folder starts
     // the trail; opened bare, the last link pasted, a folder's listed at once
     browserOpened(folder) {
+      link().placeholder = remote.words.placeholder; link().setAttribute("aria-label", `A ${remote.label} link`);
       link().dataset.help = remote.words.hint(ib.signedIn());
       if (folder) { trail = trail.length ? [...trail, { id: folder.id, name: folder.name || "Folder" }] : [{ id: folder.id, name: folder.name || "Folder" }]; return show(); }
       if (ib.offline()) { drawTrail(); return ib.kept(); }
       link().value = ib.lastLink();
-      const ref = remote.parse(link().value);
+      const ref = remote.linked(link().value);
       if (ref?.kind === "folder") { if (trail[0]?.id !== ref.id && !trail.some((t) => t.id === ref.id)) trail = [{ id: ref.id, name: "Folder" }]; return show(); }
       trail = []; drawTrail(); ib.clear();
     },

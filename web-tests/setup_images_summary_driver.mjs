@@ -16,7 +16,7 @@ const a1 = A.holds(image.png("a1.png", { width: 80, height: 60, seed: 1 })), a2 
 const m1 = A.holds({ name: "a1_model.json", bytes: model("a1.png", 7, [{ id: "m1", x: 10, y: 20 }, { id: "m2", x: 40, y: 30 }]) });
 const m2 = A.holds({ name: "a2_model.json", bytes: model("a2.png", 3, [{ id: "m1", x: 20, y: 15 }]) });
 root.saysStudy({ folders: [A.id] });
-const KINDS = { files: { from: ["drive"], accept: ".png,.json", empty: "Load an image." } };
+const KINDS = { files: { from: ["store"], accept: ".png,.json", empty: "Load an image." } };
 const study = () => JSON.parse(w.driveFiles().find((f) => f.parent === root.id && f.name === "rauntruth-study.json").bytes.toString());
 const summaryFile = () => w.driveFiles().find((f) => f.parent === A.id && f.name === "RaunTruth-models.json");
 const summary = () => JSON.parse(summaryFile().bytes.toString());

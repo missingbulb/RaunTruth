@@ -2,6 +2,7 @@
 
 import type { Query } from "../../shell/page.js";
 import type { Account } from "../../shell/account.js";
+import type { Store } from "../../storage/storage.js";
 import type { NetworkCalls } from "../../shell/network_calls.js";
 import type { Action, Stage } from "../../shell/stages.js";
 import type { ModelDoc } from "../../models/model_file.js";
@@ -57,6 +58,7 @@ export interface AnalysisShell {
   failed(lead: string, e: unknown): void;
   readonly REPO: string;
   readonly signIn: Account;
+  readonly remote: Store;
   readonly st: Readonly<ShellState>;
   readonly truth: ReturnType<typeof truthTagger>;
   stageAllows(action: Action): boolean;

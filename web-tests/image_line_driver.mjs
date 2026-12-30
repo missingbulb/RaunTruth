@@ -64,15 +64,24 @@ const listed = () => look(page, () => [...document.querySelectorAll("#remote-lis
 try {
   // ---- req/shell/load/from: the Image Viewer opens from this computer and from Drive ----
   await mounted("Image Viewer");
-  check(await shown("#image-menu") && (await shown("#load-main")) && (await shown("#load-remote")) && !(await shown("#load-menu")),
-    "the Image Viewer offers the image selector, the computer's button and Drive's button");
-  check(await look(page, () => !!document.querySelector("#load-main svg.computer-logo")), "the computer's button bears a computer");
-  const [vPick, vLocal, vDrive] = [await box("#image-menu"), await box("#load-main"), await box("#load-remote")];
-  check(vLocal.x > vPick.x + vPick.w - 1 && vDrive.x > vLocal.x + vLocal.w - 1, "the computer's button, then Drive's, at the selector's right", { vPick, vLocal, vDrive });
+  check(await shown("#image-menu") && (await shown("#load-remote")) && (await shown("#load-more")) && !(await shown("#load-main")),
+    "the Image Viewer, with more than one place to open from, offers the image selector and one button of Drive's with a drop-down");
+  const [vPick, vDrive, vMore] = [await box("#image-menu"), await box("#load-remote"), await box("#load-more")];
+  check(vDrive.x > vPick.x + vPick.w - 1 && Math.abs(vMore.x - (vDrive.x + vDrive.w)) <= 1 && vMore.y === vDrive.y && vMore.h === vDrive.h,
+    "at the selector's right, Drive's button and the drop-down's arrow joined as one", { vPick, vDrive, vMore });
+  await page.click("#load-more");
+  const ways = await look(page, () => [...document.querySelectorAll("#load-ways button")].map((b) => [b.textContent, b.querySelector("use").getAttribute("href")]));
+  check(JSON.stringify(ways) === JSON.stringify([["Google Drive", "#remote-logo"], ["This computer", "#computer-logo"]]), "the drop-down lists each place to open from with its logo, Drive first", ways);
+  await shot(page, shots, "viewer_ways");
+  await page.click('#load-ways [data-from="drive"]');
+  await page.waitForSelector("#viewer-link");
+  check(await look(page, () => $("#remote-dlg").open && !$("#load-from").open), "Google Drive there opens the same dialog as the button, and the drop-down closes");
+  await page.click("#remote-dlg button[value=close]");
+  const fromComputer = async () => { await page.click("#load-more"); await page.click('#load-ways [data-from="local"]'); };
   if (await look(page, () => typeof window.showOpenFilePicker === "function")) {
-    await page.click("#load-main");
+    await fromComputer();
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
-    check(await look(page, () => st.fileName === "picked.png") && filePickerOf(page).shown === 1, "the computer's button opens the image the browser's own picker hands over");
+    check(await look(page, () => st.fileName === "picked.png") && filePickerOf(page).shown === 1, "This computer opens the image the browser's own picker hands over");
     await page.click("#unload");
     check(await look(page, () => !window.st.img), "Unload lets the image go");
     await page.click("#image-pick");
@@ -90,9 +99,9 @@ try {
       "its × takes the file from this computer off the list, the browser's reference to it let go");
     await page.keyboard.press("Escape");
   } else {
-    await choosesFile(page, () => page.click("#load-main"), { name: "picked.png", mimeType: "image/png", buffer: PNG });
+    await choosesFile(page, fromComputer, { name: "picked.png", mimeType: "image/png", buffer: PNG });
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && st.fileName === "picked.png");
-    check(true, `with no picker that keeps a reference to the file, as in this ${ENGINE}, the computer's button opens the file chooser`);
+    check(true, `with no picker that keeps a reference to the file, as in this ${ENGINE}, This computer opens the file chooser`);
     check(!(await rows()).some((r) => r.where === "This computer"), "and the file is not among the recent ones, which could not open it again");
   }
   await page.click("#load-remote");
@@ -108,8 +117,8 @@ try {
   for (const { id, title } of LISTED) {
     await device.visits("/web/" + id, { in: page, until: "none" });
     await mounted(title);
-    check(!(await shown("#load-main")) && !(await shown("#load-menu")) && (await shown("#image-menu")) && (await shown("#load-remote")),
-      `${title} offers the image selector and Drive's button, and no Load from the computer`);
+    check(!(await shown("#load-main")) && !(await shown("#load-more")) && (await shown("#image-menu")) && (await shown("#load-remote")),
+      `${title} offers the image selector and Drive's button, with no drop-down and no way to the computer`);
   }
   check(!(await look(page, () => [...document.querySelectorAll("#image-menu .recent .where")].some((w) => w.textContent === "This computer"))), "a file from the computer is listed in the Image Viewer alone");
 

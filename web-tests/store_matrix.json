@@ -129,7 +129,6 @@
     "create": { "door": "write", "holds": ["id"] },
     "folder": { "door": "write", "holds": ["id"] },
     "replace": { "door": "write", "saves": true, "made": true, "holds": ["id", "copy"] },
-    "mark": { "door": "write", "made": true, "holds": ["id"] },
     "share": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "unshare": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "trash": { "door": "write", "made": true, "bare": true, "holds": ["id"] }

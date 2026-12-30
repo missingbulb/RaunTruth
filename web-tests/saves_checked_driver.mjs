@@ -11,7 +11,7 @@ import { withTag, describedAs, retagged } from "../web/formats/tag_edits.js";
 
 const OWNER = "owner@acme.example", ONE = reapply("the case changes one thing"), AT = new Date("2026-12-30T10:00:00Z");
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
-const { store } = await import("../web/storage/storage.js"), sr = await import("../web/storage/study_root.js"), ia = await import("../web/storage/image_areas.js"), tf = await import("../web/models/truth_folders.js");
+const { systems } = await import("../web/storage/systems.js"), store = systems.store(systems.all[0]), sr = await import("../web/storage/study_root.js"), ia = await import("../web/storage/image_areas.js"), tf = await import("../web/models/truth_folders.js");
 const token = signIn.signedIn({ email: OWNER }).token;
 const account = { signedIn: () => true, email: () => OWNER, writes: () => true, token: () => token, refused() {}, forRead: async () => token };
 store.use(account);

@@ -10,7 +10,7 @@ web/                  everything rauntruth.com serves
   study/              the study page, /app/ and /app/<id>: viewers, Load, Analysis and Summary, the annotator
   study-management/   Study Setup, /app/setup: a study's settings, members, data and stages
   base/ formats/ storage/ models/ shell/
-                      what both pages share: primitives, image formats, Drive and the device, the model file,
+                      what both pages share: primitives, image formats, storage systems and the device, the model file,
                       the header and account
 web-tests/            the shell's tests, on the test study (web-tests/studies/teststudy/), their fakes and the explorer
 studies/<id>/         a study: study.json, its page part (web/), its algorithm, scorer, lab notes, docs and tests

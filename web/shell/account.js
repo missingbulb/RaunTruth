@@ -15,7 +15,7 @@ import { redraw } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
 /** @import { Guide, GuideDialog, GuideStep } from "./guide.js" */
-/** @import { StoreAccess } from "../storage/drive_access.js" */
+/** @import { StoreAccess } from "../storage/store_contract.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 /** @import { Override } from "../formats/save_policy.js" */
 
@@ -68,13 +68,13 @@ export const SIGNED_IN = "rauntruth-google-sign-in";
 export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour";
 
 // keys: the browser keys whose settings follow the user; applied(): runs once the file's settings have replaced them;
-// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
+// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(server, sending): told as
 // each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
-// as a save of the settings is first asked for, it returns what ends it once the file has them or the save is given up; waits(what): told
+// as a save of the settings is first asked for, it returns what ends it once the file has them or the save is given up; waits(server, what): told
 // as work in the background begins to wait for the user to sign back in, it returns what ends the wait; access: what the store
 // needs of the token (its access); tells(kind, v): told each request for the settings file, for the log
 /**
- * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
+ * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
  */
 export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, access, tells }) {
   const scopes = `openid email profile ${SETTINGS_SCOPE} ${access.read} ${access.write}`, signIns = signInGuide(access.steps);
@@ -151,7 +151,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     };
     /** @param {string} t */
     const send = async (t) => {
-      const end = watched(!!init.method && init.method !== "GET");
+      const end = watched(SETTINGS_WORDS.server, !!init.method && init.method !== "GET");
       try {
         const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
         end();
@@ -369,7 +369,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
    * @returns {Promise<string | null>}
    */
   const wait = (shows, what = "") => work.asking(new Promise((ok) => {
-    waiters.push({ ok, shows, end: what ? waits(what) : () => {} });
+    waiters.push({ ok, shows, end: what ? waits(SETTINGS_WORDS.server, what) : () => {} });
     drawOverlay();
   }));
   /** @param {string | null} token */
@@ -403,8 +403,6 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   show();
   if (live()) syncing();
   else if (me) ready(); // so a click that needs Google can ask at once
-  // the page's start needs the store: with the token run out, the user is asked at once to sign back in
-  if (me?.user && !live()) void wait(true);
   // another tab signed in or out: this one follows, so its next save cannot undo that
   addEventListener("storage", (e) => {
     if (e.key !== SIGNED_IN && e.key !== null) return;
@@ -472,6 +470,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     // for a read of the store: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); with none behind
     // it, a token run out waits for the user to sign back in (req/shell/account/sign-in-again); null signed out, or offline
     forRead: whenSignedIn,
+    // the page's start is to read the store: with the token run out, the user is asked at once to sign back in
+    neededAtStart() { if (me?.user && !live()) void wait(true); },
     // for work in the background, what it waits on named: the token once the user signs back in, asking nothing of them; null
     // once they sign out
     /**

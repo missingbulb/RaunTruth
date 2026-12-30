@@ -3,7 +3,8 @@
 // Opening /teststudy#<image>+model with the token run out shows the overlay, not the Open Image dialog; its button renews the
 // sign-in and the image and its model open, with the same Drive requests as with a live token; Log Out signs out and reloads;
 // Escape and a click beside it close nothing; a refused Google window leaves it up with a line saying so; background work waits
-// with no overlay and goes on once signed in; Study Setup asks the same and goes on with its checks. Exits 1 on a failed check,
+// with no overlay and goes on once signed in; Study Setup asks the same and goes on with its checks; the Image Viewer, which reads nothing at its start, asks nothing
+// until the click that opens from the store. Exits 1 on a failed check,
 // 2 when it cannot run.
 // How it works: Google's sign-in window is played by the stand-in's own knobs (what it answers, what it was asked), every
 // dialog the page shows is recorded by an init script wrapping showModal, background work is a test button the init script
@@ -138,7 +139,7 @@ let theme;
 await expecting(/401/, async () => {
   await page.click("#theme");
   theme = await look(page, () => localStorage.getItem("rauntruth-theme"));
-  await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="store"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
+  await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="drive"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
     null, { timeout: LOAD });
   await page.click("#user-menu > summary");
   await page.click("#sign-out");
@@ -153,7 +154,7 @@ await deviceOf(page).close();
 const reader = (ctx) => ctx.addInitScript((folder) => addEventListener("DOMContentLoaded", () => {
   const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
   b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
-  b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
+  b.onclick = () => import(location.origin + "/web/storage/systems/drive.js").then(({ drive: remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
   document.body.append(b);
 }), DATA);
 page = await open(true, { setup: true, arranging: motions, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
@@ -185,6 +186,19 @@ await page.click("#sign-in-again");
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1 && $("#setup-note").hidden, null, { timeout: LOAD })
   .catch(async () => check(false, "signed back in, Study Setup's checks go on and the folders show", await look(page, () => $("#setup-note").textContent)));
 await check(!(await overlay(page)).open, "and the overlay is gone");
+await deviceOf(page).close();
+
+// ---- (g) the Image Viewer, which has no folder of its own to read, the token run out: nothing is asked until
+// the click that opens from the store
+page = await visit("", { tokenLeft: RUN_OUT, at: `${origin}/web/viewer` });
+await page.waitForSelector("#load-remote:not([disabled])");
+await idle(page);
+await check(!(await overlay(page))?.open && await look(page, () => !shownDialogs.includes("sign-in-again-dlg")), "a study that reads nothing at its start opens with no overlay", await look(page, () => shownDialogs));
+const before = google.asked.length;
+await page.click("#load-remote");
+await page.waitForFunction(() => $("#remote-dlg").open);
+await idle(page);
+await check(google.asked.length === before + 1 && !(await overlay(page))?.open, "the click that opens from the store renews the sign-in itself, with no overlay", google.asked.length - before);
 await deviceOf(page).close();
 
 await done(0);

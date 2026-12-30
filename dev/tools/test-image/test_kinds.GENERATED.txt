@@ -29,6 +29,7 @@
 .claudinite/local/packs/nor-finder/tests/test_rerun_is_not_a_fix.py: process
 .claudinite/local/packs/nor-finder/tests/test_settings_and_sign_in_apart.py: process
 .claudinite/local/packs/nor-finder/tests/test_site_through_serve_site.py: process
+.claudinite/local/packs/nor-finder/tests/test_storage_system_behind_registry.py: process
 .claudinite/local/packs/nor-finder/tests/test_suite_in_background.py: process
 .claudinite/local/packs/nor-finder/tests/test_swallowed_wait.py: process
 .claudinite/local/packs/nor-finder/tests/test_test_reads_study_data.py: process
@@ -197,6 +198,7 @@ web-tests/test_status_bar_page.py: playwright-other, 9 devices, 9 page loads
 web-tests/test_status_words.py: repo-scan
 web-tests/test_storage_page.py: playwright-other, 0 devices, 2 page loads
 web-tests/test_storage_read_cost.py: node-unit
+web-tests/test_storage_systems.py: repo-scan
 web-tests/test_store_census.py: process
 web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process

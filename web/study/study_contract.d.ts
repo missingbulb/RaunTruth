@@ -1,8 +1,8 @@
 // The contract between the shell (shell.js) and a study's page code: req/shell/study/parts, req/shell/study/watched,
 // req/shell/study/layout, req/shell/study/layers.
 
-import type { ListedFile, StoreSource } from "../storage/drive.js";
-import type { store } from "../storage/storage.js";
+import type { ListedFile, StoreSource } from "../storage/store_contract.js";
+import type { StudyStore } from "../storage/study_store.js";
 import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
@@ -131,7 +131,7 @@ export interface StudyJson {
   readonly services?: { readonly [name: string]: string | string[] };
   readonly offline?: string[];
   readonly root?: string;
-  readonly files: { readonly from?: ("drive" | "local")[]; readonly accept: string };
+  readonly files: { readonly from?: ("store" | "local")[]; readonly accept: string };
   readonly channels?: StudyChannel[];
   readonly progress?: { readonly [action: string]: string };
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
@@ -150,7 +150,7 @@ export interface StudyJson {
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
 export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
-  readonly files: { readonly from: ("drive" | "local")[]; readonly accept: string };
+  readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
   readonly actions?: readonly ActionSpec[];
   readonly id: string;
@@ -564,7 +564,7 @@ export interface ImageBrowser {
 }
 
 export type StudyViewer = ReturnType<typeof viewer3d>;
-export type RemoteStore = typeof store;
+export type RemoteStore = StudyStore;
 
 // ---------- the shell a study receives (req/shell/study/parts) ----------
 

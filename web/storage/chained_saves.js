@@ -8,7 +8,7 @@
 import { work } from "../base/pending.js";
 import { randomId } from "../base/random.js";
 import { refusalOf } from "./outcomes.js";
-/** @import { Seen, Written } from "./drive.js" */
+/** @import { Seen, Written } from "./store_contract.js" */
 /** @import { SavePolicy } from "../formats/save_policy.js" */
 
 /**
