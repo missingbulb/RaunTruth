@@ -80,6 +80,9 @@ const FOLDER = "application/vnd.google-apps.folder";
 // the private property every file the page creates carries, which only this site's own reads see
 const MINE = { rauntruth: "made" };
 const THROTTLING = "Google is throttling this site's downloads";
+// a 403 whose reason is one of Google's limits, the site's or the account's: not now, where any other 403 is a no
+// (req/shell/drive/outcomes)
+const LIMITED = /"reason"\s*:\s*"\w*(rateLimit|dailyLimit|downloadQuota)Exceeded"/i;
 // a read or a write for a signed-in user, offline, where Google cannot renew their sign-in
 const OFFLINE = "Offline: no internet";
 // a save over a file someone else's page made, its picker closed without picking it
@@ -370,6 +373,13 @@ export const remote = (() => {
       throw e;
     }
   };
+  // an answer refused for a limit takes the status of too many requests, which nothing past here takes for a no
+  /** @param {Response} r */
+  const limitTold = async (r) => {
+    if (r.status !== 403) return r;
+    const said = await r.text();
+    return new Response(said, { status: LIMITED.test(said) ? 429 : 403, headers: r.headers });
+  };
   /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
   const sent = async (url, init = {}, missing = false) => {
     const end = watch(!!init.method && init.method !== "GET");
@@ -377,7 +387,7 @@ export const remote = (() => {
       const r = await fetchOnline(url, init);
       end();
       touches.answered(url, init, r);
-      return r;
+      return await limitTold(r);
     } catch (e) { end(missing ? undefined : e); throw e; }
   };
   const signedIn = () => !!signIn?.signedIn();
@@ -422,6 +432,7 @@ export const remote = (() => {
   const refused = (r, what) => Object.assign(new Error(signedIn()
     ? r.status === 404 ? `Your Google account cannot see this ${what}` : `Drive refused the ${what} (${r.status}) to your Google account`
     : r.status === 400 ? `Google refused this site's API key (${r.status})`
+      : r.status === 429 ? `Drive refused the ${what} (${r.status})`
       : `Drive refused the ${what} (${r.status}): is it shared as "Anyone with the link"? Signed in, you can open any your account can see`),
     // the store's own answer, and whether it is the one given to an account that may not read it, which is no failure of the page's
     { status: r.status, noAccess: r.status === 403 || r.status === 404 });
@@ -438,7 +449,7 @@ export const remote = (() => {
       if (/** @type {Error} */ (e).name !== "AbortError" && (await get(`${at}?fields=id`, { signal: init.signal }).then((d) => d.ok, () => false))) throw throttled();
       throw e;
     }
-    if (r.status === 403 && /rateLimitExceeded|downloadQuotaExceeded/.test(await r.clone().text())) throw throttled();
+    if (r.status === 429) throw throttled();
     if (!r.ok) throw refused(r, "file");
     return r;
   }
@@ -651,7 +662,9 @@ export const remote = (() => {
       const answered = (await r.text()).split(/^--[^\r\n]*/m).filter((p) => /HTTP\/1\.1 \d+/.test(p));
       /** @param {string} p @returns {DriveAnswer | null} */
       const held = (p) => { try { return JSON.parse(p.slice(p.search(/HTTP\/1\.1 \d+/)).split(/\r?\n\r?\n/).slice(1).join("\n\n")); } catch { return null; } };
-      const answer = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), { status: +(/** @type {RegExpMatchArray} */ (p.match(/HTTP\/1\.1 (\d+)/)))[1], body: held(p) }]));
+      /** @param {string} p */
+      const statusOf = (p) => { const s = +(/** @type {RegExpMatchArray} */ (p.match(/HTTP\/1\.1 (\d+)/)))[1]; return s === 403 && LIMITED.test(p) ? 429 : s; };
+      const answer = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), { status: statusOf(p), body: held(p) }]));
       for (let k = 0; k < part.length; k++) out.push(answer.get(String(k)) ?? null);
     }
     // a listing a batch answered a page of, its next pages asked alone, each as a request of its own: a batch's answer
