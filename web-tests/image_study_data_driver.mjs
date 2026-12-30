@@ -290,7 +290,11 @@ check(!/damaged|interest/.test(JSON.stringify([record(), entry()])), "and neithe
   const file = w.driveFiles().find((f) => f.parent === DATA && f.name === areasName("acme.png")), doc = areasFile("acme.png");
   const theirs = { outline: square(50, 50, 60, 60), by: OTHER, at: "2026-12-02T10:00:00.000Z" };
   w.rewriteFile(file, JSON.stringify({ ...doc, damaged: [...doc.damaged, theirs] }));
-  await answered(page, true, () => page.click("#areas-damaged-clear"));
+  await covering(page, "areas.save", "id", "edited", async () => {
+    await answered(page, true, () => page.click("#areas-damaged-clear"));
+    await idle(page);
+    return () => JSON.stringify(areasFile("acme.png").damaged) === JSON.stringify([theirs]);
+  });
   b = await box(page);
   check(JSON.stringify(areasFile("acme.png").damaged) === JSON.stringify([theirs]) && b.damaged.count === "(1)", "an area marked elsewhere meanwhile is not cleared with those shown here, and shows", { areas: areasFile("acme.png").damaged, count: b.damaged.count });
   if (b.damaged.clear) await answered(page, true, () => page.click("#areas-damaged-clear"));
@@ -307,7 +311,7 @@ const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (
 {
   const was = record().tags;
   root.annotatedElsewhere(ACME, { tags: [...was, "theirs"] });
-  await addTag("Ours");
+  await covering(page, "images.save", "copy", "edited", async () => { await addTag("Ours"); return () => record().tags.includes("theirs") && record().tags.includes("ours"); });
   check(record().tags.includes("theirs") && record().tags.includes("ours") && entry().tags.includes("theirs") && (await box(page)).edited.some((t) => t.tag === "theirs"),
     "a tag added on another device meanwhile stays as one is added here, and shows", { record: record(), entry: entry() });
   root.annotatedElsewhere(ACME, { tags: [...record().tags, "theirs-2"] });
