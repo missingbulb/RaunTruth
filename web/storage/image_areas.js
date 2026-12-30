@@ -87,13 +87,20 @@ function areasToChange(text, name) {
 // what this visit last read or wrote of each areas file, by its id: its SHA-256 and document
 /** @type {Map<string, {sha: string, doc: AreasDoc}>} */
 const held = new Map();
+// the id of the areas file this visit last found or wrote for each image, by its folder and the file's name
+/** @type {Map<string, string>} */
+const found = new Map();
+/** @param {string} folder @param {AreasImage} image */
+const at = (folder, image) => `${folder}/${areasName(image.name)}`;
 
 // the image's areas file in its folder, or null: the one modified last where several have its name
 /** @type {(reader: AreasReader, folder: string, image: AreasImage) => Promise<AreasEntry | null>} */
 async function fileOf(reader, folder, image) {
   const name = areasName(image.name), got = (await reader.named(folder, [name])).filter((f) => !f.folder && f.name === name);
   got.sort((a, b) => (a.modified ?? "").localeCompare(b.modified ?? "") || a.id.localeCompare(b.id));
-  return got.at(-1) ?? null;
+  const f = got.at(-1) ?? null;
+  if (f) found.set(at(folder, image), f.id); else found.delete(at(folder, image));
+  return f;
 }
 /** @type {(f: AreasEntry) => AreasFile} */
 const fileEntry = (f) => ({ id: f.id, sha: f.sha ?? null, modified: f.modified ?? null });
@@ -142,13 +149,17 @@ export const saveAreas = (save) => new Pending(areasWrite(save).then((v) => new 
 async function areasWrite({ reader, writer, folder, image, names, change, onEdited }) {
   if (repeated(names).includes(image.name)) return { refused: "repeated" };
   reader = reader.fresh ?? reader;
+  // the file this visit last found there is read at once with the look for it, and used where that finds the same one
+  const id = found.get(at(folder, image)), text = id ? reader.text(id) : null;
+  text?.catch(() => {});
   const f = await fileOf(reader, folder, image);
-  const was = f ? areasToChange(await reader.text(f.id), f.name) : empty();
+  const was = f ? areasToChange(await (text && f.id === id ? text : reader.text(f.id)), f.name) : empty();
   const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
   if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
   const blob = new Blob([areasText(doc)], { type: "application/json" });
   const w = await (f ? writer.replace(f.id, blob, { onEdited }) : writer.create(folder, areasName(image.name), blob)).orThrow();
   const sha = w.sha256Checksum ?? null;
+  found.set(at(folder, image), w.id);
   if (sha) held.set(w.id, { sha, doc });
   return { file: { id: w.id, sha, modified: null }, doc };
 }
