@@ -88,18 +88,18 @@ own repos load unsandboxed from a short list meanwhile; that was a second way of
 - **One repo, several studies.** Nothing forces a repo per study: `code` names a folder inside the repo. Separate
   repos let one study go public without the others.
 - **Dependencies, a later step.** Not part of this change (see Shelves, under pillar 3). When it is built: a study declares what it needs beyond its own code (Python packages, and files such as
-  Tesseract's engine and language data) in one pinned, hashed list, #1678's `needs`. The shell downloads them, checks
+  Tesseract's engine and language data) in one pinned, hashed list, the `needs` list of #1880. The shell downloads them, checks
   each hash and hands the bytes to the sandbox. Shelves loads these from jsDelivr itself today.
 
 ### Pillar 3: sandbox and study API
 
 Tracked, with its steps and open questions, in #1879.
 
-- **The algorithm.** One worker the browser refuses network to (#1678): the image and settings in, a model out.
+- **The algorithm.** One worker the browser refuses network to (#1879): the image and settings in, a model out.
   Because it reaches nothing, any package may run in it; the hashed list is for repeatable runs, not for safety.
 - **The page parts.** The tagging tools and the summary box each draw inside a sandboxed `iframe`
   (`sandbox="allow-scripts"`, a Content-Security-Policy allowing no network), handed their code as bytes, speaking to
-  the shell only by messages the shell treats as data (#1842, #1728).
+  the shell only by messages the shell treats as data (#1879).
 - **The layers: the study does not draw on the image.** *Owner's direction.* The model and edit layers send the shell
   a list of shapes in image coordinates, and the shell draws them. A shape is vector (an outline, a line with a
   width, a dot, a label) or a pixel mask in a colour; both are offered. A transparent frame over the image was
@@ -176,7 +176,7 @@ layers, drag editing, 3D.
 |---|---|---|---|
 | A sandboxed frame given a module as bytes runs it, draws, and reaches nothing | A scratch page: 12 probes from the module (fetch, image, WebSocket, beacon, import, worker, the parent's document and storage, its own storage, IndexedDB, Cache Storage, navigating the top page) | It ran and drew; 0 requests reached a logging server; every read of the shell threw | Chromium only; Firefox and WebKit untested |
 | The same frame without the `sandbox` attribute | Same page | Its own storage opened and it navigated the top page | So the attribute is needed, not only another origin |
-| Python with no network | #1678's experiment, 2026-12-20 | 0 requests; Pyodide and onnxruntime ran | Chromium only |
+| Python with no network | The experiment recorded in #1678 (closed into #1879), 2026-12-20 | 0 requests; Pyodide and onnxruntime ran | Chromium only |
 | The page may read a public repo's files at a commit | `curl` with an `Origin` header | `access-control-allow-origin: *` | Measured |
 | A cloud session reaches this public repo and PyPI | `git ls-remote`, archive, raw file and PyPI from one session | All 200 | One session; the docs say an unattached repo's archive is refused, so the route needs a second look |
 | Signed out, a study opens for anyone | The requirements | As stated | Read, not run |
