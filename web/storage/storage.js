@@ -204,7 +204,7 @@ export const store = (() => {
         : after(w.ours(id), (v) => { mine.set(id, v); })),
       // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there. since: how far the
       // file had come when the caller read it: the answer's between then says whether someone else saved it after that, their save
-      // now under this one in the store's history (req/shell/drive/save-check)
+      // now under this one among the store's past versions (req/shell/drive/save-check)
       /**
        * @param {string} id @param {Blob} blob
        * @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: import("./drive.js").Seen | null }} o

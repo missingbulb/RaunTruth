@@ -25,7 +25,7 @@ def test_a_save_no_one_else_met_is_its_write_alone(got, save):
     assert got[save] == {'kind': 'ok', 'calls': [WRITE]}
 
 
-def test_a_version_moved_by_no_save_costs_one_look_at_the_history(got):
+def test_a_version_moved_by_no_save_costs_one_look_at_drives_past_versions(got):
     assert got['falseAlarm'] == {'kind': 'ok', 'calls': [WRITE, LIST]}
 
 
@@ -48,6 +48,7 @@ def test_a_model_is_read_then_written_whole_and_the_last_one_saved_wins(got):
     assert alone['calls'][-1] == WRITE and alone['calls'].count(WRITE) == 1 and len(alone['calls']) > 1, alone
     assert crossed == alone, 'one saved in the same second changes nothing the save asks or says'
     assert got['model']['file'] == got['model']['sent'], 'the file is the model sent, with nothing of the other'
+    assert 'mine' in str(got['model']['file']['history']) and 'theirs' not in str(got['model']['file']), 'its edit history is its own alone'
 
 
 def test_a_file_made_anew_says_whether_another_was_saved_between(got):

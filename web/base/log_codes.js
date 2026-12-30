@@ -46,7 +46,6 @@ export const SHELL_CODES = Object.freeze({
   "model.lock": "Locked the model",
   "model.unlock": "Unlocked the model",
   "upload.done": "Uploaded the analysis",
-  "upload.clashed": "Uploaded over a model someone else had just saved",
   "upload.late": "Uploaded the analysis after the freeze: not counted",
   "upload.waits": "The analysis waits to be uploaded",
   "upload.waiting.done": "Uploaded a waiting analysis",

@@ -14,10 +14,10 @@ import { modelName, repeated } from "../formats/image_names.js";
 /** @import { Pending } from "../storage/outcomes.js" */
 /** @import { ReadOutcome } from "../storage/drive.js" */
 
-/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null, version?: number | null, head?: string | null}} FolderEntry */
+/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
-/** @typedef {{id: string, sha?: string | null, between?: boolean}} Written */
-/** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: {version?: number | null, head?: string | null}}): Pending<ReadOutcome<Written>>}} ModelWriter */
+/** @typedef {{id: string, sha?: string | null}} Written */
+/** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean}): Pending<ReadOutcome<Written>>}} ModelWriter */
 /** @typedef {{name: string, [key: string]: unknown}} NamedImage */
 /** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
 /** @typedef {{refused: "repeated"}} Refused */
@@ -91,9 +91,8 @@ const TRIES = 3;
 // The document written as the image's model in its folder (req/shell/extractions/save-safe), never over newer work: the model
 // there is read first, and written over only where it is the one this page last loaded or saved (known, its historyKey, or null)
 // or where doc's history holds every session of its; it is asked for again just before the write, and a model that moved
-// meanwhile is judged again. The store offers no write conditional on a file's content, so what was saved between that and the write
-// is looked for after it (req/shell/drive/save-check): clashed, true where someone else's was, now a past version under this one,
-// which nothing merges or takes back. {id, key, sha, clashed} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
+// meanwhile is judged again. The store offers no write conditional on a file's content, so this narrows the race and does not
+// close it. {id, key, sha} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
 // null; {moved: {doc, id, modified}}, the model there, where it is not; {refused: "repeated"}, with nothing asked or written, where
 // another of names, the file names of the image's folder, shares the image's name. columns: those the study writes its actions by.
 // over: the person chose to replace the model there, whatever it holds; the store keeps the one replaced as a past version.
@@ -108,7 +107,7 @@ const TRIES = 3;
  * @param {string | null} [save.known]
  * @param {Columns} [save.columns]
  * @param {boolean} [save.over]
- * @returns {Promise<Refused | Moved | {id: string, key: string, sha: string | null, clashed: boolean}>}
+ * @returns {Promise<Refused | Moved | {id: string, key: string, sha: string | null}>}
  */
 export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
@@ -122,13 +121,13 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
       if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history, { columns }))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };
     }
     const now = await modelIn(reader, folder, image);
-    if (now?.id === there?.id && now?.modified === there?.modified) { there = now; break; }
+    if (now?.id === there?.id && now?.modified === there?.modified) break;
     if (k + 1 >= TRIES) return { moved: { doc: now ? parseModel(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
     there = now;
   }
   const onEdited = over ? override("the person was shown the other model and chose to save over it") : refuse({ history: known });
-  const r = there ? await writer.replace(there.id, file, { onEdited, keepForever: true, ...(over ? {} : { since: { version: there.version, head: there.head } }) }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
-  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha ?? null, clashed: !!r?.between };
+  const r = there ? await writer.replace(there.id, file, { onEdited, keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
+  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha ?? null };
 }
 
 // A batch run's document written as the image's model in its folder where it has none, or over the one there where over is set

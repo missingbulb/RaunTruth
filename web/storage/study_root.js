@@ -39,7 +39,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /**
  * What reads a study's root
  * exists(id): whether a file the page read by its id is still there, not in the store's bin; revisions(id), revision(id, revision): a
- * file's history, and what it held then; held: the reads are of the copies the visit holds
+ * file's past versions, and what it held then; held: the reads are of the copies the visit holds
  * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
  */
 /**
@@ -496,7 +496,7 @@ function ahead(reader, root) {
   const reads = { ...r, text: (/** @type {string} */ id) => { const text = asked.get(id); asked.delete(id); return text ?? r.text(id); } };
   return { ...reads, fresh: reads };
 }
-/** @import { Copy, History, Saving } from "./chained_saves.js" */
+/** @import { Copy, PastVersions, Saving } from "./chained_saves.js" */
 /**
  * What a save is made from: the root as it was read, and of its files the copies that reading was of, which nothing read meanwhile changes
  * @typedef {{ was: StudySettings, copies: Map<string, Copy> }} Base
@@ -557,7 +557,7 @@ async function uncounted(asking, { copies }, owed) {
   if (!asking.revisions || !asking.revision) return any;
   for (const [id, copy] of copies) {
     if (copy.sound) continue;
-    const now = await countingCopy(/** @type {History} */ (asking), copy);
+    const now = await countingCopy(/** @type {PastVersions} */ (asking), copy);
     copies.set(id, now); setCopy(id, now);
     if (now.head !== copy.head) { owed.add(id); any = true; }
   }
@@ -654,7 +654,7 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
   const over = async (id, doc, at) => {
     const copy = asking.revisions && asking.revision ? copies.get(id) : null;
     if (!copy) { await writer.replace(id, new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" }), { onEdited: MERGED }).orThrow(); dropCopy(id); return; }
-    const put = await putOver({ history: /** @type {History} */ (asking), writer, copy, doc, saving, onEdited: MERGED, at, space: 1 });
+    const put = await putOver({ versions: /** @type {PastVersions} */ (asking), writer, copy, doc, saving, onEdited: MERGED, at, space: 1 });
     if ("elsewhere" in put) { gone = true; return; }
     setCopy(id, put.copy);
     if (put.copy) copies.set(id, put.copy); else copies.delete(id);
@@ -707,7 +707,7 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
 export async function finishCutShort(reader, writer) {
   const r = past(reader, true);
   if (!r.revisions || !r.revision) return;
-  const wrote = await finishSaves({ history: /** @type {History} */ (r), writer, onEdited: MERGED, names: "index_file" });
+  const wrote = await finishSaves({ versions: /** @type {PastVersions} */ (r), writer, onEdited: MERGED, names: "index_file" });
   for (const id of wrote) { dropCopy(id); for (const [root, k] of known) if (k.value.file === id || k.value.indexFile === id) forget(root); }
 }
 

@@ -1,8 +1,8 @@
 // Saves written first and checked after (req/shell/drive/save-check). The store writes over whatever a file holds, so each save
-// of a study's JSON files says in the file which revision it was made from, and the file's history then tells which saves count: one
+// of a study's JSON files says in the file which revision it was made from, and the store's past versions of it then tell which saves count: one
 // counts where it was made from the last one before it that counted. A save that does not count was made from an older copy, and
 // whoever made it makes that one change again on the last that counts. So each device looks after its own change alone, and
-// nobody's is lost however the saves of several cross. The history is asked for only where the file's version moved by more than
+// nobody's is lost however the saves of several cross. Those past versions are asked for only where the file's version moved by more than
 // this save, and a save under way is noted on this device, so that one cut short is finished as a study next opens.
 "use strict";
 import { work } from "../base/pending.js";
@@ -23,7 +23,7 @@ import { refusalOf } from "./outcomes.js";
  * @typedef {{ on: string, version: number | null, save: string, mark: string }} Stamp
  */
 /** @typedef {Record<string, unknown>} Json */
-/** @typedef {{ revisions(id: string): Promise<string[]>, revision(id: string, revision: string): Promise<string> }} History */
+/** @typedef {{ revisions(id: string): Promise<string[]>, revision(id: string, revision: string): Promise<string> }} PastVersions */
 /** @typedef {{ replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): { orThrow(): Promise<Written> } }} Replacer */
 /**
  * A save across its attempts; how: what finishing it for a tab closed under it does with a value both it and another save changed
@@ -37,7 +37,7 @@ import { refusalOf } from "./outcomes.js";
 
 export const STAMP = "made_from";
 export const UNDER_WAY = "rauntruth-saves-under-way";
-// how often a save is made again before it gives up, and how long the store keeps the history a save cut short needs
+// how often a save is made again before it gives up, and how long the store keeps the past versions a save cut short needs
 export const TRIES = 12;
 const KEPT = 25 * 24 * 3600e3;
 
@@ -63,11 +63,11 @@ const stampOf = (text) => {
 /** @param {string} text */
 const shaOf = async (text) => [...new Uint8Array(await work.during(crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)), "a copy's sum"))]
   .map((x) => x.toString(16).padStart(2, "0")).join("");
-/** @param {History} history @param {string} id */
-const historyOf = (history, id) => {
+/** @param {PastVersions} versions @param {string} id */
+const versionsOf = (versions, id) => {
   /** @type {Map<string, string>} */
   const texts = new Map();
-  return { texts, ids: () => history.revisions(id), text: async (/** @type {string} */ rev) => { const t = texts.get(rev) ?? await history.revision(id, rev); texts.set(rev, t); return t; } };
+  return { texts, ids: () => versions.revisions(id), text: async (/** @type {string} */ rev) => { const t = texts.get(rev) ?? await versions.revision(id, rev); texts.set(rev, t); return t; } };
 };
 
 // ---------- the copies this visit holds, by the file's id ----------
@@ -167,24 +167,24 @@ async function counting(ids, at, text, known) {
 }
 
 // The copy a save is made from, made sure to count: one whose version says that another save came before it is looked up in the file's
-// history, and where it does not count the last that does is answered in its place. Taken to count where the store does not say
-/** @param {History} history @param {Copy} copy @returns {Promise<Copy>} */
-export async function countingCopy(history, copy) {
+// past versions, and where it does not count the last that does is answered in its place. Taken to count where the store does not say
+/** @param {PastVersions} versions @param {Copy} copy @returns {Promise<Copy>} */
+export async function countingCopy(versions, copy) {
   if (copy.sound) return copy;
   try {
-    const past = historyOf(history, copy.id), ids = await past.ids(), at = ids.indexOf(copy.head);
+    const past = versionsOf(versions, copy.id), ids = await past.ids(), at = ids.indexOf(copy.head);
     past.texts.set(copy.head, copy.text);
     if (at < 0) return { ...copy, sound: true };
     const { last, counts } = await counting(ids, at, past.text, null);
     return counts ? { ...copy, sound: true } : { id: copy.id, text: await past.text(last), version: ids.at(-1) === copy.head ? copy.version : null, head: last, sound: true };
-  } catch (e) { console.warn("the file's history was not read:", e); return { ...copy, sound: true }; }
+  } catch (e) { console.warn("the file's past versions were not read:", e); return { ...copy, sound: true }; }
 }
 
 // doc written over the file whose copy it was made from, and checked. at: the name and folder the file is to be found under;
 // space: how the file is indented
 /**
  * @param {object} put
- * @param {History} put.history
+ * @param {PastVersions} put.versions
  * @param {Replacer} put.writer
  * @param {Copy} put.copy
  * @param {Json} put.doc
@@ -194,7 +194,7 @@ export async function countingCopy(history, copy) {
  * @param {number} [put.space]
  * @returns {Promise<Put>}
  */
-export async function putOver({ history, writer, copy, doc, saving, onEdited, at, space }) {
+export async function putOver({ versions, writer, copy, doc, saving, onEdited, at, space }) {
   const id = copy.id, blob = (/** @type {string} */ t) => new Blob([t], { type: "application/json" });
   const stamp = { on: copy.head, version: copy.version, save: saving.id };
   const text = stamped(doc, stamp, space);
@@ -209,7 +209,7 @@ export async function putOver({ history, writer, copy, doc, saving, onEdited, at
   const mine = w.head, sha = w.sha ?? null;
   if (copy.version != null && w.version === copy.version + 1) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, sha }; }
   try {
-    const past = historyOf(history, id);
+    const past = versionsOf(versions, id);
     past.texts.set(copy.head, copy.text); past.texts.set(mine, text);
     let ids = await past.ids();
     if (!ids.includes(mine)) ids = [...ids, mine];
@@ -267,7 +267,7 @@ export function withChange(base, mine, theirs, how) {
 // beside what it was made from, on the last save that counts. Answers the ids of the files written. One no tab of this device still
 // makes; one that cannot be looked at now stays noted. names: a key under which a file names another it was made with: where another save
 // named one of its own first, that one stays named, and takes what ours holds
-/** @typedef {{ history: History, writer: Replacer, onEdited: SavePolicy, names?: string }} Finish */
+/** @typedef {{ versions: PastVersions, writer: Replacer, onEdited: SavePolicy, names?: string }} Finish */
 /** @param {Finish} finish @returns {Promise<string[]>} */
 export async function finishSaves(finish) {
   /** @type {string[]} */
@@ -287,8 +287,8 @@ export async function finishSaves(finish) {
 }
 /** @param {Note} note @param {Finish} finish @returns {Promise<string[]>} */
 async function finished(note, { names, ...by }) {
-  const { history } = by;
-  const past = historyOf(history, note.file), ids = await past.ids(), from = Math.max(0, ids.indexOf(note.on));
+  const { versions } = by;
+  const past = versionsOf(versions, note.file), ids = await past.ids(), from = Math.max(0, ids.indexOf(note.on));
   /** @type {number[]} */
   const mine = [];
   for (let i = from; i < ids.length; i++) if (stampOf(await past.text(ids[i]))?.save === note.save) mine.push(i);
@@ -311,7 +311,7 @@ async function finished(note, { names, ...by }) {
 /** @param {string} from @param {string} into @param {Finish} by @returns {Promise<boolean>} */
 async function joined(from, into, by) {
   const last = async (/** @type {string} */ id) => {
-    const past = historyOf(by.history, id), ids = await past.ids(), head = (await counting(ids, ids.length - 1, past.text, null)).last;
+    const past = versionsOf(by.versions, id), ids = await past.ids(), head = (await counting(ids, ids.length - 1, past.text, null)).last;
     return /** @type {Copy} */ ({ id, text: await past.text(head), version: null, head, sound: true });
   };
   const ours = bare((await last(from)).text), saving = beginSave("theirs");
@@ -319,10 +319,10 @@ async function joined(from, into, by) {
 }
 // a save made on the last that counts, and again until it counts itself; false where its file is no more where it was
 /** @param {Saving} saving @param {Copy} copy @param {Finish} by @param {(text: string) => Promise<Json>} make @returns {Promise<boolean>} */
-async function again(saving, copy, { history, writer, onEdited }, make) {
+async function again(saving, copy, { versions, writer, onEdited }, make) {
   for (let k = 0; k < TRIES; k++) {
-    const put = await putOver({ history, writer, copy, doc: await make(copy.text), saving, onEdited, space: 1 });
-    if (put.counts && put.unsure) throw new Error("the file's history could not be read");
+    const put = await putOver({ versions, writer, copy, doc: await make(copy.text), saving, onEdited, space: 1 });
+    if (put.counts && put.unsure) throw new Error("the file's past versions could not be read");
     if (put.counts) return true;
     if ("elsewhere" in put) return false;
     copy = put.copy;

@@ -24,8 +24,8 @@ let behind = null;
 const send = globalThis.fetch;
 globalThis.fetch = async (url, o) => { if (behind && String(url?.url ?? url).includes("/upload/")) { const f = behind; behind = null; f(); } return send(url, o); };
 
-// a model file with nothing in its history, told apart by a word of its own
-const modelOf = (by) => ({ format: "rauntruth-model/2", study: "acme/1", image: { name: "a.tif" }, model: { by }, history: [], snapshots: {} });
+// a model file with these acts in its edit history, told apart by a word of its own; the edit history is the app's, inside the model, apart from Drive's past versions of the file
+const modelOf = (by, acts = []) => ({ format: "rauntruth-model/2", study: "acme/1", image: { name: "a.tif" }, model: { by }, history: acts, snapshots: {} });
 let n = 0;
 /** A study of one folder with one image, as Study Setup leaves it, read by this visit */
 async function studied() {
@@ -82,15 +82,15 @@ const out = {};
 }
 // ---------- a model: read, then written, the last one in the file ----------
 {
-  const s = await studied(), doc = fromFile(modelOf("mine"));
-  const save = () => tf.saveModel({ reader: s.reader, writer, folder: s.F.id, image: { name: "a.tif" }, names: ["a.tif"], doc, known: tf.historyKey(doc) });
+  const s = await studied(), doc = fromFile(modelOf("mine", [{ session: "s-mine", by: "ada@acme.example", at: "2026-12-30T09:00:00Z" }, { do: "mark", by: "mine" }]));
+  const save = (loaded) => tf.saveModel({ reader: s.reader, writer, folder: s.F.id, image: { name: "a.tif" }, names: ["a.tif"], doc, known: tf.historyKey(loaded) });
   const from = () => drive.calls.length, since = (k) => drive.calls.slice(k).map(said);
-  let k = from(), r = await save();
-  out.model = { alone: { calls: since(k), said: Object.keys(r).sort() } };
-  behind = () => on.rewriteFile(s.model, JSON.stringify(modelOf("theirs")));
-  k = from(); r = await save();
+  let k = from(), r = await save(fromFile(modelOf("first")));
+  out.model = { alone: { calls: since(k), said: Object.keys(r).sort() }, sent: JSON.parse(s.model.bytes) };
+  behind = () => on.rewriteFile(s.model, JSON.stringify(modelOf("theirs", [{ session: "s-theirs", by: "bo@acme.example", at: "2026-12-30T09:30:00Z" }, { do: "mark", by: "theirs" }])));
+  k = from(); r = await save(doc);
   out.model.crossed = { calls: since(k), said: Object.keys(r).sort() };
-  out.model.file = JSON.parse(s.model.bytes); out.model.sent = JSON.parse(JSON.stringify(doc));
+  out.model.file = JSON.parse(s.model.bytes);
 }
 // ---------- a file made anew each time ----------
 {

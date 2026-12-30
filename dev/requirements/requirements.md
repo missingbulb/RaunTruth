@@ -1402,22 +1402,24 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30: "switch to immediate update and check if the version moved more than expected, and
   deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
   the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
-  more, the file's revision history is listed: the revision before the save the one it was made from, nothing was
+  more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
   saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
   approved it:
 
   - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
-    nothing read. On a clash the other's version is downloaded from the history and the one change made on it. A
+    nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
     change that finds nothing to do in the copy reads the file before it says so.
   - **A folder's previews, its model summary**: written, then checked; on a clash made again from the folder as it is.
   - **A study's settings, its stage, an image's description**: read before the write, as before, and checked after
     it. Where the other changed the same value, theirs stands in the file and the person is told; where they changed
     something else in the file, both stay.
-  - **A model**: read before the write, and checked after it. On a clash nothing is merged or taken back: the
-    person's is the current one, they are told so, and that the other's is in the file's version history.
+  - **A model**: read before the write, never checked after it, and never merged. Changed by the owner on 2026-12-30:
+    "start with a read, make sure the user can update, and then send the update. And if there's a problem with same
+    second update, then last one wins. Don't merge the files." (`req/shell/extractions/save-safe`)
 
   A study's settings, index and areas files say, under `made_from`, which revision they were made from, so that every
-  device reads from the history alone which saves count: one that was made from the last that counts. A file changed by
+  device reads from Drive's past versions alone which saves count: one that was made from the last that counts. The edit
+  history the app keeps inside a model is another thing, and no save reads or joins it. A file changed by
   another program, or by a page of before this one, counts as it is: the words of `made_from` hold a sum of the file
   they were written with, and say nothing of another. Whoever's does
   not makes its own change again, so each device answers for its own change and no two repair the same one. Before a
@@ -1786,8 +1788,7 @@ nobody has decided: what the page does there is not a requirement yet.
   name (`req/shell/extractions/layout`) and reads it, if any. It writes at once where that model's history is the one this
   page last loaded or saved for the image, or where the history being saved holds it (the store's lines are the first lines
   of ours, `req/shell/ground-truth/history-file`), asking for the model again just before the write and judging one that
-  changed meanwhile again; Drive offers no write conditional on a file's content, so this narrows the race and does not
-  close it. Otherwise the page asks "WHO saved a model of this image on DATE. Replace it with yours? Theirs stays in
+  changed meanwhile again. Of two saved in the same second the last one wins, whole (the owner, 2026-12-30). Otherwise the page asks "WHO saved a model of this image on DATE. Replace it with yours? Theirs stays in
   Drive's version history.", WHO the email of whoever made its last action to a member, else "Someone". Yes writes the
   model on screen over it, Drive keeping the one replaced as a past version for good; No writes nothing, downloads the
   person's analysis as a file and says "Nothing was uploaded. Your analysis was downloaded as a file." A save waiting on

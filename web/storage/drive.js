@@ -601,7 +601,7 @@ export const remote = (() => {
       size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f), ...seen(f) }));
   }
 
-  // the ids of the revisions Drive keeps of a file, oldest first, the one it holds now last; a long history may lack its oldest
+  // the ids of the revisions Drive keeps of a file, oldest first, the one it holds now last; a file of many may lack its oldest
   /** @param {string} id @returns {Promise<string[]>} */
   async function revisions(id) {
     if (!signedIn()) throw new Error(SIGNED_OUT);

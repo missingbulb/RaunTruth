@@ -173,7 +173,7 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
         if (f?.head && f.sha && reader.revisions && !copy) continue;
       }
       if (copy && !copy.sound) {
-        copy = await countingCopy(/** @type {import("./chained_saves.js").History} */ (reader), copy);
+        copy = await countingCopy(/** @type {import("./chained_saves.js").PastVersions} */ (reader), copy);
         was = areasToChange(copy.text, name);
       }
       const doc = { ...change(was), ...about };
@@ -186,7 +186,7 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
         return { file: { id: w.id, sha, modified: null }, doc };
       }
       let put;
-      try { put = await putOver({ history: /** @type {import("./chained_saves.js").History} */ (reader), writer, copy, doc, saving, onEdited, at: { name, folder } }); } catch (e) {
+      try { put = await putOver({ versions: /** @type {import("./chained_saves.js").PastVersions} */ (reader), writer, copy, doc, saving, onEdited, at: { name, folder } }); } catch (e) {
         // a copy of a file since deleted: what is there now is read
         if (written || refusalOf(e).kind !== "missing") throw e;
         put = null;
