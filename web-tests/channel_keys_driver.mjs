@@ -1,7 +1,9 @@
 // Drives the channels' keys (req/shell/image/channel-keys) in headless Chromium on TestStudy, a stand-in for its Python,
-// on a drawn flat image of three channels the page reads itself: a keycap a channel on 1 to 3, its name on it and its
-// colour alone its picture, over the views' row; its key held flips the channel until let go, a click keeps it, the
-// Image box's row and the picture with it; and none with no image open. Exits 1 on a failed check.
+// on a drawn flat image of three channels the page reads itself: a keycap a channel on 1 to 3, its name on it and a dot
+// of its colour, over the views' row; its key held flips the channel until let go, a click keeps it, the Image box's
+// row and the picture with it; and none with no image open. Exits 1 on a failed check.
+// How it works: which channels show is read off the picture itself: one pixel of the drawn image, copied to a canvas of
+// its own, holds a channel's red, green or blue only while that channel shows.
 //   node web-tests/channel_keys_driver.mjs
 import { testWorld, standInWorker, openFromDrive, image, check, look, idle } from "./world.mjs";
 
@@ -51,7 +53,7 @@ await page.keyboard.down("Digit2");
 const back = await shown();
 await page.keyboard.up("Digit2");
 check(same(back, [true, true, false]) && same(await shown(), [true, false, false]), "its key held flips what is kept", back);
-await look(page, () => { const b = document.querySelector("#show-1"); b.checked = true; b.dispatchEvent(new Event("change")); });
+await page.$eval("#show-1", (b) => b.click());
 await idle(page);
 check(await said() === "1 CD31*, 2 DAPI*, 3 Iba1", "a row ticked in the Image box turns its key on", await said());
 // the image opened again under a held key: its channels start over, and the key let go flips none of them
