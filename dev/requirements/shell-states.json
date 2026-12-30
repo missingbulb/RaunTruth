@@ -82,6 +82,12 @@
             {"name": "Study's name", "select": "#title", "req": "req/shell/header", "steady": "always shown"}
           ]
         },
+        {"name": "Manage this study", "select": "#open-setup", "req": "req/setup/page",
+          "rule": [
+            {"when": {"owns": [false]}, "is": "hidden", "about": "only for those who may manage the study"},
+            {"when": {"managing": [true]}, "is": "hidden", "about": "Study Setup is open"}
+          ]
+        },
         {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article", "steady": "hidden: it shows from Public, which no path reaches, or where the owner ticks Show the article now, which no path does",
           "rule": [
             {"is": "hidden", "about": "before Public it shows only where the owner ticked Show the article now (approved by the owner on 2026-12-18)"}
@@ -726,6 +732,13 @@
                                   "steady": "shown only while something is typed in the name filter, which no path does",
                                   "rule": [
                                     {"is": "hidden", "about": "nothing typed in the name filter, and so not shown, until something is"}
+                                  ]
+                                },
+                                {"name": "No images match", "select": "#images-nomatch",
+                                  "req": "req/setup/images-models/name-filter",
+                                  "steady": "shown only while the filter leaves out every image, which no path does",
+                                  "rule": [
+                                    {"is": "hidden", "about": "nothing typed in the name filter"}
                                   ]
                                 }
                               ]

@@ -47,7 +47,7 @@
       <button id="study-request" type="button" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
     </div>
   </details>
-  <a id="open-setup" href="setup" target="_blank" rel="noopener" data-needs-network hidden><span class="word">Manage this study</span><svg class="new-page" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a>
+  <a id="open-setup" href="setup" target="_blank" rel="noopener" data-needs-network hidden><span class="word beside-glyph">Manage this study</span><svg class="new-page" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a>
   <a id="article-link" target="_blank" rel="noopener" data-help="The study's article, in a tab of its own" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8h4M6.5 10.5h4"/></svg>Article</a>
   <span class="grow"></span>
   <details class="menu" id="user-menu" data-log-in="account">
@@ -124,7 +124,7 @@
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <path d="M12 17v-6m-3 3 3-3 3 3"/>
             </g>
-            </svg><span class="label">Load</span><span class="badge" hidden></span></button><details class="menu" id="annotate-load-menu" hidden><summary id="annotate-load-more" aria-label="Ways to load" data-help="Ways to load"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></summary><div class="pop right" role="menu"><button id="annotate-load-common" type="button" role="menuitem">Common Model</button><button id="annotate-file" type="button" role="menuitem">From File...</button></div></details><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
+            </svg><span class="label">Load</span><span class="badge" hidden></span></button><details class="menu" id="annotate-load-menu" hidden><summary id="annotate-load-more" aria-label="Ways to load" data-help="Ways to load"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></summary><div class="pop right" role="menu"><button id="annotate-load-common" type="button" role="menuitem" data-help="This image has no common model yet">Common Model</button><button id="annotate-file" type="button" role="menuitem">From File...</button></div></details><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
       </div>
@@ -140,7 +140,7 @@
       <div class="gt-access" hidden></div>
       <slot-here data-slot-for="tasks"></slot-here>
       <div id="gt-list" hidden>
-        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
+        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off" data-help="Saves your model as the one everyone sees. Until then it is only on this device."><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
       </div>
       </div>
     </section>

@@ -84,12 +84,15 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   $("#gt-bar").addEventListener("click", (e) => { const p = /** @type {Closest} */ (e.target).closest("span[data-task]"); if (p) pick?.(p.dataset.task); });
   // Upload's tooltip: what the study says is left to do, else the tasks still open, by name
   let said = "";
+  const saves = $("#gt-submit").dataset.help ?? "";
   function retitle() {
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
     const open = [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
-    if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
+    const submit = $("#gt-submit");
     const left = said || (open.length ? `Tasks left: ${open.join(", ")}.` : "");
-    $("#gt-submit").dataset.help = `Saves your model as the one everyone sees. Until then it is only on this device.${left ? ` ${left}` : ""}`;
+    const says = locked() ? "The model is locked by the study's owner"
+      : `${saves}${left ? ` ${left}` : ""}`;
+    if (submit.dataset.help !== says) submit.dataset.help = says;
   }
   /** @param {boolean} now */
   function tagged(now) {

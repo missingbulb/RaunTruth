@@ -5457,7 +5457,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_page_loads_page.py` for the rounds; `web-tests/test_study_remembered_reads_page.py` for the accounts.
   </details>
 
-- `req/setup/page` Study Setup is the site page `app/setup`, opened by Manage this study, beside the study switcher, by those Drive lets write the study's root, online only.
+- `req/setup/page` Study Setup is the site page `app/setup`, opened by Manage this study,
+  beside the study switcher, by those Drive lets write the study's root, online only.
   <details>
 
   Changed by the owner on 2026-12-30. The study's own page offers Study Setup by a button beside the study switcher,

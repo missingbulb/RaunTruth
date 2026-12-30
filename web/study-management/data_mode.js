@@ -140,7 +140,7 @@ export function dataMode(ctx) {
   // owed: the files of someone else's the page would have written as it opened, asked for with the study's own at the first save
   const owed = /** @type {Set<string>} */ (new Set());
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: (/** @type {(string | null)[]} */ ids) => sd.together([...ids, ...owed]) };
-  // for what the page writes by itself as it opens: a file of someone else's that Google would ask the person about waits for their
+  // for what the page writes by itself as it opens: a file of someone else's that the person would be asked about waits for their
   // first save, which asks (req/shell/data/index)
   const unasked = /** @type {typeof sd.replace} */ ((id, blob, o) => sd.replace(id, blob, { ...o, asks: false })), byItself = { ...writer, replace: unasked, unasked: true };
   const notAsked = (/** @type {{ kind: string, why?: string } | null | undefined} */ r) => r?.kind === "denied" && r.why === "not-picked";
