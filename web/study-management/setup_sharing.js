@@ -117,7 +117,7 @@ export function holders(items) {
     .filter((m) => m.sees || m.submits || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
 }
 
-// what Drive calls who may open an item beyond the people named on it, and what one named on it may do
+// what the store calls who may open an item beyond the people named on it, and what one named on it may do
 const GENERAL = {
   link: { name: "Anyone with the link", view: "Anyone on the internet with the link can view", edit: "Anyone on the internet with the link can edit" },
   named: { name: "Restricted", says: "Only people with access can open with the link" },
@@ -230,7 +230,7 @@ export function sharingPanel(ctx) {
         [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean)));
   }
 
-  // a Fix pressed: the item's sharing as it is and as the change leaves it, laid out as Drive's own dialog, and nothing changed until that
+  // a Fix pressed: the item's sharing as it is and as the change leaves it, laid out as the store's own dialog, and nothing changed until that
   // is confirmed
   const ask = /** @type {HTMLDialogElement} */ ($("#sharing-dlg"));
   /** @param {Correction} c */
