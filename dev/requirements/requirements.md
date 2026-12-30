@@ -4927,9 +4927,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
   a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by an AI,
   and precision, recall and F1 against the owner's locked models. The current algorithm is the centre of the table, in
-  full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each kind of score the table's head says what it was
+  full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each
+  kind of score the table's head says what it was
   measured on, in one dim line (approved by the owner, 2026-12-09): for the owner's models the metrics file's own
-  words, for the lab's grade "judged by an AI, not the owner". **Pseudocode**: the current algorithm alone, about eight lines, with no
+  words, for the lab's grade "judged by an AI, not the owner".
+  **Pseudocode**: the current algorithm alone, about eight lines, with no
   per-version layers, and the scorer the same way. **Development history**: one row per version, with its date, its
   idea, and how much it took to reach that performance: cycles, tokens, owner prompts, options considered, images
   tagged, and its F1. A count nobody recorded shows "—", under the dim note "Counts recorded from the next version
