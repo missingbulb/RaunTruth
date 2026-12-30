@@ -3,8 +3,8 @@
 A design for the owner to review and for the engineer who builds it. It changes no code. Status: proposal,
 nothing here is approved until section 9's questions are answered.
 
-To review it: section 0, then 5 (the guard), 6.1 and 9 (the questions). Sections 2 to 4 and appendix A are for
-whoever builds it.
+To review it: section 0, then 5 (the guard), 6.1 and 9 (the questions). Section 2.6 holds the questions a new
+system must answer. The rest of 2 to 4 and appendix A are for whoever builds it.
 
 Read against the tree at `60c2446`; `main` has since taken #1875 and #1882, which touch
 `web/storage/study_root.js`, `web/storage/image_areas.js` and `web/study-management/data_mode.js`. Line numbers
@@ -46,7 +46,10 @@ unverified is marked there and where it is used.
 9. **PR 1 is large; PR 2 can be small only if PR 1 also absorbs nine behaviour differences** that Dropbox would
    otherwise spread through the page (section 7.3). PR 2 is then the adapter, one redirect page, tests, a fake,
    tips, the privacy text, and about ten lines elsewhere.
-10. **Three honest gaps on Dropbox** (section 4.9): nobody reads a Dropbox study without connecting a Dropbox
+10. **Nothing learned about Drive is assumed of another system.** The contract makes each one answer the same
+    questions: access with no connection, every limit and whose allowance it is, names, ids, tokens. "Unknown" is an
+    allowed answer and a missing one is not (section 2.6).
+11. **Three honest gaps on Dropbox** (section 4.9): nobody reads a Dropbox study without connecting a Dropbox
     account; Dropbox never gives the SHA-256 the page keys images by, so an image has no identity until its
     bytes have been read once; and the page cannot fix link sharing there for the owner, it can only say what to
     change.
@@ -146,7 +149,7 @@ interface StoreSystem {
   // what it can and cannot do; the page asks here, never by kind
   can: { fixSharing: boolean; grantPerFile: boolean; keepVersions: boolean; userFile: boolean; bin: boolean };
   checksum: { of(bytes: ArrayBuffer): Promise<string>; isSha256: boolean };
-  waitAfterThrottle(error: StoreError): number;   // ms the page holds its downloads for
+  facts: StoreFacts;               // its answers to the questions every system must answer (2.6)
 
   // what it tells the page
   watched(watch: StoreWatch): void;               // each request, for the status bar
@@ -280,6 +283,78 @@ extra read. Where it is false the layer computes `sha` from bytes it already has
 to get it. `ListedFile`, `StoreItem`, `NamedEntry` and `Written` carry `check` beside `sha`; `sha256Checksum`
 leaves the three neutral modules that read it.
 
+### 2.6 The questions every system must answer
+
+Much of the page rests on what was learned about Drive. None of it may be assumed of another system. So the
+contract has a required part, `facts`, that answers each question below, and a system that leaves one out does
+not pass the type check. The page reads its behaviour from the answers; nothing outside `facts` holds a Drive
+number.
+
+```ts
+type Fact<T> = { is: T; from: string; on: string }          // from: a document's address or "measured"; on: the date
+             | { unknown: string; assume: T; };             // what is not known, and the cautious value used meanwhile
+type Mode = "connected" | "anonymous";
+type Doing = "list" | "read" | "write";
+type Limit = {
+  counts: "site" | "account" | "link-owner" | "folder" | null;  // whose allowance it uses up; null: not limited
+  told: "status" | "silent";                                    // does the refusal say it is one
+  wait: { fixed: number } | "told" | "growing";                 // how long, or who says
+  holds: Doing[];                                               // what stops meanwhile: never more than is refused
+};
+```
+
+`unknown` is a real answer, and the only honest one for much of this. It must carry the cautious value used in
+its place, so an unknown never turns silently into Drive's behaviour, and the contract test prints every unknown
+so the list stays in sight.
+
+| Question | Google Drive, as the page has it today | Dropbox |
+|---|---|---|
+| **Access with no connection** | | |
+| Can it list, read, show pictures, write? | list, read and pictures, of what is shared by link; never write | none (4.8); a plain link download is unknown (S6) |
+| With whose credential? | the site's API key | none |
+| Does a connected person fall back to it? | never (`req/shell/drive/credentials`) | n/a |
+| **Limits, per mode and per kind of request** | | |
+| Whose allowance do listings use up? | signed in: the site's and the account's, each per minute. Signed out: the site's; whether it is also per visitor is unknown | the connected account's; not shared with other visitors, nor with other apps |
+| Whose do downloads use up? | the same, and a silent refusal of a burst of downloads, measured; whose allowance that one is, is unknown, and so is whether signing in lifts it | the account's, **and the link owner's daily traffic**: 20 GB a day on a Basic account (and 100,000 downloads), 1 TB or 4 TB on paid ones. Past it all the owner's links stop for 24 hours. Whether a download by a member, or through the API, counts is unknown |
+| Whose do writes use up? | the site's and the account's, per minute; 750 GB a day for an account | the account's, **and the shared folder's**: too many writes at once to one folder are refused, other people's writes included |
+| How is a refusal told? | 403 with a reason, or 429; downloads also silently | 429, its reason `too_many_requests` or `too_many_write_operations` |
+| How long to wait? | not said; the page waits 15 minutes for a silent one | said in `Retry-After`, which a page cannot read; in the body, unknown (S4). Zero for `too_many_write_operations`: just try again. Asking again too soon counts against the limit |
+| What must stop meanwhile? | the page stops every call of its dialog, and downloads elsewhere | after `too_many_requests`, everything of that account; after `too_many_write_operations`, only the writes; after the link owner's limit, only that study's downloads |
+| **Volume** | | |
+| How many requests at once? | 6 reads (`AT_ONCE`), 4 pictures; no trouble met | unknown; assume 6 reads, and **one write at a time to a folder** |
+| Many asks in one request? | yes, 100 | no general one |
+| Largest upload in one request? | well above what the page writes | 150 MiB for the upload-session routes; for `upload` itself not stated in the SDK's types: assume the same |
+| **Connection** | | |
+| How long does a token last, and is a click needed for a new one? | an hour; yes | unknown (S7); yes, unless a refresh token is kept (9.9) |
+| How many people may connect? | 100 new ones until Google verifies the site | 50, then two weeks to apply for approval; 500 at most before it (4.9) |
+| **Names and files** | | |
+| Can a folder hold two files of one name? | yes; the page warns of it | no: a write meets a conflict |
+| Do names that differ only in case differ? | yes | no: paths are compared in lower case |
+| Does an id survive a rename or a move? | yes | unknown (S2) |
+| Is an id the same for every reader? | yes | unknown (S8) |
+| Is a write seen at once by the next listing? | assumed so; never measured | unknown; assume not: use what the write answered |
+| Can a write refuse a file changed since it was read? | no | yes, by `rev` |
+| Checksum, versions, bin, grants, fixing of sharing | the flags of `can`, and `checksum` | the same |
+
+What follows from the limits' answers:
+
+- **The clock is per allowance, not per system.** Its key is the system, the mode and whose allowance ran out. A
+  Dropbox write refused for its folder does not stop reading; one study owner's exhausted traffic does not stop
+  another's study; a wait met signed out need not hold a person who then signs in. Drive's `facts` keep one
+  clock for both modes in PR 1, as today, since whether signing in lifts the wait is unknown (question 32).
+- **A study can run out for everyone through its owner's plan.** A lab with a Basic Dropbox account and 40 MB
+  images serves about 500 image downloads a day in all, if API downloads count. Drive has shown nothing like it.
+  It must be said to a study's owner when they set one up, and is spike S9.
+- **Saving is written one at a time per folder** where a system says so. Today a save may send several files
+  together, which is what Dropbox refuses.
+
+**A defect found on the way, in today's Drive code.** Google names a limit in four ways, and the page knows two.
+`drive.js:441` looks for `rateLimitExceeded` and `downloadQuotaExceeded`; `userRateLimitExceeded` and
+`dailyLimitExceeded` do not match it, and only downloads look at all. A listing or a save that Google refuses
+with such a 403 is told as "denied": the person is told they may not, where the truth is "not now", which
+`req/shell/drive/outcomes` forbids. Read from the code and Google's error list, not yet reproduced. It is a bug
+fix of its own, test first, before PR 1, so that PR 1 still changes no behaviour (question 33).
+
 ## 3. Identity and storage connections
 
 ### 3.1 The split of account.js
@@ -355,7 +430,7 @@ through a system (`systems.store(system).connection`). The account itself has no
 | The overlay | every system whose connection shown work waits on | one button each; a click asks only its own | each button its own | each its own `reconnect` |
 | "Why the flicker?" | the system whose window just renewed | n/a | n/a | its `flickerWhy` |
 | A guide before an outside window | the system, or the identity, whose window it is | n/a | n/a | its `guide` |
-| A download is throttled | the download's | none | its logo on the notice | its `throttling`; the clock runs `waitAfterThrottle` and holds that system alone |
+| A download is throttled | the download's | none | its logo on the notice | its `throttling`; the clock is that allowance's, and holds only what it refused (2.6) |
 | Offline | none | none are asked: a window could not open | the page's own mark | the page's own; "kept on this device" names no system |
 | A request in flight (status bar) | the request's | n/a | its chip: `servers[kind]` | its label, and what is read |
 | A save fails (status line) | `refusal.system` | n/a | n/a | that system's `signedOut`, `unpermitted`, `busy`; the page's own for the rest |
@@ -508,7 +583,7 @@ the file's SHA-256, not even for a small file. What follows, by section 2.5:
   Dropbox answers 429; "may include a Retry-After header ... If a Retry-After header is not returned, your app
   should pause briefly before retrying, ideally using an exponential backoff" (error-handling guide). The
   header is not among those exposed to a page (measured). The SDK types the error's body as `auth.RateLimitError {
-  reason, retry_after? }`. So `waitAfterThrottle` reads the body's `retry_after`, and falls back to a short
+  reason, retry_after? }`. So the adapter reads the body's `retry_after`, and falls back to a short
   growing wait. Whether a page can read a 429's body across origins is spike S4. Either way the wait is seconds,
   not 15 minutes, and belongs to Dropbox alone.
 - **Signed-out reading.** Drive: the site's API key reads what is shared by link. Dropbox: four routes accept
@@ -619,7 +694,10 @@ and runs for each registered system. Added to what it asserts, for each system:
 - every member of `StoreSystem` is there and of its type; every `words` entry is a non-empty string or function;
 - `parse(linkOf(kind, id))` gives back `{kind, id}` for ids the fake made, and `parse` answers null for another
   system's links;
-- `classify` stamps the system's kind; a throttled error gives a `waitAfterThrottle` above zero;
+- `classify` stamps the system's kind; every limit the system's `facts` declare is played on its fake, in each mode and for
+  each kind of request: the page waits as declared, holds what is declared and nothing else, and never tells it as
+  a "no";
+- every `Fact` is answered, with its source and date; the unknown ones are printed;
 - `checksum.of(bytes)` equals the `check` the system lists for a file of those bytes;
 - a cell of the matrix a system cannot meet is named by a `can` flag, never skipped by kind.
 
@@ -632,7 +710,8 @@ A made-up system, "Attic", registered beside Drive for these tests alone: the te
 `web/storage/systems/list.js` (a route, as `tests-bend-test-surface` asks; `web/` does not change for it). Attic
 is deliberately unlike Drive: ids with `:`, `/`, a space and `é`; no anonymous reading; its own connection with
 its own popup and a token the test can run out; no per-file grant; no fixing of sharing; a checksum that is not
-SHA-256; pictures by fetch; a 3-second throttle wait; a logo that is not 24 by 21.
+SHA-256; opposite answers to Drive's in `facts` wherever two answers are possible (limits per account and per folder, told
+by status, one write at a time); pictures by fetch; a 3-second throttle wait; a logo that is not 24 by 21.
 
 One saga per page (`writing-saga-tests`), each checked at every step:
 
@@ -721,7 +800,7 @@ Each commit leaves the tests green. The crossings list shrinks with each.
 | 5 | `drive.js` moves to `web/storage/systems/drive.js`; `fetchOnline` to its own file; cellSens pairing to the layer; `drive_throttle.js` becomes `throttle.js`, keyed by kind, the wait asked of the system | `storage/*`, 6 importers | (c)'s new assertions |
 | 6 | `namedIn`, `readable` replace `batched`, `batch`, `namedQuery`, `namedEntries`, `memberCalls`, `listing` | `members.js`, `study_directory.js`, `study_menu.js`, `image_dialog.js`, their two unit drivers | (a) |
 | 7 | `Sharing`: Setup's rules on the page's terms; Drive's rows, role names, dialog words and three pictures move to Drive | `setup_sharing.js`, `sources.js`, `drive.js`, its unit driver | (a), (c) |
-| 8 | `check` beside `sha`; `picture`; `can`; `waitAfterThrottle`; `unpermitted` and `allow` words from the system | `truth_folders.js`, `image_areas.js`, `data_mode.js`, `status_line.js`, `truth_tagger.js`, `image_cards.js`, `index.html`, `setup.html` | (a), (c) |
+| 8 | `check` beside `sha`; `picture`; `can`; `facts`, and the throttle clock per allowance; `unpermitted` and `allow` words from the system | `truth_folders.js`, `image_areas.js`, `data_mode.js`, `status_line.js`, `truth_tagger.js`, `image_cards.js`, `index.html`, `setup.html` | (a), (c) |
 | 9 | The registry and `layer(system, connection)`; the nine singleton imports go; `place.store`; `ofSource` for `owns` | `storage.js`, `systems.js`, `list.js`, `study_root.js`, about 25 callers | (b) |
 | 10 | `account.js` splits; connections; the token rule's four fixes | `account.js`, `identity/google.js`, `drive.js`, `sign_in_again.js`, `flicker.js`, `load_box.js`, `study_menu.js`, both pages' wiring | (d), written here against Attic |
 | 11 | Attribution: `refusal.system`; a status-bar server, a log name and a network row per system; logos sized from `box`; labels from `systems` | `network_calls.js`, `log_codes.js`, `action_log.js`, `log_view.js`, `status_resources.js`, `shell.js`, `setup.js`, 12 others for labels | (d) |
@@ -806,7 +885,7 @@ Each of these is a place where Dropbox differs and today's page assumes Drive; A
 | The checksum is not SHA-256 | `storage.js`, `kept_images.js`, `study_root.js`, `data_mode.js`, `truth_folders.js`, `image_areas.js` | `check` and `checksum.of` |
 | No reading without a connection | `study_menu.js:77`, `shell.js:467`, `study_stage.js:94`, `load_box.js:179`, `offline.js:172` | `anonymous`, and "connect to open" where `remote.ready` is asked |
 | No per-file grant | `status_line.js`, `truth_tagger.js`, `data_mode.js`, `setup.js:95`, `shell.js:344` | `can.grantPerFile` and the system's words |
-| The throttle wait is its own | `throttle.js`, `status_line.js`, `image_dialog.js`, `index.html:244` | `waitAfterThrottle`, a clock per kind |
+| The throttle wait is its own | `throttle.js`, `status_line.js`, `image_dialog.js`, `index.html:244` | `facts` (2.6), a clock per allowance |
 | The page cannot fix sharing | `setup_sharing.js`, `study_root.js:376`, `study_request.js:183` | `can.fixSharing`: "ask" in place of "share" |
 | A second connection waiting | `sign_in_again.js`, `account.js` | the overlay takes a list |
 | "You" differ by system | `setup_sharing.js:241`, the roles kept under the sign-in | `connection.who()`, `connection.learned` |
@@ -830,6 +909,7 @@ account, two for S3 and S8.
 | S5 | `get_thumbnail_v2` on a multi-channel TIFF and a stack: what it draws; `Range` on `download` | two requests | TIFFs keep the page's own previews only (as on Drive); `head` downloads whole files, and Setup's guess of channels is costly there |
 | S6 | A shared link's plain download fetched by a page with no token, and by Python | `fetch` and `requests` | signed-out reading stays impossible (as designed); the lab needs a Dropbox account of its own |
 | S8 | The id of one file is the same for the owner, for a member and in a listing through the link, and the link's listing gives enough to turn it into a path | list the same folder three ways, with two accounts | a study's files hold root-relative paths, through `stored` and `fromStored` (4.3), added in PR 1 |
+| S9 | Whether a download through the API uses up the link owner's daily traffic, and how its refusal looks | ask Dropbox's support; provoking it would stop that account's links for a day | assume it does, and tell a study's owner so |
 | S7 | How long a token lasts (`expires_in`) | read it | none; it sets how often the flicker comes |
 
 Other risks:
@@ -956,6 +1036,14 @@ where it shows; hover help unless it reports a refusal)
 30. Apply for Dropbox production status (a manual step) before the app nears 50 linked accounts.
 31. The lab's Dropbox transport (7.2).
 
+**Added by the review of limits (2.6)**
+
+32. **Drive's wait after throttling: does signing in lift it?** Today a wait begun signed out still holds the
+    person after they sign in. Recommendation: keep it in PR 1; try it the next time it happens, then decide.
+33. **Fix the unrecognised Google limits first**, as a small pull request of its own (2.6). Recommendation: yes.
+34. **Tell a study's owner of their Dropbox plan's daily traffic** when they set a study up. Recommendation: yes,
+    in hover help beside the root's link, the wording to be approved with the others.
+
 ## 10. Where the request does not hold as stated
 
 - **"Everything about Google Drive in a single place" is two places, and a third that is not storage.** Drive
@@ -1007,6 +1095,10 @@ contract in 3.1 does not assume there is only one provider, only one signed in a
 | 401, 403, 409 (with `error`, `error_summary`), 429 and Retry-After "may" be sent | `docs.dropboxapi.com/dropbox-api/docs/error-handling.md`, fetched 2026-12-30 |
 | Development status: own account; up to 500; 50 starts a two-week clock; what applying needs | `www.dropbox.com/developers/reference/developer-guide`, fetched 2026-12-30 |
 | CORS of `list_folder`, `download` and `oauth2/token` from rauntruth.com; `Retry-After` and `content-length` not exposed | live preflights sent from the design session, 2026-12-30 |
+| Dropbox's limits: counted per account that linked the app, apps apart; `too_many_requests` and `too_many_write_operations`; refused requests count too; `Retry-After` always sent, zero for writes; a folder's lock shared with others' writes | `docs.dropboxapi.com/dropbox-api/docs/performance`, fetched 2026-12-30 |
+| A Dropbox link owner's daily traffic, by plan, and the 24-hour stop | `help.dropbox.com/share/banned-links`, fetched 2026-12-30 |
+| Google's limits: per minute for the project and for each user of it, 750 GB a day uploaded; 1 TiB a day downloaded per project, "not yet enforced"; 403 or 429 | `developers.google.com/workspace/drive/api/guides/limits`, fetched 2026-12-30 |
+| Google's reasons `rateLimitExceeded`, `userRateLimitExceeded`, `dailyLimitExceeded` | `developers.google.com/workspace/drive/api/guides/handle-errors`, fetched 2026-12-30 |
 
 **Inferred** (reasoned from the above, not observed): that a signed-out visitor cannot read at all (from app
 authentication needing the secret); that an image with no `sha` only loses its address, marks and tags (from
@@ -1140,7 +1232,7 @@ does without one.
 | Where | Aspect | Kind | PR 1 | Dropbox |
 |---|---|---|---|---|
 | `storage/drive.js:429-444` | a failed download whose details still answer is a throttle; `rateLimitExceeded`, `downloadQuotaExceeded` | B, E | stays | 429 |
-| `storage/drive_throttle.js:7` | 15 minutes | B | `waitAfterThrottle` in Drive | `retry_after`, seconds |
+| `storage/drive_throttle.js:7` | 15 minutes | B | Drive's `facts` | `retry_after`, seconds |
 | `shell/status_line.js:31` | "busy for about 15 minutes" | M, B | Drive's `words.busy` | its own |
 | `index.html:244`, `setup.html` | the clock's "15:00" | B | drawn from the wait | its wait |
 | `storage/drive.js:869` | "Try again in 15 minutes." | M | stays | its own |
