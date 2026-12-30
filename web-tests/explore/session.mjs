@@ -9,7 +9,7 @@
 //       --steps actions on the page it takes no more:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page zoom N                                 the part of the last screenshot round N, at two device pixels to a CSS pixel
-//   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
+//   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]...] [--file png] [--confirm]
 //                  [--right | --double] [--by 80,0] [--holding Shift]
 //       --right and --double a right-click and a double-click; --by drags an edge so many pixels across and down;
 //       --holding a key held down through the action
@@ -66,7 +66,7 @@ function parse(argv) {
     if (!a.startsWith("--")) { words.push(a); continue; }
     const k = a.slice(2);
     if (lone.has(k)) flags[k] = true;
-    else if (k === "plant") (flags.plant ||= []).push(argv[++i]);
+    else if (k === "plant" || k === "to") (flags[k] ||= []).push(argv[++i]);
     else flags[k] = argv[++i];
   }
   return { flags, words };
@@ -494,9 +494,9 @@ async function serve(flags) {
         return step({ ...base, kind: "select", value: c.value }, `chose "${c.label}" in ${called(x.d)}`, flags.expect);
       }
       if (kinds[0] === "canvas") {
-        const at = point(flags.at ?? "0.5,0.5"), to = flags.to ? point(flags.to) : null;
-        if (!at || (flags.to && !to)) return refuse("a place on the picture is two numbers from 0 to 1, across then down: --at 0.3,0.6");
-        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}) }, (to ? `dragged on the picture from ${at} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
+        const at = point(flags.at ?? "0.5,0.5"), places = (flags.to ?? []).map(point), to = places.at(-1), through = places.slice(0, -1);
+        if (!at || places.some((p) => !p)) return refuse("a place on the picture is two numbers from 0 to 1, across then down: --at 0.3,0.6");
+        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}), ...(through.length ? { through } : {}) }, (to ? `dragged on the picture from ${at}${through.map((p) => ` through ${p}`).join("")} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
       }
       if (kinds[0] === "file") return step({ ...base, kind: "file" }, `gave ${called(x.d)} ${SAMPLES[base.file]}`, flags.expect);
       return step({ ...base, kind: "click" }, `pressed ${called(x.d)}${holding}`, flags.expect);

@@ -163,9 +163,10 @@ async function act(w, a, files) {
       if (a.kind === "canvas") return void await mouse.click(p.x, p.y);
       if (a.kind === "rightclick") return void await mouse.click(p.x, p.y, { button: "right" });
       if (a.kind === "dblclick") return void await mouse.dblclick(p.x, p.y);
-      const [tx, ty] = a.kind === "edge" ? [p.x + a.by[0], p.y + a.by[1]] : [p.box.x + a.to[0] * p.box.width, p.box.y + a.to[1] * p.box.height];
+      const line = a.kind === "edge" ? [[p.x + a.by[0], p.y + a.by[1]]]
+        : [...(a.through ?? []), a.to].map(([x, y]) => [p.box.x + x * p.box.width, p.box.y + y * p.box.height]);
       await mouse.move(p.x, p.y); await mouse.down();
-      await mouse.move(tx, ty, { steps: 6 });
+      for (const [x, y] of line) await mouse.move(x, y, { steps: 6 });
       return void await mouse.up();
     }
     case "hover": {
