@@ -224,8 +224,8 @@ Silent cases, each with the owner's decision:
 
 ## Table 3: what each save does with a file edited elsewhere since the page read it
 
-The store writes over whatever is there, so a save is as safe as its policy (`web/formats/save_policy.js`), which Table 2
-proves for each place the page settles a save.
+The store writes over whatever is there, so a save is as safe as its policy (`web/formats/save_policy.js`), which
+Table 2 proves for each place the page settles a save.
 
 | File | Policy | Why, as the code says it | The owner's decision |
 |---|---|---|---|

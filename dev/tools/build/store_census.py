@@ -330,8 +330,8 @@ def rendered(matrix, rows, policies):
         for kind in r.get('cannot', []):
             out.append('| ' + ' | '.join([f'`{r["site"]}`', f'`{r["file"]}`', f'{r["op"]} ({r["door"]})', ', '.join(r['holds']), kind, '', 'cannot arise']) + ' |')
     out += ['', '## Table 3: what each save does with a file edited elsewhere since the page read it', '',
-            'The store writes over whatever is there, so a save is as safe as its policy (`web/formats/save_policy.js`), which Table 2',
-            'proves for each place the page settles a save.', '',
+            'The store writes over whatever is there, so a save is as safe as its policy (`web/formats/save_policy.js`), which',
+            'Table 2 proves for each place the page settles a save.', '',
             '| File | Policy | Why, as the code says it | The owner\'s decision |', '|---|---|---|---|']
     for file, policy, why in sorted({(p['file'], p['policy'], p['why'] or '') for p in policies}):
         d = matrix.get('overrides', {}).get(file) if policy == 'override' else None
