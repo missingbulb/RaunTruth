@@ -12,11 +12,15 @@
 import { work } from "../base/pending.js";
 import { Answer, Pending, ok } from "./outcomes.js";
 import { savedBetween } from "./chained_saves.js";
+import { checkLike, checkOf } from "./contents_check.js";
 import { savedImage, keepImage, folderPreviews, keptPreviews } from "./kept_images.js";
 import { isVsiAlone, storedPart } from "../formats/vsi.js";
 import { CONNECTION } from "../base/connection.js";
 /** @import { StoreSystem, StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk, ReadOutcome } from "./store_contract.js" */
 /** @import { AnyOutcome, ValueOf } from "./outcomes.js" */
+/** @import { Seen, Written, WriteOutcome } from "./store_contract.js" */
+/** @import { Changed } from "./outcomes.js" */
+/** @import { SavePolicy } from "../formats/save_policy.js" */
 /** @import { PreviewsFolder, PreviewsFile } from "./kept_images.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 
@@ -204,18 +208,38 @@ export function layer(remote) {
         : after(w.ours(id), (v) => { mine.set(id, v); })),
       // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there. since: how far the
       // file had come when the caller read it: the answer's between then says whether someone else saved it after that, their save
-      // now under this one among the store's past versions (req/shell/drive/save-check)
+      // now under this one among the store's past versions (req/shell/drive/save-check). over: the revision the contents were made from, for
+      // a caller that makes its change again where the file has moved on (chained_saves.js): it alone can be answered changed
+      /**
+       * @overload
+       * @param {string} id @param {Blob} blob
+       * @param {{ onEdited: SavePolicy, over: string }} o
+       * @returns {Pending<WriteOutcome<Written> | Changed>}
+       */
+      /**
+       * @overload
+       * @param {string} id @param {Blob} blob
+       * @param {{ onEdited: SavePolicy, keepForever?: boolean, since?: Seen | null }} o
+       * @returns {Pending<WriteOutcome<Written & { between?: boolean }>>}
+       */
       /**
        * @param {string} id @param {Blob} blob
-       * @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: import("./store_contract.js").Seen | null }} o
-       * @returns {Pending<import("./store_contract.js").WriteOutcome<import("./store_contract.js").Written & { between?: boolean }>>}
+       * @param {{ onEdited: SavePolicy, keepForever?: boolean, since?: Seen | null, over?: string }} o
+       * @returns {Pending<WriteOutcome<Written & { between?: boolean }> | Changed>}
        */
-      replace: (id, blob, { since, ...o }) => {
-        const name = named(id);
+      replace(id, blob, { since, over, ...o }) {
+        const name = named(id), from = over ?? since?.head ?? undefined;
         /** @type {boolean | undefined} */
         let between;
-        return after(w.replace(id, blob, o), async (r) => { wrote({ ids: [id] }); await keep(id, name, blob); if (since) between = await savedBetween((f) => remote.revisions(f).orThrow(), id, since, r); })
-          .map((r) => (between === undefined ? r : { ...r, between }));
+        const put = new Pending(w.replace(id, blob, { ...o, ...(from ? { over: from } : {}) }).answer().then((a) => {
+          if (a.peek().kind !== "changed" || over) return a;
+          between = true;
+          return w.replace(id, blob, o).answer();
+        }));
+        return after(put, async (r) => {
+          wrote({ ids: [id] }); await keep(id, name, blob);
+          if (since && !between) between = !r.over && await savedBetween((f) => remote.revisions(f).orThrow(), id, since, r);
+        }).map((r) => (between === undefined ? r : { ...r, between }));
       },
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes
       /** @param {string} id */
@@ -235,14 +259,12 @@ export function layer(remote) {
   /** @type {StoreDevice} */
   let device = { offline: () => false, keeps: () => true, study: () => "", spacing: () => null, channels: () => null, stored() {}, throttle() {} };
   const look = () => device.channels();
-  /** @param {BufferSource} b */
-  const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
   /** @param {ArrayBuffer} bytes */
   const alone = (bytes) => isVsiAlone(new Uint8Array(bytes));
   const OFFLINE = "This image is not kept on this device, and needs the internet: you are offline.";
 
   // An image of the store (req/shell/drive/kept-images): the copy kept on this device where it is the file the store holds now
-  // (sha: its SHA-256 as a listing gave it, null for none, undefined to ask the store), where trusted (picked from what this device
+  // (sha: its SHA-256 as a listing gave it, null or undefined to ask the store what it says of it), where trusted (picked from what this device
   // keeps) or offline; else downloaded, and kept while Auto-save images is on. A .vsi kept without its pixels is no copy of the
   // image. {name, bytes, kept} or, for a folder's link, {folder: true, id, name}. path: its folders under the study's link.
   /**
@@ -256,8 +278,9 @@ export function layer(remote) {
     begun.delete(id);
     if (early && early.name === name && sha === undefined && !trusted && String(early.path) === String(path)) return early.follow(onStart, onChunk);
     const k = await savedImage(id).then((x) => (x && !alone(x.bytes) ? x : null));
-    if (k && !trusted && sha === undefined && !device.offline() && !remote.wait.on()) sha = await cached.checksum(id).orThrow().catch(() => null);
-    if (k && (trusted || device.offline() || (sha && sha === (await hex(storedPart(k.bytes)))))) return { ...k, kept: true };
+    let check = sha;
+    if (k && !trusted && check == null && !device.offline() && !remote.wait.on()) check = await cached.checksum(id).orThrow().catch(() => null);
+    if (k && (trusted || device.offline() || (check && check === await checkLike(check, storedPart(k.bytes))))) return { ...k, kept: true };
     if (device.offline()) throw Object.assign(new Error(OFFLINE), { offline: true });
     if (remote.wait.on()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
     /** @type {StoreFile | StoreFolderLink} */

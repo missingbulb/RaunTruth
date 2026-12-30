@@ -1,6 +1,6 @@
 // What every storage system answers the page (req/shell/drive/systems): the page and the storage layer know a system by this
 // alone, and a system that leaves a member out, or a question of its facts unanswered, does not pass the type check.
-import type { Ok, Missing, Denied, Unknown, Refusal, Pending } from "./outcomes.js";
+import type { Ok, Missing, Denied, Unknown, Changed, Refusal, Pending } from "./outcomes.js";
 import type { StoreKind } from "../base/log_codes.js";
 import type { Markup } from "../base/dom.js";
 import type { IndexImage } from "./study_root.js";
@@ -15,7 +15,8 @@ export type ReadOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 /** What a question the store answers for anyone can meet: its answer, or none now */
 export type AskOutcome<T> = Ok<T> | Unknown;
 /** How far a file had come when the store answered of it: version, a number that grows with every change of the file, and head, the id of
- * the revision holding its contents; each null where the store gave none */
+ * the revision holding its contents; each null where the store gave none, and version where it has none to give, refusing a write made from an
+ * older revision than it holds */
 export type Seen = { version?: number | null; head?: string | null };
 /** What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js) */
 export type WriteOutcome<T> = Ok<T> | Missing | Denied | Unknown;
@@ -27,9 +28,12 @@ export type StoreFolderLink = { folder: true; id: string; name: string };
 export type OnStart = (name: string) => void;
 export type OnChunk = (buffer: ArrayBuffer, got: number, total: number | null) => void;
 export type ListedFile = { id: string; name: string; folder: boolean; size: number | null; created: Date | null; preview: string | null; sha: string | null };
-export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
-export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; by: string | null } & Seen;
-export type Written = { id: string; sha: string | null; name?: string; parents?: string[] } & Seen;
+/** check: what a store that gives no SHA-256 says of the contents instead (contents_check.js); sha is then what the page itself has worked
+ * out of them on this device, null where it has not read them */
+export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; check?: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
+export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; check?: string | null; by: string | null } & Seen;
+/** over: the store took the write as one made from the revision it was handed, no other save between */
+export type Written = { id: string; sha: string | null; check?: string | null; name?: string; parents?: string[]; over?: boolean } & Seen;
 export type Access = "write" | "view" | "unpermitted" | null;
 export type StoreSource = { kind: string; id: string; name?: string; folder?: string | null };
 export type StoreStudy = { opens: boolean; root: string | null; thumbs: string | null };
@@ -99,7 +103,8 @@ export interface StoreWriter {
   create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>;
   folder(parent: string, name: string): Pending<ReadOutcome<string>>;
   ours(id: string): Pending<ReadOutcome<boolean>>;
-  replace(id: string, blob: Blob, options?: { keepForever?: boolean }): Pending<ReadOutcome<Written>>;
+  /** over: the revision the new contents were made from, which a store able to refuses the write for where the file has moved on (changed) */
+  replace(id: string, blob: Blob, options?: { keepForever?: boolean; over?: string }): Pending<ReadOutcome<Written> | Changed>;
   share(id: string): Pending<ReadOutcome<void>>;
   unshare(id: string, grant: string): Pending<ReadOutcome<void>>;
   trash(id: string): Pending<ReadOutcome<void>>;
@@ -138,6 +143,7 @@ export interface StoreSystem {
   file(id: string, name?: string, onStart?: OnStart | null, onChunk?: OnChunk): Pending<ReadOutcome<StoreFile | StoreFolderLink>>;
   guessed(id: string, name: string): Pending<ReadOutcome<StoreFile>>;
   head(id: string, n: number, signal?: AbortSignal): Pending<ReadOutcome<ArrayBuffer>>;
+  /** what the store says of the contents (contents_check.js) */
   checksum(id: string): Pending<ReadOutcome<string | null>>;
   /** the ids of the revisions kept of a file, oldest first, and what it held at one (req/shell/drive/save-check) */
   revisions(id: string): Pending<ReadOutcome<string[]>>;

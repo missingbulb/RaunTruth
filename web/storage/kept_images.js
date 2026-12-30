@@ -3,6 +3,7 @@
 // (req/shell/drive/previews). Both pages read them through the layer, so neither downloads what this device holds.
 "use strict";
 import { readPreviews } from "./previews.js";
+import { checkOf } from "./contents_check.js";
 /** @import { Previews, StudyLook } from "./previews.js" */
 /** @import { StoreError, StoreFile, StoreFolderLink, ReadOutcome } from "./store_contract.js" */
 /** @import { Pending } from "./outcomes.js" */
@@ -21,7 +22,7 @@ import { readPreviews } from "./previews.js";
  */
 /**
  * A folder's previews file, as a listing or the settings file gives it
- * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
+ * @typedef {{ id: string, name: string, sha?: string | null, check?: string | null }} PreviewsFile
  */
 /**
  * from: the store the file is read from
@@ -38,7 +39,7 @@ export const KEPT_SIZE = "content-length";
 // a kept entry's size: the one it records, else, kept before entries recorded it, its body's
 /** @param {Response} r */
 export const keptSize = async (r) => { const said = r.headers.get(KEPT_SIZE); return said && /^\d+$/.test(said) ? Number(said) : (await r.blob()).size; };
-// Cache Storage, + remote folder id: the folder's RaunTruth-previews.tiff, its SHA-256, the folder's name and the study it was read in in the headers
+// Cache Storage, + remote folder id: the folder's RaunTruth-previews.tiff, the store's word on its contents (contents_check.js), the folder's name and the study it was read in in the headers
 export const FOLDER_PREVIEWS = "rauntruth-previews-v1", PREVIEWS_SHA = "x-rauntruth-sha256";
 // the paths each of those caches keeps its entries under, + remote id
 const PREVIEWS_PATH = "drive-previews/";
@@ -75,7 +76,7 @@ export function keepImage(id, name, bytes, where = {}) {
 
 /** @param {{ id: string }} folder */
 const keptPreviewsUrl = (folder) => new URL(PREVIEWS_PATH + encodeURIComponent(folder.id), location.href).href;
-// a folder's previews file, read: the copy kept on this device while the store gives the file the same SHA-256, else downloaded and
+// a folder's previews file, read: the copy kept on this device while the store says the same of the file's contents, else downloaded and
 // kept; null when there is none to read. spacing: the µm between a stack's slices the study states; study: the study it is read in;
 // throttle() and stored(): told the store throttled the download, and that the device keeps more
 // the same file asked for again while it is read shares the one read
@@ -88,7 +89,7 @@ const reading = new Map();
  * @returns {Promise<Previews | null>}
  */
 export function folderPreviews(folder, f, options) {
-  const k = `${folder.id}\0${f.id}\0${f.sha || ""}`;
+  const k = `${folder.id}\0${f.id}\0${checkOf(f) || ""}`;
   if (!reading.has(k)) reading.set(k, readFolderPreviews(folder, f, options).finally(() => reading.delete(k)));
   return /** @type {Promise<Previews | null>} */ (reading.get(k));
 }
@@ -99,14 +100,14 @@ export function folderPreviews(folder, f, options) {
  * @returns {Promise<Previews | null>}
  */
 async function readFolderPreviews(folder, f, { from, spacing = null, look, study = "", throttle = () => {}, stored = () => {} }) {
-  const url = keptPreviewsUrl(folder);
+  const url = keptPreviewsUrl(folder), check = checkOf(f);
   try {
     const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);
-    if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing, look);
+    if (kept && check && kept.headers.get(PREVIEWS_SHA) === check) return readPreviews(await kept.arrayBuffer(), spacing, look);
     if (from.wait.on()) return null;
     const got = /** @type {StoreFile} */ (await from.file(f.id, f.name).orThrow());
     const body = new Blob([got.bytes]);
-    await cache.put(url, new Response(body, { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "", [KEPT_SIZE]: String(body.size) } }));
+    await cache.put(url, new Response(body, { headers: { [PREVIEWS_SHA]: check || "", [IMAGE_STUDY]: study || "", [KEPT_SIZE]: String(body.size) } }));
     stored();
     return readPreviews(got.bytes, spacing, look);
   } catch (e) {

@@ -1407,8 +1407,14 @@ nobody has decided: what the page does there is not a requirement yet.
   deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
   the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
   more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
-  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
-  approved it:
+  saved between, only the file's details changed; else someone saved, and it is dealt with.
+
+  A storage system that refuses a write made from an older revision is handed that revision with each save instead,
+  and one it refuses is the clash. The storage layer hides which of the two a system does. Set by the owner on
+  2026-12-30: "Use the refusal but the storage system API should help Consumer code. To ignore the difference between
+  the storage systems. That's a goal for the abstraction."
+
+  By file, as the owner approved it:
 
   - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
     nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A

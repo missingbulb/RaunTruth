@@ -493,7 +493,7 @@ await attempt("previewsPlace", async () => {
   const doc = JSON.parse(file.body);
   out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null, previewsFolderListed,
     written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group },
-    shas: { named: named?.sha ?? null, written: doc.preview_shas ?? null } };
+    shas: { named: named?.check ?? null, written: doc.preview_shas ?? null } };
 });
 
 // writes asked for at once, by parts of the page that know nothing of each other: each keeps what the others wrote
