@@ -139,3 +139,12 @@ def test_a_heics_xmp_and_coding_are_read(tmp_path):
     pillow_heif.from_pillow(Image.fromarray(np.dstack([FLAT] * 3))).save(p, xmp=XMP.encode(), quality=-1)
     _, _, more = said(tmp_path, 'a.heic')
     assert more['XMP xmp:Rating'] == '4' and more['Coding'].startswith('HEVC')
+
+
+def test_imagejs_header_repeated_on_each_slice_is_listed_once(tmp_path):
+    head = 'ImageJ=1.54f\nimages=2\nslices=2\nmin=0.0\n'
+    with tifffile.TiffWriter(tmp_path / 'a.tif') as t:
+        for _ in range(2):
+            t.write(FLAT, metadata=None, description=head)
+    _, _, more = said(tmp_path, 'a.tif')
+    assert more['ImageJ slices'] == '2' and more['Pages'] == '2' and not [k for k in more if k.startswith('Page 2')]
