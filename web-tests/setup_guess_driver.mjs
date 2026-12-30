@@ -20,7 +20,7 @@ const panel = (page) => look(page, () => {
   return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value,
     pixel: px.getClientRects().length ? px.querySelector(".um").textContent : null, help: px.querySelector(".sizes").dataset.help, differ: px.querySelector("button")?.checkVisibility() ? px.querySelector("button").textContent : null,
     words: [...document.querySelectorAll("#view-words option")].map((o) => o.value), offered: q(".view-channel input[type=text]")?.getAttribute("list") ?? null,
-    blocks: [...document.querySelectorAll("[data-panel=view_defaults] .view-channel")].map((b) => [b.querySelectorAll(".channel").length, b.querySelector(".ch-name label").textContent, ...[...b.querySelectorAll("input[type=text]")].map((i) => i.placeholder)].join()), msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
+    blocks: [...document.querySelectorAll("[data-panel=view_defaults] .view-channel")].map((b) => [b.querySelectorAll(".channel").length, ...[...b.querySelectorAll("input[type=text]")].map((i) => i.value || i.placeholder), b.querySelectorAll(".view-control input[type=text]").length, b.querySelector(".ch-name .help") ? "?" : ""].join()), msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
 });
 const opened = async (said) => {
   studyFile(said);
@@ -50,7 +50,7 @@ await check(p.rows === 2 && study().channels?.map((c) => c.colour).join() === "#
 await check(study().kept?.other === "key" && study().spacing?.um === 1 && typeof study().spacing.by === "string", "the rest of the settings kept, and 1 µm guessed between slices whose files do not say", study());
 await check(p.offered === "view-words" && p.words.join() === "CD31,488,IGG,555", "the words the images' series names share are offered as channel names, an animal's own left out", p);
 await check(p.zShown && p.z === "1", "with stacks, the z-distance shows", p);
-await check(p.blocks.join("|") === "1,Red,Name,Description|1,Green,Name,Description", "each channel has a block of its own: its control, then its name and description", p.blocks);
+await check(p.blocks.join("|") === "1,Red,Description,1,|1,Green,Description,1,", "each channel has a block of its own: its control, the name typed in it and its colour's name offered, then its description", p.blocks);
 await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2." && p.differ === "1 image differs", "the pixel size the images share, and a link saying how many differ", p);
 await shot(page, shots, "after", "#image-view");
 
@@ -58,15 +58,28 @@ await shot(page, shots, "after", "#image-view");
 const NAME = '[data-panel=view_defaults] input[aria-label="Name of channel 1"]';
 const labels = async () => (await panel(page)).blocks.map((b) => b.split(",")[1]).join();
 await page.fill(NAME, "Vess");
-await check(await labels() === "Vess,Green" && await look(page, () => document.activeElement?.getAttribute("aria-label")) === "Name of channel 1", "a name shows in its own channel's control as it is typed, the field kept", await labels());
+await check(await labels() === "Vess,Green" && await look(page, () => document.activeElement?.getAttribute("aria-label")) === "Name of channel 1", "a name is typed in its own channel's control, the field kept", await labels());
 await page.fill(NAME, "");
 await check(await labels() === "Red,Green", "emptied, the control calls it by its colour again", await labels());
+
+// ---------- a channel's description, behind a (?) by its name ----------
+const ABOUT = '[data-panel=view_defaults] input[aria-label="Description of channel 1"]';
+const marks = async () => (await panel(page)).blocks.map((b) => b.split(",").at(-1)).join();
+await page.fill(ABOUT, "Vessel walls");
+await check(await marks() === "?,", "a description puts a (?) by the channel's name as it is typed", await marks());
+await page.fill(ABOUT, "");
+await check(await marks() === ",", "and none without one", await marks());
 
 // ---------- the z-distance ----------
 const writes = () => calls("write").length;
 let n = writes();
 await page.fill(NAME, "CD31"); await page.press(NAME, "Enter"); await idle(page);
 await check(study().channels?.[0]?.name === "CD31" && study().channels[0].colour === "#ff0000" && writes() === n + 1, "and is saved once entered", study().channels);
+n = writes();
+await page.fill(NAME, ""); await page.press(NAME, "Enter"); await idle(page);
+await check(study().channels[0].name === undefined && writes() === n + 1 && await labels() === "Red,Green", "a name emptied is taken off, the channel called by its colour", study().channels);
+await page.fill(NAME, "CD31"); await page.press(NAME, "Tab"); await idle(page);
+await check(await look(page, () => document.activeElement?.getAttribute("aria-label")) === "CD31 black point", "Tab goes on along the control, which calls the channel by its new name");
 n = writes();
 await page.fill("#view-zstep", "1.5"); await page.press("#view-zstep", "Enter"); await idle(page);
 await check(study().spacing?.um === 1.5 && typeof study().spacing?.by === "string" && writes() === n + 1 && study().kept?.other === "key",
