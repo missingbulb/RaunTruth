@@ -133,7 +133,8 @@
         <section class="set-card" id="image-view" data-panel="view_defaults" aria-labelledby="image-view-title"><h3 id="image-view-title" tabindex="-1">Image view defaults</h3><div class="set-body"><template data-panel-template="view_defaults"><div class="set-section"><p class="hint">Only how an image first shows. Everyone can change it for themselves, image by image.</p>
 <button id="view-guess" type="button" data-log="guess-values" data-needs-network>Guess values from images</button><div class="view-channels"></div>
 <datalist id="view-words"></datalist><div class="set-row" id="view-zrow" hidden><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network></div>
-<div class="set-row" id="view-pixel" hidden><span class="set-label">Pixel size (µm)</span><button type="button" data-log="pixel-size"><span class="share" aria-hidden="true"><i></i></span><span class="um"></span></button></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></div></template></div></section>
+<div class="set-row" id="view-pixel" hidden><span class="set-label">Pixel size (µm)</span><span class="pixel-sizes"><span class="sizes"><span class="share" aria-hidden="true"><i></i></span><span class="um"></span></span>
+  <button type="button" class="link" data-log="pixel-size"></button></span></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></div></template></div></section>
         <!-- the study's papers in the store against the repo's summaries (req/setup/literature) -->
         <section class="set-card" id="literature" data-panel="literature" aria-labelledby="literature-title" data-needs-network><h3 id="literature-title" tabindex="-1">Literature</h3><div class="set-body">
           <ul id="literature-papers" data-log="paper"></ul>
@@ -161,7 +162,7 @@
           <span class="set-label"><label for="set-areas-by">Taggers mark damaged areas and areas of interest</label><span class="help" tabindex="0" data-help="Ticked, anyone who may save to the study's data folders adds and removes an image's damaged areas and area of interest. Unticked, only those who manage the study do.">?</span></span><input id="set-areas-by" type="checkbox" data-needs-network>
           </div>
           <div class="look-rows" data-looks="cards">
-          <p class="set-msg err looks-msg" role="alert" hidden></p>
+          
           </div>
           <p class="set-msg err" id="tagging-msg" role="alert" hidden></p>
           </div>
@@ -176,10 +177,10 @@
           </div>
           </section>
         <!-- the study's colours and widths over the image (req/setup/settings/looks) -->
-        <section class="set-card" id="model-view" data-panel="looks_view" aria-labelledby="model-view-title" hidden><h3 id="model-view-title" tabindex="-1">Model view</h3><div class="set-body"><div class="look-rows" data-looks="view"><p class="set-msg err looks-msg" role="alert" hidden></p></div></div></section>
-        <section class="set-card" id="model-view-2d" data-panel="looks_view2d" aria-labelledby="model-view-2d-title" hidden><h3 id="model-view-2d-title" tabindex="-1">2D view</h3><div class="set-body"><div class="look-rows" data-looks="view2d"><p class="set-msg err looks-msg" role="alert" hidden></p></div></div></section>
-        <section class="set-card" id="model-edit" data-panel="looks_edit" aria-labelledby="model-edit-title" hidden><h3 id="model-edit-title" tabindex="-1">Model edit</h3><div class="set-body"><div class="look-rows" data-looks="edit"><p class="set-msg err looks-msg" role="alert" hidden></p></div></div></section>
-        <section class="set-card" id="areas-looks" data-panel="looks_areas" aria-labelledby="areas-looks-title"><h3 id="areas-looks-title" tabindex="-1">Areas</h3><div class="set-body"><div class="look-rows" data-looks="areas"><p class="set-msg err looks-msg" role="alert" hidden></p></div></div></section>
+        <section class="set-card" id="model-view" data-panel="looks_view" aria-labelledby="model-view-title" hidden><h3 id="model-view-title" tabindex="-1">Model view</h3><div class="set-body"><div class="look-rows" data-looks="view"></div></div></section>
+        <section class="set-card" id="model-view-2d" data-panel="looks_view2d" aria-labelledby="model-view-2d-title" hidden><h3 id="model-view-2d-title" tabindex="-1">2D view</h3><div class="set-body"><div class="look-rows" data-looks="view2d"></div></div></section>
+        <section class="set-card" id="model-edit" data-panel="looks_edit" aria-labelledby="model-edit-title" hidden><h3 id="model-edit-title" tabindex="-1">Model edit</h3><div class="set-body"><div class="look-rows" data-looks="edit"></div></div></section>
+        <section class="set-card" id="areas-looks" data-panel="looks_areas" aria-labelledby="areas-looks-title"><h3 id="areas-looks-title" tabindex="-1">Areas</h3><div class="set-body"><div class="look-rows" data-looks="areas"></div></div></section>
       </section>
       <section class="set-group" data-stage="analyze" aria-labelledby="group-analyze"><h2 id="group-analyze" class="set-group-name"></h2>
         <!-- the study's results over the images' locked models (req/setup/results) -->
@@ -220,6 +221,18 @@
   <section id="stage-change-gains" class="stage-change-list"><h3>Gained</h3><ul></ul></section>
   <section id="stage-change-loses" class="stage-change-list"><h3>Lost</h3><ul></ul></section>
   <div class="dlg-row end"><span class="grow"></span><button id="stage-change-go" type="button" class="primary" data-needs-network></button><button id="stage-change-cancel" type="button">Cancel</button></div>
+</dialog>
+<!-- a sharing Fix: the change, the item's sharing after it, then before it, in the looks of the store's own dialog (req/setup/sharing-check) -->
+<dialog id="sharing-dlg" aria-labelledby="sharing-dlg-title" data-starts="#sharing-dlg-go" data-cancel="#sharing-dlg-cancel">
+  <h2 id="sharing-dlg-title"></h2>
+  <ul id="sharing-dlg-change"></ul>
+  <h3>After</h3>
+  <ul id="sharing-dlg-after"></ul>
+  <h3 class="past">Before</h3>
+  <ul id="sharing-dlg-before" class="past"></ul>
+  <div class="dlg-row end">
+    <button id="sharing-dlg-cancel" type="button" data-log="sharing-confirm-cancel">Cancel</button><span class="grow"></span>
+    <button id="sharing-dlg-go" type="button" class="primary" data-log="sharing-confirm" data-needs-network>Change sharing</button></div>
 </dialog>
 <!-- a folder's tag, a tag renamed or taken off every image (req/setup/tags-panel) -->
 <dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>

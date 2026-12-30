@@ -547,14 +547,15 @@ nobody has decided: what the page does there is not a requirement yet.
   colouring and description) is read from the study's settings file (`req/shell/study/settings`), no longer from
   `study.json`; the brightest projection and whether a study hides the rows (`view`) stay `study.json`'s.
 
+  Changed by the owner on 2026-12-30: the file's own name for a channel the study names is not in its row, being noise
+  there; the image's details say it (`req/shell/image/file-info`).
+
   Set by the owner on 2026-10-31; one line per row, a colour picker, triangle points and a value bubble
   on 2026-11-03. One row per channel of the image, all on one line: a checkbox that shows or hides it, drawn
   since 2026-12-12 as an eye, open or struck through, as the areas' eyes are (`req/shell/data/annotations`),
-  its name, a (?) whose hover shows the study's description of it (at most 100 words), the file's own
-  name for it when the study names it otherwise, one slider holding two points, and right of the slider
-  a colour picker, a swatch a little wider than tall in a thick frame, like a picture's, its colour
-  shaded on the diagonal, a little lighter at the top left and darker at the bottom right with the
-  channel's colour at the centre, that recolours it. At or below the black point the channel is dark, at
+  its name, a (?) whose hover shows the study's description of it (at most 100 words), one slider holding two points, and right of the slider
+  a colour picker, a small menu button holding its colour and an arrow (owner, 2026-12-30),
+  that recolours it. At or below the black point the channel is dark, at
   or above the white point its full colour, in proportion between; the black point stays below the
   white. Only the colour picker carries the channel's colour: the checkbox and the slider, a ramp from
   black to white, look the same on every row. The slider's track is centred in its row and each point is
@@ -2308,6 +2309,30 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.
   <details>
+
+  Changed by the owner on 2026-12-30, who found the details hiding what the page had read: Channels says what the file
+  calls each channel, beside how many it holds. A cellSens image's details say how it was taken, as its `.vsi` has it:
+  the microscope, the objective with its magnification and aperture, and the date (in UTC, the file giving no zone) up
+  front, the software with its version; in More details the camera, its binning, each channel's exposure and the author.
+  The date, the camera and the rest stand again among the fields below, as the file has them.
+
+  Changed by the owner on 2026-12-30: "please make sure that all file readers extract all the properties from all file
+  types they can handle." More details lists every property the file carries:
+
+  - a TIFF: each page's tags, a later page's where they differ from the first's; ImageJ's Info, slice labels, display
+    ranges and properties; OME's XML; Micro-Manager's, MetaMorph's, Zeiss's and FEI's own text; XMP, captions (IPTC)
+    and the name of the colour profile. An OME-TIFF's pixel size and z-step set the image's scale, as ImageJ's do, and
+    its microscope, objective and date stand up front.
+  - a cellSens `.vsi`: every value of its tree, named by the channel, the frame or the device it lies in and by the
+    tag's published name (Bio-Formats' list), or by the tag's number where it has none.
+  - a photo: EXIF, XMP (the extended part too), captions, and each further block by its name; a HEIC's XMP and coding.
+  - a PNG: its texts, the compressed ones too, and its colour, scale and offset chunks; a WebP: its coding, EXIF, XMP
+    and profile; a BMP: its header.
+
+  A text that is lines of "key = value", JSON or XML gives a field for each value; any other is shown whole, up to
+  20,000 letters. A label the file gives two values is listed for each, the later numbered. What is bytes and nothing
+  the page can read (a maker note, a lookup table) is still named with "base64…", and what only says where the pixels
+  lie is still left out. Test: `web-tests/test_file_properties.py`, `web-tests/test_cellsens.py`.
 
   Folded at first: the field in µm and px, the pixel size, the bit depth, the ImageJ series, the
   microscope and date when the file names them (the lab's ImageJ exports never do), and the software that saved
@@ -4952,8 +4977,9 @@ nobody has decided: what the page does there is not a requirement yet.
   state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
   series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
   channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
-  pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a click selects the
-  images that differ, in Images & Models. An image that cannot be read is counted in a line under the settings, the
+  pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a link beside
+  it, saying how many differ, selects those in Images & Models, the status line saying why (owner, 2026-12-30). An
+  image that cannot be read is counted in a line under the settings, the
   others being used. Test: `web-tests/test_setup_settings_page.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
@@ -5066,7 +5092,8 @@ nobody has decided: what the page does there is not a requirement yet.
   flat by name, the chips, each card's thumbnail from its folder's previews, its model's icon, Wanted, its size and
   when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
   double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
-  list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  list stays as it was. The page behind the dialog is out of focus, so it does not read as Open Image itself (owner,
+  2026-12-30). **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
   found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
   owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
   out, no hidden tag, nothing to open." Test:
@@ -5252,8 +5279,12 @@ nobody has decided: what the page does there is not a requirement yet.
   extractions folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
-- `req/setup/permissions` Study Setup's People & sharing section shows the sharing corrections as one-line cards, above a table of people against Sees, Submits models and Manages.
+- `req/setup/permissions` Study Setup's People & sharing section shows a row for each folder and file shared, above a table of people against Sees, Submits models and Manages.
   <details>
+
+  Changed by the owner on 2026-12-30: each item is a row, OK or with its Fix (`req/setup/sharing-check`), in place of the
+  cards. The rows say who opens the root by link and link to each folder's sharing, so the line and the links that stood
+  under the table are gone. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The middle level is named **Submits models**, in
   the table's head and wherever the page says it, in place of Hands in models. What follows is the requirement before it, kept for the record.
@@ -5385,6 +5416,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
   <details>
 
+  Changed by the owner on 2026-12-30. A width's box is labelled Width, and a width refused says why under it, in red.
+
   Changed by the owner on 2026-12-20 (`req/shell/study/defaults`). A look's `part` is no longer declared: it is the part
   whose picture draws the look as its own, which the build publishes in the `study.json` the site serves; a picture
   drawing another part's look around its own (the model's outlines around an edit, say) marks that drawing
@@ -5479,8 +5512,12 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**: the preview is a plain drawing, not one of the study's images. Approved by the owner on 2026-12-15: the section's name and the two hover helps' words. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
+- `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control, each channel named in it, setting how each first shows, and the z-distance.
   <details>
+
+  Changed by the owner on 2026-12-30. A channel's name is typed in its control, in the name's own place, and its
+  description alone in the field under it. Unnamed, the field offers what the channel is called without a name, its
+  colour; emptied, the study names it nothing. A description, as it is typed, puts the (?) by the name.
 
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
   then its name and description, which the control shows as they are typed. A line under the title says that these
@@ -5547,8 +5584,25 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction, with what to change, where and pictures; Fix changes one item's sharing only when the owner presses it and confirms.
+- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction; Fix shows the item's sharing before and after, and changes it only once the owner confirms.
   <details>
+
+  Changed by the owner on 2026-12-30: "it should be in the top level "People & sharing" box, and a ok label/fix button
+  next to each folder." The box lists every item it checks, the root, each data folder, the settings file and the index
+  file, a row each: its name, linking to its sharing in Drive; who may open it (Restricted, or Anyone with the link can
+  view or edit); and at its end OK, or one Fix, or where the page cannot make the change the link to make it in Drive.
+  What is to change stands under the row and unfolds to why. A row with two corrections offers the first, the other
+  after it is made. The dialog speaks of its one item alone, naming no other.
+
+  Changed by the owner on 2026-12-30. A Fix opens a dialog of the one item it changes, in place of the line that asked in
+  the list, in the words and pictures of Drive's own sharing dialog, read in the order it needs
+  reading (owner, 2026-12-30): first the change itself, in its own colour, Anyone with the link losing or getting access;
+  then the sharing **After** it, whole, the general access and each person with their role; last and small, the general access **Before**. Its title and its button name the change.
+  Taking the link off the root may take it off the items inside it too, so the one press then reads
+  the sharing of each item the link opened, the data folders and the index file as the settings file before, and shares
+  by link to view each that lost it (approved as network calls by the owner, 2026-12-30: one read an item, one change
+  an item that lost its link). One refused leaves the rest, and shows as its own correction. An item the link did not
+  open is not shared. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). With models beside their images
   (`req/shell/extractions/layout`) the items checked are the root, each data folder, the settings file and the index

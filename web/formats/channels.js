@@ -5,7 +5,7 @@
  * @typedef {{ name?: string, colour?: string }} FileChannel
  * @typedef {{ name?: string, colour?: string, about?: string, shown?: boolean, black?: number, white?: number, depth?: string | true | null }} StudyChannel
  * @typedef {{
- *   name: string, colour: string, about: string, fileName: string | null, shown: boolean, black: number,
+ *   name: string, colour: string, about: string, shown: boolean, black: number,
  *   white: number, depth: string | true | null,
  * }} Channel
  */
@@ -19,7 +19,6 @@ const NAMED = Object.fromEntries(PLACES.map(([name, colour]) => [colour, name]))
 
 // One entry per plane: what the study says of the channel at that place wins, then what the file says
 // (fileChannels, from the study's Python), then the channel's place; a lone channel nothing colours is grey.
-// fileName: the file's own name for a channel the study names otherwise, null when there is nothing to add.
 /**
  * @param {StudyChannel[] | null | undefined} studyChannels
  * @param {FileChannel[] | null | undefined} fileChannels
@@ -33,7 +32,6 @@ export function resolve(studyChannels, fileChannels, n) {
     const colour = (s.colour || f.colour || place).toLowerCase(), name = s.name || f.name || NAMED[colour] || `Channel ${k + 1}`;
     return {
       name, colour, about: s.about || "",
-      fileName: f.name && f.name !== name ? f.name : null,
       shown: s.shown ?? true, black: s.black ?? 0, white: s.white ?? 255,
       depth: s.depth || null,
     };

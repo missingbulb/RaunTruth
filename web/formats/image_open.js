@@ -9,6 +9,7 @@
 // planes and volume (null for a flat image) are views into it}.
 import { readTiff, fromPlanes, seriesIn } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
+import { omeSays } from "./ome.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
 import { headerUnits } from "./length_units.js";
 import { hostLoad, tryAgain } from "./package_host.js";
@@ -73,9 +74,9 @@ export async function openImage(bytes, view = {}) {
 
 // the fields each format pins in the details, by their labels; a study's view.details names its own per format
 const PINS = {
-  tiff: ["Field", "Pixel", "Depth", "Series", "Microscope", "Date", "Slices", "Channels", "Saved by"],
-  vsi: ["Field", "Pixel", "Depth", "Slices", "Z-step", "Channels", "Stored", "Saved by"],
-  heic: ["Field", "Depth", "Camera", "Taken"], jpeg: ["Field", "Depth", "Camera", "Taken"], png: ["Field", "Depth"], image: ["Field", "Depth"],
+  tiff: ["Field", "Pixel", "Depth", "Series", "Microscope", "Objective", "Date", "Slices", "Z-step", "Channels", "Saved by"],
+  vsi: ["Field", "Pixel", "Depth", "Microscope", "Objective", "Date", "Slices", "Z-step", "Channels", "Stored", "Saved by"],
+  heic: ["Field", "Depth", "Camera", "Taken"], jpeg: ["Field", "Depth", "Camera", "Taken"], png: ["Field", "Depth"], webp: ["Field", "Depth", "Camera", "Taken"], bmp: ["Field", "Depth"], image: ["Field", "Depth"],
 };
 // the opened image with its details split (req/shell/image/file-info): info, the fields pinned, in the pins' order;
 // more, every other field the file carries, in the file's order; as: the format, where the bytes alone do not say it
@@ -84,16 +85,21 @@ const PINS = {
  * @param {ShownImage} im
  * @param {ImageView} [view]
  * @param {"vsi" | null} [as]
- * @returns {OpenedImage}
+ * @returns {Promise<OpenedImage>}
  */
-export function withDetails(b, im, view = {}, as = null) {
-  const { format, fields, facts } = as ? { format: as, fields: [], facts: {} } : fileFields(b);
+export async function withDetails(b, im, view = {}, as = null) {
+  const { format, fields, facts } = as ? { format: as, fields: [], facts: {} } : await fileFields(b);
   /** @type {Field[]} */
   const rows = im.info.map(([k, val]) => [k, k === "Depth" && format !== "tiff" && facts.bits ? val.replace(/^\d+-bit/, `${facts.bits}-bit`) : val]);
   if (format !== "tiff") rows.push(.../** @type {Field[]} */ ([["Camera", facts.camera], ["Taken", facts.taken]].filter(([, val]) => val)));
   /** @type {Field[]} */
-  const all = [], seen = new Set();
-  for (const [k, val] of [...rows, ...fields]) if (!seen.has(k)) { seen.add(k); all.push([k, val]); }
+  const all = [], seen = /** @type {Map<string, string[]>} */ (new Map());
+  // a label the file gives two values is listed for each, the later ones numbered
+  for (const [k, val] of [...rows, ...fields]) {
+    const said = seen.get(k) || [];
+    if (said.includes(val)) continue;
+    seen.set(k, [...said, val]); all.push([said.length ? `${k} (${said.length + 1})` : k, val]);
+  }
   const pins = view.details?.[format] || PINS[format];
   const info = /** @type {Field[]} */ (pins.map((k) => all.find(([l]) => l === k)).filter(Boolean));
   return { ...im, info, more: all.filter(([k]) => !pins.includes(k)) };
@@ -261,9 +267,9 @@ export function fromPixels(W, H, rgba, view = {}, said = null) {
  */
 export async function openTiff(b, view = {}) {
   const t = readTiff(b), tags = t.tags, ij = t.ij || {};
-  const units = headerUnits(ij);
+  const units = headerUnits(ij), ome = typeof tags[270] === "string" ? omeSays(tags[270]) : null;
   const side = (/** @type {Rational | null} */ r, /** @type {number | null} */ unit) => (unit && r && r[0] ? (r[1] / r[0]) * unit : null);
-  const um = side(t.xres, units.across), umY = side(t.yres, units.down);
+  const um = side(t.xres, units.across) ?? ome?.um ?? null, umY = side(t.yres, units.down) ?? ome?.umY ?? null;
   const rgb = /** @type {number} */ (tags[277]?.[0]) >= 3;
   const n = rgb ? Math.min(3, t.C) : Math.min(t.C, MOST);
   const luts = t.meta.luts || [];
@@ -284,16 +290,25 @@ export async function openTiff(b, view = {}) {
   info.push(["Depth", `${t.bps * 8}-bit`]);
   const series = seriesIn(t.meta.labels);
   if (series != null) info.push(["Series", series]);
-  const scope = [text(271), text(272)].filter(Boolean).join(" ");
+  const scope = [text(271), text(272)].filter(Boolean).join(" ") || ome?.scope;
   if (scope) info.push(["Microscope", scope]);
-  if (text(306)) info.push(["Date", text(306)]);
+  if (ome?.lens) info.push(["Objective", ome.lens]);
+  if (text(306) || ome?.date) info.push(["Date", text(306) || String(ome?.date)]);
   if (t.Z > 1) info.push(["Slices", String(t.Z)]);
-  info.push(["Channels", n === t.C || rgb ? String(t.C) : `${t.C}, the first ${n} shown`]);
+  const spacing = (units.deep && ij.spacing ? Math.abs(Number(ij.spacing)) * units.deep || null : null) ?? ome?.spacing ?? null;
+  if (t.Z > 1 && spacing) info.push(["Z-step", `${+spacing.toPrecision(6)} µm`]);
+  info.push(["Channels", rgb ? String(t.C) : channelsSaid(t.C, n, said)]);
   const saved = text(305) || (ij.ImageJ ? `ImageJ ${ij.ImageJ}` : "");
   if (saved) info.push(["Saved by", saved]);
-  const spacing = units.deep && ij.spacing ? Math.abs(Number(ij.spacing)) * units.deep || null : null;
   return shown(W, H, t.Z, raw, said, view, rgb ? "photo" : "tiff", { um, umY, spacing, info });
 }
+
+// how many channels the file holds, how many of them are shown, and what it calls those it names
+/** @param {number} count @param {number} n @param {readonly FileChannel[]} channels */
+const channelsSaid = (count, n, channels) => {
+  const names = channels.slice(0, n).map((c) => c.name || "unnamed"), named = channels.slice(0, n).some((c) => c.name);
+  return `${count}${n < count ? `, the first ${n} shown` : ""}${named ? `: ${names.join(", ")}` : ""}`;
+};
 
 // an Olympus cellSens image, its .vsi and .ets kept as one file (req/shell/image/cellsens), shown as a fluorescence
 // TIFF of the same channels is
@@ -309,8 +324,8 @@ async function openVsi(b, view) {
   info.push(["Depth", `${p.bps * 8}-bit`]);
   if (p.Z > 1) info.push(["Slices", String(p.Z)]);
   if (p.spacing) info.push(["Z-step", `${p.spacing} µm`]);
-  info.push(["Channels", n === p.C ? String(p.C) : `${p.C}, the first ${n} shown`]);
-  info.push(["Stored", p.compressed ? "JPEG 2000" : "uncompressed"], ["Saved by", "Olympus cellSens"]);
+  info.push(["Channels", channelsSaid(p.C, n, p.channels)], ["Stored", p.compressed ? "JPEG 2000" : "uncompressed"], ...p.taken);
+  if (!p.taken.some(([k]) => k === "Saved by")) info.push(["Saved by", "Olympus cellSens"]);
   return shown(p.W, p.H, p.Z, raw, p.channels.slice(0, n), view, "tiff", { um: x, umY: x, spacing: p.spacing, info });
 }
 
