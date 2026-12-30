@@ -129,9 +129,14 @@ const ROLES = { owner: "Owner", organizer: "Manager", fileOrganizer: "Content ma
 /** @param {Correction} c @param {readonly SharedItem[]} items */
 const linkedBeside = (c, items) => (c.kind === "root" && c.how === "unshare" ? items.filter((i) => i.id !== c.id && i.perms?.some((p) => p.type === "anyone")) : []);
 
-// the things named one after another, the last after an "and"
-const listed = (/** @type {readonly string[]} */ all) => (all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`);
 const midway = (/** @type {string} */ label) => label.replace(/^The /, "the ");
+// who may open an item, as its row says it
+/** @param {SharedItem} it */
+const accessOf = ({ perms }) => {
+  if (!perms) return "Sharing not readable here";
+  const link = perms.filter((p) => p.type === "anyone");
+  return !link.length ? GENERAL.named.name : `${GENERAL.link.name} can ${link.some((p) => WRITES.includes(p.role)) ? "edit" : "view"}`;
+};
 
 // ctx: what the shell lends it, named below where it is used
 /** @param {Lent} ctx */
@@ -214,20 +219,17 @@ export function sharingPanel(ctx) {
     const fixes = corrections(last.stage, last.items, remote.sharing);
     say(fixes.length ? `${fixes.length} thing${fixes.length === 1 ? "" : "s"} to change for this stage:` : "Sharing is as this stage needs.");
     const shownHow = new Set([...list.querySelectorAll("details.sharing-how[open]")].map((d) => /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key));
-    redraw(list, ...fixes.map(card));
+    redraw(list, ...last.items.map((it) => row(it, fixes.filter((c) => c.id === it.id))));
     for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (list.querySelectorAll("details.sharing-how"))) d.open = shownHow.has(/** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key);
-    const { members, link } = holders(last.items);
-    const places = last.items.filter((i) => i.kind === "root" || i.kind === "data");
+    const { members } = holders(last.items);
     folks.setAttribute("aria-label", "Permissions");
     redraw(folks, .../** @type {HTMLLIElement[]} */ ([
       members.length ? el("li", { className: "people-table" }, el("table", { id: "people-table" },
         el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Submits models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
         el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),
           level(m, "sees"), level(m, "submits"), level(m, "manages")))))) : null,
-      link ? el("li", { className: "people-link", textContent: "Anyone with the link reads the root." }) : null,
-      members.length || link ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
-      el("li", { className: "people-where" }, ...places.flatMap((i) =>
-        [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean)));
+      members.length ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
+    ].filter(Boolean)));
   }
 
   // a Fix pressed: the change it makes, the item's sharing as it leaves it, then as it is, in the looks of the store's own dialog, and nothing
@@ -237,7 +239,7 @@ export function sharingPanel(ctx) {
   function confirm(c) {
     asked = c;
     const perms = last?.items.find((i) => i.id === c.id)?.perms ?? [], link = perms.filter((p) => p.type === "anyone"), edits = link.some((p) => WRITES.includes(p.role)), me = account.email();
-    const shares = c.how === "share", item = midway(c.label), inside = linkedBeside(c, last?.items ?? []).map((i) => midway(i.label));
+    const shares = c.how === "share", item = midway(c.label);
     $("#sharing-dlg-title").textContent = shares ? `Share ${item} by link` : `Restrict ${item}`;
     $("#sharing-dlg-go").textContent = shares ? "Share by link" : "Restrict";
     /** @param {Record<string, unknown>} row @param {string} face @param {HTMLElement} name @param {string} says @param {string} [role] */
@@ -252,32 +254,37 @@ export function sharingPanel(ctx) {
     redraw($("#sharing-dlg-after"), general(shares, false), ...perms.filter((p) => p.type !== "anyone").map((p) => {
       const mail = p.emailAddress ?? "", name = p.name || mail || "Someone", you = !!mail && mail === me ? " (you)" : "";
       return line({ className: "person" }, name[0].toUpperCase(), el("span", { textContent: name + you }), name !== mail ? mail : "", ROLES[p.role] ?? p.role);
-    }), ...(inside.length ? [line({ className: "inside", "data-access": "link" }, "", el("span", { textContent: `Inside: ${listed(inside)}` }), "Still open to anyone with the link", linked(false))] : []));
+    }));
     redraw($("#sharing-dlg-before"), general(link.length > 0, edits));
     ask.showModal();
   }
   $("#sharing-dlg-cancel").onclick = () => ask.close();
   $("#sharing-dlg-go").onclick = () => { const c = asked; ask.close(); if (c) fix(c); };
 
+  // an item's row: its name, who may open it, and at its end OK, or the one button that puts it right; under it what is to change
+  /** @param {SharedItem} it @param {readonly Correction[]} fixes */
+  function row(it, fixes) {
+    const next = fixes.find((c) => c.how !== "ask" && !refused.has(c.key)), name = it.label.replace(/^The /, "");
+    const href = remote.sharing.link(/** @type {"file" | "folder"} */ (it.kind === "root" || it.kind === "data" ? "folder" : "file"), it.id);
+    let end = el("span", { className: "sharing-ok", textContent: `${MARK} OK` });
+    if (next) {
+      end = el("button", { className: "sharing-fix", "data-log": "sharing-fix", "data-key": next.key, type: "button", "data-needs-network": "", "aria-label": `Fix: ${next.change}`, textContent: "Fix" });
+      end.onclick = () => confirm(next);
+    } else if (fixes.length) end = el("a", { className: "sharing-where", href, target: "_blank", rel: "noopener", textContent: remote.sharing.open });
+    return el("li", { className: "sharing-row", "data-id": it.id }, el("div", { className: "sharing-at" },
+      el("a", { className: "sharing-item", href, target: "_blank", rel: "noopener", textContent: name[0].toUpperCase() + name.slice(1) }),
+      el("span", { className: "sharing-access", textContent: accessOf(it) }), end), ...fixes.map(card));
+  }
+
   /** @param {Correction} c */
   function card(c) {
     const [src, alt] = remote.sharing.pictures[/** @type {keyof StoreSharing["pictures"]} */ (c.picture)] || [];
-    const fixable = c.how !== "ask" && !refused.has(c.key);
-    const where = () => el("a", { className: "sharing-where", href: c.link, target: "_blank", rel: "noopener", textContent: remote.sharing.open });
-    const line = el("summary", { className: "sharing-line" }, el("strong", { className: "sharing-item", textContent: c.label }), el("span", { className: "sharing-change", textContent: c.change }));
     const body = el("div", { className: "sharing-body" });
-    // the card's control, beside the line that unfolds it and never in it: a control in a summary is one inside another
-    let beside = null;
-    if (fixable) {
-      const fixButton = el("button", { className: "sharing-fix link", "data-log": "sharing-fix", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, textContent: "Fix" });
-      fixButton.onclick = () => confirm(c);
-      beside = fixButton;
-    } else beside = where();
     body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
       refused.has(c.key) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
-      fixable && where(),
       src && el("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean)));
-    return el("li", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" }, line, body), beside);
+    return el("div", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" },
+      el("summary", {}, el("span", { className: "sharing-change", textContent: c.change })), body));
   }
 
   // the one change of sharing the page makes, once the owner confirmed it; the store refusing it takes the Fix off that correction

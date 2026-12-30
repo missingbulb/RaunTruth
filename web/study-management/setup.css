@@ -109,12 +109,11 @@
 #stage-msg { margin: 6px 2px 0; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 /* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
-:root[data-frozen] /* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
+/* Study Setup's sharing check: a row an item, who may open it and OK or its Fix, what is to change under it, then who holds which share */
 #sharing-box { font-size: var(--fs-8); }
 .sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 #sharing-box h4 { margin: 0; color: var(--dim); font-weight: 500; }
 #sharing-corrections, #people-list { list-style: none; margin: 4px 0; padding: 0; }
-.sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
 .sharing-correction p { margin: 2px 0; }
 .sharing-correction img { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: var(--r-chip); }
 /* a sharing Fix's dialog, in the looks of the store's own, read top down by how much it needs reading: the change in its colour, the sharing
@@ -173,8 +172,6 @@
 #literature li .has.no { color: var(--warn); border-color: currentColor; }
 #literature h4 { margin: 16px 0 0; }
 #literature-msg:empty { display: none; }
-/* the links to where the study is shared stand apart, each a link of its own */
-.people-where { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* the places that fill as something is chosen keep their room from the start */
 #stage-msg { min-height: 1.4em; }
 }

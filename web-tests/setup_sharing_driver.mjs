@@ -41,11 +41,11 @@ const shown = (page) => look(page, () => ({
   rows: [...document.querySelectorAll("#sharing-corrections > .sharing-row")].map((li) => [".sharing-item", ".sharing-access", ".sharing-ok"].map((q) => li.querySelector(q)?.textContent ?? "").join(" | ")),
   corrections: [...document.querySelectorAll("#sharing-corrections .sharing-correction")].map((li) => ({
     item: li.closest(".sharing-row").querySelector(".sharing-item").textContent, change: li.querySelector(".sharing-change").textContent,
-    where: li.querySelector("a.sharing-where")?.href ?? null, pictures: li.querySelectorAll("img").length,
+    where: li.closest(".sharing-row").querySelector("a.sharing-item").href, pictures: li.querySelectorAll("img").length,
     height: li.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(li.querySelector("summary")).lineHeight),
     pictureShown: [...li.querySelectorAll("img")].some((i) => i.checkVisibility()),
     inSummary: li.querySelectorAll("summary :is(button, a, input, select)").length,
-    fix: !!li.querySelector("button.sharing-fix"), refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
+    fix: li.closest(".sharing-row").querySelector("button.sharing-fix")?.dataset.key === li.dataset.key, refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
 }));
 // the words the panel shows that are a value's own name and nothing a person wrote: a missing part drawn as text
 const stray = (page) => look(page, () => {
@@ -222,7 +222,7 @@ await check(permissionWrites().length === wroteBefore + 3 && wroteAll[0] === "un
 await check(s.corrections.length === 0 && s.rows.filter((r) => / OK$/.test(r)).length === 4, "and nothing is left to change, every row OK", s);
 // an item that loses its link with the root's edit link is shown as one that edits
 await reseeded(page, { root: "link" }, () => { studyRoot.linkEditable(); indexFile.private(); });
-await page.click(`#sharing-corrections [data-key="root:${ROOT}:unshare"] .sharing-fix`);
+await page.click(`#sharing-corrections .sharing-fix[data-key="root:${ROOT}:unshare"]`);
 ask = await asked(page);
 await check(ask.change === `${LINK}: Editor`,
   "an editing link on the root is shown as one", ask);
@@ -235,7 +235,7 @@ await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
 w.driveRefusesSharing(true);
 const k = await checks(page);
-await page.click("#sharing-corrections .sharing-correction:first-child .sharing-fix");
+await page.click("#sharing-corrections .sharing-row:first-child .sharing-fix");
 await expecting(/403/, async () => {
   await page.click("#sharing-dlg-go");
   await settled(page, k);
@@ -279,7 +279,7 @@ const recheckCut = async () => {
 };
 // a correction's Fix pressed and confirmed; held: the confirmation ends as soon as it is pressed
 const fixKey = async (key, { held: on = false } = {}) => {
-  await page.click(`#sharing-corrections [data-key="${key}"] .sharing-fix`);
+  await page.click(`#sharing-corrections .sharing-fix[data-key="${key}"]`);
   await (on ? unsettled(page) : page).click("#sharing-dlg-go");
 };
 // a Fix confirmed, waited on until its change is answered and the check that follows it has begun

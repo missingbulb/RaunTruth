@@ -5259,8 +5259,12 @@ nobody has decided: what the page does there is not a requirement yet.
   extractions folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
-- `req/setup/permissions` Study Setup's People & sharing section shows the sharing corrections as one-line cards, above a table of people against Sees, Submits models and Manages.
+- `req/setup/permissions` Study Setup's People & sharing section shows a row for each folder and file shared, above a table of people against Sees, Submits models and Manages.
   <details>
+
+  Changed by the owner on 2026-12-30: each item is a row, OK or with its Fix (`req/setup/sharing-check`), in place of the
+  cards. The rows say who opens the root by link and link to each folder's sharing, so the line and the links that stood
+  under the table are gone. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The middle level is named **Submits models**, in
   the table's head and wherever the page says it, in place of Hands in models. What follows is the requirement before it, kept for the record.
@@ -5563,11 +5567,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction; Fix shows the item's sharing before and after, and changes it only once the owner confirms.
   <details>
 
+  Changed by the owner on 2026-12-30: "it should be in the top level "People & sharing" box, and a ok label/fix button
+  next to each folder." The box lists every item it checks, the root, each data folder, the settings file and the index
+  file, a row each: its name, linking to its sharing in Drive; who may open it (Restricted, or Anyone with the link can
+  view or edit); and at its end OK, or one Fix, or where the page cannot make the change the link to make it in Drive.
+  What is to change stands under the row and unfolds to why. A row with two corrections offers the first, the other
+  after it is made. The dialog speaks of its one item alone, naming no other.
+
   Changed by the owner on 2026-12-30. A Fix opens a dialog of the one item it changes, in place of the line that asked in
   the list, in the words and pictures of Drive's own sharing dialog, read in the order it needs
   reading (owner, 2026-12-30): first the change itself, in its own colour, Anyone with the link losing or getting access;
-  then the sharing **After** it, whole, the general access, each person with their role, and the items inside that stay
-  open by link; last and small, the general access **Before**. Its title and its button name the change.
+  then the sharing **After** it, whole, the general access and each person with their role; last and small, the general access **Before**. Its title and its button name the change.
   Taking the link off the root may take it off the items inside it too, so the one press then reads
   the sharing of each item the link opened, the data folders and the index file as the settings file before, and shares
   by link to view each that lost it (approved as network calls by the owner, 2026-12-30: one read an item, one change
