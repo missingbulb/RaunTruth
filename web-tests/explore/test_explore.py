@@ -1255,8 +1255,8 @@ def test_what_the_page_is_meant_to_do_is_found_by_the_words_on_the_screen():
 def test_a_study_whose_members_do_not_name_you_is_closed_to_you_on_drive(tmp_path):
     s = Session(tmp_path / 's', '--world', 'stranger', '--persona', 'security')
     try:
-        with open(os.path.join(HERE, '..', '..', 'studies', 'nor', 'study.json'), encoding='utf-8') as f:
-            root = re.search(r'/folders/([\w-]+)', json.load(f)['root']).group(1)
+        with open(os.path.join(HERE, '..', '..', 'web', 'studies.json'), encoding='utf-8') as f:
+            root = next(study['root'] for study in json.load(f) if 'root' in study)
         code, said = s.page('drive', 'read', root)
         assert code == 2 and 'Drive refuses' in said and 'there is nothing' in said, said
         # the site's own pages, by the addresses the brief gives
