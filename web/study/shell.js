@@ -1490,7 +1490,7 @@ function drawBoxes() {
   for (const b of boxes()) {
     const w = waits(b), was = b.classList.contains("waits");
     put(b, { classes: { ...(w ? { folded: true } : was ? { folded: false } : {}), waits: w } });
-    put(/** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2")), { tabIndex: w ? -1 : 0, attrs: { "aria-disabled": String(w) } });
+    put(/** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2")), { tabIndex: w ? -1 : 0, attrs: { "aria-disabled": String(w), "aria-expanded": String(!b.classList.contains("folded")) } });
   }
   drawEdges();
 }
@@ -1537,7 +1537,12 @@ function drawEdges() {
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
 function foldLoad() {
-  if (st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
+  if (st.source?.kind !== "preview" && steps.length > 1) fold($("#image-box"), true);
+}
+/** @param {HTMLElement} box @param {boolean} folded */
+function fold(box, folded) {
+  box.classList.toggle("folded", folded);
+  /** @type {HTMLElement} */ (box.querySelector(":scope > .sec-head h2")).setAttribute("aria-expanded", String(!folded));
 }
 // a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent; a file
 // may give it as its lines, so that a word changed in it changes one short line
@@ -1579,7 +1584,7 @@ function slide(change) {
 function foldable() {
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable > .sec-head h2")).forEach((h) => {
     h.tabIndex = 0; h.setAttribute("role", "button");
-    const box = /** @type {HTMLElement} */ (h.closest(".box")), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
+    const box = /** @type {HTMLElement} */ (h.closest(".box")), flip = () => { if (!box.classList.contains("waits")) slide(() => fold(box, !box.classList.contains("folded"))); };
     // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
     const head = /** @type {HTMLElement} */ (h.closest(".sec-head")), control = (/** @type {Element} */ t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
     // the edge's mark only says why, and folds nothing

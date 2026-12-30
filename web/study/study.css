@@ -95,7 +95,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
 #left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
 #left > .box.foldable > .sec-head h2 { font-size: var(--fs-9); }
-#left > .box.foldable > .sec-head h2::before { display: none; }
+#left > .box.foldable.waits > .sec-head h2::before { visibility: hidden; }
 .box.foldable.waits { cursor: default; }
 .box.foldable.waits > .sec-head h2 { cursor: default; color: var(--dim); opacity: .6; }
 /* folding wins over any box's own layout for its parts */

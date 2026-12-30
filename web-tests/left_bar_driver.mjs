@@ -78,6 +78,16 @@ const marks = await look(page, () => document.querySelectorAll("#left .step-mark
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "before an image the three drawers are there: Image open, Analysis and Summary folded to their titles, waiting");
 await mustHold(marks === 0, "no drawer carries a number, a check or a picture beside its title", marks);
 await edgesAre(["none", "none", "none"], "with no image, no box's edge is coloured: an open box is not marked for being open");
+// a drawer that folds says so by a triangle before its title, turned down while open; a waiting one keeps its room, the titles in line
+const triangles = () => look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
+  const c = getComputedStyle(b.querySelector(".sec-head h2"), "::before");
+  return c.display === "none" ? "gone" : c.visibility === "hidden" ? "kept room" : /^matrix\(0,/.test(c.transform) || /^matrix\(6/.test(c.transform) ? "down" : "right";
+}));
+const trianglesAre = async (want, what) => {
+  const t = await triangles(), said = await look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => b.querySelector(".sec-head h2").getAttribute("aria-expanded")));
+  await mustHold(t.join() === want.join() && t.every((x, k) => said[k] === String(x === "down")), what, { t, said });
+};
+await trianglesAre(["down", "kept room", "kept room"], "the open drawer's triangle points down, the waiting ones show none, their titles in line with it");
 // a waiting drawer is inert: a click on it, or Enter on its title, opens nothing
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(1).click();
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(2).click();
@@ -85,6 +95,8 @@ await act(page, () => document.querySelector("#summary-box h2").dispatchEvent(ne
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "a waiting drawer does not open when pressed");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "an image open: Image folds to its title alone, Analysis opens, Summary still waits");
+await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
+await trianglesAre(["right", "down", "kept room"], "folded, Image's triangle points right: it opens again");
 await edgesAre(["red", "none", "none"], "an image from this computer: Image's edge red, kept while it is folded; Analysis and Summary, with no model, uncoloured");
 await mustHold((await beside(0)).length === 0, "the folded Load drawer shows nothing beside its title", await beside(0));
 // a drawer slides open or shut, and the drawers below slide to their new places: the slide starts and ends
@@ -95,6 +107,8 @@ const slides = await look(page, () => !!document.startViewTransition && CSS.supp
 const slid = slides ? await moved(page, before, /^drawer-/) : null;
 await mustHold(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
 await boxes(["Image open", "Analysis open", "Summary folded waits"], "its title opens a folded drawer");
+await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
+await trianglesAre(["down", "down", "kept room"], "opened again, its triangle points down");
 await mustHold((await beside(0)).join() === "unload,image-dl", "open, the Load drawer's header carries unload image and Download Image", await beside(0));
 await title(0);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");

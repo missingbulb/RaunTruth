@@ -3106,6 +3106,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
   <details>
 
+  Changed by the owner on 2026-12-30. A box that folds shows the page's fold triangle before its title, right when
+  folded and down when open; a waiting box shows none and keeps its room. Test: `web-tests/test_left_bar_page.py`.
+
   Set by the owner on 2026-11-24, in place of drawers numbered by step, checked when done and summing up what was done
   in their titles. Changed by the owner on 2026-11-29: the boxes stand apart again, three boxes with a gap between
   each and a border of their own all round, no longer drawers joined in one panel, and being open is no longer marked
