@@ -126,10 +126,10 @@ export function layer(remote) {
 
   /** @param {boolean} fresh */
   const reads = (fresh) => ({
-    all: (/** @type {string} */ id, /** @type {{ pictures?: boolean }} */ o = {}) => once(key("all", id, !!o.pictures), () => remote.all(id, o), { fresh, ids: entries }),
-    list: (/** @type {string} */ id, /** @type {string} */ accept) => once(key("list", id, accept ?? ""), () => remote.list(id, accept), { fresh, ids: entries }),
-    named: (/** @type {string} */ folder, /** @type {readonly string[]} */ names) => once(key("named", folder, ...names), () => remote.named(folder, names), { fresh, ids: entries }),
-    name: (/** @type {string} */ id) => once(key("name", id), () => remote.name(id), { fresh }),
+    all: (/** @type {string} */ id, /** @type {{ pictures?: boolean }} */ o = {}) => once(key("all", id, !!o.pictures), () => remote.all(id, { ...o, fresh }), { fresh, ids: entries }),
+    list: (/** @type {string} */ id, /** @type {string} */ accept) => once(key("list", id, accept ?? ""), () => remote.list(id, accept, { fresh }), { fresh, ids: entries }),
+    named: (/** @type {string} */ folder, /** @type {readonly string[]} */ names) => once(key("named", folder, ...names), () => remote.named(folder, names, { fresh }), { fresh, ids: entries }),
+    name: (/** @type {string} */ id) => once(key("name", id), () => remote.name(id, { fresh }), { fresh }),
     names: (/** @type {readonly string[]} */ ids) => once(key("names", ...ids), () => remote.names(ids), { fresh, ids: () => ids }),
     checksum: (/** @type {string} */ id) => once(key("checksum", id), () => remote.checksum(id), { fresh }),
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
@@ -220,7 +220,7 @@ export function layer(remote) {
           if (a.peek().kind !== "changed") return a;
           wrote({ folders: [parent] });
           if (again) return a;
-          const there = (await remote.named(parent, [name]).answer()).peek(), id = there.kind === "ok" ? there.value[0]?.id : null;
+          const there = (await remote.named(parent, [name], { fresh: true }).answer()).peek(), id = there.kind === "ok" ? there.value[0]?.id : null;
           between = !!id;
           return id ? w.replace(id, blob).answer() : a;
         }));

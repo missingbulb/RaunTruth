@@ -95,7 +95,7 @@ export function standingOf(map, marks, name, sha, saved) {
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
  *   remote: Store,
- *   signIn: { signedIn(): boolean },
+ *   connects: Pick<ReturnType<typeof import("./store_connection.js").storeConnection>, "reader" | "lacking" | "connected">,
  *   say: () => void,
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
@@ -112,7 +112,7 @@ export function standingOf(map, marks, name, sha, saved) {
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
   const { $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
-    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning } = shell;
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
@@ -367,7 +367,7 @@ export function imageDialog(shell) {
       /** @param {unknown} e */
       const unlisted = (e) => { console.warn("models not listed:", e); return null; };
       const answers = await remote.namedIn(asks.map((a) => ({ folder: a.dir, names: a.fs.map((f) => modelName(f.name)) }))).settle("images.models", {
-        ok: ({ value }) => value.named,
+        ok: ({ value }) => /** @type {import("../storage/store_contract.js").NamedIn["named"] | null} */ (value.named),
         missing: ({ error }) => unlisted(error),
         denied: ({ error }) => unlisted(error),
         unknown: ({ error }) => unlisted(error),
@@ -426,7 +426,8 @@ export function imageDialog(shell) {
       // the kinds of file the study opens (its files.accept)
       accept: () => shell.manifest.files.accept,
       offline: () => shell.offlineCopy.offline(),
-      signedIn: () => signIn.signedIn(),
+      signedIn: () => connects.reader().signedIn(),
+      connected: () => (connects.lacking() ? connects.connected() : Promise.resolve(true)),
       lastLink: () => readJSON(REMOTE_LINK, ""),
       keepLink: (/** @type {string} */ link) => writeJSON(REMOTE_LINK, link),
     });
@@ -531,7 +532,7 @@ export function imageDialog(shell) {
           const rest = Object.entries(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
           // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
           const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
-          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: connects.reader().signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
         } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);

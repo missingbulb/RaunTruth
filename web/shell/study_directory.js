@@ -53,13 +53,14 @@ export function valuesOf(doc) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 
-// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor signed out has none of them
+// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor its store does not know
+// (known, of a study's id) has none of them
 /**
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  * @returns {Directory}
  */
-export const usable = (copy, signedIn) => Object.fromEntries(Object.entries(copy).filter(([, e]) => signedIn || !e.signedIn));
+export const usable = (copy, known) => Object.fromEntries(Object.entries(copy).filter(([id, e]) => !e.signedIn || known(id)));
 
 // the listed studies with what the copy says over what the list does, by title
 /**
@@ -72,13 +73,13 @@ export function overlaid(listed, copy) {
     .sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
 }
 
-// whether the list names a study with a root that the copy has no entry for, or, for a visitor signed in, only one read signed out
+// whether the list names a study with a root that the copy has no entry for, or, for a visitor its store knows, only one read signed out
 /**
- * @param {ListedStudy[]} listed
+ * @param {Pick<ListedStudy, "id" | "root">[]} listed
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  */
-export const lacking = (listed, copy, signedIn) => listed.some((s) => s.root && (!copy[s.id] || (signedIn && !copy[s.id].signedIn)));
+export const lacking = (listed, copy, known) => listed.some((s) => s.root && (!copy[s.id] || (known(s.id) && !copy[s.id].signedIn)));
 
 // whether what a settings file says of a study differs from the copy's entry for it
 /**

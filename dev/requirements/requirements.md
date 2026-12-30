@@ -1564,6 +1564,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
   </details>
 
+- `req/shell/drive/traffic` What a visit asks of a study's storage system is counted for each system side by side,
+  and nothing is asked twice without a reason.
+  <details>
+
+  Set by the owner on 2026-12-30: "There needs to be a way to examine that our storage access patterns fit all of the
+  storage systems." One visit, from opening a study to its Study Setup, is made on a study in each system;
+  `web-tests/store_traffic.json` says the most requests each step may make there, and the reason for each read asked
+  again with nothing written between. A system where one listing answers several questions answers those of one act of
+  the person's from it, but a read that must see what is there now. The systems' fakes turn away a request the
+  site was not approved to make. Test: `web-tests/test_store_traffic.py`.
+  </details>
+
 - `req/shell/dropbox` A study, and an image opened by its link, may be in Dropbox as well as in Google Drive.
   <details>
 

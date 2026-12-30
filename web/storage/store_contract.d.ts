@@ -140,6 +140,8 @@ export interface StoreSystem {
 
   /** what its files are reached with; null: the page's own sign-in, handed over by use */
   connection: StoreConnection | null;
+  /** what the system keeps in this browser beside its wait, each key in the person's words */
+  keeps?: Readonly<Record<string, string>>;
   use(signIn: StoreSignIn | null): void;
   signedIn(): boolean;
   /** whether it answers someone not connected to it */
@@ -166,12 +168,14 @@ export interface StoreSystem {
   /** the ids of the revisions kept of a file, oldest first, and what it held at one (req/shell/drive/save-check) */
   revisions(id: string): Pending<ReadOutcome<string[]>>;
   revision(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>>;
-  list(id: string, accept: string): Pending<ReadOutcome<ListedFile[]>>;
-  all(id: string, options?: { pictures?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
-  named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>;
+  /** fresh, on these three and on name: asked of the store itself; without it a system that answers them all by one listing of the folder may
+   * answer from the one it has just made */
+  list(id: string, accept: string, options?: { fresh?: boolean }): Pending<ReadOutcome<ListedFile[]>>;
+  all(id: string, options?: { pictures?: boolean; fresh?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
+  named(folder: string, names: readonly string[], options?: { fresh?: boolean }): Pending<ReadOutcome<NamedEntry[]>>;
   namedIn(asks: readonly NamedAsk[], ids?: readonly string[]): Pending<ReadOutcome<NamedIn>>;
   readable(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
-  name(id: string): Pending<ReadOutcome<string>>;
+  name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;
   parent(id: string): Pending<ReadOutcome<string | null>>;
   permissions(id: string): Pending<ReadOutcome<Sharing>>;

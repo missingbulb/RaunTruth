@@ -15,7 +15,7 @@ import { readWhole } from "../read_whole.js";
 import { blocksCheck } from "../contents_check.js";
 import { AT_ONCE, limiter } from "../in_flight.js";
 import { fetchOnline, OFFLINE } from "../fetch_online.js";
-import { dropboxConnection } from "./dropbox_connection.js";
+import { dropboxConnection, CONNECTED } from "./dropbox_connection.js";
 /** @import { Refusal, Changed } from "../outcomes.js" */
 /** @import { IndexImage } from "../study_root.js" */
 /** @import { StoreKind } from "../../base/log_codes.js" */
@@ -44,6 +44,9 @@ const WAITED_OUT = 10 * 1000, WAITS = 3;
 const UNTOLD_WAIT = 1000;
 // the most entries Dropbox gives in one answer
 const PAGE = 2000;
+// how long a listing answers the questions asked after it, in ms: those of one act of the person's, and those that must be asked of
+// Dropbox itself where they are asked together, no older than an answer still on its way
+const MOMENT = 5000, TOGETHER = 100;
 const DOCS = "https://www.dropbox.com/developers/documentation/http/documentation";
 /** @type {StoreFacts} */
 const FACTS = {
@@ -97,6 +100,7 @@ const answering = (what, fn) => (...a) => new Pending(work.during(Promise.resolv
 const saving = (what, fn) => (...a) => new Pending(work.during(Promise.resolve().then(() => fn(...a)).then((v) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (ok(v))),
   (e) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (met(e)))), "dropbox " + what));
 
+const SUMS = "rauntruth-dropbox-sums", PLACES = "rauntruth-dropbox-places";
 /** @param {string} id */
 const isLink = (id) => id.startsWith("https://");
 /** @param {string} path */
@@ -152,9 +156,9 @@ function dropboxOn(connection) {
     if (tell) tell(kind, v); else early.push([kind, v]);
   };
   // each image's SHA-256, by the sum Dropbox says of its contents: Dropbox gives none itself, so the page works it out of what it reads
-  const sums = /** @type {ReturnType<typeof keptMap<string>>} */ (keptMap("rauntruth-dropbox-sums", 3000));
+  const sums = /** @type {ReturnType<typeof keptMap<string>>} */ (keptMap(SUMS, 3000));
   // the place under a link of each image opened through it, so one opened again on a later visit is found
-  const opened = /** @type {ReturnType<typeof keptMap<Through>>} */ (keptMap("rauntruth-dropbox-places", 300));
+  const opened = /** @type {ReturnType<typeof keptMap<Through>>} */ (keptMap(PLACES, 300));
 
   // ---- one request ----
   const token = async () => {
@@ -172,9 +176,11 @@ function dropboxOn(connection) {
     let renewed = false;
     for (let waited = 0; ; ) {
       const headers = { authorization: "Bearer " + await token(), ...(content ? { "dropbox-api-arg": said, ...(body ? { "content-type": "application/octet-stream" } : {}) } : { "content-type": "application/json" }), ...(range ? { range } : {}) };
+      if (writes) just.clear();
       const end = watch(writes);
       let r;
       try { r = await fetchOnline((content ? CONTENT : API) + route, { method: "POST", headers, signal, ...(body ? { body: await body.arrayBuffer() } : content ? {} : { body: JSON.stringify(arg) }) }); end(); } catch (e) { end(missing ? undefined : e); throw e; }
+      if (writes) just.clear();
       if (r.ok) { say(kind, id, r.status); return r; }
       const text = await r.text();
       /** @type {{ error_summary?: string, error?: { retry_after?: number, ".tag"?: string } }} */
@@ -200,6 +206,19 @@ function dropboxOn(connection) {
   const asked = async (route, arg, of, ask) => (await call(route, arg, of, ask)).json();
   /** @template T @param {Promise<T>} asking @returns {Promise<T | null>} null where it is not there */
   const orGone = (asking) => asking.catch((e) => { if (classify(e).kind === "missing") return null; throw e; });
+
+  // what was just asked of Dropbox, answering what asks the same within so many ms of it. Any write asked for ends them all
+  /** @type {Map<string, { asked: number, answer: Promise<unknown> }>} */
+  const just = new Map();
+  /** @template T @param {string} key @param {number} within @param {() => Promise<T>} ask @returns {Promise<T>} */
+  function justAsked(key, within, ask) {
+    const had = just.get(key);
+    if (had && Date.now() - had.asked < within) return /** @type {Promise<T>} */ (had.answer);
+    const now = { asked: Date.now(), answer: ask() };
+    just.set(key, now);
+    now.answer.catch(() => { if (just.get(key) === now) just.delete(key); });
+    return now.answer;
+  }
 
   // ---- where an item is ----
   // the links of studies, whose folders an id not found otherwise may be in
@@ -236,8 +255,8 @@ function dropboxOn(connection) {
     while (page.has_more) { const { cursor } = page; page = await fewReads(() => asked("files/list_folder/continue", { cursor }, of)); all.push(...page.entries); }
     return all.map((e) => learn(e, arg.shared_link ? { link: arg.shared_link.url, path: `${arg.path}/${e.name}` } : undefined));
   }
-  /** @param {string} path @param {string} [id] @returns {Promise<Entry>} */
-  const details = async (path, id = path) => learn(await fewReads(() => asked("files/get_metadata", { path }, { kind: "details", id })));
+  /** @param {string} path @param {string} [id] @param {boolean} [fresh] @returns {Promise<Entry>} */
+  const details = (path, id = path, fresh = false) => justAsked("details " + path, fresh ? TOGETHER : MOMENT, async () => learn(await fewReads(() => asked("files/get_metadata", { path }, { kind: "details", id }))));
   /** @param {string} link @returns {Promise<Root>} */
   function rootOf(link) {
     const had = roots.get(link);
@@ -313,10 +332,12 @@ function dropboxOn(connection) {
     if (!e) throw refused(409, "path/not_found/", "file");
     return e;
   }
-  /** @param {string} id @returns {Promise<Entry & { linked?: boolean }>} */
-  const told = (id) => reached(id, (own) => details(own, id), async (at) => ({ ...(at.path ? await toldThrough(at) : { id, name: (await rootOf(at.link)).name, ".tag": kindOfLink(at.link) }), linked: true }));
-  /** @param {string} id @returns {Promise<Entry[]>} */
-  const entries = (id) => reached(id, (own) => listing({ path: own }, id), (at) => entriesThrough(at, id));
+  /** @param {string} id @param {boolean} [fresh] @returns {Promise<Entry & { linked?: boolean }>} */
+  const told = (id, fresh = false) => reached(id, (own) => details(own, id, fresh), async (at) => ({ ...(at.path ? await toldThrough(at) : { id, name: (await rootOf(at.link)).name, ".tag": kindOfLink(at.link) }), linked: true }));
+  // a folder's listing answers each question about it that one act of the person's asks: Dropbox finds no file by its name, so each
+  // would list the folder whole again
+  /** @param {string} id @param {boolean} [fresh] @returns {Promise<Entry[]>} */
+  const entries = (id, fresh = false) => justAsked("entries " + id, fresh ? TOGETHER : MOMENT, () => reached(id, (own) => listing({ path: own }, id), (at) => entriesThrough(at, id)));
   // the ids the page may hold a folder by, of its path in the person's own Dropbox
   /** @param {string} path @returns {Promise<string[]>} */
   const idsAt = async (path) => {
@@ -390,18 +411,18 @@ function dropboxOn(connection) {
   // how far a file had come, and what Dropbox says of its contents
   /** @param {Entry} e */
   const seen = (e) => ({ sha: e.content_hash ? sums.get(e.content_hash) ?? null : null, check: blocksCheck(e.content_hash), version: null, head: e.rev ?? null });
-  /** @param {string} id @param {string} accept @returns {Promise<ListedFile[]>} */
-  async function list(id, accept) {
-    const opens = accepts(accept), all = await entries(id), images = all.filter((e) => !isFolder(e) && opens(e.name));
+  /** @param {string} id @param {string} accept @param {{ fresh?: boolean }} [o] @returns {Promise<ListedFile[]>} */
+  async function list(id, accept, { fresh } = {}) {
+    const opens = accepts(accept), all = await entries(id, fresh), images = all.filter((e) => !isFolder(e) && opens(e.name));
     const pairs = new Set(images.filter((e) => isVsi(e.name)).map((e) => `_${e.name.replace(/\.vsi$/i, "")}_`));
     return [...all.filter((e) => isFolder(e) && !pairs.has(e.name)), ...images].map((e) => ({ id: e.id, name: e.name, folder: isFolder(e),
       size: isVsi(e.name) ? null : e.size ?? null, created: e.server_modified ? new Date(e.server_modified) : null, preview: null, sha: seen(e).sha }))
       .sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name));
   }
-  /** @param {string} id @returns {Promise<StoreItem[]>} */
-  const all = async (id) => (await entries(id)).map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), size: e.size ?? null, modified: e.server_modified ?? null, properties: {}, preview: null, ...seen(e) }));
-  /** @param {string} folder @param {readonly string[]} wanted @returns {Promise<NamedEntry[]>} */
-  const named = async (folder, wanted) => (await entries(folder)).filter((e) => wanted.includes(e.name))
+  /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<StoreItem[]>} */
+  const all = async (id, { fresh } = {}) => (await entries(id, fresh)).map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), size: e.size ?? null, modified: e.server_modified ?? null, properties: {}, preview: null, ...seen(e) }));
+  /** @param {string} folder @param {readonly string[]} wanted @param {{ fresh?: boolean }} [o] @returns {Promise<NamedEntry[]>} */
+  const named = async (folder, wanted, { fresh } = {}) => (await entries(folder, fresh)).filter((e) => wanted.includes(e.name))
     .map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), modified: e.server_modified ?? null, by: null, ...seen(e) }));
   /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
   const readable = (ids) => Promise.all(ids.map((id) => told(id).then(() => true, (e) => { const o = classify(e); if (o.kind === "missing" || (o.kind === "denied" && o.why === "view")) return false; throw e; })));
@@ -415,8 +436,8 @@ function dropboxOn(connection) {
     })))]);
     return { readable: may, named: found };
   }
-  /** @param {string} id */
-  const name = async (id) => (await told(id)).name;
+  /** @param {string} id @param {{ fresh?: boolean }} [o] */
+  const name = async (id, { fresh } = {}) => (await told(id, fresh)).name;
   /** @param {readonly string[]} ids @returns {Promise<(string | null)[]>} */
   const namesOf = (ids) => Promise.all(ids.map((id) => orGone(name(id))));
   /** @param {string} id @returns {Promise<string | null>} */
@@ -438,7 +459,7 @@ function dropboxOn(connection) {
   /** @param {string} id @returns {Promise<Sharing>} */
   async function permissions(id) {
     const e = await told(id), link = linkOver(id), root = link ? await rootOf(link) : null, shared = e.sharing_info?.shared_folder_id ?? e.sharing_info?.parent_shared_folder_id;
-    const { users = [] } = shared ? await asked("sharing/list_folder_members", { shared_folder_id: shared, limit: 1000 }, { kind: "sharing", id, what: "sharing" }) : {};
+    const { users = [] } = shared ? await justAsked("members " + shared, MOMENT, () => asked("sharing/list_folder_members", { shared_folder_id: shared, limit: 1000 }, { kind: "sharing", id, what: "sharing" })) : {};
     /** @type {Record<string, string>} */
     const roles = { owner: "Owner", editor: "Can edit", viewer: "Can view", viewer_no_comment: "Can view" };
     return { link: root?.open ? { edits: root.edits, grant: "" } : null,
@@ -501,6 +522,7 @@ function dropboxOn(connection) {
   };
   return {
     kind: KIND, classify, wait, facts: FACTS, connection,
+    keeps: { [CONNECTED]: "Your Dropbox connection", [SUMS]: "Checksums of images opened from Dropbox", [PLACES]: "Where images opened by a Dropbox link are" },
     label: "Dropbox", short: "Dropbox",
     logo: { id: "dropbox-logo", symbol: html`<symbol id="dropbox-logo" viewBox="0 0 24 21"><path fill="#0061ff" d="M6 .5l6 3.8-6 3.8-6-3.8zM18 .5l6 3.8-6 3.8-6-3.8zM0 11.9l6-3.8 6 3.8-6 3.8zM18 8.1l6 3.8-6 3.8-6-3.8zM6 17l6-3.8 6 3.8-6 3.8z"/></symbol>` },
     words: {

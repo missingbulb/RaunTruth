@@ -17,7 +17,7 @@ const { registry, systems } = await page("systems.js"), { storeWait } = await pa
 function made(kind) {
   const asked = [], wrote = [];
   let watch = () => {};
-  return { kind, asked, wrote, label: kind, wait: storeWait(kind, 60000), signedAs: null, use(s) { this.signedAs = s; }, watched: (w) => { watch = w; }, begins: () => watch(false, "a file"),
+  return { kind, asked, wrote, label: kind, ready: true, wait: storeWait(kind, 60000), signedAs: null, use(s) { this.signedAs = s; }, watched: (w) => { watch = w; }, begins: () => watch(false, "a file"),
     received: () => asked.length, cite: (src) => ({ [kind]: src.id }), study: (m) => ({ root: m?.root ?? null }),
     writer: () => ({ share: (id) => { wrote.push(id); return new Pending(Promise.resolve(new Answer(ok(undefined)))); } }),
     parse: (text) => { const m = text.match(new RegExp(`^https://${kind}\\.example/(\\w+)$`)); return m ? { kind: "folder", id: m[1] } : null; },
@@ -59,6 +59,13 @@ const ways = { rootless: places(), first: chosen.kind };
 chosen.pick("birch"); ways.picked = chosen.kind;
 free = A; ways.rooted = places(); chosen.pick("birch"); ways.stays = chosen.kind;
 
+// its functions taken out before the study came in, as a part of the page keeps them
+let late = null;
+const [acme4, birch4] = [made("acme"), made("birch")], early = studyStore(registry([acme4, birch4]), () => late), { name } = early, { share } = early.writer({});
+late = B;
+await name("n").orThrow(); await share("s").orThrow();
+const taken = { asked: [acme4.asked, birch4.asked], wrote: [acme4.wrote, birch4.wrote] };
+
 // the listed studies, asked each of its own system
 const [acme3, birch3] = [made("acme"), made("birch")], listed = registry([acme3, birch3]).byStore([{ id: "one", root: A.root }, { id: "two", root: B.root }, { id: "none" }, { id: "three", root: "https://acme.example/closed3" }]);
 const list = { members: await members(listed), asked: [acme3.asked, birch3.asked] };
@@ -72,7 +79,7 @@ console.log("storage-systems: " + JSON.stringify({
   kept: [{ kind: "birch" }, {}, { kind: "gone" }].map((e) => kindOf(two.ofKept(e))),
   names, asked: [acme.asked, birch.asked], sameLayer: two.store(acme) === two.store(acme),
   shown: { labels, waits, opens, sources, pasted, heard, asked: [acme2.asked, birch2.asked], wrote: [acme2.wrote, birch2.wrote], signedAs: [acme2, birch2].map((s) => s.signedAs?.who), received: follow.received() },
-  list, ways, waiting: [two.store(acme).wait.on(), two.store(birch).wait.on()],
+  list, ways, taken, waiting: [two.store(acme).wait.on(), two.store(birch).wait.on()],
   own: systems.all.map((s) => ({ kind: s.kind, facts: s.facts, waitKey: s.wait.key, others: systems.all.filter((o) => o !== s).map((o) => !!o.parse(s.sharing.link("folder", ids(s).folder))),
     parsed: ["file", "folder"].map((kind) => s.parse(s.sharing.link(kind, ids(s)[kind]))) })),
 }));
