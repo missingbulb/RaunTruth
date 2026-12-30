@@ -61,7 +61,7 @@ await aspect(page, "permissions"); await aspect(page, "permissions"); await chec
 const LINK = "Anyone with the link", NAMED = "Restricted";
 const asked = (page) => look(page, () => {
   const text = (q) => [...document.querySelectorAll(`#sharing-dlg ${q}`)].filter((e) => e.checkVisibility()).map((e) => e.textContent);
-  return { open: $("#sharing-dlg").open, title: text("h2").join(), people: text("#sharing-dlg-people li").sort(), access: text(".general strong"),
+  return { open: $("#sharing-dlg").open, title: text("h2").join(), people: [...document.querySelectorAll("#sharing-dlg-people li")].map((l) => [l.querySelector(".who > span"), l.querySelector(".role")].map((e) => e.textContent).join(": ")).sort(), access: text(".general strong"),
     roles: text(".general .role"), inside: text("#sharing-dlg-inside").join() };
 });
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
@@ -87,7 +87,7 @@ await page.click("#sharing-corrections .sharing-fix");
 let ask = await asked(page);
 await check(ask.open && ask.title === "Change sharing of the study's root" && ask.access.join() === `${LINK},${NAMED}` && ask.roles.join() === "Viewer",
   "Fix opens a dialog of the item's sharing, its general access before and after", ask);
-await check(JSON.stringify(ask.people) === JSON.stringify([`${EMAIL} (you)Editor`, `${Y}Viewer`].sort()), "and of each person who keeps access, and as what", ask.people);
+await check(ask.people.join() === `${EMAIL} (you): Editor`, "and of each person who keeps access, and as what", ask.people);
 await check(/"Data" folder, the settings file and the index file/.test(ask.inside) && /stay open/.test(ask.inside), "it says that the items inside stay open by link", ask.inside);
 await page.click("#sharing-dlg-cancel");
 await check(!(await asked(page)).open && await look(page, () => document.activeElement?.classList.contains("sharing-fix")), "Cancel closes it, the keyboard back on the Fix");
@@ -203,11 +203,12 @@ await check(s.corrections.length === 1 && s.corrections[0].change === "Share it 
 dataFolder.public();
 
 // items with no link of their own lose the root's: the one press shares each by link again, as the dialog says
-await reseeded(page, { root: "link", writing: [EMAIL, Y] }, () => { for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
+await reseeded(page, { root: "link", writing: [EMAIL, Y] }, () => { studyRoot.readableBy(Y); studyRoot.public(); for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
 await check(/"Data" folder, the settings file and the index file/.test(ask.inside), "the dialog says each keeps its link", ask);
+await check(ask.people.join() === [`${EMAIL} (you): Editor`, `${Y}: Viewer`].sort().join(), "and everyone named on the item, who keeps access", ask.people);
 await page.click("#sharing-dlg-go");
 await settled(page, both);
 s = await shown(page);

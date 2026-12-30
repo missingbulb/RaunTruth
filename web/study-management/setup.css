@@ -117,29 +117,37 @@
 .sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
 .sharing-correction p { margin: 2px 0; }
 .sharing-correction img { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: var(--r-chip); }
-/* a sharing Fix's dialog: a card for each item that changes, who may open it before and after side by side, then the rest in one quiet list */
-#sharing-dlg { width: min(640px, calc(100vw - 32px)); padding: 24px; }
+/* a sharing Fix's dialog, laid out as Google Drive's own: the people, then the general access as it was, struck out, over what it becomes */
+#sharing-dlg { width: min(560px, calc(100vw - 32px)); padding: 24px; border-radius: 16px; }
+#sharing-dlg h2 { margin: 0 0 20px; font-size: 22px; font-weight: 400; }
+#sharing-dlg h3 { margin: 0 0 6px; font-size: var(--fs-10); font-weight: 600; }
 #sharing-dlg ul { list-style: none; margin: 0; padding: 0; }
-#sharing-dlg > ul { display: grid; gap: 16px; margin-top: 18px; }
-#sharing-dlg-changes > li { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
-#sharing-dlg-changes strong { grid-column: 1 / -1; }
-#sharing-dlg .to { justify-self: center; width: 9px; height: 14px; background: var(--dim); -webkit-mask: var(--right-mark) center / contain no-repeat; mask: var(--right-mark) center / contain no-repeat; }
-#sharing-dlg .share-says { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; }
-#sharing-dlg .share-says::before { content: ""; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--who) center / contain no-repeat; mask: var(--who) center / contain no-repeat; }
-#sharing-dlg :is(.before, .after) { align-self: stretch; align-content: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); }
-#sharing-dlg :is(.before, .after)::before { grid-row: 1 / 3; width: 24px; height: 24px; }
-#sharing-dlg .share-says small { grid-column: 2; font-size: var(--fs-4); color: var(--dim); }
+#sharing-dlg-people { max-height: 30vh; overflow-y: auto; }
+#sharing-dlg li { display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+#sharing-dlg .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+#sharing-dlg strong { font-weight: 600; }
+#sharing-dlg small { font-size: var(--fs-6); color: var(--dim); }
+#sharing-dlg .role { color: var(--dim); }
+#sharing-dlg .face { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--on-accent); background: var(--accent); }
+#sharing-dlg ul + h3 { margin-top: 20px; }
+#sharing-dlg-general { display: grid; gap: 8px; }
+#sharing-dlg .general { position: relative; padding: 12px 14px; border: 1px solid transparent; border-radius: 12px; }
+#sharing-dlg .general .face::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--who) center / contain no-repeat; mask: var(--who) center / contain no-repeat; }
+#sharing-dlg [data-access=link] { --who: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'/%3E%3C/svg%3E"); }
+#sharing-dlg [data-access=link] .face { color: var(--done-ink); background: color-mix(in srgb, var(--done-ink) 20%, var(--panel)); }
+#sharing-dlg [data-access=named] { --who: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z'/%3E%3C/svg%3E"); }
+#sharing-dlg [data-access=named] .face { color: var(--text); background: color-mix(in srgb, var(--dim) 25%, var(--panel)); }
 #sharing-dlg .before { color: var(--dim); }
-#sharing-dlg .after { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-weight: 600; }
-#sharing-dlg .after::before { background: var(--accent); }
-#sharing-dlg .after small { font-weight: normal; }
-#sharing-dlg-stays { margin-top: 20px; font-size: var(--fs-8); color: var(--dim); }
-#sharing-dlg-stays h3 { margin: 0 0 4px; font-size: inherit; font-weight: 600; }
-#sharing-dlg-same > li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
-#sharing-dlg .hint { margin: 14px 0 18px; }
-#sharing-dlg [data-access] { --who: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.6.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.6-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'/%3E%3C/svg%3E"); }
-#sharing-dlg [data-access=named] { --who: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.8 3.5 5.4'/%3E%3C/svg%3E"); }
-#sharing-dlg [data-access=unknown] { --who: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.7M12 16.8v.1'/%3E%3C/svg%3E"); }
+#sharing-dlg .before strong { font-weight: 400; text-decoration: line-through; }
+#sharing-dlg .before .face { opacity: .6; }
+#sharing-dlg .after { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+#sharing-dlg .when { order: -1; width: 46px; font-size: var(--fs-6); color: var(--dim); }
+#sharing-dlg .after .when { color: var(--accent); font-weight: 600; }
+#sharing-dlg-inside { display: grid; grid-template-columns: 22px 1fr; gap: 14px; align-items: center; margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+#sharing-dlg-inside[hidden] { display: none; }
+#sharing-dlg-inside::before { content: ""; height: 22px; background: var(--accent); --info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z'/%3E%3C/svg%3E"); -webkit-mask: var(--info) center / contain no-repeat; mask: var(--info) center / contain no-repeat; }
+#sharing-dlg .dlg-row { margin-top: 24px; }
+#sharing-dlg .dlg-row button { min-height: 38px; padding: 0 22px; border-radius: 19px; }
 /* the members' Open Image over Setup (req/setup/images-models/as-members): the page behind out of focus, so it reads as a view of theirs */
 #remote-dlg::backdrop { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 #people-list li { padding: 2px 0; overflow-wrap: anywhere; }

@@ -5,7 +5,8 @@
 // point is dragged or a colour is being picked, so a caller may fold a burst into one redraw. el is the page's element
 // helper, handed in because this folder reaches nothing outside itself. withRow(channel, k, {row, pick}) may return rows
 // to put under that channel's row; added are elements to put after the last row. idPrefix goes before each checkbox's id, so that
-// two mounts on one page keep their labels apart; first is the place, from 0, of the first of channels among the image's.
+// two mounts on one page keep their labels apart; naming(channel, k, renamed) may return the element naming the channel in its label's
+// place, which calls renamed(name) as it does; first is the place, from 0, of the first of channels among the image's.
 /** @import { Channel } from "./channels.js" */
 /**
  * @typedef {Channel & { on: boolean, base: { black: number, white: number } }} RowChannel
@@ -16,26 +17,30 @@
  * @template {RowChannel} R
  * @param {{
  *   host: Element, channels: R[], el: MakeElement,
- *   onChange?: (change: RowChange, how: { soon: boolean }) => void, withRow?: ((channel: R, k: number, parts: { row: HTMLDivElement, pick: HTMLInputElement }) => Node[] | null | undefined) | null, added?: Node[], idPrefix?: string, first?: number,
+ *   onChange?: (change: RowChange, how: { soon: boolean }) => void, withRow?: ((channel: R, k: number, parts: { row: HTMLDivElement, pick: HTMLInputElement }) => Node[] | null | undefined) | null, added?: Node[], idPrefix?: string, naming?: ((channel: R, k: number, renamed: (name: string) => void) => HTMLElement) | null, first?: number,
  * }} options
  */
-export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "", first = 0 }) {
+export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "", naming = null, first = 0 }) {
   // redrawn whole: each row listens for its own channel, which a kept row would go on changing
   host.replaceChildren(...channels.flatMap((c, i) => {
     const k = first + i;
     const row = el("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
     const box = el("input", { type: "checkbox", className: "eye-check", id: `${idPrefix}show-${k}`, checked: c.on });
-    const pick = el("input", { type: "color", "data-log": `colour-${k}`, value: c.colour, help: "The colour " + c.name + " is shown in" });
-    pick.setAttribute("aria-label", c.name + " colour");
+    const pick = el("input", { type: "color", "data-log": `colour-${k}`, value: c.colour });
     const name = el("span", { className: "ch-name" });
-    name.append(el("label", { htmlFor: box.id, textContent: c.name, help: c.name }));
     if (c.about) name.append(el("span", { className: "help", tabIndex: 0, textContent: "?", help: c.about }));
     if (c.fileName) name.append(el("span", { className: "from-file", textContent: c.fileName, help: `The file calls this channel ${c.fileName}` }));
     const levels = el("div", { className: "levels", help: "Black and white points: below the black one is dark, above the white one full colour. Double click to put them back." });
     const black = el("input", { type: "range", className: "black", "data-log": `black-${k}`, min: 0, max: 255, value: c.black });
     const white = el("input", { type: "range", className: "white", "data-log": `white-${k}`, min: 0, max: 255, value: c.white });
-    black.setAttribute("aria-label", c.name + " black point"); white.setAttribute("aria-label", c.name + " white point");
+    const renamed = (/** @type {string} */ to) => {
+      pick.dataset.help = "The colour " + to + " is shown in"; pick.setAttribute("aria-label", to + " colour");
+      black.setAttribute("aria-label", to + " black point"); white.setAttribute("aria-label", to + " white point");
+      if (naming) box.setAttribute("aria-label", "Show " + to);
+    };
+    renamed(c.name);
+    name.prepend(naming?.(c, k, renamed) ?? el("label", { htmlFor: box.id, textContent: c.name, help: c.name }));
     const bubble = el("span", { className: "bubble", hidden: true });
     levels.append(black, white, bubble);
     // the value of the point being dragged, or holding the keyboard's focus, above it

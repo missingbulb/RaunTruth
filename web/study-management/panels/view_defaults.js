@@ -45,8 +45,8 @@ export function panel(lent) {
     pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), differ = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
   // what the images said when they were last asked, for as long as the study is on show
   let /** @type {Guess | null} */ guessed = null;
-  // each channel's block, in their order: its control, and its name and description under it
-  const /** @type {{ block: HTMLElement, control: HTMLElement, fields: HTMLElement }[]} */ blocks = [];
+  // each channel's block, in their order: its control, its name in it, and its description under it
+  const /** @type {{ block: HTMLElement, control: HTMLElement, name: HTMLInputElement, fields: HTMLElement }[]} */ blocks = [];
   const say = refusal(msg);
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
     /** @type {Spacing | null} */ spacing = null;
@@ -76,40 +76,44 @@ export function panel(lent) {
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
   });
+  // what channel k is called while the study names it nothing: by the colour its row shows
+  const unnamed = (/** @type {number} */ k) => resolve(declared.map((d, j) => (j === k ? { ...d, name: undefined, colour: chans[k].colour } : d)), null, declared.length)[k].name;
+  // a field for what the study says of channel k, saved once entered; emptied, the study says nothing of it
+  /** @param {HTMLInputElement} input @param {number} k @param {"name" | "about"} key @param {(value: string) => void} typed */
+  function field(input, k, key, typed) {
+    const what = key === "name" ? "name" : "description";
+    input.setAttribute("aria-label", `${key === "name" ? "Name" : "Description"} of channel ${k + 1}`);
+    input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
+    // the field on the page, which a later draw may keep in place of this one
+    input.oninput = (e) => typed(/** @type {HTMLInputElement} */ (e.currentTarget).value.trim());
+    input.onchange = async (e) => {
+      const on = /** @type {HTMLInputElement} */ (e.currentTarget), value = on.value.trim(), was = declared[k][key] ?? "";
+      if (value === was) { on.value = was; typed(was); return; }
+      const next = declared.map((d, j) => (j === k ? { ...d, [key]: value || undefined } : d));
+      if (!(await keep(next, `Saved the channel ${what} to the study.`))) { on.value = was; typed(was); }
+    };
+  }
   /** @param {number} k */
-  const fieldsOf = (k) => {
-    const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
-    const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
-    name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
-    if (guessed?.words.length) name.setAttribute("list", "view-words");
-    name.placeholder = "Name"; about.placeholder = "Description";
-    for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
-      input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
-      // the field on the page, which a later draw may keep in place of this one
-      input.oninput = (e) => tell(k, { [key]: /** @type {HTMLInputElement} */ (e.currentTarget).value.trim() });
-      input.onchange = async (e) => {
-        const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
-        if (value === was || (key === "name" && !value)) { field.value = was; tell(k); return; }
-        const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) { field.value = was; tell(k); }
-      };
-    }
-    return [name, about];
-  };
-  // channel k's control naming and describing it as the study says, or as typed so far
-  /** @param {number} k @param {StudyChannel} [typed] */
-  function tell(k, typed = {}) {
-    const { name, about } = resolve(declared.map((d, j) => (j === k ? { ...d, ...typed } : d)), null, declared.length)[k];
-    if (chans[k].name === name && chans[k].about === about) return;
-    Object.assign(chans[k], { name, about });
-    row(k);
+  function aboutOf(k) {
+    const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", placeholder: "Description", autocomplete: "off" });
+    field(about, k, "about", (value) => { if (chans[k].about !== value) { chans[k].about = value; row(k); } });
+    return about;
   }
   // the rows, drawn again when a channel is coloured by depth or not, its colour picker then a palette picker
   const rows = () => chans.forEach((_, k) => row(k));
   /** @param {number} k */
   function row(k) {
-    const { control } = blocks[k];
-    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
+    const { control, name } = blocks[k], held = document.activeElement === name ? [name.selectionStart, name.selectionEnd] : null;
+    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", withRow: depth.withRow,
+      onChange: () => { name.placeholder = unnamed(k); flush(); },
+      naming: (c, _, renamed) => {
+        field(name, k, "name", (value) => { c.name = value || unnamed(k); renamed(c.name); });
+        name.placeholder = unnamed(k);
+        if (guessed?.words.length) name.setAttribute("list", "view-words"); else name.removeAttribute("list");
+        return name;
+      } });
+    // the row is made anew around the field a person may be typing in
+    if (held) { name.focus(); name.setSelectionRange(held[0], held[1]); }
     for (const i of control.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
   }
   // a block for each channel, those there kept
@@ -117,8 +121,9 @@ export function panel(lent) {
     while (blocks.length > chans.length) blocks.pop()?.block.remove();
     while (blocks.length < chans.length) {
       const control = el_("div", { className: "view-control" }), fields = el_("div", { className: "set-row view-field" }), block = el_("div", { className: "view-channel" });
+      const name = Object.assign(document.createElement("input"), { type: "text", className: "view-name", autocomplete: "off" });
       block.append(control, fields); host.append(block);
-      blocks.push({ block, control, fields });
+      blocks.push({ block, control, name, fields });
     }
   }
   function draw() {
@@ -126,13 +131,14 @@ export function panel(lent) {
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     layOut();
+    blocks.forEach(({ name }, k) => { if (document.activeElement !== name) name.value = declared[k].name ?? ""; });
     // drawn first, so that a channel's depth the study leaves to the page is started as the palette the row shows
     rows();
     started = asShown();
-    blocks.forEach(({ fields }, k) => redraw(fields, ...fieldsOf(k)));
+    blocks.forEach(({ fields }, k) => { redraw(fields, aboutOf(k)); });
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
-    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll(".view-field input"))]) i.disabled = !editable();
+    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll("input[type=text]"))]) i.disabled = !editable();
     say.clear(step);
     drawImages();
   }

@@ -5479,8 +5479,12 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**: the preview is a plain drawing, not one of the study's images. Approved by the owner on 2026-12-15: the section's name and the two hover helps' words. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
+- `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control, each channel named in it, setting how each first shows, and the z-distance.
   <details>
+
+  Changed by the owner on 2026-12-30. A channel's name is typed in its control, in the name's own place, and its
+  description alone in the field under it. Unnamed, the field offers what the channel is called without a name, its
+  colour; emptied, the study names it nothing. A description, as it is typed, puts the (?) by the name.
 
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
   then its name and description, which the control shows as they are typed. A line under the title says that these
@@ -5547,12 +5551,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction; Fix shows every item's sharing before and after, and changes it only once the owner confirms.
+- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction; Fix shows the item's sharing before and after, and changes it only once the owner confirms.
   <details>
 
-  Changed by the owner on 2026-12-30. A Fix opens a dialog, in place of the line that asked in the list: each item the
-  change alters as a card, who may open it **Before** and **After** side by side, then the items that stay the same with
-  who may open them. Taking the link off the root may take it off the items inside it too, so the one press then reads
+  Changed by the owner on 2026-12-30. A Fix opens a dialog of the one item it changes, in place of the line that asked in
+  the list, laid out in the words and pictures of Drive's own sharing dialog: the people with access, each with their
+  role, then the general access, Restricted (a lock) or Anyone with the link (a globe), as it is **Before**, struck out,
+  over what it becomes **After**, framed. **Tentative**: under them, a note naming the items inside that stay open by
+  link, and why. Taking the link off the root may take it off the items inside it too, so the one press then reads
   the sharing of each item the link opened, the data folders and the index file as the settings file before, and shares
   by link to view each that lost it (approved as network calls by the owner, 2026-12-30: one read an item, one change
   an item that lost its link). One refused leaves the rest, and shows as its own correction. An item the link did not

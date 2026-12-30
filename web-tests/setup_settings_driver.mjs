@@ -131,9 +131,14 @@ await section("Image View Defaults", async () => {
     const bare = document.createElement("div"); document.body.append(bare);
     const channels = resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     channelRows({ host: bare, el, channels, withRow: depthPickers({ levels: () => channels, changed: () => {} }).withRow });
-    const strip = (h) => h.replace(/ (id|for|data-help-id|aria-describedby)="[^"]*"/g, "");
-    const mine = [...document.querySelectorAll("[data-panel=view_defaults] .channel")].map((r) => strip(r.outerHTML)).join("");
-    const theirs = [...bare.querySelectorAll(".channel")].map((r) => strip(r.outerHTML)).join("");
+    // but for the name, a field here and the eye's label there
+    const strip = (row) => {
+      const r = row.cloneNode(true);
+      r.querySelector(".ch-name").firstChild.remove(); r.querySelector(".eye-check").removeAttribute("aria-label");
+      return r.outerHTML.replace(/ (id|for|data-help-id|aria-describedby)="[^"]*"/g, "");
+    };
+    const mine = [...document.querySelectorAll("[data-panel=view_defaults] .channel")].map(strip).join("");
+    const theirs = [...bare.querySelectorAll(".channel")].map(strip).join("");
     bare.remove();
     return { equal: mine === theirs, mine, theirs };
   });

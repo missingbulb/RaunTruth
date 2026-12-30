@@ -1,7 +1,7 @@
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what a study's stage needs of its sharing in the store, the
 // corrections that make it so, and who holds which of the three levels. The rules and the reading of the levels are plain
 // functions of what the store lists (permissions); the panel draws them and changes one item's sharing only when the owner
-// presses that correction's Fix and confirms, shown every item's sharing before and after.
+// presses that correction's Fix and confirms, shown the item's sharing before and after.
 "use strict";
 import { CONNECTION } from "../base/connection.js";
 import { work } from "../base/pending.js";
@@ -117,34 +117,21 @@ export function holders(items) {
     .filter((m) => m.sees || m.submits || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
 }
 
-// who an item's sharing lets in: the people named on it alone, or anyone with the link and what they may do
-/** @typedef {"named" | "view" | "edit" | "unknown"} Access */
-/** @type {Record<Access, string>} */
-const SAYS = { named: "Named people only", view: "Anyone with the link can view", edit: "Anyone with the link can edit", unknown: "Not known" };
-/** @param {readonly Permission[] | null} perms @returns {Access} */
-function access(perms) {
-  if (!perms) return "unknown";
-  const link = perms.filter((p) => p.type === "anyone");
-  return !link.length ? "named" : link.some((p) => WRITES.includes(p.role)) ? "edit" : "view";
-}
+// what Drive calls who may open an item beyond the people named on it, and what one named on it may do
+const GENERAL = {
+  link: { name: "Anyone with the link", view: "Anyone on the internet with the link can view", edit: "Anyone on the internet with the link can edit" },
+  named: { name: "Restricted", says: "Only people with access can open with the link" },
+};
+/** @type {Record<string, string>} */
+const ROLES = { owner: "Owner", organizer: "Manager", fileOrganizer: "Content manager", writer: "Editor", commenter: "Commenter", reader: "Viewer" };
 
 // the items read by the link the root holds, which taking it off the root may take off them too: each that the link opens now
 /** @param {Correction} c @param {readonly SharedItem[]} items */
 const linkedBeside = (c, items) => (c.kind === "root" && c.how === "unshare" ? items.filter((i) => i.id !== c.id && i.perms?.some((p) => p.type === "anyone")) : []);
 
-// each item's sharing before a correction and after it. An item holds what its folder's sharing gives it: the root's link opens
-// every item, and one that loses it with the root is shared by link to view
-/** @param {Correction} c @param {readonly SharedItem[]} items @returns {{ label: string, before: Access, after: Access }[]} */
-export function foreseen(c, items) {
-  const kept = linkedBeside(c, items);
-  return items.map((i) => {
-    const before = access(i.perms);
-    let after = before;
-    if (i.id === c.id) after = c.how === "share" ? "view" : "named";
-    else if (kept.includes(i) || (c.kind === "root" && c.how === "share" && before === "named")) after = "view";
-    return { label: i.label, before, after };
-  });
-}
+// the things named one after another, the last after an "and"
+const listed = (/** @type {readonly string[]} */ all) => (all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`);
+const midway = (/** @type {string} */ label) => label.replace(/^The /, "the ");
 
 // ctx: what the shell lends it, named below where it is used
 /** @param {Lent} ctx */
@@ -243,16 +230,27 @@ export function sharingPanel(ctx) {
         [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean)));
   }
 
-  // a Fix pressed: every item's sharing as it is and as the change leaves it, and nothing changed until that is confirmed
+  // a Fix pressed: the item's sharing as it is and as the change leaves it, laid out as Drive's own dialog, and nothing changed until that
+  // is confirmed
   const ask = /** @type {HTMLDialogElement} */ ($("#sharing-dlg"));
   /** @param {Correction} c */
   function confirm(c) {
     asked = c;
-    const all = foreseen(c, last?.items ?? []), changes = all.filter((i) => i.before !== i.after), same = all.filter((i) => i.before === i.after);
-    const says = (/** @type {Access} */ a, /** @type {string} */ when) => el("span", { className: `share-says ${when}`, "data-access": a }, when && el("small", { textContent: when === "before" ? "Before" : "After" }), el("span", { textContent: SAYS[a] }));
-    redraw($("#sharing-dlg-changes"), ...changes.map((i) => el("li", {}, el("strong", { textContent: i.label }), says(i.before, "before"), el("i", { className: "to", "aria-hidden": "true" }), says(i.after, "after"))));
-    redraw($("#sharing-dlg-same"), ...same.map((i) => el("li", {}, el("span", { className: "item", textContent: i.label }), says(i.before, ""))));
-    /** @type {HTMLElement} */ ($("#sharing-dlg-stays")).hidden = !same.length;
+    const perms = last?.items.find((i) => i.id === c.id)?.perms ?? [], link = perms.filter((p) => p.type === "anyone"), edits = link.some((p) => WRITES.includes(p.role)), me = account.email();
+    $("#sharing-dlg-title").textContent = `Change sharing of ${midway(c.label)}`;
+    redraw($("#sharing-dlg-people"), ...perms.filter((p) => p.type !== "anyone").map((p) => {
+      const mail = p.emailAddress ?? "", name = p.name || mail || "Someone", you = !!mail && mail === me ? " (you)" : "";
+      return el("li", {}, el("span", { className: "face", "aria-hidden": "true", textContent: name[0].toUpperCase() }),
+        el("span", { className: "who" }, el("span", { textContent: name + you }), name !== mail && mail ? el("small", { textContent: mail }) : null), el("span", { className: "role", textContent: ROLES[p.role] ?? p.role }));
+    }));
+    /** @param {"before" | "after"} when @param {boolean} linked @param {boolean} [editing] */
+    const general = (when, linked, editing) => el("li", { className: `general ${when}`, "data-access": linked ? "link" : "named" }, el("span", { className: "face", "aria-hidden": "true" }),
+      el("span", { className: "who" }, el("strong", { textContent: linked ? GENERAL.link.name : GENERAL.named.name }), el("small", { textContent: linked ? GENERAL.link[editing ? "edit" : "view"] : GENERAL.named.says })),
+      linked ? el("span", { className: "role", textContent: editing ? "Editor" : "Viewer" }) : null, el("span", { className: "when", textContent: when === "before" ? "Before" : "After" }));
+    redraw($("#sharing-dlg-general"), general("before", link.length > 0, edits), general("after", c.how === "share"));
+    const inside = linkedBeside(c, last?.items ?? []).map((i) => midway(i.label)), note = $("#sharing-dlg-inside");
+    note.hidden = !inside.length;
+    note.textContent = inside.length ? `Inside it, ${listed(inside)} ${inside.length === 1 ? "stays" : "stay"} open to anyone with the link, to view: members and the lab read ${inside.length === 1 ? "it" : "them"} with no sign-in.` : "";
     ask.showModal();
   }
   $("#sharing-dlg-cancel").onclick = () => ask.close();
