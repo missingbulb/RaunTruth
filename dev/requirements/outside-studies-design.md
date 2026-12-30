@@ -102,8 +102,9 @@ Specified in #1879, which is the one place its design, decisions, budgets and st
 - **A study does not draw on the image.** It sends the shell a drawing in a standard form (SVG for 2D, a mask for
   pixels, glTF for 3D, drawn by a 3D library), coloured in the study's looks, and the shell shows it and does the
   picking.
-- **Drags** are built both ways in a first spike and chosen by the owner from the measurements.
-- **Shelves is switched off when it lands**, and comes back with #1880, which loads a study's non-Python libraries.
+- **Drags** are built both ways early in the work and chosen by the owner from the measurements.
+- **Shelves leaves the build first**, its tests with it, and comes back with #1880, which loads a study's non-Python
+  libraries.
 - **No study paints the image while it downloads**, and no check of a study's source is kept: the sandbox refuses.
 
 ### Pillar 4: the lab outside the repo
@@ -138,7 +139,7 @@ Specified in #1879, which is the one place its design, decisions, budgets and st
 | A message round trip to a frame is fast enough for clicks and drags | Not run | - | Unproven |
 | Large files pass into the sandbox without a copy | Not run | - | Unproven |
 | The studies' 2D layers can be sent as SVG and masks | Their files read, the drawing calls counted | Four of five draw SVG in 2D; two add pixel pictures | Not ported, not run |
-| A 3D library draws glTF over the shell's ray-cast stack | Not run | - | Unproven; #1879's spike |
+| A 3D library draws glTF over the shell's ray-cast stack | Not run | - | Unproven; #1879 measures it first |
 
 ## Gaps no pillar covers yet
 
@@ -158,7 +159,7 @@ Specified in #1879, which is the one place its design, decisions, budgets and st
 1. **The Drive search** for studies, a new network call (pillar 1).
 2. **What a new visitor with no link sees**: nothing, or a demo study.
 3. **Readable addresses** for the owner's own studies, kept as aliases or dropped.
-4. **Drags**: the glyph alone or the model too, chosen from the measurements of #1879's spike.
+4. **Drags**: the glyph alone or the model too, chosen from the measurements #1879 takes.
 5. **How long a study API version is kept alive** once a paper cites a study.
 6. **Whether outside labs' tricks and recipes come back** to the shared pool, and how.
 7. **The order of pillars 1, 2 and 4**, after the sandbox.
