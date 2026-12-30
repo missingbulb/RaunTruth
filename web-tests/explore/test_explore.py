@@ -155,12 +155,15 @@ def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     const step = (made) => ({ family, action: { kind: 'click', key: '#gt-undo' }, after: st(true),
       previous: { before: st(false), action: { kind: 'click', key: '#show-gt-added' },
         change: { controls: { added: [], removed: [], changed: made } } } });
-    console.log(JSON.stringify([ORACLES.reverts(step(['#show-gt-added'])).length, ORACLES.reverts(step(['#show-gt-added', '#eh-list'])).length]));
+    const made = step(['#show-gt-added', '#eh-list']), resumed = { ...made, previous: { ...made.previous, action: { kind: 'click', key: '#annotate-local' } } };
+    console.log(JSON.stringify([ORACLES.reverts(step(['#show-gt-added'])).length, ORACLES.reverts(made).length, ORACLES.reverts(resumed).length]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    view_toggle, history_made = json.loads(r.stdout)
+    view_toggle, history_made, resumed = json.loads(r.stdout)
     assert view_toggle == 0 and history_made == 1
+    # Resume brings a history back whole and adds nothing to it: Undo takes back its last edit (missingbulb/RaunTruth#1840)
+    assert resumed == 0
 
 
 def test_a_row_that_moves_in_its_list_is_not_a_control_lost_by_undo():

@@ -62,7 +62,7 @@
     {"family": "download the summary", "match": {"key": "^#summary-dl$"}, "must": ["download"], "writes": 0},
     {"family": "download the results", "match": {"key": "^#results-csv$"}, "may": ["download"], "writes": 0},
     {"family": "show results", "match": {"key": "^#results-show$"}, "may": ["html.*", "class.*", "open", "settings", "storage.*"], "writes": 0},
-    {"family": "undo", "match": {"key": "^#gt-undo$"}, "reverts": true, "after": "^#(eh-list|gt-undo)", "may": ["storage.*"], "writes": 0},
+    {"family": "undo", "match": {"key": "^#gt-undo$"}, "reverts": true, "after": "^#(eh-list|gt-undo)", "neverOf": "^#(annotate-|start-run$|load-go$)", "may": ["storage.*"], "writes": 0},
     {"family": "redo", "match": {"key": "^#gt-redo$"}, "may": ["storage.*"], "writes": 0},
     {"family": "previews", "match": {"text": "^(Update previews|\\d+ previews? out of date · Update)$", "within": "^images-rows$"}, "may": ["storage.*", "html.*", "dialog", "popup", "signin"], "writes": "any"},
     {"family": "tags and areas", "match": {"key": "^#(file-tags|areas-|tag-dlg-)|^#(images-rows|tags-list|hidden-tags-list|detail-pane) > .*(input|textarea|button)(:nth-of-type\\(\\d+\\))?$"}, "may": ["storage.*", "html.*", "dialog"], "writes": "any"},

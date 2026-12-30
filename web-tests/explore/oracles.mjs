@@ -131,6 +131,8 @@ export const ORACLES = {
   },
   reverts(s) {
     if (!s.family.reverts || !s.previous) return [];
+    // a model opened with its history (neverOf: the control that opens one) adds nothing to it for undo to take back
+    if (s.family.neverOf && new RegExp(s.family.neverOf).test(s.previous.action.key || "")) return [];
     // undo puts back the last change to the history, which a step that made none (a view toggle) is not
     const made = s.previous.change?.controls ?? { added: [], removed: [], changed: [] };
     if (s.family.after && ![...made.added, ...made.removed, ...made.changed].some((k) => new RegExp(s.family.after).test(k))) return [];
