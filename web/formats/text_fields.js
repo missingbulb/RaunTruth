@@ -32,7 +32,8 @@ export function xmlTree(s) {
   }
   return root;
 }
-/** every element of a name in an XML tree @param {XmlNode} n @param {string} name @returns {XmlNode[]} */
+// every element of a name in an XML tree
+/** @param {XmlNode} n @param {string} name @returns {XmlNode[]} */
 export const named = (n, name) => n.kids.flatMap((k) => [...(k.name === name ? [k] : []), ...named(k, name)]);
 export const attr = (/** @type {XmlNode | undefined} */ n, /** @type {string} */ k) => n?.attrs.find(([a]) => a === k)?.[1] ?? "";
 
@@ -62,7 +63,8 @@ export function xmlFields(label, s) {
   return out;
 }
 
-/** a JSON value's leaves @param {string} label @param {unknown} val @returns {Field[]} */
+// a JSON value's leaves
+/** @param {string} label @param {unknown} val @returns {Field[]} */
 function jsonFields(label, val) {
   if (Array.isArray(val) && val.every((x) => typeof x !== "object" || x === null)) return val.length ? [[label, short(val.join(", "))]] : [];
   if (val && typeof val === "object") return Object.entries(val).flatMap(([k, x]) => jsonFields(`${label} ${k}`, x));

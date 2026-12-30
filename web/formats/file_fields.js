@@ -192,12 +192,12 @@ function tiff(b, v) {
   const { fields, all } = exifFields(v, ifd, little, new Set(ij ? [270] : []));
   if (ij) for (const l of unescaped(desc).split("\n")) { const m = l.match(/^([^=]+)=(.*)$/); if (m && m[2].trim()) fields.push([`ImageJ ${m[1].trim()}`, short(m[2])]); }
   fields.push(...imageJFields(readIJ(first[50838], first[50839], little)));
-  // each later page's tags that differ from the first's
+  // each later page's tags that differ from the first's; ImageJ repeats its header on every one
   const said = new Map(fields), seen = new Set([ifd]), next = (/** @type {number} */ at) => { const o = at + 2 + 12 * v.getUint16(at, little); return o + 4 <= v.byteLength ? v.getUint32(o, little) : 0; };
   let pages = 1;
   for (let at = next(ifd); at && !seen.has(at) && at + 2 <= v.byteLength; at = next(at)) {
     seen.add(at); pages++;
-    for (const [k, t] of exifFields(v, at, little).fields) if (said.get(k) !== t) fields.push([`Page ${pages} ${k}`, t]);
+    for (const [k, t] of exifFields(v, at, little, new Set(ifdAt(v, at, little)[270] === desc ? [270] : [])).fields) if (said.get(k) !== t) fields.push([`Page ${pages} ${k}`, t]);
   }
   if (pages > 1) fields.push(["Pages", String(pages)]);
   return { fields, facts: photoFacts(all) };

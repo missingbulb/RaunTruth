@@ -212,7 +212,8 @@ async function decodePage(buf, page, little) {
 // properties
 /** @type {Readonly<Record<"info" | "labels" | "ranges" | "luts" | "props", number>>} */
 const IJ = { info: 0x696e666f, labels: 0x6c61626c, ranges: 0x72616e67, luts: 0x6c757473, props: 0x70726f70 };
-/** its regions and its overlay, bytes the page reads nothing of @type {Record<number, string>} */
+// its regions and its overlay, bytes the page reads nothing of
+/** @type {Record<number, string>} */
 const IJ_BYTES = { 0x726f6920: "Region of interest", 0x6f766572: "Overlay" };
 /**
  * @param {number[] | undefined} counts
