@@ -53,6 +53,8 @@ for (const [settings, shown, why] of [
   [{ stage: "Public", show_article: false }, true, "in Public the Article pill shows whatever the tick says"],
   [{ stage: "Review", show_article: false }, false, "in Review, unticked, no Article pill"],
   [{ stage: "Public", article: null }, false, "a study naming no article has no Article pill, in Public either"],
+  [{ stage: "Public", article: "javascript:void 0" }, false, "a file naming a script for its article gets no Article pill"],
+  [{ stage: "Public", article: "http://example.org/a" }, false, "a file naming an address that is not https gets no Article pill"],
 ]) {
   studyFile({ article: "https://example.org/a", ...settings });
   const page = await open(true);

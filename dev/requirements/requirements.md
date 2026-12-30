@@ -3930,6 +3930,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/article` A study naming an article shows a link to it in the header from Public, or earlier where its owner ticks Show the article now.
   <details>
 
+  Asked by the owner on 2026-12-30 (missingbulb/RaunTruth#1865): the link shows only for an article address starting
+  `https://`, whatever wrote it to the settings file.
+
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The header's Article link shows from Public, and
   before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
   Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the

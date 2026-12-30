@@ -105,5 +105,9 @@
   (`req/shell/browsers/supported`).
 - **Retire when:** subagents start without the project's rules by themselves.
 
+## 2026-12-30 · reworded · a walker may draw a shape with more than one --to
+- **Reason:** a straight drag encloses nothing, so no walker could mark an area (#1861).
+- **Actor:** the nor-finder/ui-walk run.
+
 ## 2026-12-30 · reworded · the held-key example is Tile's new key, t
 - **Reason:** the view keys moved from the numbers to Q, W, E, R and T.

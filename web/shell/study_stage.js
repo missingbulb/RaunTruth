@@ -139,7 +139,8 @@ export function showStage($, manifest) {
  * @param {Pick<ShownStudy, "stage" | "article" | "showArticle">} manifest
  */
 export function showArticle($, manifest) {
-  const link = /** @type {HTMLAnchorElement} */ ($("#article-link")), shown = !!manifest.article && (manifest.stage === "Public" || manifest.showArticle === true);
+  const link = /** @type {HTMLAnchorElement} */ ($("#article-link")), safe = /^https:\/\//i.test(manifest.article ?? "");
+  const shown = safe && (manifest.stage === "Public" || manifest.showArticle === true);
   link.hidden = !shown;
   if (shown) link.href = /** @type {string} */ (manifest.article); else link.removeAttribute("href");
 }
