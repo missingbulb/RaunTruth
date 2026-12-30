@@ -25,7 +25,7 @@ unverified is marked there and where it is used.
    studies' `root` lines stay as they are, and Drive is their system because Drive's own `parse` recognises the
    link. A Dropbox study is one whose `root` is a Dropbox link.
 4. **No stored data migrates.** Ids inside a study's files belong to the study's system, so those files need no
-   system field. A Dropbox study's name things by their path under the root (section 8). On the device, a kept thing's place is derived from the system's `kind`: Drive's kind stays
+   system field. A Dropbox id holds for every reader (section 8). On the device, a kept thing's place is derived from the system's `kind`: Drive's kind stays
    `"drive"`, so today's `drive-image/<id>` cache paths, `rauntruth-drive-throttled-until` key, `{kind:
    "drive"}` sources and `drive_id` fields are exactly what the general rule produces. An entry kept before
    kinds were recorded belongs to the registry's first system.
@@ -327,8 +327,8 @@ so the list stays in sight.
 | **Names and files** | | |
 | Can a folder hold two files of one name? | yes; the page warns of it | no: a write meets a conflict |
 | Do names that differ only in case differ? | yes | no: paths are compared in lower case |
-| Does an id survive a rename or a move? | yes | yes (documented); not relied on (section 8) |
-| Is an id the same for every reader? | yes | not said; not relied on (section 8) |
+| Does an id survive a rename or a move? | yes | yes; not from one shared folder to another (section 8) |
+| Is an id the same for every reader? | yes | yes, but for the shared folder itself (section 8) |
 | Is a write seen at once by the next listing? | assumed so; never measured | unknown; assume not: use what the write answered |
 | Can a write refuse a file changed since it was read? | no | yes, by `rev` |
 | Checksum, versions, bin, grants, fixing of sharing | the flags of `can`, and `checksum` | the same |
@@ -910,15 +910,29 @@ depend on it. What was learned on 2026-12-30:
 | S5 | `Range` on a download | documented, and allowed from the page. A TIFF's thumbnail stays unknown: the page's own previews are used | request formats guide; a preflight |
 | S6 | A link's plain download with no token | unknown; signed-out reading stays not offered | |
 | S7 | How long a token lasts | the examples say 14400 s; read from `expires_in` | authorization guide |
-| S8 | Is an id the same for every reader | not said anywhere. The design no longer depends on it (below) | |
+| S8 | Is an id the same for every reader | yes for a file and for a folder inside the shared folder; **no** for the shared folder itself (below) | Dropbox's forum |
 | S9 | Does an API download use the owner's traffic | unknown; assumed so | |
 
-**S8, settled by design: a Dropbox study's files name things by their path under the root, not by id.** A path
-under the shared link is what every reader can use: `list_folder` takes the link and a path under it, and so does
-`get_shared_link_file`. For someone who writes, `get_shared_link_metadata` gives the root's place in their own
-Dropbox, to which the same path is added. This needs neither S2 nor S8, and the contract gains the pair `stored`
-and `fromStored` (4.3), which Drive answers with the id itself. The price: a data folder renamed or moved in
-Dropbox is not found until its place is set again in Study Setup, where on Drive it would still open.
+**S8, answered by Dropbox's staff on its forum** (`community.dropbox.com/en/discussion/<number>`):
+
+- A file in a shared folder "will ... report the same file ID when requested via any one of the different members"
+  (176314, 2016). Ids of folders inside it "should be the same across all members" (824036, 2025).
+- The shared folder's own id is another for each member, being its place in their account (241094, 2017), and it
+  changes when the folder is unshared (824036).
+- A file moved from one shared folder to another gets a new id; the old one still leads to it until it is deleted
+  (326316, 2019).
+- Someone with only the link downloads by the link and a path, not by id (406135, 2020).
+
+So a Dropbox study's files hold ids, as Drive's do, and the contract gains no `stored` and `fromStored`. The root
+is the one folder never named by id: `study.json` holds its link. The adapter finds a member's own place of the root
+from an item inside it, and keeps, from each listing through the link, the path of each id for a reader who is no
+member. That a listing through the link gives those same ids is expected, and not said in as many words.
+
+**Which sign-in asks, in a Dropbox study** (the owner asked, 2026-12-30). Dropbox's window opens in a click that
+needs the study's files once its access ran out, about every four hours. Google's opens only in the click that
+changes a setting that follows the user, its token being over an hour old: no other click asks Google, and the page
+opening on a Dropbox study shows no Google overlay. What the page notes by itself (images opened lately, tips
+closed) already waits for the next save. On a Drive study it stays as today, since there Google's token reads the files.
 
 What only a real account can show, the first real use shows: that the token comes with no secret, and the shape of
 a real listing. The fake server is written from the documents, and is corrected if a real answer differs.
@@ -935,7 +949,7 @@ Other risks:
 - **A mixed study** (a Dropbox root listing a Drive folder among its data folders) is refused: a study's folders
   are ids of its own system. Folders and sources must say so when a link of another system is pasted; today it
   says "not a Drive link".
-- **A link-only reader of a Dropbox study** reads by path through the link (above), as documented but not yet seen.
+- **A link-only reader of a Dropbox study** reads by path through the link (section 8), as documented but not yet seen.
 - **Google's verification.** The site is unverified for Drive's scopes. Splitting Drive's scopes from the
   sign-in's (9.10) changes the consent screen and may bear on the verification the owner is pursuing.
 - **A token in the browser.** Either choice in 9.9 keeps a Dropbox credential in `localStorage`, which any
