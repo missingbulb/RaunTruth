@@ -400,6 +400,7 @@ remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacin
 const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
+  settingsMoved: () => settingsMoved(),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
   images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), pick: (ids) => dm.pick(ids) },
@@ -433,7 +434,7 @@ attach(sharing);
 
 // the stage (req/setup/promote): promoted and moved back here, and once it is written the page's own stage follows, so that the data and
 // the marks open or close at once and the sharing is checked against what the new stage needs
-stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), calls });
+stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), moved: () => settingsMoved(), calls });
 attach(stage);
 // the results (req/setup/results): the locked models' numbers, read on a press
 /**
@@ -463,6 +464,18 @@ const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent)
   looks_areas: looksPanel(lent, { section: "#areas-looks", part: "areas", rows: "[data-looks=areas]" }),
   looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }) };
 for (const p of Object.values(panels)) attach(p);
+// the settings changed elsewhere since the page read them (req/shell/study/one-file): read afresh, and shown wherever the page shows them
+async function settingsMoved() {
+  const m = manifest;
+  if (!m) return;
+  const now = await readStage({ fresh: true });
+  if (manifest !== m) return;
+  const { study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards } = panels;
+  for (const p of [study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards]) p.mount(m);
+  document.title = `Study Setup · ${m.title}`; $("#title").textContent = m.title;
+  showArticle($, m);
+  setStage(now);
+}
 
 // the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze
 /** @type {Record<string, string>} */

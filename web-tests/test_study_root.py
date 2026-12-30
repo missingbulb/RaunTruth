@@ -259,3 +259,14 @@ def test_a_save_that_cannot_read_a_file_of_the_study_writes_nothing_over_it(out)
 def test_marks_that_could_not_be_read_are_never_said_to_be_none(out):
     """req/shell/extractions/lock: a model whose lock is unknown is not taken for an unlocked one"""
     assert out['marksUnread'] == {'down': 'unread', 'downUnvisited': 'unread', 'damaged': 'unread', 'deleted': []}
+
+
+def test_of_two_pages_saving_the_study_neither_loses_what_the_other_saved(out):
+    """req/shell/study/one-file: a folder is added or taken out by itself; a setting changed since the page showed it refuses the
+    whole save, unless the file holds what the save would write; one nobody else changed is saved"""
+    r = out['twoPages']
+    assert r['folders'] == ['B', 'C', 'D'], r
+    assert (r['first'], r['second'], r['unwritten']) == ('ok', 'changed', True), r
+    assert r['doc'] == {'looks': {'cell': {'width': 2}, 'nucleus': {'width': 3}}, 'title': 'Kept'}, r
+    assert (r['agreed'], r['apart'], r['asTheFileHasIt'], r['none']) == ('ok', 'ok', 'ok', 'ok'), r
+    assert (r['last']['title'], r['last']['description'], r['last']['spacing']['um']) == ('New', 'First', 1), r

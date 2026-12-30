@@ -411,6 +411,28 @@ const RENAMED = `The study file, ${SETTINGS}, is not in the study's root under i
 const refusals = new WeakMap();
 const notOurs = () => { const e = new Error(NOT_OURS); refusals.set(e, { kind: "denied", why: "not-ours", message: NOT_OURS, error: e }); return e; };
 const renamed = () => { const e = new Error(RENAMED); refusals.set(e, { kind: "changed", message: RENAMED, error: e }); return e; };
+// a save whose person decided on what the page showed, not what the file holds by now: nothing of it is written
+/** @param {string[]} keys */
+const edited = (keys) => {
+  const message = `The study's ${keys.map((k) => SAID[k] ?? k).join(" and ")} changed elsewhere since this page last read the study, so nothing was saved. The page now shows what the study holds: make the change again.`;
+  const e = new Error(message); refusals.set(e, { kind: "changed", message, error: e, edited: true }); return e;
+};
+/** @type {Record<string, string>} */
+const SAID = { title: "name", show_article: "article link", spacing: "z-distance", truth: "tagging settings", areas_by: "setting of who marks the areas" };
+// a setting as the page shows it, of what the settings file holds
+/** @param {StudySettings} was @param {string} key @returns {unknown} */
+const shownOf = (was, key) => (key === "show_article" ? was.showArticle : key === "areas_by" ? was.areasBy : Object.entries(was).find(([k]) => k === key)?.[1]);
+// a setting as text to compare: a key holding nothing is one not there
+/** @param {unknown} v */
+const settingText = (v) => { const t = sameText(JSON.parse(JSON.stringify(v ?? null), (_, x) => (x === null ? undefined : x)) ?? null); return ['""', "{}", "[]", "false"].includes(t) ? "null" : t; };
+// the settings a file holding none of leaves the page with the study.json's
+const STARTED = ["title", "channels", "stage"];
+// The keys of changes the file no longer holds as the page showed them (seen), a key it holds already as it is to be left out
+/** @param {StudySettings} was @param {SettingsDoc} changes @param {OtherKeys} seen */
+const movedKeys = (was, changes, seen) => Object.keys(seen).filter((k) => {
+  const now = settingText(shownOf(was, k));
+  return now !== settingText(seen[k]) && now !== settingText(changes[k]) && !(now === "null" && STARTED.includes(k));
+});
 // a read's or a save's value as its answer, what it threw the outcome it stands for (req/shell/drive/outcomes)
 /** @template T @param {Promise<T>} p @returns {Pending<SaveOutcome<T>>} */
 const answered = (p) => new Pending(p.then((v) => new Answer(/** @type {SaveOutcome<T>} */ (ok(v))),
@@ -458,7 +480,13 @@ async function saveNow(batch) {
       if (theirs && it.guard !== false) { settledOn.set(it, { error: notOurs() }); continue; }
       if (theirs) { settledOn.set(it, { value: "not ours" }); continue; }
       // null: nothing to change, as a write of the study data that finds it the same says
-      const draft = structuredClone(d), next = it.change(draft, was);
+      const draft = structuredClone(d);
+      let next;
+      try { next = it.change(draft, was); } catch (e) {
+        // one save refused leaves the others going out with it
+        if (!(e instanceof Error) || !refusals.has(e)) throw e;
+        settledOn.set(it, { error: e }); continue;
+      }
       if (next === null) { settledOn.set(it, { value: "same" }); continue; }
       d = next || draft; any = true; settledOn.set(it, { written: true });
     }
@@ -542,13 +570,19 @@ async function startNow({ reader, writer, root, data, by, at = new Date() }) {
 }
 
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
-// file the page did not make is left alone. writer.ours(id): whether the page made the file. Returns read()'s answer afresh.
-/** @type {(set: Place & { changes: SettingsDoc }) => Promise<StudySettings>} */
-const setNow = ({ reader, writer, root, changes }) => save({ reader, writer, root, change: (d) => ({ ...d, ...changes }) });
+// file the page did not make is left alone. writer.ours(id): whether the page made the file. seen: what the page showed under the
+// keys whose change the person decided on, the save refused where the file holds otherwise by now. Returns read()'s answer afresh.
+/** @type {(set: Place & { changes: SettingsDoc, seen?: OtherKeys }) => Promise<StudySettings>} */
+const setNow = ({ reader, writer, root, changes, seen = {} }) => save({ reader, writer, root, change: (d, was) => {
+  const moved = movedKeys(was, changes, seen);
+  if (moved.length) throw edited(moved);
+  return { ...d, ...changes };
+} });
 
-// The listed folders written into the settings file (req/shell/data/folders)
-/** @type {(set: Place & { folders: readonly string[] }) => Promise<StudySettings>} */
-const setFoldersNow = ({ reader, writer, root, folders }) => setNow({ reader, writer, root, changes: { folders: [...new Set(folders)] } });
+// Folders added to the listed ones, or taken out of them, whatever others the file lists by now (req/shell/data/folders)
+/** @type {(set: Place & { add?: readonly string[], drop?: readonly string[] }) => Promise<StudySettings>} */
+const setFoldersNow = ({ reader, writer, root, add = [], drop = [] }) => save({ reader, writer, root,
+  change: (d, was) => ({ ...d, folders: [...new Set([...was.folders.filter((id) => !drop.includes(id)), ...add])] }) });
 
 // The marks of the settings file changed (req/shell/extractions/lock), in one write that merges into the marks the root holds now:
 // changes [{sha, kind, mark: {file, by, sha256} | null}], each setting the image's mark of that kind or, with null,
@@ -605,13 +639,13 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // The tags written into the index file from tags ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
-// tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags) built from the tags as they
-// are to be written: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
+// tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags, look, held) built from the tags as they
+// are to be written, held the index and tags the save finds: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
 // look, look(now): the hide rules to write of those the save finds, written in the same save, and handed to index.
 // checked: compared first with the visit's copy of the root, "same" with no read where nothing differs from it, and saved,
 // reading afresh, only where something does (req/setup/open-reads).
 /**
- * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), look?: (now: Look) => Partial<Look>, index?: BuiltIndex | ((tags: StudyTags, look: Look) => BuiltIndex), by?: string | null, at?: Date, checked?: boolean }} set
+ * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), look?: (now: Look) => Partial<Look>, index?: BuiltIndex | ((tags: StudyTags, look: Look, held: { index: IndexSection | null, tags: StudyTags }) => BuiltIndex), by?: string | null, at?: Date, checked?: boolean }} set
  * @returns {Promise<Written>}
  */
 function dataWrite({ reader, writer, root, tags: asked, look: relook, index: built, by, at = new Date(), checked = false }) {
@@ -621,7 +655,7 @@ function dataWrite({ reader, writer, root, tags: asked, look: relook, index: bui
     /** @type {Look} */
     const now = { hide: Array.isArray(d.hide) ? d.hide : [] };
     const look = relook ? { ...now, ...relook(now) } : null;
-    const computed = typeof built === "function" ? built(tags ?? tagsOf(d.tags), look ?? now) : built;
+    const computed = typeof built === "function" ? built(tags ?? tagsOf(d.tags), look ?? now, { index: d.index ?? null, tags: tagsOf(d.tags) }) : built;
     // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
     const extras = new Map((d.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
     const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
@@ -726,9 +760,9 @@ export const readTags = (reader, root) => readAnswer(tagsNow(reader, root));
 export const readIndex = (reader, root, options) => readAnswer(indexNow(reader, root, options));
 /** @type {(start: Place & { data: string | null, by: string | null, at?: Date }) => Pending<SaveOutcome<boolean>>} */
 export const startStudy = (start) => answered(startNow(start));
-/** @type {(set: Place & { changes: SettingsDoc }) => Pending<SaveOutcome<StudySettings>>} */
+/** @type {(set: Place & { changes: SettingsDoc, seen?: OtherKeys }) => Pending<SaveOutcome<StudySettings>>} */
 export const setStudy = (set) => answered(setNow(set));
-/** @type {(set: Place & { folders: readonly string[] }) => Pending<SaveOutcome<StudySettings>>} */
+/** @type {(set: Place & { add?: readonly string[], drop?: readonly string[] }) => Pending<SaveOutcome<StudySettings>>} */
 export const setFolders = (set) => answered(setFoldersNow(set));
 /** @type {(set: Place & { changes: readonly MarkChange[] }) => Pending<SaveOutcome<StudySettings>>} */
 export const writeMarks = (set) => answered(marksWrite(set));

@@ -89,3 +89,8 @@ def test_opening_an_image_costs_one_look_up_and_a_download_only_where_it_has_a_f
     assert c['one'] == {'calls': ['named', 'text'], 'outlines': {'damaged': [SQ], 'interest': []}}
     assert c['again'] == {'calls': ['named'], 'outlines': {'damaged': [SQ], 'interest': []}}
     assert c['changed'] == {'calls': ['named', 'text'], 'outlines': {'damaged': [SQ, TRI], 'interest': []}}
+
+
+def test_areas_the_person_never_saw_are_not_taken_off_and_a_damaged_file_is_not_written_over(out):
+    """req/shell/data/areas-file"""
+    assert out['unseen'] == {'left': {'damaged': [TRI], 'interest': []}, 'refused': True, 'writes': [], 'untouched': True}

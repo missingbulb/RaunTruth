@@ -454,6 +454,32 @@ await section("Saves meeting a change", async () => {
   });
   // the held writes, let go, went through
   studyFile({ stage: "Develop", title: "Gadgets" });
+  // the looks changed elsewhere since the page showed them: a look changed here is not saved over them, the status line says why
+  // and the page shows them as they are now; changed again, it is saved beside the other
+  const mark = async (colour) => { await page.fill("#look-fx-mark", colour); await idle(page); };
+  await aspect(page, "model-view");
+  await mark("#111111");
+  studyFile({ looks: { "fx-mark": { colour: "#222222", width: 4 } } });
+  await expecting(/not saved/i, async () => {
+    await covering(page, "setup.settings", "copy", "edited", async () => {
+      await mark("#333333");
+      await check(JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#222222", width: 4 } }) && /^Not saved/.test(await status(page)) && /changed elsewhere/.test(await status(page)),
+        "a look changed over looks changed elsewhere is not saved, and the status line says why", { looks: study().looks, said: await status(page) });
+    });
+  });
+  await check(await value(page, "#look-fx-mark") === "#222222" && await value(page, "#look-fx-mark-w") === "4", "and the page shows the looks as they are now", await value(page, "#look-fx-mark"));
+  await mark("#333333");
+  await check(JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#333333", width: 4 } }), "changed again, the look is saved, the width set elsewhere kept", study().looks);
+  studyFile({ stage: "Setup" });
+  await covering(page, "setup.stage", "copy", "edited", async () => {
+    await promote();
+    const said = await stageSaid();
+    await check(said.err && /changed elsewhere/.test(said.text) && study().stage === "Setup", "the stage moved elsewhere: the promotion is not saved, and the stage says why", said);
+  });
+  studyFile({ stage: "Develop" });
+  await deviceOf(page).close();
+  await onCells();
+  await aspect(page, "about");
   const was = file().name;
   w.renameFile(file(), "renamed.json");
   const renamedFile = w.driveFiles().find((g) => g.parent === ROOT && g.name === "renamed.json");

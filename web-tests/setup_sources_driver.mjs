@@ -81,6 +81,17 @@ await page.click('[data-panel="sources"] button:has-text("Add folder")');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 3);
 await idle(page);
 await check(saved().includes(elsewhere.id), "a pasted folder link adds that folder", saved());
+// folders added elsewhere since the page read the study: one added here joins them, one taken out here leaves them
+{
+  const was = saved(), theirs = w.folder("Theirs", { in: "someone" }).public();
+  studyFile({ folders: [...was, theirs.id] });
+  await page.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${beta.id}"] button`);
+  await check(JSON.stringify(saved()) === JSON.stringify([...was, theirs.id, beta.id]), "a folder added elsewhere meanwhile stays as another is added here", saved());
+  const more = w.folder("Theirs too", { in: "someone" }).public();
+  studyFile({ folders: [...was, theirs.id, beta.id, more.id] });
+  await page.click(`[data-panel="sources"] li[data-row="data"][data-id="${beta.id}"] button[aria-label="Remove from study"]`);
+  await check(JSON.stringify(saved()) === JSON.stringify([...was, theirs.id, more.id]), "and as one is taken out here", saved());
+}
 await page.fill('[data-panel="sources"] input[type=url]', "not a link");
 await page.click('[data-panel="sources"] button:has-text("Add folder")');
 await check(/Paste the link of a folder/.test(await page.textContent('[data-panel="sources"] [role=status]')), "a pasted text that is no folder link is refused in words");

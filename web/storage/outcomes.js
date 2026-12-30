@@ -23,8 +23,8 @@
  */
 /** @typedef {{ kind: "denied", why: DeniedWhy, message: string, error: unknown }} Denied */
 /**
- * A save that found the file changed since the page read it
- * @typedef {{ kind: "changed", message: string, error: unknown }} Changed
+ * A save that found the file changed since the page read it; edited where what it holds changed, rather than its name or place
+ * @typedef {{ kind: "changed", message: string, error: unknown, edited?: boolean }} Changed
  */
 /** @typedef {{ kind: "unknown", why: UnknownWhy, message: string, error: unknown }} Unknown */
 /** @typedef {Missing | Denied | Changed | Unknown} Refusal */

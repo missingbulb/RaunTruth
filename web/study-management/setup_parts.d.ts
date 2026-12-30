@@ -36,6 +36,8 @@ export interface Lent {
   stageAllows: (action: Action) => boolean;
   throttle: typeof throttle;
   folderPreviews: typeof store.previews;
+  /** the study file's settings changed elsewhere: read afresh, and every panel shows them */
+  settingsMoved: () => Promise<void>;
   foldersChanged: (names: ReadonlyMap<string, string>) => Promise<void> | undefined;
   /** the study's images, as Images & Models lists them */
   images: StudyImages;

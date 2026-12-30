@@ -340,6 +340,19 @@ export function dataMode(ctx) {
     for (const id of roots) walk(id, [], []);
     return { folders: roots.map((id) => ({ id, name: nodes.get(id)?.name || "Folder" })), images, hide: l.hide };
   }
+  // the index a tag save writes: the images the file lists, which another device may have added to since this page listed the folders,
+  // each with its tags, description and hiding as the tags to be written say; before: the tags the save finds
+  /** @param {readonly IndexImage[]} images @param {StudyTags} before @param {StudyTags} now @returns {IndexImage[]} */
+  function retagged(images, before, now) {
+    return images.map((i) => {
+      const own = now.images[i.id] || {}, was = before.images[i.id]?.tags || [];
+      const given = nodes.has(i.folder) ? inheritedOf(i.folder, false, "tags", now).map((l) => l.tags) : [(i.tags || []).filter((t) => !was.includes(t))];
+      const entry = { ...i, tags: effective(own.tags || [], given) };
+      if (own.description) entry.description = own.description; else delete entry.description;
+      if (own.hidden) entry.hidden = true; else delete entry.hidden;
+      return entry;
+    });
+  }
   // the tags with the hide rules ended (req/shell/data/hidden): each image a rule hides marked hidden, and the tag the Hide of before gave it
   // taken off where a rule named it
   /** @param {StudyTags} t @param {string[]} hide @returns {StudyTags} */
@@ -404,15 +417,15 @@ export function dataMode(ctx) {
   }
 
   // ---------- tags, hidden tags, descriptions and hiding (req/shell/data/tags, req/shell/data/hidden-tags, req/shell/data/hidden) ----------
-  /** @type {(id: string, kind?: TagKind) => string[]} */
-  const folderTags = (id, kind = "tags") => tagsDoc.folders[id]?.[kind] || [];
+  /** @type {(id: string, kind?: TagKind, doc?: StudyTags) => string[]} */
+  const folderTags = (id, kind = "tags", doc = tagsDoc) => doc.folders[id]?.[kind] || [];
   // [{tags, from}] the tags of a kind the folders holding the chosen folder or image give it, nearest first
-  /** @param {string} folderId @param {boolean} self @param {TagKind} kind */
-  const inheritedOf = (folderId, self, kind) => {
+  /** @param {string} folderId @param {boolean} self @param {TagKind} kind @param {StudyTags} [doc] */
+  const inheritedOf = (folderId, self, kind, doc = tagsDoc) => {
     /** @type {{ tags: string[], from: string }[]} */
     const out = [];
     for (let n = nodes.get(folderId), first = true; n; n = nodes.get(/** @type {string} */ (n.parent)), first = false) {
-      if (!(self && first)) out.push({ tags: folderTags(n.id, kind), from: n.name });
+      if (!(self && first)) out.push({ tags: folderTags(n.id, kind, doc), from: n.name });
       if (roots.includes(n.id)) break;
     }
     return out;
@@ -447,7 +460,7 @@ export function dataMode(ctx) {
     let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done;
     try {
       done = await calls.saving("store", line, async () => {
-        return writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l) => (ix = indexOf(t, l)), by: account.email() }).settle("data.tags", {
+        return writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l, held) => (ix = held.index ? { folders: held.index.folders, images: retagged(held.index.images, held.tags, t), hide: l.hide } : indexOf(t, l)), by: account.email() }).settle("data.tags", {
           ok: ({ value }) => /** @type {Written} */ (value),
           denied: ({ why, error }) => { throw why === "not-ours" ? new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`) : error; },
           missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });

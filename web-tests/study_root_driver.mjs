@@ -96,15 +96,15 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   const rootOnly = (await sr.read(bare.reader, "BARE", { fresh: true })).folders;
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, extractions: "EXTRACTIONS01", set_by: "dm@acme.example" }) });
   m.calls.length = 0;
-  const s = await sr.setFolders({ reader: m.reader, writer: m.writer, root: "ROOT", folders: [data.id, other.id] });
+  const s = await sr.setFolders({ reader: m.reader, writer: m.writer, root: "ROOT", add: [data.id, other.id] });
   const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
   const kept = (await sr.read(m.reader, "ROOT", { fresh: true })).folders;
   const fresh = memory(); const d2 = fresh.add({ parent: "R3", name: "Data", folder: true });
-  await sr.setFolders({ reader: fresh.reader, writer: fresh.writer, root: "R3", folders: [d2.id] });
+  await sr.setFolders({ reader: fresh.reader, writer: fresh.writer, root: "R3", add: [d2.id] });
   const made = JSON.parse(fresh.files.find((f) => f.name === sr.SETTINGS).body);
   const hand = memory(); hand.add({ parent: "R4", name: sr.SETTINGS, body: JSON.stringify({ format: sr.FORMAT, data: null }) });
   let refused = null;
-  try { await sr.setFolders({ reader: hand.reader, writer: hand.writer, root: "R4", folders: ["x"] }); } catch (e) { refused = /not made by this page/.test(e.message); }
+  try { await sr.setFolders({ reader: hand.reader, writer: hand.writer, root: "R4", add: ["x"] }); } catch (e) { refused = /not made by this page/.test(e.message); }
   out.folders = { implicit: implicit.length === 1 && implicit[0] === data.id, rootOnly: rootOnly.length === 1 && rootOnly[0] === "BARE",
     writes: m.calls.filter(([k]) => k !== "all" && k !== "text").slice(0, 1), listed: s.folders.length === 2 && s.folders[1] === other.id,
     keysKept: !("extractions" in doc) && doc.set_by === "dm@acme.example", afterSetup: kept.length === 2,
@@ -119,11 +119,11 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   await sr.read(m.reader, "R9", { fresh: true });
   const settings = m.files.find((f) => f.name === sr.SETTINGS);
   settings.name = "renamed elsewhere.json";
-  const renamed = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
-  const again = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
+  const renamed = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
+  const again = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
   const made = m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length;
   settings.trashed = true;
-  const gone = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
+  const gone = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
   out.renamed = { renamed, again, made, asked: m.calls.filter(([k]) => k === "exists").length, gone, madeAgain: m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length };
 }
 
@@ -136,9 +136,9 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   await sr.read(reader, "R10", { fresh: true });
   const settings = m.files.find((f) => f.name === sr.SETTINGS);
   settings.name = "renamed elsewhere.json";
-  const renamed = (await root.setFolders({ reader, writer: m.writer, root: "R10", folders: ["x"] }).answer()).peek().kind;
+  const renamed = (await root.setFolders({ reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
   settings.trashed = true;
-  const gone = (await root.setFolders({ reader, writer: m.writer, root: "R10", folders: ["x"] }).answer()).peek().kind;
+  const gone = (await root.setFolders({ reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
   out.renamedKept = { renamed, gone };
 }
 
@@ -180,7 +180,7 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   let refused = null;
   try { await sr.writeTags({ reader: hand.reader, writer: hand.writer, root: "R7", doc }); } catch (e) { refused = /not made by this page/.test(e.message); }
   const st = memory(); const d = st.add({ parent: "R8", name: "Data", folder: true });
-  await sr.setFolders({ reader: st.reader, writer: st.writer, root: "R8", folders: [d.id] });
+  await sr.setFolders({ reader: st.reader, writer: st.writer, root: "R8", add: [d.id] });
   const after = await sr.setStudy({ reader: st.reader, writer: st.writer, root: "R8", changes: { group: "group", hide: ["damaged-slide"] } });
   const file = JSON.parse(st.files.find((f) => f.name === sr.SETTINGS).body);
   out.tags = { none: { images: Object.keys(none.images).length, folders: Object.keys(none.folders).length },
@@ -596,6 +596,25 @@ await attempt("oldAreas", async () => {
   const same = { answer, writes: m.calls.filter(([k]) => k === "create" || k === "replace"), unchanged: file.body === body };
   await sr.writeImage({ reader: m.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["x", "y"] }), entry: (e) => ({ ...e, tags: ["x", "y"] }) });
   out.oldAreas = { read, same, after: { held: held(JSON.parse(file.body)), tags: JSON.parse(file.body).tags.images } };
+});
+
+// two pages that read the study at once and then each save (req/shell/study/one-file): a folder added or taken out is that one
+// folder, whatever else the list holds by then; a setting is written over only while it is still what the page showed
+await attempt("twoPages", async () => {
+  const m = memory(), ROOT = "TWO", place = { reader: m.reader, writer: m.writer, root: ROOT };
+  const f = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, stage: "Develop", title: "Kept", folders: ["A", "B"], looks: { cell: { width: 2 } }, spacing: { um: 0.5 } }) });
+  const doc = () => JSON.parse(f.body), kind = async (set) => (await root.setStudy({ ...place, ...set }).answer()).peek().kind;
+  await sr.setFolders({ ...place, add: ["C"] });
+  await sr.setFolders({ ...place, add: ["D"], drop: ["A"] });
+  const folders = doc().folders;
+  const looks = { cell: { width: 2 } }, theirs = { ...looks, nucleus: { width: 3 } };
+  const first = await kind({ changes: { looks: theirs }, seen: { looks } }), writes = m.calls.filter(([k]) => k === "replace").length;
+  const second = await kind({ changes: { looks: { cell: { width: 9 } }, title: "Lost" }, seen: { looks, title: "Kept" } });
+  out.twoPages = { folders, first, second, unwritten: m.calls.filter(([k]) => k === "replace").length === writes, doc: { looks: doc().looks, title: doc().title },
+    agreed: await kind({ changes: { looks: theirs }, seen: { looks } }),
+    apart: await kind({ changes: { title: "New" }, seen: { title: "Kept" } }),
+    asTheFileHasIt: await kind({ changes: { spacing: { um: 1, by: null } }, seen: { spacing: { um: 0.5, by: null } } }),
+    none: await kind({ changes: { description: "First" }, seen: { description: "" } }), last: doc() };
 });
 
 // a save whose own read of the study's files fails, or brings bytes that are not JSON, writes nothing and says so: the file is not

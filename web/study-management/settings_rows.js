@@ -3,6 +3,7 @@
 "use strict";
 import { work } from "../base/pending.js";
 import { setStudy } from "../storage/study_root.js";
+import { refusalKnown } from "../storage/outcomes.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SettingsDoc, StudySettings } from "../storage/study_root.js" */
 
@@ -34,24 +35,41 @@ export function refusal(msg) {
 /** @type {Promise<unknown>} */
 let last = Promise.resolve();
 
-// write(changes, said) puts changes over the settings file's keys in one write and says `said` once it is saved; it gives what the file
-// holds then, or null for a study with no root or a write the store refused, which the status line says as it fails. Writes go one
+// per root and key, the last write that failed: what it was to put there, and over what
+/** @type {Map<string, { asked: unknown, seen: unknown }>} */
+const failed = new Map();
+const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
+
+// write(changes, said, seen) puts changes over the settings file's keys in one write and says `said` once it is saved; it gives what the file
+// holds then, or null for a study with no root or a write the store refused, which the status line says as it fails. seen: what the
+// page showed under each key as the person changed it; where the file holds something else by now nothing is written, and the page
+// shows what the file holds. Writes go one
 // after another, in the order they were asked for.
 /**
- * @param {Pick<Lent, "remote" | "account" | "place" | "calls">} lent
- * @returns {(changes: SettingsDoc, said: string) => Promise<StudySettings | null>}
+ * @param {Pick<Lent, "remote" | "account" | "place" | "calls" | "settingsMoved">} lent
+ * @returns {(changes: SettingsDoc, said: string, seen: Record<string, unknown>) => Promise<StudySettings | null>}
  */
-export function settingsWriter({ remote, account, place, calls }) {
+export function settingsWriter({ remote, account, place, calls, settingsMoved }) {
   const writer = remote.writer(account);
-  return work.counting("the study's settings saved", (/** @type {SettingsDoc} */ changes, /** @type {string} */ said) => {
+  return work.counting("the study's settings saved", (/** @type {SettingsDoc} */ changes, /** @type {string} */ said, /** @type {Record<string, unknown>} */ seen) => {
     const root = place.root();
     if (!root) return Promise.resolve(null);
     const write = async () => {
+      // made over a change of the page's own that was never saved, it goes over what that one was to go over
+      const over = Object.fromEntries(Object.entries(seen).map(([k, v]) => { const f = failed.get(`${root} ${k}`); return [k, f && same(f.asked, v) ? f.seen : v]; }));
       try {
-        return await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes }).settle("setup.settings", {
+        const saved = await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes, seen: over }).settle("setup.settings", {
           ok: ({ value }) => value, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
         }));
-      } catch (e) { console.warn("the study's settings were not saved:", e); return null; }
+        for (const k of Object.keys(over)) failed.delete(`${root} ${k}`);
+        return saved;
+      } catch (e) {
+        console.warn("the study's settings were not saved:", e);
+        const why = refusalKnown(e), edited = why?.kind === "changed" && !!why.edited;
+        for (const k of Object.keys(over)) if (edited) failed.delete(`${root} ${k}`); else failed.set(`${root} ${k}`, { asked: changes[k], seen: over[k] });
+        if (edited) await settingsMoved();
+        return null;
+      }
     };
     return /** @type {Promise<StudySettings | null>} */ (last = last.then(write));
   });

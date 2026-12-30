@@ -72,7 +72,7 @@ export function fieldsPanel(lent, name, FIELDS) {
     const why = f.check(value);
     if (why) { input.value = held[f.key]; return say.refuse(input, why); }
     say.clear(input);
-    const saved = await write({ [f.key]: value }, `Saved the ${f.said} to the study.`);
+    const saved = await write({ [f.key]: value }, `Saved the ${f.said} to the study.`, { [f.key]: held[f.key] });
     if (!saved) { input.value = held[f.key]; return; }
     held[f.key] = value; input.value = value; taken(f.key, value);
   }

@@ -4,6 +4,7 @@
 // gate. Every change asks first, saying what the move means, gains and loses (stages.js).
 "use strict";
 import { setStudy } from "../storage/study_root.js";
+import { refusalKnown } from "../storage/outcomes.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -18,11 +19,11 @@ import { html, setHTML } from "../base/dom.js";
 /** @import { SetupStudy } from "./setup_parts.js" */
 
 // $: the page's selector; reader, writer, place: the store's reads and writes and the study's place in it; changed(stage): told once the
-// stage is written, for what follows from it to be drawn again
+// stage is written, for what follows from it to be drawn again; moved(): the stage was changed elsewhere, for the page to read it again
 /**
- * @param {{ $: Query, reader: RootReader, writer: RootWriter, place: StudyPlace, changed: (stage: Stage) => void, calls: NetworkCalls }} deps
+ * @param {{ $: Query, reader: RootReader, writer: RootWriter, place: StudyPlace, changed: (stage: Stage) => void, moved: () => Promise<void>, calls: NetworkCalls }} deps
  */
-export function setupStage({ $, reader, writer, place, changed, calls }) {
+export function setupStage({ $, reader, writer, place, changed, moved, calls }) {
   const box = $("#stage-box"), ask = /** @type {HTMLDialogElement} */ ($("#stage-change-dlg")), msg = $("#stage-msg"), steps = $("#stage-steps");
   const menu = /** @type {HTMLDetailsElement} */ ($("#stage-menu")), cog = /** @type {HTMLElement} */ (menu.querySelector(":scope > summary")), up = /** @type {HTMLButtonElement} */ ($("#stage-up")), back = /** @type {HTMLButtonElement} */ ($("#stage-back"));
   redraw(steps, ...STAGES.map((name) => {
@@ -56,15 +57,20 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
 
   /** @param {Stage} to */
   async function write(to) {
+    const seen = { stage: stage() };
     busy = true; draw(); say("");
     try {
-      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to } }).settle("setup.stage", {
+      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to }, seen }).settle("setup.stage", {
         ok: ({ value }) => value, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
       }));
       busy = false;
       changed(STAGES.includes(s.stage) ? s.stage : to);
       say(`The study is in ${NAME[to]}.`);
-    } catch (e) { busy = false; say(/** @type {Error} */ (e).message || String(e), true); }
+    } catch (e) {
+      const why = refusalKnown(e);
+      if (why?.kind === "changed" && why.edited) await moved();
+      busy = false; say(/** @type {Error} */ (e).message || String(e), true);
+    }
     draw();
   }
 
