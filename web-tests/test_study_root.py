@@ -269,4 +269,25 @@ def test_of_two_pages_saving_the_study_neither_loses_what_the_other_saved(out):
     assert (r['first'], r['second'], r['unwritten']) == ('ok', 'changed', True), r
     assert r['doc'] == {'looks': {'cell': {'width': 2}, 'nucleus': {'width': 3}}, 'title': 'Kept'}, r
     assert (r['agreed'], r['apart'], r['asTheFileHasIt'], r['none']) == ('ok', 'ok', 'ok', 'ok'), r
+    assert r['unseen'] == {'shown': 'unknown', 'title': 'New'}, r
     assert (r['last']['title'], r['last']['description'], r['last']['spacing']['um']) == ('New', 'First', 1), r
+
+
+def test_a_description_is_saved_only_over_the_one_it_was_written_over(out):
+    """req/shell/study/one-file: one changed since is left, the save refused; the same save made over what the file holds goes in"""
+    r = out['describedTwice']
+    assert r['over'] == {'kind': 'changed', 'edited': True, 'held': {'description': 'theirs', 'tags': ['t']}}, r
+    assert r['again'] == {'kind': 'ok', 'edited': False, 'held': {'description': 'mine', 'tags': ['t']}}, r
+    assert r['agreed'] == {'kind': 'ok', 'edited': False, 'held': {'description': 'mine', 'tags': ['t']}}, r
+
+
+def test_a_new_study_never_writes_over_a_study_file_made_meanwhile(out):
+    """req/shell/study/request-form"""
+    r = out['startedTwice']
+    assert r == {'wrote': False, 'looks': 1, 'untouched': True, 'empty': True, 'emptyLooks': 1}, r
+
+
+def test_a_save_asks_for_the_listing_and_both_files_at_once(out):
+    r = out['readsAtOnce']
+    assert r['same'] == {'asked': ['all', 'text', 'text'], 'reads': 3, 'tags': ['first', 'mine'], 'first': ['first', 'mine']}, r
+    assert (r['moved']['tags'], r['moved']['first']) == (['second', 'mine'], ['first']), r

@@ -85,7 +85,11 @@ await check(saved().includes(elsewhere.id), "a pasted folder link adds that fold
 {
   const was = saved(), theirs = w.folder("Theirs", { in: "someone" }).public();
   studyFile({ folders: [...was, theirs.id] });
-  await page.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${beta.id}"] button`);
+  await covering(page, "sources.folders", "copy", "edited", async () => {
+    await page.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${beta.id}"] button`);
+    await idle(page);
+    return () => saved().includes(theirs.id) && saved().includes(beta.id);
+  });
   await check(JSON.stringify(saved()) === JSON.stringify([...was, theirs.id, beta.id]), "a folder added elsewhere meanwhile stays as another is added here", saved());
   const more = w.folder("Theirs too", { in: "someone" }).public();
   studyFile({ folders: [...was, theirs.id, beta.id, more.id] });

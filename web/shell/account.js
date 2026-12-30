@@ -9,6 +9,7 @@
 "use strict";
 import { CONNECTION } from "../base/connection.js";
 import { everyPage, fetchOnline, multipart, touches } from "../storage/drive.js";
+import { override } from "../formats/save_policy.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -16,6 +17,7 @@ import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
 import { addTips } from "../base/tips.js";
 /** @import { Guide, GuideDialog } from "./guide.js" */
+/** @import { Override } from "../formats/save_policy.js" */
 
 // what the page knows of the user from Google
 /** @typedef {{ name: string, email: string, picture: string | null }} GoogleUser */
@@ -269,13 +271,15 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     /** @type {SignedIn} */ (me).fileId = null; keep();
     return true;
   }
+  /** @param {string} id @param {string} body @param {{ onEdited: Override }} _policy */
+  const replaced = (id, body, _policy) => google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body });
   // what Drive answers for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
   /** @returns {Promise<void>} */
   async function save(again = true) {
     const who = me, sent = here(), body = JSON.stringify(sent);
     const { id, made } = /** @type {SignedIn} */ (me).fileId ? { id: /** @type {SignedIn} */ (me).fileId, made: false } : await fileFor(body);
     if (!made) {
-      try { await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body }); }
+      try { await replaced(/** @type {string} */ (id), body, { onEdited: override("the same person's own settings, on another device of theirs") }); }
       catch (e) { if (again && gone(e, who, id)) return save(false); throw e; }
     }
     if (me !== who) return;

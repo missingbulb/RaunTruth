@@ -2,7 +2,9 @@
 outcome past ok it handles a cell, and each cell claimed by a test driving a held thing, a change behind the page and the
 place's request (covering(), web-tests/instruments/store_cells.mjs), or recorded as unsupported (unsupportedCell()). Table 1,
 web-tests/store_matrix.json, says which outcome a held thing and a change meet. Fails, listing each, on whatever leaves a
-cell unproven or the table undecided; prints the line to say the cells by.
+cell unproven or the table undecided. A save says in its onEdited what it does with a file edited elsewhere, and owes that its own
+proof, apart from a file renamed: refused, its changed handler; reapplied or rebuilt, its ok and what the file then holds;
+overridden, the owner's decision under "overrides" in Table 1. Prints the line to say the cells by.
 
     python3 dev/tools/build/store_census.py            exit 1 where it fails
     python3 dev/tools/build/store_census.py --write    dev/requirements/store-matrix.GENERATED.md written anew first
@@ -17,6 +19,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 LISTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'store_sites.mjs')
 MATRIX = os.path.join('web-tests', 'store_matrix.json')
 DOC = os.path.join('dev', 'requirements', 'store-matrix.GENERATED.md')
+# what a save does with a file edited elsewhere since the page read it (web/formats/save_policy.js), and the change that is
+POLICIES = ('refuse', 'reapply', 'rebuild', 'override')
+EDITED = 'edited'
 KINDS = ('missing', 'denied', 'changed', 'unknown')
 # where an answer is reached with no handler per outcome, outside the layer's own modules
 ESCAPE = 'reaches a store answer with .{call}() outside the storage layer: settle() it'
@@ -117,12 +122,14 @@ MARKS = (('downloads', 'download'), ('each', 'each'), ('gates', 'gate'), ('made'
 
 def met(matrix, held, change, op):
     """What a request of operation op ({door: "read" | "write", downloads}) meets for a held thing after a change, by
-    Table 1: an outcome's kind, or "ok", "absorbed", "n/a", or "silent" for a case that reaches no request and that no
+    Table 1, a save by its policy: an outcome's kind, or "ok", "absorbed", "n/a", or "silent" for a case that reaches no request and that no
     decision gives an outcome."""
     cell = matrix['cells'].get(held, {}).get(change, 'n/a')
     if isinstance(cell, dict) and 'silent' not in cell:
         picked = [cell[key] for flag, key in MARKS if op.get(flag) and cell.get(key)]
         cell = picked[0] if picked else cell.get(op['door'], 'n/a')
+    if isinstance(cell, dict) and POLICIES[0] in cell:
+        return cell.get(op.get('policy'), 'by-policy')
     if isinstance(cell, dict):
         return cell.get('now', 'silent')
     return cell
@@ -175,8 +182,13 @@ def census(root=ROOT, sites=None):
             holds = [h for h in holds or [] if h in held]
         door = (op or {}).get('door')
         cells, cannot = [], []
+        saves, policies = bool((op or {}).get('saves')), s.get('policies') or []
+        if saves and not policies:
+            fail('policy', f'{where}: "{name}" does not say what it does with a file edited elsewhere: write one of {", ".join(POLICIES)} in its onEdited, there')
+        elif op and policies and not saves:
+            fail('policy', f'{where}: "{name}" gives a policy, and store_matrix.json does not say its operation {s["op"]} saves')
         for kind in [k for k in s['kinds'] if k != 'ok']:
-            by = [(h, c) for h in holds for c in changes if op and met(matrix, h, c, op) == kind]
+            by = [(h, c) for h in holds for c in changes if op and not (saves and c == EDITED) and met(matrix, h, c, op) == kind]
             # an outcome no change of Table 1 gives for what the site holds is no cell: its handler is there for the type alone
             if not by and not unresolved:
                 cannot.append(kind)
@@ -184,7 +196,16 @@ def census(root=ROOT, sites=None):
             whys = sorted({changes[c]['why'] for _, c in by if changes[c].get('why')}) if s['readsWhy'].get(kind) else []
             for why in whys or [None]:
                 cells.append({'site': name, 'kind': kind, 'why': why, 'by': [(h, c) for h, c in by if why is None or changes[c].get('why') == why],
-                              'claims': [], 'unsupported': [], 'kept': None})
+                              'policy': None, 'claims': [], 'unsupported': [], 'kept': None})
+        for policy in policies if saves and EDITED in changes else []:
+            if policy == 'override':
+                continue
+            kind = 'changed' if policy == 'refuse' else 'ok'
+            if kind not in s['kinds']:
+                fail('policy', f'{where}: "{name}" refuses, and handles no changed')
+                continue
+            by = [(h, EDITED) for h in holds if met(matrix, h, EDITED, {**op, 'policy': policy}) == kind]
+            cells.append({'site': name, 'kind': kind, 'why': EDITED, 'by': by, 'policy': policy, 'claims': [], 'unsupported': [], 'kept': None})
         for k in s.get('keptAway', []):
             x = next((x for x in cells if said_cell(x) == k['cell']), None)
             if not x:
@@ -193,7 +214,7 @@ def census(root=ROOT, sites=None):
                 fail('kept', f'{where}: "{name}" keeps away {k["cell"]} and gives no reason')
             else:
                 x['kept'] = k['why']
-        rows.append({'site': name, 'file': s['file'], 'op': s['op'], 'door': door, 'operation': op, 'holds': holds, 'cells': cells, 'cannot': cannot,
+        rows.append({'site': name, 'file': s['file'], 'op': s['op'], 'door': door, 'operation': op, 'holds': holds, 'cells': cells, 'cannot': cannot, 'policies': policies if saves else [],
                      'unresolved': unresolved})
 
     row_of = {r['site']: r for r in rows}
@@ -202,14 +223,21 @@ def census(root=ROOT, sites=None):
         said = f'covering("{c["site"]}", "{c["held"]}", "{c["change"]}")'
         if not row:
             fail('claim', f'{where}: {said} names no site of the page\'s')
-        elif c['held'] not in held or c['change'] not in changes:
+            continue
+        change, _, policy = c['change'].partition(':')
+        if c['held'] not in held or change not in changes:
             fail('claim', f'{where}: {said} names ' + ('no held thing' if c['held'] not in held else 'no change') + ' of Table 1\'s')
         elif c['held'] not in row['holds']:
             fail('claim', f'{where}: {said}: the site holds {", ".join(row["holds"]) or "nothing"}, not {c["held"]}')
         else:
-            kind = met(matrix, c['held'], c['change'], row['operation']) if row['operation'] else None
-            hit = [x for x in row['cells'] if (c['held'], c['change']) in x['by']]
-            if not hit:
+            kind = met(matrix, c['held'], change, row['operation']) if row['operation'] else None
+            hit = [x for x in row['cells'] if (c['held'], change) in x['by']]
+            ruled = [x for x in hit if x['policy']]
+            if policy or len(ruled) > 1:
+                hit = [x for x in ruled if x['policy'] == policy]
+            if not hit and (policy or ruled):
+                fail('claim', f'{where}: {said} says none of its policies: {", ".join(row["policies"])}')
+            elif not hit:
                 fail('claim', f'{where}: {said}: Table 1 gives a {row["door"]} of it {kind}, which is no outcome the site handles past ok')
             for x in hit:
                 x['claims'].append(c['file'])
@@ -229,6 +257,15 @@ def census(root=ROOT, sites=None):
     for u in unread:
         fail('claim', f'{u["file"]}:{u["line"]}: {u["call"]}() does not name its cell with strings written there')
 
+    decided = matrix.get('overrides', {})
+    for p in found.get('policies', []):
+        if p['policy'] != 'refuse' and not (p['why'] or '').strip():
+            fail('policy', f'{p["file"]}: {p["policy"]}() gives no reason, written there')
+        elif p['policy'] == 'override' and not decided.get(p['file'], {}).get('says'):
+            fail('policy', f'{p["file"]} overrides, which no decision of the owner under "overrides" allows')
+    for f in sorted(set(decided) - {p['file'] for p in found.get('policies', []) if p['policy'] == 'override'}):
+        fail('policy', f'"overrides" decides on {f}, where nothing overrides')
+
     cells = [x for r in rows for x in r['cells']]
     for x in cells:
         if x['kept'] and x['unsupported']:
@@ -244,7 +281,7 @@ def census(root=ROOT, sites=None):
     recorded = sum(1 for x in cells if x['unsupported'] and not x['claims'])
     kept = sum(1 for x in cells if x['kept'])
     impossible = sum(len(r['cannot']) for r in rows)
-    doc = rendered(matrix, rows)
+    doc = rendered(matrix, rows, found.get('policies', []))
     try:
         with open(os.path.join(root, DOC), encoding='utf-8') as f:
             now = f.read()
@@ -265,12 +302,14 @@ def shown(cell):
     """A cell of Table 1 as the document shows it."""
     if isinstance(cell, dict) and 'silent' in cell:
         return (f'{cell["now"]} ' if cell.get('now') else '') + f'silent {cell["silent"]}: {cell.get("decision", "undecided")}'
+    if isinstance(cell, dict) and POLICIES[0] in cell:
+        return '(' + ', '.join(f'{k}: {v}' for k, v in cell.items()) + ')'
     if isinstance(cell, dict):
         return '; '.join(f'{k} {shown(v)}' for k, v in cell.items() if k != 'note')
     return str(cell)
 
 
-def rendered(matrix, rows):
+def rendered(matrix, rows, policies):
     changes = list(matrix['changes'])
     out = ['# The store matrix', '',
            'Generated by `dev/tools/build/store_census.py --write` from `web-tests/store_matrix.json`, the page\'s code and the',
@@ -290,6 +329,13 @@ def rendered(matrix, rows):
                                          'ok alone' if x is None else said_cell(x), '' if x is None else ', '.join(f'{h} x {c}' for h, c in x['by']), claim]) + ' |')
         for kind in r.get('cannot', []):
             out.append('| ' + ' | '.join([f'`{r["site"]}`', f'`{r["file"]}`', f'{r["op"]} ({r["door"]})', ', '.join(r['holds']), kind, '', 'cannot arise']) + ' |')
+    out += ['', '## Table 3: what each save does with a file edited elsewhere since the page read it', '',
+            'The store writes over whatever is there, so a save is as safe as its policy (`web/formats/save_policy.js`), which',
+            'Table 2 proves for each place the page settles a save.', '',
+            '| File | Policy | Why, as the code says it | The owner\'s decision |', '|---|---|---|---|']
+    for file, policy, why in sorted({(p['file'], p['policy'], p['why'] or '') for p in policies}):
+        d = matrix.get('overrides', {}).get(file) if policy == 'override' else None
+        out.append(f'| `{file}` | {policy} | {why or "what the person saw is no longer there"} | ' + (f'{d["says"]} ({d["by"]}, {d["on"]})' if d else '') + ' |')
     return '\n'.join(out) + '\n'
 
 

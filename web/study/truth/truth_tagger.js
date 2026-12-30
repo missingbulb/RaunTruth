@@ -5,6 +5,7 @@
 import { saveModel, lookup, marksOf, sharesName } from "../../models/truth_folders.js";
 import { asLoaded } from "../../base/as_loaded.js";
 import { writeMarks } from "../../storage/study_root.js";
+import { reapply } from "../../formats/save_policy.js";
 import { LOCKED, lockedFile } from "../../models/lock.js";
 import { parseModel } from "../../models/model_file.js";
 import { redraw } from "../../base/redrawn.js";
@@ -133,7 +134,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     lock(sha, file, sha256 = null) {
       // a refusal fails the lock, which its caller says
       // kept away: missing: a save makes the study's settings file anew where it is gone
-      return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
+      return writeMarks({ onEdited: reapply("the one image's lock, put on or taken off"), reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
         ok: () => {},
         missing: ({ error }) => { throw error; },
         denied: ({ error }) => { throw error; },

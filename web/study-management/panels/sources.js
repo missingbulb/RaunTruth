@@ -8,6 +8,7 @@ import { work } from "../../base/pending.js";
 import { el as el_, html, setHTML } from "../../base/dom.js";
 import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
 import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
+import { reapply } from "../../formats/save_policy.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
 import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
@@ -65,7 +66,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     if (!root || !editable()) return;
     store.classList.add("busy");
     try {
-      await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root, add: joins, drop }).settle("sources.folders", {
+      await calls.saving("store", "Saved the study's folders.", () => setFolders({ onEdited: reapply("the one folder added or taken out"), reader, writer, root, add: joins, drop }).settle("sources.folders", {
         ok: () => {}, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
       }));
     }

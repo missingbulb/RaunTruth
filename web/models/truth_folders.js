@@ -4,6 +4,7 @@
 // properties}], named(folder, names) as the entries of those names, text(id)); writing through `writer` (the signed-in user's:
 // folder(parent, name), create(parent, name, blob), replace(id, blob, {keepForever})).
 "use strict";
+import { refuse, override } from "../formats/save_policy.js";
 import { canonical, extendsHistory } from "./truth_actions.js";
 import { modelText, parseModel } from "./model_file.js";
 import { modelName, repeated } from "../formats/image_names.js";
@@ -16,7 +17,7 @@ import { modelName, repeated } from "../formats/image_names.js";
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
 /** @typedef {{id: string, sha256Checksum?: string | null}} Written */
-/** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {keepForever?: boolean}): Pending<ReadOutcome<Written>>}} ModelWriter */
+/** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean}): Pending<ReadOutcome<Written>>}} ModelWriter */
 /** @typedef {{name: string, [key: string]: unknown}} NamedImage */
 /** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
 /** @typedef {{refused: "repeated"}} Refused */
@@ -124,7 +125,8 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
     if (k + 1 >= TRIES) return { moved: { doc: now ? parseModel(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
     there = now;
   }
-  const r = there ? await writer.replace(there.id, file, { keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
+  const onEdited = over ? override("the person was shown the other model and chose to save over it") : refuse({ history: known });
+  const r = there ? await writer.replace(there.id, file, { onEdited, keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
   return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null };
 }
 
@@ -147,6 +149,6 @@ export async function putModel({ reader, writer, folder, image, names, doc, over
   const there = (await lookup(reader.fresh ?? reader, folder, image)).model?.id ?? null;
   if (there && !over) return { id: there, kept: true };
   const file = await json(doc);
-  const r = there ? await writer.replace(there, file, { keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
+  const r = there ? await writer.replace(there, file, { onEdited: override("the owner asked the run to save over the models there"), keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
   return { id: r?.id ?? r, kept: false };
 }
