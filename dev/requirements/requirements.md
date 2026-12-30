@@ -547,11 +547,13 @@ nobody has decided: what the page does there is not a requirement yet.
   colouring and description) is read from the study's settings file (`req/shell/study/settings`), no longer from
   `study.json`; the brightest projection and whether a study hides the rows (`view`) stay `study.json`'s.
 
+  Changed by the owner on 2026-12-30: the file's own name for a channel the study names is not in its row, being noise
+  there; the image's details say it (`req/shell/image/file-info`).
+
   Set by the owner on 2026-10-31; one line per row, a colour picker, triangle points and a value bubble
   on 2026-11-03. One row per channel of the image, all on one line: a checkbox that shows or hides it, drawn
   since 2026-12-12 as an eye, open or struck through, as the areas' eyes are (`req/shell/data/annotations`),
-  its name, a (?) whose hover shows the study's description of it (at most 100 words), the file's own
-  name for it when the study names it otherwise, one slider holding two points, and right of the slider
+  its name, a (?) whose hover shows the study's description of it (at most 100 words), one slider holding two points, and right of the slider
   a colour picker, a small menu button holding its colour and an arrow (owner, 2026-12-30),
   that recolours it. At or below the black point the channel is dark, at
   or above the white point its full colour, in proportion between; the black point stays below the
@@ -2307,6 +2309,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.
   <details>
+
+  Changed by the owner on 2026-12-30, who found the details hiding what the page had read: Channels says what the file
+  calls each channel, beside how many it holds. A cellSens image's details say how it was taken, as its `.vsi` has it:
+  the microscope, the objective with its magnification and aperture, and the date (in UTC, the file giving no zone) up
+  front, the software with its version; in More details the camera, its binning, each channel's exposure and the author.
+  A text the file holds under a tag of no published name is listed there by the tag's number; a number under one is not,
+  its meaning unknown.
 
   Folded at first: the field in µm and px, the pixel size, the bit depth, the ImageJ series, the
   microscope and date when the file names them (the lab's ImageJ exports never do), and the software that saved
@@ -5555,10 +5564,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-30. A Fix opens a dialog of the one item it changes, in place of the line that asked in
-  the list, laid out in the words and pictures of Drive's own sharing dialog: the people with access, each with their
-  role, then the general access, Restricted (a lock) or Anyone with the link (a globe), as it is **Before**, struck out,
-  over what it becomes **After**, framed. **Tentative**: under them, a note naming the items inside that stay open by
-  link, and why. Taking the link off the root may take it off the items inside it too, so the one press then reads
+  the list, in the words and pictures of Drive's own sharing dialog, read in the order it needs
+  reading (owner, 2026-12-30): first the change itself, in its own colour, Anyone with the link losing or getting access;
+  then the sharing **After** it, whole, the general access, each person with their role, and the items inside that stay
+  open by link; last and small, the general access **Before**. Its title and its button name the change.
+  Taking the link off the root may take it off the items inside it too, so the one press then reads
   the sharing of each item the link opened, the data folders and the index file as the settings file before, and shares
   by link to view each that lost it (approved as network calls by the owner, 2026-12-30: one read an item, one change
   an item that lost its link). One refused leaves the rest, and shows as its own correction. An item the link did not

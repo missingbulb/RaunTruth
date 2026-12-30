@@ -74,7 +74,7 @@ export async function openImage(bytes, view = {}) {
 // the fields each format pins in the details, by their labels; a study's view.details names its own per format
 const PINS = {
   tiff: ["Field", "Pixel", "Depth", "Series", "Microscope", "Date", "Slices", "Channels", "Saved by"],
-  vsi: ["Field", "Pixel", "Depth", "Slices", "Z-step", "Channels", "Stored", "Saved by"],
+  vsi: ["Field", "Pixel", "Depth", "Microscope", "Objective", "Date", "Slices", "Z-step", "Channels", "Stored", "Saved by"],
   heic: ["Field", "Depth", "Camera", "Taken"], jpeg: ["Field", "Depth", "Camera", "Taken"], png: ["Field", "Depth"], image: ["Field", "Depth"],
 };
 // the opened image with its details split (req/shell/image/file-info): info, the fields pinned, in the pins' order;
@@ -288,12 +288,19 @@ export async function openTiff(b, view = {}) {
   if (scope) info.push(["Microscope", scope]);
   if (text(306)) info.push(["Date", text(306)]);
   if (t.Z > 1) info.push(["Slices", String(t.Z)]);
-  info.push(["Channels", n === t.C || rgb ? String(t.C) : `${t.C}, the first ${n} shown`]);
+  info.push(["Channels", rgb ? String(t.C) : channelsSaid(t.C, n, said)]);
   const saved = text(305) || (ij.ImageJ ? `ImageJ ${ij.ImageJ}` : "");
   if (saved) info.push(["Saved by", saved]);
   const spacing = units.deep && ij.spacing ? Math.abs(Number(ij.spacing)) * units.deep || null : null;
   return shown(W, H, t.Z, raw, said, view, rgb ? "photo" : "tiff", { um, umY, spacing, info });
 }
+
+// how many channels the file holds, how many of them are shown, and what it calls those it names
+/** @param {number} count @param {number} n @param {readonly FileChannel[]} channels */
+const channelsSaid = (count, n, channels) => {
+  const names = channels.slice(0, n).map((c) => c.name || "unnamed"), named = channels.slice(0, n).some((c) => c.name);
+  return `${count}${n < count ? `, the first ${n} shown` : ""}${named ? `: ${names.join(", ")}` : ""}`;
+};
 
 // an Olympus cellSens image, its .vsi and .ets kept as one file (req/shell/image/cellsens), shown as a fluorescence
 // TIFF of the same channels is
@@ -309,8 +316,8 @@ async function openVsi(b, view) {
   info.push(["Depth", `${p.bps * 8}-bit`]);
   if (p.Z > 1) info.push(["Slices", String(p.Z)]);
   if (p.spacing) info.push(["Z-step", `${p.spacing} µm`]);
-  info.push(["Channels", n === p.C ? String(p.C) : `${p.C}, the first ${n} shown`]);
-  info.push(["Stored", p.compressed ? "JPEG 2000" : "uncompressed"], ["Saved by", "Olympus cellSens"]);
+  info.push(["Channels", channelsSaid(p.C, n, p.channels)], ["Stored", p.compressed ? "JPEG 2000" : "uncompressed"], ...p.taken);
+  if (!p.taken.some(([k]) => k === "Saved by")) info.push(["Saved by", "Olympus cellSens"]);
   return shown(p.W, p.H, p.Z, raw, p.channels.slice(0, n), view, "tiff", { um: x, umY: x, spacing: p.spacing, info });
 }
 

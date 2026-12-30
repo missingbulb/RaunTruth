@@ -13,5 +13,5 @@
 #view-pixel .share { width: 150px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--warn); }
 #view-pixel .share i { display: block; height: 100%; background: var(--yes); }
 .view-field { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
-.view-control .view-name { width: 11ch; min-width: 0; padding-block: 3px; }
+.view-control .view-name { flex: 1; width: 11ch; min-width: 0; padding-block: 3px; }
 }

@@ -10,13 +10,19 @@ const COMPRESSIONS = { 1: "an unknown format", 2: "JPEG", 5: "lossless JPEG", 8:
 // tag numbers of the .vsi's tree
 const IMAGE = 2001, DIMENSIONS = 2003, STACK = 2005, PIXEL = 2019, DIMENSION = 2007, ENTRY = 2008, NAME = 2419, LUT = 2004,
   STEP = 2013, UNIT = 268435456, VALUE = 268435458;
-const NESTED = 0x10000000, EXTRA = 0x08000000;
+// and, by their published names (Bio-Formats' CellSensReader), those of how the image was taken: its time, the devices of its light path,
+// each with its settings, and its camera's and objective's; in the document's own details, the software's name and version
+const TAKEN = 2015, PATH = 2043, SETTINGS = 120114, DEVICE = 120116, SUBTYPE = 120130, MAKER = 120133, EXPOSURE = 100002, BINNING = [100015, 100016],
+  MAGNIFICATION = 120060, APERTURE = 120061, OBJECTIVE = 120063, DOCUMENT = 2109, AUTHOR = 15, SOFTWARE = [34, 35];
+const CAMERA = 0, FRAME = 40500;
+const NESTED = 0x10000000, EXTRA = 0x08000000, INLINE = 0x40000000, UNICODE = 8192;
 
 /** @import { FileChannel } from "./channels.js" */
+/** @import { Field } from "./file_fields.js" */
 /**
- * @typedef {{ tag: number, second: number, type: number, data?: Uint8Array, kids?: VsiNode[] }} VsiNode
+ * @typedef {{ tag: number, second: number, type: number, data?: Uint8Array, value?: number, kids?: VsiNode[] }} VsiNode
  * @typedef {{ W: number, H: number, Z: number, C: number, bps: number, compression: number, planes: Uint8Array<ArrayBuffer>[][] }} EtsPixels
- * @typedef {EtsPixels & { um: number | null, spacing: number | null, channels: FileChannel[], compressed: boolean }} VsiImage
+ * @typedef {EtsPixels & { um: number | null, spacing: number | null, channels: FileChannel[], compressed: boolean, taken: Field[] }} VsiImage
  */
 
 export const etsPath = (/** @type {string} */ name) => `_${name.replace(/\.vsi$/i, "")}_/stack1/frame_t_0.ets`;
@@ -86,6 +92,8 @@ function tree(b) {
       /** @type {VsiNode} */
       const node = { tag, second, type: ftype & 0xffffff };
       if (ftype & NESTED) node.kids = volume(p, depth + 1) || [];
+      // a small value stands where the others say their size
+      else if (ftype & INLINE) node.value = size;
       else node.data = b.subarray(p, p + size);
       nodes.push(node);
       if (!next) break;
@@ -113,19 +121,52 @@ function microns(n) {
   return m && value != null ? value * 10 ** (Number(m[1]) + 6) : null;
 }
 
-// what the .vsi says of its image: {um, spacing, channels: [{name, colour}]}
+// how the image was taken, as the .vsi says, each [label, text]; a text the file holds under a tag no published name is known for is listed by
+// its number, as a TIFF's is
+/**
+ * @param {VsiNode[]} nodes
+ * @param {VsiNode} image
+ * @param {FileChannel[]} channels
+ * @param {VsiNode[]} entries each channel's own
+ * @returns {Field[]}
+ */
+function takenFields(nodes, image, channels, entries) {
+  const stack = kid(image, STACK), devices = kid(stack, PATH)?.kids || [], out = /** @type {Field[]} */ ([]);
+  const add = (/** @type {string} */ label, /** @type {string | false | null | undefined} */ said) => { if (said) out.push([label, said]); };
+  const called = (/** @type {VsiNode | undefined} */ d) => { const maker = text(kid(d, MAKER)?.data), name = text(kid(d, DEVICE)?.data); return name.startsWith(maker) ? name : `${maker} ${name}`; };
+  const camera = devices.find((d) => kid(d, SUBTYPE)?.value === CAMERA), lens = devices.map((d) => kid(d, SETTINGS)).find((d) => kid(d, OBJECTIVE));
+  add("Microscope", called(devices.find((d) => kid(d, SUBTYPE)?.value === FRAME)).trim());
+  const times = double(kid(lens, MAGNIFICATION)?.data), aperture = double(kid(lens, APERTURE)?.data);
+  add("Objective", [text(kid(lens, OBJECTIVE)?.data), times && `${times}×`, aperture && `NA ${aperture}`].filter(Boolean).join(", "));
+  const when = kid(stack, TAKEN)?.data;
+  add("Date", when?.length === 8 && `${new Date(Number(view(when).getBigInt64(0, true)) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`);
+  add("Camera", called(camera).trim());
+  const bins = BINNING.map((t) => kid(kid(camera, SETTINGS), t)?.value);
+  add("Binning", bins.every(Boolean) && bins.join(" × "));
+  entries.forEach((e, k) => {
+    const us = (kid(e, PATH)?.kids || []).map((d) => kid(kid(d, SETTINGS), EXPOSURE)?.value).find((x) => x != null);
+    add(`${channels[k].name || `Channel ${k + 1}`} exposure`, us != null && `${us / 1000} ms`);
+  });
+  const doc = find(nodes, DOCUMENT);
+  add("Saved by", SOFTWARE.map((t) => text(kid(doc, t)?.data)).filter(Boolean).join(" "));
+  add("Author", text(kid(doc, AUTHOR)?.data));
+  for (const n of (stack?.kids || []).flatMap((n) => (n.tag !== PATH && n.kids) || [])) if (n.type === UNICODE) add(`Tag ${n.tag}`, text(n.data));
+  return out;
+}
+
+// what the .vsi says of its image: {um, spacing, channels: [{name, colour}], taken: [[label, text]]}
 /**
  * @param {Uint8Array} vsi
- * @returns {{ um: number | null, spacing: number | null, channels: FileChannel[] }}
+ * @returns {{ um: number | null, spacing: number | null, channels: FileChannel[], taken: Field[] }}
  */
 function details(vsi) {
-  const image = find(tree(vsi), IMAGE);
+  const nodes = tree(vsi), image = find(nodes, IMAGE);
   if (!image) throw new Error("This .vsi file holds no image details.");
   const um = double(kid(kid(image, STACK), PIXEL)?.data);
   /** @type {number | null} */
   let spacing = null;
   /** @type {FileChannel[]} */
-  const channels = [];
+  const channels = [], entries = /** @type {VsiNode[]} */ ([]);
   for (const dim of kids(image, DIMENSION)) for (const e of kids(dim, ENTRY)) {
     const step = kid(e, STEP);
     if (step && spacing == null) spacing = microns(step);
@@ -134,9 +175,9 @@ function details(vsi) {
     const lut = kid(kid(e, LUT), VALUE)?.data, c = {};
     if (text(name.data)) c.name = text(name.data);
     if (lut?.length === 768) c.colour = "#" + [lut[767], lut[766], lut[765]].map((x) => x.toString(16).padStart(2, "0")).join("");
-    channels.push(c);
+    channels.push(c); entries.push(e);
   }
-  return { um: /** @type {number} */ (um) > 0 ? um : null, spacing: /** @type {number} */ (spacing) > 0 ? spacing : null, channels };
+  return { um: /** @type {number} */ (um) > 0 ? um : null, spacing: /** @type {number} */ (spacing) > 0 ? spacing : null, channels, taken: takenFields(nodes, image, channels, entries) };
 }
 
 /**
@@ -204,7 +245,7 @@ async function pixels(ets) {
   return { W, H, Z, C, bps, compression, planes };
 }
 
-// the pair kept as one file: {W, H, Z, C, bps, planes, um, spacing, channels, compressed}
+// the pair kept as one file: {W, H, Z, C, bps, planes, um, spacing, channels, compressed, taken}
 /**
  * @param {Uint8Array} b
  * @returns {Promise<VsiImage>}
@@ -215,7 +256,7 @@ export async function readPair(b) {
   if (!ets) throw new Error("This cellSens image came without its pixels (its _name_ folder's .ets file).");
   const d = details(/** @type {Record<string, Uint8Array>} */ (files)[names[0]]), p = await pixels(/** @type {Record<string, Uint8Array>} */ (files)[ets]);
   const channels = Array.from({ length: p.C }, (_, k) => d.channels[k] || {});
-  return { ...p, um: d.um, spacing: p.Z > 1 ? d.spacing : null, channels, compressed: p.compression === 3 };
+  return { ...p, um: d.um, spacing: p.Z > 1 ? d.spacing : null, channels, compressed: p.compression === 3, taken: d.taken };
 }
 
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();

@@ -230,27 +230,30 @@ export function sharingPanel(ctx) {
         [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean)));
   }
 
-  // a Fix pressed: the item's sharing as it is and as the change leaves it, laid out as the store's own dialog, and nothing changed until that
-  // is confirmed
+  // a Fix pressed: the change it makes, the item's sharing as it leaves it, then as it is, in the looks of the store's own dialog, and nothing
+  // changed until that is confirmed
   const ask = /** @type {HTMLDialogElement} */ ($("#sharing-dlg"));
   /** @param {Correction} c */
   function confirm(c) {
     asked = c;
     const perms = last?.items.find((i) => i.id === c.id)?.perms ?? [], link = perms.filter((p) => p.type === "anyone"), edits = link.some((p) => WRITES.includes(p.role)), me = account.email();
-    $("#sharing-dlg-title").textContent = `Change sharing of ${midway(c.label)}`;
-    redraw($("#sharing-dlg-people"), ...perms.filter((p) => p.type !== "anyone").map((p) => {
+    const shares = c.how === "share", item = midway(c.label), inside = linkedBeside(c, last?.items ?? []).map((i) => midway(i.label));
+    $("#sharing-dlg-title").textContent = shares ? `Share ${item} by link` : `Restrict ${item}`;
+    $("#sharing-dlg-go").textContent = shares ? "Share by link" : "Restrict";
+    /** @param {Record<string, unknown>} row @param {string} face @param {HTMLElement} name @param {string} says @param {string} [role] */
+    const line = (row, face, name, says, role) => el("li", row, el("span", { className: "face", "aria-hidden": "true", textContent: face }),
+      el("span", { className: "who" }, name, says ? el("small", { textContent: says }) : null), role ? el("span", { className: "role", textContent: role }) : null);
+    const strong = (/** @type {string} */ textContent) => el("strong", { textContent });
+    const linked = (/** @type {boolean} */ editing) => (editing ? "Editor" : "Viewer");
+    const general = (/** @type {boolean} */ open, /** @type {boolean} */ editing) => (open
+      ? line({ className: "general", "data-access": "link" }, "", strong(GENERAL.link.name), GENERAL.link[editing ? "edit" : "view"], linked(editing))
+      : line({ className: "general", "data-access": "named" }, "", strong(GENERAL.named.name), GENERAL.named.says));
+    redraw($("#sharing-dlg-change"), line({ "data-change": shares ? "add" : "remove" }, shares ? "+" : "−", strong(GENERAL.link.name), shares ? "gets access" : "loses access", linked(!shares && edits)));
+    redraw($("#sharing-dlg-after"), general(shares, false), ...perms.filter((p) => p.type !== "anyone").map((p) => {
       const mail = p.emailAddress ?? "", name = p.name || mail || "Someone", you = !!mail && mail === me ? " (you)" : "";
-      return el("li", {}, el("span", { className: "face", "aria-hidden": "true", textContent: name[0].toUpperCase() }),
-        el("span", { className: "who" }, el("span", { textContent: name + you }), name !== mail && mail ? el("small", { textContent: mail }) : null), el("span", { className: "role", textContent: ROLES[p.role] ?? p.role }));
-    }));
-    /** @param {"before" | "after"} when @param {boolean} linked @param {boolean} [editing] */
-    const general = (when, linked, editing) => el("li", { className: `general ${when}`, "data-access": linked ? "link" : "named" }, el("span", { className: "face", "aria-hidden": "true" }),
-      el("span", { className: "who" }, el("strong", { textContent: linked ? GENERAL.link.name : GENERAL.named.name }), el("small", { textContent: linked ? GENERAL.link[editing ? "edit" : "view"] : GENERAL.named.says })),
-      linked ? el("span", { className: "role", textContent: editing ? "Editor" : "Viewer" }) : null, el("span", { className: "when", textContent: when === "before" ? "Before" : "After" }));
-    redraw($("#sharing-dlg-general"), general("before", link.length > 0, edits), general("after", c.how === "share"));
-    const inside = linkedBeside(c, last?.items ?? []).map((i) => midway(i.label)), note = $("#sharing-dlg-inside");
-    note.hidden = !inside.length;
-    note.textContent = inside.length ? `Inside it, ${listed(inside)} ${inside.length === 1 ? "stays" : "stay"} open to anyone with the link, to view: members and the lab read ${inside.length === 1 ? "it" : "them"} with no sign-in.` : "";
+      return line({ className: "person" }, name[0].toUpperCase(), el("span", { textContent: name + you }), name !== mail ? mail : "", ROLES[p.role] ?? p.role);
+    }), ...(inside.length ? [line({ className: "inside", "data-access": "link" }, "", el("span", { textContent: `Inside: ${listed(inside)}` }), "Still open to anyone with the link", linked(false))] : []));
+    redraw($("#sharing-dlg-before"), general(link.length > 0, edits));
     ask.showModal();
   }
   $("#sharing-dlg-cancel").onclick = () => ask.close();

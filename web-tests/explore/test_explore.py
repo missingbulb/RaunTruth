@@ -236,7 +236,7 @@ def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path
     run = replayed(tmp_path, 'owner-setup', [
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(2)', 'text': 'People & sharing'},
         {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-dlg-go', 'text': 'Change sharing'},
+        {'kind': 'click', 'key': '#sharing-dlg-go', 'text': 'Restrict'},
         {'kind': 'event', 'event': 'reload', 'family': 'navigation'},
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(1)', 'text': 'About'},
         {'kind': 'fill', 'key': '#set-name', 'text': 'TestStudy', 'value': 'Renamed', 'enter': True, 'family': "Study Setup's settings and sources"}])

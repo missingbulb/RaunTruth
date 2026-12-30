@@ -1,6 +1,6 @@
 // The rows of the channels control, one per channel, drawn the same wherever they show (req/shell/channels/rows).
 // channelRows({host, channels, el, onChange, withRow, added, idPrefix}) fills host with one row per channel in channels
-// [{name, colour, about, fileName, on, black, white, depth, base: {black, white}}], each kept up to date as its
+// [{name, colour, about, on, black, white, depth, base: {black, white}}], each kept up to date as its
 // controls change. onChange({k, shown, black, white, colour, depth}, {soon}) hears every change; soon is true while a
 // point is dragged or a colour is being picked, so a caller may fold a burst into one redraw. el is the page's element
 // helper, handed in because this folder reaches nothing outside itself. withRow(channel, k, {row, pick}) may return rows
@@ -30,7 +30,6 @@ export function channelRows({ host, channels, el, onChange = () => {}, withRow =
     const pick = el("input", { type: "color", "data-log": `colour-${k}`, value: c.colour });
     const name = el("span", { className: "ch-name" });
     if (c.about) name.append(el("span", { className: "help", tabIndex: 0, textContent: "?", help: c.about }));
-    if (c.fileName) name.append(el("span", { className: "from-file", textContent: c.fileName, help: `The file calls this channel ${c.fileName}` }));
     const levels = el("div", { className: "levels", help: "Black and white points: below the black one is dark, above the white one full colour. Double click to put them back." });
     const black = el("input", { type: "range", className: "black", "data-log": `black-${k}`, min: 0, max: 255, value: c.black });
     const white = el("input", { type: "range", className: "white", "data-log": `white-${k}`, min: 0, max: 255, value: c.white });

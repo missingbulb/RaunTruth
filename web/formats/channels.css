@@ -1,6 +1,5 @@
 @layer image {
-/* a row per channel, on one line: its eye (a checkbox drawn as one), its name, its description behind a (?), the file's own name
-   for it, one slider holding its black and white points over a ramp from black to white, and its colour
+/* a row per channel, on one line: its eye (a checkbox drawn as one), its name, its description behind a (?), one slider holding its black and white points over a ramp from black to white, and its colour
    picker, the one part in the channel's colour */
 /* ruled off from what the image is, above them: its name, tags and areas */
 #channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: var(--fs-8); border-top: 1px solid var(--line); padding-top: 10px; }
@@ -20,7 +19,6 @@
 .channel input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 .channel input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--shadow-soft); }
 .channel input[type=color]::-moz-color-swatch { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--shadow-soft); }
-.channel .from-file { flex: 0 2 auto; min-width: 0; color: var(--dim); font-size: var(--fs-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel.off .levels { opacity: .4; }
 /* a slider of two points: the track and its thumbs, each thumb a triangle drawn by the channel's own rules */
 .levels { position: relative; height: 16px; margin: 4px 0 0 21px; }
