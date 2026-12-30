@@ -1,7 +1,6 @@
-"""req/shell/extractions/lock: the study's owner locks an image's model beside Update Common Model, in headless Chromium against a
-stand-in Google (model_lock_driver.mjs): the study file's marks naming the model and the owner, Update Common Model disabled while
-it is locked, someone else seeing the lock disabled only where the model is locked and Load Common Model's badge showing it, and a GT
-or official mark of before locking nothing."""
+"""req/shell/extractions/lock, req/shell/drive/outcomes: a lock whose write fails, in headless Chromium against a stand-in Google
+(model_lock_driver.mjs): the study file renamed elsewhere, the network or the sign-in gone, the lock stays and the status says why;
+and another visit draws the lock this device kept with the recents."""
 import pytest
 
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
@@ -9,7 +8,7 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 pytestmark = pytest.mark.full
 
 
-def test_the_owner_locks_and_unlocks_an_images_model(answers, png, tmp_path):
+def test_a_lock_whose_write_fails_stays_and_another_visit_shows_it(answers, png, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
     run('model_lock_driver.mjs', answers[0], answers[1], str(root), png)
