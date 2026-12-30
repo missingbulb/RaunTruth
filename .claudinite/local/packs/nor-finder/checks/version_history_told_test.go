@@ -1,8 +1,10 @@
 package checks
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -134,4 +136,53 @@ func TestATipMovedWithItsFileIsNotAdded(t *testing.T) {
 		out = append(out, x.Sentence)
 	}
 	want(t, out)
+}
+
+// the guard that stops an over-long line before its commit is declared with the limit in its pattern: read as declared, it
+// finds a line one word past vhMaxWords and none within it
+func TestTheGuardBeforeACommitHoldsTheSameLimit(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "declared-checks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared []struct {
+		ID             string `json:"id"`
+		GuardToolCalls []struct {
+			Match string `json:"match"`
+		} `json:"guardToolCalls"`
+	}
+	if err := json.Unmarshal(text, &declared); err != nil {
+		t.Fatal(err)
+	}
+	var guard *regexp.Regexp
+	for _, d := range declared {
+		if d.ID == "version-history-word-cap" {
+			guard = regexp.MustCompile("(?m)" + strings.TrimSuffix(strings.TrimPrefix(d.GuardToolCalls[0].Match, "/"), "/m"))
+		}
+	}
+	if guard == nil {
+		t.Fatal("version-history-word-cap is not declared")
+	}
+	line := func(n int) string { return "Version-history: " + strings.TrimSpace(strings.Repeat("word ", n)) }
+	over, within := line(vhMaxWords+1), line(vhMaxWords)
+	for _, command := range []string{
+		"git commit -F - <<'E'\nFix\n\n" + over + "\nE",
+		"git commit -m \"Fix\" -m \"" + over + "\"",
+		"git commit -m 'Fix' -m 'Version-history: The viewer's (?) (this) \"says" + strings.Repeat(" word", vhMaxWords-4) + "'",
+	} {
+		if !guard.MatchString(command) {
+			t.Errorf("not found: %s", command)
+		}
+	}
+	for _, command := range []string{
+		"git commit -F - <<'E'\nFix\n\n" + within + "\n\nRefs #1\nE",
+		"git commit -m \"" + within + "\" && git push origin HEAD",
+		"git commit -m '" + within + "'; git push origin HEAD",
+		"git commit -m \"" + within + " (tips 6, 34)\"",
+		"git commit -m \"Fix\n\nVersion-history: none\n\nRefs #1\"",
+	} {
+		if guard.MatchString(command) {
+			t.Errorf("found: %s", command)
+		}
+	}
 }

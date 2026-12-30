@@ -38,3 +38,12 @@
   page-python-imports. Version-history conflicts, requirement-number conflicts and a test's own
   route losing to the harness's were removed by #750, #652 and #1033.
 - **Actor:** @missingbulb (owner), asking for growth from every session since the last growth run.
+
+## 2026-12-30 · declined · a rule or guard against starting two page-test runs at once
+- **Source:** the captured sessions of 2026-12-29, by hash: 61ff897352117ad5, 8cc60ef15b2b3153,
+  ffec8f0aa61467e5.
+- **Reason:** each put the failure down to two runs building dev/build/site at once, which nothing
+  locks (dev/tools/build/pytest_ci.py). A lock there removes the case; a rule would only teach going
+  round it. Four builds started together on 2026-12-30 all passed, so it is not reproduced.
+- **Actor:** claudinite/growth-extract (#1858).
+- **Model:** claude-opus-5-6
