@@ -1266,6 +1266,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
 
+  Set by the owner on 2026-12-30. Where Drive refuses the signed-in account the study's folder, the dialog says
+  "This study's images are not shared with name@lab.org. Ask a study owner for access.", naming the account; only a
+  study that has no index reads that it has none yet. Test: `web-tests/test_study_members_page.py`.
+
   Changed by the owner on 2026-12-30. No row names an image's folder, not even for two images of one name or offline:
   their tags tell them apart, where the owner gave any. Test: `web-tests/test_image_dialog_page.py`.
 
@@ -3241,6 +3245,9 @@ nobody has decided: what the page does there is not a requirement yet.
   the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
   settings file's `group` key is no longer read or written, and a settings file holding one keeps it as it is. A chip
   stands for each tag the listed images carry, every tag alike; with chips on, an image shows only when it carries every
+  Set by the owner on 2026-12-30. A funnel and the words "Show only" stand before the tag chips, saying that they
+  filter; with no chips neither shows. Test: `web-tests/test_image_dialog_page.py`.
+
   tag a chip on names. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The grouping tag is set and cleared from a multi-value tag's menu in Study

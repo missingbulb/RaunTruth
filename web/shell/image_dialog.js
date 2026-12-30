@@ -96,7 +96,7 @@ export function standingOf(map, marks, id, sha, saved) {
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string) => Standing | null,
- *   signIn: { signedIn(): boolean },
+ *   signIn: { signedIn(): boolean, email(): string | null },
  *   say: () => void,
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
@@ -520,7 +520,7 @@ export function imageDialog(shell) {
       if (browser()) return /** @type {Required<PartHooks["image-browser"]>} */ (browser()).browserOpened();
       const off = shell.offlineCopy.offline(), top = place.root();
       if (!top) { clear(); return msg(`This study names no ${remote.label} folder.`); }
-      let /** @type {KeptIndex | null} */ ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.index || null;
+      let refused = false, /** @type {KeptIndex | null} */ ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.index || null;
       if (!off) {
         try {
           ix = await place.index({ fresh: true });
@@ -528,11 +528,13 @@ export function imageDialog(shell) {
           // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
           const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
           writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
-        } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
+        } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); refused = !!/** @type {StoreError | undefined} */ (e)?.noAccess; if (!refused) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);
       if (off) return showKept();
-      clear(); msg("This study has no image index yet: a study owner builds it in Study Setup.");
+      clear();
+      msg(refused && signIn.signedIn() ? `This study's images are not shared with ${signIn.email()}. Ask a study owner for access.`
+        : "This study has no image index yet: a study owner builds it in Study Setup.");
     });
     waitEnded = () => { if (/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) open(); };
     remoteOpened = () => { if (!throttled() || shell.offlineCopy.offline()) open(); };

@@ -78,6 +78,9 @@ await check(!(await page.evaluate(() => document.querySelector("#remote-link")?.
   "the dialog has no link to paste and no folder rows");
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "with no grouping tag, one flat list by name, no group heads", await rows());
 await check(JSON.stringify(await chips()) === '["damaged-slide","group:sick","group:wild-type"]', "a chip for each tag the images carry", await chips());
+const lead = () => page.evaluate(() => { const e = document.querySelector("#remote-filter"), c = document.querySelector("#remote-chips"); return { shown: e.checkVisibility(), words: e.querySelector(".say").textContent.trim(), icon: !!e.querySelector(".say svg"),
+  before: e.querySelector(".say").getBoundingClientRect().right <= c.getBoundingClientRect().left }; });
+await check(((l) => l.shown && l.icon && l.words === "Show only" && l.before)(await lead()), "a funnel and Show only stand before the chips, saying that they filter", await lead());
 // a chip filters the listing in place (req/shell/kept-lists): the chip clicked keeps the focus, an image chosen stays chosen
 // while it passes, and goes once it does not
 await page.evaluate(() => { window.__chip = [...document.querySelectorAll("#remote-chips .chip")].find((c) => c.textContent === "group:wild-type"); });
