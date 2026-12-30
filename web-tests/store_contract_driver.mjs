@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import { MATRIX, met } from "./instruments/store_cells.mjs";
+import { override } from "../web/storage/save_policy.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = "owner@acme.example", OTHER = "other@acme.example";
@@ -83,7 +84,7 @@ const OPERATIONS = {
   ours: { of: (w) => w.doc, ask: (w) => writer.ours(w.doc.id) },
   create: { of: (w) => w.folder.record, ask: (w) => writer.create(w.folder.id, "new.json", blob()) },
   folder: { of: (w) => w.folder.record, ask: (w) => writer.folder(w.folder.id, "New") },
-  replace: { of: (w) => w.doc, ask: (w) => writer.replace(w.doc.id, blob()) },
+  replace: { of: (w) => w.doc, ask: (w) => writer.replace(w.doc.id, blob(), { onEdited: override("the contract asks what the store answers") }) },
   mark: { of: (w) => w.doc, ask: (w) => writer.mark(w.doc.id, { seen: "yes" }) },
   share: { of: (w) => w.folder.record, ask: (w) => writer.share(w.folder.id) },
   unshare: { of: (w) => w.folder.record, ask: (w) => writer.unshare(w.folder.id, "anyoneWithLink") },
@@ -146,7 +147,8 @@ async function played(op, change) {
 
 // each kind of operation Table 1 reads apart, by its door and the marks that pick another cell than the door's
 const READINGS = { read: { door: "read" }, download: { door: "read", downloads: true }, write: { door: "write" }, each: { door: "read", each: true },
-  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true } };
+  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true },
+  ...Object.fromEntries(["refuse", "reapply", "rebuild", "override"].map((policy) => [policy, { door: "write", policy }])) };
 const out = [];
 for (const op of Object.keys(MATRIX.operations)) for (const change of Object.keys(MATRIX.changes)) out.push(await played(op, change));
 const table = {};

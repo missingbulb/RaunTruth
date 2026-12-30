@@ -15,6 +15,9 @@ const WRITTEN = new Set(["writeIndex", "writeStudyData"]);
 /** @param {string} name @returns {(a: any) => any} */
 const valueOf = (name) => (a) => { const o = a.peek(); return WRITTEN.has(name) && o.kind === "denied" && o.why === "not-ours" ? "not ours" : a.orThrow(); };
 const sr = Object.fromEntries(Object.entries(root).map(([k, v]) => [k, typeof v === "function" ? (/** @type {any[]} */ ...a) => { const r = v(...a); return typeof r?.answer === "function" ? r.answer().then(valueOf(k)) : r; } : v]));
+const { refuse, reapply, override } = await import(path.join(repo, "web", "storage", "save_policy.js"));
+// what the cases' saves do with a file edited elsewhere, where that is not what the case is about
+const OVER = override("the case sets the key itself"), MERGE = reapply("the case changes one thing");
 const { answering } = await import("./answers.mjs");
 const { Answer } = await import(path.join(repo, "web", "storage", "outcomes.js"));
 
@@ -96,15 +99,15 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   const rootOnly = (await sr.read(bare.reader, "BARE", { fresh: true })).folders;
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, extractions: "EXTRACTIONS01", set_by: "dm@acme.example" }) });
   m.calls.length = 0;
-  const s = await sr.setFolders({ reader: m.reader, writer: m.writer, root: "ROOT", add: [data.id, other.id] });
+  const s = await sr.setFolders({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", add: [data.id, other.id] });
   const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
   const kept = (await sr.read(m.reader, "ROOT", { fresh: true })).folders;
   const fresh = memory(); const d2 = fresh.add({ parent: "R3", name: "Data", folder: true });
-  await sr.setFolders({ reader: fresh.reader, writer: fresh.writer, root: "R3", add: [d2.id] });
+  await sr.setFolders({ onEdited: MERGE, reader: fresh.reader, writer: fresh.writer, root: "R3", add: [d2.id] });
   const made = JSON.parse(fresh.files.find((f) => f.name === sr.SETTINGS).body);
   const hand = memory(); hand.add({ parent: "R4", name: sr.SETTINGS, body: JSON.stringify({ format: sr.FORMAT, data: null }) });
   let refused = null;
-  try { await sr.setFolders({ reader: hand.reader, writer: hand.writer, root: "R4", add: ["x"] }); } catch (e) { refused = /not made by this page/.test(e.message); }
+  try { await sr.setFolders({ onEdited: MERGE, reader: hand.reader, writer: hand.writer, root: "R4", add: ["x"] }); } catch (e) { refused = /not made by this page/.test(e.message); }
   out.folders = { implicit: implicit.length === 1 && implicit[0] === data.id, rootOnly: rootOnly.length === 1 && rootOnly[0] === "BARE",
     writes: m.calls.filter(([k]) => k !== "all" && k !== "text").slice(0, 1), listed: s.folders.length === 2 && s.folders[1] === other.id,
     keysKept: !("extractions" in doc) && doc.set_by === "dm@acme.example", afterSetup: kept.length === 2,
@@ -119,11 +122,11 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   await sr.read(m.reader, "R9", { fresh: true });
   const settings = m.files.find((f) => f.name === sr.SETTINGS);
   settings.name = "renamed elsewhere.json";
-  const renamed = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
-  const again = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
+  const renamed = (await root.setFolders({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
+  const again = (await root.setFolders({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
   const made = m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length;
   settings.trashed = true;
-  const gone = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
+  const gone = (await root.setFolders({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "R9", add: ["x"] }).answer()).peek().kind;
   out.renamed = { renamed, again, made, asked: m.calls.filter(([k]) => k === "exists").length, gone, madeAgain: m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length };
 }
 
@@ -136,9 +139,9 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   await sr.read(reader, "R10", { fresh: true });
   const settings = m.files.find((f) => f.name === sr.SETTINGS);
   settings.name = "renamed elsewhere.json";
-  const renamed = (await root.setFolders({ reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
+  const renamed = (await root.setFolders({ onEdited: MERGE, reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
   settings.trashed = true;
-  const gone = (await root.setFolders({ reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
+  const gone = (await root.setFolders({ onEdited: MERGE, reader, writer: m.writer, root: "R10", add: ["x"] }).answer()).peek().kind;
   out.renamedKept = { renamed, gone };
 }
 
@@ -147,14 +150,14 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
 {
   const m = memory();
   const index = { folders: [{ id: "F", name: "Data" }], images: [{ id: "I1", name: "a.png", folder: "F", path: ["Data"], size: 3, sha: "ab", modified: "2026-11-01T00:00:00Z" }] };
-  const first = await sr.writeIndex({ reader: m.reader, writer: m.writer, root: "ROOT", index, by: "dm@acme.example", at: AT });
+  const first = await sr.writeIndex({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", index, by: "dm@acme.example", at: AT });
   const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
-  const same = await sr.writeIndex({ reader: m.reader, writer: m.writer, root: "ROOT", index, by: "other@acme.example", at: new Date("2026-11-08T10:00:00Z") });
+  const same = await sr.writeIndex({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", index, by: "other@acme.example", at: new Date("2026-11-08T10:00:00Z") });
   const more = { ...index, images: [...index.images, { id: "I2", name: "b.png", folder: "F", path: ["Data"], size: 4, sha: "cd", modified: null }] };
-  const changed = await sr.writeIndex({ reader: m.reader, writer: m.writer, root: "ROOT", index: more, by: "dm@acme.example", at: AT });
+  const changed = await sr.writeIndex({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", index: more, by: "dm@acme.example", at: AT });
   const read = await sr.readIndex(m.reader, "ROOT");
   const hand = memory(); hand.add({ parent: "R5", name: sr.SETTINGS, body: "{}" });
-  const handOut = await sr.writeIndex({ reader: hand.reader, writer: hand.writer, root: "R5", index, by: "dm@acme.example", at: AT });
+  const handOut = await sr.writeIndex({ onEdited: MERGE, reader: hand.reader, writer: hand.writer, root: "R5", index, by: "dm@acme.example", at: AT });
   const none = await sr.readIndex(memory().reader, "R6");
   const images = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
   out.index = { first, same, changed, format: doc.format, by: images.built_by, at: images.built_at, images: read.images.length,
@@ -170,18 +173,18 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   const none = await sr.readTags(m.reader, "ROOT");
   const doc = { images: { I1: { tags: ["group:sick"], description: "First" } }, folders: { F: { tags: ["dim"] } } };
   const index = { folders: [{ id: "F", name: "Data" }], images: [{ id: "I1", name: "a.png", folder: "F", path: ["Data"], size: 3, sha: "ab", modified: null }] };
-  await sr.writeTags({ reader: m.reader, writer: m.writer, root: "ROOT", doc });
+  await sr.writeTags({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", doc });
   m.calls.length = 0;
-  const both = await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: "ROOT", tags: { ...doc, images: {} }, index, by: "dm@acme.example", at: AT });
+  const both = await sr.writeStudyData({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", tags: { ...doc, images: {} }, index, by: "dm@acme.example", at: AT });
   const oneWrite = m.calls.filter(([k]) => k === "create" || k === "replace");
   const back = await sr.readTags(m.reader, "ROOT");
   const readIndex = await sr.readIndex(m.reader, "ROOT");
   const hand = memory(); hand.add({ parent: "R7", name: sr.SETTINGS, body: "{}" });
   let refused = null;
-  try { await sr.writeTags({ reader: hand.reader, writer: hand.writer, root: "R7", doc }); } catch (e) { refused = /not made by this page/.test(e.message); }
+  try { await sr.writeTags({ onEdited: MERGE, reader: hand.reader, writer: hand.writer, root: "R7", doc }); } catch (e) { refused = /not made by this page/.test(e.message); }
   const st = memory(); const d = st.add({ parent: "R8", name: "Data", folder: true });
-  await sr.setFolders({ reader: st.reader, writer: st.writer, root: "R8", add: [d.id] });
-  const after = await sr.setStudy({ reader: st.reader, writer: st.writer, root: "R8", changes: { group: "group", hide: ["damaged-slide"] } });
+  await sr.setFolders({ onEdited: MERGE, reader: st.reader, writer: st.writer, root: "R8", add: [d.id] });
+  const after = await sr.setStudy({ onEdited: OVER, reader: st.reader, writer: st.writer, root: "R8", changes: { group: "group", hide: ["damaged-slide"] } });
   const file = JSON.parse(st.files.find((f) => f.name === sr.SETTINGS).body);
   out.tags = { none: { images: Object.keys(none.images).length, folders: Object.keys(none.folders).length },
     both, oneWrite, back: { images: Object.keys(back.images).length, folder: back.folders.F.tags }, indexImages: readIndex.images.length,
@@ -211,7 +214,7 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
   const read = { index: s.index, tags: Object.keys(s.tags.images) };
   m.calls.length = 0;
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
   const touched = m.calls.filter(([k, name]) => ["create", "replace", "trash"].includes(k) && /^rauntruth-(index|tags)\.json$/.test(name ?? "")).length;
   out.unread = { read, touched, files: m.files.filter((f) => !f.trashed).map((f) => f.name).sort() };
 }
@@ -239,9 +242,9 @@ await attempt("keys", async () => {
   f.add({ parent: "F", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: d.id, folders: [d.id] }) });
   const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", stage: "Develop", truth: { ring: "#0f0" }, areas_by: "owner" } });
   const readWrites = f.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)).length;
-  await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
   const first = f.files.find((x) => x.name === sr.SETTINGS).body;
-  await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
   const second = f.files.find((x) => x.name === sr.SETTINGS).body;
   const doc = JSON.parse(first);
   out.fallback = { value: { title: got.title, ring: got.truth.ring, areas: got.truth.areas, areasBy: got.areasBy }, readWrites,
@@ -249,13 +252,13 @@ await attempt("keys", async () => {
   const own = memory(); const od = own.add({ parent: "O", name: "Data", folder: true });
   own.add({ parent: "O", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: od.id, folders: [od.id], stage: "Analyze" }) });
   await sr.read(own.reader, "O", { fresh: true, fallback: { stage: "Develop" } });
-  await sr.setStudy({ reader: own.reader, writer: own.writer, root: "O", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: own.reader, writer: own.writer, root: "O", changes: { group: "g" } });
   out.fallback.ownStage = JSON.parse(own.files.find((x) => x.name === sr.SETTINGS).body).stage;
   // a file saying taggers mark the areas keeps saying so, whatever the fallback says
   const tg = memory(); const td = tg.add({ parent: "TG", name: "Data", folder: true });
   tg.add({ parent: "TG", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: td.id, folders: [td.id], areas_by: "taggers" }) });
   const theirs = await sr.read(tg.reader, "TG", { fresh: true, fallback: { areas_by: "owner" } });
-  await sr.setStudy({ reader: tg.reader, writer: tg.writer, root: "TG", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: tg.reader, writer: tg.writer, root: "TG", changes: { group: "g" } });
   out.fallback.ownAreasBy = { read: theirs.areasBy, written: JSON.parse(tg.files.find((x) => x.name === sr.SETTINGS).body).areas_by };
 });
 
@@ -263,7 +266,7 @@ await attempt("keys", async () => {
 await attempt("twoFiles", async () => {
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
   const index = { folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] };
-  await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: "ROOT", index, tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, by: "dm@acme.example", at: AT });
+  await sr.writeStudyData({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", index, tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, by: "dm@acme.example", at: AT });
   const settings = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body), file = m.files.find((f) => f.name === IMAGES);
   const held = JSON.parse(file.body);
   out.twoFiles = { settings: { format: settings.format, named: settings.index_file === file.id, inline: ["index", "tags"].filter((k) => k in settings) },
@@ -280,7 +283,7 @@ await attempt("oldMarks", async () => {
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
     marks: { S1: { locked: { file: "E1", by: "owner@lab.example" }, gt: { file: "G1", by: "t@lab.example" } }, S2: { official: { file: "O2", by: "owner@lab.example" } } } }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
   out.oldMarks = { read: s.marks, written: JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks };
 });
 
@@ -291,10 +294,10 @@ await attempt("lockSha", async () => {
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
     marks: { S0: { locked: { file: "E0", by: "owner@lab.example" } } } }) });
   const marks = () => JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks;
-  await sr.writeMarks({ reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S1", kind: "locked", mark: { file: "E1", by: "owner@lab.example", sha256: "H1" } }] });
+  await sr.writeMarks({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S1", kind: "locked", mark: { file: "E1", by: "owner@lab.example", sha256: "H1" } }] });
   const locked = marks();
-  await sr.writeMarks({ reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S2", kind: "locked", mark: { file: "E2", by: "owner@lab.example" } }] });
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Analyze" } });
+  await sr.writeMarks({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S2", kind: "locked", mark: { file: "E2", by: "owner@lab.example" } }] });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Analyze" } });
   out.lockSha = { locked, kept: marks(), read: (await sr.read(m.reader, "ROOT", { fresh: true })).marks };
 });
 
@@ -317,7 +320,7 @@ await attempt("deadKeys", async () => {
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
     extractions: "A1", curated: {}, submissions: {}, review: {}, set_by: "owner@lab.example", later: { kept: true } }) });
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
   const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
   out.deadKeys = ["extractions", "curated", "submissions", "review", "set_by", "later"].filter((k) => k in doc);
 });
@@ -326,7 +329,7 @@ await attempt("deadKeys", async () => {
 await attempt("numbers", async () => {
   const m = memory();
   const image = (id, name, folder = "F") => ({ id, name, folder, path: ["Data"], size: 1, sha: id, modified: null });
-  const write = (images) => sr.writeStudyData({ reader: m.reader, writer: m.writer, root: "ROOT", index: { folders: [{ id: "F", name: "Data" }, { id: "G", name: "More" }], images }, by: "dm@acme.example", at: AT });
+  const write = (images) => sr.writeStudyData({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", index: { folders: [{ id: "F", name: "Data" }, { id: "G", name: "More" }], images }, by: "dm@acme.example", at: AT });
   const numbers = async () => Object.fromEntries((await sr.readIndex(m.reader, "ROOT")).images.map((i) => [i.id, i.n]));
   await write([image("I1", "a.png"), image("I2", "b.png"), image("I3", "c.png")]);
   const first = await numbers();
@@ -407,10 +410,10 @@ await attempt("indexGone", async () => {
   const built = (data) => ({ folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] });
   const gone = setUp(false);
   const read = await sr.read(gone.m.reader, "ROOT", { fresh: true });
-  await sr.writeStudyData({ reader: gone.m.reader, writer: gone.m.writer, root: "ROOT", index: built(gone.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
+  await sr.writeStudyData({ onEdited: MERGE, reader: gone.m.reader, writer: gone.m.writer, root: "ROOT", index: built(gone.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
   const made = gone.m.files.find((f) => f.name === IMAGES), settings = JSON.parse(gone.m.files.find((f) => f.name === sr.SETTINGS).body);
   const down = setUp(true);
-  await sr.writeStudyData({ reader: down.m.reader, writer: down.m.writer, root: "ROOT", index: built(down.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT }).catch(() => null);
+  await sr.writeStudyData({ onEdited: MERGE, reader: down.m.reader, writer: down.m.writer, root: "ROOT", index: built(down.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT }).catch(() => null);
   out.indexGone = { readIndexFile: read.indexFile, writes: writes(gone.m), names: settings.index_file === made?.id, shared: !!made?.shared,
     images: JSON.parse(made?.body ?? "{}").images?.length ?? null, down: down.m.files.filter((f) => f.name === IMAGES).length, downNamed: JSON.parse(down.m.files.find((f) => f.name === sr.SETTINGS).body).index_file };
 });
@@ -421,27 +424,27 @@ await attempt("indexShared", async () => {
   const writes = (m) => m.calls.filter(([k]) => ["create", "replace", "share"].includes(k));
   const made = memory({ publicly: true }); const data = made.add({ parent: "ROOT", name: "Data", folder: true });
   const index = { folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] };
-  await sr.writeStudyData({ reader: made.reader, writer: made.writer, root: "ROOT", index, tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
+  await sr.writeStudyData({ onEdited: MERGE, reader: made.reader, writer: made.writer, root: "ROOT", index, tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
   const created = writes(made);
   made.calls.length = 0;
-  await sr.setStudy({ reader: made.reader, writer: made.writer, root: "ROOT", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: made.reader, writer: made.writer, root: "ROOT", changes: { group: "g" } });
   const again = writes(made), askedAgain = made.calls.filter(([k]) => k === "publicly").length;
   const old = memory({ publicly: true }); old.add({ parent: "ROOT2", name: "Data", folder: true });
   const file = old.add({ parent: "ROOT2", name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", tags: { images: {}, folders: {} } }) });
   old.add({ parent: "ROOT2", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
-  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "g" } });
   const mended = writes(old), askedOnce = old.calls.filter(([k]) => k === "publicly").length;
   old.calls.length = 0;
-  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "h" } });
+  await sr.setStudy({ onEdited: OVER, reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "h" } });
   out.indexShared = { created, again, mended, mendedOnce: writes(old), asked: [askedAgain, askedOnce, old.calls.filter(([k]) => k === "publicly").length] };
 });
 
 // the last tag taken off in a root with no index: the index file holds none after
 await attempt("tagsCleared", async () => {
   const m = memory();
-  await sr.writeTags({ reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: { I1: { tags: ["x"] } }, folders: {} } });
+  await sr.writeTags({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: { I1: { tags: ["x"] } }, folders: {} } });
   const set = (await sr.read(m.reader, "ROOT", { fresh: true })).tags.images;
-  await sr.writeTags({ reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: {}, folders: {} } });
+  await sr.writeTags({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: {}, folders: {} } });
   out.tagsCleared = { set, cleared: (await sr.read(m.reader, "ROOT", { fresh: true })).tags.images };
 });
 
@@ -486,7 +489,7 @@ await attempt("previewsPlace", async () => {
   const previewsFolderListed = m.calls.some(([k, id]) => k === "all" && id === old.id);
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
   out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null, previewsFolderListed,
     written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group },
@@ -497,14 +500,14 @@ await attempt("previewsPlace", async () => {
 await attempt("together", async () => {
   const m = memory(), args = { reader: m.reader, writer: m.writer, root: "TOG" };
   const images = [{ id: "I1", name: "a.png", folder: "F", path: ["F"], size: 1, sha: "s1", modified: null }, { id: "I2", name: "b.png", folder: "F", path: ["F"], size: 1, sha: "s2", modified: null }];
-  await sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images }, by: "o@x" });
+  await sr.writeStudyData({ onEdited: MERGE, ...args, index: { folders: [{ id: "F", name: "F" }], images }, by: "o@x" });
   const before = m.calls.filter(([k, n]) => k === "replace" && n === sr.SETTINGS).length;
   await Promise.all([
-    sr.setStudy({ ...args, changes: { group: "g" } }),
-    sr.writeRequested({ ...args, ids: ["I1"] }),
-    sr.setStudy({ ...args, changes: { hide: ["x"] } }),
-    sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images: images.map((i) => ({ ...i, size: 2 })) }, by: "o@x" }),
-    sr.setStudy({ ...args, changes: { title: "T" } }),
+    sr.setStudy({ onEdited: OVER, ...args, changes: { group: "g" } }),
+    sr.writeRequested({ onEdited: MERGE, ...args, ids: ["I1"] }),
+    sr.setStudy({ onEdited: OVER, ...args, changes: { hide: ["x"] } }),
+    sr.writeStudyData({ onEdited: MERGE, ...args, index: { folders: [{ id: "F", name: "F" }], images: images.map((i) => ({ ...i, size: 2 })) }, by: "o@x" }),
+    sr.setStudy({ onEdited: OVER, ...args, changes: { title: "T" } }),
   ]);
   const writes = m.calls.filter(([k, n]) => k === "replace" && n === sr.SETTINGS).length - before;
   const s = await sr.read(m.reader, "TOG", { fresh: true });
@@ -515,9 +518,9 @@ await attempt("together", async () => {
 // what the save wrote
 await attempt("afterWrite", async () => {
   const m = memory(); m.add({ parent: "AW", name: "Data", folder: true });
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "AW", changes: { title: "one" } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "AW", changes: { title: "one" } });
   m.calls.length = 0;
-  const s = await sr.setStudy({ reader: m.reader, writer: m.writer, root: "AW", changes: { title: "two" } });
+  const s = await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: "AW", changes: { title: "two" } });
   const last = m.calls.findLastIndex(([k]) => ["create", "replace", "share", "trash", "folder"].includes(k));
   const after = m.calls.slice(last + 1).map(([k]) => k);
   const then = m.calls.length, again = await sr.read(m.reader, "AW");
@@ -547,8 +550,8 @@ await attempt("hiddenTags", async () => {
   const full = await setup.settings(), fullIx = await setup.index();
   const again = await page.settings();
   // the study page's saves, through its place's reader: an image's own tags, and a lock
-  await sr.writeImage({ reader: page.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["group:well"] }), entry: (e) => ({ ...e, tags: ["dim", "group:well"] }) });
-  await sr.writeMarks({ reader: page.reader, writer: m.writer, root: ROOT, changes: [{ sha: "sI1", kind: "locked", mark: { file: "M1", by: "o@x" } }] });
+  await sr.writeImage({ onEdited: MERGE, reader: page.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["group:well"] }), entry: (e) => ({ ...e, tags: ["dim", "group:well"] }) });
+  await sr.writeMarks({ onEdited: MERGE, reader: page.reader, writer: m.writer, root: ROOT, changes: [{ sha: "sI1", kind: "locked", mark: { file: "M1", by: "o@x" } }] });
   const after = JSON.parse(file.body).tags;
   out.hiddenTags = { page: { settings: holds(s), index: holds(ix), told: holds(told), fresh: holds(fresh), again: holds(again),
     group: "group" in s || "group" in (s.doc ?? {}), hide: s.hide, ixGroup: "group" in ix, ixHide: ix.hide, tags: s.tags, entries: ix.images.map((i) => i.tags) },
@@ -563,12 +566,12 @@ await attempt("renameSave", async () => {
   const { renameTag, renameRule } = await import(path.join(repo, "web", "formats", "tags.js"));
   const images = [{ id: "I1", name: "a.png", folder: "F", path: ["F"], size: 1, sha: "s1", modified: null, tags: ["dim", "group:sick"] },
     { id: "I2", name: "b.png", folder: "F", path: ["F"], size: 1, sha: "s2", modified: null, tags: ["dim"] }];
-  await sr.writeStudyData({ ...args, tags: { images: { I1: { tags: ["group:sick"] } }, folders: { F: { tags: ["dim"] } } }, index: { folders: [{ id: "F", name: "F" }], images } });
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: ROOT, changes: { group: "group", hide: ["dim", "group:sick"] } });
+  await sr.writeStudyData({ onEdited: MERGE, ...args, tags: { images: { I1: { tags: ["group:sick"] } }, folders: { F: { tags: ["dim"] } } }, index: { folders: [{ id: "F", name: "F" }], images } });
+  await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: ROOT, changes: { group: "group", hide: ["dim", "group:sick"] } });
   const indexFile = () => m.files.find((f) => f.name === IMAGES), before = indexFile().body;
-  const same = await sr.writeStudyData({ ...args, tags: (now) => now, look: (now) => now, index: (tags, look) => ({ folders: [{ id: "F", name: "F" }], images, ...look }) });
+  const same = await sr.writeStudyData({ onEdited: MERGE, ...args, tags: (now) => now, look: (now) => now, index: (tags, look) => ({ folders: [{ id: "F", name: "F" }], images, ...look }) });
   m.calls.length = 0;
-  const renamed = await sr.writeStudyData({ ...args, tags: (now) => renameTag(now, "dim", "faint"), look: (now) => renameRule(now, "dim", "faint"),
+  const renamed = await sr.writeStudyData({ onEdited: MERGE, ...args, tags: (now) => renameTag(now, "dim", "faint"), look: (now) => renameRule(now, "dim", "faint"),
     index: (tags, look) => ({ folders: [{ id: "F", name: "F" }], images: images.map((i) => ({ ...i, tags: i.tags.map((t) => (t === "dim" ? "faint" : t)) })), ...look }) });
   const writes = m.calls.filter(([k]) => k === "create" || k === "replace");
   const study = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
@@ -591,10 +594,10 @@ await attempt("oldAreas", async () => {
   const read = { held: held([s.index, s.tags]), records: Object.keys(s.tags.images).sort(), tags: s.tags.images };
   const body = file.body;
   m.calls.length = 0;
-  const answer = await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: ROOT, checked: true,
+  const answer = await sr.writeStudyData({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: ROOT, checked: true,
     index: { folders: [{ id: "F", name: "Data" }], images: [entry("I1", 1, "a.png"), entry("I2", 2, "b.png")].map(({ n, ...i }) => i) }, by: "dm@acme.example", at: AT });
   const same = { answer, writes: m.calls.filter(([k]) => k === "create" || k === "replace"), unchanged: file.body === body };
-  await sr.writeImage({ reader: m.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["x", "y"] }), entry: (e) => ({ ...e, tags: ["x", "y"] }) });
+  await sr.writeImage({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["x", "y"] }), entry: (e) => ({ ...e, tags: ["x", "y"] }) });
   out.oldAreas = { read, same, after: { held: held(JSON.parse(file.body)), tags: JSON.parse(file.body).tags.images } };
 });
 
@@ -604,25 +607,27 @@ await attempt("twoPages", async () => {
   const m = memory(), ROOT = "TWO", place = { reader: m.reader, writer: m.writer, root: ROOT };
   const f = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, stage: "Develop", title: "Kept", folders: ["A", "B"], looks: { cell: { width: 2 } }, spacing: { um: 0.5 } }) });
   const doc = () => JSON.parse(f.body), kind = async (set) => (await root.setStudy({ ...place, ...set }).answer()).peek().kind;
-  await sr.setFolders({ ...place, add: ["C"] });
-  await sr.setFolders({ ...place, add: ["D"], drop: ["A"] });
+  await sr.setFolders({ onEdited: MERGE, ...place, add: ["C"] });
+  await sr.setFolders({ onEdited: MERGE, ...place, add: ["D"], drop: ["A"] });
   const folders = doc().folders;
   const looks = { cell: { width: 2 } }, theirs = { ...looks, nucleus: { width: 3 } };
-  const first = await kind({ changes: { looks: theirs }, seen: { looks } }), writes = m.calls.filter(([k]) => k === "replace").length;
-  const second = await kind({ changes: { looks: { cell: { width: 9 } }, title: "Lost" }, seen: { looks, title: "Kept" } });
+  const first = await kind({ changes: { looks: theirs }, onEdited: refuse({ looks }) }), writes = m.calls.filter(([k]) => k === "replace").length;
+  const second = await kind({ changes: { looks: { cell: { width: 9 } }, title: "Lost" }, onEdited: refuse({ looks, title: "Kept" }) });
   out.twoPages = { folders, first, second, unwritten: m.calls.filter(([k]) => k === "replace").length === writes, doc: { looks: doc().looks, title: doc().title },
-    agreed: await kind({ changes: { looks: theirs }, seen: { looks } }),
-    apart: await kind({ changes: { title: "New" }, seen: { title: "Kept" } }),
-    asTheFileHasIt: await kind({ changes: { spacing: { um: 1, by: null } }, seen: { spacing: { um: 0.5, by: null } } }),
-    none: await kind({ changes: { description: "First" }, seen: { description: "" } }), last: doc() };
+    agreed: await kind({ changes: { looks: theirs }, onEdited: refuse({ looks }) }),
+    apart: await kind({ changes: { title: "New" }, onEdited: refuse({ title: "Kept" }) }),
+    asTheFileHasIt: await kind({ changes: { spacing: { um: 1, by: null } }, onEdited: refuse({ spacing: { um: 0.5, by: null } }) }),
+    none: await kind({ changes: { description: "First" }, onEdited: refuse({ description: "" }) }), last: doc() };
+  const shown = await kind({ changes: { title: "Unseen", looks }, onEdited: refuse({ title: "New" }) });
+  out.twoPages.unseen = { shown, title: doc().title };
 });
 
 // a save whose own read of the study's files fails, or brings bytes that are not JSON, writes nothing and says so: the file is not
 // taken for an empty one and written over; the same save once the file reads again goes through
 await attempt("unreadSave", async () => {
   const saves = {
-    image: { save: sr.writeImage, with: { id: "I1", own: (r) => ({ ...r, tags: ["new"] }), entry: (e) => ({ ...e, tags: ["new"] }) } },
-    stage: { save: sr.setStudy, with: { changes: { stage: "Review" } } },
+    image: { save: sr.writeImage, with: { onEdited: MERGE, id: "I1", own: (r) => ({ ...r, tags: ["new"] }), entry: (e) => ({ ...e, tags: ["new"] }) } },
+    stage: { save: sr.setStudy, with: { onEdited: OVER, changes: { stage: "Review" } } },
   };
   const ways = { down: (f) => { f.failing = true; return () => { f.failing = false; }; }, damaged: (f) => { const body = f.body; f.body = body.slice(0, -1); return () => { f.body = body; }; } };
   out.unreadSave = {};
@@ -654,6 +659,30 @@ await attempt("marksUnread", async () => {
   };
   const down = (f) => { f.failing = true; }, damaged = (f) => { f.body = "{"; }, deleted = (f) => { f.id = "under another id"; };
   out.marksUnread = { down: await now(down, true), downUnvisited: await now(down, false), damaged: await now(damaged, true), deleted: await now(deleted, true) };
+});
+
+// two pages that each write one image's description: the later is refused where the description is no longer the one it was written
+// over, and a tag the other page put on is kept where it still is
+await attempt("describedTwice", async () => {
+  const m = memory(), ROOT = "DESC", place = { reader: m.reader, writer: m.writer, root: ROOT };
+  const index = m.add({ parent: ROOT, name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", tags: { images: { I1: { description: "theirs", tags: ["t"] } }, folders: {} } }) });
+  m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, stage: "Develop", index_file: index.id }) });
+  const held = () => JSON.parse(index.body).tags.images.I1;
+  const describe = async (text, seen) => {
+    const o = (await root.writeStudyData({ ...place, tags: (now) => ({ ...now, images: { ...now.images, I1: { ...now.images.I1, description: text } } }), onEdited: refuse({ I1: { description: seen } }) }).answer()).peek();
+    return { kind: o.kind, edited: !!o.edited, held: held() };
+  };
+  out.describedTwice = { over: await describe("mine", ""), again: await describe("mine", "theirs"), agreed: await describe("mine", "older") };
+});
+
+// a study file made in the root between a new study's look for one and its save: it is left as it is
+await attempt("startedTwice", async () => {
+  const m = memory(), ROOT = "START", theirs = JSON.stringify({ format: sr.FORMAT, stage: "Develop", title: "Theirs" });
+  let looks = 0, file = null;
+  const all = m.reader.all;
+  m.reader.all = async (id) => { if (++looks === 2) file = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: theirs }); return all(id); };
+  const wrote = await sr.startStudy({ reader: m.reader, writer: m.writer, root: ROOT, data: "D", by: "me@acme.example", at: AT });
+  out.startedTwice = { wrote, looks, untouched: file?.body === theirs };
 });
 
 console.log(JSON.stringify(out));
