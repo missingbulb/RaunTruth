@@ -3,6 +3,8 @@
 // study's development history, metrics and algorithm list, the site's own files, only when it is first chosen in a visit,
 // and shows the scores per version, the current algorithm's and the scorer's pseudocode, and the development history.
 // Exits 1 on a failed check, 2 when it cannot run.
+// How it works: a person's path, but for one read of the algorithm's history held back at the network, to see what the
+// section shows while it waits.
 //   node web-tests/setup_algorithm_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { standIn, idle, until, expecting, look, shot, aspect, unsettled, orMissed, held } from "./world.mjs";
 

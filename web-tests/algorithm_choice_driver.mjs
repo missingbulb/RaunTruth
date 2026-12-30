@@ -70,11 +70,8 @@ s = await seen(page);
 mustHold(s.open && s.items.join("|") === "Count every pixel brighter than the threshold|none equal to it", "opened, it gives the algorithm's steps as a nested list", s);
 mustHold(s.bold === `It shows precision of 0.90 and recall of 0.80 ${listed.measured}` && s.last.endsWith(`(${listed.versions[first.key].note})`),
   "... ending in bold with its precision and recall, its note beside it", s);
-const looks = await look(page, () => {
-  const probe = Object.assign(document.body.appendChild(document.createElement("div")), { style: "color: var(--text); background: var(--panel); border: 1px solid var(--line)" });
-  const of = (e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor, c.borderTopStyle].join(); }, all = { pop: of(document.querySelector("#algorithm-pop")), page: of(probe) };
-  probe.remove(); return all;
-});
+const colours = (sel) => look(page, (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.color, c.backgroundColor, c.borderLeftStyle, c.borderRightColor].join(); }, sel);
+const looks = { pop: await colours("#algorithm-pop"), page: await colours("#analysis-box") };
 mustHold(looks.pop === looks.page, "it is drawn as a panel of the page, in the page's own colours", looks);
 mustHold(await look(page, () => document.querySelector("#algorithm-stamp").hidden), "a score with no stamp (Develop) shows none");
 const scoring = () => look(page, () => {

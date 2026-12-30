@@ -9,7 +9,7 @@
 // chips, the rail's folders, the view as members see it, the selection's actions, and no model's file read to list them.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_images_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, idle, image, unsettled, held as answerHeld, card, pickOf, head, listed, openDetail, addInDetail, tagRow, flipKind, look, act } from "./world.mjs";
+import { standIn, idle, image, unsettled, held as answerHeld, card, pickOf, head, listed, openDetail, addInDetail, tagRow, flipKind, look, act, orMissed } from "./world.mjs";
 import { createHash } from "node:crypto";
 import { CLIPBOARD } from "./engine.mjs";
 
@@ -407,7 +407,7 @@ await fresh.setViewportSize({ width: 1400, height: 420 });
 await act(fresh, () => { document.querySelector("#images-rows").scrollTop = 189; });
 const down = await headAt(A.id);
 await fresh.click(`#rail-folders [data-folder="${A.id}"]`);
-await fresh.waitForFunction(() => document.querySelector("#images-rows").scrollTop < 60).catch(() => {});
+await orMissed(fresh.waitForFunction(() => document.querySelector("#images-rows").scrollTop < 60));
 const back = await headAt(A.id);
 await check(down.top > 100 && back.top < 60, "a folder pressed in the rail while its heading is held at the top scrolls its images back to their start", { down, back });
 await fresh.setViewportSize({ width: 1400, height: 900 });
