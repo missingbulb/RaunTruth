@@ -560,10 +560,8 @@ Sources are in section 12. "SDK" is the unpacked `dropbox` package, version 10.6
 On Drive the page marks its files with a private property (`appProperties`, `drive.js:81`) and Drive itself
 refuses a change to another's file. Dropbox offers custom properties only through templates
 (`file_properties/templates/add_for_user`, scope `files.metadata.write`), a heavier thing, one more scope and
-several more calls. Recommendation: on Dropbox `ours(id)` is true for the files whose names the page itself
-gives (`rauntruth-study.json`, the index file, `RaunTruth-previews.tiff`, `<stem>_model.json`, the areas and
-summary files) and false for anything else. It is weaker than Drive: a file a person put there by hand under one
-of those names is taken for the page's. Question 9.13.
+several more calls. The owner decided against any constraint of the kind on Dropbox (9.13): the page changes only
+the files it means to change.
 
 ### 4.7 Checksums
 
@@ -1003,8 +1001,13 @@ Each is its own question. Ordered by what blocks first.
    - `sharing/list_folder_members`: on Study Setup's People and sharing, and its Check again.
    - A read of every image once to hash it, as a Study Setup action: recommendation: not in PR 2; write the hash
      when the bytes are in hand anyway (4.7), and decide later from how a real study feels.
-   Recommendation: approve the list as the counterpart of what Drive is already approved for; refuse anything
-   beyond it.
+   Approved on 2026-12-30, with a demand: "There needs to be a way to examine that our storage access patterns fit
+   all of the storage systems." Built: the same visit is made on a study in each system and its requests are
+   counted side by side (`req/shell/drive/traffic`, `web-tests/store_traffic.json`). A step over its count fails,
+   and so does a read asked twice with nothing written between and no reason given. The fake turns away any
+   request beyond this list. Its first run found Dropbox's folders listed again for each name looked for, up to
+   three times as an image opened; one listing now answers what one act asks, and a visit asks Dropbox no more
+   than Drive at any step.
 
 **Blocks PR 2: decisions**
 
@@ -1012,7 +1015,8 @@ Each is its own question. Ordered by what blocks first.
    in the Image box's drop-down (built, `req/shell/load/from`). It needs the two shared-link calls above for a
    link pasted there, and `files/list_folder` where the link is a folder's.
 
-9. **A Dropbox token that runs out: ask again in the person's click, or keep a refresh token.**
+9. **A Dropbox token that runs out: ask again in the person's click, or keep a refresh token.** Decided on
+   2026-12-30: ask again.
    - *Ask again* (recommended): nothing long-lived is kept; it is what Dropbox tells pure-JavaScript apps to do;
      the cost is a window that flashes when the token has run out, and work in the background (a batch run, a
      waiting upload) that stops until the person clicks, exactly as on Drive today.
@@ -1030,12 +1034,14 @@ Each is its own question. Ordered by what blocks first.
 12. **May someone connect Dropbox without signing in with Google?** Recommendation: yes for reading (a visitor
     to a Public study must, since there is no signed-out reading); saving ground truth needs the sign-in as
     today, for the author's name.
-13. **"Ours" by the file's name on Dropbox** (4.6), or by Dropbox's property templates (one more scope,
-    `files.metadata.write`, and more calls). Recommendation: by name.
+13. **"Ours" on Dropbox** (4.6). Decided by the owner on 2026-12-30: no such constraint. "By default, we only
+    change files that we want to change." What is left is a file someone put there by hand under one of the page's
+    own names, which a save would replace; Dropbox keeps its past versions.
 14. **The Fix button on Dropbox** (needs `sharing.write`): recommendation: no; the page says what to change and
     opens Dropbox.
-15. **Saves that refuse to overwrite a newer file, by `rev`**, on Dropbox only (4.5). Recommendation: yes; it is
-    the store doing what the page already wants, and it meets the `changed` outcome the page already handles.
+15. **Saves that refuse to overwrite a newer file, by `rev`** (4.5). Decided by the owner on 2026-12-30: use the
+    refusal, "but the storage system API should help consumer code to ignore the difference between the storage
+    systems". The storage layer meets the refusal, so the page saves alike on both.
 16. **Pictures of Dropbox's sharing dialog**, as Drive has three. Recommendation: one, for "share by link",
     drawn when a real study needs it.
 17. **The landing page names Dropbox.** Recommendation: only once a Dropbox study is listed.
