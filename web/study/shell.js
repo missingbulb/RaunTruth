@@ -993,13 +993,14 @@ function restudy(again = true) {
   return swapping = swapping.then(async () => {
     // no study came in before this turn: there is none to mount again
     if (!manifest) return;
-    const { ready, readyInfo } = st, id = manifest.id, image = again && st.img ? st.kept : null;
+    const { ready, readyInfo } = st, id = manifest.id, image = again && st.img ? st.kept : null, ruler = image && view?.rulerHeld();
     dropImage();
     leaveStudy();
     try { await mountStudy(id); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     if (ready) { st.ready = true; st.readyInfo = readyInfo; study.ready?.(readyInfo); }
     statusBar(); status(READY);
     if (image) await openBytes(image.name, image.bytes, image.source);
+    if (ruler && st.kept?.name === image?.name) view?.rulerBack(ruler);
   });
 }
 // The study mounted again, on the image open or (again false) with none, the page held on screen as it is until it is back
