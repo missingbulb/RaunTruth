@@ -122,8 +122,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #settings-dlg .control select { width: 100%; min-width: 0; }
 #settings-dlg .tick { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-#settings-list { gap: 0; }
-#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#settings-list { gap: 0; margin-inline: -8px; }
+#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; padding: 4px 8px; }
 #settings-dlg .settings-group h3 { margin: 0; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
 #settings-dlg .settings-fold { border-top: 1px solid var(--line); padding: 6px 0; }
 #settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
@@ -188,10 +188,11 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   color: var(--key-ink); background: var(--chip-dark); border: 1px solid var(--key-edge); border-radius: var(--r-chip); cursor: pointer; }
 .key-row:not(.key-tile) > .key-chip[aria-pressed="true"], .key-row:not(.key-tile) > .key-chip.held { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
 .key-hint { font-size: var(--fs-4); color: var(--dim); opacity: .6; }
-.key-tiles { display: flex; flex-wrap: wrap; gap: 0 1px; padding-top: 12px; }
-.key-tiles > .key-row { margin-top: -12px; }
-.key-tiles:has(> .key-row:not([hidden])) ~ .key-tiles { margin-top: -18px; }
-.key-tiles:has(> .key-row:not([hidden])) ~ .key-mini { margin-top: -18px; }
+.key-tiles { display: flex; flex-wrap: wrap; gap: 0 1px; }
+[data-keys-look="keyboard"] > .key-tiles { padding-top: 12px; }
+[data-keys-look="keyboard"] > .key-tiles > .key-row { margin-top: -12px; }
+[data-keys-look="keyboard"] > .key-tiles:has(> .key-row:not([hidden])) ~ .key-tiles { margin-top: -18px; }
+[data-keys-look="keyboard"] > .key-tiles:has(> .key-row:not([hidden])) ~ .key-mini { margin-top: -18px; }
 .key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
 .key-tile { position: relative; }
 .cap-shades { position: absolute; }
@@ -231,16 +232,38 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 [data-channel] > [aria-pressed="true"] .key-thumb::before { background: var(--ch); }
 .key-label { position: absolute; left: 2px; right: 2px; top: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 16px; color: var(--cap-label); }
 /* where another row stands over its foot, in the middle of what shows of the front */
-.key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
+[data-keys-look="keyboard"] > .key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
 .key-tile > .key-hint { position: absolute; top: 4px; left: 11px; padding: 0; background: none; border: 0; box-shadow: none; text-transform: none; font-family: inherit; font-size: var(--fs-10); font-weight: 650; line-height: 18px; color: var(--cap-ink); opacity: 1; pointer-events: none; }
 .key-tile > [aria-pressed="true"] + .key-hint { color: var(--cap-lit); }
 /* Esc has no picture: its name stands in the middle of its top */
 #esc-key + .key-hint { left: 0; right: 0; top: 11px; text-align: center; }
 /* a wide cap, its name in the middle of its left, its picture what it does now (the 3D view's Panning on Shift) */
-.key-mini > .key-chip { width: 90px; }
-.key-mini .key-thumb { right: 9px; }
-.key-mini > .key-hint { top: 11px; left: 13px; }
+.key-mini > .key-chip { width: 98px; height: 54px; }
+.key-mini .key-thumb { top: 4px; right: 12px; width: 24px; height: 24px; }
+.key-mini > .key-hint { top: 7px; left: 13px; }
+.key-mini .key-label { top: 34px; }
 .key-mini > .key-hint::first-letter { text-transform: uppercase; }
+/* a laptop's keys (req/shell/image/keys-look): flat and low, apart from each other, the label on the cap */
+.keys-legend[data-keys-look="laptop"] {
+  & { gap: 5px; }
+  & .cap { display: none; }
+  & .key-tiles { gap: 5px; }
+  & .key-tile > .key-chip { height: 48px; border-radius: 7px; background: var(--cap-top); box-shadow: inset 0 0 0 1px var(--cap-edge), 0 1px 0 var(--cap-lip), 0 2px 4px var(--cap-shadow); }
+  & .key-tile > .key-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cap-glow), 0 1px 0 var(--cap-glow), 0 0 8px var(--cap-glow); }
+  & .key-tile > .key-chip:is(:active, .held), & .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(1px); }
+  & .key-thumb { top: 5px; right: 7px; width: 23px; height: 23px; }
+  & .key-tile > .key-hint { top: 4px; left: 9px; }
+  & .key-tile .key-label { top: 30px; line-height: 14px; }
+  & .key-mini > .key-chip { height: 40px; }
+  & .key-mini .key-thumb { top: 3px; width: 20px; height: 20px; }
+  & .key-mini > .key-hint { top: 3px; }
+  & .key-mini .key-label { top: 23px; }
+  & #esc-key + .key-hint { left: 0; top: 6px; }
+}
+/* Settings' sample of them, over what an image looks like, so what shows through is seen */
+.keys-sample { display: flex; align-items: center; justify-content: center; height: 124px; overflow: hidden; border-radius: var(--r-ctl);
+  background: repeating-linear-gradient(115deg, transparent 0 26px, var(--cap-ch-1) 30px 33px, transparent 37px 64px), repeating-linear-gradient(35deg, transparent 0 48px, var(--cap-ch-2) 52px 54px, transparent 58px 90px), var(--cap-image); }
+.keys-sample .key-chip { cursor: default; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 /* the left bar's drawers sliding open or shut, those below sliding to their new places, all clipped to the bar */

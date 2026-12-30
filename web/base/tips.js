@@ -12,14 +12,15 @@ import { html, setHTML } from "./dom.js";
 // a tip of the empty viewer: numbered for good, the page's 1 to 100; its text writes a key as [Key]
 //   for: the role it is for, where it is not for everyone, which its card says and which hides it from no one; needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
 //   use closes it for good; show: the control "Show me" rings; demo: the picture its card draws; link: the words of the
-//   text that link, and where; copy: the address its Copy link puts on the clipboard
+//   text that link, and where: an address, or the control they press for the reader (opens, a selector), with the part of
+//   what it opens to bring into view and ring (at), the words plain while the page offers no such control; copy: the address its Copy link puts on the clipboard
 /** @typedef {"model" | "areas" | "annotating" | "store" | "recents" | "keyboard" | "signed-out"} TipNeed */
 /** @typedef {"taggers" | "owners"} TipFor */
 /**
  * @typedef {{ n: number, for?: TipFor, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
  *   show?: string, demo?: "alone" | "markings" | "blink" | "channel" | "address" | "keys" | "edges" | "history" | "areas" | "damaged" | "rightclick"
  *   | "leftbar" | "stack" | "whole" | "turn3d" | "scroll3d" | "undo" | "resume" | "recents" | "filter" | "properties" | "download" | "offline"
- *   | "dark" | "travel" | "addstudy" | "looks" | "tagfolder" | "hide" | "sharing" | "star", link?: { words: string, href: string }, copy?: string }} Tip
+ *   | "dark" | "travel" | "addstudy" | "looks" | "tagfolder" | "hide" | "keylooks" | "sharing" | "star", link?: { words: string, href: string } | { words: string, opens: string, at?: string }, copy?: string }} Tip
  */
 /** @type {Tip[]} */
 const added = [];

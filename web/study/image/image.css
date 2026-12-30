@@ -122,8 +122,10 @@
 /* a tip's card over the version history (req/shell/version-history) */
 #tip-dlg .tip-card { margin-bottom: 12px; }
 #idle-tip button { cursor: pointer; }
+#idle-tip-text .link, #tip-dlg-text .link { padding: 0; font: inherit; }
 /* Show me: the control a tip points at, rung for a moment */
 .tip-ringed { outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 20%, transparent); border-radius: var(--r-ctl); }
+#settings-dlg .settings-group.tip-ringed { outline-offset: -2px; box-shadow: none; }
 #image-box:not([data-placed]) #load { visibility: hidden; }
 #stage { position: relative; margin: auto; }
 #base { image-rendering: pixelated; display: block; }

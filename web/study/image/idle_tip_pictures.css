@@ -82,6 +82,10 @@
 .tp-at .tp-up { position: absolute; left: 50%; top: calc(100% + 4px); width: 12px; height: 22px; transform: translateX(-50%); }
 .tp-at em { position: absolute; left: 50%; top: calc(100% + 26px); transform: translateX(-50%); font-style: normal; font-size: var(--fs-4); color: var(--accent); }
 /* the key pictures: a key cap beside a small picture, pressed with each turn of the loop */
+.tip-demo[data-demo="keylooks"] { display: grid; place-items: center; }
+.tip-demo[data-demo="keylooks"] > .keys-legend { grid-area: 1 / 1; }
+.tip-demo[data-demo="keylooks"] [data-channel="1"] { --ch: var(--cap-ch-1); } .tip-demo[data-demo="keylooks"] [data-channel="2"] { --ch: var(--cap-ch-2); } .tip-demo[data-demo="keylooks"] [data-channel="3"] { --ch: var(--cap-ch-3); }
+.tp-look-laptop { opacity: 0; }
 .tp-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
 .tp-keys { display: flex; flex-direction: column; gap: 6px; }
 /* the parts the pictures share */
@@ -212,4 +216,6 @@
 @keyframes tp-top { 0%, 64% { opacity: 0; } 67%, 96% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tp-shift { 0%, 33% { transform: none; background: none; } 36%, 60% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } 63%, 100% { transform: none; background: none; } }
 @keyframes tp-r { 0%, 63% { transform: none; background: none; } 65%, 72% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } 75%, 100% { transform: none; background: none; } }
+.tp-look-keyboard { animation: tp-lookshown 5s infinite; } .tp-look-laptop { animation: tp-lookshown 5s -2.5s infinite; }
+@keyframes tp-lookshown { 0%, 42% { opacity: 1; } 50%, 92% { opacity: 0; } 100% { opacity: 1; } }
 }

@@ -11,9 +11,12 @@ export const MEMORY_TIP = "rauntruth-memory-tip-off"; // true: the user asked ne
 export const UPDATE_BUBBLE = "rauntruth-update-bubble-off"; // true: the user asked never to see the bubble after an update again
 export const MOTION = "rauntruth-motion"; // false: the user turned the page's animations off
 export const RESOURCES = "rauntruth-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
+export const KEYS_LOOK = "rauntruth-keys-look"; // the keys over the image: "keyboard" | "laptop"; anything else = "keyboard"
+export const KEYS_SIZE = "rauntruth-keys-size"; // their size, in percent
+export const KEYS_CLEAR = "rauntruth-keys-clear"; // how see-through they are, in percent
 // the last remote link pasted in the Image Viewer's own browser
 export const REMOTE_LINK = "rauntruth-drive-link";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "rauntruth-drive-recent";
 
-export const FOLLOWS = [THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, MOTION, RESOURCES];
+export const FOLLOWS = [THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR];

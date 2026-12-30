@@ -26,7 +26,12 @@ const ICONS = {
  * @param {{ flat?: boolean }} [opts]
  */
 export function drawViewIcon(id, { flat = false } = {}) {
-  const thumb = document.querySelector(`#${id} .key-thumb, #key-${id} .key-thumb`);
+  drawViewIconIn(document.querySelector(`#${id}, #key-${id}`), id, flat);
+}
+// the same on the cap in holder, wherever it stands
+/** @param {Element | null} holder @param {string} id */
+export function drawViewIconIn(holder, id, flat = false) {
+  const thumb = holder?.querySelector(".key-thumb");
   const draw = ICONS[id === "swap-key" ? (flat ? "swap-3d" : "swap-2d") : id];
   if (!thumb || !draw) return;
   replaceChangedHTML(thumb, html`<svg viewBox="0 0 40 40" aria-hidden="true">${draw()}</svg>`);

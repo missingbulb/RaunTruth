@@ -43,6 +43,7 @@ import { STAGES, stageAllows as allows } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
+import { KEYS_CLEARS, KEYS_SIZES, lookOfKeys, sampleKeys } from "./key_caps.js";
 import { offline, APP_ASKED } from "./offline.js";
 import { markOffline, SAYS } from "../shell/offline_mark.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
@@ -77,7 +78,7 @@ import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR, REMOTE_LINK, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
@@ -273,7 +274,7 @@ const truth = truthTagger({ account: signIn, remote, place,
  * @returns {Json | T}
  */
 function readJSON(key, fallback = /** @type {T} */ ({})) {
-  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) ?? fallback; } catch { return fallback; }
 }
 /**
  * @param {string} key
@@ -538,6 +539,7 @@ function showAccess() {
   truth.draw();
   wantList();
   drawAnnotate();
+  idle.redraw();
 }
 // the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
 $("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
@@ -1085,6 +1087,9 @@ const OWN_SETTINGS = {
   [MOTION]: "Animations turned off",
   [UNLOAD_PYTHON]: "Unload Python after each run",
   [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open",
+  [KEYS_LOOK]: "The look of the keys on the image",
+  [KEYS_SIZE]: "The size of the keys on the image",
+  [KEYS_CLEAR]: "How transparent the keys on the image are",
   [APP_ASKED]: "Asked for the site as an app",
   [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
@@ -1325,6 +1330,8 @@ function deviceSettings() {
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
+const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
+sampleStage.append(sampled);
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   groups: () => [
@@ -1333,6 +1340,11 @@ const settings = settingsDialog({
       { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
       { key: TIPS_OFF, label: "Tips in the empty viewer", kind: "toggle", on: false, off: true, fallback: false },
     ] },
+    { id: "keys", title: "Keys on the image", fields: [
+      { key: KEYS_LOOK, label: "Look", kind: "choice", fallback: "keyboard", options: [["keyboard", "Old keyboard"], ["laptop", "Laptop keyboard"]] },
+      { key: KEYS_SIZE, label: "Size", kind: "range", min: KEYS_SIZES.min, max: KEYS_SIZES.max, step: 5, fallback: KEYS_SIZES.first, words: (v) => `${v}%` },
+      { key: KEYS_CLEAR, label: "Transparency", kind: "range", min: KEYS_CLEARS.min, max: KEYS_CLEARS.max, step: 5, fallback: KEYS_CLEARS.first, words: (v) => `${v}%` },
+    ], sample: { node: sampleStage, draw: (value) => lookOfKeys(sampled, { look: value(KEYS_LOOK), size: value(KEYS_SIZE), clear: value(KEYS_CLEAR) }) } },
     { title: "A slow computer", fields: [
       { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
       { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
@@ -1376,7 +1388,7 @@ function reapply() {
   let t = null;
   try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); idle.redraw();
+  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); showKeysLook(); idle.redraw();
 }
 $("#open-settings").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
@@ -1996,6 +2008,8 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
+function showKeysLook() { lookOfKeys(legend, { look: readJSON(KEYS_LOOK, null), size: readJSON(KEYS_SIZE, null), clear: readJSON(KEYS_CLEAR, null) }); }
+showKeysLook();
 const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
 // is under way hears the key itself, and a click here gives a gesture up

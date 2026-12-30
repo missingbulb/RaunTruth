@@ -4,6 +4,7 @@
 // off each is still on its most telling frame, the act done. Their stylesheet plays them.
 "use strict";
 import { html } from "../../base/dom.js";
+import { CAP, CAP_SHADES, capBody } from "../key_caps.js";
 import { store as remote } from "../../storage/storage.js";
 
 /** @import { Markup } from "../../base/dom.js" */
@@ -87,6 +88,9 @@ ${thumb(170, 12, 1.15)}<g class="tp-after">${marks(170, 12, 1.15)}</g>
 <g transform="translate(14 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-ring">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label" y="30" width="40" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Model</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">Q</text></g>
 <g transform="translate(66 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-dots">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><g class="tp-after"><rect class="tp-tile-on" width="40" height="40" rx="4"/></g><rect class="tp-tile-label" x="-4" y="30" width="48" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Markings</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">W</text></g>
 ${pointer(88, 74)}`),
+
+  // the same three keys, an old keyboard's and a laptop's in turn
+  keylooks: () => html`${["keyboard", "laptop"].map((look) => html`<div class="keys-legend tp-look-${look}" data-keys-look="${look}">${CAP_SHADES}<div class="key-tiles">${[["1", "Red", true], ["2", "Green", false], ["3", "Blue", true]].map(([k, name, on]) => html`<div class="key-row key-tile" data-channel="${k}"><span class="key-chip" aria-pressed="${String(on)}">${capBody(CAP)}<span class="key-thumb"></span><span class="key-label">${name}</span></span><kbd class="key-hint">${k}</kbd></div>`)}</div></div>`)}`,
 
   // the left bar's boxes, each with its coloured left edge: the pointer comes to one, and its reason shows in a bubble
   edges: () => wide(html`${[["Image", 8, "tp-yes"], ["Analysis", 40, "tp-warn"], ["Summary", 72, "tp-yes"]].map(([name, y, edge]) => html`<g transform="translate(70 ${y})"><rect class="tp-panel" width="150" height="26" rx="6"/><path class="tp-edge ${edge}" d="M3 2 V24"/><text class="tp-title" x="12" y="17">${name}</text></g>`)}

@@ -4,7 +4,7 @@
 import { el, setHTML, nodeOf } from "../base/dom.js";
 /** @import { Markup } from "../base/dom.js" */
 import { owning } from "../base/redrawn.js";
-import { CAP_SHADES, capBody } from "./key_caps.js";
+import { CAP, CAP_SHADES, WIDE_CAP, capBody } from "./key_caps.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
 /**
  * @typedef {{ code: string, mods: string[] }} ParsedKey
@@ -96,9 +96,9 @@ export function actions(legend, acted = () => {}) {
     a.label = el("button", { type: "button", "data-log": `key.${spec.id}`, className: "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the picture on the cap's top, and the label on its front
-      a.label.append(nodeOf(capBody(64)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
+      a.label.append(nodeOf(capBody(CAP)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else if (a.mini) {
-      a.label.append(nodeOf(capBody(90)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
+      a.label.append(nodeOf(capBody(WIDE_CAP)), el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else a.label.textContent = spec.label ?? "";
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };

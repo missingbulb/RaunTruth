@@ -60,7 +60,7 @@
   /* a keycap is off-white on the light page and dark on the dark one, its lit edge blue in either */
   --cap-top: light-dark(#f8f7f3, #3a3f48); --cap-light: light-dark(#ffffff40, #ffffff14);
   --cap-front: light-dark(#dddbd5, #353a43); --cap-dark: light-dark(#a3a099, #1a1d22);
-  --cap-rim: light-dark(#fff, #fff3); --cap-lip: light-dark(#a3a099, #0b0d10);
+  --cap-edge: light-dark(#0002, #fff2); --cap-rim: light-dark(#fff, #fff3); --cap-lip: light-dark(#a3a099, #0b0d10);
   --cap-shadow: light-dark(#39404a80, #000000a0); --cap-glow: light-dark(#1f9bff, #0a84ff);
   --cap-ink: light-dark(#434a55, #d4d8df); --cap-lit: light-dark(#0a7cf5, #4aa3ff); --cap-label: light-dark(#30353d, #e8eaee);
   /* the pictures on the caps, each its own colour: the model's shapes, a pen and its line, a solid's three faces,
@@ -69,6 +69,7 @@
   --cap-pen: light-dark(#eeb13c, #f6c667); --cap-pen-line: light-dark(#e8567a, #ff7d97);
   --cap-solid-1: light-dark(#7fd6d3, #8fe3e0); --cap-solid-2: light-dark(#35a5a8, #3fb3b5);
   --cap-solid-3: light-dark(#1f7c81, #258489); --cap-grid: light-dark(#b9bfc9, #7d8592);
+  --cap-ch-1: #ff3b3b; --cap-ch-2: #35d06a; --cap-ch-3: #4a7dff; --cap-image: #0b0b0b;
   --cap-tile: light-dark(#f58230, #ff9f5a);
   --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;
 

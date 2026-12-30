@@ -5,6 +5,7 @@
 import { el, html } from "../../base/dom.js";
 import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { pageTips } from "../../base/tips.js";
+import { ring } from "./tip_ring.js";
 import { PICTURES } from "./idle_tip_pictures.js";
 
 /** @import { Tip, TipFor } from "../../base/tips.js" */
@@ -18,14 +19,28 @@ const FOR = {
   owners: { label: "Owners", icon: html`<path d="M2 4.5 H8 M12 4.5 H14 M2 11.5 H4 M8 11.5 H14"/><circle cx="10" cy="4.5" r="1.9"/><circle cx="6" cy="11.5" r="1.9"/>` },
 };
 
+// a link that opens something presses the page's own control for it, so it does what that control does
+/** @param {{ words: string, opens: string, at?: string }} link */
+function opener({ words, opens, at }) {
+  const b = el("button", { type: "button", className: "link", "data-log": "tip-link", textContent: words });
+  b.onclick = () => {
+    /** @type {HTMLElement | null} */ (document.querySelector(opens))?.click();
+    const part = at && /** @type {HTMLElement | null} */ (document.querySelector(at));
+    if (part) ring(part);
+  };
+  return b;
+}
+/** @param {string} control */
+const offered = (control) => { const c = document.querySelector(control); return !!c && !c.closest("[hidden]") && !(/** @type {HTMLButtonElement} */ (c)).disabled; };
+
 /** @param {Tip} t */
 function words(t) {
-  const out = [], link = t.link;
+  const out = [], link = t.link && (!("opens" in t.link) || offered(t.link.opens)) ? t.link : undefined;
   for (const part of t.text.split(/(\[[^\]]+\])/)) {
     if (/^\[.+\]$/.test(part)) { out.push(el("kbd", { textContent: part.slice(1, -1) })); continue; }
     const i = link ? part.indexOf(link.words) : -1;
     if (!link || i < 0) { if (part) out.push(part); continue; }
-    out.push(part.slice(0, i), el("a", { href: link.href, target: "_blank", rel: "noopener", textContent: link.words }), part.slice(i + link.words.length));
+    out.push(part.slice(0, i), "opens" in link ? opener(link) : el("a", { href: link.href, target: "_blank", rel: "noopener", textContent: link.words }), part.slice(i + link.words.length));
   }
   return out.filter((x) => x !== "");
 }

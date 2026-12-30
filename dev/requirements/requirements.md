@@ -51,7 +51,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
-  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); A slow computer (Animations, Unload Python
+  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); Keys on the image,
+  added on 2026-12-30 (`req/shell/image/keys-look`); A slow computer (Animations, Unload Python
   after each run); Little disk space (Auto-save images, on this device, and Manage storage…, which opens the Storage tab
   in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
   images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
@@ -2420,7 +2421,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/image/channel-keys`); each shows where it did before. The shell keeps these keys: a study's action on one
   is refused with an error naming it, never wired. The legend is drawn as a keyboard seen by the person working
   on it, in rows top to bottom: a study's own rows, Esc while it cancels something (`req/shell/drag/hint`), the
-  channels, Q to T, and Shift, a wide key, for the 3D view's Panning. Each row stands over the foot of the one behind
+  channels, Q to T, and Shift, a wide key lower than the others, for the 3D view's Panning. Each row stands over
+  the foot of the one behind
   it. Each key is a cap seen from about 38° over the desk: its top carries its letter and its picture, one unlike the
   others', and its front its label. The keys are dark on the dark page and off-white on the light one. On, a cap is lit
   blue from under it and its letter is blue, and nothing else says so: its picture, but for a channel's
@@ -2501,6 +2503,20 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
+  </details>
+
+- `req/shell/image/keys-look` The user sets how the keys over the image look: an old keyboard's or a laptop's,
+  their size and their transparency.
+  <details>
+
+  Set by the owner on 2026-12-30: "I want to have the keys look be customizable, in the user settings, that switch
+  between the old keyboard look and the laptop keyboard keys look", with "a slider to set the keys size and keys
+  transparency" in the same place. Settings (`req/shell/account/settings`) has a part of its own for them, Keys on the
+  image: Look, Old keyboard (`req/shell/image/keys`) or Laptop keyboard, flat low keys apart from each other, each
+  with its key, picture and label on its one face, lit the same way when on; Size, 60% to 150%; and Transparency, 0% to
+  80%. A few sample keys over what looks like an image follow the controls before Save. A user who never chose has the
+  old keyboard at 100%, 20% transparent ("See-through looks nice"). The three follow the user. Test:
+  `web-tests/test_keys_look_page.py`.
   </details>
 
 - `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
@@ -2750,6 +2766,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
   mark, the title and the number share the card's top row.
+  A tip whose words name a dialog, or Study Setup, has those words as a link that opens it (the owner, 2026-12-30: "Can
+  we have a "link" in the tip, that opens the settings dialog on the right place?", and the same for the other tips that
+  say where to click). The link presses the page's own control for it, so it does what that control does; where the page
+  does not offer that control to this person, the words are plain. A link to a part of a dialog brings it into view and
+  rings it as Show me does. Test: `web-tests/test_keys_look_page.py`.
   The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
   ‹ and › stay put; the picture takes the room the words leave. It must be clear that it is "not a regular part of
   the system UI" (the owner, 2026-12-29): it floats on a shadow, tinted in the accent unlike any panel, a light bulb
