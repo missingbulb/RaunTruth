@@ -43,8 +43,11 @@ def test_anothers_change_of_another_setting_stops_nothing(got):
     assert (got['apart']['kind'], got['apart']['now'], got['apart']['folders']) == ('ok', 'mine', True)
 
 
-def test_a_model_saved_over_anothers_says_so_and_merges_nothing(got):
-    assert got['model'] == {'alone': False, 'crossed': True, 'now': 'mine', 'before': 'theirs'}
+def test_a_model_is_read_then_written_whole_and_the_last_one_saved_wins(got):
+    alone, crossed = got['model']['alone'], got['model']['crossed']
+    assert alone['calls'][-1] == WRITE and alone['calls'].count(WRITE) == 1 and len(alone['calls']) > 1, alone
+    assert crossed == alone, 'one saved in the same second changes nothing the save asks or says'
+    assert got['model']['file'] == got['model']['sent'], 'the file is the model sent, with nothing of the other'
 
 
 def test_a_file_made_anew_says_whether_another_was_saved_between(got):

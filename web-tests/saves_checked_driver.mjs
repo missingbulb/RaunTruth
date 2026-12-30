@@ -80,14 +80,17 @@ const out = {};
   behind = () => s.theirs(s.settings, (d) => { d.folders.push("theirs"); });
   out.apart = { ...await asked(() => sr.setStudy({ ...s.place, changes: { title: "mine" }, onEdited: refuse({ title: "old" }) })), now: s.holdsNow(s.settings).title, folders: s.holdsNow(s.settings).folders.includes("theirs") };
 }
-// ---------- a model ----------
+// ---------- a model: read, then written, the last one in the file ----------
 {
   const s = await studied(), doc = fromFile(modelOf("mine"));
   const save = () => tf.saveModel({ reader: s.reader, writer, folder: s.F.id, image: { name: "a.tif" }, names: ["a.tif"], doc, known: tf.historyKey(doc) });
-  out.model = { alone: (await save()).clashed };
+  const from = () => drive.calls.length, since = (k) => drive.calls.slice(k).map(said);
+  let k = from(), r = await save();
+  out.model = { alone: { calls: since(k), said: Object.keys(r).sort() } };
   behind = () => on.rewriteFile(s.model, JSON.stringify(modelOf("theirs")));
-  out.model.crossed = (await save()).clashed;
-  out.model.now = JSON.parse(s.model.bytes).model.by; out.model.before = JSON.parse(s.model.revisions.at(-1).bytes).model.by;
+  k = from(); r = await save();
+  out.model.crossed = { calls: since(k), said: Object.keys(r).sort() };
+  out.model.file = JSON.parse(s.model.bytes); out.model.sent = JSON.parse(JSON.stringify(doc));
 }
 // ---------- a file made anew each time ----------
 {
