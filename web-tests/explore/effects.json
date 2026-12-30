@@ -30,7 +30,9 @@
     {"select": "#areas-damaged-clear", "seen": "on", "fact": "damaged", "why": "the image has a damaged area to clear (req/shell/data/damaged), which no path of the rules marks"},
     {"select": "#gt-areas-row", "seen": "on", "fact": "tiled", "why": "the study's settings cut its analysis into tiles (req/shell/ground-truth/areas), which the rules read off its study.json alone"},
     {"select": "#minimap", "seen": "on", "fact": "tiled", "why": "a study hands the minimap its tiles (req/shell/image/minimap), as its settings say"},
-    {"select": "#area-key", "seen": "on", "fact": "tiled", "why": "the walk of the tiles has one open to frame (req/shell/analysis/area-key), as the study's settings say"}
+    {"select": "#area-key", "seen": "on", "fact": "tiled", "why": "the walk of the tiles has one open to frame (req/shell/analysis/area-key), as the study's settings say"},
+    {"select": "#gt-lock", "seen": "on", "fact": "lockable", "why": "the study's owner may lock an image's common model (req/shell/extractions/lock), which no path of the rules has the owner come to"},
+    {"select": "#gt-lock-help", "seen": "on", "fact": "lockable", "why": "it shows with Lock the model"}
   ], "hovered": [
     {"select": "#tip", "while": "[data-help]", "why": "a control's help shows beside it while the pointer or the keyboard is on it (req/shell/channels/rows), which a click leaves the pointer on"}
   ], "unread": [

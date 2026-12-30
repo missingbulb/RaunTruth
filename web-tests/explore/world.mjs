@@ -21,6 +21,8 @@ import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
 import { ENGINE } from "../engine.mjs";
+import { STEP } from "../deadlines.mjs";
+import { orMissed } from "../page_until.mjs";
 import { ownDrive } from "./own_drive.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
@@ -150,7 +152,12 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // drawn for it; away: one a person does off the app, where nothing else is offered
   const events = {
     offline: { when: (v) => v.online !== false && !cut, run: () => { cut = true; return ctx.setOffline(true); } },
-    online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
+    online: { away: true, when: (v) => v.online === false || cut, run: async () => {
+      cut = false;
+      await ctx.setOffline(false);
+      // the page may learn it from its service worker reaching the site again, within seconds (req/shell/offline/default)
+      await orMissed(page.waitForFunction(() => !document.documentElement.classList.contains("offline"), null, { timeout: STEP }));
+    } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
     reload: { when: (v) => v.online !== false, run: async () => {

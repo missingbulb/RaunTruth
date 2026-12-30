@@ -38,8 +38,8 @@ const beside = (await look(page)).controls;
 check(beside.find((c) => c.key === "#refused").error === "A tag is words" && !beside.find((c) => c.key === "#silent").error, "an error on show is read with the controls of its own box", beside.map((c) => c.error));
 
 // what the page knows that decides whether an element shows, on a page that knows none of it and one that does
-check(Object.values((await look(page)).facts).every((v) => v === false), "a page with no study open knows no tags, gesture, memory unread, damaged area or tiles", (await look(page)).facts);
-await page.setContent(`<p id="image-hint"><span id="image-hint-text">Click the book's four corners</span></p><span id="areas-damaged-count">(1)</span>`);
+check(Object.values((await look(page)).facts).every((v) => v === false), "a page with no study open knows no tags, gesture, memory unread, damaged area, tiles or common model to lock", (await look(page)).facts);
+await page.setContent(`<p id="image-hint"><span id="image-hint-text">Click the book's four corners</span></p><span id="areas-damaged-count">(1)</span><a id="open-setup">Manage</a><button id="annotate-load-common">Common Model</button>`);
 await page.evaluate(() => { window.st = { heap: null }; window.shellForTests = { tasks: { areas: { count: () => 9 } }, page: { get: (k) => (k === "tags" ? { tags: ["damaged"] } : null) } }; });
-check(Object.values((await look(page)).facts).every((v) => v === true), "one with a tagged image, a gesture under way, Python unread, a damaged area and tiles knows each", (await look(page)).facts);
+check(Object.values((await look(page)).facts).every((v) => v === true), "one with a tagged image, a gesture under way, Python unread, a damaged area, tiles and a common model to lock knows each", (await look(page)).facts);
 await browser.close();

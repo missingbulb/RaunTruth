@@ -52,13 +52,13 @@ def test_what_an_element_waits_on_that_no_rule_says_is_read_off_the_page():
     import { waitsOn } from './oracles.mjs';
     import fs from 'node:fs';
     const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
-    const facts = ['tagged', 'gesture', 'memoryUnread', 'damaged', 'tiled'], said = (v) => Object.fromEntries(facts.map((f) => [f, v])), all = said(true), none = said(false);
-    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone'], ['#esc-key', 'on'], ['#areas-damaged-clear', 'on'], ['#gt-areas-row', 'on'], ['#minimap', 'on'], ['#area-key', 'on']].map(([select, seen]) =>
+    const facts = ['tagged', 'gesture', 'memoryUnread', 'damaged', 'tiled', 'lockable'], said = (v) => Object.fromEntries(facts.map((f) => [f, v])), all = said(true), none = said(false);
+    console.log(JSON.stringify([['#file-tags', 'on'], ['#image-hint', 'on'], ['#sb-memory', 'gone'], ['#esc-key', 'on'], ['#areas-damaged-clear', 'on'], ['#gt-areas-row', 'on'], ['#minimap', 'on'], ['#area-key', 'on'], ['#gt-lock', 'on'], ['#gt-lock-help', 'on']].map(([select, seen]) =>
       [waitsOn(effects, select, seen, all), waitsOn(effects, select, seen, none), waitsOn(effects, select, seen === 'on' ? 'gone' : 'on', all)])));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == [[True, False, False]] * 8
+    assert json.loads(r.stdout) == [[True, False, False]] * 10
 
 
 def test_an_area_drawn_may_be_saved_and_nothing_else_a_drag_writes():

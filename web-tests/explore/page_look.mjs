@@ -103,7 +103,9 @@ export const look = (page) => page.evaluate(() => {
   if (kind) vars.image = kind;
   const facts = { tagged: !!window.shellForTests?.page?.get("tags")?.tags?.length, gesture: !!document.querySelector("#image-hint-text")?.textContent,
     memoryUnread: !!window.st && window.st.heap == null, damaged: /[1-9]/.test(document.querySelector("#areas-damaged-count")?.textContent ?? ""),
-    tiled: window.shellForTests?.tasks?.areas.count() != null };
+    tiled: window.shellForTests?.tasks?.areas.count() != null,
+    // who may manage the study, on an image with a common model
+    lockable: document.querySelector("#open-setup")?.hidden === false && document.querySelector("#annotate-load-common")?.disabled === false };
   const notice = document.querySelector("#notice");
   if (notice) vars.notice = !notice.hidden;
   const focused = document.activeElement;
