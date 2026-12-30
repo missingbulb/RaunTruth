@@ -34,6 +34,7 @@ import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
+import { UNDER_WAY } from "../storage/chained_saves.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
@@ -259,7 +260,7 @@ async function readRoles() {
   const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
   return place.roles().settle("study.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); return value; },
+    ok: ({ value }) => { signIn.learn(name, value); if (value.tagger) work.during(place.finishCutShort(remote.writer(signIn)), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); return { ...last(), failed: true }; },
   });
 }
@@ -1084,6 +1085,7 @@ const OWN_SETTINGS = {
   [MEMORY_TIP]: "Low-memory popup turned off",
   [UPDATE_BUBBLE]: "Popup after updates turned off",
   [SIGNED_IN]: `${SIGNED_IN_LABEL}, and ${remote.access.kept}`,
+  [UNDER_WAY]: `Saves to ${remote.label} under way, to finish one that was cut short`,
   [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`,
   [GT_SAVED]: `The images you saved an annotation of in each study`,
   [MOTION]: "Animations turned off",

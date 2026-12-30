@@ -1,6 +1,6 @@
 """req/shell/drive/save-policy: two devices saving one study, every change the page makes to a file against every other, and three
-devices in seeded turns (saves_meeting_driver.mjs, under Node). It runs one save after another: an edit landing between a save's own
-read and its write, which Google Drive cannot refuse, is beyond it."""
+devices in seeded turns (saves_meeting_driver.mjs, under Node). It runs one save after another; saves that cross are
+test_saves_crossing.py's."""
 import json
 import os
 

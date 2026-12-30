@@ -1,7 +1,7 @@
 {
   "about": [
     "The store matrix (req/checks/store-matrix, missingbulb/RaunTruth#1639): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes).",
-    "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
+    "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, {past} where a save's look at what a file held before (its history, Drive's to a signed-in user alone and saying nothing of the bin), marked past, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
     "Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them.",
     "An operation marked saves replaces what a file holds: what it meets where the file was edited elsewhere is by the policy the page's code gives it (web/formats/save_policy.js). Under overrides, the files the owner lets write over another's edit."
   ],
@@ -31,12 +31,12 @@
   "cells": {
     "id": {
       "deleted": { "read": "missing", "write": "missing", "each": "ok", "note": "each item's own status answers inside an ok answer, a missing item among them" },
-      "trashed": { "read": "missing", "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "download": { "silent": "S8", "decision": "unsupported", "says": "a binned file downloaded by an id whose name the page holds answers its bytes: no details read to see the bin" }, "each": "ok", "note": "S5: a read of a file's details meets missing (Q4)", "bare": "ok" },
+      "trashed": { "read": "missing", "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "download": { "silent": "S8", "decision": "unsupported", "says": "a binned file downloaded by an id whose name the page holds answers its bytes: no details read to see the bin" }, "each": "ok", "note": "S5: a read of a file's details meets missing (Q4)", "bare": "ok", "past": "ok" },
       "renamed": { "read": "ok", "write": "ok", "note": "Drive's ids survive a rename or a move" },
       "edited": "ok",
       "unshared": { "read": "missing", "write": "denied", "made": { "silent": "S11", "decision": "unsupported", "says": "Drive keeps an owner's rights: one whose write to a study's folder is taken away still saves to the files and folders their page made there" }, "each": "ok" },
       "token-expired": "absorbed",
-      "signed-out": { "read": "ok", "write": "denied", "note": "a read goes on as anyone, by the site's key" },
+      "signed-out": { "read": "ok", "write": "denied", "past": "denied", "note": "a read goes on as anyone, by the site's key" },
       "offline": "unknown",
       "throttled": { "read": "ok", "download": "unknown", "write": "ok", "note": "Google throttles downloads alone: a file's details still answer" }
     },
@@ -108,6 +108,8 @@
     "guessed": { "door": "read", "downloads": true, "holds": ["id"] },
     "head": { "door": "read", "downloads": true, "holds": ["id"] },
     "checksum": { "door": "read", "holds": ["id"] },
+    "revisions": { "door": "read", "past": true, "holds": ["id"] },
+    "revision": { "door": "read", "downloads": true, "past": true, "holds": ["id"] },
     "name": { "door": "read", "holds": ["id"] },
     "parent": { "door": "read", "holds": ["id"] },
     "names": { "door": "read", "holds": ["id"], "each": true },

@@ -13,9 +13,10 @@ import { reapply } from "../formats/save_policy.js";
 import { lookSetOf } from "../formats/looks.js";
 import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
+import { TRIES, beginSave, leaveFile, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
-/** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
+/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
 /**
@@ -33,12 +34,13 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * An entry of a folder's listing, as a root is read by
- * @typedef {{ id: string, name: string, folder: boolean }} ListedItem
+ * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null } & Seen} ListedItem
  */
 /**
  * What reads a study's root
- * exists(id): whether a file the page read by its id is still there, not in the store's bin
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean> }} RootReads
+ * exists(id): whether a file the page read by its id is still there, not in the store's bin; revisions(id), revision(id, revision): a
+ * file's past versions, and what it held then; held: the reads are of the copies the visit holds
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
  */
 /**
  * fresh: the same reads past what the storage layer keeps
@@ -142,8 +144,9 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * A save asked for: guard false for one that answers "not ours" rather than fail where the page did not make the settings file;
- * result what it answers once written, else read()'s answer
- * @typedef {Place & { change: Change, guard?: boolean, result?: Written }} Save
+ * result what it answers once written, else read()'s answer; onEdited: what its caller does about an edit made elsewhere, none for a
+ * study's first file
+ * @typedef {Place & { change: Change, onEdited?: SavePolicy, guard?: boolean, result?: Written }} Save
  */
 /**
  * @typedef {Save & { ok: (answer: StudySettings | Written) => void, fail: (error: unknown) => void }} Waiting
@@ -151,7 +154,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The store's reads a root is read through (the storage layer)
- * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, name?(id: string): Pending<ReadOutcome<string>> }} ReadingStore
+ * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, name?(id: string): Pending<ReadOutcome<string>>, revisions?(id: string): Pending<ReadOutcome<string[]>>, revision?(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>> }} ReadingStore
  */
 /**
  * The store a study's place is in (the storage layer)
@@ -201,6 +204,12 @@ const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "applicat
 const sameText = (doc) => JSON.stringify(doc, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v));
 /** @param {RootReads} reader @param {string} id */
 const parsed = async (reader, id) => { try { return JSON.parse(await reader.text(id)); } catch { return null; } };
+// reads keeping what each of the entries held, for a save to be made from (req/shell/drive/save-check)
+/** @param {RootReads} reader @param {readonly ListedItem[]} entries @returns {RootReads} */
+const keeping = (reader, entries) => (reader.held ? reader : { ...reader, text: async (id) => { const text = await reader.text(id), f = entries.find((x) => x.id === id); if (f) keepCopy(f, text); return text; } });
+// reads of files whose listing is not read with them
+/** @param {RootReads} reader @returns {RootReads} */
+const anew = (reader) => ({ ...reader, text: async (id) => { const text = await reader.text(id); reread(id, text); return text; } });
 // the same for what a save or an upload goes by: null only where the store says the file is not there, any other failure thrown, as
 // one not read is not an empty one (req/shell/study/one-file); name: the file's, for one that is not JSON
 /** @param {RootReads} reader @param {string} id @param {string} name */
@@ -255,7 +264,7 @@ function readHead(reader, root, fresh, sure = false) {
   if (!fresh && kept) return kept.value;
   const r = past(reader, fresh), value = (async () => {
     const items = await r.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
-    return { items, file, doc: file ? await (sure ? parsedOrThrow(r, file.id, SETTINGS) : parsed(r, file.id)) : null };
+    return { items, file, doc: file ? await (sure ? parsedOrThrow(keeping(r, items), file.id, SETTINGS) : parsed(keeping(r, items), file.id)) : null };
   })();
   heads.set(root, { value });
   value.catch(() => { if (heads.get(root)?.value === value) heads.delete(root); });
@@ -277,6 +286,10 @@ async function foldersNow(reader, root, { fresh = false } = {}) {
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
   return { data, folders: listed || [data || root] };
 }
+
+// the index file's id: the one the settings file names, else the one in the root under its name, null for none
+/** @param {SettingsDoc | null} doc @param {readonly ListedItem[]} items @returns {string | null} */
+const indexFileOf = (doc, items) => (typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null);
 
 // {root, data, file, doc, folders, hide, stage, tags, marks, index,
 // indexFile, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
@@ -302,8 +315,8 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
   const kept = known.get(root);
   if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
   const { items, file, doc } = await readHead(reader, root, fresh, sure);
-  reader = past(reader, fresh);
-  let indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
+  reader = keeping(past(reader, fresh), items);
+  let indexFile = indexFileOf(doc, items);
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
@@ -406,10 +419,10 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
   ...(index ? { built_by: index.built_by ?? null, built_at: index.built_at ?? null, folders: index.folders, images: index.images, next: index.next } : {}),
   tags: tagsOf(tags) });
 
-// The settings file written once from what the changes asked for make of what the root holds now: read afresh, each change(doc,
+// The settings file written once from what the changes asked for make of what the root holds: each change(doc,
 // was) returning the document to write (or changing it in place), in the order asked, whose index and tags go to the index file,
 // written first where it changed, a new file when the root has none. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
-// Each save reads the files and writes them whole, so two at once would each undo the other's change: one runs at a time per root,
+// Each save writes the files whole, so two at once would each undo the other's change: one runs at a time per root,
 // and the saves asked for while it runs go out together, as one more write (req/shell/drive/storage).
 const NOT_OURS = `The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`;
 const RENAMED = `The study file, ${SETTINGS}, is not in the study's root under its name, though it is still in the store: renamed or moved there. The page saves nothing beside it; give it its name back in its root.`;
@@ -483,59 +496,181 @@ function ahead(reader, root) {
   const reads = { ...r, text: (/** @type {string} */ id) => { const text = asked.get(id); asked.delete(id); return text ?? r.text(id); } };
   return { ...reads, fresh: reads };
 }
+/** @import { Copy, PastVersions, Saving } from "./chained_saves.js" */
+/**
+ * What a save is made from: the root as it was read, and of its files the copies that reading was of, which nothing read meanwhile changes
+ * @typedef {{ was: StudySettings, copies: Map<string, Copy> }} Base
+ */
+// the files as they are now, each read again where it was answered at another moment than its listing
+/** @param {RootReader} reader @param {string} root @returns {Promise<Base>} */
+async function readForSave(reader, root) {
+  for (let k = 0; k < TRIES; k++) {
+    const r = k ? past(reader, true) : ahead(reader, root), texts = /** @type {Map<string, string>} */ (new Map());
+    /** @type {readonly ListedItem[]} */
+    let items = [];
+    const noted = { ...r, all: async (/** @type {string} */ id) => (items = await r.all(id)), text: async (/** @type {string} */ id) => { const t = await r.text(id); texts.set(id, t); return t; } };
+    const was = await readNow({ ...noted, fresh: noted }, root, { fresh: true, sure: true }), copies = /** @type {Map<string, Copy>} */ (new Map());
+    let apart = false;
+    for (const f of items) {
+      const text = f.id === was.file || f.id === was.indexFile ? texts.get(f.id) : undefined;
+      if (text === undefined || !f.head || !f.sha) continue;
+      const copy = await copyFrom(f, text);
+      if (copy) copies.set(f.id, copy); else apart = true;
+    }
+    if (!apart) return { was, copies };
+  }
+  throw new Error(CROWDED);
+}
+// the root as the copies this visit holds of its files have it, those of from first, or null where it lacks one of them; asking: what reads
+// an index file the settings file has come to name, which there is no copy of
+/** @param {string} root @param {{ from?: Map<string, Copy>, asking?: RootReads }} [options] @returns {Promise<Base | null>} */
+async function readHeld(root, { from = new Map(), asking } = {}) {
+  const head = await heads.get(root)?.value.catch(() => null), file = head?.file;
+  const settings = file && (from.get(file.id) ?? await copyOf(file.id));
+  if (!settings) return null;
+  const copies = new Map([[settings.id, settings]]), texts = new Map([[settings.id, settings.text]]);
+  let { items } = head;
+  /** @type {string | null | undefined} */
+  let index;
+  try { index = indexFileOf(JSON.parse(settings.text), items); } catch { return null; }
+  if (index) {
+    let copy = from.get(index) ?? await copyOf(index), text = copy?.text;
+    if (text === undefined && !asking) return null;
+    for (let k = 0; !copy && asking && k < TRIES; k++) {
+      items = await asking.all(root); text = await asking.text(index);
+      const entry = items.find((f) => f.id === index);
+      if (!entry?.head || !entry.sha) break;
+      copy = await copyFrom(entry, text);
+    }
+    if (copy) copies.set(index, copy);
+    texts.set(index, /** @type {string} */ (text));
+  }
+  /** @type {RootReader} */
+  const held = { held: true, all: async () => items, named: async () => [], bytes: async () => new ArrayBuffer(0),
+    text: async (id) => { const t = texts.get(id); if (t === undefined) throw new Error("this visit holds no copy of the file"); return t; } };
+  return { was: await readNow(held, root, { fresh: true, sure: true }), copies };
+}
+// whether a file of the root holds a save that does not count, owed then told of it and its copy that of the last that does
+/** @param {RootReads} asking @param {Base} base @param {Set<string>} owed @returns {Promise<boolean>} */
+async function uncounted(asking, { copies }, owed) {
+  let any = false;
+  if (!asking.revisions || !asking.revision) return any;
+  for (const [id, copy] of copies) {
+    if (copy.sound) continue;
+    const now = await countingCopy(/** @type {PastVersions} */ (asking), copy);
+    copies.set(id, now); setCopy(id, now);
+    if (now.head !== copy.head) { owed.add(id); any = true; }
+  }
+  return any;
+}
+const CROWDED = "Others were saving the study at the same moment, again and again. Try again.";
+// The save of every change waiting. Where each of them is right whatever the files hold by now, or asks to be written first, they are
+// made to the copies this visit holds and written with nothing read; else to the files as read now. Where a write then proves not to count, another's having come
+// first, the changes are made again to what that one left (req/shell/drive/save-check).
 /** @param {Waiting[]} batch */
 async function saveNow(batch) {
-  const { reader, writer, root } = batch[0];
+  const { reader, writer, root } = batch[0], policies = batch.map((it) => it.onEdited?.policy);
+  const saving = beginSave(policies.includes("refuse") ? "theirs" : "ours");
+  // the files left holding a save that does not count, each to be written again whatever the changes come to
+  const owed = /** @type {Set<string>} */ (new Set()), went = /** @type {Set<Waiting>} */ (new Set()), left = /** @type {Set<string>} */ (new Set());
   try {
-    const was = await readNow(ahead(reader, root), root, { fresh: true, sure: true }), held = settingsSeen.get(root);
+    let held = batch.every(({ onEdited: o }) => o?.policy === "reapply" || o?.policy === "rebuild" || (o?.policy === "refuse" && o.writeFirst)) ? await readHeld(root) : null, base = held ?? await readForSave(reader, root);
     const asking = past(reader, true);
-    if (!was.file && held && asking.exists) { if (await asking.exists(held)) throw renamed(); settingsSeen.delete(root); }
-    const theirs = was.file && !(await madeHere(writer, was.file));
-    // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
-    const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());
-    let d = start, any = false;
-    for (const it of batch) {
-      if (theirs && it.guard !== false) { settledOn.set(it, { error: notOurs() }); continue; }
-      if (theirs) { settledOn.set(it, { value: "not ours" }); continue; }
-      // null: nothing to change, as a write of the study data that finds it the same says
-      const draft = structuredClone(d);
-      let next;
-      try { next = it.change(draft, was); } catch (e) {
-        // one save refused leaves the others going out with it
-        if (!(e instanceof Error) || !refusals.has(e)) throw e;
-        settledOn.set(it, { error: e }); continue;
+    // sure: made of the files as read by this save
+    let sure = !held;
+    for (let k = 0; ; k++) {
+      while (await uncounted(asking, base, owed)) base = held = await readHeld(root, { from: base.copies, asking }) ?? base;
+      const { was, copies } = base;
+      // an index file of our own making that the study has not taken up is no more this save's
+      for (const id of owed) if (id !== was.file && id !== was.indexFile) { owed.delete(id); left.add(id); }
+      const seen = settingsSeen.get(root);
+      if (!was.file && seen && asking.exists) { if (await asking.exists(seen)) throw renamed(); settingsSeen.delete(root); }
+      const theirs = was.file && !(await madeHere(writer, was.file));
+      // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
+      const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());
+      let d = start, any = owed.size > 0, idle = false;
+      for (const it of batch) {
+        if (theirs && it.guard !== false) { settledOn.set(it, { error: notOurs() }); continue; }
+        if (theirs) { settledOn.set(it, { value: "not ours" }); continue; }
+        // null: nothing to change, as a write of the study data that finds it the same says
+        const draft = structuredClone(d);
+        let next;
+        try { next = it.change(draft, was); } catch (e) {
+          // one save refused leaves the others going out with it
+          if (!(e instanceof Error) || !refusals.has(e)) throw e;
+          // judged by a copy that may be behind what the person saw, unless another's save is what it met
+          if (!sure && !went.has(it)) idle = true;
+          settledOn.set(it, { error: e }); continue;
+        }
+        if (!sure && (next === null || sameText(next || draft) === sameText(d))) idle = true;
+        if (next === null) { settledOn.set(it, went.has(it) ? { written: true } : { value: "same" }); continue; }
+        d = next || draft; any = true; went.add(it); settledOn.set(it, { written: true });
       }
-      if (next === null) { settledOn.set(it, { value: "same" }); continue; }
-      d = next || draft; any = true; settledOn.set(it, { written: true });
+      // a change that a copy refuses may be right by now, and one that finds nothing to do in it may have been taken back since, and with nothing written none would be told
+      if (idle && k + 1 < TRIES) {
+        if (!k) went.clear();
+        sure = true; held = null; base = await readForSave(reader, root);
+        continue;
+      }
+      let answer = null;
+      if (any) {
+        const wrote = await write({ reader, writer, root, was, copies, doc: d, before, saving, owed, held: !sure });
+        if (wrote === "gone" || wrote === "crossed") {
+          if (k + 1 >= TRIES) throw new Error(CROWDED);
+          held = wrote === "crossed" ? await readHeld(root, { from: copies, asking }) : null;
+          if (wrote === "gone") { owed.clear(); for (const id of [was.file, was.indexFile]) if (id) dropCopy(id); sure = true; }
+          base = held ?? await readForSave(reader, root);
+          continue;
+        }
+        answer = wrote;
+      }
+      for (const id of left) leaveFile(id, saving);
+      for (const it of batch) {
+        const s = /** @type {Settled} */ (settledOn.get(it));
+        if (s.error) it.fail(s.error);
+        else if (s.written) it.ok(it.result ?? /** @type {StudySettings} */ (answer));
+        else it.ok(/** @type {Written} */ (s.value));
+      }
+      return;
     }
-    let answer = null;
-    if (any) answer = await write({ reader, writer, root, was, doc: d, before });
-    for (const it of batch) {
-      const s = /** @type {Settled} */ (settledOn.get(it));
-      if (s.error) it.fail(s.error);
-      else if (s.written) it.ok(it.result ?? /** @type {StudySettings} */ (answer));
-      else it.ok(/** @type {Written} */ (s.value));
-    }
-  } catch (e) { for (const it of batch) it.fail(e); }
+  } catch (e) {
+    // what the next save is made from is read, as this one's copies may be what was wrong
+    for (const id of [heads.get(root) && (await heads.get(root)?.value.catch(() => null))?.file?.id, known.get(root)?.value.indexFile]) if (id) dropCopy(id);
+    for (const it of batch) it.fail(e);
+  } finally { saving.end(); }
 }
-// the files written from the document a save made of what the root held (was), and read()'s answer from what was written
+// The files written from the document a save made of what the root held (was), and read()'s answer from what was written; "crossed"
+// where one of them does not count, its copy and owed then told what to make the save again on; "gone" where the settings file was
+// renamed, moved or, written from a copy (held), deleted
 /**
- * @param {Place & { was: StudySettings, doc: SettingsDoc, before: string }} save
- * @returns {Promise<StudySettings>}
+ * @param {Place & Base & { doc: SettingsDoc, before: string, saving: Saving, owed: Set<string>, held: boolean }} save
+ * @returns {Promise<StudySettings | "crossed" | "gone">}
  */
-async function write({ reader, writer, root, was, doc: changedDoc, before }) {
+async function write({ reader, writer, root, was, copies, doc: changedDoc, before, saving, owed, held }) {
   const { index: changed, tags, ...rest } = changedDoc;
   delete rest.index_file;
-  const index = numbered(changed, was.index);
-  let indexFile = was.indexFile, indexBody = null;
+  const index = numbered(changed, was.index), asking = past(reader, true);
+  let indexFile = was.indexFile, indexBody = /** @type {string | null} */ (null), gone = false;
   writer.together?.([was.file, indexFile]);
+  // one file written over, and checked where this visit knows how far it had come
+  /** @param {string} id @param {Record<string, unknown>} doc @param {{ name: string, folder: string }} [at] */
+  const over = async (id, doc, at) => {
+    const copy = asking.revisions && asking.revision ? copies.get(id) : null;
+    if (!copy) { await writer.replace(id, new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" }), { onEdited: MERGED }).orThrow(); dropCopy(id); return; }
+    const put = await putOver({ versions: /** @type {PastVersions} */ (asking), writer, copy, doc, saving, onEdited: MERGED, at, space: 1 });
+    if ("elsewhere" in put) { gone = true; return; }
+    setCopy(id, put.copy);
+    if (put.copy) copies.set(id, put.copy); else copies.delete(id);
+    if (put.counts) owed.delete(id); else owed.add(id);
+  };
   const items = [...(await readHead(reader, root, false)).items];
-  if ((index || hasTags(tags) || indexFile) && (!indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
-    indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);
-    const body = new Blob([indexBody], { type: "application/json" });
-    if (indexFile) await writer.replace(indexFile, body, { onEdited: MERGED }).orThrow();
+  if ((index || hasTags(tags) || indexFile) && (!indexFile || owed.has(indexFile) || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
+    const doc = imagesDocument(index, tags);
+    indexBody = JSON.stringify(doc, null, 1);
+    if (indexFile) await over(indexFile, doc);
     else {
-      indexFile = (await writer.create(root, IMAGES, body).orThrow()).id; await shared(writer, root, indexFile);
+      const made = await writer.create(root, IMAGES, new Blob([indexBody], { type: "application/json" })).orThrow();
+      indexFile = made.id; keepCopy(made, indexBody); await shared(writer, root, indexFile);
       items.push({ id: indexFile, name: IMAGES, folder: false });
     }
   }
@@ -547,18 +682,36 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   /** @type {{ id: string } | ListedItem | null} */
   let file = was.file ? { id: was.file } : null;
   // the settings file written only where its document changed (req/setup/open-reads)
-  if (was.file) { if (sameText(doc) !== sameText(was.doc)) await writer.replace(was.file, json(doc), { onEdited: MERGED }).orThrow(); }
+  if (was.file) { if (owed.has(was.file) || sameText(doc) !== sameText(was.doc)) {
+    try { await over(was.file, doc, { name: SETTINGS, folder: root }); } catch (e) {
+      const o = refusalOf(e);
+      // one in the store's bin still holds the study, so it is told of, and none is made in its place
+      if (!held || o.kind !== "missing" || o.binned) throw e;
+      gone = true;
+    }
+  } }
   else {
-    file = { id: (await writer.create(root, SETTINGS, json(doc)).orThrow()).id, name: SETTINGS, folder: false };
+    const made = await writer.create(root, SETTINGS, json(doc)).orThrow();
+    file = { id: made.id, name: SETTINGS, folder: false }; keepCopy(made, JSON.stringify(doc, null, 1));
     madeBy(writer).set(file.id, true); items.push(file);
   }
+  if (gone) return "gone";
+  if (owed.size) return "crossed";
   learned.delete(root);
   // the root as the writes left it, read from nothing: its listing, the settings file and the index file as written
   const fileEntry = items.find((f) => f.id === /** @type {{ id: string }} */ (file).id) ?? null;
   forget(root);
   heads.set(root, { value: Promise.resolve({ items, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
-  const written = { ...reader, text: async (/** @type {string} */ id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
+  const written = { ...reader, held: true, text: async (/** @type {string} */ id) => (id === indexFile && indexBody != null ? indexBody : copies.get(id)?.text ?? reader.text(id)) };
   return readNow(written, root);
+}
+// The saves of a study's files this device was making as a tab closed, finished where another's came between
+/** @param {RootReader} reader @param {Pick<RootWriter, "replace">} writer @returns {Promise<void>} */
+export async function finishCutShort(reader, writer) {
+  const r = past(reader, true);
+  if (!r.revisions || !r.revision) return;
+  const wrote = await finishSaves({ versions: /** @type {PastVersions} */ (r), writer, onEdited: MERGED, names: "index_file" });
+  for (const id of wrote) { dropCopy(id); for (const [root, k] of known) if (k.value.file === id || k.value.indexFile === id) forget(root); }
 }
 
 // The id of a data folder's previews file, or of its model summary, learned where the settings file does not name it: put in
@@ -590,7 +743,7 @@ async function startNow({ reader, writer, root, data, by, at = new Date() }) {
 // showed under every key changed, the save refused where the file holds otherwise by now; reapply for a save that changes no key, and
 // so only names the files learned of. Returns read()'s answer afresh.
 /** @type {(set: Place & SettingsChange) => Promise<StudySettings>} */
-const setNow = ({ reader, writer, root, changes, onEdited }) => save({ reader, writer, root, change: (d, was) => {
+const setNow = ({ reader, writer, root, changes, onEdited }) => save({ reader, writer, root, onEdited, change: (d, was) => {
   const seen = onEdited.policy === "refuse" ? onEdited.seen : {}, unseen = Object.keys(changes).filter((k) => onEdited.policy !== "override" && !(k in seen));
   if (unseen.length) throw new Error(`the save does not say what the page showed under ${unseen.join(", ")}`);
   const moved = movedKeys(was, changes, seen);
@@ -600,8 +753,8 @@ const setNow = ({ reader, writer, root, changes, onEdited }) => save({ reader, w
 
 // Folders added to the listed ones, or taken out of them, whatever others the file lists by now (req/shell/data/folders)
 /** @type {(set: Place & FoldersChange) => Promise<StudySettings>} */
-const setFoldersNow = ({ reader, writer, root, add = [], drop = [] }) => save({ reader, writer, root,
-  change: (d, was) => ({ ...d, folders: [...new Set([...was.folders.filter((id) => !drop.includes(id)), ...add])] }) });
+const setFoldersNow = ({ reader, writer, root, onEdited, add = [], drop = [] }) => save({ reader, writer, root, onEdited,
+  change: (d, was) => ({ ...d, folders: [...new Set([...(Array.isArray(d.folders) ? d.folders : was.folders).filter((id) => !drop.includes(id)), ...add])] }) });
 
 // The marks of the settings file changed (req/shell/extractions/lock), in one write that merges into the marks the root holds now:
 // changes [{sha, kind, mark: {file, by, sha256} | null}], each setting the image's mark of that kind or, with null,
@@ -611,8 +764,8 @@ const setFoldersNow = ({ reader, writer, root, add = [], drop = [] }) => save({ 
  * @param {Place & { changes: readonly MarkChange[], onEdited: Reapply }} set
  * @returns {Promise<StudySettings>}
  */
-function marksWrite({ reader, writer, root, changes }) {
-  return save({ reader, writer, root, change: (d) => {
+function marksWrite({ reader, writer, root, onEdited, changes }) {
+  return save({ reader, writer, root, onEdited, change: (d) => {
     const marks = { ...(d.marks && typeof d.marks === "object" ? d.marks : {}) };
     for (const { sha, kind, mark } of changes) {
       const one = { ...(typeof marks[sha] === "object" && marks[sha] ? marks[sha] : {}) };
@@ -633,7 +786,7 @@ function marksWrite({ reader, writer, root, changes }) {
  */
 async function marksNow(reader, root) {
   const id = known.get(root)?.value.file;
-  const doc = id ? await parsedOrThrow(past(reader, true), id, SETTINGS) : (await readHead(reader, root, true, true)).doc;
+  const doc = id ? await parsedOrThrow(anew(past(reader, true)), id, SETTINGS) : (await readHead(reader, root, true, true)).doc;
   const now = { marks: locksOf(doc?.marks), stage: typeof doc?.stage === "string" ? doc.stage : null };
   const kept = known.get(root);
   if (kept && id) kept.value = { ...kept.value, ...now };
@@ -701,7 +854,7 @@ function dataWrite({ reader, writer, root, onEdited, tags: asked, look: relook, 
   };
   const held = checked && !running.has(root) && !waiting.has(root) ? known.get(root)?.value : null;
   if (held && change(structuredClone(whole(held)), held) === null) return Promise.resolve("same");
-  return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, change, guard: false, result: "written" }));
+  return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, onEdited, change, guard: false, result: "written" }));
 }
 
 // The tags written from doc, or doc(now) of those the save finds, the index file replaced or made; a settings file the page did
@@ -723,8 +876,8 @@ async function tagsWrite({ reader, writer, root, doc, onEdited }) {
  * @param {Place & { onEdited: Reapply, id: string, own: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} set
  * @returns {Promise<StudySettings>}
  */
-function imageWrite({ reader, writer, root, id, own, entry }) {
-  return save({ reader, writer, root, change: (d) => {
+function imageWrite({ reader, writer, root, onEdited, id, own, entry }) {
+  return save({ reader, writer, root, onEdited, change: (d) => {
     const tags = tagsOf(d.tags), images = { ...tags.images }, was = images[id] || {}, now = { ...own({ ...was }) };
     if (!now.tags?.length) delete now.tags;
     if (!now.description) delete now.description;
@@ -741,11 +894,11 @@ function imageWrite({ reader, writer, root, id, own, entry }) {
  * @param {Place & { ids: Iterable<string>, on?: boolean, onEdited: Reapply }} set
  * @returns {Promise<StudySettings>}
  */
-function requestedWrite({ reader, writer, root, ids, on = true }) {
+function requestedWrite({ reader, writer, root, onEdited, ids, on = true }) {
   const asked = new Set(ids);
   /** @param {IndexImage} i @returns {IndexImage} */
   const flagged = (i) => (on ? { ...i, requested: true } : /** @type {IndexImage} */ (Object.fromEntries(Object.entries(i).filter(([k]) => k !== "requested"))));
-  return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? flagged(i) : i)) } } : d) });
+  return save({ reader, writer, root, onEdited, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? flagged(i) : i)) } } : d) });
 }
 
 // The study index in the index file (req/shell/data/index), {folders, images, hide}, or null while there is none. fresh: the
@@ -762,7 +915,7 @@ async function indexNow(reader, root, { fresh = false } = {}) {
   // a settings file naming no index file may have been given one since: it is read again with the index
   const s = await readNow(reader, root, { fresh: fresh && cached && !kept.value.indexFile });
   if (fresh && cached && kept.value.indexFile) {
-    const held = await parsed(past(reader, true), /** @type {string} */ (s.indexFile)), index = indexOf(held);
+    const held = await parsed(anew(past(reader, true)), /** @type {string} */ (s.indexFile)), index = indexOf(held);
     if (index) {
       kept.value = { ...kept.value, index, ...(held.tags ? { tags: tagsOf(held.tags), tagsHeld: true } : {}) };
       return { ...index, hide: s.hide };
@@ -812,6 +965,8 @@ export const writeIndex = (set) => answered(indexWrite(set).then((w) => { if (w 
 const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, names) => r.named(folder, names).orThrow(), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS).orThrow()).bytes),
   bytes: async (id) => (await r.file(id, PREVIEWS).orThrow()).bytes, publicly: (id) => r.publicly(id).orThrow(),
   guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS).orThrow(); },
+  ...(r.revisions && r.revision ? { revisions: (id) => /** @type {NonNullable<ReadingStore["revisions"]>} */ (r.revisions)(id).orThrow(),
+    revision: async (id, rev) => new TextDecoder().decode(await /** @type {NonNullable<ReadingStore["revision"]>} */ (r.revision)(id, rev).orThrow()) } : {}),
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
@@ -860,6 +1015,8 @@ export function studyPlace(remote, manifest, { hiddenTags = false } = {}) {
   const folders = async (options = {}) => (root() ? foldersNow(reader, /** @type {string} */ (root()), options) : null);
   return {
     reader, root, settings,
+    // the saves a tab closed under, finished where another's came between, for a user the store lets save (req/shell/drive/save-check)
+    finishCutShort: (/** @type {Pick<RootWriter, "replace">} */ writer) => finishCutShort(reader, writer),
     // the root's Literature folder (req/setup/literature), by id, null for none: from the root's listing the page last made, read only
     // where it has made none
     async literature() {

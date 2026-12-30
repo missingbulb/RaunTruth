@@ -7,7 +7,7 @@ tests' claims (`req/checks/store-matrix`); never edited by hand.
 
 | Held | deleted | trashed | renamed | edited | unshared | token-expired | signed-out | offline | throttled |
 |---|---|---|---|---|---|---|---|---|---|
-| **id** | read missing; write missing; each ok | read missing; write missing silent S9: approved; download silent S8: unsupported; each ok; bare ok | read ok; write ok | ok | read missing; write denied; made silent S11: unsupported; each ok | absorbed | read ok; write denied | unknown | read ok; download unknown; write ok |
+| **id** | read missing; write missing; each ok | read missing; write missing silent S9: approved; download silent S8: unsupported; each ok; bare ok; past ok | read ok; write ok | ok | read missing; write denied; made silent S11: unsupported; each ok | absorbed | read ok; write denied; past denied | unknown | read ok; download unknown; write ok |
 | **copy** | missing | missing | changed silent S6: approved | read ok; write (refuse: changed, reapply: ok, rebuild: ok, override: ok); screen silent S4: unsupported | read denied; write denied; made silent S11: unsupported | absorbed | denied | unknown | ok |
 | **verdict** | read n/a; write missing | read n/a; write missing | n/a | n/a | read silent S1: unsupported; write denied | absorbed | read ok; write denied; gate denied | unknown | ok |
 | **listing** | read missing; write missing; each ok | read silent S10: unsupported; write missing silent S9: approved; each ok; bare ok | silent S3: unsupported | silent S2: requirement | read missing; write missing; each ok | absorbed | absorbed | unknown | ok |

@@ -3,13 +3,16 @@
 //   node web-tests/saves_meeting_driver.mjs [SEED...]
 // A device is its own copy of the storage layer's modules, holding the study as it last read it. The second to save read it before
 // the first did, so its copy is out of date; what the files then hold is compared with the same two saves by a device that read the
-// study afresh in between. Whatever a stale copy leaks into the file is a difference, with no list of what to look for. Each change
+// study afresh in between. The store gives a file a version and keeps its past ones, by which a save made at once from the stale copy is
+// found out and made again. Whatever a stale copy leaks into the file is a difference, with no list of what to look for. Each change
 // also says when it has been done, asked of the file at the end, which finds a loss the two ways share.
 // SEED: a run of three devices making twenty changes, each at random reading the study afresh or not first.
 import { refuse, reapply } from "../web/formats/save_policy.js";
 import { addTag, removeTag, renameTag, setKind, HIDDEN_TAGS } from "../web/formats/tags.js";
 import { withTag, withoutTag, describedAs, hid, retagged, ownTags } from "../web/formats/tag_edits.js";
+import { createHash } from "node:crypto";
 import { answering } from "./answers.mjs";
+import "./device_copies.mjs";
 
 const ONE = reapply("the case changes one thing"), BY = "ada@acme.example", AT = new Date("2026-12-17T10:00:00Z");
 const SQ = [[4, 4], [20, 4], [20, 20]], TRI = [[1, 1], [9, 1], [5, 8]], BIG = [[2, 2], [60, 2], [60, 60]];
@@ -20,21 +23,26 @@ let studies = 0;
 function store() {
   const its = `~${studies++}`;
   let n = 0, clock = AT.getTime();
-  const files = [], add = (f) => { const g = { id: `id${n++}${its}`, modified: new Date(clock += 1000).toISOString(), ...f }; files.push(g); return g; };
-  const of = (id) => files.find((f) => f.id === id), item = (f) => ({ id: f.id, name: f.name, folder: false, modified: f.modified, sha: null });
+  const files = [], add = (f) => { const g = { id: `id${n++}${its}`, modified: new Date(clock += 1000).toISOString(), past: [], ...f }; files.push(g); return g; };
+  const of = (id) => files.find((f) => f.id === id), item = (f) => ({ id: f.id, name: f.name, folder: false, modified: f.modified, ...told(f) });
+  const told = (f) => ({ sha: createHash("sha256").update(f.body).digest("hex"), version: f.past.length + 1, head: `r${f.past.length + 1}` });
+  const wrote = (f) => { const { sha, ...seen } = told(f); return { id: f.id, name: f.name, parents: [f.parent], sha, ...seen }; };
   const reader = {
     all: async (folder) => files.filter((f) => f.parent === folder).map(item),
     named: async (folder, names) => files.filter((f) => f.parent === folder && names.includes(f.name)).map(item),
     text: async (id) => of(id).body, exists: async (id) => !!of(id),
+    revisions: async (id) => [...of(id).past, null].map((_, k) => `r${k + 1}`), revision: async (id, r) => [...of(id).past, of(id).body][Number(r.slice(1)) - 1],
   };
   const writer = answering({
-    create: async (parent, name, blob) => ({ id: add({ parent, name, body: await blob.text() }).id }),
-    replace: async (id, blob) => { of(id).body = await blob.text(); return { id }; },
+    create: async (parent, name, blob) => wrote(add({ parent, name, body: await blob.text() })),
+    replace: async (id, blob) => { const f = of(id), body = await blob.text(); f.past.push(f.body); f.body = body; return wrote(f); },
     share: async () => {}, ours: async () => true,
   });
   return { files, add, reader, writer, root: `ROOT${its}`, folder: `F${its}` };
 }
-const parsed = (st, name) => JSON.parse(st.files.find((f) => f.name === name)?.body ?? "null");
+// a file as it is, less where it was made from; no marks said by an empty list are no marks
+const parsed = (st, name) => { const { made_from, ...doc } = JSON.parse(st.files.find((f) => f.name === name)?.body ?? "null"); if (doc.marks && !Object.keys(doc.marks).length) delete doc.marks; return doc; };
+console.info = () => {};
 
 // the copies of the storage layer's modules, one a device
 const COPIES = await Promise.all([1, 2, 3, 4].map(async (n) => ({ sr: await import(`../web/storage/study_root.js?device=${n}`), ia: await import(`../web/storage/image_areas.js?device=${n}`) })));
@@ -93,6 +101,8 @@ const CHANGES = {
   "unlock a model": { does: (d) => d.sr.writeMarks({ ...d.place, onEdited: ONE, changes: [{ sha: "B", kind: "locked", mark: null }] }), done: (s) => !s.study.marks?.B?.locked },
   "move the stage": { does: (d) => d.sr.setStudy({ ...d.place, changes: { stage: "Review" }, onEdited: refuse({ stage: d.seen.stage }) }), done: (s) => s.study.stage === "Review", refusedAfter: ["move the stage elsewhere"] },
   "move the stage elsewhere": { does: (d) => d.sr.setStudy({ ...d.place, changes: { stage: "Analyze" }, onEdited: refuse({ stage: d.seen.stage }) }), done: (s) => s.study.stage === "Analyze", refusedAfter: ["move the stage"] },
+  "name the study": { does: (d) => d.sr.setStudy({ ...d.place, changes: { title: "Mine" }, onEdited: refuse({ title: d.seen.title }, { writeFirst: true }) }), done: (s) => s.study.title === "Mine", refusedAfter: ["name it otherwise"] },
+  "name it otherwise": { does: (d) => d.sr.setStudy({ ...d.place, changes: { title: "Theirs" }, onEdited: refuse({ title: d.seen.title }, { writeFirst: true }) }), done: (s) => s.study.title === "Theirs", refusedAfter: ["name the study"] },
   "mark an area": { does: areas(() => ia0.withArea("damaged", TRI, BY, "t1")), done: (s) => outlines(s, "damaged").includes(JSON.stringify(TRI)) },
   "mark another area": { does: areas(() => ia0.withArea("interest", BIG, BY, "t2")), done: (s) => outlines(s, "interest").includes(JSON.stringify(BIG)) },
   // what is taken off is what the person saw, so a device that saw more takes more off
