@@ -18,7 +18,7 @@ const page = await w.device().opens("teststudy");
 const caps = () => look(page, () => [...document.querySelectorAll("#keys-legend .key-row[data-channel]")].filter((r) => r.checkVisibility()).map((r) => {
   const b = r.querySelector("button"), at = (el, pseudo) => { const s = getComputedStyle(el, pseudo); return [s.color, s.opacity, s.fill, s.backgroundColor].join(); };
   return { key: r.querySelector(".key-hint").textContent, name: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true",
-    colour: getComputedStyle(b.querySelector(".key-thumb"), "::before").backgroundColor, edge: getComputedStyle(b.querySelector(".cap-rim")).stroke,
+    ring: getComputedStyle(b.querySelector(".key-thumb"), "::before").borderTopColor, fill: getComputedStyle(b.querySelector(".key-thumb"), "::before").backgroundColor, edge: getComputedStyle(b.querySelector(".cap-rim")).stroke,
     letter: getComputedStyle(r.querySelector(".key-hint")).color,
     rest: [at(b.querySelector(".key-label")), at(b.querySelector(".key-thumb")), at(b.querySelector(".cap-top"))].join(" | "), help: b.dataset.help, top: b.getBoundingClientRect().top };
 }));
@@ -35,8 +35,9 @@ check(!(await caps()).length, "with no image open no channel has a key");
 await openFromDrive(page, FLAT);
 const at = await caps();
 check(await said() === "1 CD31*, 2 DAPI*, 3 Iba1", "each channel has a keycap on its number, on while it shows", at);
-check(at.map((c) => c.colour).join(" ") === "rgb(255, 0, 0) rgb(0, 0, 255) rgb(0, 255, 0)", "each cap has a dot of its channel's colour, a hidden one's too", at);
-check(at[0].edge === at[1].edge && at[1].edge !== at[2].edge && at[0].letter === at[1].letter && at[1].letter !== at[2].letter && new Set(at.map((c) => c.rest)).size === 1, "its lit edge and letter alone say a key is on: the label, the dot and the top are the same off", at);
+check(at.map((c) => c.ring).join(" ") === "rgb(255, 0, 0) rgb(0, 0, 255) rgb(0, 255, 0)" && at[0].fill === at[0].ring && at[1].fill === at[1].ring && at[2].fill === "rgba(0, 0, 0, 0)",
+  "each cap has a circle of its channel's colour, full while the channel shows and empty while it is hidden", at);
+check(at[0].edge === at[1].edge && at[1].edge !== at[2].edge && at[0].letter === at[1].letter && at[1].letter !== at[2].letter && new Set(at.map((c) => c.rest)).size === 1, "its lit edge and letter alone say a key is on: the label and the top are the same off", at);
 check(at[0].help === "CD31: hold 1 to show or hide it while held; click to keep it", "its tooltip says what it does", at[0]);
 check(same(await shown(), [true, true, false]), "the image opens as the study shows it", await shown());
 

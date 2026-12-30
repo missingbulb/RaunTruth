@@ -179,7 +179,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 /* the keys legend (req/shell/image/keys): at the image's bottom left, the keys that act now as keycaps, in a keyboard's
    rows: Esc's while something can be cancelled, the channels' on the numbers, the views' under them, Shift under those.
    A row stands over the foot of the one behind it. A cap's top carries its key and its picture, a channel's a dot of its
-   colour, and its front its label. On, it is lit blue from under it and its key is blue, and nothing else of it changes; held or pressed, it is
+   colour, and its front its label. On, it is lit blue from under it, its key is blue and a channel's dot is full, and nothing else of it changes; held or pressed, it is
    down. A study's own rows stand above them, a chip each */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
@@ -226,8 +226,9 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   & .k-line { fill: none; stroke: var(--cap-ink); }
   & .k-ink { fill: var(--cap-ink); }
 }
-/* a channel's: a dot of its colour */
-[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--ch); box-shadow: 0 0 0 1px var(--shadow-soft); }
+/* a channel's: a circle of its colour, full while it shows and empty while it does not */
+[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; box-sizing: border-box; border: 2px solid var(--ch); border-radius: 50%; }
+[data-channel] > [aria-pressed="true"] .key-thumb::before { background: var(--ch); }
 .key-label { position: absolute; left: 2px; right: 2px; top: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 16px; color: var(--cap-label); }
 /* where another row stands over its foot, in the middle of what shows of the front */
 .key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
@@ -236,8 +237,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 /* Esc has no picture: its name stands in the middle of its top */
 #esc-key + .key-hint { left: 0; right: 0; top: 11px; text-align: center; }
 /* a wide cap, its name in the middle of its left, its picture what it does now (the 3D view's Panning on Shift) */
-.key-mini > .key-chip { width: 98px; }
-.key-mini .key-thumb { right: 12px; }
+.key-mini > .key-chip { width: 90px; }
+.key-mini .key-thumb { right: 9px; }
 .key-mini > .key-hint { top: 11px; left: 13px; }
 .key-mini > .key-hint::first-letter { text-transform: uppercase; }
 /* a button's key, small at its end */

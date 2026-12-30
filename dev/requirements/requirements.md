@@ -2288,8 +2288,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
   the Image box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the
-  first nine from 1, the number pad's keys as the row's. Its label is the channel's name and its picture a small dot of
-  the channel's colour, whether it shows or not; it is on while the channel shows. Held, it flips the channel
+  first nine from 1, the number pad's keys as the row's. Its label is the channel's name and its picture a small
+  circle of the channel's colour, full while the channel shows and empty, its edge alone, while it does not.
+  Held, it flips the channel
   until let go; a
   click on it keeps the channel shown or hidden, the same as its tick in the Image box. A key let go after another image
   has opened changes nothing in that image. Test: `web-tests/test_channel_keys_page.py`.
@@ -2396,8 +2397,9 @@ nobody has decided: what the page does there is not a requirement yet.
   on it, in rows top to bottom: a study's own rows, Esc while it cancels something (`req/shell/drag/hint`), the
   channels, Q to T, and Shift, a wide key, for the 3D view's Panning. Each row stands over the foot of the one behind
   it. Each key is a cap seen from about 38° over the desk: its top carries its letter and its picture, one unlike the
-  others', and its front its label. The keys are white on the dark page and black on the light one. On, a cap is lit
-  blue from under it and its letter is blue, and nothing else says so: its picture and label look the same on and off.
+  others', and its front its label. The keys are dark on the dark page and off-white on the light one. On, a cap is lit
+  blue from under it and its letter is blue, and nothing else says so: its picture, but for a channel's
+  circle, and its label look the same on and off.
   Held or pressed, it is down. Between the keys the image takes the pointer. Accepted by the owner on
   2026-12-30: a person
   may tap a key and take its blink for nothing, a key acting only while it is held and a click on it keeping it. Where
