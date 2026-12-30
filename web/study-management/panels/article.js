@@ -20,7 +20,7 @@ export function panel(lent) {
   tick.onchange = async () => {
     const now = tick.checked;
     if (!manifest || tick.disabled) return;
-    if (!(await write({ show_article: now }, "Saved whether the header shows the article to the study."))) { tick.checked = !now; return; }
+    if (!(await write({ show_article: now }, "Saved whether the header shows the article to the study.", { show_article: !now }))) { tick.checked = !now; return; }
     manifest.showArticle = now; showArticle($, manifest);
   };
   return {

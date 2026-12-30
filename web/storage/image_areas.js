@@ -65,12 +65,24 @@ export const areasText = (doc) => JSON.stringify(doc);
  * @returns {AreasChange}
  */
 export const withArea = (kind, outline, by, at) => (doc) => ({ ...doc, [kind]: [...doc[kind], { outline, by, at }] });
-// a change taking off every area of that kind
+// a change taking off the areas of that kind with these outlines, those the person saw; any other marked since stays
 /**
  * @param {AreaKind} kind
+ * @param {readonly Outline[]} seen
  * @returns {AreasChange}
  */
-export const without = (kind) => (doc) => ({ ...doc, [kind]: [] });
+export const without = (kind, seen) => {
+  const gone = new Set(seen.map((o) => JSON.stringify(o)));
+  return (doc) => ({ ...doc, [kind]: doc[kind].filter((a) => !gone.has(JSON.stringify(a.outline))) });
+};
+
+// the file's text as the document a save changes: one that is not JSON is never taken for one with no areas, as the save would
+// write over what it holds
+/** @param {string} text @param {string} name @returns {AreasDoc} */
+function areasToChange(text, name) {
+  try { JSON.parse(text); } catch { throw Object.assign(new Error(`${name}, in the image's folder, is damaged and could not be read, so nothing was saved. Restore an earlier version of it`), { status: 400 }); }
+  return parseAreas(text);
+}
 
 // what this visit last read or wrote of each areas file, by its id: its SHA-256 and document
 /** @type {Map<string, {sha: string, doc: AreasDoc}>} */
@@ -130,7 +142,7 @@ async function areasWrite({ reader, writer, folder, image, names, change }) {
   if (repeated(names).includes(image.name)) return { refused: "repeated" };
   reader = reader.fresh ?? reader;
   const f = await fileOf(reader, folder, image);
-  const was = f ? parseAreas(await reader.text(f.id)) : empty();
+  const was = f ? areasToChange(await reader.text(f.id), f.name) : empty();
   const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
   if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
   const blob = new Blob([areasText(doc)], { type: "application/json" });

@@ -101,9 +101,10 @@ export function panel(lent) {
   // that is not saved is drawn again as the file has it
   /** @param {SettingsDoc} changes @param {string} said */
   async function change(changes, said) {
-    truth = changes.truth ?? truth;
+    const seen = changes.truth ? { truth } : { areas_by: by };
+    truth = changes.truth ?? truth; by = areasBy.checked ? "taggers" : "owner";
     saving++;
-    const saved = await write(changes, said).finally(() => { saving--; });
+    const saved = await write(changes, said, seen).finally(() => { saving--; });
     if (!saved) draw();
     return saved;
   }
@@ -121,7 +122,6 @@ export function panel(lent) {
   };
   areasBy.onchange = async () => {
     const now = areasBy.checked ? "taggers" : "owner";
-    by = now;
     if (await change({ areas_by: now }, "Saved who marks the areas to the study.")) /** @type {SetupStudy} */ (manifest).areasBy = now;
   };
   drawPreview();

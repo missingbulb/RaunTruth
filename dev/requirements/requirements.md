@@ -675,6 +675,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/areas-file` An image's damaged areas and area of interest are kept in one file beside it, `<stem>_areas.json`, each area with its outline, who marked it and when; the study's setting says whether taggers mark them too.
   <details>
 
+  Changed by the owner on 2026-12-30: emptying a kind takes off the areas the person saw, and one marked on another
+  device since stays and shows. A file that is not JSON is still read as no areas, but a save never writes over it:
+  the save fails and says the file is damaged. Test: `web-tests/test_image_areas.py`,
+  `web-tests/test_image_study_data_page.py`.
+
   Set by the owner on 2026-12-17. An image's damaged areas (`req/shell/data/damaged`) and area of interest
   (`req/shell/data/area-of-interest`) are kept in a file of the image's own, named for it without its extension and ending
   `_areas.json` (`acme_areas.json` for `acme.png`), in the image's own folder beside its model (`req/shell/extractions/model`), so
@@ -890,6 +895,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
+
+  Changed by the owner on 2026-12-30: saving a tag, a description or an image's hiding in Study Setup keeps the images
+  the index file lists by then, with their numbers and what was asked of them, and changes only their tags,
+  descriptions and hiding; the list itself is built from the folders as Study Setup opens or the study's folders
+  change. Test: `web-tests/test_setup_images_page.py`.
 
   Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1636). An index file deleted behind the page, which Drive answers
   as missing, is forgotten as the study's settings are read: the next ordinary write, Study Setup's open among them, makes
@@ -4136,6 +4146,15 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
+
+  Changed by the owner on 2026-12-30: a save never undoes what another device saved since the page read the study. A
+  save that names one thing (a folder added or taken out, a tag put on or taken off, the areas a person saw cleared)
+  makes that one change in the file as it is now. A save that writes a value whole (the settings of
+  `req/setup/settings`, the study's stage) is made only while the file holds what the page showed as the person
+  changed it; else nothing is written, the page reads the settings again, shows them, and says they changed elsewhere.
+  Tentative: a file holding already the value to be written is no conflict. Test: `web-tests/test_study_root.py`,
+  `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_sources_page.py`,
+  `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-17. A study is stored as its data folders, each image's model and areas file beside it
   (`req/shell/extractions/model`, `req/shell/data/areas-file`), its Literature folder and the two files at its root; the

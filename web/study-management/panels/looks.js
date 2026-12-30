@@ -58,9 +58,10 @@ export function panel(lent, { section, part, rows: where }) {
   };
   /** @param {LookSet} next @param {string} said */
   async function change(next, said) {
+    const seen = { looks: set };
     set = next;
     saving++;
-    const saved = await write({ looks: next }, said).finally(() => { saving--; });
+    const saved = await write({ looks: next }, said, seen).finally(() => { saving--; });
     if (saved && manifest) manifest.looksSet = next;
     for (const p of panels) p.draw();
   }
