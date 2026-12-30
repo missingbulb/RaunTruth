@@ -209,6 +209,20 @@ await page.click('#detail-pane .tag-field .tag-chip[data-tag="aa"] .untag');
 await idle(page);
 await check(same(tagsOf().images[id("b1.png")].tags, ["bb", "cc"]) && await page.isVisible(`${card("b1.png")} .tag-chip[data-tag="cc"]`), "the first of a card's tags taken off, the rest kept", tagsOf().images[id("b1.png")]);
 
+// an image added to the study elsewhere since this page listed the folders, a model asked for it: a tag saved here leaves it in the
+// index, with its number and what was asked
+{
+  const late = A.holds(image.png("late.png", { width: 8, height: 8, seed: 40 })), held = indexDoc(), n = held.next;
+  root.holdsIndex({ images: [...held.images, { id: late.id, n, name: "late.png", folder: A.id, path: ["Slides"], size: late.bytes.length, sha: sha(late), modified: late.modified, tags: ["late-tag"], requested: true }], next: n + 1 },
+    { ...held.tags, images: { ...held.tags.images, [late.id]: { tags: ["late-tag"] } } });
+  await addInDetail(page, "dd"); await idle(page);
+  const now = entries()["late.png"];
+  await check(now?.n === n && now.requested === true && now.tags.includes("late-tag") && entries()["b1.png"].tags.includes("dd") && indexDoc().images.length === 5,
+    "an image listed elsewhere since stays in the index as a tag is saved here, its number and the model asked for it kept", { now, images: indexDoc().images.map((i) => i.name) });
+  root.holdsIndex({ images: indexDoc().images.filter((i) => i.id !== late.id) }, { ...tagsOf(), images: Object.fromEntries(Object.entries(tagsOf().images).filter(([k]) => k !== late.id)) });
+  w.removeFile(late);
+}
+
 // (12) hide rules a page of before left: the study opened, each image a rule hid is hidden itself, a "hidden" tag that rule named taken
 // off, and the rules gone, in one write
 t = tagsOf();

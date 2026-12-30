@@ -62,7 +62,7 @@ export function panel(lent) {
   async function keep(next, said, shown = started, more = {}) {
     const was = { declared, started };
     declared = next; started = shown;
-    const saved = await write({ channels: next, ...more }, said);
+    const saved = await write({ channels: next, ...more }, said, { channels: was.declared, ...(more.spacing ? { spacing } : {}) });
     if (saved) /** @type {SetupStudy} */ (manifest).channels = next; else if (declared === next) ({ declared, started } = was);
     return saved;
   }
@@ -202,7 +202,7 @@ export function panel(lent) {
     say.clear(step);
     if (!text ? !spacing : um === spacing?.um) return;
     const next = text ? { um, by: account.email() } : null;
-    const saved = await write({ spacing: next }, "Saved the z-distance to the study.");
+    const saved = await write({ spacing: next }, "Saved the z-distance to the study.", { spacing });
     if (!saved) { step.value = spacing ? String(spacing.um) : ""; return; }
     spacing = /** @type {SetupStudy} */ (manifest).spacing = next;
   };

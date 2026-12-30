@@ -20,6 +20,7 @@ const message = (/** @type {unknown} */ e) => /** @type {Error | undefined} */ (
 /** @param {Refusal} o @param {{ label: string, words: StoreWords, setup: boolean, offline: boolean }} at @returns {{ why: string, fix?: Fix }} */
 function whyOf(o, { label, words, setup, offline }) {
   if (o.kind === "missing") return { why: o.binned ? "the file was deleted" : "file deleted or no longer shared with you" };
+  if (o.kind === "changed" && o.edited) return { why: "changed elsewhere, now shown here" };
   if (o.kind === "changed") return { why: setup ? "the study's file was renamed or moved" : "the study owner can fix it in Study Setup" };
   if (o.kind === "denied") {
     if (o.why === "signed-out") return { why: words.signedOut, fix: "sign-in" };
