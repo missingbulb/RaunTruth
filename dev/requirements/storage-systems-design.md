@@ -147,7 +147,7 @@ interface StoreSystem {
   };
 
   // what it can and cannot do; the page asks here, never by kind
-  can: { fixSharing: boolean; grantPerFile: boolean; keepVersions: boolean; userFile: boolean; bin: boolean };
+  can: { fixSharing: boolean; grantPerFile: boolean; keepVersions: boolean; bin: boolean };
   checksum: { of(bytes: ArrayBuffer): Promise<string>; isSha256: boolean };
   facts: StoreFacts;               // its answers to the questions every system must answer (2.6)
 
@@ -159,7 +159,6 @@ interface StoreSystem {
 
   // what a document records of where an image is
   source(id, more?): StoreSource;  cite(src): Record<string, string>;  locate(src): Record<string, string>;
-  userFile?(connection): { read(): Promise<string | null>; replace(text: string): Promise<void> };  // can.userFile
 }
 ```
 
@@ -178,7 +177,7 @@ What changes against today's `remote`, and why each must change before a second 
 | `study(manifest)`, `owns(src)` | the registry's `ofStudy`, `ofSource` | They choose a system; a system cannot choose itself. |
 | `indexed(images)` and the cellSens pairing (`drive.js:557-587`) | moves to the layer | It is the image format's logic over `list` and `file`, not Drive's. |
 | `use(signIn)` | `connection` | Section 3. |
-| `fetchOnline`, `everyPage`, `multipart`, `touches` exported | `fetchOnline` moves to `web/storage/fetch_online.js`; the rest stay private to Drive | Only `account.js` imports them, for the settings file, which becomes Drive's `userFile`. |
+| `fetchOnline`, `everyPage`, `multipart`, `touches` exported | `fetchOnline` moves to `web/storage/fetch_online.js`; the rest stay private to Drive | Only `account.js` imports them, for the settings file, which gets a file of its own (3.1). |
 
 `Refusal` gains `system: string` (the kind). `DeniedWhy` keeps `unpermitted` and `not-picked` as outcomes only a
 system with `can.grantPerFile` produces; the words for them come from that system.
@@ -353,7 +352,7 @@ What follows from the limits' answers:
 `dailyLimitExceeded` do not match it, and only downloads look at all. A listing or a save that Google refuses
 with such a 403 is told as "denied": the person is told they may not, where the truth is "not now", which
 `req/shell/drive/outcomes` forbids. Read from the code and Google's error list, not yet reproduced. It is a bug
-fix of its own, test first, before PR 1, so that PR 1 still changes no behaviour (question 33).
+fix of its own, test first, before PR 1, so that PR 1 still changes no behaviour (question 33). Fixed in #1886.
 
 ## 3. Identity and storage connections
 
@@ -363,7 +362,8 @@ fix of its own, test first, before PR 1, so that PR 1 still changes no behaviour
 |---|---|
 | `web/shell/account.js` (generic) | Who is signed in and its menu (`show`, 304-324). The settings that follow the user: `here`, `apply`, `save`, `sync`, `inTurn`, `changed`, `noted` (183-198, 272-302, 486-505). The waiters and the overlay's wiring (409-456). The contract of an identity provider and of a connection. |
 | `web/shell/identity/google.js` | Google's script and token client (31, 326-348), the account's details (35, 337), the sign-in guide's Google steps (52-68), the "G" (45), the window's words (48-51), `kind: "google"`, the sign-in words (510-515), tip 24. |
-| `web/storage/systems/drive.js` | Drive's scopes (32-34) as `connection.scopes`. The settings file in the hidden app folder (36-38, 229-271) as `userFile`. The picker and its guide (75-119, 525-529) behind `can.grantPerFile`. The guide's two Drive steps (69-72). The flicker's three lines (124-128). `writes()` (555). Tip 29. |
+| `web/shell/google_settings.js` | The settings file in Google's hidden app folder (36-38, 229-271) and its scope, `drive.appdata`. It goes with the Google sign-in and is given no study, folder or system (decided by the owner on 2026-12-30). |
+| `web/storage/systems/drive.js` | Drive's scopes (32-34) as `connection.scopes`.  The picker and its guide (75-119, 525-529) behind `can.grantPerFile`. The guide's two Drive steps (69-72). The flicker's three lines (124-128). `writes()` (555). Tip 29. |
 
 An identity provider gives: `kind`, `logo`, `words`, `signIn()`, `signOut()`, `user()`, and `tokenFor(scopes)`,
 which makes a `Connection`. A connection is what `StoreSignIn` and `StoreAccount` are today, made whole:
@@ -385,9 +385,9 @@ interface Connection {
 ```
 
 Drive's connection is `google.tokenFor(drive.connection.scopes)`. The token, the popup and where it is kept
-(`rauntruth-google-sign-in`) are unchanged, so nothing changes for a user. The settings file is read and written
-through `drive.userFile(connection)`: it is Drive access, so it lives with Drive, and the account knows only
-"the user file of the system my identity brings". A system with its own connection (Dropbox) implements
+(`rauntruth-google-sign-in`) are unchanged, so nothing changes for a user. The settings file uses the same Drive API, in a
+hidden folder and under a scope of its own, but is no part of the Drive system: it has a file of its own beside
+the sign-in, so no system a study uses can carry the settings with it. A system with its own connection (Dropbox) implements
 `Connection` itself and keeps its token under its own key.
 
 What stays Google-named after PR 1, and why:
@@ -436,7 +436,7 @@ through a system (`systems.store(system).connection`). The account itself has no
 | A save fails (status line) | `refusal.system` | n/a | n/a | that system's `signedOut`, `unpermitted`, `busy`; the page's own for the rest |
 | The Allow button | a system with `can.grantPerFile` | its connection asks again with consent | n/a | its `allow` |
 | Saving over another's file | the same | none; its picker opens | n/a | its picker guide |
-| A setting that follows the user changes | the identity's user-file system | that one, in the click, as today | n/a | n/a |
+| A setting that follows the user changes | none: the identity's settings file | the identity's, in the click, as today | n/a | n/a |
 | The settings sync in the background | the same | waits through `whenBack`; never raises the overlay | n/a | n/a |
 | The log | the request's | n/a | n/a | "<short>: listed the folder ...", per entry |
 | The network's breakdown | each | n/a | n/a | a row per system: its label and `countedAs` |
@@ -1040,7 +1040,7 @@ where it shows; hover help unless it reports a refusal)
 
 32. **Drive's wait after throttling: does signing in lift it?** Today a wait begun signed out still holds the
     person after they sign in. Recommendation: keep it in PR 1; try it the next time it happens, then decide.
-33. **Fix the unrecognised Google limits first**, as a small pull request of its own (2.6). Recommendation: yes.
+33. **Fix the unrecognised Google limits first**, as a small pull request of its own (2.6). Done: #1886.
 34. **Tell a study's owner of their Dropbox plan's daily traffic** when they set a study up. Recommendation: yes,
     in hover help beside the root's link, the wording to be approved with the others.
 
@@ -1050,9 +1050,9 @@ where it shows; hover help unless it reports a refusal)
   access is one module and its pictures. The Google sign-in is another, and is not Drive. The privacy page, the
   terms and the deploy's settings name Google because they must. The check holds each vocabulary to its own
   home, and the list of what stays (3.1) is short and has a reason on each line.
-- **The settings file is Drive access**, though it belongs to the sign-in in the owner's mind ("one identity,
-  one settings store"). It moves into the Drive system as `userFile`, used by the account through the identity.
-  Otherwise the identity file would hold Drive's API, which is today's leak.
+- **The settings file uses the Drive API**, the same one as a study's files, though in a hidden folder and under a
+  scope of its own. It is still not Drive storage to the page: the owner decided it stays with the sign-in, in a
+  file of its own, so a study on another system can never carry it there.
 - **PR 2 is "the adapter, tests, tips and minimal changes" only if PR 1 is larger than "a cleanup".** PR 1
   changes the contract in nine places for differences that only show with a second system (7.3). They are in PR
   1 because Attic forces them there, which is the point of Attic.
@@ -1066,8 +1066,8 @@ where it shows; hover help unless it reports a refusal)
 ## 11. How Microsoft and OneDrive fit
 
 Not designed here. The shape allows it without change: a `web/shell/identity/microsoft.js` meeting the identity
-contract; a `web/storage/systems/onedrive.js` whose `connection` is `{ via: "microsoft", scopes }` and which
-offers `userFile` if settings are to live there for people who sign in with Microsoft. What it will force, to be
+contract; a `web/storage/systems/onedrive.js` whose `connection` is `{ via: "microsoft", scopes }` with a
+settings file beside the Microsoft identity if settings are to live there for people who sign in with it. What it will force, to be
 decided then: one person with two identities (which settings win), the welcome popup offering two sign-ins, and
 whether a storage system may ride on either of two identities. The account today holds one identity; the
 contract in 3.1 does not assume there is only one provider, only one signed in at a time.
@@ -1177,7 +1177,7 @@ does without one.
 | `shell/account.js:31,326-348` | Google's script and token client | B | `identity/google.js` | PKCE, in the adapter |
 | `shell/account.js:32-34` | Drive's scopes asked at sign-in | P | Drive's `connection.scopes` | its own scopes |
 | `shell/account.js:35,337` | the account's details | I | `identity/google.js` | `users/get_current_account` |
-| `shell/account.js:36-38,229-301` | the settings file in `appDataFolder` | I, B | Drive's `userFile`; the sync stays generic | none: settings stay with Google |
+| `shell/account.js:36-38,229-301` | the settings file in `appDataFolder` | I, B | `shell/google_settings.js`; the sync stays with the account | none: settings stay with Google |
 | `shell/account.js:40,42` | a token's margins: 1 minute, 10 minutes | B | stay generic; the lifetime is the connection's | the same margins |
 | `shell/account.js:45` | Google's "G" | L | `identity/google.js`; the overlay takes a logo per connection | Dropbox's logo |
 | `shell/account.js:48-51` | the window's failure words | M | `identity/google.js` | its own |
@@ -1186,10 +1186,10 @@ does without one.
 | `shell/account.js:75-119,525-529` | Google's picker and its guide | B, P, M | Drive, behind `can.grantPerFile` | none |
 | `shell/account.js:124-128` | the flicker's three lines | M | Drive's `words.flickerWhy` | its own |
 | `shell/account.js:131` | the Storage tab's label for the sign-in | M | split: identity's and Drive's | its own |
-| `shell/account.js:158,209-225` | "settings not saved to Google Drive", "Signed out of Google", "Google refused the token" | M | Drive's `userFile` and connection | n/a |
+| `shell/account.js:158,209-225` | "settings not saved to Google Drive", "Signed out of Google", "Google refused the token" | M | `shell/google_settings.js` and Drive's connection | n/a |
 | `shell/account.js:356-357` `fresh` | stale unless it holds Drive's scopes | B | per connection, by its own scopes | n/a |
 | `shell/account.js:468` | overlay at start, whatever the study | B | only for the shown study's system | only on a Dropbox study |
-| `shell/account.js:508-517` | `kind: "google"`, sign-in words, "Kept in your Google Drive" | M | identity; `kept` from the user-file system | none |
+| `shell/account.js:508-517` | `kind: "google"`, sign-in words, "Kept in your Google Drive" | M | identity; `kept` from `shell/google_settings.js` | none |
 | `shell/account.js:555` `writes` | holds `drive.file` | P | `connection.grants` in Drive | none |
 | `shell/account.js:561` | tip 24 | M | `identity/google.js` | none |
 | `shell/account.js:562` | tip 29 | M | Drive | a counterpart tip (question 28) |
