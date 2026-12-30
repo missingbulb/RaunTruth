@@ -81,6 +81,18 @@ def test_a_jpeg2000_stack_opens_as_its_tiff_twin(tmp_path):
     assert got['Z'] == 4 and got['spacing'] == 1.0 and [c['colour'] for c in got['channels']] == ['#0000ff', '#ff00ff']
 
 
+def test_the_details_say_what_the_file_says_of_how_it_was_taken(tmp_path):
+    write_pair(str(tmp_path), 'scan', noise((1, 2, 16, 16), 6), um=0.5, zstep=1.0, names=NAMES, colours=COLOURS, taken=True)
+    pair = tmp_path / 'scan.vsi.zip'
+    pair.write_bytes(zipped(str(tmp_path), 'scan'))
+    got, = run(tmp_path, pair)
+    info, more = dict(got['info']), dict(got['more'])
+    assert info['Channels'] == '2: ' + ', '.join(NAMES)
+    assert (info['Microscope'], info['Objective'], info['Date']) == ('Acme Frame 1', 'PLAN PH, 20×, NA 0.7', '2025-07-28 13:32 UTC')
+    assert info['Saved by'] == 'OLYMPUS cellSens Dimension 4.1.1'
+    assert more == {'Camera': 'Acme Cam 4', 'Binning': '2 × 2', 'Tag 175266': 'iba1_488 cd68_555', **{f'{n} exposure': '150 ms' for n in NAMES}}
+
+
 def test_an_image_stored_as_jpeg_says_why_it_cannot_be_read(tmp_path):
     write_pair(str(tmp_path), 'scan', noise((1, 2, 16, 16), 3), um=0.5, zstep=1.0, names=NAMES, colours=COLOURS, compression='jpeg')
     pair = tmp_path / 'scan.vsi.zip'

@@ -126,7 +126,7 @@ await mustHold(bar.last && !bar.inImage && !bar.right, "Save is the last task, n
 // edit mode, which Start now enters, leaves the Image box folded: opened as a person opens it
 if (await look(page, () => $("#image-box").classList.contains("folded"))) await page.click("#image-box");
 const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour,
-  help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
+  help: r.querySelector(".help")?.dataset.help || "", words: r.querySelector(".ch-name").textContent, levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
 await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
@@ -207,7 +207,9 @@ await loadImage(three);
 await title();
 ch = await rows();
 await mustHold(ch.map((r) => r.name).join() === "Grey,Nuclei,Blue" && ch.map((r) => r.colour).join() === "#ffffff,#ff00ff,#0000ff", "the study names its channel; the file the next; red, green and blue the rest", ch);
-await mustHold(ch[0].file.includes("Ch1"), "the file's own name for a channel the study names shows beside it", ch[0]);
+await mustHold(ch[0].words === "Grey?", "a channel the study names shows that name alone, the file's own not beside it", ch[0]);
+const channelsLine = await look(page, () => [...document.querySelectorAll("#file-info dt")].find((d) => d.textContent === "Channels")?.nextElementSibling.textContent);
+await mustHold(/^3: Ch1, Nuclei/.test(channelsLine), "the image's properties say what the file calls each channel", channelsLine);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
@@ -216,7 +218,7 @@ const shared = await look(page, async () => {
   const { el } = await import(new URL("base/dom.js", document.baseURI).href);
   const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
   const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
-    fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
+    black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
     on: r.querySelector("input[type=checkbox]").checked }));
   const channels = said.map((c) => ({ ...c, depth: null, base: { black: c.black, white: c.white } }));
   const host = document.createElement("div"); document.body.append(host);

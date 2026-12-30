@@ -56,13 +56,15 @@ const clean = async (page, where) => { const found = await stray(page); await ch
 const permissionWrites = () => w.driveWrites().filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
-// the dialog a Fix opens, in the words of Drive's own: the item, who has access, the general access before and after, and what
-// it says of the items inside
+// the dialog a Fix opens, in the order it is read: the change, then the sharing after it, then as it is before
 const LINK = "Anyone with the link", NAMED = "Restricted";
 const asked = (page) => look(page, () => {
   const text = (q) => [...document.querySelectorAll(`#sharing-dlg ${q}`)].filter((e) => e.checkVisibility()).map((e) => e.textContent);
-  return { open: $("#sharing-dlg").open, title: text("h2").join(), people: [...document.querySelectorAll("#sharing-dlg-people li")].map((l) => [l.querySelector(".who > span"), l.querySelector(".role")].map((e) => e.textContent).join(": ")).sort(), access: text(".general strong"),
-    roles: text(".general .role"), inside: text("#sharing-dlg-inside").join() };
+  const tops = ["change", "after", "before"].map((p) => $(`#sharing-dlg-${p}`).getBoundingClientRect().top);
+  return { open: $("#sharing-dlg").open, title: text("h2").join(), go: text("#sharing-dlg-go").join(), change: text("#sharing-dlg-change strong, #sharing-dlg-change .role").join(": "),
+    after: text("#sharing-dlg-after .general strong").join(), before: text("#sharing-dlg-before strong, #sharing-dlg-before .role").join(": "), inOrder: tops[0] < tops[1] && tops[1] < tops[2],
+    people: [...document.querySelectorAll("#sharing-dlg-after .person")].map((l) => [l.querySelector(".who > span"), l.querySelector(".role")].map((e) => e.textContent).join(": ")).sort(),
+    inside: text("#sharing-dlg-after .inside").join() };
 });
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 // a case on a page already open: the sharing seeded as it needs, then changed by tweak(), and Check again pressed, which reads the
@@ -85,10 +87,11 @@ await check(s.corrections[0].pictureShown && s.corrections[0].height > 1.6 * s.c
 await clean(page, "a card unfolded");
 await page.click("#sharing-corrections .sharing-fix");
 let ask = await asked(page);
-await check(ask.open && ask.title === "Change sharing of the study's root" && ask.access.join() === `${LINK},${NAMED}` && ask.roles.join() === "Viewer",
-  "Fix opens a dialog of the item's sharing, its general access before and after", ask);
+await check(ask.open && ask.title === "Restrict the study's root" && ask.go === "Restrict" && ask.change === `${LINK}: Viewer` && ask.inOrder,
+  "Fix opens a dialog that leads with the change it makes, then what it leaves, then what is there now", ask);
+await check(ask.after === NAMED && ask.before === `${LINK}: Viewer`, "the general access after it, and before", ask);
 await check(ask.people.join() === `${EMAIL} (you): Editor`, "and of each person who keeps access, and as what", ask.people);
-await check(/"Data" folder, the settings file and the index file/.test(ask.inside) && /stay open/.test(ask.inside), "it says that the items inside stay open by link", ask.inside);
+await check(/"Data" folder, the settings file and the index file/.test(ask.inside), "it says that the items inside stay open by link", ask.inside);
 await page.click("#sharing-dlg-cancel");
 await check(!(await asked(page)).open && await look(page, () => document.activeElement?.classList.contains("sharing-fix")), "Cancel closes it, the keyboard back on the Fix");
 // the Develop cases that follow run on this page, each seeded and checked again
@@ -161,7 +164,7 @@ page = await opened({ stage: "Review" });
 const review = page;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(ask.access.join() === `${NAMED},${LINK}` && ask.inside === "", "Fix asks to confirm, showing the root before and after", ask);
+await check(ask.title === "Share the study's root by link" && ask.change === `${LINK}: Viewer` && ask.after === LINK && ask.before === NAMED && ask.inside === "", "Fix asks to confirm, showing the root before and after", ask);
 await page.click("#sharing-dlg-cancel");
 s = await shown(page);
 await check(permissionWrites().length === 0 && s.corrections.length === 1 && s.corrections[0].fix, "Cancel writes nothing, and the correction keeps its Fix", s);
@@ -194,7 +197,7 @@ await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && 
 const q = await checks(page), wrote = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(ask.access.join() === `${LINK},${NAMED}` && ask.roles.join() === "Editor" && ask.inside === "" && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
+await check(ask.change === `${LINK}: Editor` && ask.after === NAMED && ask.inside === "" && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
 await page.click("#sharing-dlg-go");
 await settled(page, q);
 s = await shown(page);
@@ -221,7 +224,7 @@ await check(s.corrections.length === 0, "and nothing is left to change", s);
 await reseeded(page, { root: "link" }, () => { studyRoot.linkEditable(); indexFile.private(); });
 await page.click(`#sharing-corrections [data-key="root:${ROOT}:unshare"] .sharing-fix`);
 ask = await asked(page);
-await check(ask.roles.join() === "Editor" && /"Data" folder and the settings file/.test(ask.inside) && !/index/.test(ask.inside),
+await check(ask.change === `${LINK}: Editor` && /"Data" folder and the settings file/.test(ask.inside) && !/index/.test(ask.inside),
   "an editing link on the root is shown as one, and an item with no link is not promised one", ask);
 await page.click("#sharing-dlg-cancel");
 await deviceOf(page).close();
