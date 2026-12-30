@@ -101,7 +101,7 @@ async function run(seed) {
       if (what in says) {
         const saw = (what === "title" ? d.seen.title : d.seen.tags.images.A?.description) ?? "";
         const act = { from: saw, to: t, kind: null }; says[what].push(act);
-        const o = (await (what === "title" ? d.sr.setStudy({ ...place, changes: { title: t }, onEdited: refuse({ title: saw }) }) : tags(d, describedAs("A", t), refuse({ A: { description: saw } }))).answer()).peek();
+        const o = (await (what === "title" ? d.sr.setStudy({ ...place, changes: { title: t }, onEdited: refuse({ title: saw }, { writeFirst: true }) }) : tags(d, describedAs("A", t), refuse({ A: { description: saw } }))).answer()).peek();
         act.kind = o.kind; if (o.kind === "unknown") told.push(`${what}: ${o.message}`);
         await d.read();
       } else {

@@ -71,14 +71,29 @@ const out = {};
 }
 {
   const s = await studied();
-  behind = () => s.theirs(s.settings, (d) => { d.title = "theirs"; });
-  out.titled = { ...await asked(() => sr.setStudy({ ...s.place, changes: { title: "mine" }, onEdited: refuse({ title: "old" }) })), now: s.holdsNow(s.settings).title };
+  behind = () => s.theirs(s.settings, (d) => { d.stage = "Analyze"; });
+  out.staged = { ...await asked(() => sr.setStudy({ ...s.place, changes: { stage: "Review" }, onEdited: refuse({ stage: "Develop" }) })), now: s.holdsNow(s.settings).stage };
 }
+// ---------- one of the study's settings: written first, over what the person saw alone ----------
 {
-  // someone else's change of another thing in the file stops nobody's
-  const s = await studied();
-  behind = () => s.theirs(s.settings, (d) => { d.folders.push("theirs"); });
-  out.apart = { ...await asked(() => sr.setStudy({ ...s.place, changes: { title: "mine" }, onEdited: refuse({ title: "old" }) })), now: s.holdsNow(s.settings).title, folders: s.holdsNow(s.settings).folders.includes("theirs") };
+  const set = (s, changes, seen) => () => sr.setStudy({ ...s.place, changes, onEdited: refuse(seen, { writeFirst: true }) }), now = (s) => s.holdsNow(s.settings);
+  const settled = async () => { const s = await studied(); await asked(set(s, { show_article: true }, { show_article: undefined })); return s; };
+  let s = await settled();
+  out.titled = { ...await asked(set(s, { title: "mine" }, { title: "old" })), now: now(s).title };
+  // another setting changed elsewhere at that moment
+  s = await settled(); behind = () => s.theirs(s.settings, (d) => { d.description = "theirs"; });
+  out.apart = { ...await asked(set(s, { title: "mine" }, { title: "old" })), now: [now(s).title, now(s).description] };
+  // the same one
+  s = await settled(); behind = () => s.theirs(s.settings, (d) => { d.title = "theirs"; });
+  out.same = { ...await asked(set(s, { title: "mine" }, { title: "old" })), now: now(s).title };
+  // two things in one list, which is saved whole
+  const list = (a, b) => [{ name: "DAPI", color: a }, { name: "GFP", color: b }];
+  s = await settled(); await asked(set(s, { channels: list("#0000ff", "#00ff00") }, { channels: undefined }));
+  behind = () => s.theirs(s.settings, (d) => { d.channels = list("#0000ff", "#ffffff"); });
+  out.listed = { ...await asked(set(s, { channels: list("#ff0000", "#00ff00") }, { channels: list("#0000ff", "#00ff00") })), now: now(s).channels.map((c) => c.color) };
+  // the person saw what this visit's copy does not hold yet
+  s = await settled(); s.theirs(s.settings, (d) => { d.title = "newer"; });
+  out.behind = { ...await asked(set(s, { title: "mine" }, { title: "newer" })), now: now(s).title };
 }
 // ---------- a model: read, then written, the last one in the file ----------
 {

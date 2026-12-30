@@ -101,6 +101,8 @@ const CHANGES = {
   "unlock a model": { does: (d) => d.sr.writeMarks({ ...d.place, onEdited: ONE, changes: [{ sha: "B", kind: "locked", mark: null }] }), done: (s) => !s.study.marks?.B?.locked },
   "move the stage": { does: (d) => d.sr.setStudy({ ...d.place, changes: { stage: "Review" }, onEdited: refuse({ stage: d.seen.stage }) }), done: (s) => s.study.stage === "Review", refusedAfter: ["move the stage elsewhere"] },
   "move the stage elsewhere": { does: (d) => d.sr.setStudy({ ...d.place, changes: { stage: "Analyze" }, onEdited: refuse({ stage: d.seen.stage }) }), done: (s) => s.study.stage === "Analyze", refusedAfter: ["move the stage"] },
+  "name the study": { does: (d) => d.sr.setStudy({ ...d.place, changes: { title: "Mine" }, onEdited: refuse({ title: d.seen.title }, { writeFirst: true }) }), done: (s) => s.study.title === "Mine", refusedAfter: ["name it otherwise"] },
+  "name it otherwise": { does: (d) => d.sr.setStudy({ ...d.place, changes: { title: "Theirs" }, onEdited: refuse({ title: d.seen.title }, { writeFirst: true }) }), done: (s) => s.study.title === "Theirs", refusedAfter: ["name the study"] },
   "mark an area": { does: areas(() => ia0.withArea("damaged", TRI, BY, "t1")), done: (s) => outlines(s, "damaged").includes(JSON.stringify(TRI)) },
   "mark another area": { does: areas(() => ia0.withArea("interest", BIG, BY, "t2")), done: (s) => outlines(s, "interest").includes(JSON.stringify(BIG)) },
   // what is taken off is what the person saw, so a device that saw more takes more off
