@@ -31,7 +31,7 @@ export function mount(shell) {
     const failed = (message) => { if (now === asked) ib.msg(message, true); return null; };
     // holds: listing, id, sign-in
     const all = /** @type {ListedFile[] | null} */ (await remote.list(at.id, ib.accept()).settle("viewer.listing", {
-      ok: ({ value }) => value, missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
+      ok: ({ value }) => /** @type {ListedFile[] | null} */ (value), missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
       unknown: ({ why, message }) => { if (why === "throttled" && now === asked) ib.throttle(); return why === "throttled" ? null : failed(message); },
     }));
     if (!all || now !== asked) return;

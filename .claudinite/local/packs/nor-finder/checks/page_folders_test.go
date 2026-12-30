@@ -85,7 +85,7 @@ func TestAScriptInAFolderTheLayeringDoesNotNameIsFound(t *testing.T) {
 		"web/guide-shots/a.json": "{}\n",
 		"studies/x/web/x.js":     "import { d } from \"../../../web/helpers/drive.js\";\n",
 	})
-	want(t, got, `^web/helpers/files\.js:0 .*sits in a folder under web/ the layering does not name`)
+	want(t, got, `^web/helpers/drive\.js:0 .*sits in a folder under web/ the layering does not name`)
 }
 
 func TestAListedCrossingPassesAndOneNoLongerMadeIsFound(t *testing.T) {
