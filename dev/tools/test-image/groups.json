@@ -73,6 +73,12 @@
   ]
  },
  {
+  "name": "Page costs",
+  "files": [
+   "web-tests/perf/*"
+  ]
+ },
+ {
   "name": "Viewer & units",
   "files": [
    "web-tests/*",

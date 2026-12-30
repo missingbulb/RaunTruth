@@ -115,3 +115,7 @@
 - **Reason:** the quick loop reads another map, recorded daily by test-read-map.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** worker.mjs records times and costs alone.
+
+## 2026-12-30 · reworded · eight runners, the page-cost tests having one of their own (#1883)
+- **Reason:** what runs beside those tests moves their numbers.
+- **Landed:** #1883

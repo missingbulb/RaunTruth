@@ -23,7 +23,7 @@ TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
 COSTS = os.path.join(HERE, 'cpu_costs.json')
 # how many runners the test set aims at
-RUNNERS = 7
+RUNNERS = 8
 SET = ('web-tests', 'studies', 'lab', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
 
 

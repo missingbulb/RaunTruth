@@ -1,6 +1,6 @@
 # Take out the tests' waits
 
-Each pull request runs its tests on seven runners side by side, split by the subject areas
+Each pull request runs its tests on eight runners side by side, split by the subject areas
 `dev/tools/test-image/groups.json` names and weighed by each test's CPU seconds in `cpu_costs.json`. A page test
 that spends its time waiting holds every runner it lands on.
 
