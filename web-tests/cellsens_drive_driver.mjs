@@ -62,7 +62,7 @@ await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ c
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
 const setup = await open(true, STUDY);
 await dataManagement(setup);
-await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
+await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(document.querySelector("#data-index").textContent));
 const ets = w.driveFiles().find((f) => f.name === "frame_t_0.ets");
 const im = written?.images?.[0];
 check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.id && im.size === vsi.bytes.length + ets.bytes.length,

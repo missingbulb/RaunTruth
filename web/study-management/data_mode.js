@@ -376,12 +376,11 @@ export function dataMode(ctx) {
     if (/** @type {(FolderNode["access"] | undefined)[]} */ (["view", "unpermitted"]).includes(nodes.get(/** @type {string} */ (place.root()))?.access)) return "Study index: not written, as this site may not add files to the study's root for you.";
     return null;
   };
-  // what the index came to: while all is well, the hover help of the image count; a failure, a line of its own
+  // what the index came to: a failure is a line of its own; while all is well the line keeps its words and is not shown
   /** @param {string} text @param {boolean} [err] */
   function indexLine(text, err) {
-    const line = $("#data-index"), count = $("#images-count");
-    msg(line, err ? text : "", !!err); line.hidden = !err || !text;
-    if (!err && text) count.dataset.help = text;
+    const line = $("#data-index");
+    msg(line, text, !!err); line.hidden = !err || !text;
   }
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
@@ -943,7 +942,7 @@ export function dataMode(ctx) {
       asStarted();
       list.clear(); list.forget();
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = ""; delete $("#images-count").dataset.help;
+      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = "";
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     /** @param {ReadonlyMap<string, string> | null} [known] */

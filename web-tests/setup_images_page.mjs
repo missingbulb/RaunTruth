@@ -14,7 +14,7 @@ export const listed = (page) => page.evaluate(() => [...document.querySelectorAl
 // the Study index's sentence: the image count's hover help while all is well, the line under the heading on a failure
 export const indexLine = (page) => page.evaluate(() => {
   const line = document.querySelector("#data-index");
-  return line && !line.hidden && line.textContent ? line.textContent : document.querySelector("#images-count")?.dataset.help ?? "";
+  return line?.textContent ?? "";
 });
 // the image chosen alone, its detail pane showing it
 export async function openDetail(page, name, inFolder) {

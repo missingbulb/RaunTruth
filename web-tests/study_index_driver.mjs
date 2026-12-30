@@ -44,7 +44,7 @@ const shoot = async (sel, name) => {
 };
 const studyFile = () => JSON.parse(settings.bytes.toString());
 const names = (ix) => ix.images.map((i) => [i.name, i.path.join(" / ")]);
-const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), null, { timeout: STEP }));
+const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: STEP }));
 
 let page = await open(true);
 // the page asks whether the site's key reads the folder, shared with the study manager alone: Drive knows it not
@@ -111,7 +111,7 @@ await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
-const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), n, { timeout: STEP }).then(() => frames(page)));
+const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: STEP }).then(() => frames(page)));
 const tagIt = async (text) => { await page.fill("#detail-pane .tags-add", text); await page.press("#detail-pane .tags-add", "Enter"); await idle(page); };
 // the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
 // (req/setup/open-reads)

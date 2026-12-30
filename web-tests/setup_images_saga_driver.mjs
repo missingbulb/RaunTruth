@@ -215,11 +215,14 @@ await chapter("each card says what its image has", async () => {
   await idle(page);
   const fill = await look(page, () => ({ rows: document.querySelector("#images-rows").getBoundingClientRect().bottom, pane: document.querySelector("#list-pane").getBoundingClientRect().bottom }));
   check(Math.abs(fill.pane - fill.rows) <= 8, "the list fills its pane's height", fill);
-  // the list's settings are the tags pane's now; the Study index said in the count's hover help while all is well; each folder's access and previews
+  // the list's settings are the tags pane's now; the Study index silent while all is well; each folder's access and previews
   const gone = await look(page, () => ["#study-set", "#study-group", "#study-hide-add", ".folder-tags .tags-add", "#study-set-title"].filter((s) => document.querySelector(s)));
   check(!gone.length, "no Study images box, Group Load by, Hide images tagged or a folder's tag field", gone);
-  const index = await look(page, () => ({ line: document.querySelector("#data-index").checkVisibility(), help: document.querySelector("#images-count").dataset.help }));
-  check(!index.line && /^Study index: 6 images, (up to date|written now)\.$/.test(index.help || ""), "the Study index's sentence is the image count's hover help, no line of its own while all is well", index);
+  const index = await look(page, () => { const c = document.querySelector("#images-count"); return { line: document.querySelector("#data-index").checkVisibility(), said: document.querySelector("#data-index").textContent, help: c.dataset.help ?? null, underline: getComputedStyle(c).borderBottomStyle, focus: c.tabIndex }; });
+  check(!index.line && /^Study index: 6 images, (up to date|written now)\.$/.test(index.said) && index.help === null && index.underline === "none" && index.focus === -1,
+    "while all is well nothing is said of the Study index, and the image count is plain text", index);
+  const ticks = await look(page, () => ["#batch-all", "#images-rows .pick", "#images-rows .pick-folder"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }));
+  check(ticks.every(([w, h]) => w === 18 && h === 18), "the list's checkboxes are 18 px", ticks);
   const heads = await look(page, () => Object.fromEntries([...document.querySelectorAll("#images-rows .folder-head")].map((h) => [h.dataset.id, { access: h.querySelector(".access")?.textContent ?? null, update: !!h.querySelector(".update-previews") }])));
   check(heads[A.id].access === null && heads[B.id].access === "View only", "a folder the page may write shows no access badge, one it may only view says View only", heads);
   check(!heads[A.id].update && !heads[B.id].update, "with every summary up to date and nothing to preview, no folder offers Update previews", heads);
@@ -237,15 +240,6 @@ await chapter("each card says what its image has", async () => {
   }, head(A.id));
   check(lines.length === 2 && lines.every((l) => l.in && l.whole), "each line of the folder's menu lies whole inside the menu", lines);
   await page.keyboard.press("Escape");
-  // the count is underlined only where it has something to say
-  const lined = await look(page, () => {
-    const c = document.querySelector("#images-count"), line = () => getComputedStyle(c).borderBottomStyle, help = c.dataset.help, said = line();
-    delete c.dataset.help;
-    const bare = line();
-    c.dataset.help = help;
-    return { said, bare };
-  });
-  check(lined.said === "dotted" && lined.bare === "none", "the count of images is underlined where it has hover help, and only there", lined);
 
   await page.setViewportSize({ width: 1400, height: 420 });
   await act(page, () => { const r = document.querySelector("#images-rows"); r.scrollTop = 0; });

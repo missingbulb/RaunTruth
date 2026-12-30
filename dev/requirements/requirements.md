@@ -953,8 +953,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-15. The index's entries carry no hidden tag: an entry's `tags` are the image's tags
   alone, the hidden tags staying in the file's `tags` section (`req/shell/data/hidden-tags`). Study Setup no longer
-  says the index's state in a line while all is well: the sentence ("Study index: 17 images, up to date.") is hover
-  help on Images & Models' image count, and a failure (an index not written, or not made by this page) stays a line
+  says the index's state while all is well (changed by the owner on 2026-12-30: not in the image count's hover help
+  either), and a failure (an index not written, or not made by this page) stays a line
   (`req/setup/images-models`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The index leaves the settings file,
@@ -5103,6 +5103,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-15, after the build was verified. Add a tag… is refused, saying so, where a selected
   image holds the tag as the other kind (`req/shell/data/hidden-tags`). A tag dialog stays open until its save is done;
   a save that fails says so in the dialog, in an error line, and keeps what was typed.
+  Accepted by the owner on 2026-12-30: a person may select several images and look for a description to give them
+  all, and a description stays one image's.
+
 
   Changed by the owner on 2026-12-15. The selection is of Images & Models' cards (`req/setup/images-models`). A plain
   click selects that card alone; Ctrl/Cmd-click and the card's checkbox add it to the selection or take it out;
@@ -5319,6 +5322,10 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/images-models/repeated-names`). The chips All · Locked · Unlocked · No model, with their counts, stay over
   the list: they are where the counts of images with a model and with a locked one live. **Folder headings** stay at
   the list's top as it scrolls; each has a checkbox (all, some or none of its listed images, `req/setup/batch`), its
+  Changed by the owner on 2026-12-30. The image count is plain text, with no underline and no hover help; while the
+  Study index is well nothing is said of it, and its failure stays a visible line. The list's checkboxes, a card's,
+  a folder's and Select all, are 18 px. Test: `web-tests/test_setup_images_saga.py`.
+
   tags, and a `⋯` menu: Tag every image in this folder… (the folder's tag, `req/shell/data/tags`, in place of the
   field in the heading), Update previews and Show in Drive. "View only" or "No permission" shows only where the
   folder is not writable, and "Writable" never; Update previews shows as a button in the heading only while the

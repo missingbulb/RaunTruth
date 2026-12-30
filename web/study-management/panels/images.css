@@ -5,7 +5,6 @@
 #images-top { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); }
 #images-top h2 { margin: 0; font-size: var(--fs-10); }
 #images-count { color: var(--dim); font-size: var(--fs-8); }
-#images-count[data-help] { border-bottom: 1px dotted var(--dim); cursor: help; }
 #images-count:empty { display: none; }
 #images-members { margin-left: auto; align-self: center; }
 #data-msg:empty { display: none; }
@@ -75,6 +74,8 @@
 :is(#tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
 .folder-head .folder-msg:empty { display: none; }
 
+/* the list's checkboxes, large enough to hit one after another down the list */
+:is(#batch-all, #images-rows .pick, #images-rows .pick-folder) { width: 18px; height: 18px; }
 /* a card's own parts: its checkbox, the model's last edit and count in the side column, and the two grey icon links at its right edge */
 #images-rows .img-row .lead { padding-left: 4px; }
 /* an image hidden from members: its picture and name dimmed */

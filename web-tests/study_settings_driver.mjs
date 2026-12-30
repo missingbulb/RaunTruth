@@ -91,7 +91,7 @@ studyFile({ show_article: null });
   studyFile({ title: null });
   const quiet = w.driveWrites().length;
   const again = await open(true, { setup: true });
-  await again.waitForFunction(() => /up to date|written now/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
+  await again.waitForFunction(() => /up to date|written now/.test(document.querySelector("#data-index").textContent));
   await idle(again);
   await check(w.driveWrites().length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
     "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [w.driveWrites().slice(quiet), await indexLine(again)]);
