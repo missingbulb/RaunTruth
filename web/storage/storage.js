@@ -201,8 +201,6 @@ export function layer(remote) {
       // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there
       /** @param {string} id @param {Blob} blob @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean }} o */
       replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
-      /** @param {string} id @param {Record<string, string>} properties */
-      mark: (id, properties) => after(w.mark(id, properties), () => { wrote({ ids: [id] }); }),
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes
       /** @param {string} id */
       share: (id) => after(w.share(id), () => { wrote({ ids: [id] }); drop(sharing); }),

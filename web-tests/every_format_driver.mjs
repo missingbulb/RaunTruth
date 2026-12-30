@@ -14,7 +14,7 @@ const { w, open, check, done, ROOT } = await standIn({ answers, studies, rootDir
 const formats = Object.keys(SAMPLES).sort();
 const fileOf = (name) => w.driveFiles().find((f) => f.parent === ROOT && f.name === name);
 const recents = formats.map((ext, k) => ({ id: fileOf(SAMPLES[ext].name).id, name: SAMPLES[ext].name, path: [], study: "teststudy", at: 1.7e12 - k }));
-const page = await open(false, { study: { files: { from: ["drive"], accept: formats.join(",") } }, seed: { "rauntruth-drive-recent": JSON.stringify(recents) } });
+const page = await open(false, { study: { files: { from: ["store"], accept: formats.join(",") } }, seed: { "rauntruth-drive-recent": JSON.stringify(recents) } });
 await until(page, () => window.worldCached.then(() => true));
 
 const whole = (got, s) => got.name === s.name && got.W === s.W && got.H === s.H && (s.Z === 1 ? !(got.Z > 1) : got.Z === s.Z);

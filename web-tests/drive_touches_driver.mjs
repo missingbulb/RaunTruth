@@ -79,9 +79,6 @@ check(madeFolder.entries.some((e) => e.code === "store.create" && e.v.includes("
 const replaced = await telling(() => writer.replace(doc.id, blob()));
 check(names(replaced.entries, "store.write", doc.id, "doc.json"), "a file's contents written anew are told by the file", replaced.entries);
 
-const marked = await telling(() => writer.mark(doc.id, { seen: "yes" }));
-check(names(marked.entries, "store.mark", doc.id, "doc.json"), "a file's properties set are told by the file", marked.entries);
-
 const shared = await telling(() => writer.share(folder.id));
 check(names(shared.entries, "store.share", folder.id), "an item shared is told by the item", shared.entries);
 

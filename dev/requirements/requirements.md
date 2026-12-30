@@ -1280,7 +1280,7 @@ nobody has decided: what the page does there is not a requirement yet.
   opened before in the study, how long since, as the image selector says it (`req/shell/load/selector`). Thumbnails are
   never read from Drive's files, which answers a burst of reads by refusing the browser for a while, the next image
   included: a TIFF's picture comes from its folder's previews file (`req/shell/drive/previews`); a study may ship
-  ready-made thumbnails (its `driveThumbs`), fetched for the rows in view and the next 10 below them, more as the user
+  ready-made thumbnails (its `thumbs`), fetched for the rows in view and the next 10 below them, more as the user
   scrolls; a row scrolled past before its turn is not fetched. Each thumbnail lands in its own row whatever order they
   arrive in. One fetched stays for the page's life: closing the dialog stops the rest, and reopening it shows those at
   once and fetches what the rows in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from
@@ -3110,7 +3110,7 @@ nobody has decided: what the page does there is not a requirement yet.
   may open the study (`web-tests/test_idle_view_page.py`).
 
   Set by the owner on 2026-11-04. A study's `files.from` lists where it opens images from, `local` (this
-  computer) and `drive` (Google Drive), and every study lists at least one. The Image Viewer, which makes no
+  computer) and `store` (its storage system, Google Drive), and every study lists at least one. The Image Viewer, which makes no
   ground truth, opens from both; a study whose images and ground truth live in
   Drive, from Google Drive alone, with no way to a file on the computer. Corrected by the owner on 2026-11-04: the
   Image Viewer is the only study that may use local files, not one limited to them. Where Load reads from is no
@@ -4112,7 +4112,7 @@ nobody has decided: what the page does there is not a requirement yet.
   shell fills in where a study leaves it out, in `complete()` (`web/storage/study_layout.js`, the lab's copy
   `lab/study_layout.py`), and so for the page, the build and the lab alike: `phases`, for a study that runs Python,
   the steps the layout file's `defaults` name (Run algorithm, then Review all items), and none for one that does not;
-  `files.from`, `drive` for a study with a root and `local` and `drive` for one without; `summary.mask`, false;
+  `files.from`, `store` for a study with a root and `local` and `store` for one without; `summary.mask`, false;
   `python.wheels`, none; each action's `kind`, `press`, and `legend`, false; each toggle of the Model menu, on; each
   measure that names no `path`, counting the list of its own `key`; and each tip that retires on keys, needing a
   keyboard. The status line's words while Python installs, loads, opens an image and runs are the shell's (`progress`

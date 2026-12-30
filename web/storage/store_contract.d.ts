@@ -32,7 +32,7 @@ export type StoreSource = { kind: string; id: string; name?: string; folder?: st
 export type StoreStudy = { opens: boolean; root: string | null; thumbs: string | null };
 export type StoreLink = { kind: "file" | "folder"; id: string };
 /** The parts of a study's study.json that name the store */
-export type StoreManifest = { root?: string; files?: { from?: string[] }; driveThumbs?: string };
+export type StoreManifest = { root?: string; files?: { from?: string[] }; thumbs?: string };
 /** Who an item is shared with: anyone with its link, edits whether the link may change it and grant what takes the link off
  * (null for no link), and those named on it, role what the store calls what they may do */
 export type Sharing = { link: { edits: boolean; grant: string } | null; people: { email: string | null; name: string | null; edits: boolean; role: string }[] };
@@ -97,7 +97,6 @@ export interface StoreWriter {
   folder(parent: string, name: string): Pending<ReadOutcome<string>>;
   ours(id: string): Pending<ReadOutcome<boolean>>;
   replace(id: string, blob: Blob, options?: { keepForever?: boolean }): Pending<ReadOutcome<Written>>;
-  mark(id: string, properties: Record<string, string>): Pending<ReadOutcome<void>>;
   share(id: string): Pending<ReadOutcome<void>>;
   unshare(id: string, grant: string): Pending<ReadOutcome<void>>;
   trash(id: string): Pending<ReadOutcome<void>>;

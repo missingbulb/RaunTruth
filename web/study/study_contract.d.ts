@@ -131,7 +131,7 @@ export interface StudyJson {
   readonly services?: { readonly [name: string]: string | string[] };
   readonly offline?: string[];
   readonly root?: string;
-  readonly files: { readonly from?: ("drive" | "local")[]; readonly accept: string };
+  readonly files: { readonly from?: ("store" | "local")[]; readonly accept: string };
   readonly channels?: StudyChannel[];
   readonly progress?: { readonly [action: string]: string };
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
@@ -150,7 +150,7 @@ export interface StudyJson {
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
 export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
-  readonly files: { readonly from: ("drive" | "local")[]; readonly accept: string };
+  readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
   readonly actions?: readonly ActionSpec[];
   readonly id: string;

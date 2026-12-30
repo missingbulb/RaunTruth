@@ -41,7 +41,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   the study's results are drawn over the image: `req/shell/image/toolbar`), `toolbar-end` (its right end),
   `tasks-end`, `view-top`, `views` (beside the image view), `over-image` (floating over the image) and `body`;
   there is no right bar.
-- `files` — `from`, the places it opens images from (`local`, this computer, `drive`, Google Drive, or both:
+- `files` — `from`, the places it opens images from (`local`, this computer, `store`, the storage system its root is in, or both:
   `req/shell/load/from`), what Load accepts, and the text the empty view shows.
 - `root` — optional, the link of the study's Google Drive root folder, the only folder the repo names. Who may read it is Drive's sharing, members only until the study is shared by link (`web/shell/members.js`). The one study file
   in it, `rauntruth-study.json`, names its data and ground-truth folders by id, else they are found by name (`Data`,
@@ -67,7 +67,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   History window, the file's `history` and the tagger's own submission offered back from Drive are the shell's
   (`req/shell/ground-truth/history` and its neighbours, `web/models/truth_actions.js`, `web/study/truth/truth_history.js`,
   `web/study/truth/edit_history.js`); the study draws the model it is handed.
-- `driveThumbs` — optional, the folder of ready-made thumbnails for the Google Drive dialog.
+- `thumbs` — optional, the folder of ready-made thumbnails for the Open Image dialog.
 
 The shell's controls draw from one page state (`web/study/page_state.js`: the image open, the minimap) and
 change only it, never each other; a study reaches it as `shell.page`.

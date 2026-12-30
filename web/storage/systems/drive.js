@@ -187,7 +187,7 @@ const touches = (() => {
       if (method === "POST") return { kind: "create", id: "", name: said(parsed(body)?.name), made: true };
       return { kind: "list", id: (u.searchParams.get("q") || "").match(/'([^']+)' in parents/)?.[1] || "" };
     }
-    if (method === "PATCH") return { kind: parsed(body)?.trashed ? "trash" : "mark", id };
+    if (method === "PATCH") return { kind: "trash", id };
     if (method === "DELETE") return { kind: "delete", id };
     return { kind: u.searchParams.get("alt") === "media" ? "read" : "details", id };
   }
@@ -762,11 +762,6 @@ export const drive = (() => {
       async replace(id, blob, { keepForever = false } = {}) {
         return picked(id, async () => written(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
       },
-      // public properties set on a file the page made, which a reader with no sign-in sees too
-      /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */
-      async mark(id, properties) {
-        await picked(id, async () => unbinned(await (await google(`${API}/${encodeURIComponent(id)}?fields=id,trashed&supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ properties }) })).json(), "file"));
-      },
       // a folder the page made, shared with anyone with its link to view (req/shell/ground-truth/setup)
       /** @param {string} id @returns {Promise<void>} */
       async share(id) {
@@ -788,16 +783,16 @@ export const drive = (() => {
       access: answering("store write access", out.access), accessOf: answering("store write accessOf", out.accessOf),
       create: answering("store write create", out.create), folder: answering("store write folder", out.folder),
       ours: answering("store write ours", out.ours), replace: answering("store write replace", out.replace),
-      mark: answering("store write mark", out.mark), share: answering("store write share", out.share),
+      share: answering("store write share", out.share),
       unshare: answering("store write unshare", out.unshare), trash: answering("store write trash", out.trash) };
   }
 
-  // the parts of a study's study.json that name Drive: whether its images open from the store, its root folder's id
-  // (null for none), and the path of its ready-made thumbnails (driveThumbs) or null
+  // the parts of a study's study.json that name its store: whether its images open from the store, its root folder's id
+  // (null for none), and the path of its ready-made thumbnails or null
   /** @param {StoreManifest | null | undefined} m @returns {StoreStudy} */
   const study = (m) => {
     const r = m?.root ? parse(m.root) : null;
-    return { opens: !!m?.files?.from?.includes(KIND), root: r?.kind === "folder" ? r.id : null, thumbs: m?.driveThumbs || null };
+    return { opens: !!m?.files?.from?.includes("store"), root: r?.kind === "folder" ? r.id : null, thumbs: m?.thumbs || null };
   };
 
   return {

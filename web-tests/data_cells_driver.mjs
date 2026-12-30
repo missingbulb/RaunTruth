@@ -75,7 +75,7 @@ async function changedAt(pred, act, change) {
 // the open's first load, the study folders' names held and the network cut under them: each folder goes by no name of its own
 const names = held();
 drive.hold = (call) => (call.batched && call.fields === "name" ? (drive.hold = () => names.hold(), names.hold()) : null);
-const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["drive"], accept: ".png,.tif" } } });
+const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["store"], accept: ".png,.tif" } } });
 await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
   await page.context().setOffline(true, { cutting: true });

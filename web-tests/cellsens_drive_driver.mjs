@@ -21,7 +21,7 @@ const { w, open, deviceOf, check, done, studyFile, dataManagement, ROOT } = awai
     const held = w.driveFile(JSON.parse(f.bytes.toString()).index_file);
     written = (held && JSON.parse(held.bytes.toString())) ?? written;
   } });
-const STUDY = { study: { files: { from: ["drive"], accept: ".vsi,.tif,.tiff" } } };
+const STUDY = { study: { files: { from: ["store"], accept: ".vsi,.tif,.tiff" } } };
 
 // the dialog's one image row, opened, shows the pair whole
 async function opensWhole(page, how) {
@@ -90,7 +90,7 @@ const known = await look(fromIndex, () => st.sha), vsiSha = createHash("sha256")
 check(known === vsiSha, "the image is known by its .vsi's SHA-256, as Drive and the index name it", { known, vsiSha });
 check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.includes(ROOT)), "with no lookup of the .vsi's folder or of the pair's", asked);
 
-const local = await open(false, { study: { files: { from: ["local", "drive"], accept: ".vsi" } } }), picker = filePickerOf(local);
+const local = await open(false, { study: { files: { from: ["local", "store"], accept: ".vsi" } } }), picker = filePickerOf(local);
 if (await look(local, () => typeof window.showOpenFilePicker === "function")) {
   picker.picks("scan.vsi", vsi.bytes);
   await local.click("#load-more"); await local.click('#load-ways [data-from="local"]');

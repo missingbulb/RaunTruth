@@ -59,7 +59,7 @@ const INDEX = "RaunTruth-images.json";
 const replaces = (k) => w.driveWrites().slice(k).filter(([kind, n]) => kind === "replace" && n === INDEX).length;
 
 // ---- what the page shows
-const KINDS = { files: { from: ["drive"], accept: ".png,.json,.tiff", empty: "Load an image." } };
+const KINDS = { files: { from: ["store"], accept: ".png,.json,.tiff", empty: "Load an image." } };
 const rows = (page) => look(page, () => [...document.querySelectorAll("#images-rows .img-row")].map((r) => ({
   id: r.dataset.id, name: r.querySelector(".label .name").textContent, folder: r.dataset.folder,
   lock: r.querySelector(".model")?.dataset.state ?? null, edited: r.querySelector("time.edited")?.getAttribute("datetime") ?? null,
