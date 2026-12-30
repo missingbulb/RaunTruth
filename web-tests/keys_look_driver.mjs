@@ -7,7 +7,7 @@
 // of keys, whose boxes are measured against each other.
 //   node web-tests/keys_look_driver.mjs
 import { SOFTWARE_3D } from "./engine.mjs";
-import { testWorld, standInWorker, openFromDrive, image, check, look, idle } from "./world.mjs";
+import { testWorld, standInWorker, openFromDrive, image, check, look, idle, stillAt } from "./world.mjs";
 
 const w = await testWorld({ serves: { "/web/worker.js": standInWorker(), "/web/vendor/wheels.json": "[]" } });
 w.site.withGoogle();
@@ -32,6 +32,8 @@ let page = await device.opens("teststudy");
 await idle(page);
 await toTip(page, 36);
 await page.click("#idle-tip-text button");
+// grown to its size, which what is measured in it takes
+await stillAt(page, "#settings-dlg");
 const at = await look(page, () => { const g = document.querySelector('#settings-dlg [data-group="keys"]'), l = document.querySelector("#settings-list").getBoundingClientRect(), r = g.getBoundingClientRect();
   return { open: document.querySelector("#settings-dlg").open, ringed: g.classList.contains("tip-ringed"), top: r.top >= l.top - 1 && r.top < l.bottom }; });
 check(at.open && at.ringed && at.top, "tip 36's link opens Settings with the keys' part in view and rung", at);
@@ -46,6 +48,7 @@ await page.click("#settings-cancel");
 check((await look(page, (ks) => ks.map((k) => localStorage.getItem(k)), [LOOK, SIZE, CLEAR])).every((v) => v === null), "Cancel keeps none of them");
 
 await page.click("#idle-tip-text button");
+await stillAt(page, "#settings-dlg");
 check((await drawn(page, SAMPLE)).look === "keyboard", "... and Settings opens again on what is kept");
 await page.selectOption(`#settings-dlg select[name="${LOOK}"]`, "laptop");
 await slide(page, SIZE, 125);

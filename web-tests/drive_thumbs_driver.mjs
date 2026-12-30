@@ -99,9 +99,19 @@ const quiet = async () => {
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
+  // this opening's listing: opened again, the dialog still holds the last one's rows, and empties them before it lists
+  await page.evaluate((n) => {
+    const list = $("#remote-list"), rows = () => list.querySelectorAll(".item").length;
+    let emptied = !rows();
+    window.listed = false;
+    new MutationObserver((changes, seen) => {
+      emptied ||= changes.some((c) => c.removedNodes.length);
+      if (emptied && rows() === n) { seen.disconnect(); window.listed = true; }
+    }).observe(list, { childList: true, subtree: true });
+  }, N + 1);
   // the thumbnails held, the page is left working: the click does not wait for it
   await pressDrive(unsettled(page));
-  await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N + 1, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => window.listed, null, { timeout: STEP }));
   check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N + 1), "the dialog lists every image");
 };
 
