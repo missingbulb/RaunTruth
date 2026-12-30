@@ -150,7 +150,8 @@ const CASES = {
   // an answer that came, its header doubled, is no cut request
   doubledheader: async () => {
     const other = await serveSite({ "/twice": () => ({ type: "text/plain", body: "x", headers: { "access-control-allow-origin": ["*", "*"] } }) });
-    const told = page.waitForEvent("console", (m) => /\/twice/.test(m.text()));
+    // the browser's own error: the harness's line of what the page is doing names the address too
+    const told = page.waitForEvent("console", (m) => m.type() === "error" && /\/twice/.test(m.text()));
     try {
       console.log(await page.evaluate((u) => fetch(u).then(() => "read", () => "refused"), other.origin + "/twice"));
       await told;

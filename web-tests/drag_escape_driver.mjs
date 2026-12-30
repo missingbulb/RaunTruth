@@ -7,7 +7,7 @@
 // How it works: past a person's presses and drags, the test counts every Escape the page itself hears, by a listener it
 // adds before the page's own scripts run, after the drag's own wrapper has had its say: that an Escape cancelling a
 // drag reaches nothing else has no other sign on the page.
-import { testWorld, mustHold, look, act } from "./world.mjs";
+import { testWorld, mustHold, look, act, frames } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
@@ -24,13 +24,14 @@ await page.setInputFiles("#file", image);
 await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
 // a press at `from` dragged to `to`, Escape while it is held, then a little more motion and the release
-// and, while it is held, the Esc key over the keys legend that says Escape cancels it (req/shell/drag/hint)
-const hint = () => look(page, () => {
+// and, while it is held, the Esc key over the keys legend that says Escape cancels it (req/shell/drag/hint), which
+// follows the drag with the next frame
+const hint = () => frames(page).then(() => look(page, () => {
   const cap = $("#esc-key");
   if (!cap?.checkVisibility()) return null;
   const others = [...document.querySelectorAll("#keys-legend .key-chip")].filter((k) => k !== cap && k.checkVisibility()).map((k) => k.getBoundingClientRect().top);
   return { key: cap.nextElementSibling.textContent, label: cap.textContent.trim(), over: others.every((t) => t >= cap.querySelector(".key-label").getBoundingClientRect().bottom) };
-});
+}));
 // a drag that only changes the view shows no Esc key, and Escape cancels it all the same
 async function escaped(from, to, during, { view = false } = {}) {
   await page.mouse.move(...from); await page.mouse.down();
