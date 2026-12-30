@@ -1387,7 +1387,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
   `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
   The file is made by Update previews (`req/shell/data/update-previews`): a multi-page TIFF, its pages
-  deflate-compressed, whose first page's description is a JSON index (version 2) naming each image, its SHA-256,
+  deflate-compressed, whose first page's description is a JSON index (version 3) naming each image, its SHA-256,
   its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
   follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
   does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,

@@ -122,13 +122,15 @@ def test_previews_keep_the_channels_in_the_files_order(tmp_path):
     assert first[:, :10].mean() > 200 and first[:, 30:].mean() < 10, "the file's first channel is the preview's first"
 
 
-def test_an_older_previews_file_gives_no_previews(tmp_path):
-    """A previews file of before previews were kept per channel gives no image a preview, so Update previews makes them all again."""
+@pytest.mark.parametrize('version', [1, 2])
+def test_an_older_previews_file_gives_no_previews(tmp_path, version):
+    """A previews file of before previews were kept per channel (1), or in the file's order (2), gives no image a preview, so
+    Update previews makes them all again."""
     images = tmp_path / 'images'
     folder(str(images))
     write(images, tmp_path / 'old.tiff')
     index, pages = read(tmp_path / 'old.tiff')
-    index['version'] = 1
+    index['version'] = version
     with tifffile.TiffWriter(tmp_path / 'older.tiff') as w:
         for i, p in enumerate(pages):
             w.write(p, photometric='minisblack', metadata=None, description=json.dumps(index) if i == 0 else None)
