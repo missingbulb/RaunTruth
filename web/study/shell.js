@@ -1031,12 +1031,12 @@ const noteSaved = (/** @type {string} */ sha) => {
 /**
  * @param {Map<string, { needed: boolean }>} map
  * @param {import("../models/lock.js").Marks} marks
- * @param {string} name
+ * @param {string} id
  * @param {string} sha
  * @returns {{ needed: boolean | null, locked: boolean, saved: boolean } | null}
  */
-function standing(map, marks, name, sha) {
-  return standingOf(map, marks, name, sha, savedHere());
+function standing(map, marks, id, sha) {
+  return standingOf(map, marks, id, sha, savedHere());
 }
 // an image's tag, [text, title, state], from its standing: its model locked (the lock alone), else saved from here, else GT wanted
 /**

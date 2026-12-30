@@ -46,7 +46,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
  *   truth: TruthReader,
- *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, name: string, sha: string) => Standing | null,
+ *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, id: string, sha: string) => Standing | null,
  *   notice: (text: string) => void,
  *   drawSteps: () => void,
  *   keptIds: () => Promise<Set<string>>,
@@ -251,7 +251,7 @@ export function loadBox(shell) {
     const study = shell.manifest.id, /** @type {Record<string, Standing | null>} */ read = {};
     for (const r of recentAll()) {
       if (r.local || !shas[r.id]) continue;
-      tagRow(r.id, (read[r.id] = standing(map, marks, r.name, /** @type {string} */ (shas[r.id]))));
+      tagRow(r.id, (read[r.id] = standing(map, marks, r.id, /** @type {string} */ (shas[r.id]))));
     }
     writeJSON(RECENT_TAGS, { .../** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {})), [study]: read });
   }

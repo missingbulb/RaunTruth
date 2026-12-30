@@ -21,7 +21,7 @@ import { REMOTE_LINK } from "../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../storage/drive_throttle.js";
 import { modelName } from "../formats/image_names.js";
 import { imageCards } from "./image_cards.js";
-import { analysisName, marksOf } from "../models/truth_folders.js";
+import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { addTips } from "../base/tips.js";
 
@@ -45,12 +45,12 @@ export const STUDY_INDEX = "rauntruth-study-index";
 // an image's standing in the study: ground truth wanted, its model saved from here, its model locked
 /** @typedef {{ needed: boolean | null, locked: boolean, saved: boolean }} Standing */
 // an image's standing from the study's models (TruthReader's status and marks) and the SHA-256s of the models saved from here; null for none
-/** @type {(map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string, saved: Set<string>) => Standing | null} */
-export function standingOf(map, marks, name, sha, saved) {
-  const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
+/** @type {(map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string, saved: Set<string>) => Standing | null} */
+export function standingOf(map, marks, id, sha, saved) {
+  const g = { needed: map.get(id)?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
   return g.needed || g.saved || g.locked ? g : null;
 }
-// what the study's models are read through (truth_reader.js): by analysis name, whether ground truth is wanted; the study file's marks
+// what the study's models are read through (truth_reader.js): by file id, whether ground truth is wanted; the study file's marks
 /** @typedef {{ status(): Promise<Map<string, { needed: boolean }>>, marks(): Promise<Marks> }} TruthReader */
 // a painter of an image's bytes as they arrive: whether it drew them
 /** @typedef {(buffer: ArrayBuffer, got: number) => boolean} PeekPush */
@@ -95,7 +95,7 @@ export function standingOf(map, marks, name, sha, saved) {
  *   agoTag: LoadBox["agoTag"],
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
- *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
+ *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string) => Standing | null,
  *   signIn: { signedIn(): boolean },
  *   say: () => void,
  *   turning: Keeping["turning"],
@@ -391,7 +391,7 @@ export function imageDialog(shell) {
       if (asked !== listing) return;
       for (const f of items) {
         if (!cards.card(f.id) || f.folder || !f.sha) continue;
-        const g = standing(map, marks, f.name, f.sha), found = models?.get(f.id);
+        const g = standing(map, marks, f.id, f.sha), found = models?.get(f.id);
         if (g?.needed) cards.mark(f.id, { wanted: true });
         if (!found && !g?.locked && !g?.saved) continue;
         const when = found?.modified ? agoWords(Date.parse(found.modified)) : "";
