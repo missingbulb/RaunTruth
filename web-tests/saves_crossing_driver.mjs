@@ -57,7 +57,7 @@ async function run(seed) {
     text: asked((id) => head(of(id)).body), exists: asked((id) => !!of(id)),
     revisions: asked((id) => { jumps++; return of(id).revisions.map((r) => r.id); }), revision: asked((id, rev) => { clashes++; return of(id).revisions.find((r) => r.id === rev).body; }),
   };
-  const answer = (f) => ({ id: f.id, name: f.name, parents: [f.parent], sha256Checksum: sha(head(f).body), version: f.version, head: head(f).id });
+  const answer = (f) => ({ id: f.id, name: f.name, parents: [f.parent], sha: sha(head(f).body), version: f.version, head: head(f).id });
   const writer = answering({
     create: async (parent, name, blob) => { const body = await blob.text(); return asked(() => answer(add({ parent, name, body })))(); },
     replace: async (id, blob) => { const body = await blob.text(); return asked(() => { const f = of(id); f.version++; f.revisions.push({ id: `r${f.revisions.length + 1}`, body, by: inTab.getStore() }); return answer(f); })(); },

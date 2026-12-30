@@ -667,7 +667,7 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
     if (indexFile) await over(indexFile, doc);
     else {
       const made = await writer.create(root, IMAGES, new Blob([indexBody], { type: "application/json" })).orThrow();
-      indexFile = made.id; keepCopy({ ...made, sha: made.sha256Checksum }, indexBody); await shared(writer, root, indexFile);
+      indexFile = made.id; keepCopy(made, indexBody); await shared(writer, root, indexFile);
       items.push({ id: indexFile, name: IMAGES, folder: false });
     }
   }
@@ -684,7 +684,7 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
   } }
   else {
     const made = await writer.create(root, SETTINGS, json(doc)).orThrow();
-    file = { id: made.id, name: SETTINGS, folder: false }; keepCopy({ ...made, sha: made.sha256Checksum }, JSON.stringify(doc, null, 1));
+    file = { id: made.id, name: SETTINGS, folder: false }; keepCopy(made, JSON.stringify(doc, null, 1));
     madeBy(writer).set(file.id, true); items.push(file);
   }
   if (gone) return "gone";

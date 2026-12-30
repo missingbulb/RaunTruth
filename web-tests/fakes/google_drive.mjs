@@ -26,6 +26,8 @@
 //     drive.viewOnly is refused so always
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
+//   drive.limit = null | "userRateLimitExceeded" | ...; every call refused 403 for that reason, as Google refuses one past a limit
+//     of its own; in a batch request, each of its calls, the request itself answered
 //   drive.fails = (call) => false;                     true: that call alone not answering, a failed request, as the
 //     network or Google may fail one request among many
 //   drive.checksums = false;                           no SHA-256 for any file, as Drive gives none for some
@@ -116,7 +118,7 @@ function makeDrive() {
     get: (id) => drive.files.find((f) => f.id === id),
     // whether Drive's bin holds f, put there itself or with a folder above it
     binned: (f) => { for (let g = f; g; g = drive.get(g.parent)) if (g.trashed) return true; return false; },
-    outage: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
+    outage: null, limit: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
       const f = { id, name, parent, folder: true, access, mine, props: {}, revisions: [], createdTime: tick(), modified: tick() };
@@ -384,7 +386,9 @@ export function driveAnswers(drive, google) {
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
       if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details") || drive.fails(call)) return null;
-      const answered = await answer(req, call);
+      const answered = drive.limit && call.kind !== "batch"
+        ? { status: 403, headers: CORS, contentType: "application/json", body: JSON.stringify({ error: { code: 403, message: "Limit Exceeded", errors: [{ domain: "usageLimits", reason: drive.limit, message: "Limit Exceeded" }] } }) }
+        : await answer(req, call);
       call.status = answered?.status ?? null;
       return answered;
     } finally {

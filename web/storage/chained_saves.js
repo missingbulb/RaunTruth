@@ -205,8 +205,8 @@ export async function putOver({ history, writer, copy, doc, saving, onEdited, at
   let w;
   // one the store refused is over; one it did not answer may be in the file all the same, and stays noted
   try { w = await writer.replace(id, blob(text), { onEdited }).orThrow(); } catch (e) { if (refusalOf(e).kind !== "unknown") settled(); throw e; }
-  if (w.version == null || !w.head) { settled(); return { counts: true, copy: null, sha: w.sha256Checksum ?? null }; }
-  const mine = w.head, sha = w.sha256Checksum ?? null;
+  if (w.version == null || !w.head) { settled(); return { counts: true, copy: null, sha: w.sha ?? null }; }
+  const mine = w.head, sha = w.sha ?? null;
   if (copy.version != null && w.version === copy.version + 1) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, sha }; }
   try {
     const past = historyOf(history, id);

@@ -180,8 +180,8 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
       if (!id && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
       const text = areasText(doc), blob = new Blob([text], { type: "application/json" });
       if (!id || !copy) {
-        const w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob)).orThrow(), sha = w.sha256Checksum ?? null;
-        found.set(place, w.id); keepCopy({ ...w, sha }, text);
+        const w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob)).orThrow(), sha = w.sha ?? null;
+        found.set(place, w.id); keepCopy(w, text);
         if (sha) held.set(w.id, { sha, doc });
         return { file: { id: w.id, sha, modified: null }, doc };
       }

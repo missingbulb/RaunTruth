@@ -26,7 +26,7 @@ function store() {
   const files = [], add = (f) => { const g = { id: `id${n++}${its}`, modified: new Date(clock += 1000).toISOString(), past: [], ...f }; files.push(g); return g; };
   const of = (id) => files.find((f) => f.id === id), item = (f) => ({ id: f.id, name: f.name, folder: false, modified: f.modified, ...told(f) });
   const told = (f) => ({ sha: createHash("sha256").update(f.body).digest("hex"), version: f.past.length + 1, head: `r${f.past.length + 1}` });
-  const wrote = (f) => { const { sha, ...seen } = told(f); return { id: f.id, name: f.name, parents: [f.parent], sha256Checksum: sha, ...seen }; };
+  const wrote = (f) => { const { sha, ...seen } = told(f); return { id: f.id, name: f.name, parents: [f.parent], sha, ...seen }; };
   const reader = {
     all: async (folder) => files.filter((f) => f.parent === folder).map(item),
     named: async (folder, names) => files.filter((f) => f.parent === folder && names.includes(f.name)).map(item),

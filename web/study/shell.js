@@ -32,7 +32,7 @@ import { imageMenus } from "./image/image_menus.js";
 import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
-import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
+import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { UNDER_WAY } from "../storage/chained_saves.js";
 import { STORE_CODES } from "../base/log_codes.js";
@@ -208,8 +208,10 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, say: (text, err, more) => status(text, err, more) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
-const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
+const flickers = flicker({ $, why: remote.access.why, readJSON, writeJSON });
 const signIn = account({
+  access: remote.access,
+  tells: (kind, v) => log.add(STORE_CODES[kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
@@ -1082,7 +1084,7 @@ const OWN_SETTINGS = {
   [SEEN_VERSION]: "Version you saw last",
   [MEMORY_TIP]: "Low-memory popup turned off",
   [UPDATE_BUBBLE]: "Popup after updates turned off",
-  [SIGNED_IN]: SIGNED_IN_LABEL,
+  [SIGNED_IN]: `${SIGNED_IN_LABEL}, and ${remote.access.kept}`,
   [UNDER_WAY]: `Saves to ${remote.label} under way, to finish one that was cut short`,
   [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`,
   [GT_SAVED]: `The images you saved an annotation of in each study`,
@@ -1584,8 +1586,9 @@ function foldable() {
   });
   unfoldFirst();
 }
-// the words for the project among the empty viewer's tips (req/shell/image/idle)
+// who a study is shared with, and the words for the project, among the empty viewer's tips (req/shell/image/idle)
 addTips([
+  { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, submits models to it or manages it is decided by sharing its ${remote.label} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);

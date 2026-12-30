@@ -802,7 +802,7 @@ export function dataMode(ctx) {
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+            const fid = f ? f.id : saved.id, sha = saved?.sha || null;
             named = { id: fid, sha }; between = "between" in saved && !!saved.between;
             place.namePreviews(n.id, fid, sha);
           });
@@ -884,7 +884,7 @@ export function dataMode(ctx) {
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       const id = file ? file.id : saved.id;
       place.nameSummary(n.id, id);
-      if (listed) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha256Checksum ?? listed.sha });
+      if (listed) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha });
       return { id, created: !s?.summaryFiles?.[n.id], entries, between: "between" in saved && !!saved.between };
     });
     if (!made.between || again >= REMAKES) return made;

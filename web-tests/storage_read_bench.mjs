@@ -59,8 +59,8 @@ export const SCENARIOS = {
   "the Study Directory's read of every root": (n) => {
     const studies = Array.from({ length: n }, (_, k) => ({ id: `study${n}.${k}`, root: on.folder(`Listed root ${n}.${k}`).public().saysStudy({ title: `Study ${k}`, stage: "Develop" }).id }));
     return async () => {
-      const answers = await store.batched(studies.map((s) => dir.listing(store, s.root))).orThrow();
-      return dir.refreshed({ remote: store, studies, answers, copy: {}, signedIn: true });
+      const answers = await store.namedIn(studies.map((s) => dir.listing(s.root))).orThrow();
+      return dir.refreshed({ remote: store, studies, answers: answers.named, copy: {}, signedIn: true });
     };
   },
 };

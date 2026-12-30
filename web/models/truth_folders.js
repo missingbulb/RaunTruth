@@ -16,7 +16,7 @@ import { modelName, repeated } from "../formats/image_names.js";
 
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null, version?: number | null, head?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
-/** @typedef {{id: string, sha256Checksum?: string | null, between?: boolean}} Written */
+/** @typedef {{id: string, sha?: string | null, between?: boolean}} Written */
 /** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: {version?: number | null, head?: string | null}}): Pending<ReadOutcome<Written>>}} ModelWriter */
 /** @typedef {{name: string, [key: string]: unknown}} NamedImage */
 /** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
@@ -128,7 +128,7 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
   }
   const onEdited = over ? override("the person was shown the other model and chose to save over it") : refuse({ history: known });
   const r = there ? await writer.replace(there.id, file, { onEdited, keepForever: true, ...(over ? {} : { since: { version: there.version, head: there.head } }) }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
-  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null, clashed: !!r?.between };
+  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha ?? null, clashed: !!r?.between };
 }
 
 // A batch run's document written as the image's model in its folder where it has none, or over the one there where over is set
