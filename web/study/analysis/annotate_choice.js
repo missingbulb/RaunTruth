@@ -14,7 +14,6 @@ import { html } from "../../base/dom.js";
  * @property {{saved: string, count: number, common: string | null} | null} draft
  * @property {{id?: string, sha?: string | null, locked: boolean, ask?: boolean} | null} common
  * @property {string | null} viewing
- * @property {string} say
  * @property {boolean} model
  */
 
@@ -53,7 +52,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
     // store's model of the image, {sha, locked}, or null where there is none or it is not known, viewing: the
-    // line saying which analysis is shown read-only, or null, say: a line of the mode, or "", model: a model on view}
+    // line saying which analysis is shown read-only, or null, model: a model on view}
     /** @param {ChoiceView} v */
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
@@ -74,7 +73,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       put(badge, { hidden: !v.common?.locked }); redrawHTML(badge, v.common?.locked ? lockIcon(html) : html``);
       title(load, has ? `Load Common Model: the image's model on ${remote.short}${v.common?.locked ? ", locked by the study's owner" : ""}`
         : "Load from File: an analysis file of this image from this computer");
-      const say = v.annotating ? v.say : v.viewing;
+      const say = v.annotating ? null : v.viewing;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
       put($("#annotate-box"), { hidden: !v.shown || ((v.annotating || v.model) && !say) });
       put($("#annotate-say"), { hidden: !say, textContent: say || "" });
