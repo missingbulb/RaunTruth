@@ -68,13 +68,13 @@ func TestAnImportUpTheLayersIsFound(t *testing.T) {
 		"web/shell/header.js":      "import { v } from \"../study/image/viewer2d.js\";\nimport { s } from \"../study-management/setup.js\";\n",
 	})
 	want(t, got,
-		`^web/base/pending\.js:1 .*web/storage/drive\.js.*web/base/ may not reach`,
+		`^web/base/pending\.js:1 .*web/storage/files\.js.*web/base/ may not reach`,
 		`^web/base/pending\.js:2 .*web/config\.js.*web/base/ may not reach`,
 		`^web/formats/tiff_file\.js:1 .*web/base/pending\.js.*web/formats/ may not reach`,
 		`^web/models/lock\.js:1 .*web/base/pending\.js.*web/models/ may not reach`,
 		`^web/shell/header\.js:1 .*web/study/image/viewer2d\.js.*web/shell/ may not reach`,
 		`^web/shell/header\.js:2 .*web/study-management/setup\.js.*web/shell/ may not reach`,
-		`^web/storage/drive\.js:1 .*web/models/lock\.js.*web/storage/ may not reach`,
+		`^web/storage/files\.js:1 .*web/models/lock\.js.*web/storage/ may not reach`,
 	)
 }
 
@@ -85,7 +85,7 @@ func TestAScriptInAFolderTheLayeringDoesNotNameIsFound(t *testing.T) {
 		"web/guide-shots/a.json": "{}\n",
 		"studies/x/web/x.js":     "import { d } from \"../../../web/helpers/drive.js\";\n",
 	})
-	want(t, got, `^web/helpers/drive\.js:0 .*sits in a folder under web/ the layering does not name`)
+	want(t, got, `^web/helpers/files\.js:0 .*sits in a folder under web/ the layering does not name`)
 }
 
 func TestAListedCrossingPassesAndOneNoLongerMadeIsFound(t *testing.T) {
