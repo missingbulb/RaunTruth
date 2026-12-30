@@ -39,6 +39,11 @@ import { throttle } from "./drive_throttle.js";
  * @typedef {Ok<T> | Unknown} AskOutcome
  */
 /**
+ * How far a file had come when the store answered of it: version, a number that grows with every change of the file, and head, the id of
+ * the revision holding its contents; each null where the store gave none
+ * @typedef {{ version?: number | null, head?: string | null }} Seen
+ */
+/**
  * What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js)
  * @template T
  * @typedef {Ok<T> | Missing | Denied | Unknown} WriteOutcome
@@ -52,12 +57,12 @@ import { throttle } from "./drive_throttle.js";
  * @typedef {(name: string) => void} OnStart
  * @typedef {(buffer: ArrayBuffer, got: number, total: number | null) => void} OnChunk
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
- * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
- * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
+ * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null } & Seen} StoreItem
+ * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null } & Seen} NamedEntry
  * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[], nextPageToken?: string }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
  * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
- * @typedef {{ id: string, sha256Checksum?: string }} Written
+ * @typedef {{ id: string, sha256Checksum?: string, name?: string, parents?: string[] } & Seen} Written
  * @typedef {"write" | "view" | "unpermitted" | null} Access
  * @typedef {{ kind: string, id: string, name?: string, folder?: string | null }} StoreSource
  * @typedef {{ opens: boolean, root: string | null, thumbs: string | null }} StoreStudy
@@ -69,7 +74,7 @@ import { throttle } from "./drive_throttle.js";
 /** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
 /**
  * A file as Drive's API answers it, of the fields asked
- * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string>, lastModifyingUser?: { displayName?: string } }} DriveFile
+ * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string>, lastModifyingUser?: { displayName?: string }, version?: string, headRevisionId?: string }} DriveFile
  */
 
 const GOOGLE = (window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {};
@@ -114,6 +119,12 @@ const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`
 // what: what would be binned, the file or the folder it went into
 /** @template {{ trashed?: boolean }} W @param {W} w @param {string} what @returns {W} */
 const unbinned = (w, what) => { if (w.trashed) throw binned(what); return w; };
+// how far a file had come, of Drive's answer
+/** @param {{ version?: string, headRevisionId?: string }} f @returns {{ version: number | null, head: string | null }} */
+const seen = (f) => ({ version: f.version == null ? null : Number(f.version), head: f.headRevisionId ?? null });
+/** @typedef {{ id: string, sha256Checksum?: string, trashed?: boolean, name?: string, parents?: string[], version?: string, headRevisionId?: string }} WroteAnswer */
+/** @param {WroteAnswer} w @param {string} what @returns {Written} */
+const wrote = (w, what) => { const { trashed, version, headRevisionId, ...rest } = unbinned(w, what); void trashed; return { ...rest, ...seen({ version, headRevisionId }) }; };
 // Drive's batch endpoint, and the calls it takes in one request
 const BATCH = "https://www.googleapis.com/batch/drive/v3", BATCH_CALLS = 100;
 
@@ -430,11 +441,12 @@ export const remote = (() => {
   // read the refusal: a download that fails while the file's details still answer is that, an Error with
   // throttled set, the store's wait begun (req/shell/drive/throttle)
   const throttled = () => { throttle(); return Object.assign(new Error(THROTTLING), { throttled: true }); };
-  /** @param {string} id @param {RequestInit} [init] @param {boolean} [missing] */
-  async function download(id, init = {}, missing = false) {
+  // revision: the one of its revisions to download, for none the file as it is
+  /** @param {string} id @param {RequestInit} [init] @param {boolean} [missing] @param {string} [revision] */
+  async function download(id, init = {}, missing = false, revision) {
     const at = `${API}/${encodeURIComponent(id)}`;
     let r;
-    try { r = await get(`${at}?alt=media`, init, missing); } catch (e) {
+    try { r = await get(`${at}${revision === undefined ? "" : `/revisions/${encodeURIComponent(revision)}`}?alt=media`, init, missing); } catch (e) {
       if (/** @type {Error} */ (e).name !== "AbortError" && (await get(`${at}?fields=id`, { signal: init.signal }).then((d) => d.ok, () => false))) throw throttled();
       throw e;
     }
@@ -590,12 +602,12 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names */
   const namedQuery = (folder, names) => {
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
-    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=nextPageToken,files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
+    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=nextPageToken,files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName),version,headRevisionId)&pageSize=100`;
   };
   // the entries a listing's files hold, of those names, as named gives them
   /** @param {DriveFile[]} files @param {readonly string[]} names @returns {NamedEntry[]} */
   const namedEntries = (files, names) => files.filter((f) => names.includes(f.name))
-    .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null, sha: f.sha256Checksum || null, by: f.lastModifyingUser?.displayName || null }));
+    .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null, sha: f.sha256Checksum || null, by: f.lastModifyingUser?.displayName || null, ...seen(f) }));
   // [{id, name, folder, modified, sha, by}] the folder's entries of those names, whatever their kind: one request, the search narrowed to the
   // names; sha the file's SHA-256 where the store gives one, else null; by the name of who last changed it, where the store says
   /** @param {string} folder @param {readonly string[]} names @returns {Promise<NamedEntry[]>} */
@@ -611,9 +623,24 @@ export const remote = (() => {
   async function all(id, { pictures = false } = {}) {
     need();
     const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
-    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder");
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties,version,headRevisionId${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder");
     return files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
-      size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f) }));
+      size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f), ...seen(f) }));
+  }
+
+  // the ids of the revisions Drive keeps of a file, oldest first, the one it holds now last; a long history may lack its oldest
+  /** @param {string} id @returns {Promise<string[]>} */
+  async function revisions(id) {
+    if (!signedIn()) throw new Error(SIGNED_OUT);
+    const all = /** @type {{ id: string }[]} */ (await everyPage(async (u) => { const r = await get(u); if (!r.ok) throw refused(r, "file"); return r.json(); },
+      `${API}/${encodeURIComponent(id)}/revisions?fields=${encodeURIComponent("nextPageToken,revisions(id)")}&pageSize=1000`, { key: "revisions" }));
+    return all.map((r) => r.id);
+  }
+  // what a file held at one of its revisions
+  /** @param {string} id @param {string} revision @returns {Promise<ArrayBuffer>} */
+  async function revision(id, revision) {
+    if (!signedIn()) throw new Error(SIGNED_OUT);
+    return (await download(id, {}, false, revision)).arrayBuffer();
   }
 
   // whether the signed-in user may add files to each folder of ids, as Drive answers their token, all asked in one batch
@@ -788,7 +815,7 @@ export const remote = (() => {
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
       async create(parent, name, blob) {
         const upload = await multipart({ name, parents: [parent], appProperties: MINE }, blob, blob.type || "application/octet-stream");
-        return unbinned(await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum,trashed&supportsAllDrives=true`, { method: "POST", ...upload })).json(), "folder");
+        return wrote(await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true`, { method: "POST", ...upload })).json(), "folder");
       },
       // a new folder in folder parent, the page's own: its id
       /** @param {string} parent @param {string} name @returns {Promise<string>} */
@@ -807,7 +834,7 @@ export const remote = (() => {
       // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
       /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
       async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => unbinned(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
+        return picked(id, async () => wrote(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,name,parents,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
       },
       // public properties set on a file the page made, which a reader with no sign-in sees too
       /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */
@@ -886,6 +913,7 @@ export const remote = (() => {
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
     named: answering("store read named", named), batched: answering("store read batched", batched), batch: answering("store read batch", batch),
     name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
+    revisions: answering("store read revisions", revisions), revision: answering("store read revision", revision),
     permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),
     canWrite: answering("store read canWrite", canWrite),
     ready: !!key, received: () => received,

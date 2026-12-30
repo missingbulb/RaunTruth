@@ -24,7 +24,7 @@ import { truthReader } from "../../shell/truth_reader.js";
  * @typedef {({locked: true, refused?: undefined, moved?: undefined, doc?: undefined}
  *   | {refused: "repeated", locked?: undefined, moved?: undefined, doc?: undefined}
  *   | {moved: Moved["moved"], locked?: undefined, refused?: undefined, doc?: undefined}
- *   | {doc: ModelDoc, key: string, sha: string | null, id: string, locked?: undefined, refused?: undefined, moved?: undefined}) & {stage: string | null}} SaveResult
+ *   | {doc: ModelDoc, key: string, sha: string | null, id: string, clashed: boolean, locked?: undefined, refused?: undefined, moved?: undefined}) & {stage: string | null}} SaveResult
  */
 
 const SAY = {
@@ -164,7 +164,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     },
     // the study's document written beside the image as its model, the image open or im, an image {name, sha256, source} a save waiting
     // on this device is for; known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha, id} once
-    // written, doc as written, sha the file's SHA-256 or null, id the model's file; {moved} where the store holds newer work, which is left as it is
+    // written, doc as written, sha the file's SHA-256 or null, id the model's file, clashed as saveModel says it; {moved} where the store holds newer work, which is left as it is
     // unless over, the person's choice to replace it (truth_folders.js saveModel);
     // {locked: true} where the study file, read afresh first, says its owner locked the image's model (req/shell/extractions/lock);
     // {refused: "repeated"} where another image in its folder shares its name (req/shell/extractions/unique-names); each with
@@ -203,10 +203,10 @@ export function truthTagger({ account, remote, place, image, on, may }) {
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(/** @type {StoreSource} */ (im.source)) } };
       const folder = await folderOfImage(im);
       if (!folder) throw Object.assign(new Error("the image's folder is not known"), { status: 400 });
-      /** @type {(Refused & {moved?: undefined}) | (Moved & {refused?: undefined}) | {id: string, key: string, sha: string | null, refused?: undefined, moved?: undefined}} */
+      /** @type {(Refused & {moved?: undefined}) | (Moved & {refused?: undefined}) | {id: string, key: string, sha: string | null, clashed: boolean, refused?: undefined, moved?: undefined}} */
       const r = await saveModel({ reader, writer, folder, image: { name: im.name, sha256: im.sha256 }, names: await namesIn(folder, im), doc: full, known, columns, over });
       if (r.refused) return { refused: r.refused, stage };
-      return r.moved ? { moved: r.moved, stage } : { doc: full, key: r.key, sha: r.sha, id: r.id, stage };
+      return r.moved ? { moved: r.moved, stage } : { doc: full, key: r.key, sha: r.sha, id: r.id, clashed: r.clashed, stage };
     },
   };
 }

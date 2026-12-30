@@ -6,6 +6,7 @@
 "use strict";
 import { areasName, repeated } from "../formats/image_names.js";
 import { Answer, Pending, ok, refusalOf } from "./outcomes.js";
+import { TRIES, beginSave, copyFrom, copyOf, countingCopy, dropCopy, keepCopy, putOver, setCopy } from "./chained_saves.js";
 
 export const AREAS_FORMAT = "rauntruth-areas/1";
 const KINDS = /** @type {const} */ (["damaged", "interest"]);
@@ -14,8 +15,8 @@ const KINDS = /** @type {const} */ (["damaged", "interest"]);
 /** @typedef {number[][]} Outline */
 /** @typedef {{outline: Outline, by?: string, at?: string, [key: string]: unknown}} Area */
 /** @typedef {{format: string, image?: {name: string, sha256?: string}, damaged: Area[], interest: Area[], [key: string]: unknown}} AreasDoc */
-/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} AreasEntry */
-/** @typedef {{named(folder: string, names: string[]): Promise<AreasEntry[]>, text(id: string): Promise<string>, fresh?: AreasReader}} AreasReader */
+/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null, version?: number | null, head?: string | null}} AreasEntry */
+/** @typedef {{named(folder: string, names: string[]): Promise<AreasEntry[]>, text(id: string): Promise<string>, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, fresh?: AreasReader}} AreasReader */
 /** @typedef {Pick<import("./study_root.js").RootWriter, "create" | "replace">} AreasWriter */
 /** @typedef {{file: AreasFile | null, doc: AreasDoc} | {refused: "repeated"}} AreasSaved */
 /** @typedef {import("./study_root.js").SaveOutcome<AreasSaved>} AreasOutcome */
@@ -122,15 +123,20 @@ export async function readAreas({ reader, folder, image, names }) {
   const f = await fileOf(reader, folder, image);
   if (!f) return { file: null, doc: empty() };
   const had = held.get(f.id);
-  if (had && f.sha && had.sha === f.sha) return { file: fileEntry(f), doc: had.doc };
-  const doc = parseAreas(await reader.text(f.id));
+  if (had && f.sha && had.sha === f.sha) {
+    const copy = await copyOf(f.id);
+    if (copy) keepCopy(f, copy.text);
+    return { file: fileEntry(f), doc: had.doc };
+  }
+  const text = await reader.text(f.id), doc = parseAreas(text);
+  keepCopy(f, text);
   if (f.sha) held.set(f.id, { sha: f.sha, doc });
   return { file: fileEntry(f), doc };
 }
 
-// The change applied to the image's areas file as it is now, read afresh, and written back, {file, doc}; the file is made only
-// where the change leaves an area in it, else nothing is written and file is null. The last write wins; the store keeps the one
-// replaced as a past version. {refused: "repeated"}, nothing asked or written, where another of names shares the image's name.
+// The change applied to the image's areas file and written, {file, doc}: to the copy this visit holds, nothing read first, and again to
+// what another device saved meanwhile where the check after the write finds one (req/shell/drive/save-check); to the file as it is now
+// where the visit holds none. The file is made only where the change leaves an area in it, else nothing is written and file is null. {refused: "repeated"}, nothing asked or written, where another of names shares the image's name.
 // Answers an outcome (req/shell/drive/outcomes), the read's or the write's that failed.
 /**
  * @param {object} save
@@ -149,17 +155,47 @@ export const saveAreas = (save) => new Pending(areasWrite(save).then((v) => new 
 async function areasWrite({ reader, writer, folder, image, names, change, onEdited }) {
   if (repeated(names).includes(image.name)) return { refused: "repeated" };
   reader = reader.fresh ?? reader;
-  // the file this visit last found there is read at once with the look for it, and used where that finds the same one
-  const id = found.get(at(folder, image)), text = id ? reader.text(id) : null;
-  text?.catch(() => {});
-  const f = await fileOf(reader, folder, image);
-  const was = f ? areasToChange(await (text && f.id === id ? text : reader.text(f.id)), f.name) : empty();
-  const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
-  if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
-  const blob = new Blob([areasText(doc)], { type: "application/json" });
-  const w = await (f ? writer.replace(f.id, blob, { onEdited }) : writer.create(folder, areasName(image.name), blob)).orThrow();
-  const sha = w.sha256Checksum ?? null;
-  found.set(at(folder, image), w.id);
-  if (sha) held.set(w.id, { sha, doc });
-  return { file: { id: w.id, sha, modified: null }, doc };
+  const name = areasName(image.name), place = at(folder, image), about = { image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
+  const saving = beginSave();
+  try {
+    let id = found.get(place), copy = id && reader.revisions ? await copyOf(id) : null, written = false;
+    for (let k = 0; k < TRIES; k++) {
+      let was = empty();
+      if (copy) was = areasToChange(copy.text, name);
+      else {
+        // the file this visit last found there is read at once with the look for it, and used where that finds the same one
+        const text = id ? reader.text(id) : null;
+        text?.catch(() => {});
+        const f = await fileOf(reader, folder, image), now = f ? await (text && f.id === id ? text : reader.text(f.id)) : null;
+        if (f && now != null) { was = areasToChange(now, f.name); keepCopy(f, now); }
+        id = f?.id; copy = f && now != null && reader.revisions ? await copyFrom(f, now) : null;
+        // answered at another moment than its listing: read again
+        if (f?.head && f.sha && reader.revisions && !copy) continue;
+      }
+      if (copy && !copy.sound) {
+        copy = await countingCopy(/** @type {import("./chained_saves.js").History} */ (reader), copy);
+        was = areasToChange(copy.text, name);
+      }
+      const doc = { ...change(was), ...about };
+      if (!id && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
+      const text = areasText(doc), blob = new Blob([text], { type: "application/json" });
+      if (!id || !copy) {
+        const w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob)).orThrow(), sha = w.sha256Checksum ?? null;
+        found.set(place, w.id); keepCopy({ ...w, sha }, text);
+        if (sha) held.set(w.id, { sha, doc });
+        return { file: { id: w.id, sha, modified: null }, doc };
+      }
+      let put;
+      try { put = await putOver({ history: /** @type {import("./chained_saves.js").History} */ (reader), writer, copy, doc, saving, onEdited, at: { name, folder } }); } catch (e) {
+        // a copy of a file since deleted: what is there now is read
+        if (written || refusalOf(e).kind !== "missing") throw e;
+        put = null;
+      }
+      if (!put || "elsewhere" in put) { dropCopy(id); held.delete(id); found.delete(place); id = undefined; copy = null; continue; }
+      written = true; setCopy(id, put.copy);
+      if (put.counts) { if (put.sha) held.set(id, { sha: put.sha, doc }); else held.delete(id); return { file: { id, sha: put.sha, modified: null }, doc }; }
+      copy = put.copy;
+    }
+    throw new Error("Others were marking the image at the same moment, again and again. Try again.");
+  } finally { saving.end(); }
 }

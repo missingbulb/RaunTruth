@@ -8,7 +8,7 @@
  * @typedef {{ policy: "refuse", seen: S }} Refuse
  */
 /**
- * The change is made to the file as it is now. For a change that names one thing (a tag, a folder, a mark) and is right
+ * The change is made to the page's copy of the file, and again to what another saved meanwhile. For a change that names one thing (a tag, a folder, a mark) and is right
  * whatever else the file holds; why: what makes this one so
  * @typedef {{ policy: "reapply", why: string }} Reapply
  */

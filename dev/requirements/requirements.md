@@ -618,7 +618,8 @@ nobody has decided: what the page does there is not a requirement yet.
   areas." (approved by the owner on 2026-12-17). Test: `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-17. An area marked or removed is written to the image's areas file
-  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: read afresh, changed and written back,
+  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: changed, written and checked
+  (`req/shell/drive/save-check`),
   shown at once, put back where the write fails, and shown as written once it is in, so an area another person added
   meanwhile appears. The image's tags and description stay in the study file's tags and its index entry, in one write, as
   below. Test: `web-tests/test_image_study_data_page.py`, `web-tests/test_shared_writes_page.py`.
@@ -1381,6 +1382,40 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
+- `req/shell/drive/save-check` After a save, the file's version says whether someone else saved it at the same moment,
+  and what then happens is set for each file.
+  <details>
+
+  Set by the owner on 2026-12-30: "switch to immediate update and check if the version moved more than expected, and
+  deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
+  the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
+  more, the file's revision history is listed: the revision before the save the one it was made from, nothing was
+  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
+  approved it:
+
+  - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
+    nothing read. On a clash the other's version is downloaded from the history and the one change made on it. A
+    change that finds nothing to do in the copy reads the file before it says so.
+  - **A folder's previews, its model summary**: written, then checked; on a clash made again from the folder as it is.
+  - **A study's settings, its stage, an image's description**: read before the write, as before, and checked after
+    it. Where the other changed the same value, theirs stands in the file and the person is told; where they changed
+    something else in the file, both stay.
+  - **A model**: read before the write, and checked after it. On a clash nothing is merged or taken back: the
+    person's is the current one, they are told so, and that the other's is in the file's version history.
+
+  A study's settings, index and areas files say, under `made_from`, which revision they were made from, so that every
+  device reads from the history alone which saves count: one that was made from the last that counts. A file changed by
+  another program, or by a page of before this one, counts as it is: the words of `made_from` hold a sum of the file
+  they were written with, and say nothing of another. Whoever's does
+  not makes its own change again, so each device answers for its own change and no two repair the same one. Before a
+  write the page notes on the device the file's and the revision's ids, and nothing of what is saved; a tab closed
+  before its check is thus finished by the next study page opened there for someone who may save. A save made over and
+  over beside others' gives up after twelve times, and says so. How far each version moved past one is in the console,
+  so that real use shows how often Google moves it by more with no one else saving. The two calls this adds, a file's
+  list of revisions and one revision's download, go out only then and for a save cut short (approved by the owner on
+  2026-12-30). Test: `web-tests/test_saves_crossing.py`, `web-tests/test_saves_checked.py`,
+  `web-tests/test_saves_meeting.py`.
+  </details>
 - `req/shell/drive/save-policy` Every save says what it does with a file edited elsewhere since the page read it.
   <details>
 
@@ -1393,7 +1428,8 @@ nobody has decided: what the page does there is not a requirement yet.
     longer holds what they saw, and the page says so. A study's settings and its stage, an image's description,
     and a model, which is never merged (`req/shell/extractions/save-safe`).
   - **Reapply**, only for a change that names one thing (a tag, a folder, an area, a lock, a request for a
-    model) and is right whatever else the file holds: made to the file as the save reads it.
+    model) and is right whatever else the file holds: made to the page's own copy of the file, and made again on
+    another's save where the check after the write finds one (`req/shell/drive/save-check`).
   - **Rebuild**, for a file made whole from others: the study index, a folder's previews, a folder's model
     summary.
   - **Override**, written over whatever is there, only in a file the owner allows, listed with their word under
@@ -1403,11 +1439,11 @@ nobody has decided: what the page does there is not a requirement yet.
   A description refused is told with the one the study holds, and what was typed stays in its field; changed
   again, it is saved over that one. A new study's file is never written over one made in its root meanwhile.
   Google Drive offers no write that depends on what a file holds, so an edit that lands between a save's read
-  and its write is still lost. Every change that is reapplied is tested against every other: a device whose copy is
-  out of date leaves in the files what one that read them afresh would. A save's reads (the root's listing, the
-  settings and the index file, or the look for an areas file and its text) are sent together where the visit knows the
-  files, always reading them afresh: Google does not say how old a listing may be, so a file's checksum in one is no
-  proof that a kept copy is current. Test: `web-tests/test_saves_meeting.py`, `web-tests/test_study_root.py`,
+  and its write is found after it (`req/shell/drive/save-check`). Every change that is reapplied is tested against
+  every other: a device whose copy is out of date leaves in the files what one that read them afresh would. Where a
+  save does read first, its reads (the root's listing, the settings and the index file, or the look for an areas file
+  and its text) are sent together where the visit knows the files.
+  Test: `web-tests/test_saves_meeting.py`, `web-tests/test_study_root.py`,
   `web-tests/test_image_areas.py`, `web-tests/test_store_census.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
@@ -1752,9 +1788,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-30: the summary is written with nothing read first, neither it nor the settings
   file, as it is made of the models alone. The entries are those the visit opened with and those of the models it
-  reads; where the visit could not read the summary, every model is read and it is made whole again. An entry
-  another device wrote in between is found missing or older than its model at the next opening, and that model is
-  read again. Test: `web-tests/test_setup_images_page.py`, `web-tests/test_data_mode_page.py`.
+  reads; where the visit could not read the summary, every model is read and it is made whole again. Where another
+  device wrote it in between, the folder is listed again and what is missing is read
+  (`req/shell/drive/save-check`). Test: `web-tests/test_setup_images_page.py`, `web-tests/test_data_mode_page.py`.
 
   Changed by the owner on 2026-12-16: "Updating models sounds like a banal, quick action that the app can do at will.
   No approval needed, no button, no clicks. Just update." Study Setup, opening a study for one the store lets write a

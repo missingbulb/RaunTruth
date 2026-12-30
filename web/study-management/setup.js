@@ -205,7 +205,7 @@ async function readRoles() {
     ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
   if (slot) $("#setup-note").hidden = false;
   return place.roles().settle("setup.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); return value; },
+    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); if (value.tagger) work.during(place.finishCutShort(sd), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); slot?.failed(error); return { ...last(), failed: true }; },
   });
 }

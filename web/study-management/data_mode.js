@@ -84,6 +84,8 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
  */
 
 const MAX_FOLDERS = 200;
+// how often a file made of a folder is made again where someone else keeps saving it at the same moment
+const REMAKES = 3;
 // the tag the Hide of before gave the images selected, with a hide rule naming it, which the rules' end takes off (req/shell/data/hidden)
 const HIDDEN = "hidden";
 // what each access means beside a folder, by the store's label; why: the error that kept a "failed" one from being read
@@ -756,7 +758,10 @@ export function dataMode(ctx) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
     // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
-    return ctx.working(btn, async () => {
+    let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+    const count = { made: 0, kept: 0 };
+    // again: how often the previews were made again, from the folder as it is, someone else having saved them meanwhile (req/shell/drive/save-check)
+    const run = async (again = 0) => {
       pressing.add(id);
       /** @param {string} t @param {boolean} [err] */
       const tell = (t, err) => say(id, t, err);
@@ -771,7 +776,8 @@ export function dataMode(ctx) {
         if (!ours) return tell(`This folder's previews file, ${/** @type {{ name: string }} */ (f).name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
         const pv = f ? await ctx.folderPreviews(n, f) : null, all = (await catching.get(n.id), states(n, pv)), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
         const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
-        let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+        const since = f ? n.files.find((x) => x.id === f.id) : null;
+        let between = false;
         if (todo.length) {
           for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await /** @type {Previews} */ (pv).pages(s.entry) });
           for (const [k, s] of todo.entries()) {
@@ -790,16 +796,18 @@ export function dataMode(ctx) {
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
           await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
             const saved = f
-              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images") }).settle("data.previews-replace", {
+              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images"), since }).settle("data.previews-replace", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
             const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
-            named = { id: fid, sha };
+            named = { id: fid, sha }; between = "between" in saved && !!saved.between;
             place.namePreviews(n.id, fid, sha);
           });
+          count.made += made.length; count.kept = kept.length;
+          if (between && again < REMAKES) return run(again + 1);
         }
         const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
         // what the settings file does not name yet is named in one ordinary write
@@ -817,7 +825,7 @@ export function dataMode(ctx) {
         list.forget();
         ctx.setup?.imagesRead();
         const parts = [];
-        if (todo.length || !wanted.read.length) parts.push(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept`);
+        if (named || !wanted.read.length) parts.push(`${count.made} preview${count.made === 1 ? "" : "s"} made, ${count.kept} kept`);
         if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
         pressing.delete(id);
         draw();
@@ -825,18 +833,19 @@ export function dataMode(ctx) {
       } catch (e) {
         tell(/** @type {Error} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
-    })?.then(draw);
+    };
+    return ctx.working(btn, () => run())?.then(draw);
   }
   // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
-  // the file there is not the page's
+  // the file there is not the page's; made again from the folder as it is where someone else saved it meanwhile (req/shell/drive/save-check)
   /**
    * @param {FolderNode} n
    * @param {SummaryWork} wanted
    * @param {(t: string, err?: boolean) => void} tell
-   * @param {{ quiet?: boolean }} [o] quiet: written with nothing said once it is in, as no one asked for it
+   * @param {{ quiet?: boolean, again?: number }} [o] quiet: written with nothing said once it is in, as no one asked for it; again: how often it was made again
    * @returns {Promise<{ id: string, created: boolean, entries: Record<string, SummaryEntry | undefined> } | false>}
    */
-  async function updateSummary(n, wanted, tell, { quiet = false } = {}) {
+  async function updateSummary(n, wanted, tell, { quiet = false, again = 0 } = {}) {
     // the summary known to this visit is written over with no read first: it is made of the models alone, and an entry another device
     // wrote since for a newer model is found missing and read again as the study next opens; one not known is looked for afresh, not
     // to make a second beside it
@@ -864,9 +873,10 @@ export function dataMode(ctx) {
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
     /** @type {<T>(run: () => Promise<T>) => Promise<T>} */
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
-    return write(async () => {
+    const listed = file && n.files.find((x) => x.id === file.id), since = listed ? { version: listed.version, head: listed.head } : null;
+    const made = await write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models") }).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), since }).settle("data.summary-replace", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
@@ -874,8 +884,15 @@ export function dataMode(ctx) {
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       const id = file ? file.id : saved.id;
       place.nameSummary(n.id, id);
-      return { id, created: !s?.summaryFiles?.[n.id], entries };
+      if (listed) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha256Checksum ?? listed.sha });
+      return { id, created: !s?.summaryFiles?.[n.id], entries, between: "between" in saved && !!saved.between };
     });
+    if (!made.between || again >= REMAKES) return made;
+    await relist(n);
+    summaries.set(n.id, entries);
+    const more = summaryWork(n, states(n, previews.get(n.id) ?? null));
+    const next = more.read.length || more.orphans.length ? await updateSummary(n, more, tell, { quiet, again: again + 1 }) : null;
+    return next ? { ...next, created: made.created || next.created } : made;
   }
   // ---------- entering and leaving ----------
   /** @param {boolean} open */

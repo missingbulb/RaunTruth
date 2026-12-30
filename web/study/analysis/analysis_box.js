@@ -386,6 +386,7 @@ export function analysisBox(shell) {
         }
         noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
         log.add("upload.waiting.done");
+        if (r.clashed) { log.add("upload.clashed"); status(ofFile(w.name, "uploaded over a model someone else had just saved"), true, { full: `The waiting analysis of ${w.name} was uploaded. ${CLASHED}` }); }
       }
     } finally { sending = false; }
   }
@@ -394,6 +395,7 @@ export function analysisBox(shell) {
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
   // model of the image into the image's own folder, beside it, replacing the one there. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
+  const CLASHED = `Someone else saved a model of this image at the same moment. Yours is the current one, and theirs is in the file's version history in ${remote.label}.`;
   const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   /** @param {TruthSubmission} gt */
   function submitTruth(gt) {
@@ -435,9 +437,10 @@ export function analysisBox(shell) {
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote):
         // the stage the save's own read of the study file found
         const late = frozen(stageFrom(shell.manifest, { stage: r.stage }));
-        $("#gt-msg").textContent = `Updated the common model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Updated the common model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.${r.clashed ? ` ${CLASHED}` : ""}`;
         step("submit", true);
         log.add(late ? "upload.late" : "upload.done");
+        if (r.clashed) log.add("upload.clashed");
         status(late ? ofFile(st.fileName, "updated after the freeze: not counted") : `Updated the common model of ${st.fileName}.`);
         done(true);
       } catch (e) {
