@@ -30,6 +30,9 @@ const offlineFiles = () => fs.readdirSync(STUDIES).flatMap((id) => {
   try { return JSON.parse(fs.readFileSync(path.join(STUDIES, id, "study.json"), "utf8")).offline || []; } catch { return []; }
 });
 
+// a person's picture as Google gives one: their initial on a colour
+const portrait = (name) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#00796b"/><text x="16" y="22" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#fff">${name[0]}</text></svg>`);
+
 const PLANT = ([plants, root]) => {
   for (const p of plants) {
     const [kind, arg] = [p.slice(0, p.indexOf(":")), p.slice(p.indexOf(":") + 1)];
@@ -83,7 +86,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // that the study accepts, as Study Setup writes it; taggers: who Drive lets write them besides the writers, which
   // lets them hand in models (req/shell/data/roles)
   const listed = (d.folders || []).map((n) => drive.files.find((f) => f.folder && f.parent === s.ROOT && f.name === n));
-  if (listed.length) {
+  if (listed.length || d.gt !== false) {
     const { dir } = studyDirs(path.join(STUDIES, "..")).find((x) => x.id === world.study);
     const accept = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")).files.accept.split(",").map((e) => e.trim().toLowerCase());
     const images = [], walk = (folder, at) => {
@@ -92,8 +95,12 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
         path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: f.modified || null, tags: [] });
       for (const f of held) if (f.folder) walk(f, [...at, f.name]);
     };
-    for (const f of listed) walk(f, [f.name]);
-    root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
+    // a study that lists no folders is indexed over all its root holds
+    const own = { id: s.ROOT, name: drive.get(s.ROOT).name };
+    if (listed.length) for (const f of listed) walk(f, [f.name]);
+    else walk(own, [own.name]);
+    if (listed.length) root.saysStudy({ folders: listed.map((f) => f.id) });
+    if (listed.length || images.length) root.indexes(images, { folders: (listed.length ? listed : [own]).map((f) => ({ id: f.id, name: f.name })) });
     // tags: each image's tags, by its name, as the index file holds what a tagger gave it
     for (const [name, tags] of Object.entries(d.tags || {})) for (const i of images.filter((x) => x.name === name)) root.annotatedElsewhere(i.id, { tags });
   }
@@ -108,11 +115,15 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // over them (req/shell/data/drive-access)
   if (d.madeBy) root.filesMadeBy(d.madeBy);
   const account = world.user || world.signIn?.account;
-  if (account) w.user(account.email).named(account.name);
+  // with a picture, as most Google accounts have one: it is how a person sees that they are signed in
+  if (account) w.user(account.email).named(account.name).pictured(portrait(account.name));
   google.answer = world.signIn?.answer || "grant";
   const seed = { ...(world.seed || {}) };
   const page = await s.open(!!world.user, {
     id: world.study, setup: world.page === "setup", email: world.user?.email, name: world.user?.name, seed, scale, welcome: !!world.welcome,
+    picture: world.user && portrait(world.user.name),
+    // the site's service worker runs, as on the live site: without it nothing is ever kept for offline
+    arranging: (device) => device.withWorker(),
     study: { ...(world.stage ? { stage: world.stage } : {}), ...(world.studyJson || {}) },
     ...(world.viewport ? { viewport: world.viewport } : {}),
     ...(world.token?.expired ? { until: Date.now() - 60e3 } : {}),

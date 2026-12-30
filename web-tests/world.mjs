@@ -673,6 +673,7 @@ export function world(browser, origin) {
       const user = {
         email,
         get name() { return name; },
+        get picture() { return picture; },
         get scopes() { return SCOPES.split(" ").filter((s) => !withheld.includes(s)).join(" "); },
         named(n) { name = n; google.answersAs({ email, name, picture }); return user; },
         // the picture Google's account details give, at that address
@@ -865,7 +866,7 @@ export function world(browser, origin) {
             seed["rauntruth-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
           }
           if (who) {
-            const record = google.signedIn({ email: who.email, name: who.name, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
+            const record = google.signedIn({ email: who.email, name: who.name, picture: who.picture, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
             const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
             seed["rauntruth-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }
