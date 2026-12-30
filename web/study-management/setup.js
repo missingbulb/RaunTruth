@@ -333,6 +333,8 @@ async function mountNow(id, read) {
   if (!r.ok) throw new Error(`no study "${id}"`);
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   storeRoles = null;
+  // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
+  if (!read && remote.study(manifest).root) signIn.neededAtStart();
   // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
   // study; the reads below take them only where the root's listing and the settings file name the same
   // (req/shell/study/remembered-reads)

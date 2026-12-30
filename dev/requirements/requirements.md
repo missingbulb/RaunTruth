@@ -156,7 +156,11 @@ nobody has decided: what the page does there is not a requirement yet.
   study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
   overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
   (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
-  its own asking for another click or a Renew sign-in button. Test: `web-tests/test_sign_in_again_page.py`.
+  its own asking for another click or a Renew sign-in button.
+
+  Changed by the owner on 2026-12-30: the page's start asks only where the study on show has a root to read. The
+  Image Viewer has none, so it opens with no overlay, and the click that opens from the store renews the sign-in.
+  Test: `web-tests/test_sign_in_again_page.py`.
   </details>
 
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.

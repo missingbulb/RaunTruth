@@ -403,8 +403,6 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   show();
   if (live()) syncing();
   else if (me) ready(); // so a click that needs Google can ask at once
-  // the page's start needs the store: with the token run out, the user is asked at once to sign back in
-  if (me?.user && !live()) void wait(true);
   // another tab signed in or out: this one follows, so its next save cannot undo that
   addEventListener("storage", (e) => {
     if (e.key !== SIGNED_IN && e.key !== null) return;
@@ -472,6 +470,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     // for a read of the store: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); with none behind
     // it, a token run out waits for the user to sign back in (req/shell/account/sign-in-again); null signed out, or offline
     forRead: whenSignedIn,
+    // the page's start is to read the store: with the token run out, the user is asked at once to sign back in
+    neededAtStart() { if (me?.user && !live()) void wait(true); },
     // for work in the background, what it waits on named: the token once the user signs back in, asking nothing of them; null
     // once they sign out
     /**

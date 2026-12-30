@@ -1747,6 +1747,8 @@ async function mountNow(id, read, address = false) {
   manifest = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+  // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
+  if (!read && remote.study(manifest).root) signIn.neededAtStart();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   // the reads below meet whatever it met themselves
