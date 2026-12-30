@@ -95,6 +95,8 @@ import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
+import { SANDBOXED } from "./sandboxed.js";
+import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
@@ -362,9 +364,14 @@ let studyCode = null;
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
 let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
-const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
+const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow: () => signIn.allow(), restart: async () => realm?.restart() }, fixed: () => status("Ready.") });
+// the study's code in the sandbox, for a study that runs there; once it stopped, the line says so until it is started
+// again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
+/** @type {ReturnType<typeof studyRealm> | null} */
+let realm = null;
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
+  if (realm?.now.state === "stopped" && !said.err) return line("This study stopped answering.", true, { fix: "restart" });
   if (loading && !said.err) line(loading, false); else line(said.text, said.err, said.more);
 };
 /**
@@ -1860,6 +1867,11 @@ async function mountNow(id, read, address = false) {
   if (looksStyle.textContent) document.head.append(looksStyle);
   study = (await pageModule.mount?.(narrowed("page"))) || {};
   await mountParts(parts);
+  if (own.sandbox) {
+    const m = manifest;
+    realm = studyRealm({ files: await own.sandbox, manifest: m, places: { runtime: document.body }, said: (what) => console.warn(`${m.id}: ${what}`),
+      changed: (state) => { if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+  }
   watched.flush();
   toolbarMenus();
   view.use(selecting(study));
@@ -1904,8 +1916,9 @@ function webOf(pageModule) {
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
+  const sandbox = SANDBOXED.has(m.id) ? sandboxFiles(url(m.page)) : null;
   /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
-  const page = import(url(m.page));
+  const page = sandbox ? sandbox.then(() => ({ viewState: {} })) : import(url(m.page));
   const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
     .map((w) => calls.during("site", "the study's panels", () => fetch(at + w.dir + w.panels)))));
   const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
@@ -1916,7 +1929,7 @@ function studyFiles(m, at) {
     ? calls.during("site", "the study's picture of its model", () => fetch(at + layout.looks.replace("{part}", "view"))).then((r) => (r.ok ? r.text() : null))
     : null;
   for (const p of [page, panels, actions, picture, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
-  return { page, panels, actions, algorithms, picture };
+  return { page, sandbox, panels, actions, algorithms, picture };
 }
 /** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
 async function mountParts(named) {
@@ -2133,6 +2146,7 @@ gtSession.api.on((_model, why, action) => {
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
 // answers are dropped.
 function leaveStudy() {
+  realm?.leave(); realm = null;
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);

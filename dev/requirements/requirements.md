@@ -4778,10 +4778,10 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): "2 rendering frames in the left bar and that's it."
-  Each is a sandboxed frame; a third, never shown, holds the study's logic. A study adds nothing to the toolbar and
-  floats nothing over the image. What is selected on the image shows inside the tasks, in the same box in every study.
-  Each panel is handed the model and the current item, and sends actions. The shell's own parts of those boxes stay
-  the shell's (`req/shell/ground-truth/tasks`, `req/shell/summary/mask`).
+  Each is a sandboxed frame; a third, never shown, holds the worker the study's logic runs in. A study adds nothing to
+  the toolbar and floats nothing over the image. What is selected on the image shows inside the tasks, in the same box
+  in every study. Each panel is handed the model and the current item, and sends actions. The shell's own parts of those
+  boxes stay the shell's (`req/shell/ground-truth/tasks`, `req/shell/summary/mask`).
   Tentative: a panel is as tall as its content, with no scroll bar of its own; it follows the page's theme; the page's
   keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
   is on show; and it is handed a picture of a part of the image when it asks for one.
@@ -4817,8 +4817,9 @@ nobody has decided: what the page does there is not a requirement yet.
     is handed them as they stand.
   - An algorithm that does not stop when told is ended all the same.
 
-  Undecided: a study that never yields, where the browser runs its frame on the page's own thread, which the page
-  cannot then interrupt.
+  A study's logic runs in a worker, so one that never yields is stopped like one that does not answer. Not covered: a
+  panel's own drawing code that never yields freezes the page, but in a Chromium that gives the frame a process of its
+  own: the other browsers run a frame on the page's thread, which the page cannot then interrupt.
   </details>
 
 - `req/shell/study/sandbox/view-changes` A drawing that depends on the view is sent again only when the zoom crosses a
