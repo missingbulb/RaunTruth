@@ -190,7 +190,7 @@ s = await shown(page);
 await check(JSON.stringify(w.driveUnshared()) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", w.driveUnshared());
 await check(s.corrections.length === 0, "and the correction clears", s);
 
-// anyone with the link may edit a data folder: a correction taking that off, not a writer; Fix removes that one permission, then a link that reads is offered
+// anyone with the link may edit a data folder: a correction taking that off, not a writer; the one press leaves a link that reads
 await reseeded(page, { writing: [EMAIL] }, () => { dataFolder.public(); dataFolder.linkEditable(); });
 s = await shown(page);
 await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Take off the link's edit access" && s.corrections[0].fix,
@@ -198,12 +198,14 @@ await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && 
 const q = await checks(page), wrote = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(ask.change === `${LINK}: Editor` && ask.after === NAMED && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
+await check(ask.change === `${LINK}: Viewer` && ask.after === LINK && ask.before === `${LINK}: Editor` && permissionWrites().length === wrote,
+  "Fix asks to confirm, the link going from editing to viewing, and writes nothing yet", ask);
 await page.click("#sharing-dlg-go");
 await settled(page, q);
 s = await shown(page);
-await check(JSON.stringify(w.driveUnshared().at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", w.driveUnshared());
-await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
+await check(permissionWrites().slice(wrote).map((x) => x.slice(0, 2).join(" ")).join() === "unshare Data,share Data" && w.driveShared().at(-1)[1].role === "reader",
+  "Confirm: the link that edits taken off, and one that only reads put in its place", permissionWrites().slice(wrote));
+await check(s.corrections.length === 0, "and nothing is left to change", s);
 dataFolder.public();
 
 // items with no link of their own lose the root's: the one press shares each by link again
@@ -227,10 +229,33 @@ ask = await asked(page);
 await check(ask.change === `${LINK}: Editor`,
   "an editing link on the root is shown as one", ask);
 await page.click("#sharing-dlg-cancel");
+// Drive refusing the link that reads, the one that edits already off: the folder's row offers to share it by link
+await reseeded(page, { writing: [EMAIL, Y] }, () => dataFolder.linkEditable());
+const half = await checks(page), given = held();
+w.driveHolds((c) => (c.method === "POST" && /\/permissions/.test(c.url) ? given.hold() : null));
+await page.click("#sharing-corrections .sharing-fix");
+await expecting(/403|not shared/i, async () => {
+  await unsettled(page).click("#sharing-dlg-go");
+  await given.asked;
+  w.driveRefusesSharing(true).driveHolds(null);
+  given.release();
+  await until(page, (was) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > was, half);
+});
+s = await shown(page);
+await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link" && s.corrections[0].fix, "the link that reads refused: the row shows it is still to share, with its Fix", s);
 await deviceOf(page).close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
 page = review;
+// the root's own link, which may edit it: one press leaves it, and what it opened, read by link
+await reseeded(page, { stage: "Review", root: "link" }, () => { studyRoot.linkEditable(); for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
+const narrowed = await checks(page), wroteThen = permissionWrites().length;
+await page.click(`#sharing-corrections .sharing-fix[data-key="root:${ROOT}:unshare"]`);
+await page.click("#sharing-dlg-go");
+await settled(page, narrowed);
+s = await shown(page);
+await check(permissionWrites().slice(wroteThen, wroteThen + 2).map((x) => x.slice(0, 2).join(" ")).join() === "unshare Study folder one,share Study folder one" && s.corrections.length === 0,
+  "a root its link may edit: one press leaves it to be viewed by link, and nothing is left to change", { s, wrote: permissionWrites().slice(wroteThen) });
 await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
 w.driveRefusesSharing(true);
