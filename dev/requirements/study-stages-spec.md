@@ -216,9 +216,9 @@ Depends on WP2.
   extraction list, shell/extractions/list; the chosen one shows read-only, with **Edit this annotation**
   entering annotation mode from it), or **Start annotating from scratch** (annotation mode, and the only route that
   shows the algorithm runner). Every annotation tool shows only in annotation mode. Loading another image asks again.
-  - **Test:** `web-tests/test_annotate_mode_page.py` (rename of `test_roles_page.py`; driver `annotate_driver.mjs`
-    from `roles_driver.mjs`). Stand-in Drive, one image with a device draft (seeded IndexedDB `gt-drafts`) and one
-    without, two extractions on Drive. Assert: no `#role-menu` in the DOM; after load the three choices show, the
+  - **Test:** `web-tests/test_tagger_saga.py`. Stand-in Drive, one image with a device draft (seeded IndexedDB
+    `gt-drafts`) and one without, two extractions on Drive. Assert: no `#role-menu` in the DOM; after load the
+    three choices show, the
     first only on the image with a draft; the Processing box (algorithm runner) is absent until "from scratch";
     "Load annotation from Drive" shows the list, choosing one draws its model with no annotation tool, "Edit this
     annotation" enters `html[data-annotating]`; loading the second image clears the mode and asks again.
