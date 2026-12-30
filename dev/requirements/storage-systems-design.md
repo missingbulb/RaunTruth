@@ -25,7 +25,7 @@ unverified is marked there and where it is used.
    studies' `root` lines stay as they are, and Drive is their system because Drive's own `parse` recognises the
    link. A Dropbox study is one whose `root` is a Dropbox link.
 4. **No stored data migrates.** Ids inside a study's files belong to the study's system, so those files need no
-   system field, unless spike S8 shows a Dropbox id does not hold for every reader (4.3). On the device, a kept thing's place is derived from the system's `kind`: Drive's kind stays
+   system field. A Dropbox study's name things by their path under the root (section 8). On the device, a kept thing's place is derived from the system's `kind`: Drive's kind stays
    `"drive"`, so today's `drive-image/<id>` cache paths, `rauntruth-drive-throttled-until` key, `{kind:
    "drive"}` sources and `drive_id` fields are exactly what the general rule produces. An entry kept before
    kinds were recorded belongs to the registry's first system.
@@ -315,20 +315,20 @@ so the list stays in sight.
 | Whose do downloads use up? | the same, and a silent refusal of a burst of downloads, measured; whose allowance that one is, is unknown, and so is whether signing in lifts it | the account's, **and the link owner's daily traffic**: 20 GB a day on a Basic account (and 100,000 downloads), 1 TB or 4 TB on paid ones. Past it all the owner's links stop for 24 hours. Whether a download by a member, or through the API, counts is unknown |
 | Whose do writes use up? | the site's and the account's, per minute; 750 GB a day for an account | the account's, **and the shared folder's**: too many writes at once to one folder are refused, other people's writes included |
 | How is a refusal told? | 403 with a reason, or 429; downloads also silently | 429, its reason `too_many_requests` or `too_many_write_operations` |
-| How long to wait? | not said; the page waits 15 minutes for a silent one | said in `Retry-After`, which a page cannot read; in the body, unknown (S4). Zero for `too_many_write_operations`: just try again. Asking again too soon counts against the limit |
+| How long to wait? | not said; the page waits 15 minutes for a silent one | said in `Retry-After`, which a page cannot read; in the body, `retry_after` in seconds (documented). Zero for `too_many_write_operations`: just try again. Asking again too soon counts against the limit |
 | What must stop meanwhile? | the page stops every call of its dialog, and downloads elsewhere | after `too_many_requests`, everything of that account; after `too_many_write_operations`, only the writes; after the link owner's limit, only that study's downloads |
 | **Volume** | | |
 | How many requests at once? | 6 reads (`AT_ONCE`), 4 pictures; no trouble met | unknown; assume 6 reads, and **one write at a time to a folder** |
 | Many asks in one request? | yes, 100 | no general one |
 | Largest upload in one request? | well above what the page writes | 150 MiB for the upload-session routes; for `upload` itself not stated in the SDK's types: assume the same |
 | **Connection** | | |
-| How long does a token last, and is a click needed for a new one? | an hour; yes | unknown (S7); yes, unless a refresh token is kept (9.9) |
+| How long does a token last, and is a click needed for a new one? | an hour; yes | four hours in the documents' examples; yes, unless a refresh token is kept (9.9) |
 | How many people may connect? | 100 new ones until Google verifies the site | 50, then two weeks to apply for approval; 500 at most before it (4.9) |
 | **Names and files** | | |
 | Can a folder hold two files of one name? | yes; the page warns of it | no: a write meets a conflict |
 | Do names that differ only in case differ? | yes | no: paths are compared in lower case |
-| Does an id survive a rename or a move? | yes | unknown (S2) |
-| Is an id the same for every reader? | yes | unknown (S8) |
+| Does an id survive a rename or a move? | yes | yes (documented); not relied on (section 8) |
+| Is an id the same for every reader? | yes | not said; not relied on (section 8) |
 | Is a write seen at once by the next listing? | assumed so; never measured | unknown; assume not: use what the write answered |
 | Can a write refuse a file changed since it was read? | no | yes, by `rev` |
 | Checksum, versions, bin, grants, fixing of sharing | the flags of `can`, and `checksum` | the same |
@@ -451,8 +451,12 @@ Sources are in section 12. "SDK" is the unpacked `dropbox` package, version 10.6
 
 - The page opens
   `https://www.dropbox.com/oauth2/authorize?response_type=code&code_challenge=...&code_challenge_method=S256&client_id=...&redirect_uri=...`
-  in a popup, in the person's click. Dropbox redirects the popup to a page of the site's own, which hands the
-  code to the opener and closes. The page then posts the code and its verifier to
+  in a popup, in the person's click. Dropbox redirects the popup to a page of the site's own, which sends the
+  code over a `BroadcastChannel` and closes. **Not through `window.opener`:** Dropbox's sign-in page answers
+  `cross-origin-opener-policy: same-origin-allow-popups`, which cuts it, and the page then reads the window as
+  closed while it is open (both seen in Chromium, 2026-12-30, on a stand-in with that header; Firefox and WebKit
+  not tried). So the page cannot tell that a person closed the window: its overlay stays until a code comes or
+  the person presses again. The code carries a `state` the page made, and one it did not make is ignored. The page then posts the code and its verifier to
   `https://api.dropboxapi.com/oauth2/token`. That endpoint answers a CORS preflight
   from rauntruth.com (measured).
 - The redirect URI must be registered exactly (OAuth guide: "register the exact redirect URI(s)"). It is a new
@@ -704,7 +708,7 @@ does not show that the page uses the right system; that is (d).
 
 ### 5.4 (d) Two systems on one page
 
-A made-up system, "Attic", registered beside Drive for these tests alone: the test serves its own
+(Since question 9.4, read "Attic" below as Dropbox, on a fake of its servers.) A made-up system, "Attic", registered beside Drive for these tests alone: the test serves its own
 `web/storage/systems/list.js` (a route, as `tests-bend-test-surface` asks; `web/` does not change for it). Attic
 is deliberately unlike Drive: ids with `:`, `/`, a space and `é`; no anonymous reading; its own connection with
 its own popup and a token the test can run out; no per-file grant; no fixing of sharing; a checksum that is not
@@ -891,24 +895,33 @@ Each of these is a place where Dropbox differs and today's page assumes Drive; A
 
 ## 8. Risks, and what a spike must show first
 
-One spike. S2, S3 and S8 run before PR 1's commit 9, since they can change the contract; commits 1 to 8 do not
-wait for them. The rest run before PR 2.
-A single page in the scratchpad served from a local port, run by hand in a browser by whoever holds a Dropbox
-account; nothing committed. It needs: a Dropbox app registered by the owner (9.1) with
-`http://localhost:<port>/connected.html` among its redirect URIs, its app key (not its secret), and one Dropbox
-account, two for S3 and S8.
+The owner has registered the app and wants no test app and no second account (2026-12-30), so each question is
+answered from Dropbox's documents and from requests that need no Dropbox account, or the design is made not to
+depend on it. What was learned on 2026-12-30:
 
-| # | To show | How | If it fails |
+| # | Question | Answer | From |
 |---|---|---|---|
-| S1 | PKCE in a popup: the code comes back to the opener; a second asking with the token run out closes by itself; it works in Chromium, Firefox and WebKit | the page's own button; `BroadcastChannel` as well as `window.opener`, in case Dropbox's page cuts the opener | a full-page redirect in place of a popup: the page must then keep and restore its state, a much larger design |
-| S2 | An upload addressed as `<folder id>/<name>`, and a download and `update` by file id | three requests | the adapter keeps paths, and a rename of a folder in Dropbox breaks the ids a study's files hold |
-| S3 | A member who has not added the shared folder to their Dropbox: can they list and write it | a second account | the page must tell such a person to add the folder first: a step, a sentence and a guide |
-| S4 | A 429's body, a 409's body and a 401's body are readable by the page; `retry_after` is in the 429's | provoke each | throttling is told from the status alone, with a fixed short wait |
-| S5 | `get_thumbnail_v2` on a multi-channel TIFF and a stack: what it draws; `Range` on `download` | two requests | TIFFs keep the page's own previews only (as on Drive); `head` downloads whole files, and Setup's guess of channels is costly there |
-| S6 | A shared link's plain download fetched by a page with no token, and by Python | `fetch` and `requests` | signed-out reading stays impossible (as designed); the lab needs a Dropbox account of its own |
-| S8 | The id of one file is the same for the owner, for a member and in a listing through the link, and the link's listing gives enough to turn it into a path | list the same folder three ways, with two accounts | a study's files hold root-relative paths, through `stored` and `fromStored` (4.3), added in PR 1 |
-| S9 | Whether a download through the API uses up the link owner's daily traffic, and how its refusal looks | ask Dropbox's support; provoking it would stop that account's links for a day | assume it does, and tell a study's owner so |
-| S7 | How long a token lasts (`expires_in`) | read it | none; it sets how often the flicker comes |
+| - | Is the app set up | both live addresses are accepted, another address and localhost refused | requests to `oauth2/authorize` |
+| - | Does the token address answer the page | yes, readable from rauntruth.com; a made-up code is told as "code doesn't exist or has expired", with no secret asked for. That no secret is needed is seen for good only with a real code | a request to `oauth2/token` |
+| S1 | Does the code come back from the popup | yes, over a `BroadcastChannel`; never through `window.opener` (4.1) | the header, and a run in Chromium |
+| S2 | Are paths under an id accepted for an upload | the general form `id:.../name` is documented, not for `upload` itself. An id "persists if files are moved or renamed" | request formats and file access guides |
+| S3 | What of a member who has not added the folder | it is "not included in view or list calls": the page must tell them to add it first | sharing guide |
+| S4 | Can the page read a refusal | a 401's body, yes (seen). A 429's holds `reason` and `retry_after` in seconds | a request; endpoint reference |
+| S5 | `Range` on a download | documented, and allowed from the page. A TIFF's thumbnail stays unknown: the page's own previews are used | request formats guide; a preflight |
+| S6 | A link's plain download with no token | unknown; signed-out reading stays not offered | |
+| S7 | How long a token lasts | the examples say 14400 s; read from `expires_in` | authorization guide |
+| S8 | Is an id the same for every reader | not said anywhere. The design no longer depends on it (below) | |
+| S9 | Does an API download use the owner's traffic | unknown; assumed so | |
+
+**S8, settled by design: a Dropbox study's files name things by their path under the root, not by id.** A path
+under the shared link is what every reader can use: `list_folder` takes the link and a path under it, and so does
+`get_shared_link_file`. For someone who writes, `get_shared_link_metadata` gives the root's place in their own
+Dropbox, to which the same path is added. This needs neither S2 nor S8, and the contract gains the pair `stored`
+and `fromStored` (4.3), which Drive answers with the id itself. The price: a data folder renamed or moved in
+Dropbox is not found until its place is set again in Study Setup, where on Drive it would still open.
+
+What only a real account can show, the first real use shows: that the token comes with no secret, and the shape of
+a real listing. The fake server is written from the documents, and is corrected if a real answer differs.
 
 Other risks:
 
@@ -922,8 +935,7 @@ Other risks:
 - **A mixed study** (a Dropbox root listing a Drive folder among its data folders) is refused: a study's folders
   are ids of its own system. Folders and sources must say so when a link of another system is pasted; today it
   says "not a Drive link".
-- **A link-only reader of a Dropbox study** depends on S8 (4.3). Until it is answered, treat "any connected
-  account can open a Public study" as a hope, not a feature.
+- **A link-only reader of a Dropbox study** reads by path through the link (above), as documented but not yet seen.
 - **Google's verification.** The site is unverified for Drive's scopes. Splitting Drive's scopes from the
   sign-in's (9.10) changes the consent screen and may bear on the verification the owner is pursuing.
 - **A token in the browser.** Either choice in 9.9 keeps a Dropbox credential in `localStorage`, which any
@@ -938,20 +950,18 @@ Each is its own question. Ordered by what blocks first.
 
 **Blocks the spike**
 
-1. **Register a Dropbox app** (a manual step, only the owner can): Scoped access, Full Dropbox, the scopes of
-   4.2, "Allow public clients" on, redirect URIs `https://rauntruth.com/connected` and a localhost one,
-   additional development users enabled. Recommendation: do it now; it costs nothing and S1 to S8 need it. It
-   will get its own hand-over issue.
+1. **Register a Dropbox app.** Done by the owner on 2026-12-30, with the two live addresses alone. No localhost
+   address: the app's key is public, so a program on someone's computer could ask for access in the site's name.
 
 **Blocks PR 1**
 
 2. **PR 1 as one pull request of 14 commits, or two** (commits 1 to 8, then 9 to 14). Recommendation: one,
    reviewed commit by commit, with the split held in reserve.
 3. **Requirement ids `req/shell/drive/*` stay as they are.** Recommendation: yes.
-4. **A new fake: Attic's server and window** (`web-tests/fakes/attic.mjs`), a made-up system that exists only so
-   the tests have a second one. Recommendation: yes; without it (d) can only be written once Dropbox exists,
-   which is too late.
-5. **New world API for it:** `w.attic.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`, `.asked()`,
+4. **The second system in the tests is Dropbox itself, not a made-up "Attic".** The owner asked that a fake
+   replace only the outside calls and answer as the real servers do. So a fake of Dropbox's servers and window,
+   `web-tests/fakes/dropbox.mjs`, comes first and takes Attic's place in 5.4. Recommendation: yes.
+5. **New world API for it:** `w.dropbox.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`, `.asked()`,
    `.tokenRunsOut()`, `.throttles()`, `.down()`; and two readers, `drawnLogos(page)` and `saidAnywhere(page,
    words)`. Recommendation: yes, each as listed.
 6. **The Image Viewer stops asking for a sign-in as it opens** (6.1), PR 1's one visible change. Recommendation:
@@ -1104,13 +1114,9 @@ reading the code paths, not from running them); that `named` on Dropbox is one `
 Dropbox's bin has no "still answers by id" state; that five open-PR orderings hold (from their file lists, not
 from rebasing).
 
-**Unverified** (not in the material; each is in the spike or named where used): the `id:` form on upload paths
-(S2); access to a shared folder not added to one's Dropbox (S3); that error bodies are readable across origins
-and carry `retry_after` (S4); `Range` on downloads (S5; `Content-Range` is exposed, which suggests it); what
-Dropbox's thumbnail of a multi-channel TIFF looks like (S5); a shared link's plain download from a page or from
-Python (S6); a token's lifetime (S7); how long Dropbox keeps a file's versions; whether Dropbox's authorize page
-cuts `window.opener` (S1); whether Google's token client can ask for added scopes later (9.10; not looked up,
-since PR 1 and PR 2 do not use it). Two pages could not be fetched: Dropbox's content-hash page and the Markdown
+**Unverified** (section 8 has what was since learned): what Dropbox's thumbnail of a multi-channel TIFF looks
+like; a shared link's plain download from a page or from Python; how long Dropbox keeps a file's versions; whether
+Google's token client can ask for added scopes later (9.10; not looked up, since PR 1 and PR 2 do not use it). Two pages could not be fetched: Dropbox's content-hash page and the Markdown
 developer guide answered 403 ("User is not logged in"); the content-hash algorithm is taken from the SDK's own
 code instead.
 
