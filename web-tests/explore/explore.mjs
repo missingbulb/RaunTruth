@@ -74,6 +74,8 @@ async function settle(page, origin) {
     await page.waitForLoadState("load", { timeout: STEP });
     const at = await page.evaluate(() => location.href);
     if (!at.startsWith(origin + "/")) return "not a page of the site: " + at;
+    // a file of the site's opened by its own address, its data say, runs none of the page's code: there is no work to wait on
+    if (await page.evaluate(() => document.contentType !== "text/html")) return true;
     await idle(page, { timeout: STEP });
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")
       && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"), null, { timeout: STEP });
