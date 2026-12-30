@@ -424,7 +424,12 @@ const setup = {
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 // As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
 const members = membersView({ $, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
-$("#images-members").onclick = () => members.open();
+// what was typed just before is saved first, so the dialog lists the study as the person left it
+$("#images-members").onclick = async () => {
+  const saving = dm.saving(), of = manifest;
+  if (saving) await work.during(saving, "the images' saves before the members' list");
+  if (of === manifest) members.open();
+};
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds

@@ -135,7 +135,7 @@ export function dataMode(ctx) {
   const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: sd.together };
   // the study file's marks, by image SHA-256
   /** @type {Record<string, Record<string, { file: string, by: string | null }>>} */
   let marks = {};
@@ -445,12 +445,17 @@ export function dataMode(ctx) {
     says.set(id, text ? { text, err } : null);
     list.said(id, text ? { text, err } : null);
   };
+  // the saves of the images' tags and requests under way, for what reads the study's files afresh to wait on
+  const /** @type {Set<Promise<unknown>>} */ saves = new Set();
+  /** @template T @param {Promise<T>} save @returns {Promise<T>} */
+  const underway = (save) => { saves.add(save); const over = () => saves.delete(save); save.then(over, over); return save; };
   // the tags, as edit makes them of what the save finds, with the index built from
   // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
   // said at target too unless quiet: the caller says it where the person typed.
   // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
   // pane already shows as typed, whose leaving may be the press on another control
-  const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
+  const saveTags = work.counting("tags saved", (/** @type {Parameters<typeof tagsSaved>} */ ...of) => underway(tagsSaved(...of)));
+  const tagsSaved = async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
     /** @type {{ drawn?: boolean, quiet?: boolean }} */ { drawn = true, quiet = false } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return null;
@@ -473,9 +478,10 @@ export function dataMode(ctx) {
     }
     say(target, said || "");
     if (of !== epoch) return null;
+    if (!drawn) draw();
     if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
     return null;
-  });
+  };
   // a record with change made to it, a list left empty and a description left blank gone, the record with them where it holds nothing
   /** @param {Record<string, unknown>} was @param {Record<string, unknown>} change */
   const recordOf = (was, change) => {
@@ -682,7 +688,7 @@ export function dataMode(ctx) {
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
     untag, update: (id, btn) => update(id, btn),
     folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t }) => tag({ kind: "folder", id }, t) }); },
-    rail(id) { scrollTo(id); ctx.setup?.viewChosen(); },
+    rail(id) { ctx.setup?.viewChosen(); scrollTo(id); },
     chip(name) { chip = name; draw(); },
     filter() { draw(); },
   } });
@@ -711,7 +717,11 @@ export function dataMode(ctx) {
     const head = id ? list.headOf(id) : null, rows = $("#images-rows");
     if (head?.hidden) return;
     if (!head) { rows.scrollTo({ top: 0, behavior: ctx.still() ? "instant" : "smooth" }); return; }
-    rows.scrollTo({ top: rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top, behavior: ctx.still() ? "instant" : "smooth" });
+    // a heading held at the list's top by the scroll is measured where it stands in the list
+    head.style.position = "static";
+    const top = rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top;
+    head.style.position = "";
+    rows.scrollTo({ top, behavior: ctx.still() ? "instant" : "smooth" });
   }
 
   // ---------- the folder's actions ----------
@@ -730,9 +740,9 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask, on }).settle("data.request", {
+      await underway(calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
-        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
+        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
     requestedIds = on ? new Set([...requestedIds, ...ask]) : new Set([...requestedIds].filter((id) => !ask.includes(id)));
     draw();
@@ -949,6 +959,8 @@ export function dataMode(ctx) {
     },
     // the list scrolled to a folder's heading, or to its top for none
     scrollTo,
+    // the images' saves under way, over whether they went in or not; null with none
+    saving: () => (saves.size ? Promise.allSettled([...saves]) : null),
     // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
     // (req/setup/open-reads)
     /** @param {Promise<boolean>} allowed */
