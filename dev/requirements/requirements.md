@@ -94,6 +94,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_account_page.py`.
   </details>
 
+- `req/shell/account/settings-apart` The user's settings go with their sign-in and never with a study's store: whatever store a study uses, they are read and written in the same place.
+  <details>
+
+  Set by the owner on 2026-12-30, before a second store. The settings file and a study's files are both reached through
+  Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
+  own (`drive.appdata`). One file (`web/shell/google_settings.js`) finds, makes, reads and replaces that one file and can do
+  nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
+  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store
+  (`web/storage/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
+  `storage-vocabulary-in-its-home`.
+  </details>
 - `req/shell/account/sign-in` Signing in with Google keeps the user's settings in their own Google Drive; not signing in changes nothing.
   <details>
 
@@ -1335,7 +1347,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
   account may not do that, with why (only a view, the sign-in's box unticked, not picked in Google's window, a file
   this page did not make, signed out); `changed`, a save that found the file changed since the page read it; and
-  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no. Each
+  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no: a
+  request Google refuses for one of its limits, which it answers as it does a forbidden one, is throttled. Each
   read or write answers only the outcomes it can meet, and a caller reaches the answer only by saying what it does for
   each of them, which the type check holds it to (`req/checks/types`). What no caller decides alone is the layer's:
   a run-out sign-in waits for the user to sign back in (`req/shell/account/sign-in-again`) and the request is then sent

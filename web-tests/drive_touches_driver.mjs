@@ -61,11 +61,11 @@ check(names(details.entries, "store.details", doc.id, "doc.json"), "a look at a 
 const sharing = await telling(() => remote.permissions(folder.id));
 check(names(sharing.entries, "store.sharing", folder.id), "a look at who can see an item is told by the item", sharing.entries);
 
-const batched = await telling(() => remote.batched([`files?${remote.namedQuery(folder.id, ["doc.json"])}`, `files/${doc.id}?fields=name`]));
+const batched = await telling(() => remote.namedIn([{ folder: folder.id, names: ["doc.json"] }], [doc.id]));
 check(batched.entries.length === 1 && batched.entries[0].code === "store.batch" && batched.entries[0].v.length === 2
-  && batched.entries[0].v[0].startsWith("list ") && batched.entries[0].v[0].includes(folder.id) && batched.entries[0].v[1] === `details doc.json (${doc.id})`,
+  && batched.entries[0].v[1].startsWith("list ") && batched.entries[0].v[1].includes(folder.id) && batched.entries[0].v[0] === `details doc.json (${doc.id})`,
   "a batch request is told once, with each item it asked about and what it asked", batched.entries);
-const refused = await telling(() => remote.batched([`files/${doc.id}?fields=name`, "files/nobodyHoldsThisId1234?fields=name"]));
+const refused = await telling(() => remote.readable([doc.id, "nobodyHoldsThisId1234"]));
 check(!/answered/.test(refused.entries[0].v[0]) && /nobodyHoldsThisId1234, Drive answered 404$/.test(refused.entries[0].v[1]), "an item of a batch Drive refused is told with Drive's answer", refused.entries);
 
 const created = await telling(() => writer.create(folder.id, "new.json", blob()));

@@ -109,9 +109,9 @@ Silent cases, each with the owner's decision:
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/study_directory_driver.mjs |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/study_directory_driver.mjs |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | denied |  | cannot arise |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | unknown | listing x offline, id x offline | web-tests/image_dialog_driver.mjs |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | missing |  | cannot arise |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | denied |  | cannot arise |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | unknown | listing x offline, id x offline | web-tests/image_dialog_driver.mjs |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | missing |  | cannot arise |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | denied |  | cannot arise |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | missing | id x deleted, id x unshared | web-tests/image_dialog_driver.mjs |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | unknown(offline) | id x offline | web-tests/image_dialog_driver.mjs |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | unknown(throttled) | id x throttled | web-tests/drive_throttle_driver.mjs |
@@ -121,12 +121,12 @@ Silent cases, each with the owner's decision:
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | changed | copy x renamed | web-tests/image_study_data_driver.mjs |
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | unknown | copy x offline | web-tests/image_study_data_driver.mjs |
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | ok(edited) | copy x edited | web-tests/image_study_data_driver.mjs |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | missing |  | cannot arise |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | denied |  | cannot arise |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | missing |  | cannot arise |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | denied |  | cannot arise |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | missing |  | cannot arise |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | denied |  | cannot arise |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | missing |  | cannot arise |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | denied |  | cannot arise |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | unknown | verdict x offline | web-tests/study_directory_driver.mjs |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | missing |  | cannot arise |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | denied |  | cannot arise |

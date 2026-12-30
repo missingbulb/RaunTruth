@@ -815,7 +815,7 @@ export function dataMode(ctx) {
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+            const fid = f ? f.id : saved.id, sha = saved?.sha || null;
             named = { id: fid, sha };
             place.namePreviews(n.id, fid, sha);
           });

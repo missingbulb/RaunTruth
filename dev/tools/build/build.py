@@ -66,8 +66,8 @@ OFFLINE_NOT = ('setup.html', 'study-management/setup.js', 'study-management/setu
 # the app's own addresses, which no study may take
 RESERVED = ('setup',)
 # what only Study Setup's sharing check loads (req/setup/sharing-check): left out of that list too
-OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_sharing.js', 'study-management/sharing-link.svg',
-                'study-management/sharing-named.svg', 'study-management/sharing-editor.svg')
+OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_sharing.js', 'storage/drive-sharing/link.svg',
+                'storage/drive-sharing/named.svg', 'storage/drive-sharing/editor.svg')
 # what only Study Setup's Literature loads (req/setup/literature)
 OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
 # what only Study Setup's sections load: a module and a stylesheet most panels have, under study-management/panels, and its rail

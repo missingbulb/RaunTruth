@@ -362,8 +362,8 @@ export function imageDialog(shell) {
       if (!asks.length) return null;
       /** @param {unknown} e */
       const unlisted = (e) => { console.warn("models not listed:", e); return null; };
-      const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)).settle("images.models", {
-        ok: ({ value }) => value,
+      const answers = await remote.namedIn(asks.map((a) => ({ folder: a.dir, names: a.fs.map((f) => modelName(f.name)) }))).settle("images.models", {
+        ok: ({ value }) => value.named,
         missing: ({ error }) => unlisted(error),
         denied: ({ error }) => unlisted(error),
         unknown: ({ error }) => unlisted(error),
@@ -372,8 +372,8 @@ export function imageDialog(shell) {
       const out = new Map();
       asks.forEach((a, k) => {
         const answer = answers[k];
-        if (answer?.status !== 200) return;
-        const found = new Map(remote.namedEntries(answer.body?.files ?? [], a.fs.map((f) => modelName(f.name))).filter((e) => !e.folder).map((e) => [e.name, e]));
+        if (!Array.isArray(answer)) return;
+        const found = new Map(answer.filter((e) => !e.folder).map((e) => [e.name, e]));
         for (const f of a.fs) { const e = found.get(modelName(f.name)); if (e) out.set(f.id, { modified: e.modified, by: e.by }); }
       });
       return out;

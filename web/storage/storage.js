@@ -106,7 +106,7 @@ export const store = (() => {
     drop((k) => ids.some((id) => holds.get(k)?.has(id) || k.split("\0")[1] === id) || folders.some((f) => k.split("\0")[1] === f));
   };
   /** @param {string} k */
-  const sharing = (k) => /^(permissions|publicly|batch|canWrite|access|accessOf)\0/.test(k);
+  const sharing = (k) => /^(permissions|publicly|readable|canWrite|access|accessOf)\0/.test(k);
   // whether the signed-in user may write each folder a kept write question answered, by id
   const mayWrite = () => {
     /** @type {Map<string, boolean>} */
@@ -130,7 +130,7 @@ export const store = (() => {
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
     publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
     permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
-    batch: (/** @type {readonly string[]} */ calls) => once(key("batch", ...calls), () => remote.batch(calls), { fresh }),
+    readable: (/** @type {readonly string[]} */ ids) => once(key("readable", ...ids), () => remote.readable(ids), { fresh }),
     // a file's contents: a document's kept for the visit, an image's or another file's asked of the store each time, as the
     // device keeps those (kept_images.js); a download under way with no one following its progress is shared
     /**

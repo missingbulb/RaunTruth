@@ -16,7 +16,7 @@ export const released = (stage) => RELEASED.includes(/** @type {Stage} */ (stage
 // The ids of the studies whose root the signed-in user can read, asked of the store in one batch request.
 // studies: [{id, root}], root the store's id of the study's root folder, null for a study with none (nothing to read).
 /**
- * @param {Pick<typeof store, "batch">} remote
+ * @param {Pick<typeof store, "readable">} remote
  * @param {Pick<ListedStudy, "id" | "root">[]} studies
  * @returns {Promise<string[]>}
  */
@@ -24,21 +24,19 @@ export async function members(remote, studies) {
   const asked = /** @type {RootedStudy[]} */ (studies.filter((s) => s.root));
   if (!asked.length) return [];
   // holds: listing, id, sign-in
-  return remote.batch(memberCalls(asked)).settle("members.readable", {
-    ok: (o) => readable(asked, o.value),
+  return remote.readable(asked.map((s) => s.root)).settle("members.readable", {
+    ok: (o) => readers(asked, o.value),
     missing: /** @returns {never} */ (o) => { throw o.error; },
     denied: /** @returns {never} */ (o) => { throw o.error; },
     unknown: /** @returns {never} */ (o) => { throw o.error; },
   });
 }
-// the calls that ask the store whether each study's root can be read, for a batch request, and the ids of those it answered 200
-/** @param {RootedStudy[]} asked */
-export const memberCalls = (asked) => asked.map((s) => `files/${encodeURIComponent(s.root)}?fields=id`);
+// the ids of the studies asked whose root the store answered can be read
 /**
  * @param {RootedStudy[]} asked
- * @param {(number | null)[]} statuses
+ * @param {(boolean | null)[]} answers
  */
-export const readable = (asked, statuses) => asked.filter((s, k) => statuses[k] === 200).map((s) => s.id);
+export const readers = (asked, answers) => asked.filter((s, k) => answers[k]).map((s) => s.id);
 
 // Whether a study listed in the switcher is offered to a visitor: one with no root to read, a released one, and, signed
 // in, one whose root they can read (ids: the studies members() gave). To manage (manages), only one with a root, where its

@@ -69,3 +69,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-30 · scope-changed · Drive's and the settings' new files join the ones left out
+- **Reason:** drive.js and account.js were split, the settings and Drive's permissions getting files
+  of their own.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the path exclusion in the check's file scope.
