@@ -42,17 +42,15 @@ const imageAddress = (id) => "#" + JSON.parse(w.driveFiles().find((f) => f.name 
 // the listing of a folder's own files, kept back until released
 const holdListing = (id) => { const h = held(); w.driveHolds((call) => (call.kind === "list" && call.parent === id ? h.hold() : null)); return h; };
 
-// the study's own page: its menu item opens Study Setup in a new page, and says so
+// the study's own page: Manage this study opens Study Setup in a new page, and says so
 let page = await open(true, SHARP);
-await page.click("#user-menu summary");
-await shot(page, "0-menu");
+await shot(page, "0-manage");
 const item = await look(page, () => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
-await check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Study Setup… opens in a new page and carries the new-page icon at its end", item);
+await check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Manage this study opens in a new page and carries the new-page icon at its end", item);
 // a call to the store shows in the status bar while it is in flight, here too
 // (Open Image reads the study's index as it opens)
 const listing = held();
 w.driveHolds((call) => (call.kind === "download" ? listing.hold() : null));
-await page.keyboard.press("Escape");
 await unsettled(page).click("#load-remote");
 await listing.asked;
 await page.waitForFunction(() => document.querySelector('#sb-calls [data-server="store"]'));

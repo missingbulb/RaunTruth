@@ -530,7 +530,8 @@ let imageData = null;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
-  // Study Setup, for those the store lets write the study's root (req/setup/page), opens in a page of its own, and says so
+  // Study Setup, for those the store lets write the study's root (req/setup/page), opens in a page of its own, where a sign-in run out
+  // is renewed: a click may open one window
   const link = $("#open-setup");
   link.hidden = !(mayManage() && !storeRoles.stale);
   link.setAttribute("href", `setup?study=${encodeURIComponent(manifest.id)}`);
@@ -541,8 +542,6 @@ function showAccess() {
   drawAnnotate();
   idle.redraw();
 }
-// the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
-$("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its

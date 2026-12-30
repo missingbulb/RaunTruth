@@ -1,4 +1,4 @@
-// Add my Study (req/shell/study/request-form, req/setup/add-study): the form a person asks for a new study by, on both pages, opened by
+// Add my Study (req/shell/study/request-form): the form a person asks for a new study by, on both pages, opened by
 // the switcher's Add my Study and, on Study Setup, by Add my Study beside it. Its lines, each opening once those above it
 // pass: its name; its root folder in the remote store, checked as it is typed and drawn as the root, its Data and Literature folders
 // and its summary document, each row passing or saying what is wrong, the root offered a share by its link where it is closed to it;
@@ -227,6 +227,5 @@ export function studyRequest({ $, remote, signIn }) {
   $("#request-send").onclick = send;
   dlg.addEventListener("close", () => { rested(); asked++; checking = false; });
   $("#study-request").onclick = open;
-  if ($("#add-study")) $("#add-study").onclick = open;
   return { open };
 }

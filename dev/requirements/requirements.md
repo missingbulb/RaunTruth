@@ -4457,7 +4457,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
   studies, apart from the search, Add my Study opens the Add my Study dialog in place, on the study page and on
-  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
+  Study Setup alike. The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
   from the start, each named once, then its mark, then its field, running to the form's edge: no
   control on a line takes a column of its own beside the fields (set by the owner on 2026-12-09). A row's mark stands at its
@@ -4886,15 +4886,6 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page
-
-- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher,
-  opening the walk the switcher's Add my Study opens.
-  <details>
-
-  Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of
-  `req/shell/study/request-form`. The study page has no such button: its way in is the switcher's last item. Test:
-  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`.
-  </details>
 
 - `req/setup/algorithm` Study Setup's Algorithm section shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
   <details>
@@ -5446,8 +5437,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_page_loads_page.py` for the rounds; `web-tests/test_study_remembered_reads_page.py` for the accounts.
   </details>
 
-- `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
+- `req/setup/page` Study Setup is the site page `app/setup`, opened by Manage this study, beside the study switcher, by those Drive lets write the study's root, online only.
   <details>
+
+  Changed by the owner on 2026-12-30. The study's own page offers Study Setup by a button beside the study switcher,
+  Manage this study, shown only to someone Drive lets write the study's root, in place of the avatar's menu's Study
+  Setup…; it opens in a new page as before, bearing the same small icon. Offline it is dimmed and does nothing, saying
+  it needs the internet. Leave Study Setup… stays in Study Setup's own avatar menu. Study Setup's top bar holds no Add
+  my Study button: adding a study is the switcher's last item, on both pages (`req/shell/study/request-form`). Test:
+  `web-tests/test_setup_page.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_request_page.py`.
 
   Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
   switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
