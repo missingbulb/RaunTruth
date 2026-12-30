@@ -414,7 +414,7 @@ const renamed = () => { const e = new Error(RENAMED); refusals.set(e, { kind: "c
 // a save whose person decided on what the page showed, not what the file holds by now: nothing of it is written
 /** @param {string[]} keys */
 const edited = (keys) => {
-  const message = `The study's ${keys.map((k) => SAID[k] ?? k).join(" and ")} changed elsewhere since this page read them, so nothing was saved. The page now shows what the study holds: make the change again.`;
+  const message = `The study's ${keys.map((k) => SAID[k] ?? k).join(" and ")} changed elsewhere since this page last read the study, so nothing was saved. The page now shows what the study holds: make the change again.`;
   const e = new Error(message); refusals.set(e, { kind: "changed", message, error: e, edited: true }); return e;
 };
 /** @type {Record<string, string>} */
