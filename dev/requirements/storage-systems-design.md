@@ -538,6 +538,14 @@ Sources are in section 12. "SDK" is the unpacked `dropbox` package, version 10.6
   `replace(id, blob, { over: check })` answers the existing `changed` outcome when the file is no longer the one
   read. Drive ignores `over`. This is new behaviour on one system; it is the owner's call whether PR 2 uses it
   (9.15).
+- Since #1891 (2026-12-30) the page writes first and checks after, in `chained_saves.js`: it compares the file's
+  version number before and after, and reads the file's past versions only where another save came between. That
+  leaves Dropbox's pull request two things to settle, each with a test:
+  - Dropbox gives a file a `rev` and no version number, and the check takes a missing number to mean that nobody
+    else saved. So Dropbox must write with `update` and the `rev`, or read the past versions after every save;
+    left as it is, one person's save could undo another's unseen.
+  - A save cut short is noted on the device by its file's id alone, and finished as any study next opens. The note
+    must name its system too, or a Dropbox study would ask Dropbox for a Drive file, find nothing and drop it.
 - `replace`'s `keep` (Drive's `keepRevisionForever`, used for models at `truth_folders.js:127,150`): Dropbox has
   revisions (`list_revisions`, `restore`) but no request to keep one for good. `can.keepVersions` is false; how
   long Dropbox keeps a version is not in the SDK and depends on the account's plan (unverified). The sentence
