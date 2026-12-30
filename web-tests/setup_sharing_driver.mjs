@@ -56,10 +56,12 @@ const clean = async (page, where) => { const found = await stray(page); await ch
 const permissionWrites = () => w.driveWrites().filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
-// the dialog a Fix opens: each item's name, its sharing before and after, and whether its row is marked as changing
-const VIEW = "Anyone with the link can view", EDIT = "Anyone with the link can edit", NAMED = "Only the people named on it";
+// the dialog a Fix opens: each item's name, then its sharing before and after, or the one that stays
+const VIEW = "Anyone with the link can view", EDIT = "Anyone with the link can edit", NAMED = "Named people only";
 const asked = (page) => look(page, () => ({ open: $("#sharing-dlg").open,
-  rows: [...document.querySelectorAll("#sharing-dlg tbody tr")].map((r) => [...[...r.children].map((c) => c.textContent), r.classList.contains("changes")]) }));
+  rows: Object.fromEntries([...document.querySelectorAll("#sharing-dlg li")].map((r) => [r.firstElementChild.textContent,
+    [...r.querySelectorAll(".share-says > span")].map((s) => s.textContent)])) }));
+const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 // a case on a page already open: the sharing seeded as it needs, then changed by tweak(), and Check again pressed, which reads the
 // stage and the sharing anew
@@ -81,9 +83,8 @@ await check(s.corrections[0].pictureShown && s.corrections[0].height > 1.6 * s.c
 await clean(page, "a card unfolded");
 await page.click("#sharing-corrections .sharing-fix");
 let ask = await asked(page);
-await check(ask.open && JSON.stringify(ask.rows) === JSON.stringify([
-  ["The study's root", VIEW, NAMED, true], ['The "Data" folder', VIEW, "No change", false],
-  ["The settings file", VIEW, "No change", false], ["The index file", VIEW, "No change", false]]),
+await check(ask.open && same(ask.rows, { "The study's root": [VIEW, NAMED],
+  'The "Data" folder': [VIEW], "The settings file": [VIEW], "The index file": [VIEW] }),
   "Fix opens a dialog of every item's sharing before and after, the root alone changing", ask);
 await page.click("#sharing-dlg-cancel");
 await check(!(await asked(page)).open && await look(page, () => document.activeElement?.classList.contains("sharing-fix")), "Cancel closes it, the keyboard back on the Fix");
@@ -157,7 +158,7 @@ page = await opened({ stage: "Review" });
 const review = page;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(JSON.stringify(ask.rows[0]) === JSON.stringify(["The study's root", NAMED, VIEW, true]), "Fix asks to confirm, showing the root before and after", ask);
+await check(ask.rows["The study's root"].join() === `${NAMED},${VIEW}`, "Fix asks to confirm, showing the root before and after", ask);
 await page.click("#sharing-dlg-cancel");
 s = await shown(page);
 await check(permissionWrites().length === 0 && s.corrections.length === 1 && s.corrections[0].fix, "Cancel writes nothing, and the correction keeps its Fix", s);
@@ -190,7 +191,7 @@ await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && 
 const q = await checks(page), wrote = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(JSON.stringify(ask.rows.filter((r) => r[3])) === JSON.stringify([['The "Data" folder', EDIT, NAMED, true]]) && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
+await check(ask.rows['The "Data" folder'].join() === `${EDIT},${NAMED}` && Object.values(ask.rows).flat().length === 5 && permissionWrites().length === wrote, "Fix asks to confirm, the link's edit access going, and writes nothing yet", ask);
 await page.click("#sharing-dlg-go");
 await settled(page, q);
 s = await shown(page);
@@ -199,11 +200,12 @@ await check(s.corrections.length === 1 && s.corrections[0].change === "Share it 
 dataFolder.public();
 
 // items with no link of their own lose the root's: the one press shares each by link again, as the dialog says
-await reseeded(page, { root: "link" }, () => { for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
+await reseeded(page, { root: "link", writing: [EMAIL, Y] }, () => { for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 ask = await asked(page);
-await check(ask.rows.length === 4 && ask.rows.slice(1).every((r) => r[1] === VIEW && r[2] === "No change"), "the dialog says each keeps its link", ask);
+await check(same(ask.rows, { "The study's root": [VIEW, NAMED],
+  'The "Data" folder': [VIEW], "The settings file": [VIEW], "The index file": [VIEW] }), "the dialog says each keeps its link", ask);
 await page.click("#sharing-dlg-go");
 await settled(page, both);
 s = await shown(page);
@@ -216,7 +218,7 @@ await check(s.corrections.length === 0, "and nothing is left to change", s);
 await reseeded(page, { root: "link" }, () => { studyRoot.linkEditable(); indexFile.private(); });
 await page.click(`#sharing-corrections [data-key="root:${ROOT}:unshare"] .sharing-fix`);
 ask = await asked(page);
-await check(JSON.stringify(ask.rows[0]) === JSON.stringify(["The study's root", EDIT, NAMED, true]) && JSON.stringify(ask.rows[3]) === JSON.stringify(["The index file", NAMED, "No change", false]),
+await check(ask.rows["The study's root"].join() === `${EDIT},${NAMED}` && ask.rows["The index file"].join() === NAMED,
   "an editing link on the root is shown as one, and an item with no link is not promised one", ask);
 await page.click("#sharing-dlg-cancel");
 await deviceOf(page).close();

@@ -42,7 +42,7 @@ export function panel(lent) {
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
   const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
   const guess = /** @type {HTMLButtonElement} */ (el.querySelector("#view-guess")), zrow = /** @type {HTMLElement} */ (el.querySelector("#view-zrow")),
-    pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
+    pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), differ = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
   // what the images said when they were last asked, for as long as the study is on show
   let /** @type {Guess | null} */ guessed = null;
   // each channel's block, in their order: its control, and its name and description under it
@@ -143,17 +143,20 @@ export function panel(lent) {
     const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
     pixel.hidden = !sizes.some((s) => s.um);
     if (pixel.hidden) return;
-    const button = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
+    const shown = /** @type {HTMLElement} */ (pixel.querySelector(".sizes")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
     const says = [most.um ? `${most.ids.length} ${most.ids.length === 1 ? "image is" : "images are"} ${most.um} µm a pixel` : `${most.ids.length} ${most.ids.length === 1 ? "image gives" : "images give"} no pixel size`,
       ...others.map(({ um, ids }) => `${ids.length} ${um ? `${are(ids.length)} ${um}` : `${ids.length === 1 ? "gives" : "give"} none`}`)].join(", ");
-    button.dataset.help = `${says}.${odd ? ` Click to select the ${odd}.` : ""}`;
-    button.setAttribute("aria-disabled", String(!odd));
-    /** @type {HTMLElement} */ (button.querySelector("i")).style.width = `${(100 * most.ids.length) / all}%`;
-    /** @type {HTMLElement} */ (button.querySelector(".um")).textContent = most.um ? String(most.um) : "?";
+    shown.dataset.help = `${says}.`;
+    differ.hidden = !odd;
+    differ.textContent = odd === 1 ? "1 image differs" : `${odd} images differ`;
+    /** @type {HTMLElement} */ (shown.querySelector("i")).style.width = `${(100 * most.ids.length) / all}%`;
+    /** @type {HTMLElement} */ (shown.querySelector(".um")).textContent = most.um ? String(most.um) : "?";
   }
-  /** @type {HTMLButtonElement} */ (pixel.querySelector("button")).onclick = () => {
+  differ.onclick = () => {
     const ids = (guessed?.sizes ?? []).slice(1).flatMap((s) => s.ids);
-    if (ids.length) images.pick(ids);
+    if (!ids.length) return;
+    images.pick(ids);
+    lent.status(ids.length === 1 ? "Selected the image whose pixel size differs." : `Selected the ${ids.length} images whose pixel size differs.`);
   };
   // the start of each image read, and what the study leaves unset filled in from them, in one write; nothing read is kept
   guess.onclick = () => lent.working(guess, async () => {

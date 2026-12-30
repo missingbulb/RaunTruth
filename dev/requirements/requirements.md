@@ -552,9 +552,8 @@ nobody has decided: what the page does there is not a requirement yet.
   since 2026-12-12 as an eye, open or struck through, as the areas' eyes are (`req/shell/data/annotations`),
   its name, a (?) whose hover shows the study's description of it (at most 100 words), the file's own
   name for it when the study names it otherwise, one slider holding two points, and right of the slider
-  a colour picker, a swatch a little wider than tall in a thick frame, like a picture's, its colour
-  shaded on the diagonal, a little lighter at the top left and darker at the bottom right with the
-  channel's colour at the centre, that recolours it. At or below the black point the channel is dark, at
+  a colour picker, a small menu button holding its colour and an arrow (owner, 2026-12-30),
+  that recolours it. At or below the black point the channel is dark, at
   or above the white point its full colour, in proportion between; the black point stays below the
   white. Only the colour picker carries the channel's colour: the checkbox and the slider, a ramp from
   black to white, look the same on every row. The slider's track is centred in its row and each point is
@@ -4949,8 +4948,9 @@ nobody has decided: what the page does there is not a requirement yet.
   state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
   series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
   channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
-  pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a click selects the
-  images that differ, in Images & Models. An image that cannot be read is counted in a line under the settings, the
+  pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a link beside
+  it, saying how many differ, selects those in Images & Models, the status line saying why (owner, 2026-12-30). An
+  image that cannot be read is counted in a line under the settings, the
   others being used. Test: `web-tests/test_setup_settings_page.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
@@ -5063,7 +5063,8 @@ nobody has decided: what the page does there is not a requirement yet.
   flat by name, the chips, each card's thumbnail from its folder's previews, its model's icon, Wanted, its size and
   when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
   double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
-  list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  list stays as it was. The page behind the dialog is out of focus, so it does not read as Open Image itself (owner,
+  2026-12-30). **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
   found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
   owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
   out, no hidden tag, nothing to open." Test:
@@ -5382,6 +5383,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
   <details>
 
+  Changed by the owner on 2026-12-30. A width's box is labelled Width, and a width refused says why under it, in red.
+
   Changed by the owner on 2026-12-20 (`req/shell/study/defaults`). A look's `part` is no longer declared: it is the part
   whose picture draws the look as its own, which the build publishes in the `study.json` the site serves; a picture
   drawing another part's look around its own (the model's outlines around an edit, say) marks that drawing
@@ -5544,8 +5547,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction, with what to change, where and pictures; Fix changes one item's sharing only when the owner presses it and confirms.
+- `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction; Fix shows every item's sharing before and after, and changes it only once the owner confirms.
   <details>
+
+  Changed by the owner on 2026-12-30. A Fix opens a dialog, in place of the line that asked in the list: each item the
+  change alters as a card, who may open it **Before** and **After** side by side, then the items that stay the same with
+  who may open them. Taking the link off the root may take it off the items inside it too, so the one press then reads
+  the sharing of each item the link opened, the data folders and the index file as the settings file before, and shares
+  by link to view each that lost it (approved as network calls by the owner, 2026-12-30: one read an item, one change
+  an item that lost its link). One refused leaves the rest, and shows as its own correction. An item the link did not
+  open is not shared. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). With models beside their images
   (`req/shell/extractions/layout`) the items checked are the root, each data folder, the settings file and the index
