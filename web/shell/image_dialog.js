@@ -30,7 +30,7 @@ import { addTips } from "../base/tips.js";
 /** @import { Previews, PreviewEntry } from "../storage/previews.js" */
 /** @import { TaggedImage } from "../formats/tags.js" */
 /** @import { CardFile } from "./image_cards.js" */
-/** @import { ImageBrowser, ImageSource, Json, PageState, PartHooks, StudyManifest } from "../study/study_contract.js" */
+/** @import { ImageBrowser, ImageSource, Json, PartHooks, StudyManifest } from "../study/study_contract.js" */
 /** @import { imageKeeping } from "./image_keeping.js" */
 /** @import { loadBox, Recent } from "../study/image/load_box.js" */
 
@@ -51,8 +51,6 @@ export function standingOf(map, marks, id, sha, saved) {
 }
 // what the study's models are read through (truth_reader.js): by file id, whether ground truth is wanted; the study file's marks
 /** @typedef {{ status(): Promise<Map<string, { needed: boolean }>>, marks(): Promise<Marks> }} TruthReader */
-// a painter of an image's bytes as they arrive: whether it drew them
-/** @typedef {(buffer: ArrayBuffer, got: number) => boolean} PeekPush */
 // a row of the dialog's list: an image or a folder
 /**
  * @typedef {{ id: string, name: string, folder?: boolean, size?: number | null, sha?: string | null, path?: string[], kept?: boolean,
@@ -76,14 +74,11 @@ export function standingOf(map, marks, id, sha, saved) {
  *   $: import("./page.js").Query,
  *   readJSON: <T = Json>(key: string, fallback?: T) => Json | T,
  *   writeJSON: (key: string, value: unknown) => void,
- *   peek: () => PeekPush,
  *   remember: LoadBox["remember"],
  *   picture: Keeping["picture"],
  *   tip: (id: string, anchor: HTMLElement, text: string) => void,
  *   openBytes: (name: string, bytes: ArrayBuffer, source: ImageSource) => unknown,
- *   busy: (on: boolean, text?: string, look?: "scan" | "peek" | null | false) => void,
- *   page: Pick<PageState, "get">,
- *   showImage: () => void,
+ *   busy: (on: boolean, text?: string, look?: "scan" | null | false) => void,
  *   idOf: Keeping["idOf"],
  *   sizeText: (n: number) => string,
  *   thumbUrl: Keeping["thumbUrl"],
@@ -101,7 +96,6 @@ export function standingOf(map, marks, id, sha, saved) {
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
  *   offlineCopy: { offline(): boolean },
- *   view: { clear(): void } | null,
  *   loading: string,
  *   base: string,
  *   study: PartHooks["image-browser"] | null,
@@ -112,7 +106,7 @@ export function standingOf(map, marks, id, sha, saved) {
 
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
-  const { $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+  const { $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
     thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
@@ -205,21 +199,19 @@ export function imageDialog(shell) {
       msg("Downloading " + (name || "the image") + "…");
       /** @param {number} n */
       const mb = (n) => (n / 1048576).toFixed(1);
-      let /** @type {PeekPush | undefined} */ push, /** @type {string | undefined} */ what;
-      // the open given up: the dialog back, what the download had painted gone (the image open before, or none), and why said
+      let /** @type {string | undefined} */ what;
+      // the open given up: the dialog back and why said
       /** @param {string} [why] @returns {StoreImage | null} */
       const failed = (why) => {
         busy(false); if (!/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) /** @type {HTMLDialogElement} */ ($("#remote-dlg")).showModal();
-        if (push) page.get("image") ? showImage() : /** @type {{ clear(): void }} */ (shell.view).clear();
         if (why === undefined) { msg(""); holdRemote(); } else msg(why, true);
         return null;
       };
       try {
         // the copy kept here where the storage layer finds it current, else downloaded (req/shell/drive/kept-images)
         const f = await remote.image(id, name, { sha, trusted: recent, path, onStart: (n) => {
-          what = n; /** @type {HTMLDialogElement} */ ($("#remote-dlg")).close(); msg(""); push = peek(); busy(true, `Downloading ${n}…`, "peek");
-        }, onChunk: (buf, got, total) => {
-          /** @type {PeekPush} */ (push)(buf, got);
+          what = n; /** @type {HTMLDialogElement} */ ($("#remote-dlg")).close(); msg(""); busy(true, `Downloading ${n}…`);
+        }, onChunk: (_, got, total) => {
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
         } }).settle("images.open", {
           ok: ({ value }) => value,
@@ -233,7 +225,7 @@ export function imageDialog(shell) {
         if (f.folder) { msg(""); return browser()?.browserOpened?.(f); }
         if (f.kept) {
           /** @type {HTMLDialogElement} */ ($("#remote-dlg")).close(); msg("");
-          peek()(f.bytes, f.bytes.byteLength); remember(id, f.name, path); picture(id, f.name, f.bytes);
+          remember(id, f.name, path); picture(id, f.name, f.bytes);
           if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
           return openBytes(f.name, f.bytes, remote.source(id));
         }

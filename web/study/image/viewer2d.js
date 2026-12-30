@@ -33,7 +33,7 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
-/** @import { Box, MenuItem, PageImage, PageState, PartHooks, Painter, Push, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
+/** @import { Box, MenuItem, PageImage, PageState, PartHooks, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 
@@ -114,7 +114,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   // none before an image shows (req/shell/channels/rows)
   function rows() {
     channelRows({
-      host: $("#channels"), channels: listed() && (st.img || st.peeked) ? chans : [], el, added,
+      host: $("#channels"), channels: listed() && st.img ? chans : [], el, added,
       onChange: (_, { soon }) => { keys.draw(); if (soon) later(); else redraw(); },
       withRow: (c, k, { row, pick }) => withRow?.(c, k, { row, pick, redraw }),
     });
@@ -145,7 +145,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     if (st.img) draw();
   }
   const shown = () => chans.map((c) => c.on);
-  const redraw = () => (st.img ? draw() : st.peeked && /** @type {Push} */ (st.peek).redraw());
+  const redraw = () => { if (st.img) draw(); };
   // who hears each redraw of the channels: the 3D viewer, which draws from the same rows
   const /** @type {(() => void)[]} */ drawnHeard = [];
   let frame = 0;
@@ -158,19 +158,16 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   function show(im) {
     const held = Math.floor(im.planes.length / (im.W * im.H));
     const n = Math.min(held, im.channels ? im.channels.length : declared.length || held);
-    st.peek?.stop?.();
-    const previewed = st.peeked && st.W === im.W && st.H === im.H;
-    st.W = im.W; st.H = im.H; st.img = { planes: im.planes, n, file: im.channels || null }; st.plain = null; st.peeked = false;
+    st.W = im.W; st.H = im.H; st.img = { planes: im.planes, n, file: im.channels || null }; st.plain = null;
     choose(n, st.img.file);
     ruler.reset(); draw();
     $("#empty").hidden = true; $("#stage").hidden = false;
-    if (previewed) setZoom(st.zoom); else fit();
+    fit();
     tools();
   }
   // no image: the page as before any
   function blank() {
-    st.peek?.stop?.();
-    st.img = null; st.plain = null; st.peeked = false; st.W = st.H = 0;
+    st.img = null; st.plain = null; st.W = st.H = 0;
     asBuilt();
     ruler.reset(); clear();
     const c = /** @type {HTMLCanvasElement} */ ($("#base")); c.width = c.height = 0; shrinkLater();
@@ -558,19 +555,6 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   $("#zoom-in").onclick = () => (zoomer ? zoomer(1.25) : setZoom(st.zoom * 1.25));
   $("#zoom-out").onclick = () => (zoomer ? zoomer(1 / 1.25) : setZoom(st.zoom / 1.25));
 
-  // the screen while the image's bytes arrive, before Python has read it: the study's painter draws them
-  /**
-   * @param {Painter} painter
-   * @returns {Push}
-   */
-  function preview(painter) {
-    st.peek?.stop?.(); st.peeked = false;
-    return (st.peek = painter(/** @type {HTMLCanvasElement} */ ($("#base")), shown, (W, H) => {
-      st.img = null; st.plain = null; st.W = W; st.H = H; st.peeked = true; ruler.reset(); rows();
-      $("#overlay").replaceChildren(); ringAt = null; $("#empty").hidden = true; $("#stage").hidden = false;
-      fit(); tools();
-    }));
-  }
   function clear() { $("#overlay").replaceChildren(); ringAt = null; closeMenu(); minimap.areas(null); }
 
 
@@ -604,7 +588,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     // the minimap's picture in place of the image, null for the image again
     /** @param {HTMLCanvasElement | null} c */
     minimapPicture(c) { minimap.picture(c); },
-    draw, setZoom, fit, frame: frameBox, focus, look, lookAt, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
+    draw, setZoom, fit, frame: frameBox, focus, look, lookAt, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };
 }

@@ -171,20 +171,19 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await shines(page, ["#load-main"]);
   await shot(page, "1-start");
   // req/shell/waiting/visible: the waiting overlay's big spinner shows while Python loads or works, and gives way
-  // to the sweeping light over an image (scan) or to the image painting in (peek)
+  // to the sweeping light over an image (scan)
   const looks = await look(page, () => {
     const b = document.querySelector("#busy"), s = b.querySelector(".spin.big"), was = b.hidden, seen = {};
     b.hidden = false;
-    for (const look of ["", "scan", "peek"]) {
-      b.classList.remove("scan", "peek"); if (look) b.classList.add(look);
+    for (const look of ["", "scan"]) {
+      b.classList.remove("scan"); if (look) b.classList.add(look);
       seen[look || "plain"] = { spinner: getComputedStyle(s).display !== "none" && getComputedStyle(s).visibility === "visible", light: getComputedStyle(b.querySelector("#scan-light")).display !== "none" };
     }
-    b.classList.remove("scan", "peek"); b.hidden = was;
+    b.classList.remove("scan"); b.hidden = was;
     return seen;
   });
   await mustHold(looks.plain.spinner && !looks.plain.light, "waiting shows the big spinner", looks.plain);
   await mustHold(!looks.scan.spinner && looks.scan.light, "work over an image shows the sweeping light, not the spinner", looks.scan);
-  await mustHold(!looks.peek.spinner && !looks.peek.light, "an image painting in shows neither", looks.peek);
   // a held button keeps its own small spinner wherever it sits
   const held = await look(page, () => {
     const t = document.createElement("button"); t.className = "working"; t.disabled = true; t.textContent = "x"; document.body.append(t);

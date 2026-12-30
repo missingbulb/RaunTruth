@@ -61,14 +61,14 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 @property --busy-s { syntax: "<integer>"; inherits: false; initial-value: 0; }
 #busy-time::after { counter-reset: s var(--busy-s); content: counter(s) " s"; animation: busy-count 86400s steps(86400) forwards; }
 @keyframes busy-count { from { --busy-s: 0; } to { --busy-s: 86400; } }
-/* over an image (work on it, or one painting as it downloads) the text sits in a pill below it, and work on
-   it sweeps a copier's light bar back and forth over the image */
+/* work over an image puts the text in a pill below it, and
+   sweeps a copier's light bar back and forth over the image */
 #scan-light { display: none; }
-#busy.scan, #busy.peek { background: none; justify-content: flex-end; padding-bottom: 28px; pointer-events: none; overflow: hidden; }
-#busy.scan .spin.big, #busy.peek .spin.big { display: none; }
-#busy.scan #busy-text, #busy.scan #busy-time, #busy.peek #busy-text, #busy.peek #busy-time { position: relative; z-index: var(--z-over); }
-#busy.scan #busy-text, #busy.peek #busy-text { padding: 5px 14px; border-radius: 999px; background: var(--shade); font-weight: 600; font-variant-numeric: tabular-nums; }
-#busy.scan #busy-time, #busy.peek #busy-time { margin-top: -6px; padding: 1px 10px; border-radius: 999px; background: var(--shade); color: var(--text); }
+#busy.scan { background: none; justify-content: flex-end; padding-bottom: 28px; pointer-events: none; overflow: hidden; }
+#busy.scan .spin.big { display: none; }
+#busy.scan #busy-text, #busy.scan #busy-time { position: relative; z-index: var(--z-over); }
+#busy.scan #busy-text { padding: 5px 14px; border-radius: 999px; background: var(--shade); font-weight: 600; font-variant-numeric: tabular-nums; }
+#busy.scan #busy-time { margin-top: -6px; padding: 1px 10px; border-radius: 999px; background: var(--shade); color: var(--text); }
 #busy.scan #scan-light { display: block; position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; mix-blend-mode: screen;
   background: linear-gradient(90deg, transparent, rgba(150, 255, 190, .10) 30%, rgba(235, 255, 245, .75) 50%, rgba(150, 255, 190, .10) 70%, transparent);
   box-shadow: 0 0 60px 20px rgba(120, 255, 170, .18); animation: copier 2.4s ease-in-out infinite alternate; }

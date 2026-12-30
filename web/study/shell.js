@@ -9,8 +9,7 @@
 // opening(name, source) when an image starts to load; opened(meta) once it is shown; result(action,
 // meta, bytes, echo) for each call; error() when Python failed; settled() a promise for the study's own
 // work still running, holds(message) while a result is not the last of its kind, and idle() once a held
-// button is free again; painter, a preview
-// painter for an image's bytes as they arrive; stored(key), what one of the study's browser keys holds, for the Storage tab:
+// button is free again; stored(key), what one of the study's browser keys holds, for the Storage tab:
 // {group: "settings", what} or {group: "images", image, what}, null for a key not its own; memory(), the
 // study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
@@ -329,7 +328,7 @@ function forgetReadSignedIn() {
 // the page's state: the shell's fields below, and whatever the study keeps beside them
 /** @type {ShellFields} */
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
-  ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null, pictured: null, notHere: false, unkept: false, failed: false };
+  ready: false, readyInfo: null, held: null, kept: null, busySince: 0, pictured: null, notHere: false, unkept: false, failed: false };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
@@ -391,17 +390,16 @@ function status(text, err, more = {}) {
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words }); status(text, true, more); }
 // the spinner and elapsed time shown while Python loads or works. look "scan": work over an image shows a
-// photocopier's light sweeping across it instead of the spinner; "peek": the image painting as it arrives
-// stays in view, the text in a pill below it
+// photocopier's light sweeping across it instead of the spinner
 /**
  * @param {boolean} on
  * @param {string} [text]
- * @param {"scan" | "peek" | null | false} [look]
+ * @param {"scan" | null | false} [look]
  */
 function busy(on, text, look) {
   st.busySince = on ? st.busySince || Date.now() : 0;
   $("#spin").classList.toggle("on", on); $("#busy").hidden = !on;
-  $("#busy").classList.toggle("scan", on && look === "scan"); $("#busy").classList.toggle("peek", on && look === "peek");
+  $("#busy").classList.toggle("scan", on && look === "scan");
   if (!on) return;
   $("#busy-text").textContent = text || $("#status").textContent;
 }
@@ -949,7 +947,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, peek, status, connects, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, status, connects, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -980,7 +978,7 @@ async function openNow(name, bytes, source) {
   if (remote.owns(source)) noteSha(/** @type {StoreSource} */ (source).id, st.sha);
   page.set({ opening: { name } }); statusBar();
   /** @type {StudyViewer} */ (view).clear();
-  busy(true, "Reading the image…", st.peeked && "peek");
+  busy(true, "Reading the image…");
   let im;
   try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
     busy(false); page.set({ opening: null });
@@ -994,12 +992,6 @@ async function openNow(name, bytes, source) {
 /** @param {Uint8Array<ArrayBuffer>} bytes */
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-// a painter for the image's bytes as they arrive, shown until the page's own drawing replaces it; the study's,
-// when it has one
-function peek() {
-  st.peeked = false;
-  return study.painter ? /** @type {StudyViewer} */ (view).preview(study.painter) : () => false;
 }
 // settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
 // links pasted per study from before Open Image picked by tag (req/shell/drive/dialog), and Show thumbnails, the thumbnails
@@ -1086,10 +1078,10 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning,
   // read only while a study is on show
-  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; },
   get studyIn() { return studyIn; }, opens: true });
 
@@ -1904,7 +1896,7 @@ async function mountNow(id, read, address = false) {
 // the page module, frozen, and the shell narrowed (narrowed()).
 /** @type {Record<PartName, (keyof AllHooks)[]>} */
 const PARTS = {
-  "channel-display": ["painter", "order"],
+  "channel-display": ["order"],
   "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
   "model-edit-layer": ["capturesPointer"],
   "ground-truth-tasks": ["blank", "step"],

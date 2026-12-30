@@ -546,6 +546,15 @@ def test_the_areas_map_is_the_shells():
     assert scripts >= 15, f'read only {scripts} study scripts'
 
 
+def test_no_part_paints_while_downloading():
+    """An image is drawn once it is read: the contract has no painter of its bytes as they arrive, and no study brings one."""
+    scripts = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '**', '*.js'), recursive=True)]
+    assert len(scripts) >= 15, f'read only {len(scripts)} study scripts'
+    named = [os.path.relpath(f, ROOT) for f in [os.path.join(WEB, 'study', 'study_contract.d.ts'), *scripts]
+             if re.search(r'\bPainter\b|\bpainter\s*[:(?]', open(f, encoding='utf8').read())]
+    assert not named, f'a painter of the bytes as they arrive: {named}'
+
+
 HISTORY_COUNTS = ('cycles', 'tokens', 'owner_prompts', 'options', 'images_tagged')
 LOCKED_METRICS = {'precision', 'recall', 'f1', 'F1'}
 

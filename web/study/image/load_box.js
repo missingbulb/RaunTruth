@@ -25,7 +25,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 /** @import { StoreSource } from "../../storage/store_contract.js" */
 /** @import { StudyStore } from "../../storage/study_store.js" */
 /** @import { Query } from "../../shell/page.js" */
-/** @import { Standing, TruthReader, PeekPush, KeptIndexes } from "../../shell/image_dialog.js" */
+/** @import { Standing, TruthReader, KeptIndexes } from "../../shell/image_dialog.js" */
 
 // an image opened lately: from the remote store, path its folders under the link, sha its SHA-256 once known; or, local, from
 // this computer
@@ -40,7 +40,6 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   noteJSON: (key: string, value: unknown) => void,
  *   page: Pick<PageState, "get" | "watch">,
  *   st: Pick<ShellState, "kept" | "source" | "img">,
- *   peek: () => PeekPush,
  *   status: (text: string, err?: boolean) => void,
  *   remote: StudyStore,
  *   connects: { connected(): Promise<boolean>, lacking(): boolean },
@@ -64,7 +63,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, remote, readJSON, page, st, peek, status, connects, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
+  const { $, remote, readJSON, page, st, status, connects, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -168,9 +167,8 @@ export function loadBox(shell) {
     if (wantsEts && /\.ets$/i.test(name)) {
       const { name: vsiName, vsi } = wantsEts;
       wantsEts = null; /** @type {HTMLInputElement} */ ($("#file")).accept = shell.manifest.files.accept;
-      return work.during(pairBytes(vsiName, vsi, b), "a pair of files put together").then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
+      return work.during(pairBytes(vsiName, vsi, b), "a pair of files put together").then((pair) => shell.openBytes(vsiName, pair.buffer, { kind: "local" }));
     }
-    peek()(bytes, bytes.byteLength);
     shell.openBytes(name, bytes, { kind: "local" });
   }
   page.watch("image", () => { if (page.get("image") && wantsEts) { wantsEts = null; /** @type {HTMLInputElement} */ ($("#file")).accept = shell.manifest.files.accept; } });

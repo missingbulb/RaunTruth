@@ -12,4 +12,3 @@ studies/nor/web-tests/test_nor_model.py: node-unit
 studies/nor/web-tests/test_nor_model_js.py: node-unit
 studies/nor/web-tests/test_nor_tagging_saga.py: playwright-other, 1 devices, 1 page loads
 studies/nor/web-tests/test_own_words.py: repo-scan
-studies/nor/web-tests/test_peek.py: repo-scan

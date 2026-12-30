@@ -229,10 +229,6 @@ export interface PageState {
 // a part's page state: read and watched alone (req/shell/study/parts)
 export type PartPageState = Pick<PageState, "get" | "watch">;
 
-// the painter of an image's bytes as they arrive, the channel display's (req/shell/study/parts)
-export type Push = ((buffer: ArrayBuffer, got: number) => boolean) & { stop?(): void; redraw(): void };
-export type Painter = (canvas: HTMLCanvasElement, shown: () => boolean[], onSize: (W: number, H: number) => void) => Push;
-
 // the shell's own fields, shell.state, read alone (req/shell/study/watched)
 export interface ShellState {
   worker: Worker | null;
@@ -253,8 +249,6 @@ export interface ShellState {
   held: KeptFile | null;
   kept: KeptFile | null;
   busySince: number;
-  peeked: boolean;
-  peek: Push | null;
   pictured: string | null;
   notHere: boolean;
   unkept: boolean;
@@ -714,7 +708,7 @@ export type MenuItem =
 
 // each part's hooks, taken from that part alone
 export interface PartHooks<Thing = unknown, Doc extends object = object> {
-  "channel-display": { readonly painter?: Painter; order?(image: OpenedImage): number[] | null | undefined };
+  "channel-display": { order?(image: OpenedImage): number[] | null | undefined };
   "model-view-layer": {
     pickAt?(event: MouseEvent): Thing | null | undefined;
     pick?(thing: Thing | null): void;

@@ -2902,18 +2902,6 @@ nobody has decided: what the page does there is not a requirement yet.
   was zoomed to. Test: `web-tests/test_image_fit_page.py`.
   </details>
 
-- `req/shell/image/progressive` An image shows while it downloads.
-  <details>
-
-  An uncompressed TIFF like the lab's paints onto the page from its bytes as they arrive from
-  Google Drive, in grey from the channels in so far, with the megabytes so far and the elapsed
-  time below. Once every byte is in, its colours wipe down over the grey; a file from the computer,
-  or one already kept, fades up from black into its colours instead, quickly. No pixel ever shows a
-  colour its final one lacks: each is grey, black, or a darker shade of the colour it ends in, and
-  the colours it ends in are the brightness the page draws once the image is read (`req/shell/image/open`), so
-  that drawing, which replaces it, changes nothing visible. Any other image shows the byte count.
-  </details>
-
 - `req/shell/image/proportions` No image is ever drawn out of its proportions.
   <details>
 
@@ -4568,7 +4556,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
   each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
-  ordered and its picture painted while it downloads), `model-view-layer` (the model drawn over the image, and what is
+  ordered), `model-view-layer` (the model drawn over the image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
   `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
   `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
@@ -4592,8 +4580,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
   page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
   its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
-  hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
-  are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  hooks from its part alone, never from the page module: how the image is read (`order`)
+  is the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
