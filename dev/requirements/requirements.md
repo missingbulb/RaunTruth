@@ -265,7 +265,7 @@ nobody has decided: what the page does there is not a requirement yet.
   nothing is asked. While in edit mode on such a model the Analysis box's edge is red (`req/shell/left-bar/edges`), until
   the user's own upload makes them its last author, or the model on Drive moved ahead and its newer author is someone else
   (`req/shell/extractions/save-safe`). Tentative: the sentence of the question, word for word; and the date in the
-  browser's own short form. Test: `web-tests/test_extractions_page.py`.
+  browser's own short form. Test: `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/analysis/start` Where the stage lets the user annotate, Start enters edit mode on the study's empty model, running nothing; elsewhere it starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
@@ -388,7 +388,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Official mark the study file puts on the model shows as a badge on its corner and in its tooltip. Signed out, the
   store is not asked as the image opens, so Load Common Model shows and asks at its press, saying where there is none.
   Load from File is Open file renamed (`req/shell/analysis/from-file`). Tests: `web-tests/test_annotate_mode_page.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`. What follows is the choice as it was.
+  `web-tests/test_model_to_lock_saga.py`. What follows is the choice as it was.
 
   Set by the owner on 2026-11-26, after the walk: the button beside Start reads Open saved analysis, and so does its
   dialog, whose action is Open, since Load named three things on one screen. Where the device keeps unfinished work of
@@ -760,7 +760,8 @@ nobody has decided: what the page does there is not a requirement yet.
   save writes, shown alone (a study's save: its study file and images file together); once they select them and press
   Select, the save goes through, and a file picked is never asked for again. Closing the picker leaves the save undone, saying so. The
   page only creates files and changes or trashes the site's own; it never changes a file made outside the site.
-  Test: `web-tests/test_shared_writes_page.py`. Changed by the owner on 2026-11-20: no approval of folders, no
+  Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_shared_writes_page.py`. Changed by the owner on
+  2026-11-20: no approval of folders, no
   Google picker (but the one a refused save opens, above) and no button asking for the permission. Real Drive lets the per-file permission create files in
   any folder the user may add to, picked or not, and a pick gave the site nothing it used
   (missingbulb/RaunTruth#1042). Test: `web-tests/test_data_mode_page.py`.
@@ -1491,7 +1492,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
   call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`.
+  `web-tests/test_python_files.py`, `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/extractions/layout` Each image's model is `<stem>_model.json` beside the image in its data folder; the Analysis folder of before, with its `Runs` and `Earlier`, is no longer read.
@@ -1500,14 +1501,16 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study has no Analysis folder. Each
   image's model sits beside the image, in the image's own folder, as `<stem>_model.json`, the image's name without its
   extension (`req/shell/extractions/model`). The page no longer reads the Analysis folder, its `Runs` or its
-  `Earlier`, or any subfolder of before, and nothing on the page lists, counts or loads from them. Test: `web-tests/test_truth_folders.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_extractions_page.py`.
+  `Earlier`, or any subfolder of before, and nothing on the page lists, counts or loads from them. Test:
+  `web-tests/test_truth_folders.py`, `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/extractions/list` An image opening asks the store once whether it holds the image's model, so Load Common Model shows only where it does; the page lists no Analysis Files.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The one request as an image opens
-  asks the image's own folder for `<stem>_model.json` by name; nothing else is asked for, and no other folder. Test: `web-tests/test_extractions_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_truth_folders.py`.
+  asks the image's own folder for `<stem>_model.json` by name; nothing else is asked for, and no other folder. Test:
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_truth_folders.py`.
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Load Common Model loads the image's model directly, with
   no dialog; the list of an image's Analysis Files, and loading one of them, are gone. What follows is the list as it was.
@@ -1536,7 +1539,7 @@ nobody has decided: what the page does there is not a requirement yet.
   added to the label ("by hand · GT"). The click
   on a row reads that one file and shows it read-only; **Edit this annotation** enters annotation mode on it, and the
   next Save writes the user's own extraction with `base`, the id of the file it was edited from, leaving that file
-  unchanged. Tests: `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`,
+  unchanged. Tests: `web-tests/test_annotate_mode_page.py`, `web-tests/test_model_to_lock_saga.py`,
   `web-tests/test_truth_folders.py`.
 
   Set by the owner on 2026-11-28, after a tagger's three Analysis Files, saved before 2026-11-23 as `gt_<email>.json`,
@@ -1578,7 +1581,7 @@ nobody has decided: what the page does there is not a requirement yet.
   can try to update a locked model: Update Common Model is disabled, and the upload never opens however it is reached,
   the status line saying "Not uploaded: the study owner locked this model"; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
-  `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_model_lock_page.py`.
 
   Changed by the owner on 2026-12-15: a lock promises the content the owner saw. The lock also records the model
   file's SHA-256 as the store gave it when the owner locked it, `{locked: {file, by, sha256}}`, from the image's model
@@ -1590,7 +1593,7 @@ nobody has decided: what the page does there is not a requirement yet.
   gives the stage that says whether an upload after the freeze counts (`req/setup/promote`), which the page no longer
   reads again after the upload. Any save of the page keeps the `sha256` of every lock it does not change. The lab
   refuses a lock whose file no longer has the SHA-256 the lock recorded, saying the model changed since it was locked
-  (`req/lab/gt-marks`). Tests: `web-tests/test_study_root.py`, `web-tests/test_model_lock_stale_page.py`,
+  (`req/lab/gt-marks`). Tests: `web-tests/test_study_root.py`, `web-tests/test_model_to_lock_saga.py`,
   `lab/tests/test_lab.py`.
   </details>
 
@@ -1608,7 +1611,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-08: the lock is gold, wherever it shows (`req/shell/extractions/lock`), and the image
   selector's recents draw each one's tag at once, as this device last read it, the study file then read again to
-  correct it. Test: `web-tests/test_model_lock_page.py`.
+  correct it. Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_model_lock_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): GT and official marks are gone, so an image's tag
   is the lock icon where its model is locked, its tooltip "Its model is locked by the study's owner"; else "yours:
@@ -1623,7 +1626,8 @@ nobody has decided: what the page does there is not a requirement yet.
   where its Needs GT marker is (`req/shell/data/folder`). One line of the dialog counts them: "Yours: 2 saved, 1 GT. 1
   with another's marked." Tentative: "saved" is known from this device's record, not from Drive, which would take a
   listing of every image's subfolder; an extraction saved from another device shows as saved here once it is saved or
-  marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`.
+  marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`,
+  `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/extractions/migration` Retired: the move to models beside their images is made, and no tool proposes it.
@@ -1637,7 +1641,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The model is `<stem>_model.json` in
   the image's own folder, beside the image, the same file for everyone; it is found by that name there and by nothing
-  else. Test: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`, `web-tests/test_image_names.py`.
+  else. Test: `web-tests/test_truth_folders.py`, `web-tests/test_model_to_lock_saga.py`,
+  `web-tests/test_image_names.py`.
   </details>
 
 - `req/shell/extractions/outsiders` Retired with the list (`req/shell/extractions/list`): someone who is not a member loads the common model like anyone, its line naming no one.
@@ -1654,7 +1659,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the algorithm and version that ran or "by hand", with the mark ("by hand · GT"), and no email anywhere in it or in the
   line that follows a click. Files are named by a hash of their author's email (owner, 2026-11-22), so listing the
   link-shared folder names no one; the email stays inside each file, which anyone with the folder's link can open. Tests:
-  `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_truth_folders.py`.
   </details>
 
 - `req/shell/extractions/save` Upload writes the image's one model beside the image in its folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
@@ -1664,13 +1669,12 @@ nobody has decided: what the page does there is not a requirement yet.
   button is Update; it says "Saves your model as the common model of <image>, beside it in its folder", and "adding to
   the one there" where the page knows of one; then the dialog and the status line say "Updated the common model of
   <image>.". Not written, it says "The common model was not updated" and why. A model waiting on the device, and one
-  refused before the dialog, are still said to be uploaded or not. Test: `web-tests/test_gt_drive_page.py`,
-  `web-tests/test_extractions_page.py`.
+  refused before the dialog, are still said to be uploaded or not. Test: `web-tests/test_model_to_lock_saga.py`.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update Common Model writes
   `<stem>_model.json` into the image's own folder, which Drive must let the person write (`req/shell/data/roles`), and
   refuses for an image whose name repeats in its folder (`req/shell/extractions/unique-names`). The batch run writes
-  there too (`req/shell/batch`). Test: `web-tests/test_gt_drive_page.py`, `web-tests/test_batch_run_page.py`.
+  there too (`req/shell/batch`). Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_batch_run_page.py`.
 
   Changed by the owner on 2026-12-13: whether Update Common Model is on is judged by the model loaded against the
   store's copy, never by what was done in the page: a model loaded from the device's draft, from a file or from the store
@@ -1682,7 +1686,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
   the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
   once it is changed, off again once the change is undone. Test: `web-tests/test_annotate_mode_page.py`,
-  `web-tests/test_gt_drive_page.py`.
+  `web-tests/test_model_to_lock_saga.py`.
 
   Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): what Upload writes is
   the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
@@ -1715,8 +1719,8 @@ nobody has decided: what the page does there is not a requirement yet.
   online, counted beneath Save ("2 images waiting to upload"), keyed on no HTTP status: the store refusing is final
   (`req/shell/annotate/survives`). Saving also keeps the draft (`req/shell/ground-truth/save-draft`). Approved by the
   owner (study-stages-spec.md, approvals): the write of the person's extraction is the one call Save makes beyond the
-  listings. Tests: `web-tests/test_gt_drive_page.py`, `web-tests/test_annotate_mode_page.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
+  listings. Tests: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_truth_folders.py`.
   </details>
 
 - `req/shell/extractions/save-safe` Upload writes the model the person sees and nothing else; where Drive holds a model of the image that this page did not last load or save, the person is asked before it is replaced, and nothing is ever merged.
@@ -1736,7 +1740,7 @@ nobody has decided: what the page does there is not a requirement yet.
   person's analysis as a file and says "Nothing was uploaded. Your analysis was downloaded as a file." A save waiting on
   this device (`req/shell/annotate/survives`) that finds such a model is taken off the waiting count unwritten, the status
   line saying so and the work kept in the device's draft, where Continue and Upload ask. Tentative: every sentence of the
-  question and the status line's. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
+  question and the status line's. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup, which brings it up to date by itself as it opens, so its rows show every count and drawing from one read per folder.
@@ -1768,7 +1772,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is never listed as an image (`req/shell/data/hidden-files`). The lock is not in it: locks are the settings file's.
   Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the file's name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study
   that gives none shows a small mark that the image has a model; Update previews keeps its name while it updates both.
-  Test: `web-tests/test_setup_images_page.py`, `web-tests/test_gt_drive_page.py` (a save touches no summary).
+  Test: `web-tests/test_setup_images_page.py`, `web-tests/test_model_to_lock_saga.py` (a save touches no summary).
   </details>
 
 - `req/shell/extractions/unique-names` An image's name is unique in its folder: the page refuses to save a model for an image whose name repeats there, and says why.
@@ -2102,7 +2106,7 @@ nobody has decided: what the page does there is not a requirement yet.
   it. There is no review of submissions to choose: nothing is submitted. Set by the owner on 2026-11-26: the folder is made as `Analysis`,
   and where the study file names none it is found by that name, or by `Extractions`, the name of before, which the owner renames in the
   store; the page says "the Analysis folder", adding "named Extractions in Drive" while that is its name there. Tests: `web-tests/test_study_root.py`,
-  `web-tests/test_gt_drive_page.py`.
+  `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/ground-truth/shared` Edit History tells the Common Model's edits from this device's own: their times blue and orange, the Common Model's folded into one row that goes back to it.
@@ -2118,7 +2122,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the owner the same day: what lies under the Common Model is in it too, so the run and the image's opening under it are
   blue; the times are one column, a fold's chevron in the column of the current row's dot, and only the edits unfolded
   from the Common Model's row indented, a little; the count after "Common Model" greyed a little. Tests:
-  `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_history_page.py`.
+  `web-tests/test_model_to_lock_saga.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.
@@ -2139,7 +2143,7 @@ nobody has decided: what the page does there is not a requirement yet.
   folder, an Extractions box sits above the folder tree in Data Management. It says everyone's saved annotations of the
   study's images are kept there, one file per person for each image, and counts, from the folder's one listing, the images
   with an extraction and, from the study file's marks, those with a GT mark. A chosen folder's summary counts the same.
-  It reads again whenever a folder is chosen. Test: `web-tests/test_gt_drive_page.py`.
+  It reads again whenever a folder is chosen. Test: `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/ground-truth/tagging` Annotating is the walk of the tasks: it opens with annotation mode, with no Start or Stop.
@@ -2155,7 +2159,7 @@ nobody has decided: what the page does there is not a requirement yet.
   gives it the shapes its tagger has decided, and the viewer cuts them out of the image while the tagger tags, black
   where it is cut out, and gives the image back whole out of the mode; changed by the owner on 2026-11-19, no picture
   shows behind it; since 2026-11-29 no study cuts anything out (owner, study by study that day), so the viewer cuts nothing out of the image and offers no way to. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
-  may be before it has a model, and `tasks.tagging()`. Test: `web-tests/test_gt_drive_page.py`.
+  may be before it has a model, and `tasks.tagging()`. Test: `web-tests/test_model_to_lock_saga.py`.
   </details>
 
 - `req/shell/ground-truth/tasks` The shell shows the study's tasks in the Analysis box, split by purpose: progress in a strip under the header, the open task under the runner, Upload last; how a task is worked through is the study's.
@@ -2215,7 +2219,7 @@ nobody has decided: what the page does there is not a requirement yet.
   blacked-out areas, no rejected candidates, no work areas). A line follows: whose file or which version, when it was made
   and its counts. Changed by the owner on 2026-11-16, an image shows its annotation or the algorithm's results, never
   both: once an annotation is loaded, Processing is not shown, nor the Items view and its switch, until another image
-  opens. Test: `web-tests/test_gt_drive_page.py`, `web-tests/test_annotate_mode_page.py`.
+  opens. Test: `web-tests/test_model_to_lock_saga.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/header` A header with the logo, the study switcher, the user's avatar and, last, a dark/light switch (remembered).
@@ -2968,7 +2972,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): the Analysis edge is the
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
   2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
-  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_model_to_lock_saga.py`.
   Set by the owner on 2026-11-29, after the release: nothing said why a box had its colour or what would change it.
   Hovering a box's title says both, for each colour: Image red, opened from this computer so nothing uploads, and
   opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another

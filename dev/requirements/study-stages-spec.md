@@ -264,7 +264,7 @@ Depends on WP3.
   - **Build:** `web/models/truth_actions.js` `run` entries; the studies' `run` calls pass the version the shell hands them.
 - `shell/extractions/save` Save writes the person's one extraction for the image to the study's extractions
   folder, replacing their own and keeping Drive's old revision; a count says how many images wait to upload.
-  - **Test:** `web-tests/test_extractions_page.py` with `extractions_driver.mjs`: Save twice on one image: one
+  - **Test:** `web-tests/test_model_to_lock_saga.py`: Save twice on one image: one
     file `<stem>__<sha8>/x_<key>.json` (key: a hash of the email), two revisions; two images saved offline: "2 waiting"; online and a click:
     0. `test_truth_folders.py` (Node) covers naming and replace.
   - **Build:** `web/models/truth_folders.js` loses `accept`/`reject`/`status`'s curated branch; `submit` becomes `save`
