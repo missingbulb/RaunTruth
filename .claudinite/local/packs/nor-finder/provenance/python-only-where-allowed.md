@@ -29,3 +29,10 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
+
+## 2026-12-30 · scope-changed · a study taken out of the build keeps its Python (#1883)
+- **Reason:** `unsupported-studies/` holds a study whole until it returns, its Python with it.
+- **Actor:** @missingbulb (owner) decided the move (#1879); the scope follows from it.
+- **Mechanism:** the same file pattern, with `unsupported-studies/` left out.
+- **Retire when:** no study is kept out of the build.
+- **Landed:** #1883
