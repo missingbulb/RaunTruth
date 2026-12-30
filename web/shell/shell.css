@@ -51,7 +51,7 @@ header > #open-setup { display: inline-flex; align-items: center; gap: 6px; heig
   color: var(--accent); font-size: var(--fs-8); font-weight: 600; text-decoration: none; white-space: nowrap; }
 header > #open-setup:hover, header > #open-setup:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
 header > #open-setup { min-width: 0; }
-header > #open-setup .word { overflow: hidden; text-overflow: ellipsis; }
+header > #open-setup .word { overflow-x: clip; text-overflow: ellipsis; }
 #article-link svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; flex: none; }
 #article-link:hover, #article-link:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); outline: none; }
 #study-request { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 8px 8px 0; padding: 0 8px; border: 0; border-radius: var(--r-chip); background: none; font: inherit; color: var(--accent); text-align: start; cursor: pointer; }
