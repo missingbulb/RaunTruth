@@ -2888,6 +2888,10 @@ nobody has decided: what the page does there is not a requirement yet.
   the page's or the study's own, which anyone can page through, put away or keep from showing on startup.
   <details>
 
+  Changed by the owner on 2026-12-30. On a person's very first visit, a device that has seen no version of the site,
+  the tip shown first is one with no role mark; paging reaches every tip, and later visits open on any. Test:
+  `web-tests/test_idle_tips_page.py`.
+
   Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
   or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
   catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip

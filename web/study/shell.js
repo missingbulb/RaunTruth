@@ -1653,6 +1653,8 @@ const inView = pauseOffscreen();
 // address from before paths, ?study=<id>, names the same study.
 const HOME = new URL("../", import.meta.url).pathname;
 /** @param {Location} loc */
+// asked before the version seen is noted: a device that has seen none is on its first visit
+const newcomer = readJSON(SEEN_VERSION, null) === null;
 function studyOf(loc) {
   const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
   return (rest && rest !== "index" ? rest : new URLSearchParams(loc.search).get("study")) || DEFAULT_STUDY;
@@ -2027,7 +2029,7 @@ keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", lege
   active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
 whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
-const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
+const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,

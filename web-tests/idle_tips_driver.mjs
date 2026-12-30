@@ -181,5 +181,23 @@ check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-teststudy-102
 await page.setInputFiles("#file", image);
 await until(page, () => document.querySelector("#status").textContent === "Image loaded.");
 check(await look(page, () => !document.querySelector("#idle-tip").checkVisibility()), "with an image open, no tip shows");
+await device.close();
+
+// the first tip a person ever sees is for everyone, wherever the chance falls: with one such tip left it is that one, where a
+// later visit opens on one for a role
+const LEFT = "16"; // one that needs nothing of the study or the device
+const everyones = Object.keys(roles).filter((n) => roles[n] === null && n !== LEFT).map((n) => `tip-${n}`);
+const firstTip = async (kept) => {
+  device = w.device().signedInAs(someone()).keeps({ [CLOSED]: JSON.stringify(everyones), ...kept });
+  page = await device.opens("teststudy");
+  await ready(page);
+  const tip = await look(page, () => ({ n: document.querySelector("#idle-tip").dataset.tip, role: document.querySelector("#idle-tip-for").checkVisibility() }));
+  await idle(page);
+  await device.close();
+  return tip;
+};
+const [newcomer, returning] = [await firstTip({}), await firstTip({ "rauntruth-seen-version": '"0.1.1"' })];
+check(newcomer.n === LEFT && !newcomer.role, "a first visit opens on a tip with no role mark", newcomer);
+check(returning.role, "a later visit may open on any tip, one for a role too", returning);
 
 await w.end();
