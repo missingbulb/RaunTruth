@@ -2,8 +2,9 @@
 // and Escape before the release cancels it. drag(el, down, {move, drop, cancel}) holds the pointer `down` pressed
 // on `el`: move(e) hears each move, drop(e) the release, cancel() a pointercancel or an Escape, and puts back what
 // the drag changed. After an Escape the rest of that press, its moves, its release and the click it would make,
-// reaches no one, nor does the Escape itself. cancellable() says whether a held pointer has moved in a drag, but for one that
-// says it only changes the view ({view: true}), and whenCancellable(fn) hears it change (req/shell/drag/hint).
+// reaches no one, nor does the Escape itself. cancellable() says whether a held pointer has moved in a drag, but for
+// one that says it only changes the view ({view: true}), and whenCancellable(fn) hears it change
+// (req/shell/drag/hint).
 //
 // These listeners are on the window, capturing, and added when the page first imports this module, ahead of the
 // page's own: they hear each event before any other listener can.
