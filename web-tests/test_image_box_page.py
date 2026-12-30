@@ -22,7 +22,8 @@ def three(png, tmp_path):
     ramp = np.arange(256, dtype=np.uint8)
     luts = [np.stack([ramp * r, ramp * g, ramp * b]).astype(np.uint8) for r, g, b in ((0, 1, 0), (1, 0, 1))]
     path = str(tmp_path / 'three.tif')
-    tifffile.imwrite(path, np.stack([a, a, a]), imagej=True, metadata={'axes': 'CYX', 'Labels': ['Ch1', 'Nuclei', ''], 'LUTs': luts})
+    tifffile.imwrite(path, np.stack([a, a, a]), imagej=True, metadata={'axes': 'CYX', 'Labels': ['Ch1', 'Nuclei', ''], 'LUTs': luts,
+              'Properties': {'DAPI · Olympus IX3 Mirror Turret · Device configuration position': 'seventeen'}})
     return path
 
 

@@ -209,6 +209,14 @@ ch = await rows();
 await mustHold(ch.map((r) => r.name).join() === "Grey,Nuclei,Blue" && ch.map((r) => r.colour).join() === "#ffffff,#ff00ff,#0000ff", "the study names its channel; the file the next; red, green and blue the rest", ch);
 await mustHold(ch[0].words === "Grey?", "a channel the study names shows that name alone, the file's own not beside it", ch[0]);
 const channelsLine = await look(page, () => [...document.querySelectorAll("#file-info dt")].find((d) => d.textContent === "Channels")?.nextElementSibling.textContent);
+const roomy = await look(page, () => {
+  const box = $("#file-box"), more = $("#file-more"), was = [box.open, more.open];
+  box.open = more.open = true;
+  const value = [...more.querySelectorAll("dd")].find((d) => d.textContent === "seventeen"), got = value && { value: value.offsetWidth, list: value.parentElement.offsetWidth };
+  [box.open, more.open] = was;
+  return got;
+});
+await mustHold(roomy && roomy.value >= 0.4 * roomy.list, "a long name leaves the values beside it room to read (req/shell/image/file-info)", roomy);
 await mustHold(/^3: Ch1, Nuclei/.test(channelsLine), "the image's properties say what the file calls each channel", channelsLine);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
