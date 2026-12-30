@@ -141,6 +141,7 @@ web-tests/test_model_edit_cost.py: node-unit
 web-tests/test_model_envelope.py: node-unit
 web-tests/test_model_lock_page.py: playwright-other, 3 devices, 2 page loads
 web-tests/test_model_to_lock_saga.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_module_links_js.py: repo-scan
 web-tests/test_module_preloads.py: process
 web-tests/test_motion_pace.py: node-unit
 web-tests/test_offline_page.py: playwright-other, 2 devices, 7 page loads
