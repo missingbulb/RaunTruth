@@ -12,7 +12,7 @@ const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
 
 // TestStudy, with a model and annotating and no areas, opening from this computer and Drive, and one tip of its own
-w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] },
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "store"] },
   actions: [{ id: "acme-key", label: "Acme", keys: ["KeyK"], kind: "press", legend: false }],
   tips: [{ n: 101, for: "taggers", title: "Its own", text: "A tip of the study's own, its key [K] drawn as a key." },
     { n: 102, for: "taggers", title: "Its key", text: "[K] does what the study says.", retires: { keys: ["acme-key"] } }] }));

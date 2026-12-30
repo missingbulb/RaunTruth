@@ -1,4 +1,4 @@
-// Runs the page's own Drive code (web/storage/drive.js) under Node, with no browser, against the Drive fake answering
+// Runs the page's own Drive code (web/storage/systems/drive.js) under Node, with no browser, against the Drive fake answering
 // each listing in pages, the first of them empty, as Drive may: a folder's listing, a cellSens image's folders looked up
 // entry by entry, a look for a folder's entries by name, alone or as a call of a batch request, each finds the entries
 // past the first page. With Drive answering in one page, each listing is one request, as before Drive paged it.
@@ -15,7 +15,7 @@ import { foldersOn } from "./world.mjs";
 import { check } from "./checks.mjs";
 
 const { drive } = driveUnderNode({ apiKey: "stand-in-key" });
-const { remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive.js")).href);
+const { drive: remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "systems", "drive.js")).href);
 remote.use(null);
 
 const folders = foldersOn(drive), bytes = Buffer.from("not a picture, which no read here opens");

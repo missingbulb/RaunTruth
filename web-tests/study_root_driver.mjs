@@ -347,7 +347,7 @@ await attempt("reads", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
   const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
   const { drive } = driveUnderNode({ apiKey: "stand-in-key" });
-  const { remote } = await import(path.join(repo, "web", "storage", "drive.js"));
+  const { drive: remote } = await import(path.join(repo, "web", "storage", "systems", "drive.js"));
   const folders = foldersOn(drive), root = folders.studyFolder("teststudy");
   const one = root.folder("One").public(), two = root.folder("Two").public();
   const put = (f, name, text) => f.holds({ name, bytes: Buffer.from(text) }).id;
@@ -453,7 +453,7 @@ await attempt("rolesAsked", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
   const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
   const { drive, signIn: google } = driveUnderNode({ apiKey: "stand-in-key" });
-  const { remote } = await import(path.join(repo, "web", "storage", "drive.js"));
+  const { drive: remote } = await import(path.join(repo, "web", "storage", "systems", "drive.js"));
   const folders = foldersOn(drive), who = google.signedIn({ email: "tagger@acme.example" });
   remote.use({ signedIn: () => true, forRead: async () => who.token, refused() {} });
   const asked = async (writable) => {

@@ -12,6 +12,7 @@
   },
   "shellStates": {"openedBy": [
     {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its button under it (req/shell/ground-truth/history), which no path of the rules presses"},
+    {"select": "#viewer-link-row", "by": "#load-ways > button:nth-of-type(1)", "why": "the store's row of the drop-down opens the same dialog as its button (req/shell/load/from)"},
     {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
@@ -88,7 +89,7 @@
     {"family": "the stage", "match": {"key": "^#stage-(up|back|freeze|change-go|change-cancel)$"}, "may": ["html.*", "class.*", "storage.*", "dialog", "open"], "writes": "any"},
     {"family": "Study Setup's parts", "match": {"within": "^setup-rail$"}, "may": ["url", "open", "html.*", "storage.*", "dialog"], "writes": 0},
     {"family": "the images listed", "match": {"within": "^(images-rows|images-head|tags-pane|detail-pane|list-pane|data-col)$"}, "may": ["storage.*", "dialog", "open"], "writes": 0},
-    {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
+    {"family": "load", "match": {"key": "^#(load-main|load-remote|load-ways|remote-|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
     {"family": "report a problem", "match": {"key": "^#(report-problem|sb-report|report-go|report-cancel|problem-)"}, "may": ["dialog", "popup", "open", "storage.*"], "writes": 0},
     {"family": "the log's download", "match": {"key": "^#log-download$"}, "must": ["download"], "may": ["dialog"], "writes": 0},
     {"family": "the online icon", "match": {"key": "^#sb-online$"}, "may": ["dialog", "open", "storage.*", "class.offline"], "writes": 0},

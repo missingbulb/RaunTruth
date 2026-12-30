@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, open, deviceOf, done } = await standIn({ answers, studies, rootDir, gt: false });
-const KINDS = { files: { from: ["drive"], accept: ".png,.vsi" } };
+const KINDS = { files: { from: ["store"], accept: ".png,.vsi" } };
 // the most listings the walk keeps in flight at once
 const AT_ONCE = 6;
 

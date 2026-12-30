@@ -13,7 +13,7 @@ const w = await testWorld({ serves: { "/web/worker.js": standInWorker(), "/web/v
 w.site.withGoogle();
 const STACK = image.tiff("stack.tif", { width: 24, height: 24, planes: 8, bps: 1, resolution: [[1, 1], [1, 1]], value: () => 200, description: "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\nunit=micron\n" });
 const FLAT = image.tiff("two.tif", { width: 24, height: 24, planes: 2, bps: 1, value: () => 200, description: "ImageJ=1.54f\nimages=2\nchannels=2\nhyperstack=true\n" });
-w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] },
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "store"] },
   channels: [{ name: "Acme red", colour: "#ff0000", shown: true }, { name: "Acme blue", colour: "#0000ff", shown: true }] }));
 const LOOK = "rauntruth-keys-look", SIZE = "rauntruth-keys-size", CLEAR = "rauntruth-keys-clear";
 

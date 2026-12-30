@@ -229,9 +229,18 @@
                         {"name": "Selector's face", "select": "#image-pick", "req": "req/shell/load/selector"}
                       ]
                     },
-                    {"name": "This computer", "select": "#load-main", "control": true, "req": "req/shell/load/from",
+                    {"name": "Ways to load", "select": "#load-from", "req": "req/shell/load/from",
                       "rule": [
                         {"when": {"fromComputer": [false]}, "is": "hidden"}
+                      ],
+                      "children": [
+                        {"name": "Drop-down arrow", "select": "#load-more", "req": "req/shell/load/from"}
+                      ]
+                    },
+                    {"name": "Load button", "select": "#load-main", "control": true, "req": "req/shell/load/button",
+                      "unwalked": "shown only in a study opening from this computer alone, which no path has",
+                      "rule": [
+                        {"is": "hidden"}
                       ]
                     },
                     {"name": "Google Drive button", "select": "#load-remote", "control": true, "req": "req/shell/load/selector"}

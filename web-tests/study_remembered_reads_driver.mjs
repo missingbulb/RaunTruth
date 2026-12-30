@@ -124,7 +124,7 @@ try {
   await (await deleted.context()).addInitScript(() => {
     if (window !== window.top) return;
     window.driveFailed = false;
-    new MutationObserver(() => { if (document.querySelector('.net-call[data-server="store"].failed')) window.driveFailed = true; })
+    new MutationObserver(() => { if (document.querySelector('.net-call[data-server="drive"].failed')) window.driveFailed = true; })
       .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   });
   // the browser itself logs each answer of 404 to a fetch, which no page code can keep from the console: those lines alone

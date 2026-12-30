@@ -76,7 +76,7 @@ const placed = (page, id) => look(page, (id) => {
   return { top: Math.round(top), end: s.scrollTop + s.clientHeight >= s.scrollHeight - 1 };
 }, id);
 const cells = (page) => look(page, () => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
-const chip = (page) => look(page, () => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
+const chip = (page) => look(page, () => { const c = document.querySelector('#sb-calls [data-server="drive"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
 // an image's number in the study index file the page wrote
 const status = (page) => look(page, () => $("#status").textContent);
 const value = (page, sel) => page.inputValue(sel);
@@ -192,7 +192,7 @@ await chapter("the study's papers", async () => {
   w.driveHolds((call) => (call.kind === "list" && call.parent === literature.id ? h.hold() : null));
   await unsettled(page).click('#setup-rail a[data-section="literature"]');
   await h.asked;
-  const waiting = await look(page, () => ({ busy: $("#literature-papers").getAttribute("aria-busy"), bar: !!$("#literature-papers [role=progressbar]"), chip: document.querySelector('#sb-calls [data-server="store"]')?.textContent.trim() }));
+  const waiting = await look(page, () => ({ busy: $("#literature-papers").getAttribute("aria-busy"), bar: !!$("#literature-papers [role=progressbar]"), chip: document.querySelector('#sb-calls [data-server="drive"]')?.textContent.trim() }));
   check(waiting.busy === "true" && waiting.bar && /^Loading from Google Drive/.test(waiting.chip || ""), "while the folder is listed its place says so, and the store's logo turns in the status bar", waiting);
   w.driveHolds(null); h.release();
   await page.waitForFunction(() => !$("#literature-papers").hasAttribute("aria-busy"));
@@ -806,7 +806,7 @@ await chapter("a tagger's page, before the freeze", async () => {
   w.driveHolds((call) => (call.kind === "download" ? listing.hold() : null));
   await unsettled(tab).click("#load-remote");
   await listing.asked;
-  await tab.waitForFunction(() => document.querySelector('#sb-calls [data-server="store"]'));
+  await tab.waitForFunction(() => document.querySelector('#sb-calls [data-server="drive"]'));
   const main = await chip(tab);
   check(main?.turning && main.logo && /^Loading from Google Drive/.test(main.text), "on the study's tab, a call to the store shows its logo turning in the status bar", main);
   w.driveHolds(null); listing.release();

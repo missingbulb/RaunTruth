@@ -24,7 +24,7 @@ const panel = (page) => look(page, () => {
 });
 const opened = async (said) => {
   studyFile(said);
-  const page = await open(true, { setup: true, study: { channels: [], files: { from: ["drive"], accept: ".tif" } } });
+  const page = await open(true, { setup: true, study: { channels: [], files: { from: ["store"], accept: ".tif" } } });
   await aspect(page, "view_defaults"); await idle(page);
   return page;
 };

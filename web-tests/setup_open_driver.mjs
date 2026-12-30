@@ -13,7 +13,7 @@ const data = root.folder("Data").public(), more = root.folder("More").public(), 
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
   more.holds(image.png("b1.png", { width: 40, seed: 3 })), batch.holds(image.png("c1.png", { width: 40, seed: 4 })), batch.holds(image.png("c2.png", { width: 40, seed: 5 }))];
 root.saysStudy({ folders: [data.id, more.id] });
-const KINDS = { files: { from: ["drive"], accept: ".png,.tif,.tiff", empty: "Load an image." } };
+const KINDS = { files: { from: ["store"], accept: ".png,.tif,.tiff", empty: "Load an image." } };
 const opened = async (rows = 5) => {
   const page = await open(true, { setup: true, study: KINDS });
   await page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, rows);

@@ -5,7 +5,7 @@
 //   node web-tests/members_driver.mjs ANSWERS ROOT
 import fs from "node:fs";
 import path from "node:path";
-import { standIn, idle, expecting, look, timePasses } from "./world.mjs";
+import { standIn, idle, orMissed, expecting, look, timePasses } from "./world.mjs";
 
 const [answers, rootDir] = process.argv.slice(2);
 const { w, root, ROOT, settings, studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
@@ -18,10 +18,10 @@ const ROOTS = { [A]: w.folder("Root A").readableBy(X).id, b: w.folder("Root B").
 studyFile({ stage: "Review" });
 
 const link = (id) => `https://drive.google.com/drive/folders/${id}`;
-const LIST = [{ id: A, title: "Study A", stage: "Develop", root: ROOTS[A] }, { id: "b", title: "Study B", stage: "Develop", root: ROOTS.b },
-  { id: "c", title: "Study C", stage: "Public", root: ROOTS.c }, { id: "teststudy", title: "Study D", stage: "Develop", root: ROOT }];
+const LIST = [{ id: A, title: "Study A", stage: "Develop", root: link(ROOTS[A]) }, { id: "b", title: "Study B", stage: "Develop", root: link(ROOTS.b) },
+  { id: "c", title: "Study C", stage: "Public", root: link(ROOTS.c) }, { id: "teststudy", title: "Study D", stage: "Develop", root: link(ROOT) }];
 for (const [id, title, stage] of [[A, "Study A", "Develop"], ["b", "Study B", "Develop"], ["c", "Study C", "Public"]]) {
-  w.studies.edit(id, () => ({ id, title, stage, root: link(ROOTS[id]), files: { from: ["drive"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
+  w.studies.edit(id, () => ({ id, title, stage, root: link(ROOTS[id]), files: { from: ["store"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
 }
 w.studies.editList(() => LIST);
 // each device's requests kept, for the study's module fetched by none of them
@@ -113,7 +113,7 @@ await deviceOf(page).close();
   await listed(pg, [A, "c", "teststudy"].sort());
   const says = async (want) => {
     await pg.click("#load-remote");
-    await pg.waitForFunction((t) => document.querySelector("#remote-msg").textContent.includes(t), want).catch(() => {});
+    await orMissed(pg.waitForFunction((t) => document.querySelector("#remote-msg").textContent.includes(t), want));
     await idle(pg);
     const said = await look(pg, () => { const m = document.querySelector("#remote-msg"); return m.textContent + (m.scrollWidth > m.clientWidth ? " (cut)" : ""); });
     await pg.click("#remote-dlg button[value=close]");

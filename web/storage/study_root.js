@@ -16,7 +16,7 @@ import { AT_ONCE, limiter } from "./in_flight.js";
 import { TRIES, beginSave, leaveFile, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
-/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
+/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./store_contract.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
 /**

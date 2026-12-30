@@ -305,7 +305,7 @@ VIEWS.push(["viewer-image", async () => {
 const SETUP = ["settings", "study", "view_defaults", "models", "algorithm", "permissions", "sources", "images", "literature", "results"];
 for (const tab of SETUP) {
   VIEWS.push([`setup-${tab}`, async () => {
-    const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
+    const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg" } } });
     await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
     await aspect(page, tab);
     await everyWay(page, `setup-${tab}`);
@@ -315,7 +315,7 @@ for (const tab of SETUP) {
 }
 // Promote to Submitted, which a study in Finalize & Analyze asks before it freezes
 VIEWS.push(["setup-analyze", async () => {
-  const page = await open(true, { setup: true, seed, study: { stage: "Analyze", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
+  const page = await open(true, { setup: true, seed, study: { stage: "Analyze", files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg" } } });
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
   await page.click("#stage-menu > summary");
   await page.click("#stage-up");
@@ -325,7 +325,7 @@ VIEWS.push(["setup-analyze", async () => {
   return page;
 }]);
 VIEWS.push(["setup-folder", async () => {
-  const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
+  const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg" } } });
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
   await page.click("#setup-rail [data-folder]");
   await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 0);

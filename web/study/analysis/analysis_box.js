@@ -6,7 +6,6 @@
 "use strict";
 import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
-import { store as remote } from "../../storage/storage.js";
 import { work } from "../../base/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../../shell/stages.js";
@@ -35,7 +34,7 @@ export const OUTBOX = "rauntruth-gt-outbox";
 
 /** @param {AnalysisShell} shell */
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, remote, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, maySave, mayManage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   // started: a model loaded (a draft, a file, the store's) carries the run it stands on, so whether the study's first step

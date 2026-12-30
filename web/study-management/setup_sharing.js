@@ -9,8 +9,8 @@ import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
 /** @import { Stage } from "../shell/stages.js" */
-/** @import { Sharing } from "../storage/drive.js" */
-/** @import { store } from "../storage/storage.js" */
+/** @import { Sharing } from "../storage/store_contract.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 
 /**
@@ -21,7 +21,7 @@ import { redraw } from "../base/redrawn.js";
 /** @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, shared: Sharing | null }} SharedItem */
 /**
  * What the store says of changing sharing there
- * @typedef {typeof store.sharing} StoreSharing
+ * @typedef {Store["sharing"]} StoreSharing
  */
 /**
  * How a correction is made: by the site, or asked of a person

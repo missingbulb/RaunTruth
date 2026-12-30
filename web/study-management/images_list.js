@@ -79,7 +79,9 @@ export function nameFilter(typed) {
   };
 }
 const OPEN_ICON = html`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-8a.5.5 0 0 1 .5-.5H7"/></svg>`;
-const STORE_ICON = html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>`;
+/** @typedef {Pick<import("../storage/storage.js").Store, "short" | "logo">} StoreNamed */
+/** @param {StoreNamed} store */
+const storeIcon = (store) => html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#${store.logo.id}"/></svg>`;
 export const day = (/** @type {string | null} */ iso) => { const d = new Date(/** @type {string} */ (iso)); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
 
 // a tag's chip: a folder's in words beside it (req/shell/data/tags), a hidden tag marked off the study page (req/shell/data/hidden-tags)
@@ -99,10 +101,10 @@ export function ownChip(tag, untag, hidden) {
   return c;
 }
 // the icon link to an image or a folder in the store, and the one to an image on the study page
-/** @param {string} href @param {string} short */
-export const inStore = (href, short) => {
-  const a = el("a", { className: "in-store icon-link", "data-log": "in-store-link", href, target: "_blank", rel: "noopener", "aria-label": `Show in ${short}`, help: `Show in ${short}` });
-  setHTML(a, STORE_ICON);
+/** @param {string} href @param {StoreNamed} store */
+export const inStore = (href, store) => {
+  const a = el("a", { className: "in-store icon-link", "data-log": "in-store-link", href, target: "_blank", rel: "noopener", "aria-label": `Show in ${store.short}`, help: `Show in ${store.short}` });
+  setHTML(a, storeIcon(store));
   return a;
 };
 /** @param {string} href */
@@ -116,12 +118,12 @@ export const openPage = (href) => {
 /** @param {"t" | "f" | "h" | "hf"} kind @param {string} tag @param {string} [from] */
 const cardTag = (kind, tag, from = "") => `${kind}|${tag}|${from}`;
 
-// ctx: $; short: what the page calls the store; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
+// ctx: $; store: the study's store, its name and logo; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
 // on: what the person did
 /**
- * @param {Pick<Lent, "$"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
+ * @param {Pick<Lent, "$"> & { store: StoreNamed, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
  */
-export function imagesList({ $, short, menus, selected, pictured, on }) {
+export function imagesList({ $, store, menus, selected, pictured, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), filterEl = /** @type {HTMLInputElement} */ ($("#images-filter")), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
@@ -143,7 +145,7 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
     },
     trailing: (f) => {
       const r = /** @type {ImageRow} */ (rows.get(f.id));
-      return [...(r.address ? [openPage(r.address)] : []), inStore(r.storeLink, short)];
+      return [...(r.address ? [openPage(r.address)] : []), inStore(r.storeLink, store)];
     },
     tagChip: (t) => {
       const [kind, tag, from] = t.split("|");
@@ -229,10 +231,10 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
     const menu = el("details", { className: "menu folder-menu" }), sum = el("summary", { "data-log": "folder-more", "aria-label": `More for ${s.name}`, help: `More for ${s.name}` }, "⋯"), pop = el("div", { className: "pop right" });
     const refresh = el("button", { type: "button", className: "item folder-update", "data-log": "folder-update", help: s.updateHelp, disabled: !s.stale || s.updating }, "Update previews");
     refresh.dataset.needsNetwork = ""; refresh.onclick = (e) => { const b = /** @type {HTMLButtonElement} */ (e.currentTarget); /** @type {HTMLDetailsElement} */ (b.closest("details")).open = false; on.update(s.id, b); };
-    const store = el("a", { className: "item", "data-log": "folder-in-store", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
-    pop.append(refresh, store);
+    const shown = el("a", { className: "item", "data-log": "folder-in-store", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
+    pop.append(refresh, shown);
     menu.append(sum, pop);
-    redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
+    redraw(end, ...[access, update, inStore(s.storeLink, store), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
     if (s.msg) { said.textContent = s.msg.text; said.classList.toggle("err", !!s.msg.err); }
     redraw(notes, ...s.shared.map((x) => banner(s, x)), said);

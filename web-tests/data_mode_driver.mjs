@@ -30,7 +30,7 @@ await check(drawers === "Image,Analysis,Summary", "the drawers on show before an
 await deviceOf(page).close();
 
 // the images Data Management lists are the kinds the study opens: here TIFFs, a PNG and a JPEG
-page = await open(true, { study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
+page = await open(true, { study: { files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
 const width = () => look(page, () => Math.round($("#data-col").getBoundingClientRect().width));
 // the page's handlers for what was just done have all run: a click it ignores has had every chance to act
 const turned = () => frames(page);
@@ -138,7 +138,7 @@ fs.writeFileSync(out, FILE(OURS).bytes);
     listingHeld(true);
     return new Promise((ok) => gate.push(ok));
   });
-  const opening = open(true, { setup: true, keepSettings: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
+  const opening = open(true, { setup: true, keepSettings: true, study: { files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
   // both requests go out together, in either order; every listing is held, so a page that waits for one never asks for the previews
   await Promise.race([Promise.all([whenAsked, whenHeld]), new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang: the check below says what never came
   await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });

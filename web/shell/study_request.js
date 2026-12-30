@@ -2,16 +2,18 @@
 // the switcher's Add my Study and, on Study Setup, by Add my Study beside it. Its lines, each opening once those above it
 // pass: its name; its root folder in the remote store, checked as it is typed and drawn as the root, its Data and Literature folders
 // and its summary document, each row passing or saying what is wrong, the root offered a share by its link where it is closed to it;
-// then the root's study file written where it has none, and an email asking for the study. What it needs of the page: the store, the
+// then the root's study file written where it has none, and an email asking for the study. What it needs of the page: the storage systems, the
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
 import { holds, rootReader, startStudy } from "../storage/study_root.js";
+import { studyStore } from "../storage/study_store.js";
 import { work } from "../base/pending.js";
 import { settle } from "../base/pacing.js";
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
+/** @import { registry } from "../storage/systems.js" */
 
-/** @typedef {import("../storage/drive.js").StoreItem} RootItem */
+/** @typedef {import("../storage/store_contract.js").StoreItem} RootItem */
 /** @typedef {{ files: number, deeper: boolean }} Counted */
 /** @typedef {{ id: string, data: string | null, literature: string | null, files: RootItem[], open: boolean | null, counts: Record<"data" | "literature", Counted | "" | null> }} FoundRoot */
 
@@ -28,7 +30,7 @@ const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document
 
 // what a folder holds, counted two levels deep: {files, deeper}, deeper whether a folder lies below the second level, not looked into
 /**
- * @param {Pick<typeof store, "all">} remote
+ * @param {Pick<Store, "all">} remote
  * @param {string} id
  * @returns {Promise<Counted>}
  */
@@ -55,8 +57,10 @@ const WHAT = { data: ["image", "images"], literature: ["article", "articles"] };
  */
 const counted = ({ files, deeper }, [one, many]) => `${files}${deeper ? "+" : ""} ${files === 1 && !deeper ? one : many}`;
 
-/** @param {{ $: Query, remote: typeof store, signIn: Account }} deps */
-export function studyRequest({ $, remote, signIn }) {
+/** @param {{ $: Query, systems: ReturnType<typeof registry>, signIn: Account }} deps */
+export function studyRequest({ $, systems, signIn }) {
+  // the store of the root the form names, which is the new study's, whatever study is on show
+  const remote = studyStore(systems, () => ({ root: /** @type {HTMLInputElement} */ ($("#request-root")).value }));
   const dlg = /** @type {HTMLDialogElement} */ ($("#request-dlg")), reader = rootReader(remote), writer = remote.writer(signIn);
   // found: the root as its last check found it, {id, data, literature, files,
   // open}, open whether the site's key reads it (null where the store cannot say), null until one is checked; rootFailed: what the

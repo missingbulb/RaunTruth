@@ -5,11 +5,11 @@
 "use strict";
 import { SETTINGS } from "../storage/study_root.js";
 import { STAGES } from "./stages.js";
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { Stage } from "./stages.js" */
 
-// a study the release lists (studies.json): root the store's id of its root folder, none for a study with none; stage null for
+// a study the release lists (studies.json): root the link to its root folder in its store, none for a study with none; stage null for
 // a study outside the stages
 /** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null }} ListedStudy */
 /** @typedef {{ title?: string, stage?: Stage, description?: string }} StudyValues */
@@ -96,7 +96,7 @@ export const listing = (root) => ({ folder: root, names: [SETTINGS] });
 // each root (listing), in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
 // file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
-/** @typedef {{ remote: Pick<typeof store, "file">, studies: RootedStudy[], answers: import("../storage/drive.js").NamedIn["named"], copy: Directory, signedIn: boolean }} DirectoryReading */
+/** @typedef {{ remote: Pick<Store, "file">, studies: RootedStudy[], answers: import("../storage/store_contract.js").NamedIn["named"], copy: Directory, signedIn: boolean }} DirectoryReading */
 /**
  * @param {DirectoryReading} reading
  * @returns {Promise<Directory>}

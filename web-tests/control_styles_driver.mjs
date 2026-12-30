@@ -102,7 +102,7 @@ await deviceOf(page).close();
 
 // ---- Study Setup ----
 // the images Study Setup lists are the kinds the study opens
-page = await open(true, { setup: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } }, ...SHARP });
+page = await open(true, { setup: true, study: { files: { from: ["store"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } }, ...SHARP });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
 await held(page, "Study Setup");
 await page.click("#setup-rail [data-folder]");

@@ -10,8 +10,8 @@ import { redraw } from "../../base/redrawn.js";
 import { html, setHTML } from "../../base/dom.js";
 /** @import { StudyAlgorithm } from "../study_contract.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
-/** @import { StoreSource } from "../../storage/drive.js" */
-/** @import { store } from "../../storage/storage.js" */
+/** @import { StoreSource } from "../../storage/store_contract.js" */
+/** @import { Store } from "../../storage/storage.js" */
 /** @import { studyPlace, IndexImage } from "../../storage/study_root.js" */
 /** @import { Account } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
@@ -30,7 +30,7 @@ import { html, setHTML } from "../../base/dom.js";
  * @param {object} deps
  * @param {Query} deps.$
  * @param {BatchRunner} deps.runner
- * @param {typeof store} deps.remote
+ * @param {Store} deps.remote
  * @param {Account} deps.account
  * @param {ReturnType<typeof studyPlace>} deps.place
  * @param {() => boolean} deps.may
