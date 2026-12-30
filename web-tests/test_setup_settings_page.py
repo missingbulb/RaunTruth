@@ -1,33 +1,20 @@
-"""setup/settings, setup/settings/view-defaults, setup/settings/tagging: the settings page's About, Article, Image view
-defaults and Tagging settings sections on TestStudy in headless Chromium against a stand-in Google (setup_settings_driver.mjs): each field
-written to the settings file in one write that keeps every other key, the channel control the study page's own, and the
-tagging settings' hover help and preview."""
+"""req/setup/settings, req/setup/promote, req/setup/guess: Study Setup's settings and stage saved where another change or a sign-out meets
+them (setup_settings_driver.mjs), and the values filled from the study's images (setup_guess_driver.mjs), on TestStudy in headless Chromium
+against a stand-in Google."""
 import numpy as np
 import pytest
 import tifffile
-from PIL import Image
 
+from test_data_mode_page import folder
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
 
 
-@pytest.fixture
-def three(tmp_path):
-    """Three grey images, each with a SHA-256 of its own."""
+def test_a_setting_and_a_promotion_meet_another_change(answers, tmp_path):
     root = tmp_path / 'drive'
-    root.mkdir()
-    for i in range(3):
-        a = np.zeros((60, 80), np.uint8)
-        a[10:20, 10:20] = 200
-        a[30:45, 50:70] = 250
-        a[i * 5:i * 5 + 3, 0:3] = 90 + i
-        Image.fromarray(a).save(root / f'img{i + 1}.png')
-    return root
-
-
-def test_the_settings_sections_write_the_settings_file(answers, three):
-    run('setup_settings_driver.mjs', answers[0], answers[1], str(three))
+    folder(root)
+    run('setup_settings_driver.mjs', answers[0], answers[1], str(root))
 
 
 @pytest.fixture

@@ -173,12 +173,14 @@ web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_setup_algorithm_page.py: playwright-aaa, 3 devices, 3 page loads
-web-tests/test_setup_images_page.py: playwright-other, 7 devices, 10 page loads
-web-tests/test_setup_page.py: playwright-other, 21 devices, 24 page loads
-web-tests/test_setup_settings_page.py: playwright-other, 5 devices, 3 page loads
+web-tests/test_setup_images_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_setup_images_saga.py: playwright-other, 3 devices, 4 page loads
+web-tests/test_setup_page.py: playwright-other, 10 devices, 11 page loads
+web-tests/test_setup_settings_page.py: playwright-other, 4 devices, 2 page loads
 web-tests/test_setup_sharing_page.py: playwright-other, 2 devices, 1 page loads
 web-tests/test_setup_sharing_rules.py: node-unit
-web-tests/test_setup_sources_page.py: playwright-other, 8 devices, 7 page loads
+web-tests/test_setup_sources_page.py: playwright-other, 4 devices, 3 page loads
+web-tests/test_setup_study_saga.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_shared_page_parts.py: python-unit
 web-tests/test_shared_writes_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_shell_states.py: process
