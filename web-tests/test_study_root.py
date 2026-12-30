@@ -284,4 +284,10 @@ def test_a_description_is_saved_only_over_the_one_it_was_written_over(out):
 def test_a_new_study_never_writes_over_a_study_file_made_meanwhile(out):
     """req/shell/study/request-form"""
     r = out['startedTwice']
-    assert r['looks'] >= 2 and (r['wrote'], r['untouched']) == (False, True), r
+    assert r == {'wrote': False, 'looks': 1, 'untouched': True, 'empty': True, 'emptyLooks': 1}, r
+
+
+def test_a_save_asks_for_the_listing_and_both_files_at_once(out):
+    r = out['readsAtOnce']
+    assert r['same'] == {'asked': ['all', 'text', 'text'], 'reads': 3, 'tags': ['first', 'mine'], 'first': ['first', 'mine']}, r
+    assert (r['moved']['tags'], r['moved']['first']) == (['second', 'mine'], ['first']), r
