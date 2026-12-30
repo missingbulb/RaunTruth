@@ -4447,8 +4447,8 @@ nobody has decided: what the page does there is not a requirement yet.
   frame's own document (owner, 2026-12-30), so a study opened offline is held by the same one. Every study runs this
   way, with no second route for one the sandbox does not serve yet. A study still ships with the site. Not covered:
   what a study's own panels say to the user.
-  Undecided: whether the shell keeps for the user what a study kept on the device, such as which of its Model menu's
-  toggles were on.
+  Tentative: the shell keeps for the user which of a study's Model menu toggles were on, the same for every study; a
+  study is not told they are kept.
   Not built yet: all of it, and each `req/shell/study/sandbox` entry below. Until it is, a line elsewhere in this file
   that says otherwise describes the page as it is. `req/checks/hostile-study` is what holds it.
   </details>
@@ -4563,9 +4563,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879).
   Tentative: a choice naming nothing on the list it was handed is refused.
-  Undecided: where it is drawn. The issue has the study draw it in its frame, in the Open Image dialog
-  (`req/shell/study/parts`); the owner's later word is that a study draws in two frames, both in the left bar
-  (`req/shell/study/sandbox/panels`).
+  Tentative: drawn in a frame in the Open Image dialog, the two frames of `req/shell/study/sandbox/panels` being
+  those of the left bar.
   </details>
 
 - `req/shell/study/sandbox/looks` The study's looks, set in Study Setup, are the colours of what it draws: the shell
@@ -4584,8 +4583,8 @@ nobody has decided: what the page does there is not a requirement yet.
   answers the items of `req/shell/image/menu`; choosing one does the action the study gave it.
   Tentative: it is also handed the point of the image, since an item may add something where there is nothing; an
   answer that comes after the user has pressed elsewhere opens no menu.
-  Undecided: a point the study offers nothing at. `req/shell/image/menu` leaves it the browser's own menu, which the
-  page must allow or refuse before a study can answer.
+  Tentative: over the image of a study that has a menu, the browser's own menu never opens, a point the study offers
+  nothing at included: the page must allow or refuse it before a study can answer.
   </details>
 
 - `req/shell/study/sandbox/messages` A message from a study does only what its kind allows; one that is malformed does
@@ -4636,7 +4635,9 @@ nobody has decided: what the page does there is not a requirement yet.
   and nothing more.
   <details>
 
-  Tentative, the whole of it (missingbulb/RaunTruth#1879 asks for the sandbox and does not say):
+  Set by the owner on 2026-12-30: the status line says "This study stopped answering." beside a button "Restart
+  study", shown only when it happens.
+  Tentative, the rest of it (missingbulb/RaunTruth#1879 asks for the sandbox and does not say):
   - An error in a study's code is written to the page's log as that study's, and the page goes on.
   - A study asked something has 2 seconds to answer; a run of the algorithm has no limit and can be stopped. Past the
     limit the shell stops waiting, says so on the status line and offers to start the study again; a late answer is
@@ -4645,8 +4646,8 @@ nobody has decided: what the page does there is not a requirement yet.
     is handed them as they stand.
   - An algorithm that does not stop when told is ended all the same.
 
-  Undecided: the words on the status line and of the control that starts the study again; and a study that never
-  yields, where the browser runs its frame on the page's own thread, which the page cannot then interrupt.
+  Undecided: a study that never yields, where the browser runs its frame on the page's own thread, which the page
+  cannot then interrupt.
   </details>
 
 - `req/shell/study/sandbox/view-changes` A drawing that depends on the view is sent again only when the zoom crosses a
@@ -6231,7 +6232,9 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), for all that `req/shell/study/sandbox` says a study is
-  never given, from its page code and from its algorithm.
+  never given, from its page code and from its algorithm. Undecided: whether a study in the page tests is the way to
+  check it (owner, 2026-12-30: "Not sure this is the right way to check that"); until then the sandbox is tried by
+  itself, outside the page.
   Tentative: what it reached is read outside the browser too, by the server and the network it tried, not only from
   what the study says, and each try is shown to have run and to get out where there is no sandbox. It also
   sends malformed messages and refused drawings of every kind (`req/shell/study/sandbox/messages`,
