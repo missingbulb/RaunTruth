@@ -641,6 +641,27 @@ def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
 
 
 @pytest.mark.chromium_only
+def test_a_persona_draws_round_an_area_through_as_many_places_as_it_says(tmp_path):
+    """A lasso is a line all the way round, which a straight drag from one place to another never encloses."""
+    s = Session(tmp_path / 's', '--world', 'tagger-marks-areas', '--persona', 'user')
+    go = lambda listing, words: s.page('act', numbered(listing, words), '--expect', 'it goes on')[1]
+    judge = lambda: s.page('saw', '--as-expected', 'yes', 'it did')
+    try:
+        said = go(s.first, 'named "Open from Google Drive"'); judge()
+        said = go(said, 'mouse01_slice03.png'); judge()
+        said = go(said, 'button "Open"'); judge()
+        picture = numbered(said, 'the picture')
+        said = go(said, 'button "Image"'); judge()
+        damaged = re.search(r'^\s+(\d+)\. .*named "Add Area"', said, re.M).group(1)
+        s.page('act', damaged, '--expect', 'it asks for a line'); judge()
+        code, said = s.page('act', picture, '--at', '0.2,0.2', '--to', '0.8,0.2', '--to', '0.8,0.8', '--to', '0.2,0.8',
+                            '--expect', 'an area is kept')
+        assert code == 0 and 'Damaged area marked.' in said, said
+    finally:
+        s.page('end')
+
+
+@pytest.mark.chromium_only
 def test_a_world_whose_images_are_tagged_or_cut_into_tiles_shows_them(tmp_path):
     """The worlds a tip about tags or tiles is tried in: the tagged world's tags to filter by, and the tiles world's map,
     a tile picked and begun, done once the count is checked in it, with key 4 held over it."""
@@ -1255,8 +1276,8 @@ def test_what_the_page_is_meant_to_do_is_found_by_the_words_on_the_screen():
 def test_a_study_whose_members_do_not_name_you_is_closed_to_you_on_drive(tmp_path):
     s = Session(tmp_path / 's', '--world', 'stranger', '--persona', 'security')
     try:
-        with open(os.path.join(HERE, '..', '..', 'studies', 'nor', 'study.json'), encoding='utf-8') as f:
-            root = re.search(r'/folders/([\w-]+)', json.load(f)['root']).group(1)
+        with open(os.path.join(HERE, '..', '..', 'web', 'studies.json'), encoding='utf-8') as f:
+            root = next(study['root'] for study in json.load(f) if 'root' in study)
         code, said = s.page('drive', 'read', root)
         assert code == 2 and 'Drive refuses' in said and 'there is nothing' in said, said
         # the site's own pages, by the addresses the brief gives
