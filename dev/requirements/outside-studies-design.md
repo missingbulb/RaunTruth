@@ -108,8 +108,26 @@ own repos load unsandboxed from a short list meanwhile; that was a second way of
   it was let go and answers with the changed model. A brush stroke is the same: the shell draws the stroke, the study
   gets it whole. Smooth previews of the model during a drag are given up unless a test shows the round trip is fast
   enough.
-- **3D.** The same idea, undesigned: shapes with depth (centre lines with widths), drawn by the shell in its own
-  camera, so turning the stack never asks the study.
+- **3D.** The same shapes with a depth added; no 3D library, no scene format and no rewrite of the viewer. Read from
+  the code on 2026-12-30, not run:
+  - *Today.* The shell's 3D view is its own WebGL2 ray-caster, which draws the stack. Vascular, the one 3D study,
+    draws its model on a flat 2D canvas the shell lays over that view: it projects each 3D point to the screen with
+    the shell's camera and strokes lines, tubes as wide as the vessel, dots, dashes, a hatch and text. Nothing of the
+    model is a mesh, lit, or hidden behind the stack's signal.
+  - *With shapes.* The study sends lines whose points carry x, y, slice and a radius, with a look, a dash and an
+    alpha. The shell projects and strokes them each frame on the same flat canvas, so turning the stack asks the
+    study nothing. The projecting, stroking and picking code moves from vascular into the shell, written once.
+  - *Picking.* Today the nearest point within 9 px, or line within 6 px, of the pointer on the screen. The shell can
+    do that over the lines it holds.
+  - *Four things the study does in 3D beyond drawing*, each needing its own answer:
+    1. It hands the ray-caster a mask of the stack's voxels (one byte each), to show only the signal on or off the
+       model. As a message this is tens of megabytes per change; the shell could build it from the lines instead.
+    2. A click places a point at the brightest voxel under the pointer. The shell already computes this; it would
+       send the study the point.
+    3. It reads the stack's voxels, for the tasks' item pictures and the walk. The sandbox must be handed them: a
+       copy of a 170 MB stack, or shared memory, which needs the site served cross-origin isolated. Unexamined.
+    4. Its drawing depends on the view: handles appear only past a zoom, lines fade away from a dragged point, a
+       line's colour follows its depth. Each becomes an option of a shape, or the shell's own rule.
 - **Shelves is switched off when the sandbox lands** (owner, 2026-12-30). It needs Tesseract, onnxruntime and their
   data files from outside, and loading a study's outside libraries is not to weigh this change down. It runs in no
   other way meanwhile, and comes back when library loading is built.
