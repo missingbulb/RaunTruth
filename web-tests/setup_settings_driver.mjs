@@ -505,10 +505,13 @@ await section("Saves meeting a change", async () => {
   });
   // a settings file there again, as Study Setup elsewhere would make it
   studyFile({ stage: "Develop", title: "Gadgets" });
-  await covering(page, "setup.stage", "copy", "trashed", async () => {
-    await underWrite(() => promote({ held: true }), () => w.trashFile(file()));
-    const said = await stageSaid();
-    await check(said.err && /bin/i.test(said.text), "the settings file binned as a promotion is written: the stage says it is in the bin", said);
+  // the file the page last read, deleted since, is asked for at once with the root's listing, which names the new one
+  await expecting(/404/, async () => {
+    await covering(page, "setup.stage", "copy", "trashed", async () => {
+      await underWrite(() => promote({ held: true }), () => w.trashFile(file()));
+      const said = await stageSaid();
+      await check(said.err && /bin/i.test(said.text), "the settings file binned as a promotion is written: the stage says it is in the bin", said);
+    });
   });
   // last, as it signs the page out: signed out in another tab as a name is written, the write held for it
   w.restoreFile(file());

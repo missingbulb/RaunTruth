@@ -675,14 +675,40 @@ await attempt("describedTwice", async () => {
   out.describedTwice = { over: await describe("mine", ""), again: await describe("mine", "theirs"), agreed: await describe("mine", "older") };
 });
 
-// a study file made in the root between a new study's look for one and its save: it is left as it is
+// a study file made in the root since the page looked: a new study's save, which looks once, leaves it as it is
 await attempt("startedTwice", async () => {
   const m = memory(), ROOT = "START", theirs = JSON.stringify({ format: sr.FORMAT, stage: "Develop", title: "Theirs" });
-  let looks = 0, file = null;
-  const all = m.reader.all;
-  m.reader.all = async (id) => { if (++looks === 2) file = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: theirs }); return all(id); };
+  await sr.read(m.reader, ROOT, { fresh: true });
+  const file = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: theirs });
+  m.calls.length = 0;
   const wrote = await sr.startStudy({ reader: m.reader, writer: m.writer, root: ROOT, data: "D", by: "me@acme.example", at: AT });
-  out.startedTwice = { wrote, looks, untouched: file?.body === theirs };
+  const looks = () => m.calls.filter(([k]) => k === "all").length, first = looks();
+  m.calls.length = 0;
+  const empty = await sr.startStudy({ reader: m.reader, writer: m.writer, root: "START-EMPTY", data: "D", by: "me@acme.example", at: AT });
+  out.startedTwice = { wrote, looks: first, untouched: file.body === theirs, empty, emptyLooks: looks() };
+});
+
+// a save on a root the visit has read asks for the listing, the settings file and the index file at once, none waiting on another;
+// where the settings file has come to name another index file, that one is read and the one asked for early is not used
+await attempt("readsAtOnce", async () => {
+  const run = async (elsewhere) => {
+    const m = memory(), ROOT = `AT-ONCE-${elsewhere}`, index = (tag) => JSON.stringify({ format: "rauntruth-images/1", tags: { images: { I1: { tags: [tag] } }, folders: {} } });
+    const first = m.add({ parent: ROOT, name: IMAGES, ours: true, body: index("first") });
+    const settings = m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, stage: "Develop", index_file: first.id }) });
+    await sr.read(m.reader, ROOT, { fresh: true });
+    const second = elsewhere ? m.add({ parent: ROOT, name: "another.json", ours: true, body: index("second") }) : null;
+    if (second) settings.body = JSON.stringify({ format: sr.FORMAT, stage: "Develop", index_file: second.id });
+    m.calls.length = 0;
+    let release; const gate = new Promise((ok) => { release = ok; });
+    const { all, text } = m.reader;
+    Object.assign(m.reader, { all: async (id) => { const v = all(id); await gate; return v; }, text: async (id) => { const v = text(id); await gate; return v; } });
+    const saved = sr.writeTags({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: ROOT, doc: (now) => ({ ...now, images: { I1: { tags: [...now.images.I1.tags, "mine"] } } }) });
+    await new Promise((ok) => setImmediate(ok));
+    const asked = m.calls.map(([k]) => k).sort();
+    release(); await saved;
+    return { asked, reads: m.calls.filter(([k]) => k === "all" || k === "text").length, tags: JSON.parse((second ?? first).body).tags.images.I1.tags, first: JSON.parse(first.body).tags.images.I1.tags };
+  };
+  out.readsAtOnce = { same: await run(false), moved: await run(true) };
 });
 
 console.log(JSON.stringify(out));

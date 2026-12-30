@@ -474,11 +474,20 @@ const made = new WeakMap();
 const madeBy = (writer) => { if (!made.has(writer)) made.set(writer, new Map()); return /** @type {Map<string, boolean>} */ (made.get(writer)); };
 /** @param {RootWriter} writer @param {string} id */
 const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id)) m.set(id, await writer.ours(id).orThrow()); return /** @type {boolean} */ (m.get(id)); };
+// what reads a root for a save, past what is kept: the settings and the index file the visit read last asked for at once with the
+// root's listing, none waiting on another; one the listing or the settings file no longer names is not used
+/** @param {RootReader} reader @param {string} root @returns {RootReader} */
+function ahead(reader, root) {
+  const r = past(reader, true), seen = known.get(root)?.value, asked = /** @type {Map<string, Promise<string>>} */ (new Map());
+  for (const id of [seen?.file, seen?.indexFile]) if (id) { const text = r.text(id); text.catch(() => {}); asked.set(id, text); }
+  const reads = { ...r, text: (/** @type {string} */ id) => { const text = asked.get(id); asked.delete(id); return text ?? r.text(id); } };
+  return { ...reads, fresh: reads };
+}
 /** @param {Waiting[]} batch */
 async function saveNow(batch) {
   const { reader, writer, root } = batch[0];
   try {
-    const was = await readNow(reader, root, { fresh: true, sure: true }), held = settingsSeen.get(root);
+    const was = await readNow(ahead(reader, root), root, { fresh: true, sure: true }), held = settingsSeen.get(root);
     const asking = past(reader, true);
     if (!was.file && held && asking.exists) { if (await asking.exists(held)) throw renamed(); settingsSeen.delete(root); }
     const theirs = was.file && !(await madeHere(writer, was.file));
@@ -573,8 +582,7 @@ export const holds = (items) => ({ data: byName(items, NAMES.data), literature: 
  * @returns {Promise<boolean>}
  */
 async function startNow({ reader, writer, root, data, by, at = new Date() }) {
-  if ((await readNow(reader, root, { fresh: true })).file) return false;
-  return (await inTurn({ reader, writer, root, change: (d, was) => (was.file ? null : { ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) })) !== "same";
+  return (await inTurn({ reader, writer, root, change: (d, was) => (was.file ? null : { ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }), guard: false, result: "written" })) === "written";
 }
 
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings

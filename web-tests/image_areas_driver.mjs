@@ -50,8 +50,8 @@ await attempt("save", async () => {
   const first = await save(ia.withArea("damaged", SQ, "ada@acme.example", "2026-12-17T10:00:00.000Z"));
   const created = { writes: [...d.writes], parent: d.files[0].parent, body: body(d), file: first.file?.id === d.files[0].id, doc: first.doc };
   d.calls.length = 0;
-  const second = await save(ia.withArea("interest", BIG, "bob@acme.example", "2026-12-17T10:01:00.000Z"));
-  const added = { calls: d.calls.map(([k]) => k), writes: d.writes.slice(1), body: body(d), outlines: ia.outlinesOf(second.doc) };
+  const saving = save(ia.withArea("interest", BIG, "bob@acme.example", "2026-12-17T10:01:00.000Z")), asked = d.calls.map(([k]) => k).sort(), second = await saving;
+  const added = { asked, calls: d.calls.length, writes: d.writes.slice(1), body: body(d), outlines: ia.outlinesOf(second.doc) };
   // another person's page adds a damaged area after this page last read the file
   const theirs = ia.withArea("damaged", TRI, "cy@acme.example", "2026-12-17T10:02:00.000Z")(ia.parseAreas(d.files[0].body));
   d.files[0].body = ia.areasText(theirs);

@@ -77,9 +77,12 @@ await deviceOf(page).close();
 
 // one model rewritten: that one alone is read
 w.rewriteFile(m2, model("a2.png", 5, [{ id: "m1", x: 20, y: 15 }]));
-const mark = reads(m1, m2);
+const mark = reads(m1, m2), asked = w.driveCalls().length, saved = w.driveWrites().length;
 page = await visit();
 const one = reads(m1, m2);
+const rootReads = w.driveCalls().slice(asked).filter((c) => (c.kind === "list" && c.parent === root.id) || (c.kind === "download" && w.driveFile(c.id)?.parent === root.id)).map((c) => `${c.kind} ${c.id ?? c.parent}`);
+await check(rootReads.length === 3 && new Set(rootReads).size === 3 && w.driveWrites().length === saved + 1,
+  "the summary is written in one write, the study's folder, settings and index read once in the visit and not again for it", { rootReads, writes: w.driveWrites().slice(saved) });
 await check(one[0] === mark[0] && one[1] === mark[1] + 1, "after one model is rewritten, opening reads that one alone", { mark, one });
 await check(summary().images[a2.id].measures.pixels === 5 && (await rows(page))["a2.png"].count === "5", "and its entry is the new one", summary().images[a2.id]);
 await deviceOf(page).close();

@@ -1403,8 +1403,12 @@ nobody has decided: what the page does there is not a requirement yet.
   A description refused is told with the one the study holds, and what was typed stays in its field; changed
   again, it is saved over that one. A new study's file is never written over one made in its root meanwhile.
   Google Drive offers no write that depends on what a file holds, so an edit that lands between a save's read
-  and its write is still lost. Test: `web-tests/test_study_root.py`, `web-tests/test_store_census.py`,
-  `web-tests/test_data_mode_page.py`.
+  and its write is still lost. Every change that is reapplied is tested against every other: a device whose copy is
+  out of date leaves in the files what one that read them afresh would. A save's reads (the root's listing, the
+  settings and the index file, or the look for an areas file and its text) are sent together where the visit knows the
+  files, always reading them afresh: Google does not say how old a listing may be, so a file's checksum in one is no
+  proof that a kept copy is current. Test: `web-tests/test_saves_meeting.py`, `web-tests/test_study_root.py`,
+  `web-tests/test_image_areas.py`, `web-tests/test_store_census.py`, `web-tests/test_data_mode_page.py`.
   </details>
 
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
@@ -1745,6 +1749,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup, which brings it up to date by itself as it opens, so its rows show every count and drawing from one read per folder.
   <details>
+
+  Changed by the owner on 2026-12-30: the summary is written with nothing read first, neither it nor the settings
+  file, as it is made of the models alone. The entries are those the visit opened with and those of the models it
+  reads; where the visit could not read the summary, every model is read and it is made whole again. An entry
+  another device wrote in between is found missing or older than its model at the next opening, and that model is
+  read again. Test: `web-tests/test_setup_images_page.py`, `web-tests/test_data_mode_page.py`.
 
   Changed by the owner on 2026-12-16: "Updating models sounds like a banal, quick action that the app can do at will.
   No approval needed, no button, no clicks. Just update." Study Setup, opening a study for one the store lets write a
