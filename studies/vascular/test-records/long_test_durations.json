@@ -55,10 +55,6 @@
 "studies/vascular/web-tests/test_stack_page.py::test_a_tiff_that_names_no_axes_is_a_stack_of_its_pages": 0.3,
 "studies/vascular/web-tests/test_stack_page.py::test_a_two_channel_original_comes_cd31_first_flattened_then_slice_by_slice": 0.3,
 "studies/vascular/web-tests/test_stack_page.py::test_one_window_over_the_whole_stack_keeps_a_fade_with_depth": 0.3,
-"studies/vascular/web-tests/test_vessel_gt_actions_page.py::test_vessel_gt_actions_page": 19.4,
 "studies/vascular/web-tests/test_vessel_hints_page.py::test_vessel_hints_page": 24.0,
-"studies/vascular/web-tests/test_vessel_keys_page.py::test_vessel_keys_page": 34.7,
-"studies/vascular/web-tests/test_vessel_menu_page.py::test_vessel_menu_page": 19.1,
-"studies/vascular/web-tests/test_vessel_steps_page.py::test_vessel_steps_page": 32.6,
-"studies/vascular/web-tests/test_vessel_tasks_page.py::test_vessel_tasks_page": 19.4
+"studies/vascular/web-tests/test_vessel_tagging_saga.py::test_a_tagger_works_a_stack_tile_by_tile": 45
 }
