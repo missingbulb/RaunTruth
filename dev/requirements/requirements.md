@@ -1564,6 +1564,28 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
   </details>
 
+- `req/shell/dropbox` A study, and an image opened by its link, may be in Dropbox as well as in Google Drive.
+  <details>
+
+  Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
+  (`req/shell/drive/systems`), and Google stays who the person is and what keeps their settings
+  (`req/shell/account/settings-apart`). What the page does for a study is the same in both: the store answers for
+  what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
+  has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
+  person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
+  <details>
+
+  Set by the owner on 2026-12-30. Dropbox answers nobody unknown, a public link's reader included, so its reader
+  connects an account once. Connecting opens Dropbox's window in the person's click; the window comes back to
+  `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
+  alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
+  (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
+  </details>
+
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
   <details>
 

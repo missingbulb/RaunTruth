@@ -17,12 +17,14 @@
 //   dropbox.revokeAll()                        every token so far refused as run out
 //   dropbox.outage = null | "throttled" | "down" | "writes";   refused as too many requests, or nothing answering
 //   dropbox.retryAfter = n;                    the seconds a throttled answer says to wait
+//   dropbox.linkTellsId = true | false;        whether what is told of a link holds its item's id, which Dropbox may leave out
 //   dropbox.pages = null | n;                  a listing answered in parts of at most n entries, the first empty
 //   dropbox.hold = (call) => promise; dropbox.fails = (call) => bool;   an answer kept back; a request that fails
 //   dropbox.calls                              each request: {route, arg, token, status, began, answered, kind}, kind "list",
 //     "details", "download", "write", "sharing", "account" or "token"
 //   dropbox.asked                              each time the window opened: its address's parameters
 import crypto from "node:crypto";
+import fs from "node:fs";
 
 export const APP_KEY = "stand-in-dropbox-key";
 export const DROPBOX = /^https:\/\/(api|content)\.dropboxapi\.com\//;
@@ -50,6 +52,7 @@ const ROUTES = {
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST",
   "access-control-allow-headers": "Authorization,Cache-Control,Content-Type,If-Modified-Since,If-None-Match,Range,Dropbox-API-Arg",
   "access-control-expose-headers": "Accept-Ranges,Content-Range,ETag,Dropbox-API-Result,X-Dropbox-Request-Id" };
+const CONNECTED = new URL("../../web/www/connected.html", import.meta.url);
 const BLOCK = 4 * 1024 * 1024;
 const PICTURED = /\.(jpe?g|png|tiff?|gif|webp|ppm|bmp)$/i, PICTURED_MOST = 20 * 1024 * 1024;
 
@@ -82,7 +85,7 @@ function makeDropbox() {
     holds: (item) => ours.has(item),
     files: [], readers: new Map(), writers: new Map(), viewOnly: new Set(), hidden: new Set(), linkEdit: new Set(), unmounted: new Set(),
     account: { email: "ada@acme.example", name: "Ada Lovelace" }, answer: "grant", tokens: new Map(), codes: new Map(),
-    outage: null, retryAfter: 1, pages: null, hold: () => null, fails: () => false, calls: [], asked: [], inflight: 0, tick,
+    linkTellsId: true, outage: null, retryAfter: 1, pages: null, hold: () => null, fails: () => false, calls: [], asked: [], inflight: 0, tick,
     get: (id) => dropbox.files.find((f) => f.id === id),
     folder({ id = idOf(`folder ${++n}`), name, parent = null, owner = parent ? undefined : dropbox.account.email } = {}) {
       const f = { id, name, parent, folder: true, owner, revisions: [], modified: tick() };
@@ -207,6 +210,9 @@ export function dropboxAnswers(dropbox) {
       return f ? json(200, meta(f, email)) : refused("path/not_found");
     },
     "files/download"(arg, { email, range }) {
+      // a file as it was at one of its revisions
+      const rev = arg.path.match(/^rev:([0-9a-f]{9,})$/)?.[1], of = rev && dropbox.files.find((f) => f.rev === rev || f.revisions.some((r) => r.rev === rev));
+      if (rev) return of && !gone(of) && mounted(of, email) ? bytesOf({ ...of, ...of.revisions.find((r) => r.rev === rev) }, email, range) : refused("path/not_found");
       const f = reached(arg.path, email)?.item;
       return !f ? refused("path/not_found") : f.folder ? refused("path/not_file") : bytesOf(f, email, range);
     },
@@ -220,7 +226,9 @@ export function dropboxAnswers(dropbox) {
       if (at.why) return refused(at.why);
       if (!at.item) return refused("shared_link_not_found");
       const f = at.item, own = dropbox.top(f).owner === email;
-      const { path_display, sharing_info, ...told } = meta(f, email, { link: true });
+      // what it says of a file is less than files/get_metadata does: no sum of its contents
+      const { path_display, sharing_info, content_hash, is_downloadable, ...told } = meta(f, email, { link: true });
+      if (!dropbox.linkTellsId) delete told.id;
       return json(200, { ...told, url: arg.url, ...(own ? { path_lower: pathOf(f).toLowerCase() } : {}),
         link_permissions: { can_revoke: own, effective_audience: { ".tag": at.open ? "public" : "members" }, link_access_level: { ".tag": dropbox.linkEdit.has(at.root.id) ? "editor" : "viewer" }, allow_download: true } });
     },
@@ -254,6 +262,7 @@ export function dropboxAnswers(dropbox) {
       return json(200, meta(f, email));
     },
     "files/create_folder_v2"(arg, { email }) {
+      if (!/^(\/|ns:)/.test(arg.path)) return badRequest('Error in call to API function "files/create_folder_v2": request body: path: did not match pattern');
       const at = reached(arg.path, email);
       if (!at?.into && !at?.item) return refused("path/not_found");
       if (at.item) return refused(`path/conflict/${at.item.folder ? "folder" : "file"}`);
@@ -326,7 +335,7 @@ export function windowAnswers(dropbox, url) {
   const page = (status, body) => ({ status, headers: { "cross-origin-opener-policy": "same-origin-allow-popups" }, contentType: "text/html", body });
   if (asked.client_id !== APP_KEY) return page(400, "Invalid client_id");
   // the addresses the app names for the way back: the site's own, which in a test is this machine's
-  if (!/^(https:\/\/(www\.)?rauntruth\.com|http:\/\/(localhost|127\.0\.0\.1):\d+)\/([\w/.-]*\/)?connected\.html$/.test(asked.redirect_uri ?? "")) return page(400, "Invalid redirect_uri");
+  if (!/^(https:\/\/(www\.)?rauntruth\.com|http:\/\/(localhost|127\.0\.0\.1):\d+)\/connected$/.test(asked.redirect_uri ?? "")) return page(400, "Invalid redirect_uri");
   if (asked.response_type !== "code" || asked.code_challenge_method !== "S256" || !asked.code_challenge) return page(400, "Invalid request");
   if (dropbox.answer === "waits") return page(200, "<title>Dropbox</title><p>Sign in to Dropbox");
   if (dropbox.answer === "closed") return page(200, "<title>Dropbox</title><script>window.close()</script>");
@@ -346,5 +355,7 @@ export async function fakeDropbox(ctx, world, outside) {
     const answer = await respond({ method: req.method(), url: req.url(), headers: req.headers(), body: req.postDataBuffer() });
     return answer ? route.fulfill(answer) : route.abort("failed");
   });
+  // the page of the site it comes back to, at the address the site's host serves it at
+  outside.route((u) => u.pathname === "/connected", (route) => route.fulfill({ contentType: "text/html", body: fs.readFileSync(CONNECTED) }));
   outside.route((u) => u.href.startsWith(WINDOW), (route) => route.fulfill(windowAnswers(dropbox, route.request().url())));
 }

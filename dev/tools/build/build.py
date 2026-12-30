@@ -48,7 +48,7 @@ def web_files(d, kind):
 SITE_URL = 'https://www.rauntruth.com'
 APP = 'app'
 # the site's own pages the sitemap lists: every page at the top but the landing page's file
-PAGES_NOT_LISTED = {'index.html'}
+PAGES_NOT_LISTED = {'index.html', 'connected.html'}
 WEB = os.path.join(ROOT, 'web')
 # the site's own pages, published at its top rather than under app/
 WWW = 'web/www/'
@@ -131,8 +131,9 @@ def config_js(env):
     """The page's settings from the deploy's variables; None without a key, keeping the committed file."""
     if not env.get('GOOGLE_API_KEY'):
         return None
-    settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')}}
-    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY and GOOGLE_CLIENT_ID\n'
+    settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')},
+                'dropbox': {'appKey': env.get('DROPBOX_APP_KEY', '')}}
+    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY, GOOGLE_CLIENT_ID and DROPBOX_APP_KEY\n'
             f'window.RAUNTRUTH_CONFIG = {json.dumps(settings)};\n')
 
 

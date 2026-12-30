@@ -20,6 +20,8 @@ const upload = (arg, text, who) => bytes("files/upload", arg, who, { body: text 
 const root = dropbox.folder({ name: "Acme study", owner: OWNER }), data = dropbox.folder({ name: "Data", parent: root.id }), doc = dropbox.file({ name: "doc.json", parent: data.id, bytes: Buffer.from("one") });
 dropbox.writableBy(root, EDITOR); dropbox.readers.set(root.id, new Set([VIEWER]));
 const url = dropbox.linkOf(root);
+// its place in its owner's Dropbox, the one way a new folder is asked for
+const placeOf = (f) => (f.parent ? placeOf(dropbox.get(f.parent)) : "") + "/" + f.name;
 
 {
   const [mine, theirs] = await Promise.all([OWNER, EDITOR].map((who) => ask("files/get_metadata", { path: "/acme STUDY" }, who)));
@@ -51,7 +53,7 @@ const url = dropbox.linkOf(root);
   check((await upload({ path: doc.id, mode: { ".tag": "update", update: was } }, "two", EDITOR)).status === 200, "but not where it would write what the file holds already");
   check((await upload({ path: doc.id, mode: "overwrite" }, "four", VIEWER)).body.error_summary.startsWith("path/no_write_permission"), "who may only view writes nothing");
   check((await upload({ path: data.id + "/New.json", mode: "add" }, "new")).status === 200 && (await upload({ path: data.id + "/new.JSON", mode: "add" }, "other")).status === 409, "a folder holds no two files whose names differ only in case");
-  check((await ask("files/create_folder_v2", { path: data.id + "/Inner" })).body.metadata.name === "Inner" && (await ask("files/create_folder_v2", { path: data.id + "/inner" })).body.error_summary.startsWith("path/conflict/folder"), "nor two folders");
+  check((await ask("files/create_folder_v2", { path: placeOf(data) + "/Inner" })).body.metadata.name === "Inner" && (await ask("files/create_folder_v2", { path: placeOf(data) + "/inner" })).body.error_summary.startsWith("path/conflict/folder"), "nor two folders");
 }
 {
   dropbox.pages = 1;
@@ -80,7 +82,7 @@ const url = dropbox.linkOf(root);
   check((await ask("files/get_metadata", { path: data.id })).body.error[".tag"] === "expired_access_token", "a token that ran out is told so");
 }
 {
-  const verifier = "v".repeat(43), redirect_uri = "https://rauntruth.com/connected.html", open = (more = {}) => windowAnswers(dropbox, "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: APP_KEY, response_type: "code",
+  const verifier = "v".repeat(43), redirect_uri = "https://rauntruth.com/connected", open = (more = {}) => windowAnswers(dropbox, "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: APP_KEY, response_type: "code",
     code_challenge_method: "S256", code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), redirect_uri, state: "s1", ...more }));
   const trade = async (code, code_verifier) => answered(await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", body: new URLSearchParams({ grant_type: "authorization_code", code, code_verifier, client_id: APP_KEY, redirect_uri }) }));
   const back = new URL(open().headers.location);

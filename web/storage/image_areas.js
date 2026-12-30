@@ -181,7 +181,13 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
       if (!id && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
       const text = areasText(doc), blob = new Blob([text], { type: "application/json" });
       if (!id || !copy) {
-        const w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob)).orThrow(), sha = w.sha ?? null, check = checkOf(w);
+        let w;
+        try { w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob, { again: true })).orThrow(); } catch (e) {
+          // someone else's marks came first: the change is made again on them
+          if (id || refusalOf(e).kind !== "changed") throw e;
+          continue;
+        }
+        const sha = w.sha ?? null, check = checkOf(w);
         found.set(place, w.id); keepCopy(w, text);
         if (check) held.set(w.id, { check, doc });
         return { file: { id: w.id, sha, modified: null }, doc };

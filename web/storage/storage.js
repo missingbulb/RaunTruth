@@ -198,8 +198,34 @@ export function layer(remote) {
     return {
       access: (/** @type {string} */ id) => once(key("access", id), () => w.access(id)),
       accessOf: (/** @type {readonly string[]} */ ids) => once(key("accessOf", ...ids), () => w.accessOf(ids, mayWrite()), { ids: () => ids }),
-      /** @param {string} parent @param {string} name @param {Blob} blob */
-      create: (parent, name, blob) => after(w.create(parent, name, blob), async (r) => { wrote({ folders: [parent] }); mine.set(r.id, true); await keep(r.id, name, blob); }),
+      // a new file, in a store that holds no two of one name in a folder: one put there meanwhile is written over, the answer's between
+      // saying so, or, with again, answered changed, for a caller that makes its change again on what is there now
+      /**
+       * @overload
+       * @param {string} parent @param {string} name @param {Blob} blob @param {{ again: true }} o
+       * @returns {Pending<ReadOutcome<Written> | Changed>}
+       */
+      /**
+       * @overload
+       * @param {string} parent @param {string} name @param {Blob} blob
+       * @returns {Pending<ReadOutcome<Written & { between?: boolean }>>}
+       */
+      /**
+       * @param {string} parent @param {string} name @param {Blob} blob @param {{ again?: boolean }} [o]
+       * @returns {Pending<ReadOutcome<Written & { between?: boolean }> | Changed>}
+       */
+      create(parent, name, blob, { again = false } = {}) {
+        let between = false;
+        const put = new Pending(w.create(parent, name, blob).answer().then(async (a) => {
+          if (a.peek().kind !== "changed") return a;
+          wrote({ folders: [parent] });
+          if (again) return a;
+          const there = (await remote.named(parent, [name]).answer()).peek(), id = there.kind === "ok" ? there.value[0]?.id : null;
+          between = !!id;
+          return id ? w.replace(id, blob).answer() : a;
+        }));
+        return after(put, async (r) => { wrote({ folders: [parent] }); mine.set(r.id, true); await keep(r.id, name, blob); }).map((r) => (between ? { ...r, between } : r));
+      },
       /** @param {string} parent @param {string} name */
       folder: (parent, name) => after(w.folder(parent, name), (id) => { wrote({ folders: [parent] }); mine.set(id, true); }),
       // whether the page made the file never changes, so it is asked once

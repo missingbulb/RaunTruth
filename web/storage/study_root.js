@@ -49,7 +49,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
+ * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
@@ -640,6 +640,9 @@ async function saveNow(batch) {
     for (const it of batch) it.fail(e);
   } finally { saving.end(); }
 }
+// a new file of the root, or null where someone else made it meanwhile, in a store that holds one of a name
+/** @param {RootWriter} writer @param {string} root @param {string} name @param {Blob} blob */
+const created = (writer, root, name, blob) => writer.create(root, name, blob, { again: true }).orThrow().catch((e) => { if (refusalOf(e).kind === "changed") return null; throw e; });
 // The files written from the document a save made of what the root held (was), and read()'s answer from what was written; "crossed"
 // where one of them does not count, its copy and owed then told what to make the save again on; "gone" where the settings file was
 // renamed, moved or, written from a copy (held), deleted
@@ -670,7 +673,8 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
     indexBody = JSON.stringify(doc, null, 1);
     if (indexFile) await over(indexFile, doc);
     else {
-      const made = await writer.create(root, IMAGES, new Blob([indexBody], { type: "application/json" })).orThrow();
+      const made = await created(writer, root, IMAGES, new Blob([indexBody], { type: "application/json" }));
+      if (!made) return "gone";
       indexFile = made.id; keepCopy(made, indexBody); await shared(writer, root, indexFile);
       items.push({ id: indexFile, name: IMAGES, folder: false });
     }
@@ -692,7 +696,8 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
     }
   } }
   else {
-    const made = await writer.create(root, SETTINGS, json(doc)).orThrow();
+    const made = await created(writer, root, SETTINGS, json(doc));
+    if (!made) return "gone";
     file = { id: made.id, name: SETTINGS, folder: false }; keepCopy(made, JSON.stringify(doc, null, 1));
     madeBy(writer).set(file.id, true); items.push(file);
   }

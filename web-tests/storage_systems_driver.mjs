@@ -63,6 +63,8 @@ free = A; ways.rooted = places(); chosen.pick("birch"); ways.stays = chosen.kind
 const [acme3, birch3] = [made("acme"), made("birch")], listed = registry([acme3, birch3]).byStore([{ id: "one", root: A.root }, { id: "two", root: B.root }, { id: "none" }, { id: "three", root: "https://acme.example/closed3" }]);
 const list = { members: await members(listed), asked: [acme3.asked, birch3.asked] };
 
+// an item of each kind by the id each of the page's own systems knows it by, a Dropbox one read by its link being known by the link
+const ids = (s) => (s.kind === "dropbox" ? { file: "https://www.dropbox.com/scl/fi/abc123/scan.png?rlkey=k1", folder: "https://www.dropbox.com/scl/fo/abc123/hash?rlkey=k1" } : { file: "0123456789abcdefghij", folder: "0123456789abcdefghij" });
 console.log("storage-systems: " + JSON.stringify({
   links: ["https://acme.example/a1", "https://birch.example/b1", "https://other.example/c1", "", null].map((l) => { const at = two.ofLink(l); return at && [at.system.kind, at.link.id]; }),
   studies: [{ root: "https://birch.example/b1" }, {}, null].map((m) => kindOf(two.ofStudy(m))),
@@ -71,6 +73,6 @@ console.log("storage-systems: " + JSON.stringify({
   names, asked: [acme.asked, birch.asked], sameLayer: two.store(acme) === two.store(acme),
   shown: { labels, waits, opens, sources, pasted, heard, asked: [acme2.asked, birch2.asked], wrote: [acme2.wrote, birch2.wrote], signedAs: [acme2, birch2].map((s) => s.signedAs?.who), received: follow.received() },
   list, ways, waiting: [two.store(acme).wait.on(), two.store(birch).wait.on()],
-  own: systems.all.map((s) => ({ kind: s.kind, facts: s.facts, waitKey: s.wait.key, others: systems.all.filter((o) => o !== s).map((o) => !!o.parse(s.sharing.link("folder", "0123456789abcdefghij"))),
-    parsed: ["file", "folder"].map((kind) => s.parse(s.sharing.link(kind, "0123456789abcdefghij"))) })),
+  own: systems.all.map((s) => ({ kind: s.kind, facts: s.facts, waitKey: s.wait.key, others: systems.all.filter((o) => o !== s).map((o) => !!o.parse(s.sharing.link("folder", ids(s).folder))),
+    parsed: ["file", "folder"].map((kind) => s.parse(s.sharing.link(kind, ids(s)[kind]))) })),
 }));

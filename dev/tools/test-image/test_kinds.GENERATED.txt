@@ -91,6 +91,7 @@ web-tests/test_drive_storage_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_drive_throttle_page.py: playwright-other, 0 devices, 1 page loads
 web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_dropbox_store.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_every_study_actions.py: process
 web-tests/test_every_study_algorithm.py: process
