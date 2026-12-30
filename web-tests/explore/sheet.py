@@ -1,6 +1,4 @@
 """Pictures a persona's session hands a model (session.mjs), drawn from what the browser gave. Reads one JSON job on stdin:
-    {"halved": {"image": PNG, "out": PNG}}
-        a screenshot of two device pixels to a CSS pixel, at one;
     {"near": {"image": PNG, "out": PNG, "x": .., "y": .., "w": .., "h": ..}}
         the part of a screenshot round one thing on it, the box in the screenshot's own pixels;
     {"numbered": {"image": PNG, "out": PNG, "marks": [{"n": 3, "x": .., "y": .., "w": .., "h": ..}]}}
@@ -27,11 +25,6 @@ def font(size):
         return ImageFont.truetype('DejaVuSans-Bold.ttf', size)
     except OSError:
         return ImageFont.load_default(size)
-
-
-def halved(job):
-    im = Image.open(job['image']).convert('RGB')
-    im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(job['out'])
 
 
 def near(job):
@@ -74,6 +67,6 @@ def sheet(job):
 
 if __name__ == '__main__':
     job = json.load(sys.stdin)
-    for name, draw in (('halved', halved), ('near', near), ('numbered', numbered), ('sheet', sheet)):
+    for name, draw in (('near', near), ('numbered', numbered), ('sheet', sheet)):
         if name in job:
             draw(job[name])

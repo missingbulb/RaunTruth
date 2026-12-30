@@ -6,6 +6,10 @@
    "web-tests/test_popups_page.py",
    "web-tests/test_left_bar_page.py",
    "web-tests/test_fold_motion_page.py",
+   "web-tests/test_status_bar_page.py",
+   "web-tests/test_dialog_focus_page.py",
+   "web-tests/test_idle_tips_page.py",
+   "web-tests/test_keys_look_page.py",
    "web-tests/explore/*"
   ]
  },
@@ -70,7 +74,6 @@
  {
   "name": "Viewer & units",
   "files": [
-   "web-tests/test_status_bar_page.py",
    "web-tests/*",
    "dev/*",
    ".claudinite/*"

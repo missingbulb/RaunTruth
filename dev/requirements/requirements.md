@@ -180,7 +180,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-30: the key is **T**, Tile, the numbers being the channels'
   (`req/shell/image/channel-keys`).
   Where what follows says 4, it now reads so. Test:
-  `web-tests/explore/test_explore.py`, and in the tests of each study that has tiles.
+  `web-tests/explore/test_explore_saga.py`, and in the tests of each study that has tiles.
 
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the framing is the shell's viewer's in 3D too, as in 2D: a
   study names its area's box, and the 3D view's `frame(box, fill)` shows it alone from straight above, `fit()` the whole

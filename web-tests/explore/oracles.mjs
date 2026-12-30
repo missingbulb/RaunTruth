@@ -116,6 +116,8 @@ export const ORACLES = {
   },
   // action-effect checks, as effects.json declares them
   mustChange(s) {
+    // off the app, on the browser's own error page say, no page of the site's is there to show the change
+    if (s.before?.app === false && s.after?.app === false) return [];
     return (s.family.must || []).filter((m) => !s.change.categories.some((c) => glob(m, c)))
       .map((m) => ({ class: "bug", sig: `must ${s.family.family} ${m}`, what: `${where(s.action)} did not change ${m}, which its family (${s.family.family}) must` }));
   },
