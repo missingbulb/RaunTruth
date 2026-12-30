@@ -97,6 +97,7 @@ web-tests/test_every_study_algorithm.py: process
 web-tests/test_every_study_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_every_study_render_cost_page.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_fake_drive.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_fake_dropbox.py: node-unit
 web-tests/test_file_info.py: node-unit
 web-tests/test_file_properties.py: node-unit
 web-tests/test_fixed_chance_page.py: playwright-aaa, 1 devices, 1 page loads
