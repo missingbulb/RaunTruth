@@ -1,9 +1,9 @@
 # What a study's page costs
 
-`test_perf_page.py` plays each study's page (`perf_driver.mjs`, whose head says how it measures) on drawn inputs
-(each study's `web-tests/perf_input.mjs`), prints a line a measure, and fails on one costing over 20% more than its
-before-number in `before.json`. While that file is not there, nothing has been recorded: every measure is printed, from two runs, and
-none can fail.
+`test_perf_page.py` plays each study's page (`perf_driver.mjs`, whose head says how it measures) on drawn inputs (each
+study's `web-tests/perf_input.mjs`), prints a line a measure, and fails on one costing over 20% more than its
+before-number in `before.json`. While that file is not there, nothing has been recorded: every measure is printed,
+from two runs, and none can fail.
 
 | Measure | The act |
 |---|---|
@@ -54,5 +54,5 @@ python3 web-tests/perf/study_cost.py prove nor
 ## A study's input
 
 A study's `web-tests/perf_input.mjs` draws the image, and says what the stand-in answers and what the page is given; a
-file there is all it takes for a study to be measured. A size there that stands for the largest real model's is a stated one until that is
-read.
+file there is all it takes for a study to be measured. A size there that stands for the largest real model's is a
+stated one until that is read.
