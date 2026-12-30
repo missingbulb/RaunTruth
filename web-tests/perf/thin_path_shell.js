@@ -1,12 +1,11 @@
 // The shell's side of the thin path (thin_path_driver.mjs), in the page: the sandboxed frame made and its study's
 // modules handed over, its drawings checked and put on the image, a drag both ways, and the times each took.
-import { SANDBOX, bootDocument } from "/web/sandbox/boot_document.js";
+import { bootDocument, sandboxFrame } from "/web/sandbox/boot_document.js";
 
 // ---------- the frame ----------
-// modules: {boot, link, files, entry}, the texts. Returns ask(type, payload, transfer), answered by the study.
-export async function frame({ boot, link, files, entry }) {
-  const f = document.createElement("iframe"), { port1: port, port2 } = new MessageChannel(), waiting = new Map();
-  f.setAttribute("sandbox", SANDBOX); f.srcdoc = await bootDocument(boot);
+// modules: {documents, link, files, entry}, the texts. Returns ask(type, payload, transfer), answered by the study.
+export async function frame({ documents, link, files, entry }) {
+  const f = sandboxFrame(await bootDocument(documents)), { port1: port, port2 } = new MessageChannel(), waiting = new Map();
   f.style.cssText = "position: fixed; width: 1px; height: 1px; border: 0; left: 0; bottom: 0";
   await new Promise((ok) => { f.onload = ok; document.body.append(f); });
   let n = 0;

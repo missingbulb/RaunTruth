@@ -39,7 +39,7 @@ const gather = (f) => {
   for (const [, name] of files[f].matchAll(/^(?:import|export)\b[^"'()]*?["'](\.[^"']+)["']/gm)) gather(path.posix.join(path.posix.dirname(f), name));
 };
 gather(entry);
-const modules = { boot: text("web/sandbox/inside/boot.js"), link: text("web/sandbox/inside/link.js"), files, entry };
+const modules = { documents: { wrapper: text("web/sandbox/wrapper.html"), frame: text("web/sandbox/frame.html"), boot: text("web/sandbox/inside/boot.js") }, link: text("web/sandbox/inside/link.js"), files, entry };
 
 const w = await testWorld({ serves: {
   "/thin-path": { type: "text/html", body: "<!doctype html><title>thin path</title>" },

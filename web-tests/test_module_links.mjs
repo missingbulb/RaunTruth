@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { linked } from "../web/sandbox/inside/link.js";
+import { linker } from "../web/sandbox/inside/link.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // an address made for a module: its text as a data: URL, which Node imports as a frame does a blob: one
@@ -29,17 +29,17 @@ export const one = 1, two = 2; export default 0;`,
   "studies/acme/web/effect.js": `globalThis.effects = "ran";`,
   "web/base/shared.js": `export const count = { n: 0 };`,
 };
-const at = linked(files, "studies/acme/web/acme.js", address), acme = await import(at);
+const at = linker(files, address)("studies/acme/web/acme.js"), acme = await import(at);
 assert.equal(acme.said, "0,1,2,1,ran");
 assert.equal(acme.one, 1);
 assert.equal(acme.count.n, 1, "the module two others import is one module");
 
 // a module not handed over, a name that is no path, and a circle each fail with the module's name
-assert.throws(() => linked({ "a.js": `import "./b.js";` }, "a.js", address), /b\.js.*a\.js/);
-assert.throws(() => linked({ "a.js": `import three from "three";` }, "a.js", address), /three.*a\.js/);
-assert.throws(() => linked({ "a.js": `import "https://acme.example/x.js";` }, "a.js", address), /acme\.example.*a\.js/);
-assert.throws(() => linked({ "a.js": `import "./b.js";`, "b.js": `import "./a.js";` }, "a.js", address), /circle.*a\.js/);
-assert.throws(() => linked({}, "a.js", address), /a\.js/);
+assert.throws(() => linker({ "a.js": `import "./b.js";` }, address)("a.js"), /b\.js.*a\.js/);
+assert.throws(() => linker({ "a.js": `import three from "three";` }, address)("a.js"), /three.*a\.js/);
+assert.throws(() => linker({ "a.js": `import "https://acme.example/x.js";` }, address)("a.js"), /acme\.example.*a\.js/);
+assert.throws(() => linker({ "a.js": `import "./b.js";`, "b.js": `import "./a.js";` }, address)("a.js"), /circle.*a\.js/);
+assert.throws(() => linker({}, address)("a.js"), /a\.js/);
 
 // every study's page modules, their real texts: each graph links whole, no relative name left in any
 const texts = {};
@@ -50,7 +50,7 @@ const pages = studies.flatMap((s) => Object.keys(texts).filter((f) => f.startsWi
 let count = 0;
 for (const page of pages) {
   const seen = [];
-  linked(texts, page, (text) => { seen.push(text); return `blob:${seen.length}`; });
+  linker(texts, (text) => { seen.push(text); return `blob:${seen.length}`; })(page);
   for (const text of seen) assert.ok(!/^(?:[^*/\n]*\bfrom|\s*import)\s*["']\.{1,2}\//m.test(text), `${page}: a relative name is left in ${text.slice(0, 80)}`);
   count += seen.length;
 }
