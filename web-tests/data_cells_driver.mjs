@@ -377,6 +377,19 @@ await expecting(SAYS, () => covering(page, "data.summary-ours", "verdict", "offl
   await check((await folderSays(s5)).err, "offline as the page asks whether it made the model summary: the folder says so", await folderSays(s5));
 }), { maybe: true });
 await online();
+// the model summary Drive fails to give is not an empty one: nothing is written over it
+s2Summary.bytes = Buffer.from(JSON.stringify({ format: "rauntruth-models/1", images: { "acme-image": { modified: "2026-11-01T10:00:00Z", values: {} } } }));
+const summaryWas = s2Summary.bytes;
+m = await modelled(s2);
+await expecting(/ERR_FAILED|not read/, async () => {
+  w.driveFails(reads(s2Summary));
+  goOn = await loadHeld(reads(s2Summary));
+  await goOn();
+  await idle(page);
+  w.driveFails(null);
+  await check(s2Summary.bytes.equals(summaryWas) && (await folderSays(s2)).err, "the model summary not given by Drive: it is left as it was, and the folder says so",
+    { bytes: String(s2Summary.bytes).slice(0, 200), said: await folderSays(s2) });
+});
 m = await modelled(s2);
 goOn = await loadHeld(replaces(s2Summary));
 await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "trashed", async () => {

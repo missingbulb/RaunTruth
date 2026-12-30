@@ -244,3 +244,18 @@ def test_a_settings_file_renamed_in_the_store_is_met_as_changed_and_never_writte
     the file is binned, one is made anew."""
     assert out['renamed'] == {'renamed': 'changed', 'again': 'changed', 'made': 1, 'asked': 3, 'gone': 'ok', 'madeAgain': 2}
     assert out['renamedKept'] == {'renamed': 'changed', 'gone': 'ok'}
+
+
+def test_a_save_that_cannot_read_a_file_of_the_study_writes_nothing_over_it(out):
+    """req/shell/study/one-file: neither a store that failed to give the file nor bytes that are not JSON are an empty study"""
+    cases = out['unreadSave']
+    assert len(cases) == 8, cases
+    for name, r in cases.items():
+        assert (r['failed'], r['writes'], r['untouched']) == ('refused', 0, True), (name, r)
+        stage, tags = ('Develop', ['new']) if name.endswith('image') else ('Review', None)
+        assert r['after'] == ['Kept', stage, ['S1'], 2, 'kept', tags], (name, r)
+
+
+def test_marks_that_could_not_be_read_are_never_said_to_be_none(out):
+    """req/shell/extractions/lock: a model whose lock is unknown is not taken for an unlocked one"""
+    assert out['marksUnread'] == {'down': 'unread', 'downUnvisited': 'unread', 'damaged': 'unread', 'deleted': []}
