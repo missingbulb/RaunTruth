@@ -60,6 +60,7 @@
  "tag.remove",
  "tick",
  "untick",
+ "upload.clashed",
  "upload.done",
  "upload.kept-store",
  "upload.late",

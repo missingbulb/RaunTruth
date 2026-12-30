@@ -209,10 +209,19 @@ export function driveAnswers(drive, google) {
   const changes = (f, who) => (holdsScope(who, "drive") ? adds(f.parent, who) : holdsScope(who, "drive.file") && (!f.by || f.by === who.email || !!drive.granted.get(who.email)?.has(f.id)));
   const NOT_GRANTED = (f) => json(403, { error: { code: 403, message: `The user has not granted the app 1082436143300 write access to the file ${f.id}.`, errors: [{ reason: "appNotAuthorizedToFile" }] } });
   const type = (f) => f.folder ? FOLDER : f.mimeType || TYPES[path.extname(f.name).toLowerCase()] || "application/octet-stream";
+  // a file's version, which goes up with each change of it, its contents or not, and its last revision's id (req/shell/drive/save-check)
+  const seen = (f, fields) => {
+    f.revisions ??= [];
+    const about = JSON.stringify([f.name, f.parent, !!f.trashed, access(f), f.props]);
+    f.version = (f.version ?? 1) + f.revisions.length - (f.counted ?? 0) + (f.about !== undefined && f.about !== about ? 1 : 0);
+    f.counted = f.revisions.length; f.about = about;
+    return { ...(/\bversion\b/.test(fields) ? { version: String(f.version) } : {}), ...(!f.folder && fields.includes("headRevisionId") ? { headRevisionId: String(f.revisions.length + 1) } : {}) };
+  };
   const meta = (f, fields) => ({
     id: f.id, name: f.name, mimeType: type(f), createdTime: f.createdTime || f.modified, modifiedTime: f.modified, properties: { ...f.props },
     ...(f.folder ? {} : { size: String(f.bytes.length) }),
     ...(!f.folder && drive.checksums && fields.includes("sha256Checksum") ? { sha256Checksum: sha(f.bytes) } : {}),
+    ...seen(f, fields),
     ...(!f.folder && fields.includes("thumbnailLink") ? { thumbnailLink: THUMB + f.id } : {}),
     ...(fields.includes("parents") ? { parents: [f.parent, ...(f.also || [])].filter(Boolean) } : {}),
     ...(f.editor && fields.includes("lastModifyingUser") ? { lastModifyingUser: { displayName: f.editor } } : {}),
@@ -235,7 +244,8 @@ export function driveAnswers(drive, google) {
     }
     if (u.pathname.startsWith("/upload/")) {
       // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
-      const written = (g) => ({ id: g.id, ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}),
+      const wants = u.searchParams.get("fields") || "";
+      const written = (g) => ({ id: g.id, ...seen(g, wants), ...(/\bname\b/.test(wants) ? { name: g.name } : {}), ...(wants.includes("parents") ? { parents: [g.parent] } : {}), ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}),
         ...((u.searchParams.get("fields") || "").includes("trashed") ? { trashed: drive.binned(g) } : {}) });
       if (!who) return json(401, { error: { code: 401, message: "Login Required" } });
       if (method === "POST") {
@@ -249,6 +259,7 @@ export function driveAnswers(drive, google) {
       }
       if (!f?.mine) return notFound();
       if (!changes(f, who)) return NOT_GRANTED(f);
+      seen(f, "");
       f.revisions.push({ id: String(f.revisions.length + 1), bytes: f.bytes, modifiedTime: f.modified, keepForever: !!f.keepsHead });
       f.keepsHead = u.searchParams.get("keepRevisionForever") === "true";
       f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); f.editor = who.name || who.email; drive.writes.push(["replace", f.name]); drive.uploaded(f);

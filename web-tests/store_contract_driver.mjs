@@ -66,6 +66,8 @@ const OPERATIONS = {
   guessed: { of: (w) => w.doc, ask: (w) => store.guessed(w.doc.id, "doc.json") },
   head: { of: (w) => w.image, ask: (w) => store.head(w.image.id, 8) },
   checksum: { of: (w) => w.doc, ask: (w) => store.checksum(w.doc.id) },
+  revisions: { of: (w) => w.doc, ask: (w) => store.revisions(w.doc.id) },
+  revision: { of: (w) => w.doc, ask: (w) => store.revision(w.doc.id, "1") },
   name: { of: (w) => w.doc, ask: (w) => store.name(w.doc.id) },
   parent: { of: (w) => w.doc, ask: (w) => store.parent(w.doc.id) },
   names: { of: (w) => w.doc, ask: (w) => store.names([w.doc.id]) },
@@ -147,7 +149,7 @@ async function played(op, change) {
 
 // each kind of operation Table 1 reads apart, by its door and the marks that pick another cell than the door's
 const READINGS = { read: { door: "read" }, download: { door: "read", downloads: true }, write: { door: "write" }, each: { door: "read", each: true },
-  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true },
+  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true }, past: { door: "read", past: true },
   ...Object.fromEntries(["refuse", "reapply", "rebuild", "override"].map((policy) => [policy, { door: "write", policy }])) };
 const out = [];
 for (const op of Object.keys(MATRIX.operations)) for (const change of Object.keys(MATRIX.changes)) out.push(await played(op, change));

@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { covering } from "./instruments/store_cells.mjs";
+import { STAMP } from "../web/storage/chained_saves.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, ROOT, EMAIL, studyFile, open, imagesInData, done, deviceOf } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -47,7 +48,8 @@ const status = (page) => look(page, () => $("#status").textContent);
 const value = (page, sel) => page.inputValue(sel);
 const text = (page, sel) => look(page, (s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
 // what a file holds but for these keys, whatever order it keeps them in
-const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
+// what a save says of itself (req/shell/drive/save-check) is no key of the study
+const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => ![STAMP, ...keys].includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
 const settingsOpen = async (options = {}) => {
   const page = await open(true, { setup: true, ...options });
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);

@@ -117,7 +117,7 @@ def silents(cell):
 
 
 # an operation's marks, each naming the cell it reads in place of its door's, first mark first
-MARKS = (('downloads', 'download'), ('each', 'each'), ('gates', 'gate'), ('made', 'made'), ('bare', 'bare'))
+MARKS = (('downloads', 'download'), ('each', 'each'), ('gates', 'gate'), ('made', 'made'), ('bare', 'bare'), ('past', 'past'))
 
 
 def met(matrix, held, change, op):

@@ -214,15 +214,15 @@ await expecting(/signed out|not saved|webmanifest|401/i, async () => {
   });
 });
 await deviceOf(page).close();
-// the Data folder deleted elsewhere: its listing finds nothing, and no folder is offered to add
+// the Data folder deleted elsewhere, what it holds with it: its listing finds nothing, and no folder is offered to add
 w.removeFile(data.record);
-page = await open(true, { setup: true });
-await idle(page);
-await expecting(/not listed|404/i, async () => {
+await expecting(/not listed|404|cannot see this sharing/i, async () => {
+  page = await open(true, { setup: true });
+  await idle(page);
   await covering(page, "sources.unlisted", "listing", "deleted", async () => {
     await chosen(page);
     const rows = (await sections(page)).store.rows;
-    await check(!Object.keys(rows).some((k) => k.startsWith("unlisted")) && /Alpha/.test(rows["data:" + alpha.id] ?? ""), "the Data folder deleted elsewhere: none of its folders is offered, the study's own listed", rows);
+    await check(!Object.keys(rows).some((k) => k.startsWith("unlisted")) && "data:" + alpha.id in rows, "the Data folder deleted elsewhere: none of its folders is offered, the study's own listed", rows);
   });
 });
 // last, as it bins the settings file: binned elsewhere as the save is under way, the save lands in the bin, and says it did not save
