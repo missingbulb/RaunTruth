@@ -5594,6 +5594,10 @@ nobody has decided: what the page does there is not a requirement yet.
   What is to change stands under the row and unfolds to why. A row with two corrections offers the first, the other
   after it is made. The dialog speaks of its one item alone, naming no other.
 
+  Approved by the owner on 2026-12-30 ("Add the Drive call"): where the link may edit an item, the one press takes that
+  link off and shares the item by link again to view, one more call to Drive, made only there; the dialog says the link
+  goes from Editor to Viewer. Where Drive refuses the second, the first stands and the row offers to share it by link.
+
   Changed by the owner on 2026-12-30. A Fix opens a dialog of the one item it changes, in place of the line that asked in
   the list, in the words and pictures of Drive's own sharing dialog, read in the order it needs
   reading (owner, 2026-12-30): first the change itself, in its own colour, Anyone with the link losing or getting access;

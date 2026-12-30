@@ -247,6 +247,15 @@ await deviceOf(page).close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
 page = review;
+// the root's own link, which may edit it: one press leaves it, and what it opened, read by link
+await reseeded(page, { stage: "Review", root: "link" }, () => { studyRoot.linkEditable(); for (const f of [study, dataFolder, indexFile]) f.sharedAsItsFolder(); });
+const narrowed = await checks(page), wroteThen = permissionWrites().length;
+await page.click(`#sharing-corrections .sharing-fix[data-key="root:${ROOT}:unshare"]`);
+await page.click("#sharing-dlg-go");
+await settled(page, narrowed);
+s = await shown(page);
+await check(permissionWrites().slice(wroteThen, wroteThen + 2).map((x) => x.slice(0, 2).join(" ")).join() === "unshare Study folder one,share Study folder one" && s.corrections.length === 0,
+  "a root its link may edit: one press leaves it to be viewed by link, and nothing is left to change", { s, wrote: permissionWrites().slice(wroteThen) });
 await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
 w.driveRefusesSharing(true);
