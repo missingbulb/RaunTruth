@@ -703,7 +703,7 @@ await attempt("readsAtOnce", async () => {
     const { all, text } = m.reader;
     Object.assign(m.reader, { all: async (id) => { const v = all(id); await gate; return v; }, text: async (id) => { const v = text(id); await gate; return v; } });
     const saved = sr.writeTags({ onEdited: MERGE, reader: m.reader, writer: m.writer, root: ROOT, doc: (now) => ({ ...now, images: { I1: { tags: [...now.images.I1.tags, "mine"] } } }) });
-    await new Promise((ok) => setTimeout(ok, 0));
+    await new Promise((ok) => setImmediate(ok));
     const asked = m.calls.map(([k]) => k).sort();
     release(); await saved;
     return { asked, reads: m.calls.filter(([k]) => k === "all" || k === "text").length, tags: JSON.parse((second ?? first).body).tags.images.I1.tags, first: JSON.parse(first.body).tags.images.I1.tags };

@@ -4,7 +4,11 @@ read and its write, which Google Drive cannot refuse, is beyond it."""
 import json
 import os
 
+import pytest
+
 from drivers import run_driver
+
+pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
