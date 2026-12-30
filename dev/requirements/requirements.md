@@ -1307,7 +1307,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
   account may not do that, with why (only a view, the sign-in's box unticked, not picked in Google's window, a file
   this page did not make, signed out); `changed`, a save that found the file changed since the page read it; and
-  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no. Each
+  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no: a
+  request Google refuses for one of its limits, which it answers as it does a forbidden one, is throttled. Each
   read or write answers only the outcomes it can meet, and a caller reaches the answer only by saying what it does for
   each of them, which the type check holds it to (`req/checks/types`). What no caller decides alone is the layer's:
   a run-out sign-in waits for the user to sign back in (`req/shell/account/sign-in-again`) and the request is then sent
