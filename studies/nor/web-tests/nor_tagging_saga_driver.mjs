@@ -690,11 +690,19 @@ try {
   check((await head()).startsWith(`${n2} NoRs inside the mask`) && await edges() === 2 && !!(await page.$("#overlay .mask-marks .fill")), "a lasso inside the mask cuts a hole, and is tinted", [await head(), n2, await edges()]);
   const doc = await look(page, () => ({ nodes: nor.document().nodes.length, order: nor.state.order.length, mask: "mask" in nor.document(), approved: nor.model().nodes.filter((c) => c.approved).length }));
   check(doc.nodes === doc.order && !doc.approved && !doc.mask, "the ground truth ignores the mask", doc);
+  const nodesTable = async () => {
+    await page.click("#analysis-dl");
+    const [csv] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="nodes"]')]);
+    const [head, ...rows] = fs.readFileSync(await csv.path(), "utf8").trim().split("\n");
+    return { name: csv.suggestedFilename(), head, named: rows.map((r) => +r.split(",")[0]).sort((a, b) => a - b) };
+  };
+  const masked = await nodesTable();
+  check(masked.named.length === n2, "Nodes (CSV) holds the nodes inside the mask alone", [masked.named, n2]);
   await page.click("#mask-clear");
-  await page.click("#analysis-dl");
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="nodes"]')]);
-  const table = fs.readFileSync(await csv.path(), "utf8").trim().split("\n"), named = table.slice(1).map((r) => +r.split(",")[0]).sort((a, b) => a - b);
-  check(/_nodes\.csv$/.test(csv.suggestedFilename()) && table[0].startsWith("n,x_px,y_px,decision,lengths,") && eq(named, Array.from({ length: doc.order }, (_, k) => k + 1)), "Nodes (CSV) saves the nodes' table, naming each node by its number", [csv.suggestedFilename(), table[0], named]);
+  const table = await nodesTable();
+  check(/_nodes\.csv$/.test(table.name) && table.head.startsWith("n,x_px,y_px,decision,lengths,")
+    && eq(table.named, Array.from({ length: doc.order }, (_, k) => k + 1)),
+    "with the mask cleared it saves every node, named by its number", table);
   await published.close();
 } catch (e) {
   check(false, "the story went on to its end", String(e?.stack ?? e));
