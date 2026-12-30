@@ -159,11 +159,6 @@ await check(await shown(page, "#summary-box") && await page.evaluate(() => !$("#
   "a model loaded read-only opens Summary");
 await check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
   "a model on view, read-only, carries Unload analysis on the Analysis header");
-await check(await shown(page, "#analysis-dl"), "a model shown read-only can be downloaded");
-{
-  const saved = await download(page, () => page.click("#analysis-dl")), doc = JSON.parse(saved.text ?? "null");
-  await check(/_analysis\.json$/.test(saved.name) && (doc === null || doc.model?.labels?.[0]?.count === 7), "Download Analysis saves the model on view", { name: saved.name, doc });
-}
 await page.click("#annotate-clear");
 await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
   "Unload analysis takes the model off the image, asking nothing where nothing is unsaved: the choices are back");

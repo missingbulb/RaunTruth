@@ -322,13 +322,12 @@
                 {"name": "Start and Load", "select": "#annotate-box", "req": "req/shell/annotate/choice",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "about": "annotating from Start, it has nothing to offer or to say (approved by the owner on 2026-12-20)"},
+                    {"when": {"annotating": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "annotating, it has nothing to offer or to say"},
                     {"when": {"annotating": [false], "counted": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "a model on view: the choices give way and no line names where it came from"}
                   ],
                   "children": [
                     {"name": "The ways to an analysis", "select": "#annotate-choices", "req": "req/shell/annotate/choice",
                       "rule": [
-                        {"when": {"annotating": [true]}, "is": "hidden"},
                         {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
@@ -361,8 +360,7 @@
                     },
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
-                        {"when": {"route": ["drive"]}, "is": "shown"},
-                        {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
+                        {"when": {"annotating": [false], "route": ["drive"]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
                     }
