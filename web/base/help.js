@@ -12,11 +12,13 @@ import { owning } from "./redrawn.js";
 // what the help puts on an element it describes, which drawing the element again leaves as it is
 owning((el, what) => what === "data-help-id" || what === "aria-describedby");
 
-// the controls beside el in its row: its siblings shown level with it, not a label laid over its corner
+// the controls beside el in its row: its siblings shown level with it, not a label laid over its corner, and what a settings row holds
+// beside the label el is in
 /** @param {HTMLElement} el */
 const rowOf = (el) => {
   const r = el.getBoundingClientRect();
-  return [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.checkVisibility() && getComputedStyle(c).position !== "absolute").map((c) => c.getBoundingClientRect())
+  const row = el.closest(".set-row");
+  return [...new Set([...(el.parentElement?.children ?? []), ...(row?.children ?? [])])].filter((c) => !c.contains(el) && c.checkVisibility() && getComputedStyle(c).position !== "absolute").map((c) => c.getBoundingClientRect())
     .filter((c) => c.width && c.top < r.bottom && c.bottom > r.top);
 };
 

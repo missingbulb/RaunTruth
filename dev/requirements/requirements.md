@@ -53,6 +53,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Since 2026-12-30 a row that unfolds carries an arrow and unfolds where it stands, nothing sliding under the pointer;
+  one remembering nothing has no arrow and does not open. Test: `web-tests/test_account_page.py`.
+
   Changed by the owner on 2026-12-30. An image listed in Settings is named by its study and its name, never by its
   Drive folder.
 

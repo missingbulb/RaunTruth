@@ -77,7 +77,7 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
   /** @param {SettingFold} f */
   function fold(f) {
     const items = f.fields.flatMap(ticks);
-    return html`<details class="settings-fold" data-id="${f.id}"><summary data-log="fold.${f.id}"><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
+    return html`<details class="settings-fold" ${attrs({ "data-id": f.id, "data-empty": !items.length })}><summary data-log="fold.${f.id}"><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
       items.length ? html`<button type="button" class="link" data-log="fold.${f.id}.clear" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
   }
   /** @param {SettingGroup} g */
@@ -134,8 +134,10 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
     const items = f.fields.flatMap(ticks), b = /** @type {HTMLButtonElement | null} */ (el.querySelector("[data-fold-action]"));
     /** @type {HTMLElement} */ (el.querySelector(".count")).textContent = items.length ? String(items.length) : "None";
     redrawHTML(/** @type {HTMLElement} */ (el.querySelector(".fold-body")), html`${items}`);
-    if (!items.length) b?.remove();
+    if (!items.length) { b?.remove(); el.dataset.empty = ""; /** @type {HTMLDetailsElement} */ (el).open = false; }
   }
+  // a row remembering nothing opens onto nothing, so it stays folded
+  $("#settings-list").addEventListener("click", (e) => { if (/** @type {HTMLElement} */ (e.target).closest(".settings-fold[data-empty] > summary")) e.preventDefault(); });
   function draw() {
     const all = groups(), folds = all.flatMap((g) => g.folds ?? []);
     redrawHTML($("#settings-list"), html`${all.map(group)}`);

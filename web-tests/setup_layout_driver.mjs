@@ -242,6 +242,16 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   await idle(page);
 }
 
+// a (?) in a row's label: its box covers none of the row's own controls (req/shell/help)
+await page.click('#setup-rail a[data-section="article"]');
+await arrived(page, "article");
+await page.hover(".set-row:has(#set-show-article) .help");
+await page.waitForFunction(() => !$("#tip").hidden);
+const covers = await look(page, () => { const t = $("#tip").getBoundingClientRect(), c = $("#set-show-article").getBoundingClientRect(); return { over: t.left < c.right && t.right > c.left && t.top < c.bottom && t.bottom > c.top, t: [t.left, t.top, t.right, t.bottom], c: [c.left, c.top, c.right, c.bottom] }; });
+await check(!covers.over, "the help of Show the article now leaves its tick box uncovered", covers);
+await page.mouse.move(2, 2);
+await page.click('#setup-rail a[data-section="images"]');
+
 // an image selected: its card's links lead to the study page, and nothing of the image is read
 await check(!(await seen(page, "#detail-pane .detail.one")), "with no image selected the detail pane holds no facts");
 const readFrom = w.driveCalls().length, saidBefore = await look(page, () => $("#status").textContent);

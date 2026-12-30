@@ -114,9 +114,11 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #usage-dlg > form { display: flex; flex-direction: column; height: 100%; }
 #usage-dlg [role=tabpanel] { flex: 1; min-height: 0; overflow: auto; }
 /* Settings: a row per setting, its name at the left and its control at the right */
+/* its top stays where it is as a row unfolds, so nothing slides under a pointer at rest */
+#settings-dlg { margin-top: 6vh; max-height: 88vh; }
 #settings-dlg h2 { margin: 0 0 4px; }
 #settings-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; margin: 10px 0; }
-#settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
+#settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: center; }
 #settings-dlg .setting > .tick { grid-column: 1 / -1; }
 #settings-dlg .setting > .link { grid-column: 1 / -1; justify-self: start; padding: 0; }
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -129,6 +131,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
 #settings-dlg .settings-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 #settings-dlg .settings-fold > summary .count { flex: 1; }
+#settings-dlg .settings-fold[data-empty] > summary { cursor: default; }
+#settings-dlg .settings-fold[data-empty] > summary::before { visibility: hidden; }
 #settings-dlg .fold-body { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px 22px; }
 @media (max-width: 520px) { #settings-dlg .setting { grid-template-columns: 1fr; gap: 4px; } }
 /* storage, memory, network and CPU: one dialog, a tab each, every tab a total and rows alike */
