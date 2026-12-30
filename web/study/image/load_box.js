@@ -8,7 +8,7 @@ import { STUDY_INDEX } from "../../shell/image_dialog.js";
 import { markOffline } from "../../shell/offline_mark.js";
 import { CONNECTION } from "../../base/connection.js";
 import { el, html, setHTML } from "../../base/dom.js";
-import { redraw } from "../../base/redrawn.js";
+import { put, redraw } from "../../base/redrawn.js";
 import { RECENT } from "../../base/follows.js";
 import { agoWords } from "../../base/text.js";
 import { agoTag } from "../../base/age_tag.js";
@@ -100,7 +100,8 @@ export function loadBox(shell) {
     return [...recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))), ...local].sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity)).slice(0, RECENT_KEEP);
   }
   // the control the Load image step points at, and the one held while an image opens
-  const loadButton = () => (!fromRemote() ? "#load-main" : recentAll().length ? "#image-pick" : "#load-remote");
+  // (a store that cannot be opened from leaves this computer, in the drop-down)
+  const loadButton = () => (!fromRemote() ? "#load-main" : recentAll().length ? "#image-pick" : fromLocal() && !remote.from()[0].ready ? "#load-more" : "#load-remote");
   const loadHolder = () => $(fromRemote() ? "#image-pick" : "#load-main");
   /** @param {string} kind @param {string} logo @param {string} name @param {string} unready why it cannot be opened from, "" where it can */
   const way = (kind, logo, name, unready) => {
@@ -110,11 +111,18 @@ export function loadBox(shell) {
     b.onclick = () => { /** @type {HTMLDetailsElement} */ ($("#load-from")).open = false; if (kind === "local") fromComputer(); else fromStore(kind); };
     return b;
   };
+  // the store's button says the store it opens: named as the page starts too, so that a study coming in draws it only where its store is another
+  function storeButton() {
+    const button = /** @type {HTMLButtonElement} */ ($("#load-remote")), [first] = remote.from(), name = `Open from ${first.label}`;
+    const use = /** @type {SVGUseElement} */ (button.querySelector("use")), logo = `#${first.logo.id}`;
+    if (use.getAttribute("href") !== logo) use.setAttribute("href", logo);
+    put(button, { disabled: !first.ready, attrs: { "aria-label": name, "data-help": first.ready ? name : first.words.unready } });
+  }
+  storeButton();
   // the controls to load with take the study's form, and show only once they have one (req/shell/load/from)
   function placeLoad() {
-    const button = /** @type {HTMLButtonElement} */ ($("#load-remote")), stores = remote.from(), [first] = stores;
-    /** @type {Element} */ (button.querySelector("use")).setAttribute("href", `#${first.logo.id}`);
-    button.disabled = !first.ready; button.ariaLabel = `Open from ${first.label}`; button.dataset.help = first.ready ? button.ariaLabel : first.words.unready;
+    const stores = remote.from();
+    storeButton();
     // with more than one place to open from, the button's drop-down lists them all, the store it opens itself first
     const ways = [...stores.map((s) => way(s.kind, s.logo.id, s.label, s.ready ? "" : s.words.unready)), ...(fromLocal() ? [way("local", "computer-logo", "This computer", "")] : [])];
     /** @type {HTMLDetailsElement} */ ($("#load-from")).open = false; $("#load-from").hidden = ways.length < 2;

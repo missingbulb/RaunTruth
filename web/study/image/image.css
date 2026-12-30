@@ -9,7 +9,7 @@
 #load-from { margin-left: -9px; }
 #load:has(> #load-from:not([hidden])) > #load-remote { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 #load-from > summary { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 3px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--dim); }
-#load-from > summary::after { content: none; }
+#load-from > summary:not(.shine)::after { content: none; }
 #load-from > summary svg { fill: currentColor; }
 #load-remote.primary + #load-from > summary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #load-ways { min-width: 0; padding: 4px; gap: 0; }
