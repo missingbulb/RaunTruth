@@ -83,9 +83,13 @@ version it ever published from a frozen adapter (`/frame/v1/`), so a shell relea
 is in print. Today's `study-contributes-data` rule already pushes studies toward data the shell reads; the API is
 that rule made a contract.
 
-**The study's address and list.** `/app/s/<root id>`. The switcher lists the studies this device has opened and,
-signed in, the roots the account can read, as `req/shell/study/members` already finds them. The release's
-`studies.json` goes.
+**The study's address and list.** `/app/s/<root id>`. A study enters a person's list when they set it up in Study
+Setup or open its link; signed in, that list is kept in the account's app-data folder on Drive, which the page already
+uses, so it follows them to another device. On each load the page asks Drive which of those roots the account can
+still read, the one batched request `req/shell/study/members` makes today over the site's list. The release's
+`studies.json` goes. The page does not search the account's Drive for studies: today it only checks roots it was
+given, and a search (possible under the `drive.readonly` scope the page holds, by the settings file's name) would be a
+new call, not run here, and the owner's to approve.
 
 **This repo's own studies** move out the same way, into repos of their own, so the mechanism has one path and the
 owner's studies test it daily.
