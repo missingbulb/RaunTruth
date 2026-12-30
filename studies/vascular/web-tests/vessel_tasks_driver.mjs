@@ -126,8 +126,8 @@ try {
     "no Draw a missed vessel, No missed vessels here, Tile done, Mark a damaged area or Ctrl note on the page");
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
-  check(!v.button && v.show && v.area?.label === "Tile" && v.area.on && v.area.key === "4",
-    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
+  check(!v.button && v.show && v.area?.label === "Tile" && v.area.on && v.area.key === "T",
+    `in an area no Back to image button: the shell's Tile on T is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => look(page, () => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
@@ -435,7 +435,7 @@ try {
   check((await doneRows()).join() === "a0,a1,a6,a7", `the top-left quarter done is four areas of 4 × 4: ${await doneRows()}`);
   await page.selectOption("#gt-areas", "2");
 
-  // 4, the shell's (req/shell/analysis/area-key), its row clicked: the whole stack kept, the map still over it, edit mode
+  // T, the shell's (req/shell/analysis/area-key), its row clicked: the whole stack kept, the map still over it, edit mode
   // kept; a click again returns
   await page.click("#area-key");
   v = await view(); t = await tasks();

@@ -108,14 +108,14 @@
   "actions": [
     {"id": "first", "keys": ["KeyF"], "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
     {"id": "second", "keys": ["KeyJ"], "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
-    {"id": "unclear", "keys": ["KeyQ"], "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
+    {"id": "unclear", "keys": ["KeyU"], "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
     {"id": "step-done", "keys": ["Space"], "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
     {"id": "narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "control": "#w-narrower", "when": ["tagging", "area"]},
     {"id": "wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "control": "#w-wider", "when": ["tagging", "area"]},
     {"id": "reset", "keys": ["Backspace"], "control": "#w-reset", "when": ["tagging", "area"]}
   ],
   "tips": [
-    {"n": 101, "for": "taggers", "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
+    {"n": 101, "for": "taggers", "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [U] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
     {"n": 102, "for": "taggers", "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "retires": {"keys": ["narrower", "wider", "reset"]}}
   ]
 }

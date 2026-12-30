@@ -7,11 +7,14 @@ const CORNERS = /** @type {const} */ (["top-left", "bottom-left", "top-right", "
 /** @typedef {typeof CORNERS[number]} Corner */
 
 /** @import { Query } from "../shell/page.js" */
-/** @param {Query} $ */
-export function screenLayers($) {
+// changed(): told as what a gesture's Esc gives up changes
+/**
+ * @param {Query} $
+ * @param {() => void} changed
+ */
+export function screenLayers($, changed) {
   /** @type {(() => void) | null} */
   let cancel = null;
-  $("#image-hint-esc").onclick = () => cancel?.();
   return {
     CORNERS,
     // puts a panel in a corner; a side's panels stack, its bottom ones shrinking first
@@ -24,7 +27,7 @@ export function screenLayers($) {
       const [end, side] = corner.split("-");
       /** @type {Element} */ (document.querySelector(`#image-view > .dock[data-side="${side}"] > .dock-${end}`)).append(el);
     },
-    // the instruction for the gesture under way, null for none; given how to give it up, the line ends with Esc's button
+    // the instruction for the gesture under way, null for none; given how to give it up, the keys legend shows Esc
     /**
      * @param {string | null} text
      * @param {(() => void) | null} [giveUp]
@@ -33,7 +36,9 @@ export function screenLayers($) {
       cancel = text == null ? null : giveUp;
       $("#image-hint").hidden = text == null;
       $("#image-hint-text").textContent = text ?? "";
-      $("#image-hint-esc").hidden = !cancel;
+      changed();
     },
+    // how the gesture under way is given up, null for none
+    giveUp: () => cancel,
   };
 }

@@ -135,7 +135,7 @@ try {
   const missed = d.reviewed_regions.find((g) => g.step === "missed");
   check(!!missed && missed.area === 0 && !("slices_seen" in missed), `Nothing else missing keeps the area's missed box: ${JSON.stringify(missed)}`);
 
-  // 3. Junctions: the junction of three, grey and coloured by depth, each arm's depth written; Q says can't tell
+  // 3. Junctions: the junction of three, grey and coloured by depth, each arm's depth written; U says can't tell
   t = await tasks();
   check(t.step === "junctions" && t.key === `j${JUNCTION}`, `the walk goes back to the junctions, the first task not done: ${JSON.stringify(t)}`);
   const card = await look(page, () => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
@@ -179,9 +179,9 @@ try {
     check(t.step === "junctions" && t.key === `j${JUNCTION}`, `the junction clicked on the image, in the vessels step, is the one asked: ${JSON.stringify(t)}`);
   }
   await page.mouse.click(vx, vy);
-  await press("q");
+  await press("u");
   d = await doc();
-  check((d.unclear_junctions ?? []).includes(JUNCTION) && !(d.checked_junctions ?? []).includes(JUNCTION), "Q keeps the junction as one nobody can tell");
+  check((d.unclear_junctions ?? []).includes(JUNCTION) && !(d.checked_junctions ?? []).includes(JUNCTION), "U keeps the junction as one nobody can tell");
 
   // 4. Vessels: each live vessel of the area, its width at half height beside the algorithm's
   t = await tasks();
@@ -205,7 +205,7 @@ try {
   // in the walk's order, each by its middle top to bottom: the upper branch F, the 5 µm vessel + and F, the lower branch
   // Q, the 4 µm vessel J; the drawn one has its width from the junctions step
   const answered = [];
-  for (const keys of [["f"], ["Equal", "f"], ["q"], ["j"]]) {
+  for (const keys of [["f"], ["Equal", "f"], ["u"], ["j"]]) {
     wc = await widthCard();
     check(!seen.has(wc.key), `each vessel is asked once: ${wc.key}`);
     seen.add(wc.key); answered.push(wc);
@@ -217,7 +217,7 @@ try {
   check(upper?.how === "measured" && Math.abs(upper.um - 3) <= .8, `F records the width at half height at the vessel's point, near the true 3 µm: ${JSON.stringify(upper)}`);
   check(wide?.how === "nudge" && Math.abs(wide.um - (answered[1].measured[0] + .25)) < UM / 1000 && Math.abs(answered[1].measured[0] - 5) <= .8,
     `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide)} from ${answered[1].measured}`);
-  check(lower?.how === "unclear" && !("um" in lower), `Q records can't tell, with no µm: ${JSON.stringify(lower)}`);
+  check(lower?.how === "unclear" && !("um" in lower), `U records can't tell, with no µm: ${JSON.stringify(lower)}`);
   check(four.verdict === "rejected" && !widthAt(d, [20, 90]), `J declines the vessel: ${four.verdict}`);
   check(drawn.every((w) => w?.how === "nudge"), `the drawn vessel keeps the widths its points were set to: ${JSON.stringify(drawn)}`);
   check(!widthAt(d, [110, 40]), "the junction carries no width");

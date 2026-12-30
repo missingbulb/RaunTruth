@@ -20,6 +20,7 @@
 // from it (req/shell/image/frame).
 import { resolve, ramp } from "../../formats/channels.js";
 import { channelRows } from "../../formats/channel_rows.js";
+import { channelKeys } from "./channel_keys.js";
 import { asLoaded } from "../../base/as_loaded.js";
 import { actionsOwn } from "../actions.js";
 import { drag } from "../../base/drag.js";
@@ -32,12 +33,12 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
-/** @import { Box, MenuItem, PageImage, PageState, PartHooks, Painter, Push, ShellState, StudyManifest } from "../study_contract.js" */
+/** @import { Box, MenuItem, PageImage, PageState, PartHooks, Painter, Push, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 
 // what the viewers need of the shell: its lookup, its own fields, the page's state and the study on show
-/** @typedef {{ $: Query, state: ShellState, page: Pick<PageState, "get" | "watch">, study: StudyManifest | null }} ViewerShell */
+/** @typedef {{ $: Query, state: ShellState, page: Pick<PageState, "get" | "watch">, study: StudyManifest | null, actions: Pick<StudyActions, "add" | "refresh"> }} ViewerShell */
 // the study's hooks the viewers call
 /**
  * @typedef {PartHooks["model-view-layer"] & PartHooks["model-edit-layer"] & PartHooks["context-menu"]
@@ -112,13 +113,21 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   let /** @type {Node[]} */ added = [], /** @type {RowsWith | null} */ withRow = null;
   // none before an image shows (req/shell/channels/rows)
   function rows() {
-    const hidden = (shell.study?.view?.hide || []).includes("channels");
     channelRows({
-      host: $("#channels"), channels: !hidden && (st.img || st.peeked) ? chans : [], el, added,
-      onChange: (_, { soon }) => (soon ? later() : redraw()),
+      host: $("#channels"), channels: listed() && (st.img || st.peeked) ? chans : [], el, added,
+      onChange: (_, { soon }) => { keys.draw(); if (soon) later(); else redraw(); },
       withRow: (c, k, { row, pick }) => withRow?.(c, k, { row, pick, redraw }),
     });
+    keys.draw();
   }
+  // whether the study lists its channels at all
+  const listed = () => !(shell.study?.view?.hide || []).includes("channels");
+  // the channels' keys, each ticking its row's own box, so row, key and picture never part
+  const keys = channelKeys({ actions: shell.actions, channels: () => (listed() && st.img ? chans : []),
+    flip: (c) => {
+      const box = /** @type {HTMLInputElement} */ ($(`#show-${chans.indexOf(c)}`));
+      box.checked = !c.on; box.onchange?.(new Event("change"));
+    } });
   // the channels for n planes and what the file says of them, each with the points it starts from
   /**
    * @param {number} n

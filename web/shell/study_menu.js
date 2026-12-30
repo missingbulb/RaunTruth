@@ -272,8 +272,8 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 25, title: "A study of your own", text: "Have images and a question to ask of them? Add my Study is at the end of the study switcher, the study's name at the top left.", show: "#study-menu > summary", demo: "addstudy" },
-  { n: 26, for: "owners", title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images in Study Setup, under Tagging settings, Model view and Areas, with live pictures.", demo: "looks" },
-  { n: 27, for: "owners", title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it.", demo: "tagfolder" },
-  { n: 28, for: "owners", title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place.", demo: "hide" },
+  { n: 25, title: "A study of your own", text: "Have images and a question to ask of them? Add my Study is at the end of the study switcher, the study's name at the top left.", show: "#study-menu > summary", link: { words: "Add my Study", opens: "#study-request" }, demo: "addstudy" },
+  { n: 26, for: "owners", title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images in Study Setup, under Tagging settings, Model view and Areas, with live pictures.", link: { words: "Study Setup", opens: "#open-setup" }, demo: "looks" },
+  { n: 27, for: "owners", title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it.", link: { words: "Study Setup", opens: "#open-setup" }, demo: "tagfolder" },
+  { n: 28, for: "owners", title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place.", link: { words: "Study Setup", opens: "#open-setup" }, demo: "hide" },
 ]);

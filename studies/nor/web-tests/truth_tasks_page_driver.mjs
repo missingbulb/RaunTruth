@@ -4,7 +4,7 @@
 // req/shell/views/second); the tasks are one walk through the image's areas, with Back and Skip
 // (req/nor/truth/order); the image marks what is reviewed, under a task-named Show menu (req/nor/truth/marks,
 // req/nor/show-menu, req/shell/image/toolbar); the study takes no shortcut key itself (req/nor/truth/keys), its layers follow the
-// shell's keys 2 and 4; the summary's mask waits for the summary (req/nor/summary/mask); in a Review study the summary is
+// shell's keys W and T; the summary's mask waits for the summary (req/nor/summary/mask); in a Review study the summary is
 // back. That each key does what its button does, and each edit is undone and redone, is every study's (req/checks/every-study).
 // Prints what it saw; exits 1 on a failure, 2 when it cannot run.
 //   node tests/truth_tasks_page_driver.mjs ANSWERS IMAGE
@@ -369,28 +369,28 @@ mustHold(am.done.includes(A) && am.now[0] === await look(page, () => nor.state.a
 
 // req/nor/truth/keys: the shell wires the declared keys, and the study hears none itself
 await act(page, () => { document.activeElement?.blur(); });
-const heard = await studyTakes(page, ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code })));
+const heard = await studyTakes(page, ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "Digit1"].map((code) => ({ code })));
 mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
-// 2 is the shell's Markings (req/shell/image/markings-key): held, it hides the NoRs, the model's, and not the area's frame, a tool
+// W is the shell's Markings (req/shell/image/markings-key): held, it hides the NoRs, the model's, and not the area's frame, a tool
 {
   const nors = () => look(page, () => { const g = document.querySelector('#overlay g[data-kind="model"]:has(g[data-i])'); return g && getComputedStyle(g).display !== "none"; });
   const before = await nors();
-  await page.keyboard.down("Digit2");
+  await page.keyboard.down("KeyW");
   const held = await nors(), framed = await frame();
-  await page.keyboard.up("Digit2");
+  await page.keyboard.up("KeyW");
   mustHold(before && !held && !!framed && await nors(), "2 held hides the NoRs with the model, the frame of the area still shown", { before, held, framed });
 }
-// 4 is the shell's (req/shell/analysis/area-key): held, the whole image fitted, and let go the area framed again; a click
+// T is the shell's (req/shell/analysis/area-key): held, the whole image fitted, and let go the area framed again; a click
 // on its row keeps the whole image; the walk and the mode stay
 {
   const at = () => look(page, () => ({ zoom: st.zoom, area: nor.state.area, cur: nor.state.cur, analysis: window.shellForTests.page.get("analysis"),
     row: document.querySelector("#area-key")?.getAttribute("aria-pressed") }));
   const framed = await at();
-  await page.keyboard.down("Digit4");
+  await page.keyboard.down("KeyT");
   const whole = await at(), fitted = await look(page, () => { const sc = $("#scroller"); return Math.min(1, sc.clientWidth / st.W, sc.clientHeight / st.H); });
   mustHold(framed.row === "true" && whole.row === "false" && Math.abs(whole.zoom - fitted) < 1e-6 && whole.zoom < framed.zoom && whole.area === framed.area && whole.cur === framed.cur && whole.analysis === "edit",
     "4 held shows the whole image, its Area row grey, the walk where it was, still in edit mode", { framed, whole, fitted });
-  await page.keyboard.up("Digit4");
+  await page.keyboard.up("KeyT");
   const again = await at();
   mustHold(again.row === "true" && again.zoom > whole.zoom && again.cur === framed.cur, "let go, 4 frames the area again, its row blue", { framed, whole, again });
   await page.click("#area-key");

@@ -1,15 +1,17 @@
 // The image's keys legend as a test sees it (req/shell/image/keys), for any study's page driver.
 
-// each row whose key acts now: its key, its label, and whether it is lit, a chip filled blue or a tile's picture rimmed
-// blue
+// each row whose key acts now: its key, its label, and whether it is lit, a chip filled blue or a keycap's top
+// rimmed blue
 export const BLUE = /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/;
 export const legend = (page) => page.evaluate((blue) => [...document.querySelectorAll(".keys-legend .key-chip")]
   .filter((b) => b.checkVisibility())
   .map((b) => {
-    const thumb = b.querySelector(".key-thumb");
+    const rim = b.querySelector(".cap-rim");
     return { key: b.nextElementSibling?.checkVisibility() ? b.nextElementSibling.textContent.trim() : null, label: b.textContent.trim(),
-      lit: new RegExp(blue).test(thumb ? getComputedStyle(thumb).borderTopColor : getComputedStyle(b).backgroundColor) };
+      lit: new RegExp(blue).test(rim ? getComputedStyle(rim).stroke : getComputedStyle(b).backgroundColor) };
   }), BLUE.source);
+// the views' alone, less the channels' on the numbers
+export const views = async (page) => (await legend(page)).filter((r) => /^[QWERT]$/.test(r.key));
 export const legendKeys = async (page) => (await legend(page)).map((r) => r.key).join(" ");
 export const legendRows = async (page) => (await legend(page)).map((r) => `${r.label} ${r.key}`).join(", ");
 

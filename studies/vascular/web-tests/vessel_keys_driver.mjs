@@ -4,7 +4,7 @@
 // Space does nothing while its step has no button, or on another button focused; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act.
 // The number keys switch the views (req/vascular/model/view): 1 held hides the stack in 3D, Ctrl does not,
 // 1 and 2 act over the 2D widths too, and there is no key for Vessel widths or Missed; 3 shows the stack in the 2D viewer with the widths drawn over it (req/vascular/truth/widths), and a
-// flat image opens in 2D with no key 3. Exits 1 on a failed check, 2 when it cannot run.
+// flat image opens in 2D with no key E. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_keys_driver.mjs STUDIES
 // How it works: besides a person's keys and clicks, it reaches into the page: it counts the 3D view's lit pixels off a
 // copy of its WebGL canvas (the stack shown or black), zooms and fits the 2D viewer and reads the 3D view's cut through the
@@ -68,9 +68,9 @@ const mode = async () => (await vascularModel(page)).view;
 const toggles = () => look(page, () => ({
   legend: ["#alone-key", "#markings-key", "#swap-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; }).join(" "),
 }));
-// a tile's look while its key is held: its picture's dashed ring, rimmed as on or not
-const ring = (id) => look(page, (id) => { const b = $(`#${{ model: "alone", swap: "swap" }[id]}-key`), cs = getComputedStyle(b.querySelector(".key-thumb"));
-  return { held: b.classList.contains("held"), dashed: cs.outlineStyle === "dashed", pressed: b.getAttribute("aria-pressed") }; }, id);
+// a keycap while its key is held: down, edged as on or not
+const ring = (id) => look(page, (id) => { const b = $(`#${{ model: "alone", swap: "swap" }[id]}-key`), cs = getComputedStyle(b);
+  return { held: b.classList.contains("held"), down: cs.transform !== "none", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 // which viewer shows, and the widths' 2D layer over it: its vessels and labels, and whether it shows
 const in2d = () => look(page, () => {
@@ -96,24 +96,24 @@ try {
     for (let i = 0; i < d.length; i += 4) { if (d[i + 3]) box++; if (d[i] + d[i + 1] + d[i + 2] > 30) lit++; }
     return { lit, box };
   });
-  await page.keyboard.down("1"); await frames(page);
+  await page.keyboard.down("q"); await frames(page);
   const hid = await stackLit();
-  await page.keyboard.up("1"); await frames(page);
-  check(hid.lit === 0 && hid.box > 0 && (await stackLit()).lit > 0, `holding 1 hides the stack for the model alone, its box black, showing it again once let go: ${JSON.stringify(hid)}`);
-  // 3 is the 2D viewer with the widths of the whole stack drawn over it, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
+  await page.keyboard.up("q"); await frames(page);
+  check(hid.lit === 0 && hid.box > 0 && (await stackLit()).lit > 0, `holding Q hides the stack for the model alone, its box black, showing it again once let go: ${JSON.stringify(hid)}`);
+  // E is the 2D viewer with the widths of the whole stack drawn over it, and T, the area's, no key out of an area; no key switches Vessel widths or Missed
   const w0 = await look(page, () => $("#m-widths").checked);
   const seen = [];
   let held5 = null;
-  for (const k of ["3", "4"]) { await page.keyboard.down(k); seen.push((await vascularModel(page)).view); if (k === "3") held5 = await in2d(); await page.keyboard.up(k); }
+  for (const k of ["e", "t"]) { await page.keyboard.down(k); seen.push((await vascularModel(page)).view); if (k === "e") held5 = await in2d(); await page.keyboard.up(k); }
   check(seen.join() === "widths,overlay" && (await mode()) === "overlay" && (await look(page, () => $("#m-widths").checked)) === w0
     && (await look(page, () => $("#review-mode [aria-pressed=true]").dataset.v)) === "all",
-    `holding 3 shows the whole stack with its widths, 4 nothing, and no key switches Vessel widths or Missed: ${seen}`);
+    `holding E shows the whole stack with its widths, T nothing, and no key switches Vessel widths or Missed: ${seen}`);
   check(held5.flat && !held5.in3d && held5.vessels > 0 && held5.labels === held5.vessels && held5.shown,
-    `holding 3 shows the stack in the 2D viewer, each vessel's width drawn over it, labelled: ${JSON.stringify(held5)}`);
+    `holding E shows the stack in the 2D viewer, each vessel's width drawn over it, labelled: ${JSON.stringify(held5)}`);
   const [x0, y0, x1, y1] = held5.spans ?? [];
   check(x0 > -.1 && y0 > -.1 && x1 < 1.1 && y1 < 1.1 && x1 - x0 > .5 && y1 - y0 > .5, `the widths' lines lie over the image they were traced on, across it: ${JSON.stringify(held5.spans)}`);
   const after5 = await in2d();
-  check(!after5.flat && after5.in3d && !after5.shown, `letting 3 go shows the 3D view, the 2D widths with the 2D viewer gone: ${JSON.stringify(after5)}`);
+  check(!after5.flat && after5.in3d && !after5.shown, `letting E go shows the 3D view, the 2D widths with the 2D viewer gone: ${JSON.stringify(after5)}`);
 
   // req/vascular/model/view, req/shell/image/toolbar: the legend holds the views, a click on one keeps it, and a held
   // number flips its toggle over what is kept, whatever the view
@@ -121,7 +121,7 @@ try {
   check(t.legend === "Model Markings* 2D", `the keys legend holds the views, 3D shown: ${JSON.stringify(t)}`);
   await page.click("#swap-key");
   t = await toggles();
-  check((await mode()) === "widths" && t.legend.endsWith("Markings* 3D"), `2D clicked on the legend shows 2D, its tile on 3 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
+  check((await mode()) === "widths" && t.legend.endsWith("Markings* 3D"), `2D clicked on the legend shows 2D, its cap on E offering 3D: ${await mode()} ${JSON.stringify(t)}`);
   // in 2D the widths are the 2D viewer's layer: zoomed, they stay on the vessels and their labels keep their size on screen
   {
     const kept = await in2d();
@@ -133,20 +133,20 @@ try {
     check(kept.flat && !kept.in3d && kept.vessels > 0 && kept.shown && h1 > 5 && Math.abs(h4 - h1) < h1 * .3,
       `with 2D kept the 2D viewer shows the widths, their labels the same size on screen at any zoom: ${JSON.stringify({ kept, h1, h4 })}`);
   }
-  await page.keyboard.down("3");
+  await page.keyboard.down("e");
   const inverse4 = await mode(), ring4 = await ring("swap");
-  await page.keyboard.up("3");
-  check(inverse4 === "overlay" && ring4.held && ring4.dashed && ring4.pressed === "false" && (await mode()) === "widths",
-    `with 2D kept, holding 3 shows 3D, its tile ringed and never on, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
-  await page.keyboard.down("2");
+  await page.keyboard.up("e");
+  check(inverse4 === "overlay" && ring4.held && ring4.down && ring4.pressed === "false" && (await mode()) === "widths",
+    `with 2D kept, holding E shows 3D, its cap down and never on, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
+  await page.keyboard.down("w");
   const bare2d = await mode(), hidden2d = await in2d();
-  await page.keyboard.up("2");
-  check(bare2d === "wbare" && hidden2d.flat && !hidden2d.shown && (await in2d()).shown, `holding 2 in 2D hides the widths over the stack, letting go shows them: ${bare2d} ${JSON.stringify(hidden2d)}`);
-  await page.keyboard.down("1");
+  await page.keyboard.up("w");
+  check(bare2d === "wbare" && hidden2d.flat && !hidden2d.shown && (await in2d()).shown, `holding W in 2D hides the widths over the stack, letting go shows them: ${bare2d} ${JSON.stringify(hidden2d)}`);
+  await page.keyboard.down("q");
   const over1 = await mode(), ring1 = await ring("model"), alone2d = await in2d();
-  await page.keyboard.up("1");
+  await page.keyboard.up("q");
   check(over1 === "wmodel" && ring1.held && ring1.pressed === "true" && (await mode()) === "widths" && alone2d.flat && alone2d.shown && alone2d.vessels > 0,
-    `holding 1 over what is kept shows the model alone in 2D, its widths: ${over1} ${JSON.stringify(alone2d)} → ${await mode()}`);
+    `holding Q over what is kept shows the model alone in 2D, its widths: ${over1} ${JSON.stringify(alone2d)} → ${await mode()}`);
   await page.click("#alone-key");
   const menuOn = await mode();
   await page.click("#alone-key");
@@ -158,27 +158,28 @@ try {
   const flat2 = await mode(), offer2 = (await toggles()).legend;
   await page.click("#swap-key");
   check(offer3.endsWith(" 2D") && flat2 === "widths" && offer2.endsWith(" 3D") && (await mode()) === "overlay",
-    `the legend's tile on 3 names the view a click turns to, and turns to it: ${offer3} → ${flat2} ${offer2} → ${await mode()}`);
-  // never shown on, tile 3 is drawn as an off tile is, Model's on 1 here
+    `the legend's cap on E names the view a click turns to, and turns to it: ${offer3} → ${flat2} ${offer2} → ${await mode()}`);
+  // never shown on, the cap on E is drawn as an off tile is, Model's on Q here
   const looks = await look(page, () => ["#alone-key", "#swap-key"].map((id) => {
-    const b = $(id), t = getComputedStyle(b.querySelector(".key-thumb")), l = getComputedStyle(b.querySelector(".key-label")), c = getComputedStyle(b);
-    return JSON.stringify({ chip: c.backgroundColor, thumb: [t.backgroundColor, t.padding, t.width, t.borderColor], label: [l.backgroundColor, l.color, l.padding] });
+    const b = $(id), look = (e, ...of) => of.map((k) => getComputedStyle(e)[k]);
+    return JSON.stringify({ rim: look(b.querySelector(".cap-rim"), "stroke"), glow: look(b.querySelector(".cap-glow"), "fill"), top: look(b.querySelector(".cap-top"), "fill"),
+      thumb: look(b.querySelector(".key-thumb"), "opacity", "width"), label: look(b.querySelector(".key-label"), "color", "opacity"), key: look(b.nextElementSibling, "color") });
   }));
-  check(looks[0] === looks[1], `the tile on 3 looks as the off tile on 1 does: ${looks[0]} | ${looks[1]}`);
-  // the model alone is 1: kept from its tile, the markings hidden over it show the stack alone
+  check(looks[0] === looks[1], `the cap on E looks as the off cap on Q does: ${looks[0]} | ${looks[1]}`);
+  // the model alone is Q: kept from its tile, the markings hidden over it show the stack alone
   await page.click("#alone-key");
-  const alone = await mode(), aloneRow = await row("1");
-  await page.keyboard.down("3");
+  const alone = await mode(), aloneRow = await row("Q");
+  await page.keyboard.down("e");
   const over3 = await mode();
-  await page.keyboard.up("3");
+  await page.keyboard.up("e");
   await frames(page);
   await page.click("#markings-key");
   const over2 = await mode();
   await page.click("#markings-key");
   check(alone === "model" && aloneRow?.label === "Model" && aloneRow.lit && over3 === "wmodel" && over2 === "image" && (await mode()) === "model",
-    `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and Markings turned off shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
+    `Model in the Show menu keeps the model alone, its Q cap blue; E held applies over it, and Markings turned off shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
   await page.click("#alone-key");
-  check((await mode()) === "overlay" && !(await row("1")).lit, `clicking the 1 row turns the model alone off: ${await mode()}`);
+  check((await mode()) === "overlay" && !(await row("Q")).lit, `clicking the Q cap turns the model alone off: ${await mode()}`);
 
   await device.close();
   await begin("Develop");
@@ -189,23 +190,23 @@ try {
   check(await look(page, () => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
-  check(keys === "shift 1 2 3 4", `tagging a junction, the keys legend lists only Panning, then the views and the area's, F, J, S and W on their buttons or none: ${keys}`);
+  check(/^(\d )+Q W E R T shift$/.test(keys), `tagging a junction, the keys legend lists only the channels, the views with the area's, and Panning, F, J, S and W on their buttons or none: ${keys}`);
   const labels = Object.fromEntries((await legend(page)).map((r) => [r.key, r.label]));
-  // Panning's small tile stands in line with the view tiles under it, its icon's left edge on theirs (owner, 2026-12-08)
-  const edges = await look(page, () => ["#v3-pan", "#alone-key"].map((id) => Math.round($(id).querySelector(".key-thumb").getBoundingClientRect().left)));
-  check(edges[0] === edges[1], `Panning's icon lines up with the tiles' under it: ${edges}`);
-  check(labels["1"] === "Model" && labels["2"] === "Markings" && labels["3"] === "2D" && labels["4"] === "Tile", `each row says what its key does: ${JSON.stringify(labels)}`);
+  // Panning's cap stands in line with the views' over it, its left edge on theirs (owner, 2026-12-08)
+  const edges = await look(page, () => ["#v3-pan", "#alone-key"].map((id) => Math.round($(id).getBoundingClientRect().left)));
+  check(edges[0] === edges[1], `Panning's cap lines up with the views' over it: ${edges}`);
+  check(labels.Q === "Model" && labels.W === "Markings" && labels.E === "2D" && labels.T === "Tile", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
   const hints = await look(page, () => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
     unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
-  check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
+  check(same(hints, { yes: "F", no: "J", unclear: "U", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
 
   // Ctrl does nothing
   await page.keyboard.down("Control");
   const ctrl = await mode();
   await page.keyboard.up("Control");
   check(ctrl === "overlay", `Ctrl does not show the model alone: ${ctrl}`);
-  // 4 and 3 held together show the same view whichever went down first: the whole stack in 2D (owner, 2026-11-30)
+  // T and E held together show the same view whichever went down first: the whole stack in 2D (owner, 2026-11-30)
   {
     const seen = async () => JSON.stringify({ view: await mode(), clip: await look(page, () => window.shellForTests.viewer.three.S.clip) });
     const both = async (first, second) => {
@@ -214,9 +215,9 @@ try {
       await page.keyboard.up(second); await page.keyboard.up(first);
       return v;
     };
-    const area0 = await seen(), fourFive = await both("4", "3"), fiveFour = await both("3", "4");
+    const area0 = await seen(), fourFive = await both("t", "e"), fiveFour = await both("e", "t");
     check(fourFive === fiveFour && JSON.parse(fourFive).view === "widths" && JSON.parse(fourFive).clip === null && (await seen()) === area0,
-      `4 and 3 held together show the whole stack in 2D in either order, let go the area again: 4 then 3 ${fourFive}, 3 then 4 ${fiveFour} → ${await seen()}`);
+      `T and E held together show the whole stack in 2D in either order, let go the area again: T then E ${fourFive}, E then T ${fiveFour} → ${await seen()}`);
   }
 
   // F: Junction, the junction found right and the next one current
@@ -260,14 +261,14 @@ try {
   s1 = await state();
   check(!sKept && !bKept && same(s1, s0), `S and B do nothing: ${s0.area} → ${s1.area}`);
 
-  // a flat image opens in the 2D viewer, with no key 3, and the model's widths over it
+  // a flat image opens in the 2D viewer, with no key E, and the model's widths over it
   await device.close();
   await begin("Develop", 1);
   await frames(page);
   const flatImage = await in2d();
   keys = await legendKeys(page);
-  check(flatImage.flat && !flatImage.in3d && flatImage.shown && flatImage.vessels > 0 && !keys.split(" ").includes("3"),
-    `a single-plane image opens in the 2D viewer with the widths over it, and no key 3: ${JSON.stringify(flatImage)} ${keys}`);
+  check(flatImage.flat && !flatImage.in3d && flatImage.shown && flatImage.vessels > 0 && !keys.split(" ").includes("E"),
+    `a single-plane image opens in the 2D viewer with the widths over it, and no key E: ${JSON.stringify(flatImage)} ${keys}`);
 } catch (e) {
   failed = true; console.error(e);
 }

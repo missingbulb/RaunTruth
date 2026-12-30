@@ -51,7 +51,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
-  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); A slow computer (Animations, Unload Python
+  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); Keys on the image,
+  added on 2026-12-30 (`req/shell/image/keys-look`); A slow computer (Animations, Unload Python
   after each run); Little disk space (Auto-save images, on this device, and Manage storage…, which opens the Storage tab
   in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
   images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
@@ -172,8 +173,14 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
-- `req/shell/analysis/area-key` In edit mode, key 4, the shell's, shows the whole image while held, and a click on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
+- `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
+  on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
   <details>
+
+  Changed by the owner on 2026-12-30: the key is **T**, Tile, the numbers being the channels'
+  (`req/shell/image/channel-keys`).
+  Where what follows says 4, it now reads so. Test:
+  `web-tests/explore/test_explore.py`, and in the tests of each study that has tiles.
 
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the framing is the shell's viewer's in 3D too, as in 2D: a
   study names its area's box, and the 3D view's `frame(box, fill)` shows it alone from straight above, `fit()` the whole
@@ -1173,8 +1180,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/shell/drag/hint` While something is dragged that is not a plain change of view, a label at the bottom center of the page says "Hit 'esc' to cancel".
+- `req/shell/drag/hint` While something is dragged that is not a plain change of view, an Esc key shows over the
+  keys legend.
   <details>
+
+  Changed by the owner on 2026-12-30: "We can also use that layout to standardize the 'press esc to cancel'
+  message into just
+  showing an esc button on top of the buttons." The label at the page's bottom center is gone: an Esc key, its
+  label Cancel,
+  shows as the keys legend's top row (`req/shell/image/keys`) while a drag, or a gesture under way on the image
+  (`req/shell/image/screen-layers`), can be cancelled. A click on it gives up the gesture, as the key does. What follows
+  says when it shows.
 
   Set by the owner on 2026-11-16. It shows once the pointer pressed has moved, on every drag that Escape cancels
   (`req/shell/drag/escape`), and goes when the drag ends: released, cancelled or Escaped. A click that does not move
@@ -2268,6 +2284,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
+- `req/shell/image/channel-keys` The number keys 1 to 9 each show or hide one channel of the image, in the Image
+  box's order.
+  <details>
+
+  Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
+  the Image box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the
+  first nine from 1, the number pad's keys as the row's. Its label is the channel's name and its picture a small
+  circle of the channel's colour, full while the channel shows and empty, its edge alone, while it does not.
+  Held, it flips the channel
+  until let go; a
+  click on it keeps the channel shown or hidden, the same as its tick in the Image box. A key let go after another image
+  has opened changes nothing in that image. Test: `web-tests/test_channel_keys_page.py`.
+  </details>
+
 - `req/shell/image/cursor` A study declares the image's cursor as data, by the states it reports; the shell draws it, a tool's own icon as the pointer while that tool is on.
   <details>
 
@@ -2364,7 +2394,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is, so a step to the next area or book at much the same size moves the view without touching the zoom. It then
   glides the box's middle to the view's middle, as near as the image's edges let it. Changed by the owner on
   2026-11-30: no view switch is animated, so the shell moves the box's middle there at once, never gliding; key 4
-  between the whole image and the area is immediate in every study. Test: `web-tests/test_image_point_page.py`.
+  between the whole image and the area is immediate in every study (key T since 2026-12-30). Test:
+  `web-tests/test_image_point_page.py`.
   </details>
 
 - `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a tip (`req/shell/image/tips`).
@@ -2380,8 +2411,28 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_idle_view_page.py`.
   </details>
 
-- `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
+- `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those
+  that act now at the image's bottom left, as a keyboard's keys.
   <details>
+
+  Changed by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel, and the above view
+  options should move to the q/w/e keys." The view keys are **Q** Model, **W** Markings, **E** 3D / 2D, **R** Reset (the
+  3D view's, `req/shell/viewer-3d`, from the toolbar) and **T** Tile, and **1** to **9** the channels
+  (`req/shell/image/channel-keys`); each shows where it did before. The shell keeps these keys: a study's action on one
+  is refused with an error naming it, never wired. The legend is drawn as a keyboard seen by the person working
+  on it, in rows top to bottom: a study's own rows, Esc while it cancels something (`req/shell/drag/hint`), the
+  channels, Q to T, and Shift, a wide key lower than the others, for the 3D view's Panning. Each row stands over
+  the foot of the one behind
+  it. Each key is a cap seen from about 38° over the desk: its top carries its letter and its picture, one unlike the
+  others', and its front its label. The keys are dark on the dark page and off-white on the light one. On, a cap is lit
+  blue from under it and its letter is blue, and nothing else says so: its picture, but for a channel's
+  circle, and its label look the same on and off.
+  Held or pressed, it is down. Between the keys the image takes the pointer. Accepted by the owner on
+  2026-12-30: a person
+  may tap a key and take its blink for nothing, a key acting only while it is held and a click on it keeping it. Where
+  what follows says numbered views, 1 to 5, tiles or a dashed ring, it now reads so. Test:
+  `web-tests/test_keys_page.py`, `web-tests/test_image_layers_page.py`,
+  `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
   2 Markings, 3 3D / 2D (only where there is a stack) and 4 Tile (in edit mode, while a tile is open). Where what
@@ -2454,6 +2505,23 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
   </details>
 
+- `req/shell/image/keys-look` The user sets how the keys over the image look: an old keyboard's or a laptop's,
+  their size and their transparency.
+  <details>
+
+  Set by the owner on 2026-12-30: "I want to have the keys look be customizable, in the user settings, that switch
+  between the old keyboard look and the laptop keyboard keys look", with "a slider to set the keys size and keys
+  transparency" in the same place. Settings (`req/shell/account/settings`) has a part of its own for them, Keys on the
+  image: Look, Old keyboard (`req/shell/image/keys`) or Laptop keyboard, seen from above and apart from each
+  other, each a low sculpted
+  cap, its key and picture on a top sunk in it and its label on the rim under that, lit the same way when on (the
+  owner, 2026-12-30, of the flat keys tried first: "Your original look for the laptop keyboard made them look much
+  nicer in terms of 3d modeling"); Size, 60% to 150%; and Transparency, 0% to
+  80%. A few sample keys over what looks like an image follow the controls before Save. A user who never chose has the
+  old keyboard at 100%, 20% transparent ("See-through looks nice"). The three follow the user. Test:
+  `web-tests/test_keys_look_page.py`.
+  </details>
+
 - `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
   <details>
 
@@ -2477,8 +2545,13 @@ nobody has decided: what the page does there is not a requirement yet.
   says where the walk is with the model turned off. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
-- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it.
+- `req/shell/image/markings-key` Key W, the shell's in every study with a model, Markings, on while what is
+  drawn over the image shows; held it shows the image without it.
   <details>
+
+  Changed by the owner on 2026-12-30: the key is **W**, the numbers being the channels'
+  (`req/shell/image/channel-keys`).
+  Where what follows says 2, it now reads so, and 1, the model alone, is Q.
 
   Changed by the owner on 2026-11-30: the legend's tile is named Markings, rimmed blue while the markings show, like
   the Show menu's Markings ticked, its icon the image with its markings; holding 2 turns it off until let go. Until then it
@@ -2648,8 +2721,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §1, the split's second pull
   request). The image area's screen-space layers, each named on the page (`data-screen`):
   - **hint**: one line at the top middle, the shell's alone. A study or the shell says an instruction there while a
-    gesture is under way (a lasso, a book's corners) and names how it is given up: the line then ends with "Esc
-    cancels", a button doing what the key does. One instruction at a time; a new one replaces it.
+    gesture is under way (a lasso, a book's corners) and names how it is given up: the keys legend then
+    shows Esc (`req/shell/drag/hint`), a click on it doing what the key does (owner, 2026-12-30; until then the line
+    ended with "Esc cancels"). One instruction at a time; a new one replaces it.
   - **dock**: a column down each side of the image area, its top and its bottom corners: the minimap top left, the
     keys legend bottom left (`req/shell/image/keys`), a study's item card top right (a selected cell's, say) and
     Edit History bottom right. A side's panels stack and never overlap: the bottom one shrinks first, scrolling
@@ -2695,6 +2769,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
   mark, the title and the number share the card's top row.
+  A tip whose words name a dialog, or Study Setup, has those words as a link that opens it (the owner, 2026-12-30: "Can
+  we have a "link" in the tip, that opens the settings dialog on the right place?", and the same for the other tips that
+  say where to click). The link presses the page's own control for it, so it does what that control does; where the page
+  does not offer that control to this person, the words are plain. A link to a part of a dialog brings it into view and
+  rings it as Show me does. Test: `web-tests/test_keys_look_page.py`.
   The card stands in the viewer's middle, across and down (the owner, 2026-12-29), and is one size for every tip, so
   ‹ and › stay put; the picture takes the room the words leave. It must be clear that it is "not a regular part of
   the system UI" (the owner, 2026-12-29): it floats on a shadow, tinted in the accent unlike any panel, a light bulb
@@ -2749,8 +2828,12 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-27: the viewer has no grid; the ruler measures what a grid was for. Test: `web-tests/test_viewer3d_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer, with a model or without; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key Q shows the model alone, and on a stack key E
+  switches between the 3D viewer and the 2D viewer, with a model or without; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-12-30: the keys are **Q**, Model, and **E**, 3D / 2D, the numbers being the channels'
+  (`req/shell/image/channel-keys`). Where what follows says 1 or 3, it now reads so.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1348), where this and `req/shell/image/keys` disagreed: key 3
   and the Show menu's 3D or 2D act on any stack, with a model or without, and its tile shows wherever there is a stack.
@@ -4474,7 +4557,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A study's layers
   (its model view layer and its model edit layer) say which viewers they draw on, `on2d` and `on3d`; the shell puts each
   on whenever a viewer it draws on is showing, and nothing else is the study's to decide. A stack opens in 3D when one of
-  the study's layers draws in 3D or the study has none, and in 2D otherwise; key 5 switches it either way
+  the study's layers draws in 3D or the study has none, and in 2D otherwise; key E switches it either way
   (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it accepts. Test:
   `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
 
@@ -4603,7 +4686,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-10-31, moving the 3D MicroViewer into the shell. The page reads a stack as its
   flattened planes, which the 2D view shows unchanged, and every slice of every channel
-  (`req/shell/image/open`). A stack opens in 3D or in 2D as `req/shell/study/viewer-choice` says, and key 5 switches
+  (`req/shell/image/open`). A stack opens in 3D or in 2D as `req/shell/study/viewer-choice` says, and key E switches
   it (owner, 2026-12-07, in the place of 2026-11-03's 3D only); where the browser lacks WebGL2 it shows in 2D alone. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
   as the microscope does. Dragging turns it about the screen's two axes, on past looking straight
   across, a sideways scroll spins it about the line of sight (owner, 2026-11-03), the wheel zooms,
@@ -4612,9 +4695,11 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-11-07), its key "shift" with it (owner, 2026-11-08; drawn as `req/shell/image/keys` says since 2026-12-01); clicking it turns panning on or off, so that a plain drag
   pans instead of turning. Holding shift turns it on until shift is let go, which returns it to the state
   the tile holds. That state lives only while the page is open: it is never stored or restored (owner,
-  2026-11-05). Panning is the bottom row of the image's keys legend (`req/shell/image/keys`, owner, 2026-11-16). The toolbar's right holds, beside Zoom, one icon button, its tooltip "Reset view to top", that puts
-  the view back to looking straight down, at the zoom the stack loaded at (owner, 2026-11-29); the key R presses it (owner,
-  2026-12-13); no menu of other views (owner, 2026-11-08), and the 2D view's Zoom, which zooms the 3D view (owner,
+  2026-11-05). Panning is the bottom row of the image's keys legend (`req/shell/image/keys`, owner, 2026-11-16).
+  Reset, on key R in the keys legend, its tooltip "Reset view to top", puts
+  the view back to looking straight down, at the zoom the stack loaded at (owner, 2026-11-29; from the toolbar to the
+  legend, owner, 2026-12-30); no menu of other views (owner, 2026-11-08), and the 2D view's Zoom, which zooms
+  the 3D view (owner,
   2026-11-04) and its Ruler, measuring on the top slice shown (`req/shell/tools/ruler`, owner, 2026-11-15); the 2D view's other tools step aside. Brightest shows the brightest point along each
   ray, Surface a lit surface where the signal crosses a level, and colour by depth paints by the
   depth of that point so crossings at different depths read apart: the study's `view` sets the render

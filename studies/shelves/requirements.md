@@ -76,7 +76,8 @@ read for a title matcher; matching the titles is not part of it.
   `study.json`'s `view.hide` names both. Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
+- `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the
+  model: in view and edit mode, and key W hides it.
   <details>
 
   Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the model view layer draws each
@@ -87,9 +88,9 @@ read for a title matcher; matching the titles is not part of it.
   it, its light ink on a dark colour chosen once per photo against the photo's own colours (`req/shell/image/layers`; the
   research-project pack's annotation-colour rule): of three dark hues, the first whose hue fewer than one in twenty of
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
-  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
-  (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
-  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`; key 2,
+  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key W hides both
+  (`req/shell/image/markings-key`; key 2 until 2026-12-30); it takes no pointer, so a click on it is the book's. Test:
+  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`; key W,
   `web-tests/test_image_layers_page.py`.
   </details>
 

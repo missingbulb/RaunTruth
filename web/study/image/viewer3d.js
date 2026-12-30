@@ -22,13 +22,13 @@ import { PALETTES, paletteAt, rgb } from "../../formats/depth_palettes.js";
 import { depthPickers } from "../../shell/depth_pickers.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 import { el } from "../../base/dom.js";
-import { PAN_ICONS } from "./view_key_icons.js";
+import { PAN_ICONS, drawViewIcon } from "./view_key_icons.js";
 import { addTips } from "../../base/tips.js";
 /** @import { viewer, ViewChannel, ViewerHooks, ViewerShell, Look, RowsWith } from "./viewer2d.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 /** @import { PaletteKey } from "../../formats/depth_palettes.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
-/** @import { Box, PageImage, StudyActions } from "../study_contract.js" */
+/** @import { Box, PageImage } from "../study_contract.js" */
 
 // a 4×4 matrix, column-major as WebGL expects; a point or direction [x, y, z] in the world
 /** @typedef {number[]} Mat4 */
@@ -38,7 +38,6 @@ import { addTips } from "../../base/tips.js";
 // the 2D viewer the 3D view sits over
 /** @typedef {ReturnType<typeof viewer>} FlatViewer */
 // what the 3D view needs of the shell beyond the 2D viewer's: the keys legend's rows
-/** @typedef {ViewerShell & { actions: Pick<StudyActions, "add" | "refresh"> }} Viewer3dShell */
 // the 3D view as it was left for the 2D one, and what the 2D view was given
 /** @typedef {{ cam: string, look: Look | null }} Left */
 // the volume drawn: each shown channel's voxels, Z slices of Y rows of X, binned by bin in x and y
@@ -235,7 +234,7 @@ function binned(planes, at, C, Z, W, H, bin) {
 }
 
 /**
- * @param {Viewer3dShell} shell
+ * @param {ViewerShell} shell
  * @param {FlatViewer} flat
  */
 export function viewer3d(shell, flat) {
@@ -254,11 +253,9 @@ export function viewer3d(shell, flat) {
   const passes = /** @type {Record<LayerKind, (() => void)[]>} */ (Object.fromEntries(KINDS.map((k) => [k, /** @type {(() => void)[]} */ ([])])));
   let /** @type {[number, number, number]} */ half = [1, 1, 0.1], perWorld = 1; // perWorld: µm (or the image's pixels) in a world unit across x and y
 
-  // ---------- the page's parts: Reset view to top in the toolbar beside Zoom, the slices' row and Colour by depth
+  // ---------- the page's parts: the slices' row and Colour by depth
   // under the channels' rows, the stage in the 2D one's place ----------
   const part = (/** @type {string} */ name) => /** @type {HTMLElement} */ (/** @type {Element} */ (/** @type {HTMLTemplateElement} */ ($(`template[data-template="${name}"]`)).content.firstElementChild).cloneNode(true));
-  const tools = part("v3-tools");
-  const bar = $("#view .toolbar"), zoom = /** @type {HTMLElement} */ ($("#zoom-out").parentElement);
   // the slices shown, from the first to the last, as a channel's row holds its points, and in the colour picker's
   // place the spacing between slices, read with its unit and stepped by
   // the keys and its arrows
@@ -609,7 +606,7 @@ export function viewer3d(shell, flat) {
   controls(cv);
 
   // ---------- the tools ----------
-  const ui = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (tools.querySelector("#" + id) || slicesRow.querySelector("#" + id));
+  const ui = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (slicesRow.querySelector("#" + id));
   // zoom as the 2D view's: a share of the whole stack in view
   const zoomText = () => { if (mode3d) $("#zoom-label").textContent = Math.round((FIT_DIST / S.dist) * 100) + "%"; };
   function sync() {
@@ -640,8 +637,9 @@ export function viewer3d(shell, flat) {
   /** @type {HTMLElement} */ (slicesRow.querySelector(".levels")).ondblclick = () => { if (vol) { S.z0 = 0; S.z1 = vol.Z - 1; sync(); } };
   // a study showing part of the stack may put it back to its own view instead
   const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: FIT_DIST }); redraw(); };
-  ui("v3-reset").onclick = resetView;
-  shell.actions.add({ id: "v3-reset-key", label: "Reset view", keys: ["KeyR"], kind: "press", legend: false, control: "#v3-reset" });
+  shell.actions.add({ id: "v3-reset-key", label: "Reset", title: "Reset view to top", keys: ["KeyR"], kind: "press", legend: true, cap: { row: "views", at: 3 },
+    active: () => !stage.hidden, handler: resetView });
+  drawViewIcon("v3-reset-key");
   // who stated the spacing between slices, S.zsFrom: "file", "you", the one the study names, or null for a guess; the
   // spacing's tooltip says so
   /** @param {string | null} from */
@@ -653,13 +651,12 @@ export function viewer3d(shell, flat) {
       : `${S.zs} µm between slices is a guess: the file does not record it. Judge shapes, not depth in µm.`;
   }
   // the 3D parts on the page while this is the study's viewer, each as it was built when it comes back; none while not
-  const asBuilt = asLoaded([tools, stage, palettes], actionsOwn);
+  const asBuilt = asLoaded([stage, palettes], actionsOwn);
   /** @param {boolean} on */
   function placed(on) {
-    if (!on) { for (const el of [tools, stage, palettes]) el.remove(); return; }
+    if (!on) { for (const el of [stage, palettes]) el.remove(); return; }
     asBuilt(); panOn = false;
-    if (tools.isConnected) return;
-    bar.insertBefore(tools, zoom.parentElement === bar ? zoom : bar.firstChild);
+    if (stage.isConnected) return;
     $("#scroller").after(stage);
     document.body.append(palettes);
   }
@@ -705,7 +702,7 @@ export function viewer3d(shell, flat) {
     const seen3d = swap && was3d && !is3d ? lookOf3d() : null, seen2d = swap && !was3d && is3d ? flat.look() : null;
     mode3d = is3d;
     if (!mode3d) flatten();
-    stage.hidden = !mode3d; tools.hidden = !mode3d; $("#scroller").hidden = mode3d;
+    stage.hidden = !mode3d; $("#scroller").hidden = mode3d;
     flat.rowsAfter(mode3d ? [slicesRow] : []); flat.rowsWith(mode3d ? depthRow : null);
     flat.zoomWith(mode3d ? (k) => { S.dist = Math.min(Math.max(S.dist / k, MIN_DIST), 12); redraw(); } : null);
     rulerSet(false); flat.rulerWith(mode3d ? () => rulerSet(rulerBtn.getAttribute("aria-pressed") !== "true") : null);

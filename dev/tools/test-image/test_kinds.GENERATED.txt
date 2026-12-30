@@ -64,6 +64,7 @@ web-tests/test_annotate_mode_page.py: playwright-other, 10 devices, 10 page load
 web-tests/test_background_tab_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_batch_run_page.py: playwright-other, 5 devices, 5 page loads
 web-tests/test_cellsens.py: playwright-aaa, 6 devices, 6 page loads
+web-tests/test_channel_keys_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_ci_split.py: repo-scan
 web-tests/test_client_log_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_compressed_tiff.py: node-unit
@@ -128,6 +129,7 @@ web-tests/test_image_point_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_image_scaling_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_image_study_data_page.py: playwright-other, 10 devices, 8 page loads
 web-tests/test_kept_children_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_keys_look_page.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_keys_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_left_bar_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_list_selection.py: node-unit

@@ -137,7 +137,7 @@ export function mount(shell) {
     /** @type {HTMLElement} */ ($("#bbb-task-card")).replaceChildren(...(c ? [card(c, why)] : []));
   }, { same: w.shallow });
 
-  // the area the walk is in, framed on the image, the shell's current area, which its key 4 frames or leaves for the whole
+  // the area the walk is in, framed on the image, the shell's current area, which its key T frames or leaves for the whole
   // image (req/shell/analysis/area-key); a move into an area zooms to it, one inside it pans to its item when that is out
   // of the middle of the view
   /** @type {number | null} */

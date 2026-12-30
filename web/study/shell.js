@@ -16,7 +16,7 @@
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
 "use strict";
 import { storedPart } from "../formats/vsi.js";
-import { drag, dragging } from "../base/drag.js";
+import { drag, dragging, cancellable, whenCancellable } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { looksOf, looksSheet, lookNow } from "../formats/looks.js";
 import { el, html, attrs, setHTML, nodeOf, fragment, parseDocument, trusted } from "../base/dom.js";
@@ -43,6 +43,7 @@ import { STAGES, stageAllows as allows } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
+import { KEYS_CLEARS, KEYS_SIZES, lookOfKeys, sampleKeys } from "./key_caps.js";
 import { offline, APP_ASKED } from "./offline.js";
 import { markOffline, SAYS } from "../shell/offline_mark.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
@@ -77,7 +78,7 @@ import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR, REMOTE_LINK, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
@@ -273,7 +274,7 @@ const truth = truthTagger({ account: signIn, remote, place,
  * @returns {Json | T}
  */
 function readJSON(key, fallback = /** @type {T} */ ({})) {
-  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) ?? fallback; } catch { return fallback; }
 }
 /**
  * @param {string} key
@@ -538,6 +539,7 @@ function showAccess() {
   truth.draw();
   wantList();
   drawAnnotate();
+  idle.redraw();
 }
 // the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
 $("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
@@ -1085,6 +1087,9 @@ const OWN_SETTINGS = {
   [MOTION]: "Animations turned off",
   [UNLOAD_PYTHON]: "Unload Python after each run",
   [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open",
+  [KEYS_LOOK]: "The look of the keys on the image",
+  [KEYS_SIZE]: "The size of the keys on the image",
+  [KEYS_CLEAR]: "How transparent the keys on the image are",
   [APP_ASKED]: "Asked for the site as an app",
   [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
@@ -1325,6 +1330,8 @@ function deviceSettings() {
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
+const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
+sampleStage.append(sampled);
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   groups: () => [
@@ -1333,6 +1340,11 @@ const settings = settingsDialog({
       { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
       { key: TIPS_OFF, label: "Tips in the empty viewer", kind: "toggle", on: false, off: true, fallback: false },
     ] },
+    { id: "keys", title: "Keys on the image", fields: [
+      { key: KEYS_LOOK, label: "Look", kind: "choice", fallback: "keyboard", options: [["keyboard", "Old keyboard"], ["laptop", "Laptop keyboard"]] },
+      { key: KEYS_SIZE, label: "Size", kind: "range", min: KEYS_SIZES.min, max: KEYS_SIZES.max, step: 5, fallback: KEYS_SIZES.first, words: (v) => `${v}%` },
+      { key: KEYS_CLEAR, label: "Transparency", kind: "range", min: KEYS_CLEARS.min, max: KEYS_CLEARS.max, step: 5, fallback: KEYS_CLEARS.first, words: (v) => `${v}%` },
+    ], sample: { node: sampleStage, draw: (value) => lookOfKeys(sampled, { look: value(KEYS_LOOK), size: value(KEYS_SIZE), clear: value(KEYS_CLEAR) }) } },
     { title: "A slow computer", fields: [
       { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
       { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
@@ -1376,7 +1388,7 @@ function reapply() {
   let t = null;
   try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); idle.redraw();
+  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); showKeysLook(); idle.redraw();
 }
 $("#open-settings").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
@@ -1984,7 +1996,7 @@ function showBoxes() {
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 let draws3d = true;
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
-const screen = screenLayers($);
+const screen = screenLayers($, () => keys.refresh());
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
   get manifest() { return manifest; }, get view() { return view; } });
 // the summary's mask told to the study as a revision of it
@@ -1996,7 +2008,14 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
+function showKeysLook() { lookOfKeys(legend, { look: readJSON(KEYS_LOOK, null), size: readJSON(KEYS_SIZE, null), clear: readJSON(KEYS_CLEAR, null) }); }
+showKeysLook();
 const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
+// Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
+// is under way hears the key itself, and a click here gives a gesture up
+keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
+  active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
+whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
 const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
   model: () => !!manifest?.python,
@@ -2015,27 +2034,27 @@ const studyCursor = imageCursor(/** @type {HTMLElement} */ ($("#scroller")));
 keys.states((holds) => studyCursor.paint(holds));
 // the service worker's errors, which it hands to the pages it serves
 navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "log-error") log.error(e.data.error, { src: "sw" }); });
-// the numbered views a viewer offers while the image open carries a model, hidden until it does
+// the views a viewer offers while the image open carries a model, hidden until it does
 const imageOpen = () => !!manifest && !!page.get("image");
-// key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
+// key W, the shell's in every study with a model: Markings, on while what is drawn over the image shows
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
-keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
+keys.add({ id: "markings-key", label: "Markings", title: "Hold W to see the image without the markings while held; click to turn them off or on", keys: ["KeyW"], cap: { row: "views", at: 1 },
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", () => keys.refresh());
-// key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
-// and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; each image opens with
+// key Q, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
+// and on any stack, with a model or without, key E, the stack in 3D or in the 2D viewer; each image opens with
 // neither. The page's imageView and flat are the view on show, which the viewers
 // draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => imageOpen() && !!view?.can3d;
-keys.add({ id: "alone-key", label: "Model", title: "Hold 1 to see the model alone while held; click to keep it", keys: ["Digit1", "Numpad1"],
+keys.add({ id: "alone-key", label: "Model", title: "Hold Q to see the model alone while held; click to keep it", keys: ["KeyQ"], cap: { row: "views", at: 0 },
   kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", /** @type {"down" | "up" | "click"} */ (phase)) });
-// key 3's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
+// key E's cap names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
-keys.add({ id: "swap-key", label: "2D", title: "Hold 3 to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
-  keys: ["Digit3", "Numpad3"], kind: "hold", legend: true, active: in3d,
+keys.add({ id: "swap-key", label: "2D", title: "Hold E to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
+  keys: ["KeyE"], cap: { row: "views", at: 2 }, kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", /** @type {"down" | "up" | "click"} */ (phase)) });
 function drawViews() {
   const swap = $("#swap-key .key-label");
@@ -2044,11 +2063,11 @@ function drawViews() {
 }
 page.watch(["imageView", "flat"], () => { drawViews(); keys.refresh(); });
 page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
-// key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// key T, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
-  keys.add({ id: "area-key", label: "Tile", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
+  keys.add({ id: "area-key", label: "Tile", title: "Hold T to see the whole image while held; click to keep it", keys: ["KeyT"], cap: { row: "views", at: 4 },
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
     handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
@@ -2058,13 +2077,15 @@ const area = (() => {
 })();
 // the view keys' tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 1, title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
-  { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
-  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
-  { n: 4, for: "taggers", title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
+  { n: 1, title: "The model alone", text: "Hold [Q] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
+  { n: 2, title: "The image bare", text: "Hold [W] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
+  { n: 3, title: "A stack in 3D", text: "On a stack, hold [E] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
+  { n: 4, for: "taggers", title: "The whole image", text: "While you work a tile, hold [T] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
   { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
-  { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
-  { n: 9, for: "taggers", title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 8, title: "Blink the markings", text: "Tap [W] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
+  { n: 9, for: "taggers", title: "Where am I?", text: "Lost inside a tile? Tap [T] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 35, title: "One channel at a time", text: "Hold [1], [2], [3]... to show or hide that channel; let go and it is back. A click on its key keeps it.", needs: ["keyboard"],
+    retires: { keys: ["channel-key-1", "channel-key-2", "channel-key-3", "channel-key-4", "channel-key-5", "channel-key-6", "channel-key-7", "channel-key-8", "channel-key-9"] }, demo: "channel" },
 ]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
@@ -2133,7 +2154,7 @@ const shell = {
   },
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
   imageBrowser,
-  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where
+  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), Esc's key in the keys legend where
   // giveUp is given; hint(null) clears it
   hint: screen.hint,
   // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
@@ -2147,7 +2168,7 @@ const shell = {
   // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
   // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
   views: { get: () => views.get(), set: (v) => views.set(v) },
-  // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // the walk's current area, which key T frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)

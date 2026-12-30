@@ -20,7 +20,7 @@ A part of each brief (`{{COMMANDS}}`), which `cast.mjs` puts in; `{{PAGE}}` is t
   then down, from 0 to 1) and `--to 0.8,0.8` to drag there;
   more `--to` carry the drag on, to draw a shape. `act N --right` right-clicks and `act N --double`
   double-clicks (with `--at` on a picture); `act N --by 80,0` drags an edge so many pixels across and down;
-  `--holding Shift` keeps a key down through any act; `key 4 --hold 800` holds a key down that many ms. When the
+  `--holding Shift` keeps a key down through any act; `key t --hold 800` holds a key down that many ms. When the
   computer's file picker would open, a sample picture is chosen for you. `back` returns you if you land outside the
   application, `reload` loads the page again, and `tab` goes on in a new browser tab when one has opened. A thing
   keeps its number for the whole session.

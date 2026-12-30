@@ -29,7 +29,7 @@
     {"id": "back", "keys": ["Backspace"], "control": "#mg-task-back", "when": ["tagging", "step"]},
     {"id": "skip", "keys": ["KeyS"], "control": "#mg-task-skip", "when": ["tagging", "step"]},
     {"id": "brush", "keys": ["KeyB"], "kind": "toggle", "control": "#mg-tool-brush", "when": ["tagging", "step"]},
-    {"id": "erase", "keys": ["KeyE"], "kind": "toggle", "control": "#mg-tool-erase", "when": ["tagging", "step"]}
+    {"id": "erase", "keys": ["KeyX"], "kind": "toggle", "control": "#mg-tool-erase", "when": ["tagging", "step"]}
   ],
   "cursors": [
     {"when": ["brush"], "icon": "#mg-tool-brush > svg", "hotspot": [3, 21]},
@@ -45,6 +45,6 @@
   "tips": [
     {"n": 101, "for": "taggers", "title": "Judge by keys", "text": "[F] says it is a microglia, [J] says it is not, and [Space] says none was missed in this tile.", "retires": {"keys": ["yes", "no", "none-missed"]}},
     {"n": 102, "for": "taggers", "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "retires": {"keys": ["back", "skip"]}},
-    {"n": 103, "for": "taggers", "title": "Brush and erase", "text": "[B] brushes, [E] erases; press again to put the tool down.", "retires": {"keys": ["brush", "erase"]}}
+    {"n": 103, "for": "taggers", "title": "Brush and erase", "text": "[B] brushes, [X] erases; press again to put the tool down.", "retires": {"keys": ["brush", "erase"]}}
   ]
 }

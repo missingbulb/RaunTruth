@@ -12,11 +12,11 @@ import { work } from "../../base/pending.js";
 import { random } from "../../base/random.js";
 import { busy } from "../actions.js";
 import { drawTip } from "./tip_card.js";
+import { ring } from "./tip_ring.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
 
-const RING_MS = 4000;
 // how long Copy link says Copied, or that it could not
 const COPIED_MS = 2000;
 
@@ -99,14 +99,11 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     if (!esc || e.key !== "Escape" || e.defaultPrevented || !$("#idle-tip").checkVisibility({ visibilityProperty: true })) return;
     e.preventDefault(); putAway = true; ticked = false; draw();
   });
-  // Show me: the control rung for a few seconds, nothing darkened
-  let unring = () => {};
+  // Show me: the control rung
   $("#idle-tip-show").onclick = () => {
     const t = shown, target = t?.show && /** @type {HTMLElement | null} */ (document.querySelector(t.show));
     if (!target) return;
-    document.querySelector(".tip-ringed")?.classList.remove("tip-ringed");
-    target.classList.add("tip-ringed"); target.scrollIntoView({ block: "nearest" });
-    unring(); unring = after(RING_MS, () => target.classList.remove("tip-ringed"));
+    ring(target);
   };
   // Copy link: the tip's address on the clipboard, the button saying so a moment
   let uncopy = () => {};

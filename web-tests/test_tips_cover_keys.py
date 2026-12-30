@@ -70,9 +70,11 @@ def retired(tips):
 
 def test_every_key_of_the_page_has_its_tip():
     keys = page_keys()
-    # the page's keys 1 to 4, 3D's pan and reset, Undo and Redo: fewer means the pattern no longer reads them
+    # the page's view keys, 3D's pan and reset, Undo and Redo: fewer means the pattern no longer reads them
     assert len(keys) >= 8, keys
-    missing = sorted(keys - retired(page_tips()))
+    keys |= {f'channel-key-{n}' for n in range(1, 10)}
+    # Esc shows only while there is something to cancel, saying so itself
+    missing = sorted(keys - {'esc-key'} - retired(page_tips()))
     assert not missing, f'keys of the page that no addTips beside them retires on: {missing}'
 
 

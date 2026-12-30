@@ -120,11 +120,11 @@ try {
   check(named1.has(first) && named1.size === levels.n && brCsv.every((r) => named1.has(r.split(",")[0])),
     `the CSVs name a sub-network by its smallest point id, each branch's joining a sub-network's: ${brCsv.length} branches over ${named1.size}`);
   await page.click("#mask-add");
-  check(await look(page, () => $("#v3-stage").classList.contains("lassoing") && !$("#image-hint").hidden && $("#image-hint-text").textContent === "Drag around the area to count" && !$("#image-hint-esc").hidden),
-    "Add mask arms the shell's lasso on the stack from straight above, the hint line saying so, with Esc's button");
-  // req/shell/image/screen-layers: the hint line's Esc button gives the lasso up, as the key does; armed again after
-  await page.click("#image-hint-esc");
-  check(await look(page, () => !$("#v3-stage").classList.contains("lassoing") && $("#image-hint").hidden), "the hint line's Esc button gives the lasso up");
+  check(await look(page, () => $("#v3-stage").classList.contains("lassoing") && !$("#image-hint").hidden && $("#image-hint-text").textContent === "Drag around the area to count" && $("#esc-key").checkVisibility()),
+    "Add mask arms the shell's lasso on the stack from straight above, the hint line saying so, with Esc over the keys");
+  // req/shell/image/screen-layers: the keys legend's Esc gives the lasso up, as the key does; armed again after
+  await page.click("#esc-key");
+  check(await look(page, () => !$("#v3-stage").classList.contains("lassoing") && $("#image-hint").hidden && !$("#esc-key").checkVisibility()), "the keys legend's Esc button gives the lasso up");
   await page.click("#mask-add");
   // the left half of the field, lassoed by dragging on the view
   const corners = await look(page, () => {

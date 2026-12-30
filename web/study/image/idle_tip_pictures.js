@@ -4,6 +4,7 @@
 // off each is still on its most telling frame, the act done. Their stylesheet plays them.
 "use strict";
 import { html } from "../../base/dom.js";
+import { CAP, CAP_SHADES, capBody } from "../key_caps.js";
 import { store as remote } from "../../storage/storage.js";
 
 /** @import { Markup } from "../../base/dom.js" */
@@ -74,6 +75,8 @@ const LAPTOP = html`<path class="tp-dim" d="M-14 94 H164 L158 100 H-8 Z"/><rect 
 export const PICTURES = {
   // the model alone, the image bare, the markings blinking: one picture, a key pressed in each loop
   alone: () => CELL_DEMO, markings: () => CELL_DEMO, blink: () => CELL_DEMO,
+  // two channels, the first going and coming as its key is held
+  channel: () => CHANNEL_DEMO,
 
   // the browser's address bar, the page's address in it as the browser writes it, arrows to the study and the image
   address: ({ study }) => html`<div class="tp-browser"><div class="tp-tabs"><span class="tp-tab"><i class="tp-favicon"></i><i class="tp-skel"></i></span></div>
@@ -82,9 +85,12 @@ export const PICTURES = {
   // the viewer's bottom left corner, where the keys that act now are listed: the pointer clicks one, and it acts
   keys: () => wide(html`<rect class="tp-stage" x="0.5" y="0.5" width="399" height="109" rx="8"/>
 ${thumb(170, 12, 1.15)}<g class="tp-after">${marks(170, 12, 1.15)}</g>
-<g transform="translate(14 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-ring">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label" y="30" width="40" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Model</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">1</text></g>
-<g transform="translate(66 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-dots">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><g class="tp-after"><rect class="tp-tile-on" width="40" height="40" rx="4"/></g><rect class="tp-tile-label" x="-4" y="30" width="48" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Markings</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">2</text></g>
+<g transform="translate(14 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-ring">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label" y="30" width="40" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Model</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">Q</text></g>
+<g transform="translate(66 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-dots">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><g class="tp-after"><rect class="tp-tile-on" width="40" height="40" rx="4"/></g><rect class="tp-tile-label" x="-4" y="30" width="48" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Markings</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">W</text></g>
 ${pointer(88, 74)}`),
+
+  // the same three keys, an old keyboard's and a laptop's in turn
+  keylooks: () => html`${["keyboard", "laptop"].map((look) => html`<div class="keys-legend tp-look-${look}" data-keys-look="${look}">${CAP_SHADES}<div class="key-tiles">${[["1", "Red", true], ["2", "Green", false], ["3", "Blue", true]].map(([k, name, on]) => html`<div class="key-row key-tile" data-channel="${k}"><span class="key-chip" aria-pressed="${String(on)}">${capBody(CAP)}<span class="key-thumb"></span><span class="key-label">${name}</span></span><kbd class="key-hint">${k}</kbd></div>`)}</div></div>`)}`,
 
   // the left bar's boxes, each with its coloured left edge: the pointer comes to one, and its reason shows in a bubble
   edges: () => wide(html`${[["Image", 8, "tp-yes"], ["Analysis", 40, "tp-warn"], ["Summary", 72, "tp-yes"]].map(([name, y, edge]) => html`<g transform="translate(70 ${y})"><rect class="tp-panel" width="150" height="26" rx="6"/><path class="tp-edge ${edge}" d="M3 2 V24"/><text class="tp-title" x="12" y="17">${name}</text></g>`)}
@@ -132,12 +138,12 @@ ${arrow(116, 18, 150, 18, 0)}</svg>`,
   // [3] switching a stack between the flat view and the 3D one
   stack: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-image" width="120" height="72"/>
 <g class="tp-flat"><rect class="tp-slice" x="30" y="10" width="60" height="52"/>${cells(30, 10, 0.5)}</g>
-<g class="tp-cube"><rect class="tp-page" width="120" height="72"/>${BLOCK}</g></svg>${key("3")}`,
+<g class="tp-cube"><rect class="tp-page" width="120" height="72"/>${BLOCK}</g></svg>${key("E")}`,
 
   // [4] from the area being worked to the whole image, the area framed in it, and back
   whole: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-image" width="120" height="72"/>
 <g class="tp-wholeimg">${cells(0, 0, 1)}${cells(60, 30, 0.6)}<rect class="tp-areaframe" x="52" y="30" width="34" height="22"/></g>
-<g class="tp-areaview"><rect class="tp-image" width="120" height="72"/>${cells(-60, -60, 2.2)}<rect class="tp-areaframe" x="2" y="2" width="116" height="68"/></g></svg>${key("4")}`,
+<g class="tp-areaview"><rect class="tp-image" width="120" height="72"/>${cells(-60, -60, 2.2)}<rect class="tp-areaframe" x="2" y="2" width="116" height="68"/></g></svg>${key("T")}`,
 
   // the 3D view turned, panned with [Shift] held, and seen from the top again with [R]
   turn3d: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-page" width="120" height="72"/>
@@ -234,4 +240,10 @@ const CELL_DEMO = html`<svg class="tip-pic" viewBox="0 0 120 72" aria-hidden="tr
 <g class="tip-cells">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`)}<ellipse cx="74" cy="62" rx="5" ry="4"/></g>
 <g class="tip-marks">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx + 1.5}" ry="${ry + 1.5}"/>`)}</g>
 <g class="tip-model">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx + 1}" ry="${ry + 1}"/>`)}</g>
+</svg><kbd class="tip-key"></kbd>`;
+// two channels over each other, each in its own colour
+const CHANNEL_DEMO = html`<svg class="tip-pic" viewBox="0 0 120 72" aria-hidden="true">
+<rect class="tip-bg" width="120" height="72"/>
+<g class="tip-second">${[[16, 58], [44, 14], [66, 34], [104, 52]].map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="7"/>`)}</g>
+<g class="tip-cells">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`)}</g>
 </svg><kbd class="tip-key"></kbd>`;

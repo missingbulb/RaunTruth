@@ -397,5 +397,5 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", demo: "offline" },
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", link: { words: "online icon", opens: "#sb-online" }, demo: "offline" },
 ]);

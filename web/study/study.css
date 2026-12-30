@@ -122,8 +122,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #settings-dlg .control select { width: 100%; min-width: 0; }
 #settings-dlg .tick { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-#settings-list { gap: 0; }
-#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#settings-list { gap: 0; margin-inline: -8px; }
+#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; padding: 4px 8px; }
 #settings-dlg .settings-group h3 { margin: 0; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
 #settings-dlg .settings-fold { border-top: 1px solid var(--line); padding: 6px 0; }
 #settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
@@ -176,10 +176,11 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .del:not(:disabled):hover { color: var(--no); }
 #storage-list .del { position: relative; }
 #storage-list .del::after { content: ""; position: absolute; inset: -4px; }
-/* the keys legend (req/shell/image/keys): at the image's bottom left, a chip for each key that acts now and is no numbered
-   view, filled blue while held or on, its key beside it faded grey (the 3D view's Panning); under them the numbered
-   views as tiles on no background of their own, an icon of the view with its label on the icon's lower edge and its key
-   in the corner, rimmed blue while on, ringed dashed while its key is held, faded while its key does not act */
+/* the keys legend (req/shell/image/keys): at the image's bottom left, the keys that act now as keycaps, in a keyboard's
+   rows: Esc's while something can be cancelled, the channels' on the numbers, the views' under them, Shift under those.
+   A row stands over the foot of the one behind it. A cap's top carries its key and its picture, a channel's a dot of its
+   colour, and its front its label. On, it is lit blue from under it, its key is blue and a channel's dot is full, and nothing else of it changes; held or pressed, it is
+   down. A study's own rows stand above them, a chip each */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
 /* a chip is dark in either theme, so its words are light in either */
@@ -187,43 +188,91 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   color: var(--key-ink); background: var(--chip-dark); border: 1px solid var(--key-edge); border-radius: var(--r-chip); cursor: pointer; }
 .key-row:not(.key-tile) > .key-chip[aria-pressed="true"], .key-row:not(.key-tile) > .key-chip.held { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
 .key-hint { font-size: var(--fs-4); color: var(--dim); opacity: .6; }
-.key-tiles { display: flex; gap: 4px; }
+.key-tiles { display: flex; flex-wrap: wrap; gap: 0 1px; }
+[data-keys-look="keyboard"] > .key-tiles { padding-top: 12px; }
+[data-keys-look="keyboard"] > .key-tiles > .key-row { margin-top: -12px; }
+[data-keys-look="keyboard"] > .key-tiles:has(> .key-row:not([hidden])) ~ .key-tiles { margin-top: -18px; }
+[data-keys-look="keyboard"] > .key-tiles:has(> .key-row:not([hidden])) ~ .key-mini { margin-top: -18px; }
 .key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
-/* the views over the image (1 and 2) apart from the stack's flip and the area (3 and 4) */
-.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="3"], [data-number="4"]):not([hidden]) { margin-left: 8px; }
-.key-tiles > .key-row[data-number="3"]:not([hidden]) ~ [data-number="4"] { margin-left: 0; }
 .key-tile { position: relative; }
-.key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 0; background: none; border: 0; cursor: pointer; }
-.key-tile > .key-chip:not(:disabled):hover { border-color: var(--dim); }
-.key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid var(--key-thumb-edge); background: var(--black); overflow: hidden;
-  box-shadow: 0 1px 4px var(--shadow-strong); }
-.key-thumb svg { display: block; width: 100%; height: 100%; }
-/* the icons' drawings: an image's cells, the marks a model draws round them, the area framed, a box of slices */
-.key-thumb {
-  & .k-bg { fill: var(--key-bg); }
-  & .k-cell { fill: var(--key-cell); }
-  & .k-mark { fill: none; stroke: var(--key-mark); }
-  & .k-mark.k-filled { fill: var(--key-mark-fill); }
-  & .k-dim { fill: var(--key-dim); }
-  & .k-frame { fill: none; stroke: var(--key-frame); }
-  & .k-box { fill: none; stroke: var(--key-box); }
-  & .k-box-fill { fill: var(--key-box-fill); }
-  & .k-line { fill: none; stroke: var(--key-label-ink); }
+.cap-shades { position: absolute; }
+.cap-dark { stop-color: var(--cap-dark); } .cap-light { stop-color: var(--cap-light); }
+.key-tile > .key-chip { position: relative; display: block; width: 64px; height: 66px; padding: 0; background: none; border: 0; cursor: pointer; }
+.cap { position: absolute; left: 0; top: 0; overflow: visible; }
+.cap-glow { fill: none; filter: blur(5px); }
+.cap-shadow { fill: var(--cap-shadow); filter: blur(3px); }
+.cap-front { fill: var(--cap-front); }
+.cap-top { fill: var(--cap-top); }
+.cap-lip { fill: var(--cap-lip); opacity: .55; filter: blur(.8px); transform: translateY(1.2px); }
+.cap-rim { fill: none; stroke: var(--cap-rim); stroke-width: .8; }
+.key-chip[aria-pressed="true"] {
+  & .cap-glow { fill: var(--cap-glow); }
+  & .cap-lip { fill: var(--cap-glow); opacity: 1; transform: translateY(1.6px); }
+  & .cap-rim { stroke: var(--cap-glow); stroke-width: 2; }
 }
-/* the label sits on the icon's lower edge, dark in either theme */
-.key-label { position: relative; margin-top: -8px; padding: 0 5px; border-radius: 6px;
-  font-size: var(--fs-3); line-height: 15px; white-space: nowrap; color: var(--key-label-ink); background: var(--chip-darker); }
-.key-tile > .key-chip[aria-pressed="true"] .key-thumb { border-color: var(--blue); }
-.key-tile > .key-chip[aria-pressed="true"] .key-label { color: var(--on-accent); background: var(--blue); }
-.key-tile > .key-chip.held .key-thumb { outline: 1.5px dashed var(--white); outline-offset: 2px; }
-.key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: var(--fs-1); font-weight: 600; line-height: 13px; color: var(--white); opacity: 1;
-  background: var(--chip-darker); border: 1px solid var(--key-hint-edge); border-radius: 4px; padding: 0 3px; pointer-events: none; }
-.key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
-/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning): its icon's left edge in
-   line with the tiles' under it, its key in its corner as theirs are */
-.key-mini > .key-chip { min-width: 46px; align-items: flex-start; padding-left: 3px; }
-.key-mini .key-thumb { width: 26px; height: 26px; border-radius: 6px; }
-.key-mini > .key-hint { left: 19px; top: -3px; }
+.key-tile > .key-chip:is(:active, .held), .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(2px); }
+.key-tile > .key-chip:is(:active, .held) .cap-shadow { opacity: 0; }
+/* the picture at the top's right, clear of the key at its left */
+.key-thumb { position: absolute; top: 7px; right: 8px; width: 27px; height: 27px; }
+.key-thumb svg { display: block; width: 100%; height: 100%; }
+/* the pictures: the model's shapes, a pen drawing a line, a solid or flat, an arrow back, a grid's one tile */
+.key-thumb {
+  & .k-shape { fill: var(--cap-shape); }
+  & .k-shape-in { fill: var(--cap-shape-in); }
+  & .k-pen { fill: var(--cap-pen); }
+  & .k-pen-line { fill: none; stroke: var(--cap-pen-line); }
+  & .k-solid-1 { fill: var(--cap-solid-1); } & .k-solid-2 { fill: var(--cap-solid-2); } & .k-solid-3 { fill: var(--cap-solid-3); }
+  & .k-grid { fill: var(--cap-grid); }
+  & .k-tile { fill: var(--cap-tile); }
+  & .k-line { fill: none; stroke: var(--cap-ink); }
+  & .k-ink { fill: var(--cap-ink); }
+}
+/* a channel's: a circle of its colour, full while it shows and empty while it does not */
+[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; box-sizing: border-box; border: 2px solid var(--ch); border-radius: 50%; }
+[data-channel] > [aria-pressed="true"] .key-thumb::before { background: var(--ch); }
+.key-label { position: absolute; left: 2px; right: 2px; top: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 16px; color: var(--cap-label); }
+/* where another row stands over its foot, in the middle of what shows of the front */
+[data-keys-look="keyboard"] > .key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
+.key-tile > .key-hint { position: absolute; top: 4px; left: 11px; padding: 0; background: none; border: 0; box-shadow: none; text-transform: none; font-family: inherit; font-size: var(--fs-10); font-weight: 650; line-height: 18px; color: var(--cap-ink); opacity: 1; pointer-events: none; }
+.key-tile > [aria-pressed="true"] + .key-hint { color: var(--cap-lit); }
+/* Esc has no picture: its name stands in the middle of its top */
+#esc-key + .key-hint { left: 0; right: 0; top: 11px; text-align: center; }
+/* a wide cap, its name in the middle of its left, its picture what it does now (the 3D view's Panning on Shift) */
+.key-mini > .key-chip { width: 98px; height: 54px; }
+.key-mini .key-thumb { top: 4px; right: 12px; width: 24px; height: 24px; }
+.key-mini > .key-hint { top: 7px; left: 13px; }
+.key-mini .key-label { top: 34px; }
+.key-mini > .key-hint::first-letter { text-transform: uppercase; }
+/* a laptop's keys (req/shell/image/keys-look), seen from above and apart from each other: a cap on its low side, its top
+   sunk in it with the key and the picture, its label on the rim under that */
+.keys-legend[data-keys-look="laptop"] {
+  & { gap: 8px; padding-bottom: 3px; }
+  & .cap { display: none; }
+  & .key-tiles { gap: 8px 6px; }
+  & .key-tile > .key-chip { height: 54px; border: 1px solid var(--cap-side); border-radius: 9px;
+    background: linear-gradient(var(--cap-body), var(--cap-body) 60%, var(--cap-body-low));
+    box-shadow: 0 3px 0 var(--cap-side), 0 5px 8px var(--cap-shadow), inset 0 1px 0 var(--cap-rim); }
+  & .key-tile > .key-chip::before { content: ""; position: absolute; inset: 3px 4px auto; height: 32px; border-radius: 6px; background: var(--cap-well);
+    box-shadow: inset 0 0 0 1px var(--cap-edge), inset 0 -7px 9px -3px var(--cap-edge), 0 1px 1px var(--cap-shadow); }
+  & .key-tile > .key-chip[aria-pressed="true"] { border-color: var(--cap-glow);
+    box-shadow: 0 3px 0 var(--cap-glow-side), 0 3px 10px 1px var(--cap-glow), inset 0 0 0 1px var(--cap-glow); }
+  & .key-tile > .key-chip:is(:active, .held), & .key-tile > .key-chip:is(:active, .held) + .key-hint { transform: translateY(3px); }
+  & .key-tile > .key-chip:is(:active, .held) { box-shadow: 0 1px 3px var(--cap-shadow), inset 0 1px 0 var(--cap-rim); }
+  & .key-tile > .key-chip[aria-pressed="true"]:is(:active, .held) { box-shadow: 0 0 9px 1px var(--cap-glow), inset 0 0 0 1px var(--cap-glow); }
+  & .key-thumb { top: 6px; right: 8px; width: 24px; height: 24px; }
+  & .key-tile > .key-hint { top: 6px; left: 10px; }
+  & .key-tile .key-label { top: 36px; line-height: 14px; }
+  & .key-mini > .key-chip { height: 44px; }
+  & .key-mini > .key-chip::before { height: 23px; }
+  & .key-mini .key-thumb { top: 4px; right: 10px; width: 20px; height: 20px; }
+  & .key-mini > .key-hint { top: 5px; }
+  & .key-mini .key-label { top: 26px; }
+  & #esc-key + .key-hint { left: 0; top: 11px; }
+}
+/* Settings' sample of them, over what an image looks like, so what shows through is seen */
+.keys-sample { display: flex; align-items: center; justify-content: center; height: 128px; overflow: hidden; border-radius: var(--r-ctl);
+  background: repeating-linear-gradient(115deg, transparent 0 26px, var(--cap-ch-1) 30px 33px, transparent 37px 64px), repeating-linear-gradient(35deg, transparent 0 48px, var(--cap-ch-2) 52px 54px, transparent 58px 90px), var(--cap-image); }
+.keys-sample .key-chip { cursor: default; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 /* the left bar's drawers sliding open or shut, those below sliding to their new places, all clipped to the bar */
@@ -260,14 +309,10 @@ kbd.key-on { display: none; }
 /* the page held while the study comes in again on the image open: the new page takes the old one's place at once */
 :root[data-held]::view-transition-group(*), :root[data-held]::view-transition-old(*), :root[data-held]::view-transition-new(*) { animation: none; }
 :root[data-held]::view-transition-old(*) { display: none; }
-/* while a drag is held, the reminder that Escape cancels it (req/shell/drag/hint): bottom center, above the status bar */
-#drag-hint { position: fixed; left: 50%; bottom: calc(1cm + 12px); transform: translateX(-50%); z-index: var(--z-pop); pointer-events: none;
-  padding: 4px 12px; font-size: var(--fs-6); color: var(--text); background: var(--tipbg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 /* the image area's screen-space layers (req/shell/image/screen-layers): the hint line at the top middle, and a dock down
    each side whose bottom corner shrinks first, so a side's panels never meet */
 #image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: var(--z-float-top); margin: 0; padding: 5px 14px; border-radius: 999px;
   display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 24px); background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: var(--fs-8); }
-#image-hint-esc { font-weight: 400; white-space: nowrap; }
 #image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: var(--z-float); display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
 #image-view > .dock[data-side="left"] { left: 12px; align-items: flex-start; }
 /* the right dock spans what the left one leaves, so a panel there can size itself by the image area */
@@ -277,6 +322,9 @@ kbd.key-on { display: none; }
 .dock > .dock-top:has(> :not([hidden])) { margin-bottom: 12px; }
 .dock > .dock-bottom { flex: 0 1 auto; margin-top: auto; justify-content: flex-end; }
 .dock > div > * { pointer-events: auto; }
+/* between the keys, the image takes the pointer */
+.dock > div > .keys-legend { pointer-events: none; }
+.key-chip { pointer-events: auto; }
 /* the Storage tab's bar and legend stay while its list scrolls */
 #usage-dlg [role=tabpanel][data-tab=storage]:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
 #storage-list { flex: 1; min-height: 0; overflow: auto; }

@@ -55,10 +55,27 @@
   /* the study's stage: the yellow light in the shell's lists, and the four steps of Setup's stage bar */
   --light-yellow: #f5c400; --stage-setup: #cf4037; --stage-develop: #b98a06; --stage-analyze: #2a8f47; --stage-review: #2f6fe0;
   --done-ink: #2e9e4f;
-  /* the keys legend draws its chips and thumbnails dark over the image in either theme */
-  --key-ink: #b4b9c0; --key-edge: #6b7078; --key-thumb-edge: #4a5059; --key-label-ink: #d4d8dd; --key-hint-edge: #555b63;
+  /* the keys legend draws a study's chips, and the tips their pictures, dark over the image in either theme */
+  --key-ink: #b4b9c0; --key-edge: #6b7078; --key-thumb-edge: #4a5059;
+  /* a keycap is off-white on the light page and dark on the dark one, its lit edge blue in either */
+  --cap-top: light-dark(#f8f7f3, #3a3f48); --cap-light: light-dark(#ffffff40, #ffffff14);
+  --cap-front: light-dark(#dddbd5, #353a43); --cap-dark: light-dark(#a3a099, #1a1d22);
+  --cap-edge: light-dark(#0002, #fff2); --cap-rim: light-dark(#fff, #fff3); --cap-lip: light-dark(#a3a099, #0b0d10);
+  --cap-shadow: light-dark(#39404a80, #000000a0); --cap-glow: light-dark(#1f9bff, #0a84ff);
+  --cap-ink: light-dark(#434a55, #d4d8df); --cap-lit: light-dark(#0a7cf5, #4aa3ff); --cap-label: light-dark(#30353d, #e8eaee);
+  /* the pictures on the caps, each its own colour: the model's shapes, a pen and its line, a solid's three faces,
+     a grid and its tile */
+  --cap-shape: light-dark(#8b6cf0, #a78bfa); --cap-shape-in: light-dark(#d9ccff, #ddd0ff);
+  --cap-pen: light-dark(#eeb13c, #f6c667); --cap-pen-line: light-dark(#e8567a, #ff7d97);
+  --cap-solid-1: light-dark(#7fd6d3, #8fe3e0); --cap-solid-2: light-dark(#35a5a8, #3fb3b5);
+  --cap-solid-3: light-dark(#1f7c81, #258489); --cap-grid: light-dark(#b9bfc9, #7d8592);
+  --cap-body: light-dark(#e6e4de, #4d535e); --cap-body-low: light-dark(#d0cdc5, #31353d); --cap-side: light-dark(#a3a099, #060709);
+  --cap-well: light-dark(#f8f7f3, #191b20);
+  --cap-glow-side: light-dark(#0b62b8, #0a4a94);
+  --cap-ch-1: #ff3b3b; --cap-ch-2: #35d06a; --cap-ch-3: #4a7dff; --cap-image: #0b0b0b;
+  --cap-tile: light-dark(#f58230, #ff9f5a);
   --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;
-  --key-box: #8dff98; --key-box-fill: #2fa83c33; --key-dim: #000a;
+
 }
 :root {
   /* a ×, drawn rather than typed: the character sits below its line's middle in most fonts */
