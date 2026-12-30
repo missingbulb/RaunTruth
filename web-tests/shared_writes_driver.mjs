@@ -4,7 +4,7 @@
 // goes through and the file is not asked for again. A third, in Study Setup, picks the study's two
 // files once. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/shared_writes_driver.mjs ANSWERS STUDIES ROOT IMAGE
-import { standIn, openFromDrive, unfold, googlePickerOf, idle, expecting, look, openDetail } from "./world.mjs";
+import { standIn, openFromDrive, unfold, googlePickerOf, idle, expecting, look, openDetail, unsettled, image as picture } from "./world.mjs";
 import path from "node:path";
 import { areasName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
@@ -83,24 +83,29 @@ await expecting(/status of 403/, async () => {
 });
 await deviceOf(page).close();
 
-// a third manager in Study Setup, which writes the study's index on opening: its files, which others' pages made, are asked for in
-// one picker, both together, so a change after it asks nothing
+// a third manager in Study Setup, an image new in its folder: opening asks nothing, the index left as it was; the first save asks for
+// the study's two files, which others' pages made, in one picker, and the new image joins the index with no more asked
 const THIRD = "third@example.com";
 w.of(ROOT).writableBy(THIRD); w.of(DATA).writableBy(THIRD);
 const studyIds = w.driveFiles().filter((g) => g.parent === ROOT && !g.folder).map((g) => g.id).sort();
+w.of(DATA).holds(picture.png("acme new.png"));
+const listed = () => JSON.parse(String(w.driveFiles().find((f) => f.name === "RaunTruth-images.json").bytes)).images.map((i) => i.name);
 let setupPicker;
 await expecting(/status of 403/, async () => {
   page = await open(true, { setup: true, email: THIRD, name: "Third" });
   setupPicker = googlePickerOf(page);
   setupPicker.picks();
-  await throughGuide(page);
   await idle(page);
+  await check(!setupPicker.shown.length && !(await look(page, () => $("#guide-dlg").open)) && !listed().includes("acme new.png") && !(await look(page, () => document.querySelector("#data-index").textContent)),
+    "Study Setup opened asks nothing of the person and says nothing went wrong, the index left as it was", { shown: setupPicker.shown, listed: listed() });
   await openDetail(page, NAME);
   await page.fill("#detail-pane .desc", "described by a third");
-  await page.press("#detail-pane .desc", "Tab");
+  await unsettled(page).press("#detail-pane .desc", "Tab");
+  await throughGuide(page);
   await idle(page);
+  await check(listed().includes("acme new.png"), "the first save made, the new image is in the index", listed());
   await check(setupPicker.shown.length === 1 && JSON.stringify([...setupPicker.shown[0].ids].sort()) === JSON.stringify(studyIds) && !(await look(page, () => $("#guide-dlg").open)),
-    "Study Setup asks for the study's two files in one picker, and a description saved after it asks nothing", setupPicker.shown);
+    "the first save asks for the study's two files in one picker, and the index written after it asks nothing", setupPicker.shown);
 });
 await deviceOf(page).close();
 await done(0);

@@ -914,6 +914,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
 
+  Changed by the owner on 2026-12-30: opening Study Setup asks nothing. Where the index, or a folder's model summary,
+  is a file someone else's page made and Google would ask this person to pick it, what opening writes waits, unsaid,
+  for the first thing they save there; that save asks for the study's files at once (`req/shell/data/drive-access`),
+  and what waited is written after it. A manager Google asks nothing of has the index written on opening, as before.
+  Test: `web-tests/test_shared_writes_page.py`, `web-tests/test_study_root.py`.
+
   Changed by the owner on 2026-12-30: saving a tag, a description or an image's hiding in Study Setup keeps the images
   the index file lists by then, with their numbers and what was asked of them, and changes only their tags,
   descriptions and hiding; the list itself is built from the folders as Study Setup opens or the study's folders

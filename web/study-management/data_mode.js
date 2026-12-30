@@ -21,7 +21,7 @@ import { etsPath, isVsi, isVsiAlone, storedPart } from "../formats/vsi.js";
 import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
+import { SETTINGS as SETTINGS_NAME, afterNextSave, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
 import { parseTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { withTag, withoutTag, describedAs, hid, recordOf, retagged } from "../formats/tag_edits.js";
 import { imagesList, lockState, nameFilter } from "./images_list.js";
@@ -137,7 +137,17 @@ export function dataMode(ctx) {
   const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: sd.together };
+  // owed: the files of someone else's the page would have written as it opened, asked for with the study's own at the first save
+  const owed = /** @type {Set<string>} */ (new Set());
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: (/** @type {(string | null)[]} */ ids) => sd.together([...ids, ...owed]) };
+  // for what the page writes by itself as it opens: a file of someone else's that Google would ask the person about waits for their
+  // first save, which asks (req/shell/data/index)
+  const unasked = /** @type {typeof sd.replace} */ ((id, blob, o) => sd.replace(id, blob, { ...o, asks: false })), byItself = { ...writer, replace: unasked, unasked: true };
+  const notAsked = (/** @type {{ kind: string, why?: string } | null | undefined} */ r) => r?.kind === "denied" && r.why === "not-picked";
+  const onceSaved = () => afterNextSave(/** @type {string} */ (place.root()), () => {
+    const of = epoch;
+    work.during(index(of).then(() => (of === epoch ? catchUp(of) : undefined)), "the study's files written, as they now may be");
+  });
   // the study file's marks, by image SHA-256
   /** @type {Record<string, Record<string, { file: string, by: string | null }>>} */
   let marks = {};
@@ -400,10 +410,11 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer: byItself, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
         ok: ({ value }) => /** @type {Written} */ (value),
-        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
+        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); if (why === "not-picked") return null; throw error; },
         missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+      if (!done) return onceSaved();
       if (of === epoch) indexSaid(done, ix ?? indexOf());
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
@@ -874,13 +885,14 @@ export function dataMode(ctx) {
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
     return write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models") }).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), asks: !quiet }).settle("data.summary-replace", {
           ok: ({ value }) => value,
-          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
+          missing: ({ error }) => { throw error; }, denied: (r) => { if (quiet && notAsked(r)) { owed.add(/** @type {{ id: string }} */ (file).id); catching.delete(n.id); onceSaved(); return null; } throw r.error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-      const id = file ? file.id : saved.id;
+      const id = file ? file.id : /** @type {{ id: string }} */ (saved).id;
+      if (saved) owed.delete(id);
       place.nameSummary(n.id, id);
       return { id, created: !s?.summaryFiles?.[n.id], entries };
     });

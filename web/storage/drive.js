@@ -746,12 +746,13 @@ export const remote = (() => {
      * @template T
      * @param {string} id
      * @param {() => Promise<T>} change
+     * @param {boolean} [asks]  false: a write nobody asked for opens no picker, and is refused as one not picked
      * @returns {Promise<T>}
      */
-    async function picked(id, change) {
+    async function picked(id, change, asks = true) {
       try { return await change(); } catch (e) {
         if (!ungranted(e) || !account.permit) throw e;
-        const got = await account.permit(groups.find((g) => g.includes(id)) ?? [id]);
+        const got = asks ? await account.permit(groups.find((g) => g.includes(id)) ?? [id]) : [];
         if (!got.includes(id)) throw Object.assign(new Error(NOT_PICKED), { status: 403 });
         return change();
       }
@@ -804,10 +805,11 @@ export const remote = (() => {
           return f.appProperties?.rauntruth === MINE.rauntruth;
         } catch (e) { if (/** @type {StoreError} */ (e).status === 404 || /** @type {StoreError} */ (e).status === 403) return false; throw e; }
       },
-      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
-      async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => unbinned(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
+      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days; asks: false,
+      // Google's picker never opened for it
+      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean, asks?: boolean }} [options] @returns {Promise<Written>} */
+      async replace(id, blob, { keepForever = false, asks = true } = {}) {
+        return picked(id, async () => unbinned(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"), asks);
       },
       // public properties set on a file the page made, which a reader with no sign-in sees too
       /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */

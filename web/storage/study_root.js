@@ -45,8 +45,9 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * @typedef {RootReads & { fresh?: RootReads }} RootReader
  */
 /**
- * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
+ * What writes into a study's root: the storage layer's writer; unasked: for a write the page makes by itself, which asks nothing of the
+ * person and is refused where the store would ask
+ * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void, unasked?: boolean }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
@@ -483,9 +484,15 @@ function ahead(reader, root) {
   const reads = { ...r, text: (/** @type {string} */ id) => { const text = asked.get(id); asked.delete(id); return text ?? r.text(id); } };
   return { ...reads, fresh: reads };
 }
+// per root, what waits for the person's next save there to go through
+/** @type {Map<string, () => void>} */
+const afterSave = new Map();
+/** @param {string} root @param {() => void} then */
+export const afterNextSave = (root, then) => { afterSave.set(root, then); };
 /** @param {Waiting[]} batch */
 async function saveNow(batch) {
-  const { reader, writer, root } = batch[0];
+  // saves going out together are asked for as the person's among them is
+  const { reader, writer, root } = batch.find((it) => !it.writer.unasked) ?? batch[0];
   try {
     const was = await readNow(ahead(reader, root), root, { fresh: true, sure: true }), held = settingsSeen.get(root);
     const asking = past(reader, true);
@@ -510,6 +517,8 @@ async function saveNow(batch) {
     }
     let answer = null;
     if (any) answer = await write({ reader, writer, root, was, doc: d, before });
+    const then = any && !writer.unasked ? afterSave.get(root) : null;
+    if (then) { afterSave.delete(root); then(); }
     for (const it of batch) {
       const s = /** @type {Settled} */ (settledOn.get(it));
       if (s.error) it.fail(s.error);
