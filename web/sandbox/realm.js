@@ -21,12 +21,13 @@ const WORKERS = ["runtime", "python"];
 
 /** @param {string} address */
 const pathOf = (address) => new URL(address, import.meta.url).pathname.slice(1);
+// each counted by itself: once one fails, the others are still under way
 /** @param {string} path */
-async function read(path) {
+const read = (path) => work.during((async () => {
   const r = await fetch("/" + path);
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.text();
-}
+})(), "the study's code");
 const LIBRARY = pathOf("inside/library.js");
 
 /**

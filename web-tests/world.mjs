@@ -556,16 +556,31 @@ export async function focusedNow(page) {
 // The stand-in the page runs in place of a study's Python: with answers, a file (web-tests/test_study_runs.py's
 // write_answers), it says the study ready as they have it, answers a run from runs by the study's id where given, a call
 // of a study they name live with what the study's own Python said (livePython, which standIn serves), and any other
-// call with their count and mask; with none, it never answers
+// call with their count and mask, the mask laid in the top left of an image of another size; with none, it never answers
 export const standInWorker = ({ answers, runs = {} } = {}) => pythonStandIn(answers && `
 const A = ${fs.readFileSync(answers, "utf8")}, RUNS = ${JSON.stringify(runs)};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// a PNG's or a TIFF's width and height, off its header
+const sizeOf = (file) => {
+  const v = new DataView(file.buffer), order = v.getUint16(0), le = order === 0x4949;
+  if (v.getUint32(0) === 0x89504e47) return [v.getUint32(16), v.getUint32(20)];
+  if (!le && order !== 0x4d4d) return null;
+  const at = v.getUint32(4, le), tags = Array.from({ length: v.getUint16(at, le) }, (_, k) => at + 2 + 12 * k);
+  return [256, 257].map((tag) => { const t = tags.find((x) => v.getUint16(x, le) === tag); return v.getUint16(t + 2, le) === 3 ? v.getUint16(t + 8, le) : v.getUint32(t + 8, le); });
+};
+const laid = (mask, { W: w }, size) => {
+  if (!size) return mask;
+  const [W, H] = size, all = new Uint8Array(W * H);
+  mask.forEach((b, i) => { const x = i % w, y = Math.floor(i / w); if (b && x < W && y < H) all[y * W + x] = b; });
+  return all;
+};
+let size = null;
 postMessage({ type: "ready", info: A.ready[STUDY] });
 onmessage = ({ data: m }) => {
-  if (m.type === "open") postMessage({ type: "held" });
+  if (m.type === "open") { size = sizeOf(new Uint8Array(m.bytes)); postMessage({ type: "held" }); }
   else if (m.action === "run" && RUNS[STUDY]) postMessage({ type: "result", meta: RUNS[STUDY] });
   else if (m.args?.live) { const { error, meta, bytes: b } = m.args.live; postMessage(error ? { type: "error", text: error } : { type: "result", meta, bytes: b == null ? null : bytes(b) }); }
-  else postMessage({ type: "result", meta: A.count, bytes: bytes(A.mask) });
+  else postMessage({ type: "result", meta: A.count, bytes: laid(bytes(A.mask), A.opened, size) });
 };`);
 
 // The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
