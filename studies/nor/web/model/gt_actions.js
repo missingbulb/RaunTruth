@@ -4,7 +4,7 @@
 // added comes after them, one more than the largest the model has had (`num`, `named`). A NoR added on the image alone,
 // before the finder answered, keeps its number, and the finder's are numbered after it.
 //
-// A run's output is {image: {name, sha256, width, height, um_per_px, location}, finder, finder_settings, filters, numbered, cands: [{id, i, n, x, y, bb, lines, m, fail}]}:
+// A run's output is {image: {name, width, height, um_per_px}, finder, finder_settings, filters, numbered, cands: [{id, i, n, x, y, bb, lines, m, fail}]}:
 // the nodes the page numbers, with no pixel masks. The model is
 // {meta, nodes, deleted, added: [{id, lines, approved?}], checked: [box], nextC, nextU}; a node carries `approved` once
 // approved and `edited` ({length, red, width}, those the tagger moved); a rejected one is in `deleted`. A box is
@@ -23,8 +23,7 @@
  * @typedef {number[]} Shape [x1, y1, x2, y2, rx1, ry1, rx2, ry2]
  * @typedef {number[]} NodeRow [node's number, ...its Shape]
  * @typedef {{ length: number, red_length: number, width: number, red_over_length?: number, length_over_width?: number }} Measures
- * @typedef {{ source: string, [field: string]: string }} ImageLocation
- * @typedef {{ name: string, sha256: string, width: number, height: number, um_per_px: number | null, location: ImageLocation }} NorImage
+ * @typedef {{ name: string, sha256?: string, width: number, height: number, um_per_px: number | null }} NorImage the shell says which file it is, by its SHA-256, in the file it writes
  * @typedef {{ readonly [name: string]: unknown }} Settings
  */
 /**

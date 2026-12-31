@@ -24,15 +24,15 @@ const start = { task: null, area: null, selected: null }, s0 = { back: Object.fr
 const tests = {
   'the walk goes area by area, each one\'s NoRs top to bottom, then its check'() {
     const w = W.walk(m0, run, grid);
-    assert.deepEqual(w.map((x) => x.key), ['c:1', 'c:0', 'a:0', 'c:2', 'a:1', 'c:3', 'a:2', 'a:3']);
+    assert.deepEqual(w.map((x) => x.key), ['c:c2', 'c:c1', 'a:0', 'c:c3', 'a:1', 'c:c4', 'a:2', 'a:3']);
     assert.equal(W.walk(m0, run, grid), w, 'the same model, run and areas: the same walk');
     assert.deepEqual(W.walk(m0, null, grid), [], 'no run, no walk');
   },
   'it starts at its first step not done, and goes on from its area\'s check where its step is gone'() {
     const m = at(m0, { type: 'approve', cand: 'c2' }), w = W.walk(m, run, grid);
     const p = W.place(w, true, start);
-    assert.deepEqual(p, { cur: 'c:0', t: 'pass', area: 0, sel: 0 });
-    assert.deepEqual(W.settled(p, start), { task: 'c:0', area: 0, selected: 0 });
+    assert.deepEqual(p, { cur: 'c:c1', t: 'pass', area: 0, sel: 'c1' });
+    assert.deepEqual(W.settled(p, start), { task: 'c:c1', area: 0, selected: 'c1' });
     assert.deepEqual(W.place(w, false, start), { cur: undefined, t: null, area: null, sel: null }, 'not walked: as it was left');
     const gone = { task: 'c:u9', area: 2, selected: 'u9' };
     assert.deepEqual(W.place(w, true, gone), { cur: 'a:2', t: 'missed', area: 2, sel: null });
@@ -41,16 +41,16 @@ const tests = {
   'a move remembers where it was for Back, which passes over a step gone'() {
     let w = W.walk(m0, run, grid), p = W.place(w, true, start), s = { ...s0 };
     const go = (patch) => { s = { back: patch.back ?? s.back, went: patch.went ?? s.went }; p = W.place(w, true, { task: patch.task, area: patch.area, selected: patch.selected }); return patch; };
-    assert.deepEqual(go(W.goTo(w, 'c:2', {}, p, s)), { task: 'c:2', area: 1, selected: 2, back: ['c:1'], dir: 1, went: 1 });
+    assert.deepEqual(go(W.goTo(w, 'c:c3', {}, p, s)), { task: 'c:c3', area: 1, selected: 'c3', back: ['c:c2'], dir: 1, went: 1 });
     assert.deepEqual(go(W.moveOn(w, p, s)).task, 'a:1');
-    assert.deepEqual(go(W.goArea(w, 2, p, s)).task, 'c:3');
-    assert.deepEqual(s.back, ['c:1', 'c:2', 'a:1']);
+    assert.deepEqual(go(W.goArea(w, 2, p, s)).task, 'c:c4');
+    assert.deepEqual(s.back, ['c:c2', 'c:c3', 'a:1']);
     const b = W.goBack(w, p, s);
-    assert.deepEqual([b.task, b.dir, b.back], ['a:1', -1, ['c:1', 'c:2']], 'back one, not remembered again');
+    assert.deepEqual([b.task, b.dir, b.back], ['a:1', -1, ['c:c2', 'c:c3']], 'back one, not remembered again');
     const m = at(m0, { type: 'add', cand: 'u1', to: [40, 60], lines: linesAt(40, 60) });
     w = W.walk(m, run, grid);
-    assert.deepEqual(w.slice(0, 4).map((x) => x.key), ['c:1', 'c:0', 'c:u1', 'a:0'], 'an added NoR is walked after its area\'s finalists');
-    assert.deepEqual(W.goBack(w, p, { back: Object.freeze(['c:0', 'c:u7']), went: 3 }).task, 'c:0', 'a step gone is passed over');
+    assert.deepEqual(w.slice(0, 4).map((x) => x.key), ['c:c2', 'c:c1', 'c:u1', 'a:0'], 'an added NoR is walked after its area\'s finalists');
+    assert.deepEqual(W.goBack(w, p, { back: Object.freeze(['c:c1', 'c:u7']), went: 3 }).task, 'c:c1', 'a step gone is passed over');
     assert.deepEqual(W.goBack(w, p, { back: Object.freeze(['c:u7']), went: 3 }), { back: [] });
     assert.equal(W.goAreaStep(w, 'missed', { ...p, area: 1 }, s).task, 'a:1');
     assert.equal(W.waitingIn(m, grid, 0).id, 'u1');
@@ -61,13 +61,13 @@ const tests = {
     const w = W.walk(m, run, grid), checked = W.areasChecked(m, grid);
     assert.deepEqual([...checked], [0]);
     assert.deepEqual(W.areaSteps(w, grid).map(({ did, of }) => [did, of]), [[3, 3], [0, 2], [0, 2], [0, 1]]);
-    const p = W.progress(m, run, true, w, checked, grid.count, false, 'Drive');
+    const p = W.progress(m, run, true, w, checked, grid.count);
     assert.equal(p.state, 'part');
-    assert.deepEqual(p.items.map((t) => t.ok), [true, false, false, true]);
-    assert.equal(W.progress(m, run, true, w, checked, grid.count, false, 'Drive'), p, 'the same inputs, the same object');
-    assert.equal(W.progress(m, run, true, w, new Set([0, 1, 2, 3]), grid.count, false, 'Drive').state, 'part',
+    assert.deepEqual(p.items.map((t) => t.ok), [true, false, false]);
+    assert.equal(W.progress(m, run, true, w, checked, grid.count), p, 'the same inputs, the same object');
+    assert.equal(W.progress(m, run, true, w, new Set([0, 1, 2, 3]), grid.count).state, 'part',
       'every area checked, a NoR left without a verdict');
-    assert.equal(W.progress(null, null, false, [], new Set(), 0, true, 'Drive').state, 'todo');
+    assert.equal(W.progress(null, null, false, [], new Set(), 0).state, 'todo');
   },
 };
 

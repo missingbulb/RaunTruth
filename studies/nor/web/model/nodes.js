@@ -4,8 +4,7 @@
 // verdict, the lines the tagger moved, the NoRs added and the areas checked are read from it each time, never kept
 // beside it. Everything here is computed from what it is given.
 import * as N from "./gt_actions.js";
-/** @import { AddedNoR, ImageLocation, Lines, Measures, ModelNode, NorAction, NorImage, NorModel, Rect, RunOutput, Segment } from "./gt_actions.js" */
-/** @import { ShellState } from "../../../../web/study/study_contract.js" */
+/** @import { AddedNoR, Lines, Measures, ModelNode, NodesDoc, NorAction, NorImage, NorModel, OldLabel, Rect, RunOutput, Segment, TruthDoc } from "./gt_actions.js" */
 /**
  * @typedef {keyof Measures} MeasureKey
  * @typedef {"in" | "out"} Verdict the tagger's on a node: approved or rejected
@@ -65,6 +64,7 @@ import * as N from "./gt_actions.js";
  */
 /** @typedef {FoundNode | AddedNode} NodeItem */
 /** @typedef {NodeItem["i"]} NodeIndex a finder's node's index, or an added NoR's id */
+/** @typedef {{ readonly meta: FinderAnswer, readonly bytes: Uint8Array }} Answer the finder's answer, as its run gave it */
 /**
  * @typedef {object} RunBase
  * @property {FoundNode[]} spots the spots by the finder's index
@@ -184,6 +184,19 @@ export function adopted(m) {
 // whether the run's nodes are those the model holds; with no run, whether the model holds none
 /** @param {NorModel} m @param {Run | null | undefined} run */
 export const aligned = (m, run) => N.holds(m, (run?.order ?? []).map((c) => ({ i: c.i, id: c.id, x: c.cx, y: c.cy })));
+// The nodes on show, of a model and the finder's answer there is of the image: those the answer holds while they are the
+// model's, else the model's own (a draft, a stored model); null with no model, and for one of no node that no answer
+// made. The same object from one model to the next while its nodes are the model's.
+/** @returns {(m: NorModel | null, answer: Answer | null) => Run | null} */
+export function onShow() {
+  let last = /** @type {Run | null} */ (null), of = /** @type {Answer | null} */ (null), found = /** @type {Readonly<DetectedRun> | null} */ (null);
+  return (m, answer) => {
+    if (answer !== of) { of = answer; last = null; found = answer && detected(answer.meta, answer.bytes); }
+    if (!m) return last = null;
+    if (last && aligned(m, last) && (last === found || !found || !aligned(m, found))) return last;
+    return last = found && aligned(m, found) ? found : m.nodes.length || m.deleted.length ? adopted(m) : null;
+  };
+}
 // the action of a verdict on a node: "approve", "reject" (taken out of the nodes that remain) or null (none)
 /** @param {{ id?: string }} c @param {"approve" | "reject" | null} d @returns {NorAction} */
 export const verdictAction = (c, d) => ({ type: d === "approve" ? "approve" : d === "reject" ? "delete" : "undecide", cand: c.id });
@@ -193,9 +206,9 @@ export function outputOf(run, image) {
   const rows = [...run.order].sort((a, b) => a.i - b.i).map((c) => ({ i: c.i, n: /** @type {number} */ (run.numbers.get(c.i)), x: c.cx, y: c.cy, bb: c.bb, ...(c.lines ? { lines: c.lines, m: c.m } : {}) }));
   return { image, finder: run.meta.finder, finder_settings: {}, numbered: rows.length, cands: rows };
 }
-// the image as the model's file names it: st, the shell's facts of it; location, where it is kept
-/** @param {Pick<ShellState, "fileName" | "sha" | "W" | "H" | "um">} st @param {ImageLocation} location @returns {NorImage} */
-export const imageOf = (st, location) => ({ name: st.fileName, sha256: st.sha, width: st.W, height: st.H, um_per_px: st.um || null, location });
+// the image as the model's file names it; which file that is, its SHA-256, is the shell's to add
+/** @param {{ name: string, W: number, H: number, um: number | null }} image @returns {NorImage} */
+export const imageOf = ({ name, W, H, um }) => ({ name, width: W, height: H, um_per_px: um || null });
 
 // ---------- the model's word on the run's nodes ----------
 // a finder's node of the model by its index in the run, kept and rejected alike
@@ -255,9 +268,11 @@ function addedNode(a, k) {
 export const addedNodes = per((m) => Object.freeze(m ? m.added.map(addedNode) : []));
 /** @param {NodeIndex | null | undefined} i @returns {i is string} */
 export const isAdded = (i) => typeof i === "string";
-// the node i names, a finder's by its index or an added NoR by its id; null when there is none
-/** @param {NorModel | null | undefined} m @param {Run | null | undefined} run @param {NodeIndex | null | undefined} i @returns {NodeItem | null} */
-export const nodeOf = (m, run, i) => (i == null ? null : isAdded(i) ? addedNodes(m).find((c) => c.id === i) ?? null : run?.spots[i] ?? null);
+/** @type {(run: Run | null | undefined) => Map<string | undefined, FoundNode>} */
+const byId = per((run) => new Map(run ? run.order.map((c) => [c.id, c]) : []));
+// the node an id names, the finder's or one added; null when there is none
+/** @param {NorModel | null | undefined} m @param {Run | null | undefined} run @param {string | null | undefined} id @returns {NodeItem | null} */
+export const nodeOf = (m, run, id) => (id == null ? null : id.startsWith("u") ? addedNodes(m).find((c) => c.id === id) ?? null : byId(run).get(id) ?? null);
 // a node's one number: the finder's top to bottom, then the added NoRs in the order added
 /** @param {Run | null | undefined} run @param {NodeItem} c @returns {number} */
 export const numOf = (run, c) => (c.added ? (run?.order.length ?? 0) + c.k + 1 : /** @type {number} */ (/** @type {Run} */ (run).numbers.get(c.i)));
@@ -337,4 +352,23 @@ export function typicalLines(passes, x, y) {
   /** @param {number} a @returns {Lines["length"]} */
   const level = (a) => [[x - a / 2, y], [x + a / 2, y]];
   return { length: level(len), red: level(red), width: [[x, y - w / 2], [x, y + w / 2]] };
+}
+
+// ---------- a curated ground truth shown read-only ----------
+// the NoRs it marks, numbered as in its file, and what it holds in a few words
+/** @typedef {{ id?: number | string | null, x: number, y: number, r?: number, added?: boolean }} Marked */
+/** @param {TruthDoc} doc @returns {{ nors: Marked[], says: string }} */
+export function markedIn(doc) {
+  let /** @type {Marked[]} */ nors, /** @type {number | null} */ not = null;
+  if (!Array.isArray(doc.labels)) {
+    const m = N.load(/** @type {NodesDoc} */ (doc));
+    nors = [...m.nodes.filter((c) => c.approved).map((c) => ({ id: c.n, x: c.x, y: c.y })),
+      ...m.added.filter((a) => a.approved).map((a) => { const [[p, q], [r, t]] = a.lines.length; return { id: N.numberOf(m, a.id), x: (p + r) / 2, y: (q + t) / 2, added: true }; })];
+  } else {
+    const labels = /** @type {OldLabel[]} */ (doc.labels);
+    nors = labels.filter((x) => x.label === 1).map((L) => ({ id: L.id, x: L.x, y: L.y, r: L.radius_px, added: L.kind === "missing" }));
+    not = labels.filter((x) => x.label === 0).length;
+  }
+  const by = nors.filter((x) => x.added).length;
+  return { nors, says: `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${by} added by hand)${not == null ? "" : `, ${not} node${not === 1 ? "" : "s"} rejected`}` };
 }
