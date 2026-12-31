@@ -5,7 +5,6 @@
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
 // storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { store as remote } from "../storage/storage.js";
 import { every } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
@@ -13,12 +12,11 @@ import { keptChildren } from "../base/kept_children.js";
 import { markOffline } from "./offline_mark.js";
 import { holdOwns, CONNECTION } from "../base/connection.js";
 import { isVsi } from "../formats/vsi.js";
-import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, keptSize } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, IMAGE_STORE, keptSize } from "../storage/kept_images.js";
 import { isPreviews } from "../storage/previews.js";
 import { hiddenImage, byName, chipTags, passes } from "../formats/tags.js";
 import { keptByPage } from "../formats/accepts.js";
 import { REMOTE_LINK } from "../base/follows.js";
-import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../storage/drive_throttle.js";
 import { modelName } from "../formats/image_names.js";
 import { imageCards } from "./image_cards.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
@@ -26,8 +24,9 @@ import { lockedFile } from "../models/lock.js";
 import { addTips } from "../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
-/** @import { ListedFile, StoreError } from "../storage/drive.js" */
+/** @import { ListedFile, StoreError } from "../storage/store_contract.js" */
 /** @import { StoreImage } from "../storage/storage.js" */
+/** @import { StudyStore } from "../storage/study_store.js" */
 /** @import { Previews, PreviewEntry } from "../storage/previews.js" */
 /** @import { TaggedImage } from "../formats/tags.js" */
 /** @import { CardFile } from "./image_cards.js" */
@@ -96,7 +95,8 @@ export function standingOf(map, marks, name, sha, saved) {
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
- *   signIn: { signedIn(): boolean },
+ *   remote: StudyStore,
+ *   connects: Pick<ReturnType<typeof import("./store_connection.js").storeConnection>, "reader" | "lacking" | "connected">,
  *   say: () => void,
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
@@ -112,8 +112,8 @@ export function standingOf(map, marks, name, sha, saved) {
 
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
-  const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
-    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning } = shell;
+  const { $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
@@ -136,7 +136,7 @@ export function imageDialog(shell) {
   // for nothing. waitEnded is the dialog's, which lists again.
   let /** @type {(() => void) | 0} */ ticker = 0, waitEnded = () => {};
   function holdRemote() {
-    const on = throttled(), left = Math.max(0, throttledUntil() - Date.now()), two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+    const on = throttled(), left = Math.max(0, remote.wait.until() - Date.now()), two = (/** @type {number} */ n) => String(n).padStart(2, "0");
     $("#remote-throttle").hidden = !on; $("#remote-dlg").classList.toggle("throttled", on);
     if (on) /** @type {HTMLButtonElement} */ ($("#remote-open")).disabled = true;
     browser()?.browserHeld?.(on);
@@ -144,11 +144,12 @@ export function imageDialog(shell) {
     if (on && !ticker) ticker = every(1000, holdRemote, { whenHidden: true });
     if (!on && ticker) {
       ticker(); ticker = 0;
-      try { localStorage.removeItem(THROTTLE); } catch { /* nothing kept */ }
+      try { localStorage.removeItem(remote.wait.key); } catch { /* nothing kept */ }
       waitEnded();
     }
   }
-  function throttle() { throttleNow(); holdRemote(); }
+  const throttled = () => remote.wait.on();
+  function throttle() { remote.wait.begin(); holdRemote(); }
 
   // what a study's own image browser draws and opens through (req/shell/study/parts)
   const imageBrowser = /** @type {ImageBrowser} */ ({});
@@ -251,7 +252,7 @@ export function imageDialog(shell) {
     /** @param {DialogFile} f */
     const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : !shell.opens ? undefined : f.kept ? take(f.id, f.name, /** @type {string[]} */ (f.path), undefined, true) : take(f.id, f.name, f.path || [], f.sha));
     const clear = () => { groupsSeen?.disconnect(); thumbs.stop(); listing++; refilter = null; cards.clear(); chipList.set([]); choose(null); msg(""); };
-    // offline: the images kept on this device, the study's own first (req/shell/offline/default)
+    // offline: the images of this store kept on this device, the study's own first (req/shell/offline/default)
     showKept = work.counting("the images dialog's listing", async () => {
       clear();
       const asked = listing, /** @type {KeptRow[]} */ kept = [];
@@ -259,6 +260,7 @@ export function imageDialog(shell) {
         const c = await caches.open(IMAGES);
         for (const q of await c.keys()) {
           const r = /** @type {Response} */ (await c.match(q)), path = r.headers.get(IMAGE_PATH);
+          if (remote.keeping({ kind: r.headers.get(IMAGE_STORE) ?? undefined }).kind !== remote.kind) continue;
           kept.push({ id: idOf(q.url), name: decodeURIComponent(r.headers.get(IMAGE_NAME) || ""),
             path: path ? JSON.parse(decodeURIComponent(path)) : [], study: r.headers.get(IMAGE_STUDY), size: await keptSize(r), kept: true });
         }
@@ -367,7 +369,7 @@ export function imageDialog(shell) {
       /** @param {unknown} e */
       const unlisted = (e) => { console.warn("models not listed:", e); return null; };
       const answers = await remote.namedIn(asks.map((a) => ({ folder: a.dir, names: a.fs.map((f) => modelName(f.name)) }))).settle("images.models", {
-        ok: ({ value }) => value.named,
+        ok: ({ value }) => /** @type {import("../storage/store_contract.js").NamedIn["named"] | null} */ (value.named),
         missing: ({ error }) => unlisted(error),
         denied: ({ error }) => unlisted(error),
         unknown: ({ error }) => unlisted(error),
@@ -426,7 +428,8 @@ export function imageDialog(shell) {
       // the kinds of file the study opens (its files.accept)
       accept: () => shell.manifest.files.accept,
       offline: () => shell.offlineCopy.offline(),
-      signedIn: () => signIn.signedIn(),
+      signedIn: () => connects.reader().signedIn(),
+      connected: () => (connects.lacking() ? connects.connected() : Promise.resolve(true)),
       lastLink: () => readJSON(REMOTE_LINK, ""),
       keepLink: (/** @type {string} */ link) => writeJSON(REMOTE_LINK, link),
     });
@@ -531,7 +534,7 @@ export function imageDialog(shell) {
           const rest = Object.entries(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
           // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
           const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
-          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: connects.reader().signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
         } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);

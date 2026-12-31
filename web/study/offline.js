@@ -4,8 +4,8 @@
 // connection's (connection.js).
 // Making a study available offline (req/shell/offline/per-study), from the Storage tab: a popup of what the study's Python and the images
 // in its remote folder take, then the download; and Install as an app, at the top of the tab.
-// deps: $, sizeText; remote, the remote store; kept(id), whether an image is kept on this device;
-// keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled(), whether the store's wait is on (req/shell/drive/throttle); stored(),
+// deps: $, sizeText; storeOf(manifest), the store a study is in; kept(id), whether an image is kept on this device;
+// keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
@@ -22,8 +22,9 @@ import { addTips } from "../base/tips.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
-/** @import { ListedFile } from "../storage/drive.js" */
-/** @import { RemoteStore, StudyManifest, StudyJson } from "./study_contract.js" */
+/** @import { ListedFile } from "../storage/store_contract.js" */
+/** @import { StudyManifest, StudyJson } from "./study_contract.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { ListedStudy } from "../shell/study_directory.js" */
 /**
  * @typedef {ListedStudy & { manifest: StudyManifest, python: string[] }} StudyFiles
@@ -31,10 +32,10 @@ import { addTips } from "../base/tips.js";
  * @typedef {{ type: "site", cache: string | null, files?: number, unreached?: boolean, error?: string }} SiteAnswer
  * @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }} InstallEvent
  * @typedef {{ s: StudyFiles, python: string[], pythonBytes: number, images: FolderImage[], bytes: number }} DownloadPlan
- * @typedef {{ $: Query, sizeText: (n: number) => string, remote: RemoteStore,
+ * @typedef {{ $: Query, sizeText: (n: number) => string, storeOf: (manifest: StudyManifest) => Store,
  *   kept: (id: string) => Promise<boolean>, keptIn: () => Promise<Set<string>>,
  *   keep: (id: string, name: string, bytes: ArrayBuffer, where: KeptWhere) => Promise<unknown>,
- *   throttled: () => boolean, stored: () => void, calls?: NetworkCalls }} OfflineDeps
+ *   stored: () => void, calls?: NetworkCalls }} OfflineDeps
  */
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
@@ -44,7 +45,7 @@ export const APP_ASKED = "rauntruth-app-asked";
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
 /** @param {OfflineDeps} deps */
-export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, stored, calls }) {
+export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, calls }) {
   // ---------- offline by default ----------
   const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
   const { isOffline, unreached } = connection({ online: $("#sb-online"), net: $("#sb-net"),
@@ -145,7 +146,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     const out = new Set();
     const images = await keptIn().catch(() => new Set());
     for (const s of await studyFiles()) {
-      if (remote.study(s.manifest).root && !images.has(s.id)) continue;
+      if (storeOf(s.manifest).study(s.manifest).root && !images.has(s.id)) continue;
       if ((await Promise.all(s.python.map(here))).every(Boolean)) out.add(s.id);
     }
     return out;
@@ -167,11 +168,11 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
    * @returns {Promise<FolderImage[] | string>}
    */
   async function imagesOf(s) {
-    const top = remote.study(s.manifest).root;
+    const remote = storeOf(s.manifest), top = remote.study(s.manifest).root;
     if (!top) return `This study has no ${remote.label} folder of its own.`;
     if (!remote.ready) return `Its ${remote.label} folder ${remote.words.noKey}.`;
     if (isOffline()) return `Its ${remote.label} folder can be read once you are online.`;
-    if (throttled()) return `${remote.words.throttling}; try again in a while.`;
+    if (remote.wait.on()) return `${remote.words.throttling}; try again in a while.`;
     // its images are in the data folder its root's settings name, else in the root itself; a study file naming none has none to read
     const data = (await studyPlace(remote, () => s.manifest).dataFolders())[0];
     if (!data) return `Its ${remote.label} folder holds no images.`;
@@ -185,7 +186,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       /** @param {string} message */
       const unread = (message) => `Its ${remote.label} folder could not be read: ${message}`;
       const listed = await remote.list(at.id, s.manifest.files.accept).settle("offline.listing", {
-        ok: ({ value }) => value,
+        ok: ({ value }) => /** @type {ListedFile[] | string} */ (value),
         missing: ({ message }) => unread(message),
         denied: ({ message }) => unread(message),
         unknown: ({ message }) => unread(message),
@@ -212,6 +213,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
     const dlg = /** @type {HTMLDialogElement} */ ($("#offline-dlg")), msg = (/** @type {string} */ t) => { $("#offline-msg").textContent = t; };
     const s = (await studyFiles()).find((x) => x.id === id);
     if (!s) return;
+    const remote = storeOf(s.manifest);
     for (const el of ["#offline-python", "#offline-warn"]) $(el).textContent = "";
     $("#offline-dlg .file-row.python").hidden = !s.python.length;
     $("#offline-dlg .file-row.python .name").textContent = s.manifest.offline?.length ? "Python and models" : "Python";
@@ -306,7 +308,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   // what is downloading, how much of the whole is in, the speed and the time left, and the status bar what is read from where
   $("#offline-go").onclick = async () => {
     if (!plan) return;
-    const { s, python, pythonBytes, images: chosen, bytes } = plan;
+    const { s, python, pythonBytes, images: chosen, bytes } = plan, remote = storeOf(s.manifest);
     ctl = new AbortController(); const signal = ctl.signal;
     (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = true; $("#offline-go").hidden = true; $("#offline-stop").hidden = false;
     const bar = /** @type {HTMLProgressElement} */ ($("#offline-progress")), msg = (/** @type {string} */ t) => { $("#offline-msg").textContent = t; };
@@ -354,7 +356,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       }
       for (const [i, f] of chosen.entries()) {
         if (signal.aborted) break;
-        if (throttled()) throw new Error(remote.words.throttling);
+        if (remote.wait.on()) throw new Error(remote.words.throttling);
         const row = /** @type {HTMLElement} */ (rowOf.get(f.id)), before = done;
         doing = `${i + 1} of ${chosen.length}`; begin(row); say(true);
         // a refusal ends the download, said as it stopped it
@@ -366,7 +368,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
           denied: ({ error }) => { throw error; },
           unknown: ({ error }) => { throw error; },
         });
-        await keep(f.id, got.name, got.bytes, { path: f.path, study: f.study });
+        await keep(f.id, got.name, got.bytes, { path: f.path, study: f.study, kind: remote.kind });
         done = before + got.bytes.byteLength; images++; rowState(row, "done"); say(true);
       }
     } catch (e) {

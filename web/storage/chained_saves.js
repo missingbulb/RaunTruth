@@ -3,18 +3,22 @@
 // counts where it was made from the last one before it that counted. A save that does not count was made from an older copy, and
 // whoever made it makes that one change again on the last that counts. So each device looks after its own change alone, and
 // nobody's is lost however the saves of several cross. Those past versions are asked for only where the file's version moved by more than
-// this save, and a save under way is noted on this device, so that one cut short is finished as a study next opens.
+// this save, and a save under way is noted on this device, so that one cut short is finished as a study next opens. A store that itself
+// refuses a write made from an older revision is handed that revision with each save: one it takes counts, with nothing more asked, and
+// one it refuses is made again on what the file holds now.
 "use strict";
 import { work } from "../base/pending.js";
 import { randomId } from "../base/random.js";
 import { refusalOf } from "./outcomes.js";
-/** @import { Seen, Written } from "./drive.js" */
+import { checkLike, checkOf } from "./contents_check.js";
+/** @import { Seen, Written } from "./store_contract.js" */
 /** @import { SavePolicy } from "../formats/save_policy.js" */
 
 /**
  * A file as this device knows it: text, what it held at revision head; version, the file's when it was seen so, null where the file has
- * moved on since; sound: whether the revision is known to count
- * @typedef {{ id: string, text: string, sha?: string | null, version: number | null, head: string, sound: boolean }} Copy
+ * moved on since, or the store gives none; check: the listing's word on the contents, until the text was held against it; sound: whether the
+ * revision is known to count
+ * @typedef {{ id: string, text: string, check?: string | null, version: number | null, head: string, sound: boolean }} Copy
  */
 /**
  * What a save writes of itself into the file: on, the revision it was made from, one known to count; version, the file's just before,
@@ -23,16 +27,16 @@ import { refusalOf } from "./outcomes.js";
  * @typedef {{ on: string, version: number | null, save: string, mark: string }} Stamp
  */
 /** @typedef {Record<string, unknown>} Json */
-/** @typedef {{ revisions(id: string): Promise<string[]>, revision(id: string, revision: string): Promise<string> }} PastVersions */
-/** @typedef {{ replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): { orThrow(): Promise<Written> } }} Replacer */
+/** @typedef {{ kind?: string, revisions(id: string): Promise<string[]>, revision(id: string, revision: string): Promise<string> }} PastVersions */
+/** @typedef {{ replace(id: string, blob: Blob, options: { onEdited: SavePolicy, over?: string }): { orThrow(): Promise<Written> } }} Replacer */
 /**
  * A save across its attempts; how: what finishing it for a tab closed under it does with a value both it and another save changed
  * @typedef {{ id: string, how: "ours" | "theirs", end(): void }} Saving
  */
 /**
- * What became of one write: counts, the copy to go on from, sha, its SHA-256 where the store gives one, unsure where the store did not
+ * What became of one write: counts, the copy to go on from, check, what the store says of the contents (contents_check.js), and sha, its SHA-256, each where it gives one, unsure where the store did not
  * say; not, the last that counts, to make the change again on; or the file is no more where it was, renamed or moved, and holds what it did
- * @typedef {{ counts: true, copy: Copy | null, sha: string | null, unsure?: boolean } | { counts: false, copy: Copy } | { counts: false, elsewhere: true }} Put
+ * @typedef {{ counts: true, copy: Copy | null, check: string | null, sha: string | null, unsure?: boolean } | { counts: false, copy: Copy } | { counts: false, elsewhere: true }} Put
  */
 
 export const STAMP = "made_from";
@@ -60,9 +64,9 @@ const stampOf = (text) => {
   const { [STAMP]: s, ...held } = parsed(text) ?? {};
   return s && typeof s === "object" && /** @type {Stamp} */ (s).mark === markOf(held) ? /** @type {Stamp} */ (s) : null;
 };
-/** @param {string} text */
-const shaOf = async (text) => [...new Uint8Array(await work.during(crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)), "a copy's sum"))]
-  .map((x) => x.toString(16).padStart(2, "0")).join("");
+// whether a text is the one the store said check of
+/** @param {string} text @param {string} check */
+const holding = (text, check) => work.during(checkLike(check, new TextEncoder().encode(text)), "a copy's sum").then((mine) => mine === check);
 /** @param {PastVersions} versions @param {string} id */
 const versionsOf = (versions, id) => {
   /** @type {Map<string, string>} */
@@ -73,18 +77,21 @@ const versionsOf = (versions, id) => {
 // ---------- the copies this visit holds, by the file's id ----------
 /** @type {Map<string, Copy>} */
 const copies = new Map();
-/** @param {{ id: string, sha?: string | null } & Seen} entry @param {string} text @returns {Copy | null} */
+/** @typedef {{ id: string, sha?: string | null, check?: string | null } & Seen} Told */
+/** @param {Told} entry @param {string} text @returns {Copy | null} */
 function copyAs(entry, text) {
-  if (entry.version == null || !entry.head || !entry.sha) return null;
+  const check = checkOf(entry);
+  if (entry.version === undefined || !entry.head || !check) return null;
   const stamp = stampOf(text);
-  return { id: entry.id, text, sha: entry.sha, version: entry.version, head: entry.head, sound: !stamp || (stamp.version != null && entry.version === stamp.version + 1) };
+  // a store that gives no version is one whose saves all count, each made on the one before
+  return { id: entry.id, text, check, version: entry.version, head: entry.head, sound: entry.version === null || !stamp || (stamp.version != null && entry.version === stamp.version + 1) };
 }
 // a file's text as just read, beside what a listing said of the file
-/** @param {{ id: string, sha?: string | null } & Seen} entry @param {string} text */
+/** @param {Told} entry @param {string} text */
 export const keepCopy = (entry, text) => setCopy(entry.id, copyAs(entry, text));
 // the same for one save's own use, or null where the text is not what the listing told of
-/** @param {{ id: string, sha?: string | null } & Seen} entry @param {string} text @returns {Promise<Copy | null>} */
-export const copyFrom = async (entry, text) => { const c = copyAs(entry, text); return c && c.sha === await shaOf(text) ? { ...c, sha: undefined } : null; };
+/** @param {Told} entry @param {string} text @returns {Promise<Copy | null>} */
+export const copyFrom = async (entry, text) => { const c = copyAs(entry, text); return c?.check && await holding(text, c.check) ? { ...c, check: undefined } : null; };
 // a file's text read with no word of its version: a copy holding otherwise is out of date
 /** @param {string} id @param {string} text */
 export const reread = (id, text) => { if (copies.get(id)?.text !== text) copies.delete(id); };
@@ -98,13 +105,14 @@ export const setCopy = (id, copy) => { if (copy) copies.set(id, copy); else copi
 export async function copyOf(id) {
   const c = copies.get(id);
   if (!c) return null;
-  if (c.sha && c.sha !== await shaOf(c.text)) { if (copies.get(id) === c) copies.delete(id); return null; }
-  delete c.sha;
+  if (c.check && !(await holding(c.text, c.check))) { if (copies.get(id) === c) copies.delete(id); return null; }
+  delete c.check;
   return { ...c };
 }
 
 // ---------- the saves under way, noted on this device ----------
-/** @typedef {{ file: string, on: string, save: string, how: "ours" | "theirs", at: number }} Note */
+// store: the kind of the storage system the file is in, which one noted before notes said it lacks
+/** @typedef {{ store?: string, file: string, on: string, save: string, how: "ours" | "theirs", at: number }} Note */
 /** @returns {Note[]} */
 const notes = () => { try { const v = JSON.parse(localStorage.getItem(UNDER_WAY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 /** @param {Note[]} list */
@@ -184,6 +192,16 @@ export async function countingCopy(versions, copy) {
   } catch (e) { console.warn("the file's past versions were not read:", e); return { ...copy, sound: true }; }
 }
 
+// the file as it is now, of a store whose every save counts
+/** @param {PastVersions} versions @param {string} id @returns {Promise<Copy>} */
+async function asItIs(versions, id) {
+  const head = /** @type {string} */ ((await versions.revisions(id)).at(-1));
+  return { id, text: await versions.revision(id, head), version: null, head, sound: true };
+}
+// whether a file written is no more under the name and in the folder it was read in
+/** @param {Written} w @param {{ name: string, folder: string }} at */
+const strayed = (w, at) => (w.name !== undefined && w.name !== at.name) || (!!w.parents && !w.parents.includes(at.folder));
+
 // doc written over the file whose copy it was made from, and checked. at: the name and folder the file is to be found under;
 // space: how the file is indented
 /**
@@ -203,15 +221,26 @@ export async function putOver({ versions, writer, copy, doc, saving, onEdited, a
   const stamp = { on: copy.head, version: copy.version, save: saving.id };
   const text = stamped(doc, stamp, space);
   const noted = notes().find((n) => n.file === id && n.save === saving.id);
-  if (!noted) keepNotes([...notes(), { file: id, on: copy.head, save: saving.id, how: saving.how, at: Date.now() }]);
+  if (!noted) keepNotes([...notes(), { ...(versions.kind ? { store: versions.kind } : {}), file: id, on: copy.head, save: saving.id, how: saving.how, at: Date.now() }]);
   const settled = () => keepNotes(without(id, saving.id));
   /** @type {Written} */
   let w;
   // one the store refused is over; one it did not answer may be in the file all the same, and stays noted
-  try { w = await writer.replace(id, blob(text), { onEdited }).orThrow(); } catch (e) { if (refusalOf(e).kind !== "unknown") settled(); throw e; }
-  if (w.version == null || !w.head) { settled(); return { counts: true, copy: null, sha: w.sha ?? null }; }
-  const mine = w.head, sha = w.sha ?? null;
-  if (copy.version != null && w.version === copy.version + 1) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, sha }; }
+  try { w = await writer.replace(id, blob(text), { onEdited, over: copy.head }).orThrow(); } catch (e) {
+    const o = refusalOf(e);
+    if (o.kind !== "unknown") settled();
+    // the store holds a save made since: the change is to be made again on it
+    if (o.kind === "changed") return { counts: false, copy: await asItIs(versions, id) };
+    throw e;
+  }
+  if (w.over && w.head) {
+    settled();
+    if (at && strayed(w, at)) { await writer.replace(id, blob(copy.text), { onEdited, over: w.head }).orThrow(); return { counts: false, elsewhere: true }; }
+    return { counts: true, copy: { id, text, version: null, head: w.head, sound: true }, check: checkOf(w), sha: w.sha ?? null };
+  }
+  if (w.version == null || !w.head) { settled(); return { counts: true, copy: null, check: checkOf(w), sha: w.sha ?? null }; }
+  const mine = w.head, sha = w.sha ?? null, check = checkOf(w);
+  if (copy.version != null && w.version === copy.version + 1) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, check, sha }; }
   try {
     const past = versionsOf(versions, id);
     past.texts.set(copy.head, copy.text); past.texts.set(mine, text);
@@ -220,17 +249,17 @@ export async function putOver({ versions, writer, copy, doc, saving, onEdited, a
     const { last, counts } = await counting(ids, ids.indexOf(mine), past.text, copy.head);
     moved(copy.version == null ? null : w.version - copy.version, !counts);
     // a file renamed or moved since it was read is given back what it held
-    if (at && ((w.name !== undefined && w.name !== at.name) || (w.parents && !w.parents.includes(at.folder)))) {
+    if (at && strayed(w, at)) {
       const back = counts ? copy.text : await past.text(last);
       await writer.replace(id, blob(stamped(parsed(back) ?? {}, { ...stamp, on: last, version: null }, space)), { onEdited }).orThrow(); settled();
       return { counts: false, elsewhere: true };
     }
-    if (counts) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, sha }; }
+    if (counts) { settled(); return { counts: true, copy: { id, text, version: w.version, head: mine, sound: true }, check, sha }; }
     return { counts: false, copy: { id, text: await past.text(last), version: ids.at(-1) === mine ? w.version : null, head: last, sound: true } };
   } catch (e) {
     // written, and not known to count: it stays noted, and is looked at again as a study next opens
     console.warn("whether someone else saved the file meanwhile was not learned:", e);
-    return { counts: true, copy: null, sha, unsure: true };
+    return { counts: true, copy: null, check, sha, unsure: true };
   }
 }
 
@@ -277,12 +306,14 @@ export async function finishSaves(finish) {
   /** @type {string[]} */
   const wrote = [];
   for (const note of notes()) {
+    // another storage system's, finished as a study of that one opens
+    if (note.store && finish.versions.kind && note.store !== finish.versions.kind) continue;
     const look = async () => {
       if (!notes().some((n) => n.file === note.file && n.save === note.save)) return;
       const over = () => keepNotes(without(note.file, note.save));
       if (Date.now() - note.at > KEPT) return over();
       try { wrote.push(...await finished(note, finish)); over(); } catch (e) {
-        if (refusalOf(e).kind === "missing") over(); else console.warn("a save cut short was not finished:", e);
+        if (refusalOf(e).kind === "missing" && (note.store || !finish.versions.kind)) over(); else console.warn("a save cut short was not finished:", e);
       }
     };
     if (globalThis.navigator?.locks) await navigator.locks.request(lockOf(note.save), { ifAvailable: true }, async (free) => { if (free) await look(); }); else await look();

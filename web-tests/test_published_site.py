@@ -40,8 +40,8 @@ def test_every_study_ships_its_manifest_page_part_and_python():
         for d in (m.get('python') or {}).get('paths', []):
             for f in glob.glob(os.path.join(ROOT, base, d, '*.py')):
                 assert os.path.relpath(f, ROOT) in got, f
-        if 'driveThumbs' in m:
-            assert any(p.startswith(f'{base}/{m["driveThumbs"]}') for p in got)
+        if 'thumbs' in m:
+            assert any(p.startswith(f'{base}/{m["thumbs"]}') for p in got)
 
 
 def test_nothing_else_of_a_study_ships():

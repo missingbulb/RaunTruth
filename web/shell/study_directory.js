@@ -5,11 +5,11 @@
 "use strict";
 import { SETTINGS } from "../storage/study_root.js";
 import { STAGES } from "./stages.js";
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { Stage } from "./stages.js" */
 
-// a study the release lists (studies.json): root the store's id of its root folder, none for a study with none; stage null for
+// a study the release lists (studies.json): root the link to its root folder in its store, none for a study with none; stage null for
 // a study outside the stages
 /** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null }} ListedStudy */
 /** @typedef {{ title?: string, stage?: Stage, description?: string }} StudyValues */
@@ -53,13 +53,14 @@ export function valuesOf(doc) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 
-// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor signed out has none of them
+// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor its store does not know
+// (known, of a study's id) has none of them
 /**
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  * @returns {Directory}
  */
-export const usable = (copy, signedIn) => Object.fromEntries(Object.entries(copy).filter(([, e]) => signedIn || !e.signedIn));
+export const usable = (copy, known) => Object.fromEntries(Object.entries(copy).filter(([id, e]) => !e.signedIn || known(id)));
 
 // the listed studies with what the copy says over what the list does, by title
 /**
@@ -72,13 +73,13 @@ export function overlaid(listed, copy) {
     .sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
 }
 
-// whether the list names a study with a root that the copy has no entry for, or, for a visitor signed in, only one read signed out
+// whether the list names a study with a root that the copy has no entry for, or, for a visitor its store knows, only one read signed out
 /**
- * @param {ListedStudy[]} listed
+ * @param {Pick<ListedStudy, "id" | "root">[]} listed
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  */
-export const lacking = (listed, copy, signedIn) => listed.some((s) => s.root && (!copy[s.id] || (signedIn && !copy[s.id].signedIn)));
+export const lacking = (listed, copy, known) => listed.some((s) => s.root && (!copy[s.id] || (known(s.id) && !copy[s.id].signedIn)));
 
 // whether what a settings file says of a study differs from the copy's entry for it
 /**
@@ -96,7 +97,7 @@ export const listing = (root) => ({ folder: root, names: [SETTINGS] });
 // each root (listing), in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
 // file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
-/** @typedef {{ remote: Pick<typeof store, "file">, studies: RootedStudy[], answers: import("../storage/drive.js").NamedIn["named"], copy: Directory, signedIn: boolean }} DirectoryReading */
+/** @typedef {{ remote: Pick<Store, "file">, studies: RootedStudy[], answers: import("../storage/store_contract.js").NamedIn["named"], copy: Directory, signedIn: boolean }} DirectoryReading */
 /**
  * @param {DirectoryReading} reading
  * @returns {Promise<Directory>}

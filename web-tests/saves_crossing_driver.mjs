@@ -1,6 +1,8 @@
 // Has several devices save one study at the same time under Node, on an in-memory store answering each request at a moment a seed
 // picks, and prints what was lost as one JSON object for test_saves_crossing.py to judge.
-//   node web-tests/saves_crossing_driver.mjs SEED...
+//   node web-tests/saves_crossing_driver.mjs keeps|refuses SEED...
+// keeps: the store writes over whatever a file holds, and keeps what it held; refuses: it keeps nothing, and refuses a write made from
+// an older revision than the file is at, a file's sum its own kind and no version given.
 // Four devices, the last two of them tabs of one browser, each make saves with no regard for the others: every change names a thing of
 // its own, so all must be in the files at the end. A description and the study's name are saved only over what the device showed, so the
 // ones that went in must follow from one another, none written over unseen. In half the runs one tab is closed at any moment, and
@@ -40,27 +42,33 @@ console.info = () => {};
 const seeded = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const sha = (t) => createHash("sha256").update(t).digest("hex");
 
+// a file's sum as a store that gives no SHA-256 of it says it
+const blocks = (t) => "blocks:" + createHash("sha256").update(createHash("sha256").update(t).digest()).digest("hex");
+const [mode, ...seeds] = process.argv.slice(2), refuses = mode === "refuses";
 let runs = 0, copiesMade = 0;
 async function run(seed) {
   const roll = seeded(seed), its = `~${runs++}`, pick = (list) => list[Math.floor(roll() * list.length)];
   // every request waits its turn before it is done and again before its answer comes, the next to go on picked at random
   const turns = [];
   const turn = () => { const tab = inTab.getStore(); return new Promise((ok) => { turns.push({ tab, ok }); }); };
-  let n = 0, clashes = 0, jumps = 0;
+  let n = 0, clashes = 0, jumps = 0, refused = 0;
   const files = [], held = {};
   const add = (f) => { const g = { id: `id${n++}${its}`, version: 1, by: inTab.getStore(), revisions: [{ id: "r1", body: f.body }], ...f }; files.push(g); return g; };
   const of = (id) => files.find((f) => f.id === id), head = (f) => f.revisions.at(-1);
-  const item = (f) => ({ id: f.id, name: f.name, folder: false, modified: String(f.version).padStart(6, "0"), sha: sha(head(f).body), version: f.version, head: head(f).id });
+  const said = (f) => ({ ...(refuses ? { sha: null, check: blocks(head(f).body), version: null } : { sha: sha(head(f).body), version: f.version }), head: head(f).id });
+  const item = (f) => ({ id: f.id, name: f.name, folder: false, modified: String(f.version).padStart(6, "0"), ...said(f) });
   const asked = (f) => async (...a) => { await turn(); const v = f(...a); await turn(); return v; };
   const reader = {
     all: asked((folder) => files.filter((f) => f.parent === folder).map(item)), named: asked((folder, names) => files.filter((f) => f.parent === folder && names.includes(f.name)).map(item)),
     text: asked((id) => head(of(id)).body), exists: asked((id) => !!of(id)),
-    revisions: asked((id) => { jumps++; return of(id).revisions.map((r) => r.id); }), revision: asked((id, rev) => { clashes++; return of(id).revisions.find((r) => r.id === rev).body; }),
+    revisions: asked((id) => { jumps++; return (refuses ? of(id).revisions.slice(-1) : of(id).revisions).map((r) => r.id); }), revision: asked((id, rev) => { clashes++; return of(id).revisions.find((r) => r.id === rev).body; }),
   };
-  const answer = (f) => ({ id: f.id, name: f.name, parents: [f.parent], sha: sha(head(f).body), version: f.version, head: head(f).id });
+  const answer = (f) => ({ id: f.id, name: f.name, parents: [f.parent], ...said(f) });
   const writer = answering({
     create: async (parent, name, blob) => { const body = await blob.text(); return asked(() => answer(add({ parent, name, body })))(); },
-    replace: async (id, blob) => { const body = await blob.text(); return asked(() => { const f = of(id); f.version++; f.revisions.push({ id: `r${f.revisions.length + 1}`, body, by: inTab.getStore() }); return answer(f); })(); },
+    replace: async (id, blob, { over } = {}) => { const body = await blob.text(); return asked(() => { const f = of(id);
+      if (refuses && over && over !== head(f).id && body !== head(f).body) { refused++; throw Object.assign(new Error("the file has moved on"), { movedOn: true }); }
+      f.version++; f.revisions.push({ id: `r${f.revisions.length + 1}`, body, by: inTab.getStore() }); return { ...answer(f), ...(refuses && over ? { over: true } : {}) }; })(); },
     share: async (id) => asked(() => { of(id).version++; })(), ours: async () => true,
   });
   const root = `ROOT${its}`, F = `F${its}`, image = (id, k) => ({ id, name: `${id}.tif`, folder: F, path: ["Data"], size: 1, sha: id, modified: null, n: k, tags: [] });
@@ -171,14 +179,14 @@ async function run(seed) {
   }
   const numbers = (indexed().images ?? []).map((i) => i.n);
   if (new Set(numbers).size !== numbers.length) wrong.push(`two images have one number: ${numbers}`);
-  return { wrong: wrong.map((w) => `seed ${seed}: ${w}`), strangers, clashes, jumps, saves: acts.length + says.title.length + says.description.length, closed: !!closing?.tab.closed, left: [...kept].filter(([k]) => k.startsWith(its)).length };
+  return { wrong: wrong.map((w) => `seed ${seed}: ${w}`), strangers, clashes, jumps, refused, saves: acts.length + says.title.length + says.description.length, closed: !!closing?.tab.closed, left: [...kept].filter(([k]) => k.startsWith(its)).length };
 }
 
-const all = { runs: 0, saves: 0, clashes: 0, jumps: 0, strangers: 0, closed: 0, left: 0, wrong: [] };
-for (const seed of process.argv.slice(2).map(Number)) {
-  const got = await run(seed).catch((e) => ({ wrong: [`seed ${seed}: ${e?.stack ?? e}`], clashes: 0, jumps: 0, strangers: 0, saves: 0, closed: false, left: 0 }));
+const all = { runs: 0, saves: 0, clashes: 0, jumps: 0, refused: 0, strangers: 0, closed: 0, left: 0, wrong: [] };
+for (const seed of seeds.map(Number)) {
+  const got = await run(seed).catch((e) => ({ wrong: [`seed ${seed}: ${e?.stack ?? e}`], clashes: 0, jumps: 0, refused: 0, strangers: 0, saves: 0, closed: false, left: 0 }));
   all.runs++; all.wrong.push(...got.wrong);
-  for (const k of ["saves", "clashes", "jumps", "strangers", "left"]) all[k] += got[k];
+  for (const k of ["saves", "clashes", "jumps", "refused", "strangers", "left"]) all[k] += got[k];
   all.closed += got.closed ? 1 : 0;
 }
 console.log(JSON.stringify(all));

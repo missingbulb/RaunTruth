@@ -93,7 +93,7 @@ nobody has decided: what the page does there is not a requirement yet.
   own (`drive.appdata`). One file (`web/shell/google_settings.js`) finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
   sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store
-  (`web/storage/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  (`web/storage/systems/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
   writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
   `storage-vocabulary-in-its-home`.
   </details>
@@ -156,7 +156,11 @@ nobody has decided: what the page does there is not a requirement yet.
   study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
   overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
   (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
-  its own asking for another click or a Renew sign-in button. Test: `web-tests/test_sign_in_again_page.py`.
+  its own asking for another click or a Renew sign-in button.
+
+  Changed by the owner on 2026-12-30: the page's start asks only where the study on show has a root to read. The
+  Image Viewer has none, so it opens with no overlay, and the click that opens from the store renews the sign-in.
+  Test: `web-tests/test_sign_in_again_page.py`.
   </details>
 
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
@@ -1277,7 +1281,7 @@ nobody has decided: what the page does there is not a requirement yet.
   opened before in the study, how long since, as the image selector says it (`req/shell/load/selector`). Thumbnails are
   never read from Drive's files, which answers a burst of reads by refusing the browser for a while, the next image
   included: a TIFF's picture comes from its folder's previews file (`req/shell/drive/previews`); a study may ship
-  ready-made thumbnails (its `driveThumbs`), fetched for the rows in view and the next 10 below them, more as the user
+  ready-made thumbnails (its `thumbs`), fetched for the rows in view and the next 10 below them, more as the user
   scrolls; a row scrolled past before its turn is not fetched. Each thumbnail lands in its own row whatever order they
   arrive in. One fetched stays for the page's life: closing the dialog stops the rest, and reopening it shows those at
   once and fetches what the rows in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from
@@ -1403,8 +1407,14 @@ nobody has decided: what the page does there is not a requirement yet.
   deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
   the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
   more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
-  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
-  approved it:
+  saved between, only the file's details changed; else someone saved, and it is dealt with.
+
+  A storage system that refuses a write made from an older revision is handed that revision with each save instead,
+  and one it refuses is the clash. The storage layer hides which of the two a system does. Set by the owner on
+  2026-12-30: "Use the refusal but the storage system API should help Consumer code. To ignore the difference between
+  the storage systems. That's a goal for the abstraction."
+
+  By file, as the owner approved it:
 
   - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
     nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
@@ -1492,7 +1502,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-10. One storage layer (`web/storage/storage.js`) is the page's only way to the study's
-  files, images included, and one file under it (`web/storage/drive.js`) alone talks to Google Drive, the file the tests
+  files, images included, and one file under it (`web/storage/systems/drive.js`) alone talks to Google Drive, the file the tests
   fake Drive's answers for. The sign-in and the user's own settings file are another provider, not this layer
   (`req/shell/account/sign-in`), though that file is kept in Drive. The layer decides, per kind of file, where an answer
   comes from:
@@ -1518,6 +1528,28 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_root.py`.
   </details>
 
+- `req/shell/drive/systems` A study is on the storage system its root link belongs to; Google Drive is the first.
+  <details>
+
+  Set by the owner on 2026-12-30, before Dropbox is added (`dev/requirements/storage-systems-design.md` on its
+  pull request). Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
+  (`web/storage/systems/list.js`); a link says which system it belongs to, and so does an image's source. Each
+  has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
+  storage system's (`req/shell/account/settings-apart`).
+
+  A study lives in one system. Everything a page asks for its study goes to that study's system
+  (`web/storage/study_store.js`), and a study of another system chosen in the switcher comes in on a page
+  loaded anew, so one page never serves two. The site lists studies of every system: the switcher asks each
+  study's own system about it, and only that one.
+
+  The owner asked that each system "answer a few questions about those limitations and throttlings": the
+  contract holds them as `facts`: what someone not connected may do, whose allowance a listing, a download and a
+  write use up, how a refusal is told, how long to wait and what stops meanwhile, and how names, ids and writes
+  behave. Each answer says where it comes from and on what day, or that it is not known, with the cautious
+  answer the page goes by. A question left unanswered fails the type check. Test:
+  `web-tests/test_storage_systems.py`. Check: `storage-system-behind-registry`.
+  </details>
+
 - `req/shell/drive/throttle` When Google throttles the site's Drive downloads, the Drive dialog says so and waits 15 minutes.
   <details>
 
@@ -1530,6 +1562,40 @@ nobody has decided: what the page does there is not a requirement yet.
   the page does not end it. An image kept on this device (`req/shell/drive/kept-images`) still opens, from the device. When
   the countdown ends, the notice goes and the dialog lists its link again. Test:
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
+  </details>
+
+- `req/shell/drive/traffic` What a visit asks of a study's storage system is counted for each system side by side,
+  and nothing is asked twice without a reason.
+  <details>
+
+  Set by the owner on 2026-12-30: "There needs to be a way to examine that our storage access patterns fit all of the
+  storage systems." One visit, from opening a study to its Study Setup, is made on a study in each system;
+  `web-tests/store_traffic.json` says the most requests each step may make there, and the reason for each read asked
+  again with nothing written between. A system where one listing answers several questions answers those of one act of
+  the person's from it, but a read that must see what is there now. The systems' fakes turn away a request the
+  site was not approved to make. Test: `web-tests/test_store_traffic.py`.
+  </details>
+
+- `req/shell/dropbox` A study, and an image opened by its link, may be in Dropbox as well as in Google Drive.
+  <details>
+
+  Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
+  (`req/shell/drive/systems`), and Google stays who the person is and what keeps their settings
+  (`req/shell/account/settings-apart`). What the page does for a study is the same in both: the store answers for
+  what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
+  has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
+  person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
+  <details>
+
+  Set by the owner on 2026-12-30. Dropbox answers nobody unknown, a public link's reader included, so its reader
+  connects an account once. Connecting opens Dropbox's window in the person's click; the window comes back to
+  `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
+  alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
+  (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
@@ -3131,11 +3197,17 @@ nobody has decided: what the page does there is not a requirement yet.
   may open the study (`web-tests/test_idle_view_page.py`).
 
   Set by the owner on 2026-11-04. A study's `files.from` lists where it opens images from, `local` (this
-  computer) and `drive` (Google Drive), and every study lists at least one. The Image Viewer, which makes no
+  computer) and `store` (its storage system, Google Drive), and every study lists at least one. The Image Viewer, which makes no
   ground truth, opens from both; a study whose images and ground truth live in
   Drive, from Google Drive alone, with no way to a file on the computer. Corrected by the owner on 2026-11-04: the
   Image Viewer is the only study that may use local files, not one limited to them. Where Load reads from is no
-  setting of the user's. Test: `web-tests/test_image_line_page.py`.
+  setting of the user's.
+
+  Set by the owner on 2026-12-30: a study that opens from one place has one button, bearing that place's logo; one
+  that opens from more has a drop-down on it, listing each place with its logo, the button itself opening from the
+  first. So the Image Viewer's button is Google Drive's, and its drop-down lists every storage system the site has
+  and this computer; a study with a root lists its own system alone, so it has no drop-down
+  (`req/shell/drive/systems`). Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_systems.py`.
   </details>
 
 - `req/shell/load/recents-tip` A tip bubble points at the image selector when an image opened from Drive is one of the recent ones.
@@ -3149,7 +3221,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_drive_cache_page.py`.
   </details>
 
-- `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; the computer's button where the study opens local files; and Drive's button.
+- `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; and the store's button, with a drop-down where the study opens from more than one place.
   <details>
 
   Set by the owner on 2026-11-04, in place of Load and its dropdown (`req/shell/load/from`). The Image box's first
@@ -3172,9 +3244,10 @@ nobody has decided: what the page does there is not a requirement yet.
   file, never a copy (set by the owner on 2026-11-04); a file moved, deleted or refused says so and opens nothing.
   The browser keeps such a reference only where it lets a page choose files itself (Chrome and Edge); in any
   other the list holds the images from Drive alone. With none opened yet the selector says so. At the line's right,
-  where the study opens local files, a button bearing a computer opens the computer's own file chooser; last, a
-  button bearing Drive's logo opens the Open Image dialog (`req/shell/drive/dialog`), offline too. Until an image is open, the selector, or when it lists nothing the
-  computer's button, else Drive's, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
+  a button bearing the store's logo, with a drop-down where the study opens from more than one place
+  (`req/shell/load/from`), whose This computer opens the computer's own file chooser; the button
+  opens the Open Image dialog (`req/shell/drive/dialog`), offline too. Until an image is open, the
+  selector, or when it lists nothing the store's button, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
   on 2026-11-24: the line holds no Unload button, so its controls stand where they stood before the image; the box's
   header carries "Unload image" (`req/shell/load/button`). The selector's list
   is as wide as the selector at least, and wider where a name or a place needs it, up to 480px (set by the owner
@@ -4126,7 +4199,7 @@ nobody has decided: what the page does there is not a requirement yet.
   shell fills in where a study leaves it out, in `complete()` (`web/storage/study_layout.js`, the lab's copy
   `lab/study_layout.py`), and so for the page, the build and the lab alike: `phases`, for a study that runs Python,
   the steps the layout file's `defaults` name (Run algorithm, then Review all items), and none for one that does not;
-  `files.from`, `drive` for a study with a root and `local` and `drive` for one without; `summary.mask`, false;
+  `files.from`, `store` for a study with a root and `local` and `store` for one without; `summary.mask`, false;
   `python.wheels`, none; each action's `kind`, `press`, and `legend`, false; each toggle of the Model menu, on; each
   measure that names no `path`, counting the list of its own `key`; and each tip that retires on keys, needing a
   keyboard. The status line's words while Python installs, loads, opens an image and runs are the shell's (`progress`
@@ -5973,6 +6046,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-30. A channel's name is typed in its control, in the name's own place, and its
   description alone in the field under it. Unnamed, the field offers what the channel is called without a name, its
   colour; emptied, the study names it nothing. A description, as it is typed, puts the (?) by the name.
+  Enter saves the field in every browser, Safari's included, which gives Enter to the names the field offers.
 
   Changed by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Each channel has a block of its own: its control,
   then its name and description, which the control shows as they are typed. A line under the title says that these

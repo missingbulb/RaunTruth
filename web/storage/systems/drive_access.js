@@ -2,8 +2,9 @@
 // Google is asked for, the steps of the sign-in's guide that explain them, why renewing them flashes a window, and
 // Google's picker, which gives the site its per-file permission. The sign-in takes all of it as its access (web/shell/account.js).
 "use strict";
-import { html } from "../base/dom.js";
-import { shot, IFUNPLAY } from "../base/guide_shots.js";
+import { html } from "../../base/dom.js";
+import { shot, IFUNPLAY } from "../../base/guide_shots.js";
+/** @import { StoreAccess } from "../store_contract.js" */
 
 // reads the user's Drive (req/shell/drive/credentials), and Google's per-file permission (req/shell/data/drive-access)
 const READ = "https://www.googleapis.com/auth/drive.readonly";
@@ -68,9 +69,9 @@ const FLICKER_WHY = [
   "A new key can only come from Google's own window, opened by one of your clicks, so it flashes open and closes by itself.",
 ];
 
+/** @type {StoreAccess} */
 export const driveAccess = {
   read: READ, write: WRITE, steps: STEPS, why: FLICKER_WHY, pickGuide: PICK_GUIDE, pick,
   // what this device keeps of it beside the sign-in, as the Storage tab says it
   kept: "what was last read from Drive as them: the studies they may open, their roles, each study's stage, settings and file ids",
 };
-/** @typedef {typeof driveAccess} StoreAccess */

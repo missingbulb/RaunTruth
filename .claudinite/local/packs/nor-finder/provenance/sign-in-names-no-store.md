@@ -5,3 +5,6 @@
   permissions, picker and settings file had gathered.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** a declared line check on that one file.
+
+## 2026-12-30 · reworded · the fix names Drive's access file in its new folder
+- **Reason:** the file moved.

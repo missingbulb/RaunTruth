@@ -188,10 +188,10 @@ def test_a_study_names_files_that_exist(path):
         assert re.search(r'/folders/[\w-]{10,}', m['root']), m['root']
     # req/shell/load/from: where it opens images from, its own or the shell's default (req/shell/study/defaults)
     places = m['files'].get('from')
-    assert isinstance(places, list) and places and set(places) <= {'local', 'drive'}, 'files.from lists where the study opens images from: local, drive or both'
+    assert isinstance(places, list) and places and set(places) <= {'local', 'store'}, 'files.from lists where the study opens images from: local, store or both'
     assert 'local' not in places or 'root' not in m, 'only the Image Viewer, outside the stages, opens files from this computer'
-    if 'driveThumbs' in m:
-        assert os.path.isdir(os.path.join(base, m['driveThumbs']))
+    if 'thumbs' in m:
+        assert os.path.isdir(os.path.join(base, m['thumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;
     # required of every study a person can open, every one under studies/
     assert os.path.isfile(os.path.join(base, m['icon'])), m['icon']
@@ -451,7 +451,8 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
+    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 
+                                             'root': 'https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing'},
                                             {'id': 'mine', 'title': 'My Own', 'icon': icon, 'stage': None},
                                             {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon, 'stage': None}]
 

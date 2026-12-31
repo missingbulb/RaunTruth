@@ -3,22 +3,22 @@
 // unfolding on hover and while one needs watching; their numbers rolling to each new value; and the meters of what this tab downloads and how
 // busy its threads are. It needs of the shell the store's count of bytes received, what the page keeps and Python's state.
 "use strict";
-import { store as remote } from "../storage/storage.js";
 import { every } from "../base/pacing.js";
 import { redraw, replaceChanged } from "../base/redrawn.js";
 
 /** @import { Query } from "../shell/page.js" */
+/** @import { Store } from "../storage/storage.js" */
 /**
  * @typedef {{ $: Query, storageTab: (fresh: boolean) => unknown, ramList: () => void, readJSON: <T>(key: string, fallback: T) => unknown,
  *   RESOURCES: string, writeJSON: (key: string, value: unknown) => void, memoryNow: () => { total: number | null },
- *   still: () => boolean, sizeText: (n: number) => string,
+ *   remote: Store, still: () => boolean, sizeText: (n: number) => string,
  *   entry: (name: string, what: string, size: string, within?: boolean) => HTMLElement }} ResourcesDeps
  * @typedef {"storage" | "memory" | "network" | "cpu"} UsageTab
  * @typedef {{ id: string, bytes: number }} SwPage
  */
 /** @param {ResourcesDeps} shell */
 export function statusResources(shell) {
-  const { $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry } = shell;
+  const { $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry } = shell;
   // ---------- the resources dialog: storage, memory, network and CPU, a tab each ----------
   /** @type {UsageTab | null} */
   let usageTab = null;

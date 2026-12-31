@@ -13,10 +13,11 @@ import { reapply } from "../formats/save_policy.js";
 import { lookSetOf } from "../formats/looks.js";
 import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
+import { checkOf } from "./contents_check.js";
 import { TRIES, beginSave, leaveFile, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
-/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./drive.js" */
+/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./store_contract.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
 /**
@@ -34,13 +35,13 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * An entry of a folder's listing, as a root is read by
- * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null } & Seen} ListedItem
+ * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null, check?: string | null } & Seen} ListedItem
  */
 /**
  * What reads a study's root
  * exists(id): whether a file the page read by its id is still there, not in the store's bin; revisions(id), revision(id, revision): a
  * file's past versions, and what it held then; held: the reads are of the copies the visit holds
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, kind?: string, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
  */
 /**
  * fresh: the same reads past what the storage layer keeps
@@ -48,7 +49,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
+ * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
@@ -140,7 +141,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /** @typedef {{ add?: readonly string[], drop?: readonly string[], onEdited: Reapply }} FoldersChange */
 /**
  * A folder's previews file as a listing gives it
- * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null }} ListedPreviews
+ * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null, check?: string | null }} ListedPreviews
  */
 /**
  * A save asked for: guard false for one that answers "not ours" rather than fail where the page did not make the settings file;
@@ -154,7 +155,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The store's reads a root is read through (the storage layer)
- * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, name?(id: string): Pending<ReadOutcome<string>>, revisions?(id: string): Pending<ReadOutcome<string[]>>, revision?(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>> }} ReadingStore
+ * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, kind?: string, name?(id: string): Pending<ReadOutcome<string>>, revisions?(id: string): Pending<ReadOutcome<string[]>>, revision?(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>> }} ReadingStore
  */
 /**
  * The store a study's place is in (the storage layer)
@@ -513,7 +514,7 @@ async function readForSave(reader, root) {
     let apart = false;
     for (const f of items) {
       const text = f.id === was.file || f.id === was.indexFile ? texts.get(f.id) : undefined;
-      if (text === undefined || !f.head || !f.sha) continue;
+      if (text === undefined || !f.head || !checkOf(f)) continue;
       const copy = await copyFrom(f, text);
       if (copy) copies.set(f.id, copy); else apart = true;
     }
@@ -539,7 +540,7 @@ async function readHeld(root, { from = new Map(), asking } = {}) {
     for (let k = 0; !copy && asking && k < TRIES; k++) {
       items = await asking.all(root); text = await asking.text(index);
       const entry = items.find((f) => f.id === index);
-      if (!entry?.head || !entry.sha) break;
+      if (!entry?.head || !checkOf(entry)) break;
       copy = await copyFrom(entry, text);
     }
     if (copy) copies.set(index, copy);
@@ -639,6 +640,9 @@ async function saveNow(batch) {
     for (const it of batch) it.fail(e);
   } finally { saving.end(); }
 }
+// a new file of the root, or null where someone else made it meanwhile, in a store that holds one of a name
+/** @param {RootWriter} writer @param {string} root @param {string} name @param {Blob} blob */
+const created = (writer, root, name, blob) => writer.create(root, name, blob, { again: true }).orThrow().catch((e) => { if (refusalOf(e).kind === "changed") return null; throw e; });
 // The files written from the document a save made of what the root held (was), and read()'s answer from what was written; "crossed"
 // where one of them does not count, its copy and owed then told what to make the save again on; "gone" where the settings file was
 // renamed, moved or, written from a copy (held), deleted
@@ -669,7 +673,8 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
     indexBody = JSON.stringify(doc, null, 1);
     if (indexFile) await over(indexFile, doc);
     else {
-      const made = await writer.create(root, IMAGES, new Blob([indexBody], { type: "application/json" })).orThrow();
+      const made = await created(writer, root, IMAGES, new Blob([indexBody], { type: "application/json" }));
+      if (!made) return "gone";
       indexFile = made.id; keepCopy(made, indexBody); await shared(writer, root, indexFile);
       items.push({ id: indexFile, name: IMAGES, folder: false });
     }
@@ -691,7 +696,8 @@ async function write({ reader, writer, root, was, copies, doc: changedDoc, befor
     }
   } }
   else {
-    const made = await writer.create(root, SETTINGS, json(doc)).orThrow();
+    const made = await created(writer, root, SETTINGS, json(doc));
+    if (!made) return "gone";
     file = { id: made.id, name: SETTINGS, folder: false }; keepCopy(made, JSON.stringify(doc, null, 1));
     madeBy(writer).set(file.id, true); items.push(file);
   }
@@ -719,10 +725,10 @@ export async function finishCutShort(reader, writer) {
 /** @param {"previews" | "summaries" | "preview_shas"} key @returns {(root: string, folder: string, id: string) => void} */
 const learn = (key) => (root, folder, id) => { const now = learned.get(root) ?? {}; learned.set(root, { ...now, [key]: { ...now[key], [folder]: id } }); };
 export const nameSummary = learn("summaries");
-// sha: the previews file's SHA-256 where known, kept by the file's id, by which a page that lists no folder knows its kept copy
+// check: what the store says of the previews file's contents (contents_check.js), where known, kept by the file's id, by which a page that lists no folder knows its kept copy
 const previewsId = learn("previews"), previewsSha = learn("preview_shas");
-/** @type {(root: string, folder: string, id: string, sha?: string | null) => void} */
-export const namePreviews = (root, folder, id, sha) => { previewsId(root, folder, id); if (sha) previewsSha(root, id, sha); };
+/** @type {(root: string, folder: string, id: string, check?: string | null) => void} */
+export const namePreviews = (root, folder, id, check) => { previewsId(root, folder, id); if (check) previewsSha(root, id, check); };
 
 // The folders a new study's root must hold, by id, null where it holds none: its Data and Literature, found by name in items, its listing
 /** @type {(items: readonly ListedItem[]) => { data: string | null, literature: string | null }} */
@@ -965,7 +971,7 @@ export const writeIndex = (set) => answered(indexWrite(set).then((w) => { if (w 
 const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, names) => r.named(folder, names).orThrow(), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS).orThrow()).bytes),
   bytes: async (id) => (await r.file(id, PREVIEWS).orThrow()).bytes, publicly: (id) => r.publicly(id).orThrow(),
   guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS).orThrow(); },
-  ...(r.revisions && r.revision ? { revisions: (id) => /** @type {NonNullable<ReadingStore["revisions"]>} */ (r.revisions)(id).orThrow(),
+  ...(r.revisions && r.revision ? { kind: r.kind, revisions: (id) => /** @type {NonNullable<ReadingStore["revisions"]>} */ (r.revisions)(id).orThrow(),
     revision: async (id, rev) => new TextDecoder().decode(await /** @type {NonNullable<ReadingStore["revision"]>} */ (r.revision)(id, rev).orThrow()) } : {}),
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
@@ -1036,14 +1042,14 @@ export function studyPlace(remote, manifest, { hiddenTags = false } = {}) {
     async previewsOf(folder, { fresh = false, listed } = {}) {
       try {
         const s = await settings({ fresh }), id = s?.previewFiles?.[folder];
-        if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false, sha: s.previewShas?.[id] ?? null };
+        if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false, check: s.previewShas?.[id] ?? null };
         const found = listed?.find((f) => !f.folder && f.name.toLowerCase() === PREVIEWS.toLowerCase()) ?? null;
-        if (found) namePreviews(/** @type {string} */ (root()), folder, found.id, found.sha);
+        if (found) namePreviews(/** @type {string} */ (root()), folder, found.id, checkOf(found));
         return found;
       } catch (e) { console.warn("the study's previews could not be found:", e); return undefined; }
     },
     // the ids of a data folder's previews file and model summary, for the next ordinary write of the settings file to name
-    namePreviews: (/** @type {string} */ folder, /** @type {string} */ id, /** @type {string | null | undefined} */ sha) => namePreviews(/** @type {string} */ (root()), folder, id, sha),
+    namePreviews: (/** @type {string} */ folder, /** @type {string} */ id, /** @type {string | null | undefined} */ check) => namePreviews(/** @type {string} */ (root()), folder, id, check),
     nameSummary: (/** @type {string} */ folder, /** @type {string} */ id) => nameSummary(/** @type {string} */ (root()), folder, id),
     // what was written into the root or beside its images, read afresh next time
     forgetPreviews() { if (root()) forget(/** @type {string} */ (root())); },
