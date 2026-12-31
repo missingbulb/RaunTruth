@@ -107,7 +107,9 @@ nobody has decided: what the page does there is not a requirement yet.
   owner on 2026-11-02, **Kept on this device only**: every other setting the page keeps here, the
   shell's and the study on show's, each with its size and a tick to clear to forget it, and a link
   that clears them all, since the Storage tab no longer lists them (`req/shell/storage/manage`). Save writes what changed,
-  the theme at once, and when signed in saves the user's settings file; Cancel changes nothing. Test:
+  the theme at once, and when signed in saves the user's settings file; Cancel changes nothing. Set by the owner on
+  2026-12-31, the header's switch between dark and light goes back to following the system when it lands on what the
+  system uses anyway. Test:
   `web-tests/test_account_page.py`.
   </details>
 
@@ -3608,8 +3610,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-31. OneDrive makes a link for one audience and deletes it, and never changes it to
   another, so a new link is a new address and the study is known by the old one. The link the study is found by
-  is not taken off here, and Study Setup says why, with an email that sends us the new one. A link made here for a study found by another is shown with an email
-  that sends us its address; Add my Study puts it in place of the one pasted. This is not made smoother, on purpose.
+  is not taken off here, and Study Setup says why, with an email that sends us the new one. A link made here for a study
+  found by another is shown with an email that sends us its address; Add my Study puts it in place of the one pasted.
+  This is not made smoother, on purpose: the owner means the coming work on how studies are found to replace both
+  lines and their emails (2026-12-31).
 
   OneDrive tells whom a folder is shared with to its owner alone; to anyone else Study Setup says so, and offers no Fix
   for a link they are not told of; a row whose sharing could not be read never says OK. Test: `web-tests/test_onedrive_setup_saga.py`.

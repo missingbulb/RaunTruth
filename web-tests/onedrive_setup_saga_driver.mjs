@@ -38,7 +38,7 @@ await shot(page, shots, "pictures");
 await people(page);
 let now = await shown(page);
 check(now.all.includes(ADA) && now.all.includes(BO), "People & sharing names who the folder is shared with in OneDrive", now.all);
-check(!now.fixes.length && /found by this very link/.test(now.refused), "the link the study is found by is not taken off here, and the page says why", now);
+check(!now.fixes.length && /find the study by this link/.test(now.refused), "the link the study is found by is not taken off here, and the page says why", now);
 check(now.send.startsWith("mailto:ariel@rauntruth.com") && /New link:/.test(decodeURIComponent(now.send)), "and gives the email that sends its new link", now.send);
 await page.click("#sharing-corrections details.sharing-how summary");
 await shot(page, shots, "address");

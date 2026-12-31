@@ -541,7 +541,7 @@ function oneDriveOn(client) {
       apart: isLink, narrows: false,
       link: (_kind, id) => (isLink(id) ? id : known.get(id)?.webUrl ?? linkOver(id) ?? "https://onedrive.live.com/"), check: "Check its sharing in OneDrive", open: "Open its sharing in OneDrive",
       refused: "OneDrive did not let this site change it: change it there, with the link above.",
-      address: "The study is found by this very link, so it cannot be taken off here. In OneDrive, make a link for the people you choose, send it to us as the study's new link, then take this one off.",
+      address: "We find the study by this link. In OneDrive, make one for the people you choose, send it to us, then remove this one.",
       partial: "OneDrive tells only the folder's owner whom else it is shared with.",
       general: { link: { name: "Anyone with the link", view: "Anyone with the link can view", edit: "Anyone with the link can edit", viewer: "Can view", editor: "Can edit" },
         named: { name: "People you choose", says: "Only the people you choose can open the link" } },

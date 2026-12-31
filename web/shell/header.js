@@ -24,14 +24,13 @@ export function headerPopups($) {
 
 /** @param {{ $: Query, signIn: { changed(key: string): void } }} deps */
 export function header({ $, signIn }) {
-  function theme() {
-    const set = document.documentElement.dataset.theme;
-    return set || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  }
+  const computers = () => (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   $("#theme").onclick = () => {
-    const t = theme() === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem(THEME, t); } catch { /* private mode: lasts for this page only */ }
+    const page = document.documentElement, t = (page.dataset.theme || computers()) === "dark" ? "light" : "dark";
+    // what the computer uses anyway is no choice of its own: the page follows the computer again
+    const follows = t === computers();
+    if (follows) delete page.dataset.theme; else page.dataset.theme = t;
+    try { if (follows) localStorage.removeItem(THEME); else localStorage.setItem(THEME, t); } catch { /* private mode: lasts for this page only */ }
     signIn.changed(THEME);
   };
   // a dropdown closes when the user clicks anywhere else
