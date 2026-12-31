@@ -1,0 +1,313 @@
+// A study's 3D drawing over the stack, sent by TestStudy's logic from its worker in the sandbox (req/shell/study/sandbox/drawings/gltf,
+// /picking, /voxels, /view-changes, in web/study/sandboxed_stack.js and web/study/image/model3d.js), on the study page: a point
+// drawn at a voxel lies on it at every turn; a click gives the element's name; a file with anything of its own is
+// refused whole, and so is each message its library would not send; a text beside an element is only text; the logic has every voxel, marks some, and hears of the
+// colouring by depth and not of the spacing; and three.js is asked for only once there is something to draw.
+//   node web-tests/model3d_driver.mjs [SHOT_DIR]
+// How it works: TestStudy's logic is served with lines added that do what the test says in a key of its view state, and
+// that runs where a study's does, in the worker of the sandbox's own frame; what is drawn is read off the two canvases,
+// the ray-caster's and the drawing's, copied to one that can be read, and where its light sits compared; the
+// view is turned by its own camera's fields.
+import { check, expecting, idle, image, look, openFromDrive, shot, testStudyFile, until, viewDrawn, world } from "./world.mjs";
+import { pw, launch } from "./harness.mjs";
+import { EARLY } from "./early_messages.mjs";
+import { SOFTWARE_3D } from "./engine.mjs";
+import { serveSite } from "./site_server.mjs";
+
+const [shots] = process.argv.slice(2);
+// one red ball of voxels in the dark, about the middle of the voxel BALL, and in the other channel each voxel its own number
+const W = 64, H = 48, Z = 12, BALL = [44, 14, 8];
+const ball = (x, y, z) => (Math.hypot(x - BALL[0], y - BALL[1], z - BALL[2]) < 1.8 ? 255 : 0), counted = (x, y, z) => (x * 7 + y * 31 + z * 101) % 251;
+const stack = (name) => image.tiff(name, { width: W, height: H, planes: 2 * Z, bps: 1, resolution: [[1, 1], [1, 1]],
+  value: (k, x, y) => (k % 2 ? counted : ball)(x, y, k >> 1), description: `ImageJ=1.54f\nimages=${2 * Z}\nchannels=2\nslices=${Z}\nhyperstack=true\nunit=micron\n` });
+const STACK = stack("stack.tif"), OTHER = stack("other.tif");
+// a voxel's middle, in the stack's pixels and slices
+const middle = ([x, y, z]) => [x + 0.5, y + 0.5, z];
+
+// what TestStudy's logic does as told, by the key `order` of its view state, and what it says back in `heard`
+// (`says` sends a message past the library the sandbox gives a study, on the port it keeps for itself)
+const LOGIC = `let port; const send = MessagePort.prototype.postMessage;
+MessagePort.prototype.postMessage = function (...a) { port = this; return send.apply(this, a); };
+${testStudyFile("web/logic.js")}`
+  .replace("counted: null };", "counted: null, order: null, heard: null, looks: [] };")
+  .replace('"page.image"]', '"page.image", "study.order"]')
+  .replace("  const w = shell.watched;\n", (m) => `${m}
+  const { stack } = shell, layers = {}, looks = [];
+  const layer = (o) => (layers[o.layer] ??= stack.layer(o.layer, o.kind ?? "model"));
+  const file = ({ elements }) => elements && shell.glb(elements.map(({ line, radius, ...e }) => (line ? { ...e, ...shell.tube(line, line.map(() => radius), { sides: 16 }) } : e)));
+  const does = {
+    draw(o) { layer(o).whole(file(o)); },
+    patch(o) { layer(o).patch(file(o), o.gone); },
+    raw(o) { layer(o).whole(o.bytes.slice().buffer); },
+    file(o) { return new Uint8Array(file(o)); },
+    light(o) { stack.light(o.names); },
+    async voxels(o) { const a = stack.voxels(o.c), b = stack.voxels(o.c); return { bytes: await a, one: (await a) === (await b) }; },
+    show(o) { stack.show(o.bytes, o.side); },
+    says(o) { for (const m of o.messages) port.postMessage(m); },
+    colours(o) { return o.z.map((z) => stack.colourAt(z)); },
+  };
+  stack.watch((what) => { looks.push(what === "depth" ? stack.depth : stack.now); w.set({ looks: [...looks] }); });
+  w.watch("order", (s) => s.study.order, async (o) => { if (o) w.set({ heard: { n: o.n, said: await does[o.do](o) } }); });
+`);
+
+const { origin, server } = await serveSite({
+  "/web/worker.js": () => `${EARLY}postMessage({ type: "ready", info: {} });
+onmessage = ({ data: m }) => { if (m.type === "study") postMessage({ type: "ready", info: {} }); else if (m.type === "open") postMessage({ type: "held" }); };`,
+  "/web/vendor/wheels.json": "[]",
+});
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withoutGoogleClient();
+w.studies.edit("teststudy", (m) => ({ ...m,
+  channels: [{ name: "Ball", colour: "#ff0000", shown: true }, { name: "Counted", colour: "#0000ff", shown: false }],
+  view: { render: "brightest", upper: 1, stretch: false } }));
+w.studyFolder("teststudy").saysStudy({ spacing: { um: 1, by: "the owner" } });
+const page = await w.device().with(SOFTWARE_3D).drawsTestStudyIn3d().servesTestStudyFile("web/logic.js", LOGIC).opens("teststudy");
+const asked = [];
+page.on("request", (r) => { if (/three/.test(r.url())) asked.push(new URL(r.url())); });
+
+// the logic does it, and all it sent has been taken
+let orders = 0;
+async function told(what) {
+  const n = ++orders;
+  await look(page, (o) => window.shellForTests.watched.set({ order: o }), { ...what, n });
+  await until(page, (n) => window.shellForTests.watched.get().study.heard?.n === n, n);
+  await idle(page); await viewDrawn(page);
+  return look(page, () => window.shellForTests.watched.get().study.heard.said);
+}
+const draws = (elements, layer = "marks", kind) => told({ do: "draw", layer, kind, elements });
+const turned = async (yaw, pitch, zoom = 1) => { await look(page, ([y, p, z]) => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(y, p); v.S.dist = v.FIT_DIST / z; v.redraw(); }, [yaw, pitch, zoom]); await viewDrawn(page); };
+// a canvas's light in one channel (0 red, 1 green, 2 blue): how much, and where its middle is, in the page's pixels from
+// the view's top left
+const light = (canvas, c) => look(page, ([canvas, c]) => {
+  const gl = document.querySelector(canvas), box = document.querySelector("#v3-stage").getBoundingClientRect();
+  if (!gl) return { sum: 0, at: [0, 0] };
+  const flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d");
+  g.drawImage(gl, 0, 0);
+  const d = g.getImageData(0, 0, gl.width, gl.height).data;
+  let sum = 0, x = 0, y = 0;
+  for (let i = 0; i < d.length; i += 4) { const v = d[i + c] * d[i + 3] / 255; sum += v; x += v * (i / 4 % gl.width + 0.5); y += v * (Math.floor(i / 4 / gl.width) + 0.5); }
+  return { sum, at: [x / sum * box.width / gl.width, y / sum * box.height / gl.height] };
+}, [canvas, c]);
+// the drawing's colour at a place of the view, red, green, blue and how opaque, each to 255
+const colourAt = (at) => look(page, ([x, y]) => {
+  const gl = document.querySelector("#v3-model"), box = gl.getBoundingClientRect(), flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d");
+  g.drawImage(gl, 0, 0);
+  return [...g.getImageData(Math.floor(x * gl.width / box.width), Math.floor(y * gl.height / box.height), 1, 1).data];
+}, at);
+// where a point of the stack is in the view, by drawing one there
+async function placeOf(p) {
+  await draws([{ id: "probe", colour: "#00ff00", points: [p], pick: false }], "probe");
+  const { at } = await light("#v3-model", 1);
+  await draws(null, "probe");
+  return at;
+}
+const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const onPage = async ([x, y]) => { const b = await page.locator("#v3-stage").boundingBox(); return [b.x + x, b.y + y]; };
+const selected = () => look(page, () => window.shellForTests.watched.get().ui.selected);
+const unselected = () => look(page, () => window.shellForTests.watched.set({ selected: null }));
+const clicks = async (at) => { await page.mouse.click(...await onPage(at)); await idle(page); return selected(); };
+const away = async () => { await page.mouse.move(...await onPage([4, 4])); await idle(page); await viewDrawn(page); };
+const texts = () => look(page, () => [...document.querySelectorAll(".v3-words > *")].filter((t) => !t.hidden).map((t) => ({ text: t.textContent, inside: t.children.length })));
+
+if (!await look(page, () => !!document.createElement("canvas").getContext("webgl2"))) { console.log("no WebGL2 here"); process.exit(2); }
+await openFromDrive(page, STACK);
+await idle(page);
+
+// ---- the library
+check(!asked.length && !await page.$("#v3-model"), "with nothing drawn over the stack, three.js is not asked for", asked.map(String));
+
+// ---- a point on its voxel, whichever way the stack is turned
+await draws([{ id: "ball", colour: "#00ff00", points: [middle(BALL)] }]);
+check(asked.length > 0 && asked.every((u) => u.origin === origin), "it is asked for by the first drawing, of the site itself", asked.map(String));
+for (const how of [[0, 0, 1], [0.7, -0.5, 1], [2.4, 0.6, 1.5]]) {
+  await turned(...how);
+  const voxel = await light("#v3-gl", 0), point = await light("#v3-model", 1);
+  check(voxel.sum > 0 && point.sum > 0 && far(voxel.at, point.at) < 1, `turned ${how}, a point drawn at a voxel lies on it`, { voxel, point });
+}
+await shot(page, shots, "point");
+
+// ---- picking
+await turned(0.7, -0.5);
+const at = (await light("#v3-model", 1)).at;
+check(await clicks([at[0] + 40, at[1]]) === null, "a click beside an element selects nothing");
+check(await clicks([at[0] + 3, at[1]]) === "ball", "a click on an element selects it, by the study's name for it", await selected());
+await away();
+{
+  const ringed = await light("#v3-model", 0);
+  check(ringed.sum > 0 && far(ringed.at, at) < 1.5, "the page marks the one selected, about it", { ringed, at });
+}
+await unselected();
+await viewDrawn(page);
+check((await light("#v3-model", 0)).sum === 0, "and no longer once nothing is");
+
+// ---- elements changed, by name
+const OTHERS = [10, 30, 3];
+await draws([{ id: "ball", colour: "#00ff00", points: [middle(BALL)] }, { id: "still", colour: "#0000ff", points: [middle([20, 40, 3])] }]);
+{
+  const still = await light("#v3-model", 2);
+  await told({ do: "patch", layer: "marks", elements: [{ id: "ball", colour: "#00ff00", points: [middle(OTHERS)] }] });
+  const moved = await light("#v3-model", 1), same = await light("#v3-model", 2);
+  check(far(moved.at, at) > 50 && far(same.at, still.at) < 0.1 && Math.abs(same.sum - still.sum) < 1, "an element drawn anew moves, the others as they were", { at, moved, still, same });
+  check(await clicks(moved.at) === "ball" && await clicks(at) === null, "and is picked where it is, no more where it was");
+  // several marked at once, as the study says
+  await told({ do: "light", names: ["ball", "still"] });
+  await away();
+  const both = (await light("#v3-model", 0)).sum;
+  await told({ do: "light", names: ["still"] });
+  const one = (await light("#v3-model", 0)).sum;
+  await told({ do: "light", names: [] });
+  check(Math.abs(both - 2 * one) < 0.15 * both && one > 0 && (await light("#v3-model", 0)).sum === 0, "the elements the study says are marked as the one selected is", { both, one });
+  await told({ do: "patch", layer: "marks", elements: null, gone: ["ball"] });
+  check((await light("#v3-model", 1)).sum === 0 && await clicks(moved.at) === null && (await light("#v3-model", 2)).sum > 0, "one taken away is neither drawn nor picked, the others still");
+}
+
+// ---- how wide a point is, and a colour along a line
+await turned(0, 0);
+{
+  const green = (more) => draws([{ id: "dot", colour: "#00ff00", points: [middle(BALL)], ...more }]);
+  await green({ size: 12 });
+  const small = (await light("#v3-model", 1)).sum;
+  await green({ size: 48 });
+  const wide = await light("#v3-model", 1);
+  await turned(0, 0, 2);
+  const nearer = await light("#v3-model", 1);
+  check(Math.abs(wide.sum / small - 16) < 2 && Math.abs(nearer.sum / wide.sum - 1) < 0.02, "a point is as wide on the screen as its file says, however near the stack is", { small, wide, nearer });
+  await turned(0, 0);
+  await draws([{ id: "line", colour: "#ffffff", colours: ["#ff0000", "#00ff00"], lines: [[4, 24, 2], [60, 24, 2]] }]);
+  const from = await light("#v3-model", 0), to = await light("#v3-model", 1);
+  check(from.sum > 0 && to.at[0] - from.at[0] > 40 && Math.abs(to.at[1] - from.at[1]) < 2, "a line runs from one colour to another along it", { from, to });
+}
+
+// ---- surfaces
+{
+  const tube = (id, colour, z, more) => ({ id, colour, line: [[5, 24, z], [59, 24, z]], radius: 6, ...more }), mid = await placeOf([32, 24, 5]);
+  await draws([tube("low", "#0000ff", 10), tube("high", "#00ff00", 2)]);
+  const [r, g, b, a] = await colourAt(mid);
+  check(r < 8 && g > 240 && b < 8 && a === 255, "the nearer of two surfaces hides the other, and one that faces the eye shows its own colour", [r, g, b, a]);
+  await shot(page, shots, "surfaces");
+  check(await clicks(mid) === "high", "and is the one picked");
+  // what no click takes, over it; and one wholly clear, there to be picked
+  await draws([{ ...tube("area", "#0000ff", 0), pick: false }, tube("high", "#00ff00", 2)]);
+  await unselected();
+  check(await clicks(mid) === "high", "an element not to be picked blocks none behind it", await selected());
+  await draws([tube("clear", "#0000ff", 0, { opacity: 0 }), tube("high", "#00ff00", 2)]);
+  await unselected(); await away();
+  const [, seen] = await colourAt(mid);
+  check(seen > 240 && await clicks(mid) === "clear", "a wholly clear one is not seen, and is picked", [seen, await selected()]);
+  await unselected(); await away();
+  // two clear tubes that meet in the middle, one over the other there
+  await draws([tube("one", "#00ff00", 2, { opacity: 0.5, line: [[5, 24, 2], [34, 24, 2]] }), tube("two", "#00ff00", 2, { opacity: 0.5, line: [[30, 24, 2], [59, 24, 2]] })]);
+  const alphas = await Promise.all([[15, 24, 2], [32, 24, 2], [50, 24, 2]].map(async (_, k) => (await colourAt([mid[0] + (k - 1) * 60, mid[1]]))[3]));
+  check(alphas.every((v) => Math.abs(v - 128) <= 3), "a clear surface is as clear as it says, its far side not showing through it, and no darker where two meet", alphas);
+  await shot(page, shots, "joint");
+}
+
+// ---- a text beside an element
+const SAYS = '<b onclick="x()">3.1 µm</b>';
+await draws([{ id: "ball", colour: "#00ff00", points: [middle(BALL)], label: SAYS }]);
+check(JSON.stringify(await texts()) === JSON.stringify([{ text: SAYS, inside: 0 }]), "an element's text is written as it is, no markup of it read", await texts());
+await shot(page, shots, "label");
+
+// ---- a file with something of its own
+{
+  const good = await told({ do: "file", elements: [{ id: "x", colour: "#00ff00", points: [middle(OTHERS)] }] });
+  const was = await light("#v3-model", 1), bytes = Object.values(good), size = bytes[12] + 256 * bytes[13];
+  // the same length, one of its keys now naming pictures
+  const bad = [...bytes.slice(0, 20), ...new TextEncoder().encode(new TextDecoder().decode(Uint8Array.from(bytes.slice(20, 20 + size))).replace('"meshes"', '"images"')), ...bytes.slice(20 + size)];
+  const raw = (list) => look(page, (l) => { window.fileForTest = Uint8Array.from(l); }, list);
+  const sends = async (list) => { await raw(list); const n = ++orders; await look(page, (n) => window.shellForTests.watched.set({ order: { do: "raw", layer: "marks", n, bytes: window.fileForTest } }), n); await until(page, (n) => window.shellForTests.watched.get().study.heard?.n === n, n); await idle(page); await viewDrawn(page); };
+  const more = await expecting(/draw3d: malformed/, async () => { await sends(bad); return light("#v3-model", 1); });
+  check(far(more.at, was.at) < 0.1 && more.sum === was.sum && (await texts()).length === 1, "a file refused changes nothing of what is drawn", { was, more });
+  await sends(bytes);
+  check(far((await light("#v3-model", 1)).at, was.at) > 20 && !(await texts()).length, "and the file as it was is drawn, in place of the rest and its text");
+}
+
+// ---- what shows of it, as every layer does (req/shell/image/layers)
+{
+  const { at } = await light("#v3-model", 1), shows = async (on) => { await look(page, (modelShown) => window.shellForTests.page.set({ modelShown }), on); await viewDrawn(page); };
+  await draws([{ id: "tool", colour: "#0000ff", points: [middle([20, 40, 3])] }], "tool", "tools");
+  await unselected(); await shows(false);
+  check((await light("#v3-model", 1)).sum === 0 && (await light("#v3-model", 2)).sum > 0 && await clicks(at) === null, "with the model hidden its layer is neither drawn nor picked, and the tools' still is");
+  await shows(true);
+  check((await light("#v3-model", 1)).sum > 0 && await clicks(at) === "x", "and it comes back");
+  await unselected(); await draws(null, "tool");
+}
+
+// ---- the voxels
+{
+  const { bytes, one } = await told({ do: "voxels", c: 1 }), all = Object.values(bytes ?? {});
+  let k = 0, wrong = all.length === W * H * Z ? 0 : -1;
+  if (!wrong) for (let z = 0; z < Z; z++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (all[k++] !== counted(x, y, z)) wrong++;
+  check(wrong === 0 && one, "the logic has every voxel of a channel, its one copy given to whoever asks again", { wrong, one, n: all.length });
+  // the first slices marked, the ball in none of them
+  const shows = async (side, n = W * H * Z) => { const order = ++orders; await look(page, ([side, n, filled, order]) => window.shellForTests.watched.set({ order: { do: "show", n: order, side, bytes: side && new Uint8Array(n).fill(255, 0, filled) } }), [side, n, W * H * 5, order]);
+    await until(page, (n) => window.shellForTests.watched.get().study.heard?.n === n, order); await idle(page); await viewDrawn(page); return (await light("#v3-gl", 0)).sum; };
+  const lit = (await light("#v3-gl", 0)).sum, inside = await shows("inside"), outside = await shows("outside");
+  const kept = await expecting(/stack\.mask: malformed/, () => shows("inside", W * H * Z - 1)), cleared = await shows(null);
+  check(lit > 0 && inside < lit / 20 && outside > lit * 0.9 && kept === outside && cleared === lit, "the voxels the logic marks are the ones shown, or hidden, and a mask of another size is refused", { lit, inside, outside, kept, cleared });
+}
+
+// ---- messages the library never sends
+{
+  const { v, image: n } = await look(page, async () => ({ v: (await import("/web/sandbox/protocol.js")).VERSION, image: window.shellForTests.watched.get().study.looks.at(-1).image }));
+  const file = { image: n, layer: "marks", kind: "model", glb: null }, patch = { image: n, layer: "marks", glb: null, remove: [] }, plane = { image: n, c: 1, z: 0 };
+  const cases = [
+    ["draw3d", { ...file, layer: "a b" }, "malformed"], ["draw3d", { ...file, kind: "other" }, "malformed"], ["draw3d", { ...file, kind: "tools" }, "malformed"],
+    ["draw3d", { ...file, glb: [1, 2] }, "malformed"], ["draw3d", { ...file, at: 1 }, "malformed"],
+    ["draw3d.patch", { ...patch, layer: "none" }, "nothing to change yet"], ["draw3d.patch", { ...patch, remove: [1] }, "malformed"], ["draw3d.lit", { image: n, names: [null] }, "malformed"],
+    ["stack.plane", plane, "not the study's to change"], ["stack.plane", { ...plane, c: 2 }, "malformed"], ["stack.plane", { ...plane, z: Z }, "malformed"], ["stack.plane", { ...plane, z: -1 }, "malformed"],
+    ["stack.mask", { image: n, side: "inside", bytes: null }, "malformed"],
+    // of an image that is gone: nothing wrong, and nothing done
+    ["draw3d", { ...file, image: n + 1 }, null], ["draw3d.patch", { ...patch, image: n + 1, remove: ["x"] }, null],
+  ];
+  const was = await light("#v3-model", 1), said = [], hears = (m) => { const [, what] = /ignored a message: (.*)/.exec(m.text()) ?? []; if (what) said.push(what); };
+  page.on("console", hears);
+  await expecting(/ignored a message/, () => told({ do: "says", messages: cases.map(([t, p], k) => ({ v, t, p, ...(t === "stack.plane" && { id: 1e6 + k }) })) }));
+  page.off("console", hears);
+  // a request refused by its handler is answered a moment after the messages beside it
+  check(JSON.stringify(said.sort()) === JSON.stringify(cases.flatMap(([t, , why]) => (why ? [`${t}: ${why}`] : [])).sort()), "each message a study's library would not send is ignored, and why is said", said);
+  check((await light("#v3-model", 1)).sum === was.sum, "and none changes what is drawn");
+  const more = await expecting(/draw3d: too long/, async () => { for (let k = 0; k < 20; k++) await draws([{ id: "x", colour: "#0000ff", points: [middle(OTHERS)] }], `layer${k}`); return light("#v3-model", 2); });
+  check(more.sum > 0, "a drawing has only so many layers", more);
+}
+
+// ---- the colouring by depth
+{
+  const looks = () => look(page, () => window.shellForTests.watched.get().study.looks), before = await looks();
+  check(before.length === 1 && before[0].W === W && before[0].Z === Z && before[0].C === 2, "the logic is told of the image once, and of no colouring by depth where there is none", before);
+  const depth = async (on) => { await look(page, (on) => { const v = window.shellForTests.viewer; v.levels()[0].depth = on; v.three.redraw(); }, on); await viewDrawn(page); await idle(page); };
+  await depth("turbo");
+  const after = await looks(), zs = [0, 5, Z - 1], seen = await told({ do: "colours", z: zs });
+  const drawn = await look(page, async ([zs, Z]) => { const { paletteAt } = await import("/web/formats/depth_palettes.js"); return zs.map((z) => "#" + paletteAt("turbo", (z + 0.5) / Z).map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("")); }, [zs, Z]);
+  check(after.length === 2 && after[1].c === 0 && JSON.stringify(after[1].slices) === JSON.stringify([0, Z - 1]) && JSON.stringify(seen) === JSON.stringify(drawn), "it is told as a channel is coloured by depth, and gives each slice the colour the page draws it in", { after, seen, drawn });
+  const deep = await look(page, () => window.shellForTests.viewer.three.half[2]);
+  await look(page, () => { const field = document.querySelector("#v3-zs"); field.value = "2"; field.dispatchEvent(new Event("change", { bubbles: true })); });
+  check(await look(page, () => window.shellForTests.viewer.three.half[2]) > deep * 1.5, "the slices are set further apart");
+  await turned(0.3, 0.2, 3); await idle(page);
+  check((await looks()).length === 2, "a turn, a zoom or another spacing asks nothing of it", await looks());
+  await depth(false);
+  check(JSON.stringify(await told({ do: "colours", z: [0] })) === "[null]" && (await looks()).length === 3, "and it is told as the colouring ends", await looks());
+}
+
+// ---- another image
+await openFromDrive(page, OTHER);
+await idle(page); await viewDrawn(page);
+check((await light("#v3-model", 1)).sum === 0 && !(await texts()).length, "another image opens with nothing drawn over it");
+check((await told({ do: "voxels", c: 1 })).bytes !== null, "and the logic is handed its voxels anew");
+await draws([{ id: "again", colour: "#00ff00", points: [middle(BALL)] }]);
+check((await light("#v3-model", 1)).sum > 0, "and draws over it");
+
+// ---- the logic stopped, and started again
+{
+  const stops = Array.from({ length: 2100 }, () => ({ v: 1, t: "draw3d.lit", p: { image: 0, names: [] } }));
+  await look(page, ([messages, n]) => window.shellForTests.watched.set({ order: { do: "says", n, messages } }), [stops, ++orders]);
+  await until(page, () => document.querySelector("#status").textContent === "This study stopped answering.");
+  check((await light("#v3-model", 1)).sum > 0, "a study that stopped leaves what it drew");
+  await page.click("#status-fix"); await idle(page); await viewDrawn(page);
+  check((await light("#v3-model", 1)).sum === 0, "started again, it has drawn nothing yet");
+  const { bytes } = await told({ do: "voxels", c: 0 });
+  await draws([{ id: "again", colour: "#00ff00", points: [middle(BALL)] }]);
+  check(!!bytes && (await light("#v3-model", 1)).sum > 0, "and is handed the stack anew, and draws over it");
+}
+
+await browser.close(); server.close();

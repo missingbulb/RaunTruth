@@ -162,8 +162,8 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     /** @param {Role} role @param {string} kind @param {unknown} p @returns {Promise<unknown>} */
     ask: async (role, kind, p) => { const to = parts[role]; if (!to) throw ended("left"); return to.ask(kind, p); },
     // a part told something of protocol.js; nothing where it is not there
-    /** @param {Role} role @param {string} kind @param {unknown} p */
-    tell(role, kind, p) { parts[role]?.tell(kind, p); },
+    /** @param {Role} role @param {string} kind @param {unknown} p @param {Transferable[]} [moved] */
+    tell(role, kind, p, moved) { parts[role]?.tell(kind, p, moved); },
     // an answer that failed, or that the page could not take, told as the study's
     failed,
     // the study started again, from the files it had

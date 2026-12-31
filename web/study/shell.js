@@ -101,6 +101,7 @@ import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
 import { SANDBOXED } from "./sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
+import { sandboxedStack } from "./sandboxed_stack.js";
 import { sandboxedState } from "./sandboxed_state.js";
 import { mayWrite } from "./view_writers.js";
 import { ended as unanswered } from "../sandbox/protocol.js";
@@ -379,6 +380,9 @@ const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allo
 // again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
 /** @type {ReturnType<typeof studyRealm> | null} */
 let realm = null;
+// what that study draws over the stack in 3D
+/** @type {ReturnType<typeof sandboxedStack> | null} */
+let stack3d = null;
 // its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
 /** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null }} SandboxState */
 /** @returns {SandboxState} */
@@ -1917,9 +1921,12 @@ async function mountNow(id, read, address = false) {
         const key = algorithms.api.key;
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: run.output })), "the study's answer").then(() => {});
       } });
-    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: asked.takes,
+    const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal,
+      tell: (kind, p) => realm?.tell("runtime", kind, p), failed: (e) => status("Error: " + e.message, true) });
+    watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
+    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: { ...asked.takes, ...stack.takes },
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
-      changed: (state) => { asked.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+      changed: (state) => { asked.turned(state); stack.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
   }
   watched.flush();
   toolbarMenus();
@@ -2047,6 +2054,7 @@ function narrowed(who) {
 /** @param {AllHooks} s */
 function selecting(s) {
   return Object.assign(Object.create(s), {
+    pickAt: (/** @type {MouseEvent} */ e) => stack3d?.at(e) ?? s.pickAt?.(e),
     pick: (/** @type {unknown} */ it) => { if (!tasks.tagging()) s.pick?.(it); else tasks.picked(it); },
     open: (/** @type {unknown} */ it) => { if (tasks.tagging()) tasks.picked(it); s.open?.(it); },
   });
@@ -2189,7 +2197,7 @@ gtSession.api.on((_model, why, action) => {
 function leaveStudy() {
   // the study's code goes once the work in hand, which it says as a document, is written
   const going = realm;
-  realm = null;
+  realm = stack3d = null;
   if (going) gtSession.leftOver.finally(() => going.leave());
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away

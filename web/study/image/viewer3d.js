@@ -771,7 +771,7 @@ export function viewer3d(shell, flat) {
     M, S, FIT_DIST, facing,
     // the ruler on the view: its first and last point in world coordinates, while it is drawn
     get ruler() { return R.from ? { from: [...R.from], to: [.../** @type {Vec3} */ (R.to)] } : null; },
-    get meta() { return vol ? { shape: [vol.Z, vol.Y, vol.X], um_per_px: (page.get("image")?.um || 1) * vol.bin } : null; },
+    get meta() { return vol ? { shape: [vol.Z, vol.Y, vol.X], bin: vol.bin, um_per_px: (page.get("image")?.um || 1) * vol.bin } : null; },
     get half() { return half; },
     get stage() { return stage; },
     camera, redraw, axes,

@@ -25,6 +25,7 @@ export class Object3D {
   position: Vector3;
   add(...more: Object3D[]): this;
   remove(...some: Object3D[]): this;
+  clear(): this;
 }
 export class Group extends Object3D {}
 export class Scene extends Object3D {}

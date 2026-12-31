@@ -70,6 +70,9 @@ const NUMBER = (/** @type {unknown} */ v) => Number.isSafeInteger(v), CHANGE = (
 const PLACE = count(1e7), FINAL = either([flag, oneOf([null])]);
 const STATE = holding({ n: PLACE, change: CHANGE, dead: NUMBER, skipped: listOf((v) => Array.isArray(v) && v.length === 2 && PLACE(v[0]) && WORDS(v[1]), 1e6) });
 const NAMES = listOf(ID, 200);
+// a 3D drawing's file, looked through by the list of what one may hold (gltf_allowed.js); the image a message is of, by
+// the page's number for it; a layer, by a name of the study's
+const GLB = (/** @type {unknown} */ v) => v === null || v instanceof ArrayBuffer, OPENED = count(Number.MAX_SAFE_INTEGER), LAYER3D = (/** @type {unknown} */ v) => typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
 /**
  * A kind of message
@@ -128,6 +131,21 @@ export const KINDS = Object.freeze({
   step: { from: "study", p: holding({ key: ID, done: flag }) },
   status: { from: "study", p: holding({ text: WORDS }) },
   busy: { from: "study", p: holding({ on: flag, text: WORDS }, ["text"]) },
+
+  // ---- the stack (req/shell/study/sandbox/drawings/gltf, /voxels, /view-changes)
+  // the image open, its channels and slices, and the size of the volume the 3D view draws; or none
+  stack: { from: "shell", p: any },
+  // the channel the 3D view colours by depth, its palette, and the slices that spans; or none coloured so
+  "stack.depth": { from: "shell", p: any },
+  // one slice of one channel asked for, answered by its pixels; each is handed over once
+  "stack.plane": { from: "study", p: holding({ image: OPENED, c: count(1e3), z: count(1e6) }), answer: any },
+  // the voxels of that volume the study marks, 255 inside, and the side of them to show; or all of them shown
+  "stack.mask": { from: "study", p: holding({ image: OPENED, side: oneOf(["inside", "outside", null]), bytes: either([oneOf([null]), bytes(1e9)]) }) },
+  // a layer drawn whole over the stack, or none of it left; and elements of one drawn anew, and others gone
+  draw3d: { from: "study", p: holding({ image: OPENED, layer: LAYER3D, kind: oneOf(["tools", "model", "edit"]), glb: GLB }) },
+  "draw3d.patch": { from: "study", p: holding({ image: OPENED, layer: LAYER3D, glb: GLB, remove: listOf(ID, 20000) }) },
+  // the elements marked as the one selected is, beside it
+  "draw3d.lit": { from: "study", p: holding({ image: OPENED, names: listOf(ID, 20000) }) },
 });
 // the longest reason a study may give for what it could not do
 const REASON = text(2000);

@@ -4100,9 +4100,9 @@ nobody has decided: what the page does there is not a requirement yet.
   in a study says how, where or whether it is published; of its docs the site carries one thing the build writes, the list of each study's
   article summaries by file, heading and paper named (`literature.json`, `req/setup/literature`; owner, 2026-11-25), never their text. The build (`dev/tools/build/build.py`)
   assembles the set under `dev/build/site/`, the tree the release uploads. three.js, which draws a study's 3D drawing
-  (`req/shell/study/sandbox/drawings/gltf`), is a file of the site's own (owner, 2026-12-30, #1879): the build takes one version of it from
-  npm, only where each file's SHA-256 is the one the repo holds (`dev/tools/build/vendored.py`), and serves it under an
-  address that names the version, since the page's service worker keeps such files for weeks. Test:
+  (`req/shell/study/sandbox/drawings/gltf`), is a file of the site's own (owner, 2026-12-30, #1879): the build takes one
+  version of it from npm, only where each file's SHA-256 is the one the repo holds (`dev/tools/build/vendored.py`), and
+  serves it under an address that names the version, since the page's service worker keeps such files for weeks. Test:
   `web-tests/test_published_site.py`.
   </details>
 
@@ -4895,7 +4895,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Tentative: all its data is in the one file. A file naming any address, or holding an image, a texture, a camera, a
   skin, an animation or an extension, is refused, as is one over the size and counts the shell allows.
-  Undecided: text in a 3D drawing, which glTF does not have.
+  Tentative: what glTF does not have goes in a node's `extras`, and nothing else does: a text the page writes beside the
+  element, `label`; how wide a point is drawn, in screen pixels, `size`; and `pick`, false for an element no click
+  takes.
+  Tentative: an element's points may each have a colour of its own, `COLOR_0`. Points are drawn over the surfaces of
+  their layer. A clear surface shows through to what is opaque, never to another clear one, so it is no darker where two
+  meet. A patch names the elements it changes and those gone; the rest stay.
+  Test: `web-tests/test_model3d_page.py`, `web-tests/test_gltf_allowed_js.py`.
   </details>
 
 - `req/shell/study/sandbox/drawings/mask` A picture made of pixels is sent as a mask: the image's width by its height,
@@ -5026,6 +5032,9 @@ nobody has decided: what the page does there is not a requirement yet.
   picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
   which may be clear. A pick is told to the study, which says what task it belongs to
   (`req/shell/ground-truth/selection`).
+  Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
+  point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
+  marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.
   </details>
 
 - `req/shell/study/sandbox/state` Each part of a study in the sandbox is sent what it watches of the page's state, only
@@ -5078,6 +5087,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those two alone, and
   nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
   Tentative: the study is told once per crossing, in either direction, with the zoom it is now at.
+  Tentative: of the depth colouring it is told which channel, over which slices and by which colours. A new spacing
+  between slices tells it nothing. Test: `web-tests/test_model3d_page.py`.
   </details>
 
 - `req/shell/study/sandbox/voxels` A study whose code reads the stack is handed one copy of it for each image opened.
@@ -5088,6 +5099,9 @@ nobody has decided: what the page does there is not a requirement yet.
   considered only if the copy misses its target (`req/checks/study-cost`).
   Tentative: a flat image's planes are handed over the same way; only the hidden frame of
   `req/shell/study/sandbox/panels` is handed either.
+  Tentative: the copy is handed over when the study asks, a slice of a channel to a message, each slice once an image. A
+  mask is of the volume the 3D view draws, whose size the study is told, and one of any other size is refused.
+  Test: `web-tests/test_model3d_page.py`.
   </details>
 
 - `req/shell/study/scorer` A study that makes a model scores one model against a ground-truth model in `scorer.py` at the top of its folder: how it scores, in words, and the code that does it.

@@ -110,6 +110,7 @@ web-tests/test_file_properties.py: node-unit
 web-tests/test_fixed_chance_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_fold_motion_page.py: playwright-other, 5 devices, 5 page loads
 web-tests/test_github_facts_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_gltf_allowed_js.py: node-unit
 web-tests/test_gt_areas.py: node-unit
 web-tests/test_gt_drive_page.py: playwright-other, 7 devices, 7 page loads
 web-tests/test_harness.py: playwright-other, 3 devices, 4 page loads
@@ -146,6 +147,7 @@ web-tests/test_log_codes.py: repo-scan
 web-tests/test_log_view_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_markup_js.py: node-unit
 web-tests/test_memory_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_model3d_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_model_edit_cost.py: node-unit
 web-tests/test_model_envelope.py: node-unit
 web-tests/test_model_lock_page.py: playwright-other, 3 devices, 2 page loads
@@ -164,6 +166,7 @@ web-tests/test_page_state_js.py: node-unit
 web-tests/test_page_templates.py: python-unit
 web-tests/test_phone_tips_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_phone_width_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_picking3d_js.py: node-unit
 web-tests/test_popups_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_previews_writer.py: node-unit
 web-tests/test_problem_report_page.py: playwright-other, 8 devices, 8 page loads

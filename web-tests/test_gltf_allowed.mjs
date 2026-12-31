@@ -2,6 +2,7 @@
 // sandbox's library writes, and nothing else. Each way a file can be other than that is one made here from a good file by
 // one change, refused whole. Run under Node, which has no page: node web-tests/test_gltf_allowed.mjs
 import assert from "node:assert/strict";
+import { check } from "./checks.mjs";
 import { glb } from "../web/sandbox/inside/glb.js";
 import { tube } from "../web/sandbox/inside/tube.js";
 import { MOST, allowedGltf, fits } from "../web/sandbox/gltf_allowed.js";
@@ -266,6 +267,4 @@ const tests = {
   },
 };
 
-let failed = 0;
-for (const [name, fn] of Object.entries(tests)) { try { fn(); console.log("ok", name); } catch (e) { failed++; console.log("FAILED", name, "\n ", e.message.split("\n").slice(0, 12).join("\n  ")); } }
-assert.equal(failed, 0, `${failed} of ${Object.keys(tests).length} failed`);
+for (const [name, fn] of Object.entries(tests)) { let wrong; try { fn(); } catch (e) { wrong = e.stack.split("\n").slice(0, 14); } check(!wrong, name, wrong); }

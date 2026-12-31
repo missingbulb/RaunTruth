@@ -2,7 +2,10 @@
 // to, and tells the shell of the study's work and of its errors. It reaches the shell by the port alone and asks
 // nothing of a document, so the study's logic may run in a page or in a worker.
 import { channel, VERSION } from "../protocol.js";
+import { glb } from "./glb.js";
+import { studyStack } from "./stack3d.js";
 import { studyState } from "./state.js";
+import { tube } from "./tube.js";
 /** @import { Declares } from "./state.js" */
 
 /**
@@ -21,6 +24,9 @@ import { studyState } from "./state.js";
  * @property {Readonly<Record<string, unknown>>} manifest  the study's study.json
  * @property {(kind: string, p?: unknown) => void} tell    a message of protocol.js sent to the shell
  * @property {(kind: string, answer: (p: never) => unknown) => void} answers  what the shell asks by that kind answered so
+ * @property {ReturnType<typeof studyStack>["given"]} stack  the stack's voxels, and what is drawn over it in 3D
+ * @property {typeof glb} glb           drawn elements as a file for the stack's layers
+ * @property {typeof tube} tube         a line with radii as a mesh for one
  * @property {AbortSignal} signal     aborted when the study leaves
  * @property {{ during<T>(promise: T): Promise<Awaited<T>> }} work  counts what is under way as the page's work
  */
@@ -54,7 +60,7 @@ export function start(port, { role }, study) {
       await state.begin();
       /** @type {StudySide} */
       const given = Object.freeze({ ...state.given, role, manifest, signal: leaving.signal,
-        tell: (kind, p) => shell.tell(kind, p), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
+        stack: stack.given, glb, tube, tell: (kind, p) => shell.tell(kind, p), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
       mounted = Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {}));
       await mounted;
     },
@@ -64,7 +70,8 @@ export function start(port, { role }, study) {
     async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
     leave() { leaving.abort(); },
   };
-  const shell = channel(port, { trusted: true, handlers });
+  const shell = channel(port, { trusted: true, handlers }), stack = studyStack((kind, p, moved) => shell.tell(kind, p, moved), (kind, p) => shell.ask(kind, p));
+  Object.assign(handlers, stack.handlers);
   /** @param {number} by */
   const counted = (by) => { under += by; shell.tell("work", { n: under }); };
   // told once, by the shell
