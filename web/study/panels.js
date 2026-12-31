@@ -137,6 +137,9 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     act: (id, phase) => every("act", { id, phase }),
   } : null, () => { const now = keys.acting(), says = JSON.stringify(now); if (says !== acting) { acting = says; every("acting", { keys: now }); } });
 
+  // the panels with a drag under way that Esc gives up
+  /** @type {Set<Panel>} */
+  const cancels = new Set();
   let submitting = false, now = /** @type {TaskNow | null} */ (null);
   const did = (/** @type {string} */ what, /** @type {object} */ p = {}) => tell("tasks", "tasks.did", { what, ...p });
   // what only one of the panels says
@@ -179,6 +182,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     },
     // the image's sideways swipe, its step back or on through what the study's tasks walk
     taskHooks: { step: (/** @type {number} */ dir) => did("swipe", { dir }) },
+    cancellable: () => cancels.size > 0,
     // the study's frames mounted
     ready() { came(true); },
     // what a panel begins with beside its study's description
@@ -207,6 +211,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       }),
       controls: panel(/** @param {{ shown: string[], on: string[] }} p */ ({ shown, on }, role) => { controls.set(role, { shown: new Set(shown), on: new Set(on) }); keys.refresh(); }),
       states: panel(/** @param {{ states: Record<string, boolean> }} p */ ({ states }) => keys.api.report(states)),
+      cancels: panel(/** @param {{ on: boolean }} p */ ({ on }, role) => { if (on) cancels.add(role); else cancels.delete(role); keys.refreshSoon(); }),
       icons: panel(/** @param {{ icons: (Icon | null)[] }} p */ ({ icons }) => cursor.drawn(icons)),
       crop: panel(/** @param {{ box: Box, w: number, h: number, smooth: boolean }} p */ ({ box: [x0, y0, x1, y1], w, h, smooth }) => {
         const from = picture();
@@ -251,7 +256,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
     gone(/** @type {boolean} */ stopped) {
-      tables([]); told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
+      tables([]); told.clear(); controls.clear(); cancels.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
       came(false); mounted = coming(); if (stopped) came(false);
     },
   };

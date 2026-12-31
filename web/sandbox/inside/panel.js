@@ -5,7 +5,7 @@
 import { blockNeeds, holdNeeds } from "../../base/connection.js";
 import { attrs, el, html, nodeOf, setHTML, trusted } from "../../base/dom.js";
 import { focusReturn } from "../../base/focus_return.js";
-import { drag } from "../../base/drag.js";
+import { cancellable, drag, whenCancellable } from "../../base/drag.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../../base/redrawn.js";
 import { svgEl } from "../../base/svg.js";
@@ -96,6 +96,7 @@ export function start(port, { role, markup, sheets }, study) {
 
     const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell });
     const tasks = panelTasks({ tell });
+    whenCancellable(() => tell("cancels", { on: cancellable() }));
     // the panel changed by whatever hand: how tall it is, what of it can be pressed, what helps
     const changed = () => { measure(); keys.changed(); described(); if (helped && !helped.isConnected) help(null); };
     return {

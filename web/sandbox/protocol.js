@@ -222,6 +222,8 @@ export const KINDS = Object.freeze({
   act: { from: "shell", p: any, answer: holding({}), within: "long" },
   states: { from: "study", p: holding({ states: FLAGS }) },
   icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  // whether a drag in it has moved something Esc puts back (req/shell/drag/hint)
+  cancels: { from: "study", p: holding({ on: flag }) },
   // a picture of a part of the image, in pixels of the picture's own; none with no image open
   crop: { from: "study", p: holding({ box: BOX, w: count(4096), h: count(4096), smooth: flag }), answer: any },
   // its tasks (req/shell/ground-truth/tasks): the list, how far one has got, the one open, its steps, whether the model

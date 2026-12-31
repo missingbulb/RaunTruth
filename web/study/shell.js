@@ -378,6 +378,8 @@ let stack3d = null;
 // its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
 /** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null, view: ReturnType<typeof sandboxedView> | null }} SandboxState view: what it draws over the image, once the study's parts are in */
 let sandboxed = /** @type {SandboxState | null} */ (null);
+// and its panels in frames of their own (req/shell/study/sandbox/panels)
+let framed = /** @type {ReturnType<typeof studyPanels> | null} */ (null);
 /** @returns {SandboxState} */
 function sandboxState() {
   /** @type {SandboxState} */
@@ -1901,7 +1903,7 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
-  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
@@ -2140,7 +2142,7 @@ const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
 // is under way hears the key itself, and a click here gives a gesture up
 keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
-  active: () => !!screen.giveUp() || cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
+  active: () => !!screen.giveUp() || cancellable() || !!framed?.cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
 // the study's gesture that follows the pointer from click to click, which Esc gives up, null for none
 function following() { const g = sandboxed?.view?.gestures; return g?.following() ? g : null; }
 whenCancellable(keys.refreshSoon);
@@ -2235,7 +2237,7 @@ gtSession.api.on((_model, why, action) => {
 function leaveStudy() {
   // the study's code goes once the work in hand, which it says as a document, is written
   const going = realm;
-  realm = stack3d = null;
+  realm = stack3d = framed = null;
   if (going) gtSession.leftOver.finally(() => going.leave());
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
