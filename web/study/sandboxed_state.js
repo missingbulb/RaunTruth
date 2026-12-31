@@ -76,9 +76,11 @@ function crossings(zooms) {
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
  * @param {(e: Error & Partial<Refusal>, kind: string) => void} deps.failed  told what the study could not answer
  * @param {() => object} [deps.looks]  the study's looks as drawn now, by key, the same object until one changes
+ * @param {() => object} [deps.toggles]  each toggle of the Model menu, on or not, the same object until one is turned
+ * @param {(revision: number) => object} [deps.mask]  what the Summary counts, at this revision of it
  * @param {{ step(key: string, done: boolean): void, status(text: string): void, busy(on: boolean, text?: string): void }} deps.page
  */
-export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, looks = () => NONE }) {
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, looks = () => NONE, toggles = () => NONE, mask = () => NONE }) {
   /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
@@ -94,11 +96,14 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     promise.catch(() => {});
     return { promise, resolve, reject };
   };
-  let there = coming(), told = false;
+  let there = coming(), told = false, masked = { revision: -1, of: /** @type {object} */ (NONE) };
+  // what the shell holds of the page past the watched state, each the same object until it changes
+  /** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
+  const SHELLS = { blank: () => gt.blank(), "page.looks": looks, "page.toggles": toggles,
+    "page.mask": ({ ui }) => { if (masked.revision !== ui.mask) masked = { revision: ui.mask, of: mask(ui.mask) }; return masked.of; } };
   const arrive = () => { told = true; there.resolve(); };
-  // whether the model stands on the study's empty one, as Start makes it, is the log's to say
   /** @param {string} key @param {readonly number[]} zooms */
-  const readerOf = (key, zooms) => (key === "blank" ? () => gt.blank() : key === "page.looks" ? looks : key === "page.zoomed" ? crossings(zooms) : reader(key));
+  const readerOf = (key, zooms) => SHELLS[key] ?? (key === "page.zoomed" ? crossings(zooms) : reader(key));
   /** @param {Role} role */
   const partOf = (role) => { if (!parts.has(role)) parts.set(role, { models: heldModels() }); return /** @type {Part} */ (parts.get(role)); };
 

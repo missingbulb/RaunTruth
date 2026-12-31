@@ -4,9 +4,11 @@
 // beside what its logic is (library.js).
 import { attrs, el, html, nodeOf, setHTML, trusted } from "../../base/dom.js";
 import { focusReturn } from "../../base/focus_return.js";
+import { drag } from "../../base/drag.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../../base/redrawn.js";
 import { svgEl } from "../../base/svg.js";
+import { isCounted } from "../../models/masked.js";
 import { start as begin } from "./library.js";
 import { panelKeys } from "./panel_keys.js";
 import { panelTasks } from "./panel_tasks.js";
@@ -84,12 +86,18 @@ export function start(port, { role, markup, sheets }, study) {
     };
     document.addEventListener("pointerdown", () => { help(null); if (open) menu({ x: 0, y: 0 }, []); }, true);
 
+    /** @typedef {string | number | null | undefined} Cell */
+    /** @type {readonly { key: string, label: string, suffix: string, head(): readonly Cell[], rows(): readonly (readonly Cell[])[] }[]} */
+    let tables = [];
+
     const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell });
     const tasks = panelTasks({ tell });
     // the panel changed by whatever hand: how tall it is, what of it can be pressed, what helps
     const changed = () => { measure(); keys.changed(); described(); if (helped && !helped.isConnected) help(null); };
     return {
       handlers: { ...keys.handlers, ...tasks.handlers, look: looks,
+        /** @param {{ key: string }} p */
+        "table.rows"({ key }) { const t = tables.find((x) => x.key === key); return { rows: t ? [t.head(), ...t.rows()] : [] }; },
         /** @param {{ token: string }} p */
         "menu.run"({ token }) { const run = chosen.get(token); chosen.clear(); open = false; run?.(); } },
       given: {
@@ -105,6 +113,12 @@ export function start(port, { role, markup, sheets }, study) {
         algorithm: Object.freeze({ get key() { return algorithm?.key; }, get title() { return algorithm?.title; } }),
         // the numbers of the Summary's download, {over, rows}, or null for none
         summary: Object.freeze({ set: (/** @type {object | null} */ summary) => tell("summary", { summary }) }),
+        // the study's own tables beside it, [{key, label, suffix, head(), rows()}], read as one is saved; null for none
+        tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix }) => ({ key, label, suffix })) }); } }),
+        // whether a point is in what the summary counts, page.mask of the watched state
+        isCounted,
+        // a pointer pressed on el, its moves and its release the drag's until Escape
+        drag,
         // what is drawn of the image in box, [x0, y0, x1, y1], as an ImageBitmap w by h pixels large; null with no image drawn
         /** @type {(box: readonly number[], size: { w: number, h: number, smooth?: boolean }) => Promise<ImageBitmap | null>} */
         crop: async (box, { w, h, smooth = true }) => /** @type {{ picture?: ImageBitmap }} */ (await ask("crop", { box: [...box], w, h, smooth })).picture ?? null,

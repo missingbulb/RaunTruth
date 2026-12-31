@@ -218,6 +218,9 @@ export const KINDS = Object.freeze({
   submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS }) },
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
+  // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
+  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID }), 20) }) },
+  "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },

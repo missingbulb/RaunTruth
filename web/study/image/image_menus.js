@@ -60,9 +60,17 @@ function control(x) {
 // follows as the mode changes; framing(on): whether the study tags areas now, the walk's frame there while it does;
 // picture: the study's view pictures, as the site serves the file, whose first is drawn at the menu's top while viewing,
 // each of its elements a toggle governs shown as the toggle is (req/shell/image/model-preview); modelled(on): whether an
-// analysis is under way on the image, or a model shown on it, without which there is no menu
-/** @param {Query} $ */
-export function imageMenus($) {
+// analysis is under way on the image, or a model shown on it, without which there is no menu; toggles(): each toggle's
+// key, on or not, the same object until one is turned. A toggle is remembered for its study (keep), and turned(): told of
+// each turn
+/**
+ * @typedef {{ [key: string]: boolean }} Toggles
+ * @param {Query} $
+ * @param {object} deps
+ * @param {{ read(study: string): Toggles, write(study: string, on: Toggles): void }} deps.keep
+ * @param {() => void} deps.turned
+ */
+export function imageMenus($, { keep, turned }) {
   let annotating = false, framing = false, modelled = false, drawn = 0;
   const frame = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > [data-frame]"));
   const preview = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > .model-preview"));
@@ -77,14 +85,27 @@ export function imageMenus($) {
       e.toggleAttribute("hidden", !shown);
     }
   }
-  $("#model-pop").addEventListener("change", sync);
+  let study = "", toggles = /** @type {Readonly<Toggles>} */ (Object.freeze({}));
+  const boxes = () => /** @type {HTMLInputElement[]} */ ([...$("#model-pop").querySelectorAll('input[type="checkbox"]')]);
+  const read = () => { toggles = Object.freeze(Object.fromEntries(boxes().map((b) => [b.id, b.checked]))); };
+  $("#model-pop").addEventListener("change", (e) => {
+    sync();
+    const box = /** @type {HTMLInputElement} */ (e.target);
+    if (box.type !== "checkbox") return;
+    keep.write(study, { ...keep.read(study), [box.id]: box.checked });
+    read(); turned();
+  });
   $("#model").addEventListener("toggle", sync);
   const api = {
-    /** @param {{ model?: readonly MenuControl[], annotating?: boolean, picture?: Promise<string | null> }} opts */
-    draw({ model = [], annotating: a = false, picture }) {
+    /** @param {{ study: string, model?: readonly MenuControl[], annotating?: boolean, picture?: Promise<string | null> }} opts */
+    draw({ study: of, model = [], annotating: a = false, picture }) {
       const f = control(FRAME);
       f.dataset.frame = "";
       redraw($("#model-pop"), f, ...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
+      study = of;
+      const kept = keep.read(study);
+      for (const b of boxes()) if (typeof kept[b.id] === "boolean") b.checked = kept[b.id];
+      read();
       api.mode(a);
       const mine = ++drawn;
       picture?.then((text) => {
@@ -123,6 +144,7 @@ export function imageMenus($) {
       if (!on) /** @type {HTMLDetailsElement} */ ($("#model")).open = false;
       api.framing(framing);
     },
+    toggles: () => toggles,
     clear() { drawn++; $("#model-pop").replaceChildren(); $("#model").hidden = true; /** @type {HTMLDetailsElement} */ ($("#model")).open = false; },
   };
   return api;

@@ -193,6 +193,7 @@ log.watch();
 const studyLog = log.forStudy();
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
+const TOGGLES = "rauntruth-model-toggles"; // {study: {key: on}}: the Model menu's toggles, each as last left
 const BARS = "rauntruth-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
 // "on" | "off": whether an image downloaded from the remote store is kept on this device
 const AUTO_SAVE = "rauntruth-drive-autosave";
@@ -381,7 +382,7 @@ function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
     ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    looks: () => state.view?.looks() ?? {}, failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
 }
 const STOPPED = "This study stopped answering.";
@@ -685,7 +686,9 @@ async function holding(btn, action) {
 // with the default algorithm, each waiting for the one before it to answer; the study's code may add to a call's
 // arguments (starting(action)), and hears each answer in its result hook as ever
 const runs = () => !!manifest?.phases.some((p) => p.action);
-const menus = imageMenus($);
+// the Model menu's toggles as the person left them, by study (req/shell/image/toolbar)
+const togglesKept = () => /** @type {{ [study: string]: import("./image/image_menus.js").Toggles }} */ (readJSON(TOGGLES));
+const menus = imageMenus($, { turned: () => watched?.touch(), keep: { read: (id) => togglesKept()[id] ?? {}, write: (id, on) => writeJSON(TOGGLES, { ...togglesKept(), [id]: on }) } });
 page.watch("analysis", (a) => menus.modelled(!!a && a !== "none"));
 async function runAlgorithm() {
   await algorithms.api.ready;
@@ -1119,6 +1122,7 @@ const OWN_SETTINGS = {
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
   ...Object.fromEntries(systems.all.flatMap((s) => [[s.wait.key, `Wait after ${s.short} downloads were throttled`], ...Object.entries(s.keeps ?? {})])),
+  [TOGGLES]: "Show menu of the image view",
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
@@ -1875,7 +1879,7 @@ async function mountNow(id, read, address = false) {
   }
   if (panelsOf.length) menusIn(document);
   // the toolbar's Model menu, what the study declares (req/shell/image/toolbar)
-  menus.draw({ model: manifest.modelMenu, annotating: makesTruth(), picture: own.picture ?? undefined });
+  menus.draw({ study: id, model: manifest.modelMenu, annotating: makesTruth(), picture: own.picture ?? undefined });
   menus.framing(framing());
   drawViews();
   studyBoxes();
@@ -1894,7 +1898,7 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const asked = own.sandbox ? sandboxState() : null;
-  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api,
+  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set,
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
@@ -1972,7 +1976,7 @@ function webOf(pageModule) {
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
-  const whole = SANDBOXED.has(m.id), logic = whole ? m.page : m.logic, sandbox = logic ? sandboxFiles(url(logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }]))) : null;
+  const whole = SANDBOXED.has(m.id), logic = m.logic ?? (whole ? m.page : null), sandbox = logic ? sandboxFiles(url(logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }]))) : null;
   /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
   const page = whole ? /** @type {Promise<unknown>} */ (sandbox).then(() => ({ viewState: {} })) : import(url(m.page));
   const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)

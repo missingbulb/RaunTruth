@@ -1,6 +1,6 @@
 // A study's state on the page (web/study/sandboxed_state.js) and in its part of the sandbox (web/sandbox/inside/state.js)
 // joined under Node by the real messages, each crossing as a browser would copy it and written down, for the tests of what
-// is sent. pair({study, role}): the log of GT actions, the watched state, the study's side as its code is handed it, and
+// is sent. pair({study, role, shell}): the log of GT actions, the watched state, the study's side as its code is handed it, and
 //   crossed   [{to: "study" | "page", m}], every envelope since the last forget()
 //   settles() once nothing is on its way
 // It has no frame, no worker and no policy, and its two ends share one thread, so nothing shown with it says that the
@@ -12,7 +12,7 @@ import { actionLog } from "../web/models/truth_actions.js";
 import { channel, KINDS } from "../web/sandbox/protocol.js";
 import { studyState } from "../web/sandbox/inside/state.js";
 
-export async function pair({ study, role = "runtime", view = {}, makesTruth = () => true }) {
+export async function pair({ study, role = "runtime", view = {}, makesTruth = () => true, shell: holds = {} }) {
   const crossed = [], refused = [], failed = [], page = [];
   let under = 0;
   const ends = { study: {}, page: {} };
@@ -33,7 +33,7 @@ export async function pair({ study, role = "runtime", view = {}, makesTruth = ()
   }]));
   // as the page's realm tells a part (web/sandbox/realm.js): what the part says it is done with is asked
   const telling = (_role, kind, p) => (KINDS[kind].answer ? void shell.ask(kind, p).catch((e) => failed.push([kind, e.message])) : shell.tell(kind, p));
-  const state = sandboxedState({ watched: () => watched, gt, makesTruth, ask: (_role, kind, p) => shell.ask(kind, p), tell: telling, failed: (e, kind) => failed.push([kind, e.message]),
+  const state = sandboxedState({ ...holds, watched: () => watched, gt, makesTruth, ask: (_role, kind, p) => shell.ask(kind, p), tell: telling, failed: (e, kind) => failed.push([kind, e.message]),
     page: { step: (...a) => page.push(["step", ...a]), status: (...a) => page.push(["status", ...a]), busy: (...a) => page.push(["busy", ...a]) } });
   const handlers = {}, faults = [];
   const shell = channel(ends.page, { handlers: takes(state.takes), dropped: (why) => refused.push(why) });

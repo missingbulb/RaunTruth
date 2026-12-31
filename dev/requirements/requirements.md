@@ -5057,6 +5057,10 @@ nobody has decided: what the page does there is not a requirement yet.
   keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
   is on show, the tasks' standing under whichever task is open; it is handed a picture of a part of the image when it
   asks for one; and it sends an upload only after the user pressed Update Common Model.
+  Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
+  asked for as one is saved, and is told the mask (`req/shell/summary/mask`); a panel that brings a point of the image
+  into view leaves the view alone where the point is in its middle already; and a drag inside a panel is given up by Esc
+  as the page's are (`req/shell/drag/escape`).
   A study says in its `study.json` which of the two it keeps so (`req/shell/study/layout`); one that names none still
   draws them on the page.
 
@@ -5093,7 +5097,10 @@ nobody has decided: what the page does there is not a requirement yet.
   - A study names what each of its parts watches: the model, a key of the view state, a value of the page's. A part is
     sent those keys alone, once an event, and of them the ones whose value changed. A model is sent once, then only as
     what changed of it, so a hover sends no model.
-  - An image is told of by its name, size and scale, never where it is kept.
+  - An image is told of by its name, size and scale, never where it is kept. The file a study writes of its model is
+    given the image's name and SHA-256 by the shell, where it names an image.
+  - The Model menu's toggles (`req/shell/image/toolbar`) are told to whichever part watches them. The shell keeps each as
+    the user left it, for each study, on the device (set by the owner on 2026-12-31, missingbulb/RaunTruth#1879).
   - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's
     key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
     is a model.
