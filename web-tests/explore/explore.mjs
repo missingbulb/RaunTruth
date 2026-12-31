@@ -69,7 +69,9 @@ function shellOracle() {
 
 // the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not.
 // A page not of the site at origin (the browser's own, telling the network is gone) has no work of the site's to wait on
-async function settle(page, origin) {
+// what a browser says of a page asked about while another takes its place
+const LEFT = /Execution context was destroyed|createTreeWalker/;
+async function settle(page, origin, again = 2) {
   try {
     await page.waitForLoadState("load", { timeout: STEP });
     const at = await page.evaluate(() => location.href);
@@ -83,7 +85,9 @@ async function settle(page, origin) {
     else await frames(page);
     return true;
   } catch (e) {
-    return String(e.message ?? e).split("\n")[0];
+    const said = String(e.message ?? e).split("\n")[0];
+    // the page read itself afresh meanwhile, as when who is signed in changes what a study may show
+    return again && LEFT.test(said) ? settle(page, origin, again - 1) : said;
   }
 }
 
@@ -220,7 +224,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     if (["expireToken", "signedOutElsewhere"].includes(action.event)) tokensWhenEnded = google.tokens.size;
     if (before.vars.signedIn && google.tokens.size > marks.tokens) renewedAt = Date.now();
     let after;
-    try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
+    try {
+      after = await look(page).catch(async (e) => { if (!LEFT.test(e.message)) throw e; await settle(page, w.origin); return look(page); });
+    } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
     seen.writes = drive.writes.slice(marks.writes);
     if ([before.url, after.url].some((u) => /^\/web\/setup\b/.test(u))) onSetup = true;
