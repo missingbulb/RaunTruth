@@ -3,7 +3,7 @@
 // shell's watched state as the frame finds it. A frame is asked for only when what the canvas shows has changed, and the
 // view draws a run of asks once.
 import * as Mo from '../model/model.js';
-import { FLAT, SAMPLES, cameraOf, UNVERIFIED, dashesOf, marker, overlayLook, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, SURE } from '../model/drawing.js';
+import { AREA_DASH, DAMAGED_SHARE, DENSE_DASH, FLAT, HATCH_ALPHA, HATCH_PX, OVER_ALPHA, SAMPLES, SURE_ALPHA, cameraOf, UNVERIFIED, dashesOf, marker, overlayLook, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, SURE } from '../model/drawing.js';
 import { inBox } from '../model/model_items.js';
 import { drawOverlay, rim } from './overlay_look.js';
 /** @import { PageValues } from "../../../../web/study/study_contract.js" */
@@ -19,9 +19,6 @@ import { drawOverlay, rim } from './overlay_look.js';
  */
 /** @typedef {{ line: CurveAt[], r: number[], tint: string }} Piece */
 
-// every vessel of the model in one colour and one alpha: beside the stack white, over it the overlay's colour; the vessel
-// under the pointer teal beside the stack, white over it
-const SURE_ALPHA = .8, OVER_ALPHA = .7;
 // in Edit Mode a vessel waiting for a verdict: a line in its own colour, wide enough for its dashes to read
 const WAITING_PX = 1.5;
 // a tube's shading from its wall to its core, and the narrowest it is drawn, in screen pixels
@@ -83,15 +80,15 @@ export function modelCanvas(shell, cv, at) {
     return d <= r ? 1 : Math.max(FADED, 1 - (1 - FADED) * (d - r) / (r / 2));
   }
   // a vessel lying mostly in a damaged area is out of the analysis, and fades
-  const damageFade = (/** @type {readonly number[]} */ segs) => (2 * segs.filter((i) => Mo.excluded(/** @type {Model} */ (/** @type {CanvasFrame} */ (f).m), samples(/** @type {Model} */ (/** @type {CanvasFrame} */ (f).m), i)[SAMPLES >> 1])).length > segs.length ? .3 : 1);
+  const damageFade = (/** @type {readonly number[]} */ segs) => (2 * segs.filter((i) => Mo.excluded(/** @type {Model} */ (/** @type {CanvasFrame} */ (f).m), samples(/** @type {Model} */ (/** @type {CanvasFrame} */ (f).m), i)[SAMPLES >> 1])).length > segs.length ? DAMAGED_SHARE : 1);
   /** @type {HTMLCanvasElement | null} */
   let hatch = null;
   /** @param {CanvasRenderingContext2D} c */
   function hatching(c) {
     if (hatch) return c.createPattern(hatch, 'repeat');
-    hatch = document.createElement('canvas'); hatch.width = hatch.height = 8;
-    const h = /** @type {CanvasRenderingContext2D} */ (hatch.getContext('2d')); h.strokeStyle = colour('excluded'); h.globalAlpha = .55; h.lineWidth = 1;
-    h.beginPath(); h.moveTo(0, 8); h.lineTo(8, 0); h.stroke();
+    hatch = document.createElement('canvas'); hatch.width = hatch.height = HATCH_PX;
+    const h = /** @type {CanvasRenderingContext2D} */ (hatch.getContext('2d')); h.strokeStyle = colour('excluded'); h.globalAlpha = HATCH_ALPHA; h.lineWidth = 1;
+    h.beginPath(); h.moveTo(0, HATCH_PX); h.lineTo(HATCH_PX, 0); h.stroke();
     return c.createPattern(hatch, 'repeat');
   }
   // A run, opaque: a shaded tube as wide as the vessel where the model gives its width, so it
@@ -209,7 +206,7 @@ export function modelCanvas(shell, cv, at) {
       }));
       for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), colour(UNVERIFIED), dashOf([i]), damageFade([i]) * nearness(curve(i)));
     }
-    c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash([6, 4]); c.strokeStyle = colour('dense'); c.lineWidth = 1.5;
+    c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash(DENSE_DASH); c.strokeStyle = colour('dense'); c.lineWidth = 1.5;
     for (const b of /** @type {View} */ (view).boxes) { c.beginPath(); b.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.stroke(); }
     c.setLineDash([]);
     const outline = (/** @type {ScreenLine} */ q) => { c.beginPath(); q.forEach((p, k) => (k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
@@ -230,7 +227,7 @@ export function modelCanvas(shell, cv, at) {
       const q = [[area.x0, area.y0], [area.x1, area.y0], [area.x1, area.y1], [area.x0, area.y1]].map(([x, y]) => V.M.xf(/** @type {View} */ (view).vp, toWorld(m, /** @type {Camera} */ (cam), { x, y, z: (m.slices - 1) / 2 })));
       if (q.every((v) => v[3] > 0)) {
         const p = q.map(/** @returns {[number, number]} */ (v) => [(v[0] / v[3] + 1) / 2 * /** @type {View} */ (view).W, (1 - v[1] / v[3]) / 2 * /** @type {View} */ (view).H]);
-        c.setLineDash([7, 5]);
+        c.setLineDash(AREA_DASH);
         stroke(() => { c.beginPath(); p.forEach((o, k) => (k ? c.lineTo(...o) : c.moveTo(...o))); c.closePath(); }, 1.5);
         c.setLineDash([]);
       }

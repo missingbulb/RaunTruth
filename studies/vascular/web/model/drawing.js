@@ -49,6 +49,14 @@ export const SURE = 'beside', UNVERIFIED = 'unverified';
 // read apart at the stack's own zoom.
 /** @param {number | undefined} p */
 export const dashesOf = (p) => (p == null ? [] : p < 1 / 3 ? [2, 5] : p < 2 / 3 ? [7, 5] : [16, 5]);
+// How strongly each part is drawn: a vessel beside the stack and over it, one lying mostly in a damaged area as a share of
+// that, a junction waiting on a doubt's verdict, and the hatching of a damaged area.
+export const SURE_ALPHA = .8, OVER_ALPHA = .7, DAMAGED_SHARE = .3, WAITING_ALPHA = .4, HATCH_ALPHA = .55;
+// a vessel's radius on screen, in pixels, from which it is more than its centerline over the stack
+export const OUTLINE_PX = 2;
+// The dashes of a dense area's box, of the area being checked and of a line being drawn, and how far apart a damaged
+// area's hatching runs, in CSS pixels.
+export const DENSE_DASH = [6, 4], AREA_DASH = [7, 5], DRAWING_DASH = [5, 4], HATCH_PX = 8;
 // The current task's item and area: the look mark over a dark rim, which reads over any signal and any depth colour.
 export const RIM = 'rgba(0,0,0,.7)';
 // a mark of the tasks' over any signal, on canvas context c: the colour mark over a dark rim

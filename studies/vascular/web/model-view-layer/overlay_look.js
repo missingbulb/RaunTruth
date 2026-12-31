@@ -2,8 +2,10 @@
 // centerline alone; wider, the outline of all the vessels together, so walls merge at a junction rather than cross
 // into another vessel, with a faint centerline; wider still, also a circle at its steps, the width it has there.
 
-// a vessel's radius on screen, in pixels, from which it is drawn as an outline, and from which with circles
-export const OUTLINE_PX = 2, CIRCLES_PX = 6;
+import { OUTLINE_PX } from '../model/drawing.js';
+
+// a vessel's radius on screen, in pixels, from which it is drawn with circles
+export const CIRCLES_PX = 6;
 // the outline's thickness in pixels, and how faint the centerline and the circles are inside it
 const WALL_PX = 1, CENTRE_ALPHA = .45, CIRCLE_ALPHA = .5;
 // the circles' spacing along a vessel, as a share of its radius, and never closer than this in pixels

@@ -5,7 +5,7 @@
 // item in the view's model edit layer (req/shell/image/layers), from the shell's watched state: a dragged point is a
 // preview of the model until it is let go (req/shell/study/drag-preview), and each correction one GT action.
 import * as Mo from '../model/model.js';
-import { FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, SURE, cameraOf, doubtAt, fromWorld, marker, overlayLook, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
+import { DRAWING_DASH, FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, SURE, WAITING_ALPHA, cameraOf, doubtAt, fromWorld, marker, overlayLook, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
 import { current, dragged, focusOf, taskMark } from '../model/walk.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */
@@ -26,8 +26,6 @@ const DOT_PX = 4;
 // While a point is dragged the rest of the picture fades: what lies within reach of it (the farthest of
 // its neighbours, times SPOT_REACH, and at least SPOT_MIN_PX) stays clear, the rest drops to the model view layer's faded.
 const SPOT_REACH = 1.25, SPOT_MIN_PX = 60;
-// a junction that waits on a doubt's verdict
-const WAITING_ALPHA = .4;
 // a missed vessel is drawn in the view each step opens with, in 3D
 const BASE3D = { content: null, flat: false };
 
@@ -129,13 +127,13 @@ export function mount(shell) {
     }
     const drawing = s.study.drawing, end = drawEnd(s, m, view, cam);
     if (end) {
-      c.setLineDash([5, 4]); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
+      c.setLineDash(DRAWING_DASH); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
       c.beginPath(); c.moveTo(...screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from))); c.lineTo(...end); c.stroke(); c.setLineDash([]);
       if (/** @type {End} */ (/** @type {Drawing} */ (drawing).from).point) { const [x, y] = screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from)); c.beginPath(); c.arc(x, y, 3, 0, 2 * Math.PI); c.fillStyle = look('drawing'); c.fill(); }
     }
     const rubber = s.study.rubber;
     if (rubber) {
-      c.setLineDash([5, 4]); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
+      c.setLineDash(DRAWING_DASH); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
       c.beginPath(); c.moveTo(...rubber.from); c.lineTo(...rubber.to); c.stroke(); c.setLineDash([]);
     }
   }
