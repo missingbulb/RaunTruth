@@ -36,22 +36,20 @@ export function elementOf(name) {
   return !kind ? null : kind === 's' ? { segment: +id } : { node: +id };
 }
 
-// a drawing of a model, which keeps what it last sent, so that what did not change is neither made nor sent again; made
-// with what draws a tube and what writes a file
+// a model's two drawings, its vessels with what is drawn about them and its points with the line being drawn, each
+// keeping what it last sent, so that what did not change is neither made nor sent again; made with what draws a tube and
+// what writes a file
 /** @param {{ glb: typeof glb, tube: typeof tube }} make */
 export function vesselGltf({ glb, tube }) {
   /** @typedef {{ from: readonly unknown[], element: Element3d }} Kept an element, and all it was made from */
-  /** @type {Map<string, Kept>} */
-  let sent = new Map();
-
-  // the elements of the model shown so, by name, those made from the same things the very ones sent last
-  /** @param {Model} m @param {How} how */
-  function drawn(m, how) {
-    const { look, over, palette = null, byDepth, zUm, perScreen = 1, widths, editing, task, handles, moving = null, seen = () => true, area, band } = how;
-    const um = m.um_per_px, depth = zUm / um, middle = (m.slices - 1) / 2;
+  // what both are drawn with: `now`, the elements of the model shown so, by name, those made from the same things the very
+  // ones sent last
+  /** @param {ReadonlyMap<string, Kept>} sent @param {Model} m @param {How} how */
+  function pen(sent, m, { look, over, palette = null, zUm, perScreen = 1 }) {
+    const um = m.um_per_px, depth = zUm / um;
     /** @type {Map<string, Kept>} */
     const now = new Map();
-    // from: everything `make` reads that can change
+    // from: everything `shape` reads that can change
     /** @param {string} id @param {readonly unknown[]} from @param {() => object} shape @param {string} colour @param {number} [opacity] */
     const add = (id, from, shape, colour, opacity = 1) => {
       const all = [...from, colour, opacity], had = sent.get(id);
@@ -59,14 +57,20 @@ export function vesselGltf({ glb, tube }) {
         : { from: all, element: /** @type {Element3d} */ ({ id, colour, opacity, ...shape() }) });
     };
     const place = /** @returns {Point3} */ (/** @type {Place} */ p) => [p.x / um, p.y / um, p.z];
-    const flat = /** @returns {Point3} */ (/** @type {number} */ x, /** @type {number} */ y) => [x / um, y / um, middle];
     const onScreen = (/** @type {readonly number[]} */ dash) => dash.map((v) => v * perScreen);
     const inked = (/** @type {readonly Point3[]} */ line, /** @type {readonly number[]} */ dash, phase = 0) => dashes(line, onScreen(dash), phase, depth);
+    return { now, add, place, inked, um, depth, tint: look(over ? overlayLook(palette) : SURE), point: (/** @type {number} */ id) => /** @type {Point} */ (m.nodes.get(id)) };
+  }
+
+  /** @param {ReadonlyMap<string, Kept>} sent @param {Model} m @param {How} how */
+  function vessels(sent, m, how) {
+    const { look, over, byDepth, perScreen = 1, widths, editing, task, seen = () => true, area } = how;
+    const { now, add, place, inked, um, depth, tint, point } = pen(sent, m, how), middle = (m.slices - 1) / 2;
+    const flat = /** @returns {Point3} */ (/** @type {number} */ x, /** @type {number} */ y) => [x / um, y / um, middle];
     const boxed = (/** @type {UmBox} */ b) => closed([flat(b.x0, b.y0), flat(b.x1, b.y0), flat(b.x1, b.y1), flat(b.x0, b.y1)]);
 
     // ---------- the vessels, each along its whole length, so a dash runs on through its points ----------
-    const tint = look(over ? overlayLook(palette) : SURE), strength = over ? OVER_ALPHA : SURE_ALPHA;
-    const point = (/** @type {number} */ id) => /** @type {Point} */ (m.nodes.get(id));
+    const strength = over ? OVER_ALPHA : SURE_ALPHA;
     const colour = (/** @type {readonly CurvePoint[]} */ at) => (byDepth && !over ? byDepth(at[SAMPLES >> 1].z) : tint);
     /** @param {readonly CurvePoint[]} at */
     const hairline = (at) => {
@@ -94,7 +98,21 @@ export function vesselGltf({ glb, tube }) {
       });
     }
 
-    // ---------- the points: handles to drag, a junction told from the rest ----------
+    // ---------- what no click takes ----------
+    if (m.dense_regions?.length) add('dense', [m.dense_regions, um, middle, perScreen], () => ({ pick: false, lines: /** @type {UmBox[]} */ (m.dense_regions).flatMap((b) => inked(boxed(b), DENSE_DASH)) }), look('dense'));
+    if (m.excluded_regions?.length) {
+      const areas = m.excluded_regions.map((r) => r.polygon.map(([x, y]) => flat(x, y))), hatched = areas.flatMap((a) => hatching(a, HATCH_PX * perScreen));
+      add('excluded', [m.excluded_regions, um, middle], () => ({ pick: false, lines: areas.flatMap((a) => joined(closed(a))) }), look('excluded'));
+      if (hatched.length) add('excluded-hatch', [m.excluded_regions, um, middle, perScreen], () => ({ pick: false, lines: hatched }), look('excluded'), HATCH_ALPHA);
+    }
+    if (area) add('area', [area, um, middle, perScreen], () => ({ pick: false, lines: inked(boxed(area), AREA_DASH) }), look('mark'));
+    return now;
+  }
+
+  // the handles to drag, a junction told from the rest, and the line being drawn, which changes with each move of the pointer
+  /** @param {ReadonlyMap<string, Kept>} sent @param {Model} m @param {How} how */
+  function points(sent, m, how) {
+    const { look, over, perScreen = 1, widths, handles, moving = null, seen = () => true, band } = how, { now, add, place, inked, um, depth, tint } = pen(sent, m, how);
     if (handles || moving != null) {
       const live = Mo.degrees(m, visible), sure = Mo.degrees(m), doubts = Mo.degrees(m, (s) => Mo.kind(s) === 'doubt');
       for (const n of m.nodes.values()) {
@@ -107,34 +125,32 @@ export function vesselGltf({ glb, tube }) {
           clear ? 0 : junction && (sure.get(n.id) || 0) < 3 ? WAITING_ALPHA : 1);
       }
     }
-
-    // ---------- what no click takes ----------
-    if (m.dense_regions?.length) add('dense', [m.dense_regions, um, middle, perScreen], () => ({ lines: /** @type {UmBox[]} */ (m.dense_regions).flatMap((b) => inked(boxed(b), DENSE_DASH)) }), look('dense'));
-    if (m.excluded_regions?.length) {
-      const areas = m.excluded_regions.map((r) => r.polygon.map(([x, y]) => flat(x, y))), hatched = areas.flatMap((a) => hatching(a, HATCH_PX * perScreen));
-      add('excluded', [m.excluded_regions, um, middle], () => ({ lines: areas.flatMap((a) => joined(closed(a))) }), look('excluded'));
-      if (hatched.length) add('excluded-hatch', [m.excluded_regions, um, middle, perScreen], () => ({ lines: hatched }), look('excluded'), HATCH_ALPHA);
-    }
-    if (area) add('area', [area, um, middle, perScreen], () => ({ lines: inked(boxed(area), AREA_DASH) }), look('mark'));
-    if (band) add('drawing', [band, um, depth, perScreen], () => ({ lines: inked(band.map(place), DRAWING_DASH) }), look('drawing'));
+    if (band) add('drawing', [band, um, depth, perScreen], () => ({ pick: false, lines: inked(band.map(place), DRAWING_DASH) }), look('drawing'));
     return now;
   }
+
   // a file of these, none where there is nothing to hold
   /** @param {readonly Kept[]} list */
   const file = (list) => (list.length ? glb(list.map((k) => k.element)) : null);
 
-  return {
-    // the whole drawing
-    /** @param {Model} m @param {How} how @returns {ArrayBuffer | null} */
-    whole(m, how) { sent = drawn(m, how); return file([...sent.values()]); },
-    // what changed since what was sent last: the nodes new or drawn otherwise, and the names of those gone
-    /** @param {Model} m @param {How} how @returns {{ file: ArrayBuffer | null, gone: string[] }} */
-    patch(m, how) {
-      const was = sent;
-      sent = drawn(m, how);
-      return { file: file([...sent].filter(([id, k]) => was.get(id) !== k).map(([, k]) => k)), gone: [...was.keys()].filter((id) => !sent.has(id)) };
-    },
+  /** @param {typeof vessels} drawn */
+  const kept = (drawn) => {
+    /** @type {Map<string, Kept>} */
+    let sent = new Map();
+    return Object.freeze({
+      // the whole of it
+      /** @param {Model} m @param {How} how @returns {ArrayBuffer | null} */
+      whole(m, how) { sent = drawn(sent, m, how); return file([...sent.values()]); },
+      // what changed since what was sent last: the nodes new or drawn otherwise, and the names of those gone
+      /** @param {Model} m @param {How} how @returns {{ file: ArrayBuffer | null, gone: string[] }} */
+      patch(m, how) {
+        const was = sent;
+        sent = drawn(sent, m, how);
+        return { file: file([...sent].filter(([id, k]) => was.get(id) !== k).map(([, k]) => k)), gone: [...was.keys()].filter((id) => !sent.has(id)) };
+      },
+    });
   };
+  return { vessels: kept(vessels), points: kept(points) };
 }
 
 // a vessel lying mostly in a damaged area, out of the analysis

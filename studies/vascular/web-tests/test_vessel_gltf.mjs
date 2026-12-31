@@ -28,10 +28,12 @@ function read(file) {
     const flat = new Float32Array(file.slice(28 + length + v.byteOffset, 28 + length + v.byteOffset + v.byteLength));
     const [r, g, b, opacity] = json.materials[material].pbrMetallicRoughness.baseColorFactor;
     const byte = (l) => Math.round(255 * (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055)).toString(16).padStart(2, '0');
-    return [n.name, { mode, at: Array.from({ length: a.count }, (_, k) => [...flat.slice(3 * k, 3 * k + 3)]), colour: `#${[r, g, b].map(byte).join('')}`, opacity }];
+    return [n.name, { mode, pick: n.extras?.pick !== false, at: Array.from({ length: a.count }, (_, k) => [...flat.slice(3 * k, 3 * k + 3)]), colour: `#${[r, g, b].map(byte).join('')}`, opacity }];
   }));
 }
-const whole = (m, h) => read(drawing().whole(m, h));
+// both of its drawings, the vessels' and the points', as one
+const both = (files) => new Map(files.flatMap((f) => (f ? [...read(f)] : [])));
+const whole = (m, h) => { const { vessels, points } = drawing(); return both([vessels.whole(m, h), points.whole(m, h)]); };
 const names = (nodes) => [...nodes.keys()].sort();
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] - b[2]) * DEPTH);
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-3, `${what}: ${a}, not ${b}`);
@@ -167,27 +169,35 @@ const tests = {
     assert.ok(!whole(Mf.decide(m, [i], 'rejected'), how()).has(named(m, 3, 4)));
     assert.deepEqual(names(whole(m, how({ handles: true, seen: (n) => n.x < 25 && n.y < 30 }))), ['p1', named(m, 1, 5)].sort());
     const none = model([], []);
-    assert.equal(drawing().whole(none, how()), null, 'nothing to draw, no file');
+    assert.deepEqual([drawing().vessels.whole(none, how()), drawing().points.whole(none, how())], [null, null], 'nothing to draw, no file');
   },
   'a name says what of the model it is, and nothing of what no click takes'() {
     assert.deepEqual(['s12', 'p5', 'dense', 'excluded-hatch', 'area'].map(elementOf), [{ segment: 12 }, { node: 5 }, null, null, null]);
   },
+  'a click passes through all that is no vessel and no point, and the points are a drawing of their own'() {
+    const m = model([[1, 10, 20], [2, 50, 20]], [{ id: 1, a: 1, b: 2 }], { dense_regions: [{ x0: 5, y0: 5, x1: 10, y1: 10 }], excluded_regions: [{ polygon: [[30, 30], [40, 30], [40, 40], [30, 40]] }] });
+    const h = how({ handles: true, area: { x0: 0, y0: 0, x1: 20, y1: 20 }, band: [{ x: 10, y: 20, z: 0 }, { x: 10, y: 45, z: 0 }] }), { vessels, points } = drawing();
+    const v = read(vessels.whole(m, h)), p = read(points.whole(m, h)), taken = (nodes) => names(nodes).filter((k) => nodes.get(k).pick);
+    assert.deepEqual([names(v), taken(v)], [['area', 'dense', 'excluded', 'excluded-hatch', 's1'], ['s1']]);
+    assert.deepEqual([names(p), taken(p)], [['drawing', 'p1', 'p2'], ['p1', 'p2']]);
+  },
   'a change sends again only the nodes it changed, and names the ones gone'() {
-    const m = two(), d = drawing(), h = how({ handles: true });
-    d.whole(m, h);
-    assert.deepEqual(d.patch(m, h), { file: null, gone: [] });
-    const moved = Mf.moveNode(m, 1, { x: 12, y: 24, z: 0 }), p = d.patch(moved, h), now = whole(moved, h);
+    const m = two(), { vessels, points } = drawing(), h = how({ handles: true });
+    const patch = (to, now) => { const p = [vessels.patch(to, now), points.patch(to, now)]; return { files: p.map((x) => x.file), nodes: both(p.map((x) => x.file)), gone: p.flatMap((x) => x.gone).sort() }; };
+    vessels.whole(m, h); points.whole(m, h);
+    assert.deepEqual(patch(m, h), { files: [null, null], nodes: new Map(), gone: [] });
+    const moved = Mf.moveNode(m, 1, { x: 12, y: 24, z: 0 }), p = patch(moved, h), now = whole(moved, h);
     // 1's own segment, and the next, whose curve bends towards it
-    assert.deepEqual([names(read(p.file)), p.gone], [['p1', named(m, 1, 5), named(m, 5, 2)].sort(), []]);
-    for (const [name, node] of read(p.file)) assert.deepEqual(node, now.get(name), `${name} as the whole drawing has it`);
-    const rest = Mf.deleteSegment(moved, moved.segments.indexOf(segment(moved, 3, 4))), less = d.patch(rest, h);
-    assert.deepEqual([less.file, less.gone.sort()], [null, ['p3', 'p4', named(m, 3, 4)].sort()]);
-    const left = d.patch(rest, { ...h, look: () => '#123456' });
-    assert.equal(read(left.file).size, 5, 'a look set anew, every node in it');
+    assert.deepEqual([names(p.nodes), p.gone], [['p1', named(m, 1, 5), named(m, 5, 2)].sort(), []]);
+    for (const [name, node] of p.nodes) assert.deepEqual(node, now.get(name), `${name} as the whole drawing has it`);
+    const rest = Mf.deleteSegment(moved, moved.segments.indexOf(segment(moved, 3, 4))), less = patch(rest, h);
+    assert.deepEqual([less.files, less.gone], [[null, null], ['p3', 'p4', named(m, 3, 4)].sort()]);
+    assert.equal(patch(rest, { ...h, look: () => '#123456' }).nodes.size, 5, 'a look set anew, every node in it');
   },
   'a small drawing whole, by its hash'() {
-    const file = drawing().whole(two(), how({ handles: true }));
-    assert.equal(crypto.createHash('sha256').update(new Uint8Array(file)).digest('hex').slice(0, 16), 'e8719a2d1003c037');
+    const { vessels, points } = drawing(), h = how({ handles: true }), hash = crypto.createHash('sha256');
+    for (const d of [vessels, points]) hash.update(new Uint8Array(d.whole(two(), h)));
+    assert.equal(hash.digest('hex').slice(0, 16), '72487b0ed7d33879');
   },
 };
 
