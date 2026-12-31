@@ -46,9 +46,9 @@ export function mount(shell) {
         const shown = run(base, { type: "move-mark", mark: m.id, to: shell.viewer.toImage(ev) });
         if (!shown.skip) w.set({ preview: shown });
       },
-      drop: (ev) => {
+      drop: async (ev) => {
         const [x, y] = shell.viewer.toImage(ev), to = [Math.round(x), Math.round(y)];
-        if ((to[0] !== m.x || to[1] !== m.y) && shell.gt.act({ type: "move-mark", mark: m.id, to })) return;
+        if ((to[0] !== m.x || to[1] !== m.y) && await shell.gt.act({ type: "move-mark", mark: m.id, to })) return;
         w.set({ preview: null });
       },
       cancel: () => w.set({ preview: null }),

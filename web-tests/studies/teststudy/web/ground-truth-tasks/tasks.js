@@ -61,7 +61,7 @@ export function mount(shell, { THRESHOLD }) {
   };
   w.watch("tiles", tiles, drawTiles, { same: w.shallow });
   w.watch("tile-done", (s) => final(s.model), (checked) => { if (checked && tile != null) { done.add(tile); drawTiles(tiles(w.get())); } });
-  $("#fx-done").onchange = () => { if (!shell.gt.act({ type: "check", on: $("#fx-done").checked })) $("#fx-done").checked = final(model()); };
+  $("#fx-done").onchange = async () => { if (!await shell.gt.act({ type: "check", on: $("#fx-done").checked })) $("#fx-done").checked = final(model()); };
   return {
     // the count with no mark, before any run
     blank: () => docOf({ threshold: THRESHOLD, count: 0, marks: [], checked: false }),

@@ -54,11 +54,11 @@ const askedGoogle = (page) => page.evaluate((src) => !!document.querySelector(`s
 // the calls the page has made to Google's APIs, counted as it makes them
 const googleCalls = (page) => page.evaluate(() => window.googleCalls);
 
-const outside = []; // every address outside the page's own the browser was asked for
+const outside = []; // every address outside the page's own the browser was asked for (a blob: is the page's memory, a study's module in its frame)
 // a World device, opened on TestStudy
 async function device(dev) {
   const ctx = await dev.context();
-  ctx.on("request", (q) => { if (!q.url().startsWith(origin)) outside.push(new URL(q.url()).origin + new URL(q.url()).pathname); });
+  ctx.on("request", (q) => { if (!q.url().startsWith(origin) && !q.url().startsWith("blob:")) outside.push(new URL(q.url()).origin + new URL(q.url()).pathname); });
   await ctx.addInitScript(() => {
     window.googleCalls = 0;
     const fetchNow = window.fetch;

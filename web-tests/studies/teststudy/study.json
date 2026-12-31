@@ -1,6 +1,7 @@
 {
   "title": "TestStudy",
   "stage": "Develop",
+  "logic": true,
   "phases": [
     {
       "key": "count",
