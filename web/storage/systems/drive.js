@@ -338,7 +338,7 @@ export const drive = (() => {
     let r = await sent(u, init, missing);
     // a token Google refused waits for the user to sign back in, and the request goes once more (req/shell/drive/outcomes)
     if (mine && r.status === 401) {
-      /** @type {StoreSignIn} */ (signIn).refused();
+      /** @type {StoreSignIn} */ (signIn).refused(token);
       const again = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null;
       if (again) r = await sent(u, { ...init, headers: { ...init.headers, authorization: "Bearer " + again } }, missing);
     }
@@ -686,10 +686,11 @@ export const drive = (() => {
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
     async function google(url, init = {}) {
-      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      const used = await token();
+      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + used } });
       // a token Google refused waits for the user to sign back in, and the write goes once more (req/shell/drive/outcomes)
       if (r.status === 401 && account.refused) {
-        account.refused();
+        account.refused(used);
         r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
       }
       if (r.ok) return r;

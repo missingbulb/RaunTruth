@@ -136,6 +136,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (JSON.stringify(here()) !== was) applied();
   };
 
+  // Google refused token, or with none named the one held: forgotten, to be renewed on the next click. A refusal of an earlier
+  // token says nothing of the one given since
+  /** @param {string} [token] */
+  const refused = (token) => { if (me && (token === undefined || me.token === token)) { me.token = null; keep(); } };
+
   // a call to Google with the user's token: one run out, or refused, waits for the user to sign back in, and a refused call goes
   // once more (req/shell/drive/outcomes)
   /**
@@ -158,9 +163,9 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
         return r;
       } catch (e) { end(e); throw e; }
     };
-    let r = await send(await token());
-    if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); r = await send(await token()); }
-    if (r.status === 401) { if (me) { me.token = null; keep(); } throw new Error("Google refused the token"); }
+    let used = await token(), r = await send(used);
+    if (r.status === 401) { refused(used); used = await token(); r = await send(used); }
+    if (r.status === 401) { refused(used); throw new Error("Google refused the token"); }
     if (!r.ok) throw Object.assign(new Error(`Google answered ${r.status}`), { status: r.status });
     return r;
   }
@@ -479,8 +484,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
      * @returns {Promise<string | null>}
      */
     signedBackIn: (what) => (live() ? Promise.resolve(/** @type {SignedIn} */ (me).token) : me?.user ? wait(false, what) : Promise.resolve(null)),
-    // Google refused the token: forgotten, to be renewed on the next click
-    refused() { if (me) { me.token = null; keep(); } },
+    refused,
     renew,
     // what the page last learned from Google for this user under name, kept until they sign out; null for nothing
     /** @type {(name: string) => unknown} */
