@@ -1,8 +1,8 @@
 // Drives the page (web/) in headless Chromium against the fakes of Google's sign-in script and account details,
 // and checks req/shell/account/welcome: where the site has a Google client, opening the page fades it behind a popup offering Sign in
 // with Google or Continue anonymously, with Remember this choice unticked; unticked, the popup comes back on the
-// next visit, signed in or not, and there Continue anonymously signs out; ticked, signed in opens signed in with no
-// popup, and anonymously opens with no popup but a tip beside the avatar, until closed; signing out from the menu
+// next visit to someone anonymous, and never to someone signed in; ticked, anonymously opens with no popup but a tip
+// beside the avatar, until closed; signing out from the menu
 // brings the popup back; Escape changes nothing; Google's script loads only once the user reaches for its button;
 // offline, Sign in with Google is held and a line says it can wait for the network. And req/shell/account/consent-guide: signing in with no one signed in here first opens the guide to Google's
 // screens, which asks Google only in its own button's click, asks nothing on Cancel, and closes once Google answers.
@@ -135,19 +135,7 @@ try {
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden) && !(await popup(b.page)),
     "Sign in with Google signs the user in and closes the popup");
   await b.open();
-  check(await popup(b.page) && await signedIn(b.page), "unticked, the next visit, still signed in, shows the popup again");
-  check(/Ada Lovelace/.test(await b.page.textContent("#welcome-dlg")), "naming who is signed in");
-  await b.page.click("#welcome-anonymous");
-  check(!(await signedIn(b.page)) && await look(b.page, () => localStorage.getItem("rauntruth-google-sign-in")) === null, "there Continue anonymously signs out");
-
-  // signed in, remembered
-  await b.open();
-  await b.page.check("#welcome-remember");
-  await b.page.click("#welcome-google");
-  await throughGuide(b.page);
-  check(await look(b.page, () => !document.querySelector("#sign-out").hidden), "signed in through the guide");
-  await b.open();
-  check(!(await popup(b.page)) && await signedIn(b.page), "ticked, the next visit opens signed in with no popup");
+  check(!(await popup(b.page)) && await signedIn(b.page), "the next visit, still signed in, asks nothing, Remember this choice ticked or not");
   check(!(await signInTip(b.page)), "and no sign-in tip");
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-out");
@@ -194,19 +182,20 @@ try {
     "trying again as the first try fails signs in too" + (again ? "" : ": its guide did not open"));
   check(await look(f.page, () => !document.querySelector("#sign-out").hidden) && !(await popup(f.page)), "trying again signs in and closes it");
 
-  // signing in from the menu counts as remembered
+  // signing in from the menu
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-out");
   await b.page.waitForFunction(() => document.querySelector("#sign-out").hidden);
   await b.page.click("#user-menu summary");
+  await b.page.click("#sign-in");
   await b.page.click("#sign-in-google");
   check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
   await b.page.click("#guide-go");
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
   await b.open();
-  check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
+  check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu, the next visit asks nothing");
 
-  // two tabs, signed in with the choice remembered so no popup asks: signing out in one is not undone by the other
+  // two tabs signed in: signing out in one is not undone by the other
   const two = b;
   await idle(two.page);
   const h2 = await two.on.visits("/web/index.html", { until: "title" }); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
@@ -239,28 +228,14 @@ try {
     check(!(await popup(c.page)), "and offline, Continue anonymously works");
   });
 
-  // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
+  // signed in, opened offline: no popup, still signed in, the changes waiting for Drive kept
   const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
   check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
   check(await look(e.page, () => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
-  await seemsOnline(e.page, true);
-  await e.open();
-  check(await popup(e.page), "the next visit online asks again");
-  // the network lost while it asks: Continue anonymously signs out, the menu's held Sign in keeping its offline mark in place
-  await idle(e.page);
-  await expecting(NETWORK_GONE, async () => {
-    await seemsOnline(e.page, false);
-    await e.page.click("#welcome-anonymous");
-    check(!(await popup(e.page)) && !(await signedIn(e.page)), "offline, Continue anonymously signs out and closes it");
-    await idle(e.page);
-  });
 
-  // a remembered anonymous choice beside a signed-in record (another tab signed in): the popup asks
+  // a remembered anonymous choice beside a signed-in record (another tab signed in): signed in stands
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
-  check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
-  await h.page.click("#welcome-google");
-  check(await look(h.page, () => !document.querySelector("#welcome-dlg").open) && !(await guide(h.page)) && await signedIn(h.page),
-    "signed in already, Sign in with Google goes on as the user with no guide");
+  check(!(await popup(h.page)) && await signedIn(h.page), "someone signed in is asked nothing, whatever was remembered before");
 } finally {
   await w.end();
 }

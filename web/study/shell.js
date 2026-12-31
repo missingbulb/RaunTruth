@@ -54,6 +54,7 @@ import { offline, APP_ASKED } from "./offline.js";
 import { markOffline, SAYS } from "../shell/offline_mark.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
 import { welcome, WELCOME } from "../shell/welcome.js";
+import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
@@ -237,6 +238,7 @@ const signIn = account({
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
     lastWho = signIn.whose();
     if (storeUser.turned() && manifest && place.root()) return requests.closed(() => location.reload());
+    if (manifest) placeLoad();
     await readAccess();
     // a tip for the signed-out, or for those signed in, follows who is
     idle.redraw();
@@ -268,7 +270,7 @@ for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"))
 
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn, chose: (kind) => welcomed.chose(kind) }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn }), user = storeUser.user;
 
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
@@ -2299,12 +2301,9 @@ const batchRunner = {
 batch = batchRun({ $, runner: batchRunner, remote, account: user, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
 
-// the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too
+// the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign out has it asked again
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
-$("#sign-ins").addEventListener("click", (e) => {
-  const kind = /** @type {HTMLElement} */ (e.target).closest("button")?.dataset.identity;
-  if (kind) { welcomed.chose(kind); closeTip("sign-in"); }
-});
+signInDialog({ dialog: /** @type {HTMLDialogElement} */ ($("#sign-in-dlg")), menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")), account: signIn });
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
 $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside

@@ -26,7 +26,7 @@ await idle(page);
 check((await look(page, () => document.querySelector("#who-where").textContent)) === "On this device, not signed in", "signed out, the menu says so");
 await page.click("#user-menu > summary");
 await shot(page, shots, "menu-signed-out");
-await expecting(/409/, async () => { await page.click("#sign-in-dropbox"); await open(page, "#whose-dlg"); });
+await expecting(/409/, async () => { await page.click("#sign-in"); await page.click("#sign-in-dropbox"); await open(page, "#whose-dlg"); });
 const offered = await listed(page);
 mustHold(offered.some((o) => o === `${BO} (Google)`) && offered.at(-1) === "* None of these: start new", "a first sign-in with Dropbox asks whose settings to use, none chosen", offered);
 check(/ada@acme\.example \(Dropbox\)/.test(await page.textContent("#whose-who")), "and says which account signed in", await page.textContent("#whose-who"));
@@ -65,9 +65,28 @@ await page.click("#user-menu > summary");
 await page.click("#sign-out");
 await idle(page);
 await page.click("#user-menu > summary");
+await page.click("#sign-in");
 await page.click("#sign-in-dropbox");
 await until(page, () => !document.querySelector("#sign-out").hidden);
 await idle(page);
 check(await theme(page) !== "dark" && !await look(page, () => document.querySelector("#whose-dlg").open), "the shared computer follows the correction, nothing asked again", await theme(page));
 check(bo.settingsSaved()["rauntruth-theme"] === "dark", "and Bo's own settings were never touched", bo.settingsSaved());
+
+// from one account straight to another: another of the same company's, which its window is told, then another company's
+const entry = async (p) => { await p.click("#user-menu > summary"); const says = (await p.textContent("#sign-in")).trim(); await p.click("#sign-in"); await open(p, "#sign-in-dlg"); return says; };
+check(await entry(page) === "Switch Account…" && await page.textContent("#sign-in-title") === "Switch Account" && (await page.textContent("#sign-in-who")).includes(`${ADA} (Dropbox)`),
+  "signed in, the menu offers Switch Account, saying who is signed in", await page.textContent("#sign-in-dlg"));
+await shot(page, shots, "switch-account");
+check(w.dropbox.asked().every((q) => !q.force_reauthentication), "a sign-in with Dropbox leaves the window as Dropbox has it");
+await page.click("#sign-in-dropbox");
+await closed(page, "#sign-in-dlg");
+await idle(page);
+check(w.dropbox.asked().at(-1).force_reauthentication === "true" && await look(page, () => document.querySelector("#who-where").textContent) === ADA,
+  "Dropbox chosen again, its window lets another account be chosen", w.dropbox.asked().at(-1));
+await entry(page);
+await page.click("#sign-in-google");
+await page.click("#guide-go");
+await closed(page, "#sign-in-dlg");
+await idle(page);
+check(await look(page, () => document.querySelector("#who-where").textContent) === BO && await theme(page) === "dark", "and Google chosen, Bo is signed in, in his dark", await theme(page));
 await w.end();

@@ -11,7 +11,6 @@ import { override } from "../formats/save_policy.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
-import { el } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
 import { settingsFiles, keyOf } from "./settings_files.js";
 /** @import { GuideDialog } from "./guide.js" */
@@ -60,9 +59,6 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     }
   };
   read();
-  // a way into each company, its logo and words the company's
-  const buttons = new Map(all.map((c) => [c, el("button", { type: "button", className: "item", id: `sign-in-${c.kind}`, hidden: true, "data-needs-network": "", "data-identity": c.kind })]));
-  $("#sign-ins").append(...buttons.values());
   try { localStorage.removeItem(BEFORE); } catch { /* no storage */ }
   const keep = () => {
     try { for (const c of all) if (me && c === at) localStorage.setItem(c.key, JSON.stringify(me)); else localStorage.removeItem(c.key); } catch { /* private mode: this page only */ }
@@ -223,7 +219,8 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     const user = me?.user;
     $("#who-name").textContent = user ? user.name : "You";
     $("#who-where").textContent = user ? user.email : "On this device, not signed in";
-    for (const [c, b] of buttons) b.hidden = !!user || !c.offered;
+    $("#sign-in").hidden = !offered.length;
+    $("#sign-in .word").textContent = user ? "Switch Account…" : "Sign In…";
     $("#sign-out").hidden = !user;
     const summary = /** @type {HTMLElement} */ (menu.querySelector("summary")), was = /** @type {Element} */ (summary.querySelector(".avatar"));
     const pic = user && user.picture;
@@ -241,14 +238,16 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
 
   // in the user's click: the company's window asked for a token, and what follows once it gave one. A first one says who they are, and
   // takes the place of whoever was signed in; nobody is signed out by a window that gives none
-  /** @param {Identity} c @param {{ first?: boolean, anew?: boolean }} how @returns {Promise<string>} */
-  async function asked(c, { first = false, anew = false }) {
-    const before = me, got = await c.ask({ first, anew, email: before?.user.email });
+  /** @param {Identity} c @param {{ first?: boolean, anew?: boolean, another?: boolean }} how @returns {Promise<string>} */
+  async function asked(c, { first = false, anew = false, another = false }) {
+    const before = me, got = await c.ask({ first, anew, another, email: before?.user.email });
     if (first) {
       const user = await work.during(c.who(async (...ask) => fine(c, await sent(c, got.token, ask))), "the account's details")
         .catch((e) => { console.warn(`${c.name} gave no account details:`, /** @type {Error} */ (e).message); throw e; });
       saving.cancel();
-      me = { user, ...got }; at = c;
+      // the same account chosen again keeps what waits to be saved
+      const same = !!before && c === at && (user.id ?? user.email) === (before.user.id ?? before.user.email);
+      me = { ...(same ? before : {}), user, ...got }; at = c;
     } else {
       if (!me || me.user !== before?.user) throw new Error(`Signed out of ${c.name}`);
       me = { ...me, ...got };
@@ -274,15 +273,18 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   // in the user's click: the signed-in user goes on as themselves, asked nothing while their token lasts; anyone else
   // first goes through the guide to the company's screens, where it has one (req/shell/account/consent-guide), its window asked in its click;
   // settles once the window has answered, failing when it gave no token, with cancelled set when the guide was closed
-  /** @param {string} [kind] the company, by default the one signed in with, or the first offered */
-  const signIn = async (kind = at?.kind) => {
+  /**
+   * @param {string} [kind] the company, by default the one signed in with, or the first offered
+   * @param {{ another?: boolean }} [how] another: where it is the one signed in with, asked for another account of its
+   */
+  const signIn = async (kind = at?.kind, { another = false } = {}) => {
     const c = offered.find((x) => x.kind === kind);
     if (!c) throw new Error("nobody to sign in with");
-    const first = !me || at !== c;
+    const switching = another && !!me && at === c, first = !me || at !== c || switching;
     if (!first && live()) return;
     const guided = first ? c.guide : null;
     if (guided) { void c.ready(); await guide.open(guided); }
-    try { await asked(c, { first }); } finally { if (guided) guide.done(); }
+    try { await asked(c, { first, another: switching }); } finally { if (guided) guide.done(); }
   };
   // in the user's click: a permission left out when they signed in asked for again, through the guide to the company's screens, whose
   // boxes it shows anew; settles as signIn does
@@ -345,12 +347,6 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     if (!me || offline()) return null;
     return wait(true);
   }
-  for (const [c, b] of buttons) {
-    // its words written once, beside the offline mark a held control may already carry
-    b.append(`Sign in with ${c.name}…`);
-    b.onclick = () => { signIn(c.kind).catch(() => {}); };
-  }
-  menu.addEventListener("toggle", () => { if (menu.open && !me) for (const c of offered) void c.ready(); });
   $("#sign-out").onclick = signOut;
 
   show();

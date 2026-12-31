@@ -8,8 +8,8 @@ import { redrawHTML } from "../base/redrawn.js";
 /** @import { Query } from "./page.js" */
 /** @import { StudyStore } from "../storage/study_store.js" */
 
-/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account, chose: (kind: string) => void }} deps chose: told the company picked, as the welcome popup keeps it */
-export function storeSignIn({ $, remote, signIn, chose }) {
+/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account }} deps */
+export function storeSignIn({ $, remote, signIn }) {
   const dialog = /** @type {HTMLDialogElement} */ ($("#needs-dlg")), go = $("#needs-sign-in"), failed = $("#needs-failed");
   const user = signIn.of(() => remote.kind), company = () => signIn.opens(remote.kind);
   const lacking = () => !user.signedIn() && !answersAnyone(remote);
@@ -31,7 +31,6 @@ export function storeSignIn({ $, remote, signIn, chose }) {
     const mine = ++clicks;
     say("");
     const c = company();
-    if (c) chose(c.kind);
     try { await signIn.signIn(c?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) say(/** @type {Error} */ (e).message); }
   };
   const show = () => {
@@ -42,9 +41,9 @@ export function storeSignIn({ $, remote, signIn, chose }) {
     if (welcome.open) welcome.close();
     say("");
     $("#needs-title").textContent = `This is in ${remote.short}`;
-    $("#needs-sign-in .word").textContent = `Sign in with ${c.name}`;
     redrawHTML($("#needs-sign-in .provider-logo"), c.logo);
     const now = signIn.user();
+    $("#needs-sign-in .word").textContent = now ? `Switch Account to ${c.name}` : `Sign in with ${c.name}`;
     $("#needs-instead").textContent = now ? `In place of ${now.email} (${signIn.with()?.name})` : "";
     $("#needs-instead").hidden = !now;
     if (!dialog.open) dialog.showModal();

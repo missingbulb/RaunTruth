@@ -36,8 +36,9 @@ export interface Identity {
   loaded(): boolean;
   /** whether its window, closed, says nothing, so that asking again starts afresh */
   silent: boolean;
-  /** in the person's click: its window. first: they are not known yet; anew: asked for the permissions again; fails with the words that say why */
-  ask(o: { first?: boolean; anew?: boolean; email?: string }): Promise<Tokens>;
+  /** in the person's click: its window. first: they are not known yet; anew: asked for the permissions again; another: they are known, and want
+   *  to choose another account; fails with the words that say why */
+  ask(o: { first?: boolean; anew?: boolean; another?: boolean; email?: string }): Promise<Tokens>;
   who(send: Send): Promise<User>;
   /** whether the permissions a token has are what the page asks for now */
   enough(t: { scopes?: string; asked?: string }): boolean;

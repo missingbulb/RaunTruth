@@ -254,15 +254,15 @@ html.offline #sb-online :is(.off, .word) { display: block; }
 /* what is available offline (req/shell/offline/mark): a small green mark, a state rather than a prompt */
 .offline-mark { display: inline-flex; align-items: center; margin-left: 5px; color: var(--yes); vertical-align: -1px; }
 /* the sign-in popup on opening the page (req/shell/account/welcome) */
-#welcome-dlg { width: min(420px, calc(100vw - 32px)); }
-#welcome-dlg h2 { margin: 0 0 6px; }
+#welcome-dlg, #sign-in-dlg { width: min(420px, calc(100vw - 32px)); }
+:is(#welcome-dlg, #sign-in-dlg) h2 { margin: 0 0 6px; }
 #welcome-dlg label { display: flex; align-items: center; gap: 4px; }
-#welcome-dlg :is(.welcome-choices, .sign-ins) { display: flex; flex-direction: column; gap: 8px; }
-#welcome-dlg .welcome-choices { margin: 14px 0; }
-#welcome-dlg .sign-ins button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-#welcome-dlg .provider-logo { padding: 3px; }
-#welcome-dlg .provider-logo svg { width: 16px; height: 16px; }
-#welcome-dlg .welcome-choices button { padding: 8px 12px; }
+:is(#welcome-dlg, #sign-in-dlg) :is(.welcome-choices, .sign-ins) { display: flex; flex-direction: column; gap: 8px; }
+#welcome-dlg .welcome-choices, #sign-in-ways { margin: 14px 0; }
+:is(#welcome-dlg, #sign-in-dlg) .sign-ins button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+:is(#welcome-dlg, #sign-in-dlg) .provider-logo { padding: 3px; }
+:is(#welcome-dlg, #sign-in-dlg) .provider-logo svg { width: 16px; height: 16px; }
+#welcome-dlg .welcome-choices button, #sign-in-ways button { padding: 8px 12px; }
 /* the guide to an outside window (req/shell/account/consent-guide): its screens the windows about to
    open, one over the other, each coming forward in its turn, a pointer clicking there what a person will */
 #guide-dlg { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; color: var(--text); background: var(--panel);
@@ -317,7 +317,6 @@ html.offline #sb-online :is(.off, .word) { display: block; }
 #guide-go { display: inline-flex; align-items: center; gap: 8px; }
 #guide-go svg { width: 18px; height: 18px; padding: 3px; box-sizing: content-box; margin: -4px 0 -4px -6px; border-radius: var(--r-chip); background: var(--white); }
 #guide-dlg.waiting #guide-go { display: none; }
-#user-menu .sign-ins { display: flex; flex-direction: column; }
 /* whose settings, asked as a new account signs in (req/shell/account/settings-carried) */
 .whose-list { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
 .whose-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-panel); overflow-wrap: anywhere; }
@@ -347,7 +346,7 @@ html:not(.offline) #welcome-offline { display: none; }
 @keyframes sign-in-again-in { from { opacity: 0; } }
 .again-dlg h2 { margin: 0; font-size: var(--fs-12); }
 .again-dlg .primary { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
-:is(.again-dlg, #welcome-dlg) .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
+:is(.again-dlg, #welcome-dlg, #sign-in-dlg) .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 .again-dlg .dim { margin: 0; font-size: var(--fs-6); }
 .again-dlg [role=alert] { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
 

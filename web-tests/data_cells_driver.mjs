@@ -518,6 +518,7 @@ const signedOutAt = async (pred, act) => {
 };
 const signBackIn = async () => {
   await page.click("#user-menu summary");
+  await page.click("#sign-in");
   await page.click("#sign-in-google");
   await page.waitForSelector("#guide-dlg[open]");
   await page.click("#guide-go");

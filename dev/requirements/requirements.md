@@ -139,7 +139,7 @@ nobody has decided: what the page does there is not a requirement yet.
   also joins an account later, and one cleared stays listed there, to be put back. The question left unanswered (the tab closed) changes nothing, and is asked again.
   Signing out shows this computer's own settings again.
 
-  Not supported, each case a test of how it behaves: accounts met only on different computers; a computer whose clock
+  Not supported, each approved by the owner on 2026-12-31 and a test of how it behaves: accounts met only on different computers; a computer whose clock
   is wrong; a mistake undone where the other person never signs in again. Test: `web-tests/test_settings_carried.py`,
   `web-tests/test_settings_question.py`.
   </details>
@@ -151,13 +151,13 @@ nobody has decided: what the page does there is not a requirement yet.
   in, in Google's own window, and the page reads and writes their settings in their own Google Drive,
   in the app's hidden folder (`drive.appdata`), as one small file it reads whole and replaces whole.
   When the site has a Google client (the repository variable `GOOGLE_CLIENT_ID`, written into
-  `config.js` by the build), the avatar's menu offers Sign in with Google, which asks Google for the
+  `config.js` by the build), the avatar's menu offers Sign In, whose dialog offers Sign in with Google, which asks Google for the
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
   2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
   per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
   folder and the site's files in a study's folders. A token from before, lacking `drive.file`, is renewed on the
   next click on a Drive control, Google then asking for it.
-  Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
+  Signed in, the avatar is the user's picture, the menu names them and offers Switch Account and Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
   popup turned off, the last Drive link (in each study too),
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
@@ -181,6 +181,12 @@ nobody has decided: what the page does there is not a requirement yet.
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
   other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
+
+  Set by the owner on 2026-12-31: the menu has one line, **Sign In** for nobody signed in and **Switch Account** for
+  someone who is, and the company is chosen in the dialog it opens, which says who is signed in. Switched, the new
+  account takes the old one's place with no signing out between, and a window that gives none leaves the old one
+  signed in. The company they are with, chosen again, lets them choose another of its accounts. Test:
+  `web-tests/test_settings_question.py`, `web-tests/test_account_page.py`.
 
   Since 2026-12-31 a person may sign in with Dropbox in place of Google (`req/shell/dropbox/sign-in`), one account at a
   time: what is said here of Google holds for whichever company they chose, its own window, token and storage in
@@ -242,7 +248,10 @@ nobody has decided: what the page does there is not a requirement yet.
   is back, from the avatar's menu; Continue anonymously works. The sign-in tip, like every tip,
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
 
-  Since 2026-12-31 the popup and the avatar's menu each hold a button for every company a person may sign in with.
+  Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
+  asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
+
+  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person may sign in with.
   A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
@@ -1706,9 +1715,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-31, in place of the connection beside Google's sign-in of 2026-12-30. One sign-in at a
   time brings its own storage: signed in with Dropbox, the studies listed are Dropbox's, and a Drive study opens as
-  for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there,
-  opened signed out or signed in with Google, says so and offers Sign in with Dropbox, naming whose place it takes;
-  taken, the study comes in at once and counts as the remembered choice, and put aside, it is asked for again by the next click that needs it. The window
+  for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
+  so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox, naming whose place it takes;
+  taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
   opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page, and closes. The
   sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
   settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
@@ -3350,7 +3359,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30: a study that opens from one place has one button, bearing that place's logo; one
   that opens from more has a drop-down on it, listing each place with its logo, the button itself opening from the
-  first. So the Image Viewer's button is Google Drive's, and its drop-down lists every storage system the site has
+  first. So the Image Viewer's button is that of the storage signed in with, Google Drive's for nobody signed in (the
+  owner, 2026-12-31), and its drop-down lists every storage system the site has
   and this computer; a study with a root lists its own system alone, so it has no drop-down
   (`req/shell/drive/systems`). Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_systems.py`.
   </details>

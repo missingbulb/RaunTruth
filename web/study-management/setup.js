@@ -23,6 +23,7 @@ import { studyRequest } from "../shell/study_request.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
+import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
@@ -172,7 +173,7 @@ async function readAccess() {
 remote.useAs((store) => signIn.of(store));
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn, chose: (kind) => welcomed.chose(kind) }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn }), user = storeUser.user;
 
 remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 
@@ -583,12 +584,9 @@ attach({ open(on) {
   if (on && !addressed) { addressed = true; goToAddress(); }
 } });
 
-// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too ----------
+// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign out has it asked again ----------
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
-$("#sign-ins").addEventListener("click", (e) => {
-  const kind = /** @type {HTMLElement} */ (e.target).closest("button")?.dataset.identity;
-  if (kind) { welcomed.chose(kind); closeTip("sign-in"); }
-});
+signInDialog({ dialog: /** @type {HTMLDialogElement} */ ($("#sign-in-dlg")), menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")), account: signIn });
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
 $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside

@@ -73,6 +73,7 @@ async function device(dev) {
 const throughGuide = async (page) => { await page.waitForSelector("#guide-dlg[open]"); await unsettled(page).click("#guide-go"); };
 const signInVia = async (page) => {
   await page.click("#user-menu summary");
+  await page.click("#sign-in");
   await page.click("#sign-in-google");
   await throughGuide(page);
   // a sign-in that never finishes says how far it got
@@ -105,8 +106,7 @@ try {
   for (let i = 0; i < 60 && await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24"; i++) await a.page.click("#idle-tip-next");
   check(await a.page.isVisible("#idle-tip-show"), "signed out, the tip on signing in offers Show me", await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip));
   await a.page.click("#user-menu summary");
-  await a.page.waitForFunction(() => window.tokenClient);
-  check(await a.page.isVisible("#sign-in-google") && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign in with Google beside Manage storage");
+  check(await a.page.textContent("#sign-in") === "Sign In…" && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign In beside Manage storage");
   // req/shell/header: the avatar before the dark/light switch, and the menu's own avatar over the header's
   const head = await a.page.evaluate(() => {
     const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
@@ -116,12 +116,16 @@ try {
   });
   check(head.bar[0] < head.theme[0], "the avatar comes before the dark/light switch, which is last", head);
   check(head.row && head.menu.join() === head.bar.join() && head.inside, "the menu's top row holds the avatar beside the name, at the header avatar's place and size", head);
+  await shot(a.page, "account_signed_out");
+  check(!(await askedGoogle(a.page)), "and loads nothing from Google");
+  await a.page.click("#sign-in");
+  await a.page.waitForFunction(() => window.tokenClient);
+  check(await a.page.textContent("#sign-in-title") === "Sign In" && await a.page.isHidden("#sign-in-who"), "its dialog is where the company is chosen");
   const asked = await a.page.evaluate(() => window.tokenClient);
   const drives = asked.scope.split(" ").filter((s) => /drive/.test(s)).sort();
   check(asked.client === CLIENT && JSON.stringify(drives) === JSON.stringify(["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/drive.readonly"])
     && ["email", "profile"].every((s) => asked.scope.split(" ").includes(s)),
     "signing in asks for the user's name, email and picture, the app's own Drive folder, to read their Drive and to add files to it, no more of it", drives);
-  await shot(a.page, "account_signed_out");
   // a first sign-in's window opens where Google's script places it (Chromium alone reports it)
   const opens = [];
   if (ENGINE === "chromium") { const cdp = await a.ctx.newCDPSession(a.page); await cdp.send("Page.enable"); cdp.on("Page.windowOpen", (e) => opens.push(e)); }
@@ -137,8 +141,8 @@ try {
   }
   check(await a.page.textContent("#who-name") === "Ada Lovelace" && await a.page.textContent("#who-where") === "ada@acme.example",
     "signed in, the menu names the user");
-  check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in-google").hidden),
-    "the avatar is the user's picture, and Sign in is gone");
+  check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in").textContent === "Switch Account…"),
+    "the avatar is the user's picture, and Sign In is now Switch Account");
   check(await a.page.evaluate(() => document.querySelector("#who-avatar .avatar").tagName === "IMG" && document.querySelector("#who-avatar .avatar").src === document.querySelector("#user-menu summary .avatar").src),
     "and the menu's avatar is the same picture");
   await shot(a.page, "account_signed_in");
@@ -259,6 +263,7 @@ try {
   const details = heldBack();
   google.holdAccount = () => details.hold();
   await b.page.click("#user-menu summary");
+  await b.page.click("#sign-in");
   await b.page.click("#sign-in-google");
   await b.page.waitForSelector("#guide-dlg[open]");
   await check(await b.page.evaluate(() => { const g = document.querySelector("#guide-go"); return !!g.querySelector("svg")?.checkVisibility() && g.textContent.trim() === "Open Google's window"; }), "the button opening Google's window carries Google's logo");
@@ -445,7 +450,7 @@ try {
   check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open && !document.querySelector('.tip-bubble[data-tip="sign-in"]')),
     "with no Google client there is no popup and no tip");
   await c.page.click("#user-menu summary");
-  check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in-google") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
+  check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");
   await c.page.waitForFunction(() => document.querySelector("#settings-dlg").open);
   check(/this device/.test(await c.page.textContent("#settings-where")), "not signed in, Settings says they are kept on this device only");

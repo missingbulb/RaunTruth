@@ -31,7 +31,7 @@ const following = (get) => over({}, get);
 /**
  * What the page holds in place of one system's store: opens(manifest), whether the study can come in on this page, which serves
  * the studies of one system until it is loaded again; linked(text), a pasted link of any system, its system the one asked from then
- * on where the study has no root; from(), the stores the study on show may open an image from, pick(kind) the one asked from
+ * on where the study has no root; from(), the stores the study on show may open an image from, the one whose account is signed in first, pick(kind) the one asked from
  * then on, where it has no root, and keeping(entry) the one an image opened lately is in; useAs: who each system is read as; watched and tells name the system of each request
  * @typedef {Omit<Store, "watched" | "tells"> & {
  *   opens(manifest: StoreManifest | null | undefined): boolean,
@@ -53,6 +53,7 @@ const following = (get) => over({}, get);
 export function studyStore(systems, manifest) {
   /** @type {StoreSystem | null} */
   let chosen = null;
+  let as = /** @type {(kind: string) => LayerSignIn | null} */ (() => null);
   const system = () => systems.ofStudy(manifest()) ?? chosen ?? systems.all[0];
   const now = () => systems.store(system());
   /** @param {(s: Store, system: StoreSystem) => void} tell */
@@ -80,7 +81,10 @@ export function studyStore(systems, manifest) {
     owns: (src) => !!systems.ofSource(src),
     cite: (/** @type {{ kind?: string, id: string }} */ src) => holding(src).cite(src), locate: (/** @type {{ kind?: string, id: string }} */ src) => holding(src).locate(src),
     opens: (next) => (systems.ofStudy(next) ?? systems.all[0]) === (systems.ofStudy(manifest()) ?? systems.all[0]),
-    from: () => { const s = systems.ofStudy(manifest()); return (s ? [s] : systems.all.filter((x, k) => !k || x.ready)).map((x) => systems.store(x)); },
+    from: () => {
+      const s = systems.ofStudy(manifest()), theirs = (/** @type {StoreSystem} */ x) => Number(!!as(x.kind)?.signedIn());
+      return (s ? [s] : systems.all.filter((x, k) => !k || x.ready).sort((a, b) => theirs(b) - theirs(a))).map((x) => systems.store(x));
+    },
     keeping: (entry) => systems.store(systems.ofKept(entry) ?? system()),
     pick(kind) { chosen = systems.all.find((s) => s.kind === kind) ?? chosen; },
     linked(text) {
@@ -89,7 +93,7 @@ export function studyStore(systems, manifest) {
       return at?.link ?? null;
     },
     use: (/** @type {LayerSignIn | null} */ signIn) => each((s) => s.use(signIn)),
-    useAs: (signedIn) => each((s, of) => s.use(signedIn(of.kind))),
+    useAs: (signedIn) => { as = signedIn; each((s, of) => s.use(signedIn(of.kind))); },
     device: (/** @type {Partial<StoreDevice>} */ d) => each((s) => s.device(d)),
     watched: (w) => each((s, of) => s.watched(/** @type {StoreWatch} */ ((sending, what) => w(sending, what, of)))),
     tells: (fn) => each((s, of) => s.tells((kind, v) => fn(kind, v, of))),

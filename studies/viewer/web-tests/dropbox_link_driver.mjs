@@ -46,6 +46,7 @@ await expecting(/409/, async () => {
 });
 check(/dropbox/i.test(await look(page, () => $("#viewer-link").getAttribute("aria-label"))), "then the link box asks for a Dropbox link");
 await pastes(BOX);
+check(await button() === "Open from Dropbox #dropbox-logo", "and signed in with Dropbox, Dropbox leads", await button());
 await until(page, () => !!document.querySelector("#remote-list .item"));
 const pictured = () => w.dropbox.calls().filter((c) => c.route === "files/get_thumbnail_v2").length;
 await until(page, () => !!document.querySelector("#remote-list .item .pic img"));

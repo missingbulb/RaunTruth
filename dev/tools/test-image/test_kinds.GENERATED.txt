@@ -176,7 +176,7 @@ web-tests/test_saves_meeting.py: node-unit
 web-tests/test_settings_apart_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_settings_carried.py: node-unit
 web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
-web-tests/test_settings_question.py: playwright-aaa, 4 devices, 4 page loads
+web-tests/test_settings_question.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_setup_algorithm_page.py: playwright-other, 5 devices, 5 page loads

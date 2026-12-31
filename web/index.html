@@ -54,7 +54,7 @@
     <summary data-help="You, on this device" aria-label="You, on this device" data-log="open"><svg class="avatar" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><circle cx="16" cy="12.5" r="5.5"/><path d="M5.5 27a11 9 0 0 1 21 0"/></svg></summary>
     <div class="pop right">
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
-      <div id="sign-ins" class="sign-ins"></div>
+      <button class="item" id="sign-in" type="button" data-needs-network hidden><span class="word"></span></button>
       <button class="item" id="open-batch-run" type="button" data-needs-network hidden>Batch run…</button>
       <button class="item" id="open-settings" type="button">Settings…</button>
       <button class="item" id="manage-storage" type="button">Manage storage…</button>
@@ -347,7 +347,6 @@
   <form method="dialog">
     <h2 id="welcome-title">Welcome</h2>
     <p class="hint">Sign in to keep your settings on every device, or go on without an account.</p>
-    <p id="welcome-who" hidden></p>
     <div class="welcome-choices">
       <div id="welcome-sign-ins" class="sign-ins"></div>
       <button id="welcome-anonymous" type="button">Continue anonymously</button>
@@ -356,6 +355,13 @@
     <p id="welcome-offline" class="hint"></p>
     <label class="hint"><input type="checkbox" id="welcome-remember"> Remember this choice</label>
   </form>
+</dialog>
+<dialog id="sign-in-dlg" aria-labelledby="sign-in-title" closedby="closerequest" data-starts="#sign-in-ways" data-cancel="#sign-in-cancel">
+  <h2 id="sign-in-title"></h2>
+  <p id="sign-in-who" class="hint" hidden></p>
+  <div id="sign-in-ways" class="sign-ins"></div>
+  <p id="sign-in-failed" class="hint" role="alert" hidden></p>
+  <div class="dlg-row end"><span class="grow"></span><button type="button" id="sign-in-cancel">Cancel</button></div>
 </dialog>
 <dialog id="guide-dlg" aria-labelledby="guide-title" data-starts="#guide-go" data-cancel="#guide-cancel">
   <h2 id="guide-title"></h2>

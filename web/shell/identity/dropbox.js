@@ -21,8 +21,9 @@ export function dropbox({ store, access, config: { appKey = "" } = {} }) {
     kind: "dropbox", store, name: "Dropbox", key: "rauntruth-dropbox-sign-in", keyLabel: "Who is signed in with Dropbox, Dropbox's token for four hours",
     offered: !!appKey, logo: LOGO, settings: SETTINGS_WORDS, guide: null, silent: true, access,
     ready: async () => {}, loaded: () => true,
-    async ask() {
-      const t = await open(scopes);
+    async ask({ another = false }) {
+      // Dropbox's own way to another account: signed out of Dropbox in its window, to sign in anew
+      const t = await open(scopes, another ? { force_reauthentication: "true" } : {});
       return { token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || scopes, asked: scopes };
     },
     async who(send) {
