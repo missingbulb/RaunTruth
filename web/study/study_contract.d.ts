@@ -149,8 +149,9 @@ export interface StudyJson {
   // req/shell/study/sandbox/state: whether the study has a logic module, which runs in the sandbox, its page module and
   // parts still drawing on the page; left out, all its page code runs in the one place or the other
   readonly logic?: true;
-  // req/shell/study/sandbox/panels: the panels of the left bar the study has in frames of their own, style where one has a style sheet
-  readonly panels?: { readonly tasks?: { readonly style?: true }; readonly summary?: { readonly style?: true } };
+  // req/shell/study/sandbox/panels: the panels of the left bar the study has in frames of their own, and its image browser
+  // in the Open Image dialog, style where one has a style sheet
+  readonly panels?: { readonly tasks?: { readonly style?: true }; readonly summary?: { readonly style?: true }; readonly browser?: { readonly style?: true } };
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
@@ -335,8 +336,10 @@ export interface GtActionsModule<Model, Action extends GtAction, Doc extends obj
   work?(model: Model): Json;
   // req/shell/ground-truth/final
   final?(model: Model): boolean;
-  // how much of the study's tasks a model has done, 0 to 1 (req/setup/images-models/model-column)
+  // the tasks of the study's done on a model out of all its tasks, 0 to 1 (req/setup/images-models/model-column)
   progress?(model: Model): number;
+  // what a thumbnail draws of a model (req/shell/extractions/summary): {size: [w, h], dots}, or null
+  summary?(model: Model): unknown;
   describe?(action: Action, count?: number, model?: Model | null): string;
   where?(action: Action, model: Model): Box | null;
   readonly COLUMNS?: { readonly [type: string]: readonly string[] };
@@ -554,22 +557,23 @@ export interface TruthSubmission {
   readonly doc?: object;
 }
 
-// what a study's own image browser draws and opens through (req/shell/study/parts, req/viewer/image-browser)
-export interface ImageBrowser {
-  list(at: { readonly id: string; readonly name: string }, all: readonly (ListedFile & { readonly path?: readonly string[] })[]): Promise<void>;
-  msg(text: string, err?: boolean): void;
-  clear(): void;
-  open(id: string, opts?: { readonly name?: string; readonly path?: readonly string[]; readonly sha?: string | null }): Promise<void>;
-  kept(): Promise<void>;
-  throttled(): boolean;
-  throttle(): void;
-  accept(): string;
-  offline(): boolean;
-  signedIn(): boolean;
-  /** in a click: the store connected to where it has a connection of its own; false where the person puts it aside */
-  connected(): Promise<boolean>;
-  lastLink(): string;
-  keepLink(link: string): void;
+// what a study's own image browser is told, and asks of the shell (req/shell/study/sandbox/image-browser): a folder by
+// the ref the shell named it by
+export interface BrowserOpened {
+  readonly words: { readonly placeholder: string; readonly label: string; readonly hint: string };
+  readonly held: boolean;
+  /** a folder of the dialog's rows opened, to go down into */
+  readonly folder?: { readonly ref: string; readonly name: string };
+  /** offline, the images kept here are listed */
+  readonly kept?: true;
+  /** the link last pasted, where it is of the store, and the folder it names */
+  readonly link?: string;
+  readonly linked?: string;
+}
+export interface BrowserShell {
+  link(text: string): Promise<{ readonly folder?: { readonly ref: string; readonly name: string }; readonly kept?: true }>;
+  show(trail: readonly string[]): Promise<object>;
+  up(ref: string): Promise<{ readonly folder?: { readonly ref: string; readonly name: string } }>;
 }
 
 export type StudyViewer = ReturnType<typeof viewer3d>;
@@ -626,7 +630,6 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   readonly replaceChangedHTML: typeof replaceChangedHTML;
   readonly put: typeof put;
   template(name: string): DocumentFragment;
-  readonly imageBrowser: ImageBrowser;
   // req/shell/image/screen-layers
   hint(text: string | null, giveUp?: (() => void) | null): void;
   // req/shell/popups/placement
@@ -727,12 +730,6 @@ export interface PartHooks<Thing = unknown, Doc extends object = object> {
   "ground-truth-tasks": { blank?(): Doc | null | undefined | Promise<Doc | null>; step?(dir: number): void };
   "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | Promise<readonly MenuItem[]> | null | undefined };
   "summary-box": {};
-  "image-browser": {
-    browserOpened?(folder?: { readonly id: string; readonly name?: string }): void;
-    browserOnline?(online: boolean): void;
-    browserHeld?(on: boolean): void;
-    browserLeft?(): void;
-  };
 }
 
 export type PartName = keyof PartHooks;

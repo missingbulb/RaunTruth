@@ -6,7 +6,7 @@ import { said, studyDrawings, svg } from "./drawings.js";
 import { glb } from "./glb.js";
 import { imageMenu } from "./image_menu.js";
 import { studyStack } from "./stack3d.js";
-import { studyState } from "./state.js";
+import { readingOf, studyState } from "./state.js";
 import { tube } from "./tube.js";
 /** @import { Canvas } from "./drawings.js" */
 /** @import { Declares } from "./state.js" */
@@ -50,6 +50,7 @@ import { tube } from "./tube.js";
  * @property {Readonly<Record<string, unknown>>} said  what else the page began this part with
  * @property {(kind: string, p?: unknown) => void} tell
  * @property {(kind: string, p: unknown) => Promise<unknown>} ask
+ * @property {StudyLink["work"]["during"]} during  counts what is under way as the page's work
  * @property {(e: unknown) => void} failed  told an error of the study's own code
  */
 
@@ -80,10 +81,12 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
     /** @param {{ manifest: Readonly<Record<string, unknown>> } & Record<string, unknown>} p */
     async start({ manifest, ...rest }) {
       /** @type {Omit<Begun, "manifest" | "said">} */
-      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) };
+      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p), during };
       const added = adding({ manifest, said: rest, ...by });
       // the page tells a part of what changes from its start on, the study's code still on its way
       Object.assign(handlers, added.handlers);
+      // a page that only reads the study's models mounts nothing of it
+      if (rest.reading) return void Object.assign(handlers, readingOf((await study())?.truth));
       const own = await study(), logic = role === "runtime" && !!own?.watches?.runtime;
       // what it draws lies over the image the page says is open, which every logic that draws so watches
       const module = logic ? { ...own, watches: { ...own.watches, runtime: [...new Set([...own.watches?.runtime ?? [], "page.canvas"])] } } : own;

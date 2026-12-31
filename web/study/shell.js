@@ -100,7 +100,7 @@ import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
-import { SANDBOXED } from "./sandboxed.js";
+import { SANDBOXED } from "../shell/sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
 import { sandboxedStack } from "./sandboxed_stack.js";
 import { sandboxedState } from "./sandboxed_state.js";
@@ -131,7 +131,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  */
 /**
  * @typedef {StudyHooks & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
- *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
+ *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Partial<import("../shell/image_dialog.js").BrowserHooks>} AllHooks
  */
 /**
  * What is said beside each message of Python's: how busy it is, and what it holds
@@ -1099,7 +1099,7 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, reopenRemote, remoteDialog, ownBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, storeUser, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get loading() { return loading; },
@@ -1894,7 +1894,7 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const asked = own.sandbox ? sandboxState() : null;
-  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api,
+  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, browser: ownBrowser,
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
@@ -1926,9 +1926,20 @@ async function mountNow(id, read, address = false) {
     const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal,
       tell: (kind, p) => realm?.tell("runtime", kind, p), failed: (e) => status("Error: " + e.message, true) });
     watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
+    let stopped = false;
     realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...drawn.takes, ...stack.takes, ...panels.takes }, begins: panels.begins,
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
-      changed: (state) => { asked.turned(state); drawn.turned(state); stack.turned(state); if (state !== "ready") panels.gone(); if (state === "stopped") status(STOPPED, true, { fix: "restart" }); } });
+      changed: (state) => {
+        asked.turned(state); drawn.turned(state); stack.turned(state);
+        if (state !== "ready") panels.gone(state === "stopped");
+        else {
+          panels.ready();
+          // the Open Image dialog, open as a study that stopped comes in again, is told anew
+          if (stopped) reopenRemote();
+        }
+        if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
+      } });
+    if (m.panels?.browser) Object.assign(study, panels.browserHooks);
   }
   watched.flush();
   toolbarMenus();
@@ -1951,7 +1962,6 @@ const PARTS = {
   "ground-truth-tasks": ["blank", "step"],
   "context-menu": ["menuAt"],
   "summary-box": [],
-  "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
 // the folders of the study's web/ that name panels and a stylesheet: the page module's, then each of its parts' in the
 // parts' order
@@ -2248,7 +2258,6 @@ const shell = {
     return document.importNode(t.content, true);
   },
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
-  imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), Esc's key in the keys legend where
   // giveUp is given; hint(null) clears it
   hint: screen.hint,

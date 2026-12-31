@@ -15,7 +15,7 @@
 // is said as not checked there; nothing is measured, and it costs no more than the page.
 import fs from "node:fs";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
-import { testWorld, check, until, orMissed, idle, look, image, shot, filePickerOf, choosesFile, cachedIn, recordsKept } from "./world.mjs";
+import { testWorld, panel, check, until, orMissed, idle, look, image, shot, filePickerOf, choosesFile, cachedIn, recordsKept } from "./world.mjs";
 
 const [answers, studies, shots] = process.argv.slice(2);
 // the studies the build lists other than the Image Viewer, each opening from Google Drive alone
@@ -75,7 +75,7 @@ try {
   check(JSON.stringify(ways) === JSON.stringify([["Google Drive", "#remote-logo"], ["This computer", "#computer-logo"]]), "the drop-down lists each place to open from with its logo, Drive first", ways);
   await shot(page, shots, "viewer_ways");
   await page.click('#load-ways [data-from="drive"]');
-  await page.waitForSelector("#viewer-link");
+  await panel(page, "browser").waitForSelector("#viewer-link");
   check(await look(page, () => $("#remote-dlg").open && !$("#load-from").open), "Google Drive there opens the same dialog as the button, and the drop-down closes");
   await page.click("#remote-dlg button[value=close]");
   const fromComputer = async () => { await page.click("#load-more"); await page.click('#load-ways [data-from="local"]'); };
@@ -106,8 +106,8 @@ try {
     check(!(await rows()).some((r) => r.where === "This computer"), "and the file is not among the recent ones, which could not open it again");
   }
   await page.click("#load-remote");
-  await page.waitForSelector("#viewer-link");
-  check(await look(page, () => $("#remote-dlg").open) && await shown("#viewer-link") && (await shown("#viewer-go")), "the Image Viewer's Drive dialog takes a pasted link");
+  await panel(page, "browser").waitForSelector("#viewer-link");
+  check(await look(page, () => $("#remote-dlg").open) && await panel(page, "browser").isVisible("#viewer-link") && (await panel(page, "browser").isVisible("#viewer-go")), "the Image Viewer's Drive dialog takes a pasted link");
   await page.click("#remote-dlg button[value=close]");
   await page.click("#user-menu summary"); await page.click("#open-settings");
   check(await look(page, () => $("#settings-dlg").open && !!$("#settings-dlg [name=rauntruth-theme]")) && !(await look(page, () => !!document.querySelector("#settings-dlg [name=nor-load-source]"))), "where Load reads from is no setting");

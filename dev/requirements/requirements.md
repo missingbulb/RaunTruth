@@ -1375,7 +1375,7 @@ nobody has decided: what the page does there is not a requirement yet.
   built a moment ago is found. A study with a Drive root and no index yet lists nothing and says "This study has no image index
   yet: a study owner builds it in Study Setup." (owner, 2026-12-09); its recent images and the images kept on this
   device still open from the image selector. A study whose page brings an image browser of its own
-  (`req/shell/study/parts`, the `image-browser` part: the Image Viewer's, `req/viewer/image-browser`) shows that in the
+  (`req/shell/study/sandbox/image-browser`: the Image Viewer's, `req/viewer/image-browser`) shows that in the
   dialog in place of the index's list, and the shell's index list is never drawn for it. A click only selects a row;
   Open (or a double click, or Enter) opens it. Each image row shows its size, a small colour thumbnail and, for one
   opened before in the study, how long since, as the image selector says it (`req/shell/load/selector`). Thumbnails are
@@ -4567,8 +4567,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name;
   its icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`, and its logic, where
-  its `study.json` says `"logic": true`, `web/logic.js`; a panel it names in `panels` (`tasks`, `summary`) is
-  `web/ground-truth-tasks/tasks.js` or `web/summary-box/summary.js` with its `.html` beside it, and its `.css` where
+  its `study.json` says `"logic": true`, `web/logic.js`; a panel it names in `panels` (`tasks`, `summary`, `browser`) is
+  `web/ground-truth-tasks/tasks.js`, `web/summary-box/summary.js` or `web/image-browser/browser.js`, with its `.html`
+  beside it, and its `.css` where
   `"style": true`; a study that runs Python keeps it in `algorithm/`, its list
   of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`, and its ground truth's
   pure actions in `web/model/gt_actions.js`.
@@ -4694,9 +4695,10 @@ nobody has decided: what the page does there is not a requirement yet.
   each folder named by its part (named by the owner on 2026-12-07): `model-view-layer` (the model drawn over the
   image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
-  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `summary-box` and
-  `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
-  index's list, `req/shell/drive/dialog`; set by the owner on 2026-12-09).
+  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu` and `summary-box`. A study's own way to
+  find an image to open, shown in the Open Image dialog in place of the study index's list (`req/shell/drive/dialog`;
+  set by the owner on 2026-12-09), is kept in `image-browser` and runs in a frame of its own
+  (`req/shell/study/sandbox/image-browser`), as no part of the page's.
   The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
   folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
   (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). Each
@@ -4704,7 +4706,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study's rule beats the shell's as it did when it loaded last (owner, 2026-12-12; `web-tests/test_study_contract.py`). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (model view
-  layer, model edit layer, ground-truth tasks, context menu, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
+  layer, model edit layer, ground-truth tasks, context menu, summary box), handing each what the page module shares (its hooks' `shared`), which
   holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
   the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
   folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
@@ -4722,9 +4724,7 @@ nobody has decided: what the page does there is not a requirement yet.
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks', or the logic's
   where the study's tasks are in a frame; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. A study whose logic is in the sandbox has the logic draw and
-  answer these from there instead (`req/shell/study/sandbox/drawings`), as TestStudy does. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
-  through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
-  `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
+  answer these from there instead (`req/shell/study/sandbox/drawings`), as TestStudy does. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A study may keep its tasks and its summary in frames of their own instead
   (`req/shell/study/sandbox/panels`). A part the shell has no slot for is refused, with a warning. Test:
@@ -5002,10 +5002,15 @@ nobody has decided: what the page does there is not a requirement yet.
   the one chosen; the shell fetches and opens it.
   <details>
 
-  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879).
-  Tentative: a choice naming nothing on the list it was handed is refused.
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The shell draws the rows the study asks it to list, and
+  opens them: the same rows, thumbnails, kept copies and throttle wait as the index's list. The study is told when the
+  dialog opens or a folder row is opened, when the store's wait begins and ends and when the network is back, and says
+  which folder to list, or passes on the link typed.
+  Tentative: a folder is named to the study by a ref the shell made for it, never by its id in the store, and a ref the
+  shell did not hand it is refused.
   Tentative: drawn in a frame in the Open Image dialog, the two frames of `req/shell/study/sandbox/panels` being
-  those of the left bar.
+  those of the left bar; Escape in it closes the dialog, and its hover help is the page's.
+  Test: `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
 - `req/shell/study/sandbox/looks` The study's looks, set in Study Setup, are the colours of what it draws: the shell
@@ -5967,16 +5972,18 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **100%** where
-  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the share of the study's tasks done on it as a
-  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
-  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
+  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the tasks done on
+  it out of all the study's tasks, as a whole percentage (set by the owner on 2026-12-30, missingbulb/RaunTruth#1879,
+  in place of a mean of each task's share), where the study's module gives it by its optional `progress(model)`, from 0
+  to 1; a study giving none shows neither. A study whose logic runs in the sandbox is asked there for this, for whether
+  the model is final and for its drawing, and none of its code runs in Study Setup's page (`req/shell/study/sandbox`).
+  Tentative: a study not yet moved to the sandbox still gives the mean, until it is moved. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
   the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
   model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
   the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
-  `saved_by`; an entry written before them is read again once. The percentage, chosen by the owner on 2026-12-16, is
-  the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
-  the share checked; of its counts, those tallied; of its regions, those done. Tests:
-  `web-tests/test_setup_images_saga.py`.
+  `saved_by`; an entry written before them is read again once. Tests:
+  `web-tests/test_setup_images_saga.py`,
+  `web-tests/test_setup_images_page.py`.
   </details>
 - `req/setup/images-models/name-filter` A field over the images lists those whose name holds what is typed.
   <details>

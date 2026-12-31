@@ -2,6 +2,7 @@
 // sheets and in its theme, and as tall as its content; its hover help and its menus, which the page draws, as words; the
 // parts of the image it asks for; its keys (panel_keys.js) and its tasks (panel_tasks.js). The study is given these
 // beside what its logic is (library.js).
+import { blockNeeds, holdNeeds } from "../../base/connection.js";
 import { attrs, el, html, nodeOf, setHTML, trusted } from "../../base/dom.js";
 import { focusReturn } from "../../base/focus_return.js";
 import { keptChildren } from "../../base/kept_children.js";
@@ -13,7 +14,7 @@ import { panelTasks } from "./panel_tasks.js";
 /** @import { Begun, StudyModule } from "./library.js" */
 /** @import { Follows } from "./panel_keys.js" */
 
-/** @typedef {{ root: Record<string, string>, css: string, algorithm: { key: string, title: string } | null }} PageLook what of the page's look a panel follows: what its root says of it, the study's colours, the algorithm chosen */
+/** @typedef {{ root: Record<string, string>, css: string, algorithm: { key: string, title: string } | null, offline: boolean }} PageLook what of the page's look a panel follows: what its root says of it, the study's colours, the algorithm chosen, whether the network is gone */
 /** @typedef {{ label: string, run(): void } | { label: string, why: string } | { note: string }} MenuLine */
 
 /**
@@ -26,7 +27,7 @@ export function start(port, { role, markup, sheets }, study) {
   document.head.append(...sheets.map((text) => el("style", { textContent: text })), theirs);
   setHTML(document.body, trusted(markup));
   const templates = new Map([...document.querySelectorAll("template")].map((t) => { t.remove(); return [t.dataset.template, t]; }));
-  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, failed }) => {
+  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, during, failed }) => {
     // ---- its look
     let algorithm = /** @type {PageLook["algorithm"]} */ (null);
     /** @param {PageLook} look */
@@ -35,7 +36,10 @@ export function start(port, { role, markup, sheets }, study) {
       for (const k of Object.keys(root.dataset)) if (!(k in look.root)) delete root.dataset[k];
       if (theirs.textContent !== look.css) theirs.textContent = look.css;
       algorithm = look.algorithm;
+      root.classList.toggle("offline", look.offline);
+      holdNeeds(document, look.offline);
     };
+    blockNeeds(() => root.classList.contains("offline"));
     looks(/** @type {PageLook} */ (said.look));
 
     // ---- its height, none while the page does not show it
@@ -101,6 +105,12 @@ export function start(port, { role, markup, sheets }, study) {
           if (!t) throw new Error(`the panel has no template "${name}"`);
           return document.importNode(t.content, true);
         },
+        // what the study's image browser asks of the shell, which draws the dialog's rows
+        browser: Object.freeze({
+          link: (/** @type {string} */ text) => during(ask("browser.link", { text })),
+          show: (/** @type {readonly string[]} */ trail) => during(ask("browser.show", { trail: [...trail] })),
+          up: (/** @type {string} */ ref) => during(ask("browser.up", { ref })),
+        }),
         menu, tasks: tasks.api, submitTruth: tasks.submit, actions: keys.api,
         algorithm: Object.freeze({ get key() { return algorithm?.key; }, get title() { return algorithm?.title; } }),
         // the numbers of the Summary's download, {over, rows}, or null for none

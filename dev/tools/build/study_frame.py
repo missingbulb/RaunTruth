@@ -1,16 +1,17 @@
-"""The boot script of the frame a study's code runs in, written with its hash into that frame's HTML in the page.
+"""The boot script of the frame a study's code runs in, written with its hash into that frame's HTML in each page.
 
   python3 dev/tools/build/study_frame.py
 
-The frame is static HTML (web/index.html, #study-frame), so its script's text stands in the page twice quoted. This puts
-web/sandbox/inside/boot.js there, without its lines of comment; a test holds the page to it."""
+The frame is static HTML (#study-frame, in web/index.html and web/setup.html alike), so its script's text stands in a
+page twice quoted. This puts web/sandbox/inside/boot.js there, without its lines of comment; a test holds each page to
+it, and the pages' frames to each other."""
 import base64
 import hashlib
 import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-PAGE, BOOT = 'web/index.html', 'web/sandbox/inside/boot.js'
+PAGES, BOOT = ('web/index.html', 'web/setup.html'), 'web/sandbox/inside/boot.js'
 FRAME = re.compile(r'(?<=<template id="study-frame">).*?(?=</template>)', re.S)
 COMMENT = re.compile(r'^[ \t]*(?://.*|/\*\*.*\*/)\n', re.M)
 
@@ -34,7 +35,7 @@ def filled(page, boot):
         return frame
     page, frames = FRAME.subn(fill, page)
     if frames != 1:
-        raise ValueError(f'{PAGE} holds {frames} frames for a study')
+        raise ValueError(f'the page holds {frames} frames for a study')
     return page
 
 
@@ -44,6 +45,7 @@ def read(path):
 
 
 if __name__ == '__main__':
-    text = filled(read(PAGE), read(BOOT))
-    with open(os.path.join(ROOT, PAGE), 'w') as f:
-        f.write(text)
+    for page in PAGES:
+        text = filled(read(page), read(BOOT))
+        with open(os.path.join(ROOT, page), 'w') as f:
+            f.write(text)

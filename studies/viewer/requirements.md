@@ -10,7 +10,7 @@ follows too: tags, their order, **Tentative** and **Undecided**.
   <details>
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1391): the Image Viewer has no study root and no index, so
-  it brings its own image browser (the `image-browser` part, `req/shell/study/parts`), shown in the Open Image dialog
+  it brings its own image browser, run in a frame of its own (`req/shell/study/sandbox/image-browser`), shown in the Open Image dialog
   in place of the shell's tag list (`req/shell/drive/dialog`). A link box and Go take the link of a Drive image or
   folder: one shared as "Anyone with the link", or, signed in, any the user's account can see
   (`req/shell/drive/credentials`). An image's link opens it at once; a folder's lists its subfolders, then the images

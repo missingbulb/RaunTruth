@@ -165,8 +165,8 @@ export function dataMode(ctx) {
   let early = new Map();
   // what the list shows: the chip, and what was said of the images selected
   let /** @type {Chip} */ chip = "all", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
-  // the study's reading of a model, once its module is loaded: undefined before, null for a study giving none
-  /** @type {StudyRead | null | undefined} */
+  // the study's reading of a model, asked for at the first: undefined before, null for a study giving none
+  /** @type {Promise<StudyRead | null> | undefined} */
   let reading;
   const on = () => root.dataset.mode === "data";
   // whether the stage still lets the owner change the study's data (req/shell/study/stage): closed in Review and Public, where every
@@ -875,7 +875,7 @@ export function dataMode(ctx) {
     if (!ours) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
     // those this visit read or wrote, from which wanted was worked out
     const entries = { ...summaries.get(n.id) };
-    if (reading === undefined) reading = await studyReading(manifest);
+    const read = await (reading ??= studyReading(manifest));
     const measures = (/** @type {SetupStudy} */ (manifest).results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
     for (const id of wanted.orphans) delete entries[id];
     for (const [k, s2] of wanted.read.entries()) {
@@ -886,7 +886,7 @@ export function dataMode(ctx) {
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       const text = new TextDecoder().decode(got.bytes);
       try {
-        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read: reading });
+        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read });
         // the model says which image it was made on, the one there now unless that changed since
         if ((s2.f.modified ?? "") <= (s2.model.modified ?? "")) learnSha(s2.f, parseModel(text)?.image?.sha256);
       }
@@ -937,7 +937,8 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; reading = undefined;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null;
+      reading?.then((read) => read?.leave?.()); reading = undefined;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); catching = new Map(); imageSays = null; chip = "all"; requestedIds = new Set();
       rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();

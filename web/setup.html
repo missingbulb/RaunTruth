@@ -351,5 +351,82 @@
 </dialog>
 <script src="config.js"></script>
 <script type="module" src="study-management/setup.js"></script>
+<!-- The page's copy of the frame a study's code runs in, as index.html holds it and says why (sandbox/realm.js). -->
+<template id="study-frame"><iframe sandbox="allow-scripts" srcdoc="<!doctype html>
+<meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; script-src 'sha256-hdRjIthAHqaG7To+UF2czHXDeUNaxwNvUfVkJu+Xqc8=' blob: 'wasm-unsafe-eval';
+  worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; frame-src 'none'&quot;>
+<style>body { margin: 0; } iframe { display: block; border: 0; width: 100%; height: 100vh; }</style>
+<iframe sandbox='allow-scripts' srcdoc=&quot;<!doctype html>
+<meta http-equiv='Content-Security-Policy' content=&amp;quot;default-src 'none'; script-src 'sha256-hdRjIthAHqaG7To+UF2czHXDeUNaxwNvUfVkJu+Xqc8=' blob: 'wasm-unsafe-eval';
+  worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none';
+  require-trusted-types-for 'script'; trusted-types default&amp;quot;>
+<meta http-equiv='x-dns-prefetch-control' content='off'>
+<body><script>
+&amp;quot;use strict&amp;quot;;
+{
+  const { apply, deleteProperty } = Reflect;
+  const exec = RegExp.prototype.exec, stop = Event.prototype.stopImmediatePropagation;
+  const holds = (pattern, said) => apply(exec, pattern, [said]) !== null;
+  const fixed = (target, name, value) => { Object.defineProperty(target, name, { value, writable: false, configurable: false }); };
+
+  const NAMES = &amp;quot;a|applet|area|base|embed|fencedframe|frame|frameset|iframe|link|math|meta|object|portal|script&amp;quot;;
+  const NAME = new RegExp(`^(?:.*:)?(?:${NAMES})$`, &amp;quot;is&amp;quot;);
+  const TAG = new RegExp(`<(?:[^\\s<>/]*:)?(?:${NAMES})(?=[\\s/>]|$)`, &amp;quot;i&amp;quot;);
+  const HIDDEN = /<!(?:ENTITY|ELEMENT|ATTLIST)|<!DOCTYPE[^>]*\[|xmlns[^\s=]*\s*=(?!\s*[&amp;quot;']http:\/\/www\.w3\.org\/(?:2000\/svg|1999\/xhtml|1999\/xlink)[&amp;quot;'])/i;
+  const BLOB = /^blob:/;
+  const page = /** @type {{ trustedTypes: { createPolicy(name: string, rules: object): void } }} */ (/** @type {unknown} */ (globalThis));
+  page.trustedTypes.createPolicy(&amp;quot;default&amp;quot;, {
+    createHTML(/** @type {string} */ markup) {
+      if (holds(TAG, markup) || holds(HIDDEN, markup)) throw new TypeError(&amp;quot;refused in a study's markup: a link, a frame or a script&amp;quot;);
+      return markup;
+    },
+    createScriptURL: (/** @type {string} */ address) => (holds(BLOB, address) ? address : null),
+  });
+  const allowed = (asked) => {
+    const name = `${asked}`;
+    if (holds(NAME, name)) throw new TypeError(`${name} refused`);
+    return name;
+  };
+  const { createElement, createElementNS } = Document.prototype;
+  const MATHML = &amp;quot;http://www.w3.org/1998/Math/MathML&amp;quot;;
+  fixed(Document.prototype, &amp;quot;createElement&amp;quot;, /** @this {Document} */ function (/** @type {unknown} */ name) { return apply(createElement, this, [allowed(name)]); });
+  fixed(Document.prototype, &amp;quot;createElementNS&amp;quot;, /** @this {Document} */ function (/** @type {unknown} */ space, /** @type {unknown} */ name) {
+    const of = space === null || space === undefined ? null : `${space}`;
+    if (of === MATHML) throw new TypeError(&amp;quot;MathML refused&amp;quot;);
+    return apply(createElementNS, this, [of, allowed(name)]);
+  });
+
+  const REFUSED = [[Document.prototype, [&amp;quot;write&amp;quot;, &amp;quot;writeln&amp;quot;, &amp;quot;open&amp;quot;, &amp;quot;execCommand&amp;quot;]], [CustomElementRegistry.prototype, [&amp;quot;define&amp;quot;]],
+    [DOMImplementation.prototype, [&amp;quot;createDocument&amp;quot;]], [History.prototype, [&amp;quot;back&amp;quot;, &amp;quot;forward&amp;quot;, &amp;quot;go&amp;quot;, &amp;quot;pushState&amp;quot;, &amp;quot;replaceState&amp;quot;]]];
+  for (const [owner, names] of REFUSED) for (const name of names) fixed(owner, name, () => { throw new TypeError(`${name} refused`); });
+  for (const owner of [Node.prototype, Element.prototype, DocumentFragment.prototype, ShadowRoot.prototype, Document.prototype, Range.prototype, Document])
+    for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(owner)))
+      if (typeof value === &amp;quot;function&amp;quot; &amp;amp;&amp;amp; /html/i.test(name)) deleteProperty(owner, name);
+
+  for (const tag of document.querySelectorAll(&amp;quot;meta, script&amp;quot;)) tag.remove();
+
+  const GONE = /^(?:webkit|moz)?RTC|^(?:XSLTProcessor|SharedWorker|customElements|navigation|open)$/;
+  for (const name of Object.getOwnPropertyNames(globalThis)) if (GONE.test(name)) {
+    deleteProperty(globalThis, name);
+    if (name in globalThis) throw new Error(`${name} could not be taken away`);
+  }
+
+  const address = (text) => URL.createObjectURL(new Blob([text], { type: &amp;quot;text/javascript&amp;quot; }));
+  const shell = parent.parent;
+  let waiting = true;
+  const handed = async (e) => {
+    const port = e.ports[0];
+    if (e.source !== shell || !port) return;
+    waiting = false;
+    if (e.data.logic) return new Worker(address(e.data.logic)).postMessage(e.data, [port]);
+    const { bringIn } = await import(address(e.data.link));
+    await bringIn(port, e.data, address);
+  };
+  for (const type of [&amp;quot;message&amp;quot;, &amp;quot;messageerror&amp;quot;]) addEventListener(type, (e) => {
+    apply(stop, e, []);
+    if (waiting &amp;amp;&amp;amp; type === &amp;quot;message&amp;quot;) handed(/** @type {MessageEvent} */ (e));
+  }, true);
+}
+</script>&quot;></iframe>"></iframe></template>
 </body>
 </html>

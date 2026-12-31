@@ -39,7 +39,8 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   shown otherwise); a box it leaves empty is not shown. The page's other slots: `toolbar-end` (the toolbar's right end),
   `tasks-end`, `view-top`, `views` (beside the image view), `over-image` (floating over the image) and `body`;
   there is no right bar.
-- `panels` — optional, which of `tasks` and `summary` the study draws in a frame of its own,
+- `panels` — optional, which of `tasks`, `summary` and `browser` (its own way to find an image, in the Open Image
+  dialog, `req/shell/study/sandbox/image-browser`) the study draws in a frame of its own,
   `{"tasks": {}, "summary": {}}`, `"style": true` in one with a stylesheet (`req/shell/study/sandbox/panels`).
   Such a panel is not a part of the page module: its module, at its fixed place, exports `watches` and
   `mount(shell)`, and what it may ask of the page is the `shell` it is handed (`web/sandbox/inside/panel.js`).

@@ -2,7 +2,8 @@
 // Google of stand_in_drive.mjs: a folder of two images with a model each and no summary. Study Setup, opening, reads the models once, writes the
 // folder's summary once and names it in the study file in the same act, unasked; a visit with nothing changed reads no model; a model saved since
 // the summary is read on the next visit, alone; an entry whose model is gone is dropped; Update previews is never offered for models; a study
-// giving no drawing shows the small mark that an image has a model. Exits 1 on a failed check, 2 when it cannot run.
+// giving no drawing shows the small mark that an image has a model; and the study's reading of a model runs in the
+// sandbox, never in Setup's page. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_images_summary_driver.mjs ANSWERS STUDIES ROOT
 import { standIn, idle, image, modelBytes, TAGGER, look, testStudyFile } from "./world.mjs";
 
@@ -28,11 +29,13 @@ const rows = (page) => look(page, () => Object.fromEntries([...document.querySel
   wanted: r.classList.contains("wanted") && r.querySelector(".strip")?.textContent === "Wanted" }])));
 // Update previews off: not offered, or offered and waiting
 const updateOff = (page) => look(page, () => document.querySelector(".folder-head .update-previews")?.disabled ?? true);
-const visit = async (options = {}) => { const page = await open(true, { setup: true, study: KINDS, ...options }); await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2); await idle(page); return page; };
+// served so, a study's module says so where a page runs it: the sandbox runs it with no window
+const actions = (text) => ({ arranging: (d) => d.servesTestStudyFile("web/model/gt_actions.js", `${text}\nif (globalThis.window) throw new Error("a study's module run in the page");\n`) });
+const visit = async (options = actions(testStudyFile("web/model/gt_actions.js"))) => { const page = await open(true, { setup: true, study: KINDS, ...options }); await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2); await idle(page); return page; };
 const plain = testStudyFile("web/model/gt_actions.js").replace(/\/\/ what a thumbnail draws[\s\S]*?\n}\n/, "");
 
 // a study that gives no drawing: its images show the mark that they have a model
-let page = await visit({ arranging: (d) => d.servesTestStudyFile("web/model/gt_actions.js", plain) });
+let page = await visit(actions(plain));
 await check(JSON.stringify(reads(m1, m2)) === "[1,1]", "opening reads each model once, unasked", reads(m1, m2));
 const made = w.driveWrites().filter(([, n]) => n === "RaunTruth-models.json");
 await check(JSON.stringify(made) === '[["create","RaunTruth-models.json"]]' && study().summaries?.[A.id] === summaryFile()?.id, "writes the folder's summary once and names it in the study file", { made, summaries: study().summaries });

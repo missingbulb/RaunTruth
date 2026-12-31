@@ -10,9 +10,9 @@ import { WHY, within as allowance } from "./plain_data.js";
 /** @import { Why } from "./plain_data.js" */
 
 export const VERSION = 1;
-/** @typedef {"runtime" | "tasks" | "summary" | "python"} Role which part of a study: its logic or its Python, each in a worker, or a panel, in a frame */
+/** @typedef {"runtime" | "tasks" | "summary" | "browser" | "python"} Role which part of a study: its logic or its Python, each in a worker, or a panel or its image browser, in a frame */
 /** @type {readonly Role[]} */
-export const ROLES = ["runtime", "tasks", "summary", "python"];
+export const ROLES = ["runtime", "tasks", "summary", "browser", "python"];
 
 // ---- the forms a value may have: each says whether one is of it
 /** @typedef {(v: unknown) => boolean} Form */
@@ -161,6 +161,9 @@ export const KINDS = Object.freeze({
   "gt.play": { from: "shell", p: any, answer: holding({ states: listOf(STATE, 1e6), final: FINAL }), within: "long" },
   // one new action tried on a model
   "gt.tried": { from: "shell", p: any, answer: either([holding({ skip: WORDS }), holding({ action: data(), change: CHANGE, final: FINAL })]), within: "fast" },
+  // a model's document read for a page that lists the models: the dots it is drawn as, whether it is final and the share
+  // of its tasks done
+  "gt.reading": { from: "shell", p: any, answer: holding({ drawing: content(), final: content(), progress: content() }), within: "long" },
   // what a file, or a report, holds of a model; the words for actions; where one is; the ids a run's hints may name
   "gt.read": { from: "shell", p: any, answer: holding({ value: content() }), within: "long" },
   "gt.words": { from: "shell", p: any, answer: holding({ words: listOf(WORDS, 5000) }), within: "fast" },
@@ -223,6 +226,16 @@ export const KINDS = Object.freeze({
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },
   "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite }, ["fill"]) },
   view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) })]) },
+  // ---- a study's own image browser in the Open Image dialog (req/shell/study/sandbox/image-browser). A folder is named to
+  // the study by a ref the shell made for it, never by its id in the store
+  // the dialog opened, or a folder of its rows opened; the store asking the site to wait, or done; the network back
+  "browser.opened": { from: "shell", p: any, answer: holding({}), within: "long" },
+  "browser.held": { from: "shell", p: any, answer: holding({}), within: "long" },
+  "browser.online": { from: "shell", p: any, answer: holding({}), within: "long" },
+  // the link typed in its box; the folders from the highest down to the one to list; the folder holding one
+  "browser.link": { from: "study", p: holding({ text: text(4000) }), answer: any },
+  "browser.show": { from: "study", p: holding({ trail: listOf(ID, 200) }), answer: any },
+  "browser.up": { from: "study", p: holding({ ref: ID }), answer: any },
 });
 // the longest reason a study may give for what it could not do
 const REASON = text(2000);
