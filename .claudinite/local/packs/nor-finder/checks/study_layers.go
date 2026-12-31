@@ -11,8 +11,10 @@ import (
 )
 
 // A study's web/ (req/shell/study/layers) holds its page module at the top, one folder per part of the page, model/
-// for its pure code and services/ for what reaches an engine or the network; any other folder holds data. A part
-// imports only its own folder and model/, model/ only itself, services/ only itself and model/, and the page module
+// for its pure code and services/ for what reaches an engine or the network, and may hold logic.js at the top, the logic
+// that runs in the sandbox (req/shell/study/sandbox/state); any other folder holds data. A part
+// imports only its own folder and model/, model/ only itself, services/ only itself and model/, the logic
+// only model/ and services/, touching no page, and the page module
 // uses a part only by listing it in its parts. The crossings kept while a study is brought over are listed in the
 // pack's study-layer-crossings.txt; a listed crossing the code no longer makes is a finding too, so the list only
 // shrinks.
@@ -39,28 +41,33 @@ var (
 	slParts0   = regexp.MustCompile(`\bexport\s+const\s+parts\s*=\s*\{`)
 	slLog      = regexp.MustCompile(`\bgt\.on\s*\(`)
 	slImpure   = regexp.MustCompile(`\b(?:document|window|navigator)\.|\blocalStorage\b|\bfetch\s*\(|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bqueueMicrotask\b|\bnew\s+Worker\b|\bimport\s*\(`)
+	slPageUse  = regexp.MustCompile(`\b(?:document|window|parent|top)\.|\b(?:localStorage|sessionStorage|indexedDB)\b`)
 	slDynamic  = regexp.MustCompile(`\bimport\s*\(\s*[^'"\s]`)
 	slMount    = regexp.MustCompile(`\bexport\s+(?:async\s+)?function\s+mount\s*\(\s*[\w$]+\s*,\s*([\w$]+)|\bexport\s+const\s+mount\s*=\s*(?:async\s*)?\(\s*[\w$]+\s*,\s*([\w$]+)`)
 	slBinding  = regexp.MustCompile(`[A-Za-z_$][\w$]*`)
 	slQuoted   = regexp.MustCompile(`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|` + "`(?:[^`\\\\]|\\\\.)*`")
 	slRuleWord = map[string]string{
-		"listens-to-log":   "only the page module listens to the log (gt.on); a part watches the shell's state",
+		"listens-to-log":   "only the page module and the logic listen to the log (gt.on); a part watches the shell's state",
 		"writes-shared":    "shared is the page module's, frozen before the parts mount; a part keeps its own state or sets the shell's watched state",
 		"uses-part-inside": "the page module uses a part only by listing it in parts; what both need goes in model/",
 		"impure":           "model/ is plain calculation, touching no page, timer or network",
+		"touches-page":     "the logic runs in the sandbox, which has no page, storage or address of it",
 		"dynamic-import":   "an import the check can follow names its file as a string",
-		"misplaced":        "a study's script sits in its page module, a part's folder, model/ or services/; any other folder holds data",
+		"misplaced":        "a study's script sits in its page module, its logic.js, a part's folder, model/ or services/; any other folder holds data",
 	}
 )
 
 // slPlace is where a path under a study's web/ sits: a part's slot name, "model", "services", "page" for the page
-// module, or "" anywhere else.
+// module, "logic" for the logic module, or "" anywhere else.
 func slPlace(id, under string) string {
 	first, rest, nested := strings.Cut(under, "/")
 	switch {
 	case !nested:
 		if under == id+".js" {
 			return "page"
+		}
+		if under == "logic.js" {
+			return "logic"
 		}
 		return ""
 	case first == "model" || first == "services":
@@ -81,7 +88,9 @@ func slMay(from, to, fromPart string) bool {
 	case "services":
 		return to == "services" || to == "model"
 	case "page":
-		return to != "" && to != "page"
+		return to != "" && to != "page" && to != "logic"
+	case "logic":
+		return to == "model" || to == "services"
 	}
 	return to == fromPart || to == "model"
 }
@@ -92,6 +101,8 @@ func slWhy(from string) string {
 		return "model/ imports only model/"
 	case "services":
 		return "services/ imports only services/ and model/"
+	case "logic":
+		return "the logic imports only model/ and services/"
 	case "page":
 		return "the page module imports model/, services/ and the parts it lists"
 	}
@@ -146,11 +157,11 @@ func slFile(rel, root, id, place, text string) []slHit {
 	code := checksdk.StripComments(text)
 	var hits []slHit
 	if place == "" {
-		return []slHit{{1, rel + " : misplaced", rel + " is a script outside the page module, a part's folder, model/ and services/: " + slRuleWord["misplaced"],
+		return []slHit{{1, rel + " : misplaced", rel + " is a script outside the page module, logic.js, a part's folder, model/ and services/: " + slRuleWord["misplaced"],
 			"move it into the folder of the part or layer it belongs to"}}
 	}
 	part := ""
-	if place != "model" && place != "services" && place != "page" {
+	if place != "model" && place != "services" && place != "page" && place != "logic" {
 		part = place
 	}
 	for n, l := range strings.Split(code, "\n") {
@@ -178,9 +189,14 @@ func slFile(rel, root, id, place, text string) []slHit {
 			"never add it to " + slCrossings})
 	}
 	blank := slBlank(code)
-	if place != "page" {
+	if place != "page" && place != "logic" {
 		for _, at := range slLog.FindAllStringIndex(blank, -1) {
 			rule(at[0], "listens-to-log", "listens to the log")
+		}
+	}
+	if place == "logic" {
+		for _, at := range slPageUse.FindAllStringIndex(blank, -1) {
+			rule(at[0], "touches-page", "reaches "+strings.TrimSpace(blank[at[0]:at[1]]))
 		}
 	}
 	if place == "model" {

@@ -186,6 +186,22 @@ func slRepoRoot(t *testing.T) string {
 	return strings.TrimSpace(string(top))
 }
 
+func TestALogicModuleHasTheLogAndTheModelAndNoPart(t *testing.T) {
+	got := studyLayerFindings(t, map[string]string{
+		"studies/x/web/logic.js":                  "import * as G from \"./model/gt.js\";\nimport * as layer from \"./model-view-layer/layer.js\";\nimport { page } from \"./x.js\";\nexport function mount(shell) { shell.gt.on(() => G.a); document.title = \"x\"; }\n",
+		"studies/x/web/x.js":                      "import * as logic from \"./logic.js\";\nexport function mount() {}\n",
+		"studies/x/web/model/gt.js":               "export const a = 1;\n",
+		"studies/x/web/model-view-layer/layer.js": "import { l } from \"../logic.js\";\n",
+	})
+	want(t, got,
+		`^studies/x/web/logic\.js:2 .*the logic imports only model/ and services/`,
+		`^studies/x/web/logic\.js:3 .*the logic imports only model/ and services/`,
+		`^studies/x/web/logic\.js:4 .*reaches document\..*no page`,
+		`^studies/x/web/model-view-layer/layer\.js:1 .*a part imports only`,
+		`^studies/x/web/x\.js:1 .*the page module imports`,
+	)
+}
+
 func TestThePartSlotsAreTheShells(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join(slRepoRoot(t), "web", "study", "shell.js"))
 	if err != nil {

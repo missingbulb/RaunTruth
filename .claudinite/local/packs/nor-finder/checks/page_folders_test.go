@@ -47,7 +47,8 @@ func TestAnImportBetweenTheTwoPagesIsFoundEitherWay(t *testing.T) {
 func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 	got := pageFolderFindings(t, map[string]string{
 		"web/study/frame.js":            "import { b } from \"../sandbox/realm.js\";\n",
-		"web/sandbox/realm.js":  "import { p } from \"../base/pending.js\";\n",
+		"web/sandbox/realm.js":          "import { p } from \"../base/pending.js\";\nimport { r } from \"../models/replay.js\";\n",
+		"web/models/replay.js":          "export const r = 1;\n",
 		"web/study/viewer.js":           "import { s } from \"../storage/files.js\";\nimport { o } from \"./image/other.js\";\n// from \"../study-management/x.js\"\n",
 		"web/study/image/other.js":      "import { h } from \"../../shell/header.js\";\nimport { v } from \"../shell.js\";\n",
 		"web/study-management/setup.js": "import { s } from \"../storage/files.js\";\nimport { m } from \"../models/lock.js\";\n",
