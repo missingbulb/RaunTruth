@@ -15,5 +15,12 @@ export function mount(shell) {
       { measurement: "Pixels above the threshold", unit: "pixels", value: c.count },
       { measurement: "Threshold", unit: "grey level", value: c.threshold }] });
   }, { same: w.shallow });
+  // the curated ground truth's final result, while it is shown read-only
+  let was = null;
+  w.watch("truth", (s) => s.study.truth ?? null, (doc) => {
+    const c = doc?.labels?.[0];
+    if (doc || was) shell.put($("#fx-result"), { textContent: !doc ? "Nothing counted yet." : c ? `Ground truth: ${c.count} pixels above ${c.threshold}` : "Ground truth: nothing counted" });
+    was = doc;
+  });
   return {};
 }

@@ -38,10 +38,10 @@ const unmodelled = await tiles(page);
 await check(unmodelled.length === 0, "an image open with no model yet shows no view tiles: Q, W and E are hidden until there is a model", unmodelled);
 await fromScratch(page, "#run", { edit: false });
 await counted(page);
-await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
+await until(page, () => !!document.querySelector('canvas[data-layer="study:counted"]'));
 let k = await kinds(page);
 await check(k.map((x) => x.kind).join(" ") === "tools model edit", "the overlay holds the three kinds, bottom to top tools, model, edit", k);
-await check(k.find((x) => x.kind === "model").layers.includes("fx"), "the study's drawing is a layer inside the model's", k);
+await check(k.find((x) => x.kind === "model").layers.includes("study:marks"), "the study's drawing is a layer inside the model's", k);
 await check(/tools, model, edit/.test(await refused(page, "nameless") ?? "") && /tools, model, edit/.test(await refused(page, "odd", "glyphs") ?? ""),
   "a layer asked for with no kind, or another, is refused, the error naming the three", [await refused(page, "nameless"), await refused(page, "odd", "glyphs")]);
 await check(await shownKinds(page) === "tools model", "in view mode the tools and the model show, the edit glyphs do not", await kinds(page));
@@ -99,7 +99,7 @@ await check(await shownKinds(page) === "tools" && !(await ticked()), "entering e
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools model edit", "in edit mode, with the model on, the edit glyphs show over it", await kinds(page));
 await page.click("#fx-add");
-const center = await until(page, () => { const c = document.querySelector('#fx-marks circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+const center = await until(page, () => { const c = document.querySelector('[data-layer="study:marks"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await page.mouse.click(...center);
 k = await kinds(page);
 await check(k.find((x) => x.kind === "edit").layers.includes("fx-edit") && await look(page, () => !!document.querySelector('#overlay g[data-kind="edit"] [data-selected]')),

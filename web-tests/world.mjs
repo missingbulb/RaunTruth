@@ -867,8 +867,8 @@ export function world(browser, origin) {
             }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
           }, texts);
           for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
-          if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
-            body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
+          if (in3d) await ctx.route("**/studies/teststudy/web/model-edit-layer/edit.js", (route) => route.fulfill({ contentType: "text/javascript",
+            body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-edit-layer/edit.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
           for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));

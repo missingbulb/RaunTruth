@@ -136,7 +136,11 @@
 #stage { position: relative; margin: auto; }
 #base { image-rendering: pixelated; display: block; }
 #shrunk { position: absolute; left: 0; top: 0; pointer-events: none; }
+.study-mask { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 #overlay { position: absolute; left: 0; top: 0; }
+#overlay g[data-layer="marked"] { pointer-events: none; }
+#overlay g[data-layer="marked"] [data-id="selected"] { opacity: .8; }
+#overlay g[data-layer="marked"] [data-id="hovered"] { opacity: .45; }
 /* the shell's views over the image (req/shell/image/views-2d): the model alone over black, or the image alone beside the
    image with the model */
 #stage[data-view=alone] { background: var(--black); }

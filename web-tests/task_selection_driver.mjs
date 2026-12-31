@@ -40,7 +40,7 @@ await check(s.current?.task === "marks" && s.current?.item === ids[0] && s.open 
 
 // a pick on nothing: a point of the image no mark is near
 const blank = await look(page, (ids) => {
-  const marks = ids.map((id) => document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect()), base = document.querySelector("#base").getBoundingClientRect();
+  const marks = ids.map((id) => document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect()), base = document.querySelector("#base").getBoundingClientRect();
   for (let y = base.top + 3; y < base.bottom - 3; y += 6) for (let x = base.left + 3; x < base.right - 3; x += 6)
     if (marks.every((r) => Math.hypot(x - (r.x + r.width / 2), y - (r.y + r.height / 2)) > 30)) return [x, y];
   return null;

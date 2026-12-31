@@ -6,6 +6,7 @@ import { PALETTES } from "../formats/depth_palettes.js";
 import { allowedGltf, fits } from "../sandbox/gltf_allowed.js";
 import { refused, WHY } from "../sandbox/plain_data.js";
 import { model3d } from "./image/model3d.js";
+import { canvasOf } from "./sandboxed_state.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { LayerKind } from "./image/image_layers.js" */
 /** @import { Three as View3d } from "./image/viewer3d.js" */
@@ -15,8 +16,6 @@ import { model3d } from "./image/model3d.js";
 const LAYERS = 20;
 // the colouring by depth there is none of, as a study first takes it
 const PLAIN = JSON.stringify({ c: null });
-// the page's number for an image, which its messages name it by
-let opened = 0;
 
 /**
  * @param {object} deps
@@ -43,7 +42,7 @@ export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
   function open() {
     const image = page.get("image");
     drawing.clear();
-    stack = image && { n: ++opened, image, C: channelsOf(image), handed: new Set() };
+    stack = image && { n: /** @type {{ n: number }} */ (canvasOf(image)).n, image, C: channelsOf(image), handed: new Set() };
     told(); depth();
   }
   // the study is told as the colouring by depth changes, and of the slices it spans only while there is one

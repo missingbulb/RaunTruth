@@ -29,7 +29,7 @@ export function kit({ drive, png }) {
   const marks = async (page) => JSON.stringify((await model(page))?.marks ?? null);
   // the Count that Run pressed has answered
   const counted = (page) => until(page, () => !!window.teststudy.model());
-  const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+  const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
   // a mark pressed, moved by (dx, dy) screen pixels and, unless held, let go
   const dragMark = async (page, id, dx, dy, { hold = false } = {}) => {
     const [x, y] = await center(page, id);

@@ -6,7 +6,8 @@
 // shell.template while the study is on show, gone once it leaves. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
 // How it works: what each action draws is read from the shell's own watch statistics (shellForTests.watched.stats),
-// reset before the action; the model view layer and the summary are served through a route, a line added at the
+// reset before the action, and of the marks, which the study's logic draws from the sandbox, from the changes a
+// MutationObserver sees of their elements; the model edit layer and the summary are served through a route, a line added at the
 // start of their mount() recording what the shell handed them.
 import fs from "node:fs";
 import path from "node:path";
@@ -21,9 +22,9 @@ if (!studies) { console.error("usage: node web-tests/watched_page_driver.mjs STU
 let failed = 0;
 const check = (ok, what, seen) => { if (ok) console.log(`ok   ${what}`); else { failed++; console.log(`FAIL ${what}: ${JSON.stringify(seen)}`); } };
 
-// what the model view layer's part was handed, as it mounts: read through a copy of the part served with a line ahead of its own
-const LAYER = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "model-view-layer", "layer.js");
-const saw = (ctx) => ctx.route("**/teststudy/web/model-view-layer/layer.js", async (route) => {
+// what the model edit layer's part was handed, as it mounts: read through a copy of the part served with a line ahead of its own
+const LAYER = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "model-edit-layer", "edit.js");
+const saw = (ctx) => ctx.route("**/teststudy/web/model-edit-layer/edit.js", async (route) => {
   const body = fs.readFileSync(LAYER, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
     window.partSaw = { on: typeof arguments[0].gt.on, frozen: Object.isFrozen(arguments[1]),
       state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })(),
@@ -42,13 +43,22 @@ const sawSummary = (ctx) => ctx.route("**/teststudy/web/summary-box/summary.js",
 const browser = await launch(pw);
 const { page, close } = await teststudy.open(browser, 1, [studies], { prepare: (ctx) => Promise.all([saw(ctx), sawSummary(ctx)]) });
 
-const reset = () => page.evaluate(() => window.shellForTests.watched.stats.reset());
-const stats = () => page.evaluate(() => window.shellForTests.watched.stats.read());
-const markAt = (id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
-const marks = (s) => s.items["model-view-layer/marks"];
+// the marks' elements added, taken and changed since the last reset, the ids of those changed among them
+await page.evaluate(() => {
+  const none = () => ({ enter: 0, exit: 0, changed: new Set() }), sees = (all) => { for (const m of all) { window.marksDrawn.enter += m.addedNodes.length; window.marksDrawn.exit += m.removedNodes.length; if (m.type === "attributes") window.marksDrawn.changed.add(m.target.dataset.id); } };
+  const seen = new MutationObserver(sees);
+  window.marksDrawn = none();
+  seen.observe(document.querySelector('[data-layer="study:marks"]'), { subtree: true, childList: true, attributes: true });
+  window.readMarks = () => { sees(seen.takeRecords()); const { enter, exit, changed } = window.marksDrawn; return { enter, update: changed.size, exit, of: [...changed].join() }; };
+  window.resetMarks = () => { seen.takeRecords(); window.marksDrawn = none(); };
+});
+const reset = () => page.evaluate(() => { window.resetMarks(); window.shellForTests.watched.stats.reset(); });
+const stats = () => page.evaluate(() => ({ ...window.shellForTests.watched.stats.read(), marks: window.readMarks() }));
+const markAt = (id) => page.evaluate((id) => { const r = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+const marks = (s) => s.marks;
 // what the page shows against what the model holds, read at once
 const drawnNow = () => page.evaluate(() => ({
-  circles: [...document.querySelectorAll("#fx-marks circle")].map((c) => [c.dataset.mark, +c.getAttribute("cx"), +c.getAttribute("cy")]).join(";"),
+  circles: [...document.querySelectorAll('[data-layer="study:marks"] circle')].map((c) => [c.dataset.id, +c.getAttribute("cx"), +c.getAttribute("cy")]).join(";"),
   model: window.teststudy.model().marks.map((k) => [k.id, k.x, k.y]).join(";") }));
 
 const part = await page.evaluate(() => window.partSaw);
@@ -82,12 +92,12 @@ await tap(page, await centreOf(page, "#fx-del"));
 const now = await drawnNow();
 s = await stats();
 check(now.circles === now.model, "the page is drawn as the action returns", now);
-check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 0, update: 0, exit: 1 }) && s.draws["ground-truth-tasks/counts"] === 1 && !s.draws["summary-box/counts"],
+check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 0, update: 0, exit: 1, of: "" }) && s.draws["ground-truth-tasks/counts"] === 1 && !s.draws["summary-box/counts"],
   "a mark deleted draws that mark away, the tasks' counts once and no summary", s);
 await reset();
 await page.keyboard.press("Control+z");
 s = await stats();
-check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 1, update: 0, exit: 0 }), "its undo draws that mark back alone", s);
+check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 1, update: 0, exit: 0, of: "" }), "its undo draws that mark back alone", s);
 check((await drawnNow()).circles === (await drawnNow()).model, "and in its place among the others", await drawnNow());
 await idle(page);
 
@@ -99,18 +109,20 @@ await idle(page);
 await reset();
 for (let k = 1; k <= 20; k++) await page.mouse.move(from[0] + 2 * k, from[1] + k);
 s = await stats();
-check(marks(s).update === 20 && marks(s).enter + marks(s).exit === 0, "each of 20 moves draws the dragged mark alone", s);
+check(marks(s).of === "m3" && marks(s).enter + marks(s).exit === 0, "20 moves draw the dragged mark alone", s);
 check(!s.draws["summary-box/counts"] && !s.draws["ground-truth-tasks/counts"], "the summary and the tasks' counts are not drawn while it moves", s);
 check(await page.evaluate((b) => window.teststudy.model().marks[2] === window.teststudy.model().marks[2] && window.teststudy.model().marks[2].x === b.x, before),
   "the model is untouched while it moves", before);
-const ringMoved = await page.evaluate(() => { const r = document.querySelector("#overlay circle[data-selected]"), c = document.querySelector('#fx-marks circle[data-mark="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
+await idle(page);
+const ringMoved = await page.evaluate(() => { const r = document.querySelector("#overlay circle[data-selected]"), c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
 check(ringMoved, "the ring follows the dragged mark", ringMoved);
 await reset();
 await page.mouse.up();
 await page.mouse.move(...REST);
 s = await stats();
-const after = await page.evaluate(() => window.teststudy.model().marks[2]);
-check(after.x !== before.x && marks(s).update === 1 && marks(s).enter + marks(s).exit === 0, "the drop moves the mark in the model, one mark drawn", { s, after });
+const after = await page.evaluate(() => { const c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return { ...window.teststudy.model().marks[2], drawn: [c.getAttribute("cx"), c.getAttribute("cy")].join() }; });
+// already drawn where it is dropped, so no mark need change
+check(after.x !== before.x && after.drawn === `${after.x},${after.y}` && ["", "m3"].includes(marks(s).of) && marks(s).enter + marks(s).exit === 0, "the drop moves the mark in the model, drawn there, and no other drawn", { s, after });
 check(await page.evaluate(() => window.shellForTests.watched.get().ui.preview === null), "and ends the preview");
 await reset();
 await page.keyboard.press("Control+z");

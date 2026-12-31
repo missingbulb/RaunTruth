@@ -159,7 +159,7 @@ try {
   const opened = await look(page, () => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const result = await look(page, () => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
+  const result = await look(page, () => [document.querySelector("#fx-result").textContent, !!document.querySelector('canvas[data-layer="study:counted"]')]);
   console.log(result[0]);
   if (result[0] !== "400 pixels above the threshold" || !result[1]) problems.push("the call's answer did not reach the study, or its layer was not drawn");
   // req/shell/summary/download: the study's summary, handed to the shell as data, saved as the shell's one CSV

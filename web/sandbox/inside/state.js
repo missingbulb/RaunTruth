@@ -17,6 +17,7 @@ import { changeOf } from "../model_change.js";
  * @property {Truth} [truth]       its GT actions, as model/gt_actions.js exports them; its logic's alone
  * @property {Fields} [viewState]  its own view state, each key at its first value; its logic's alone
  * @property {{ readonly [role: string]: readonly string[] }} [watches]  the keys each of its parts watches
+ * @property {readonly number[]} [zooms]  the zooms from which it draws otherwise, told by page.zoomed as each is crossed
  */
 
 // what the page asks of the GT actions a study may not have
@@ -116,7 +117,7 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
     async begin() {
       const watches = study.watches?.[role] ?? [], view = logic ? study.viewState : undefined;
       if (!watches.length && !view && !truth) return;
-      changed(/** @type {Changed} */ (await ask("declare", { watches, ...(view ? { view } : {}), ...(truth ? { truth: {
+      changed(/** @type {Changed} */ (await ask("declare", { watches, ...(view ? { view } : {}), ...(study.zooms ? { zooms: [...study.zooms] } : {}), ...(truth ? { truth: {
         has: MAY.filter((name) => name in truth), ...(truth.COLUMNS ? { columns: truth.COLUMNS } : {}), ...(truth.VERSION === undefined ? {} : { version: truth.VERSION }),
         ...(truth.MODEL_ONLY_VIEW ? { modelOnly: true } : {}) } } : {}) })));
     },

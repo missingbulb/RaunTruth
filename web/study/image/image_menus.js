@@ -6,7 +6,7 @@
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
-import { drawingsIn } from "../../shell/look_pictures.js";
+import { drawingsIn } from "../../sandbox/look_pictures.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 

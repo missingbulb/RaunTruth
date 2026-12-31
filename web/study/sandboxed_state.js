@@ -23,7 +23,18 @@ import { roleMayWrite } from "./view_writers.js";
 const READS = {
   why: (s) => s.why, action: (s) => s.action,
   "page.image": (s) => imageOf(s.page.image), "page.modelShown": (s) => s.page.modelShown, "page.imageView": (s) => s.page.imageView, "page.flat": (s) => s.page.flat, "page.analysis": (s) => s.page.analysis,
+  "page.canvas": (s) => canvasOf(s.page.image),
 };
+// the image as what is drawn lies over it: a number of its own, and its size
+/** @type {WeakMap<PageImage, { readonly n: number, readonly W: number, readonly H: number }>} */
+const canvases = new WeakMap();
+let opened = 0;
+/** @param {PageImage | null} image */
+export function canvasOf(image) {
+  if (!image) return null;
+  if (!canvases.has(image)) canvases.set(image, Object.freeze({ n: ++opened, W: image.W, H: image.H }));
+  return canvases.get(image) ?? null;
+}
 /** @type {{ readonly [key: string]: (s: Snap) => object | null }} */
 const MODELS = { model: (s) => s.model, shown: (s) => s.shown, read: (s) => s.read, result: (s) => s.result, "ui.preview": (s) => s.ui.preview };
 // an image's name and measures, none of its pixels, nor where it is kept
@@ -44,6 +55,18 @@ function reader(key) {
   return (s) => /** @type {Fields} */ (s[group])[name] ?? null;
 }
 
+// the highest of these zooms the view is at or past, null below them all, and the zoom at which it came there
+/** @param {readonly number[]} zooms @returns {(s: Snap) => unknown} */
+function crossings(zooms) {
+  /** @type {{ readonly past: number | null, readonly zoom: number } | null} */
+  let last = null;
+  return (s) => {
+    const { zoom } = s.ui, under = zooms.filter((z) => z <= zoom), past = under.length ? Math.max(...under) : null;
+    if (!last || last.past !== past) last = Object.freeze({ past, zoom });
+    return last;
+  };
+}
+
 /**
  * @param {object} deps
  * @param {() => PageWatched} deps.watched
@@ -52,9 +75,10 @@ function reader(key) {
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
  * @param {(e: Error & Partial<Refusal>, kind: string) => void} deps.failed  told what the study could not answer
+ * @param {() => object} [deps.looks]  the study's looks as drawn now, by key, the same object until one changes
  * @param {{ step(key: string, done: boolean): void, status(text: string): void, busy(on: boolean, text?: string): void }} deps.page
  */
-export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page }) {
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, looks = () => NONE }) {
   /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
@@ -73,7 +97,8 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   let there = coming(), told = false;
   const arrive = () => { told = true; there.resolve(); };
   // whether the model stands on the study's empty one, as Start makes it, is the log's to say
-  const readerOf = (/** @type {string} */ key) => (key === "blank" ? () => gt.blank() : reader(key));
+  /** @param {string} key @param {readonly number[]} zooms */
+  const readerOf = (key, zooms) => (key === "blank" ? () => gt.blank() : key === "page.looks" ? looks : key === "page.zoomed" ? crossings(zooms) : reader(key));
   /** @param {Role} role */
   const partOf = (role) => { if (!parts.has(role)) parts.set(role, { models: heldModels() }); return /** @type {Part} */ (parts.get(role)); };
 
@@ -92,11 +117,11 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   }
 
   const takes = {
-    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth }} p @param {Role} role */
-    declare({ watches, view, truth }, role) {
+    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth, zooms?: number[] }} p @param {Role} role */
+    declare({ watches, view, truth, zooms = [] }, role) {
       const part = partOf(role), w = watched();
       if (part.off || (role !== "runtime" && (view || truth))) throw refused(WHY.FORBIDDEN);
-      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key)]));
+      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key, zooms)]));
       if (view) { try { w.declare(view); } catch { throw refused(WHY.FORBIDDEN); } }
       if (role === "runtime") { said = truth ?? null; arrive(); }
       const events = watches.includes("why");
@@ -150,6 +175,8 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   };
   return {
     takes,
+    // the study's logic asked something once it is in; null where it could not answer
+    asked,
     truth: askedTruth({ ask: asks, models: () => partOf("runtime").models, ready: () => there.promise, told: () => said, failed }),
     // the study's frames as they come and go: new ones hold nothing yet, a study that is in without a word of its state
     // has none, and once they are gone whatever waited for them ends
@@ -173,5 +200,6 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     },
   };
 }
+const NONE = Object.freeze({});
 // a change of the model, as a key of its own among what is compared: the same words may be said twice running
 const EVENT = "event";

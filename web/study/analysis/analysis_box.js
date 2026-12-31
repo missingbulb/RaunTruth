@@ -164,8 +164,10 @@ export function analysisBox(shell) {
    * @param {ModelDoc} held
    */
   function showRead(doc, label, id, from, held) {
-    const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
-    shell.viewing = { label, doc, id, counts, from, held };
+    const says = shell.study.showTruth?.(withoutHistory(doc)) ?? "";
+    /** @type {Viewing} */
+    const viewing = shell.viewing = { label, doc, id, counts: typeof says === "string" ? says : "", from, held };
+    if (typeof says !== "string") says.then((counts) => { viewing.counts = counts; if (shell.viewing === viewing) drawAnnotate(); });
     showBoxes(); drawAnnotate();
     status(`Loaded ${label}, read-only.`);
     log.add("analysis.view", from);

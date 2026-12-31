@@ -58,6 +58,26 @@ of its own. Its page module and parts receive the shell narrowed: `shell.state` 
 part no `gt.on`. Nothing acts without a model: the shell does not make one on a first action, and a study's add or menu
 with no model does nothing.
 
+## Drawing over the image from the logic
+
+A logic in the sandbox draws no element itself: it says what a layer holds, and the shell checks that against a list and
+draws it (`req/shell/study/sandbox/drawings`). In its `mount(shell)`:
+
+- `shell.layer(name, kind)`, made once (at most 40), a layer of kind `"tools"`, `"model"` or `"edit"`. Each call says all of it:
+  `.items([{ id, svg }])` elements by id, `svg` one element whose `data-id` is that id (only what changed is sent, so
+  prefer it); `.svg(text)` a drawing with no ids; `.mask({ w, h, bytes, palette: [{ colour: "#rrggbb", alpha }] })` a
+  picture of the image's own size, byte `k` the `k`-th of the palette, or `null`.
+- `shell.svg(tag, attrs, inside)` writes an element as text and `shell.said(words)` escapes words in one. Write every
+  value through them. An element, attribute or value not on the list has the whole drawing refused.
+- A shape with no fill is under the pointer on its line alone; `"pointer-events": "all"` makes its inside pick too. A
+  group with `"data-fixed": "x y"` keeps its size on the screen about that point.
+- `shell.answers("picked", ({ id, open }) => …)` a click, or a double one, on the element of that `id`, `null` for
+  nothing; the mark round what is hovered and what is `ui.selected` is the shell's.
+- `shell.menu(({ id, at }) => items)` the right-click menu, `{ label, run }`, `{ label, why }` or `{ note }` each.
+- `shell.answers("truth.show", ({ doc }) => ({ says }))` and `"truth.drop"`: an Analysis File shown read-only, and no more.
+- Watch `page.looks` for the colours and widths to draw in, `{ [key]: { colour, width } }`, and, with
+  `export const zooms = [4, 8]`, `page.zoomed`, `{ past, zoom }`, which changes only as the zoom crosses one of them.
+
 ## The watched state in brief
 
 `shell.watched` (`web/study/watched_state.js`; `req/shell/study/watched`):

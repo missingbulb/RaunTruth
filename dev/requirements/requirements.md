@@ -2858,7 +2858,9 @@ nobody has decided: what the page does there is not a requirement yet.
   itself. What each study puts where is its own spec's: TestStudy's counted pixels and marks are model, its selected mark's
   ring edit.
   **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
-  says where the walk is with the model turned off. Test: `web-tests/test_image_layers_page.py`.
+  says where the walk is with the model turned off. What a study draws from the sandbox
+  (`req/shell/study/sandbox/drawings`) is in these layers too, a mask of its in one that lies over the image and under
+  all three kinds of shapes. Test: `web-tests/test_image_layers_page.py`, `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/image/markings-key` Key W, the shell's in every study with a model, Markings, on while what is
@@ -2906,7 +2908,8 @@ nobody has decided: what the page does there is not a requirement yet.
   note among the items; neither can be chosen (`{label, run}`, `{label, why}`, `{note}`). The 3D view
   (`viewer3d.js`) opens the same menu on a right-click let go where it was pressed, which the study's own drag (a
   right-drag between two pieces, say) does not count as, and a study may open it at a point itself (on a
-  click on a faded item, say). Test: `web-tests/test_image_point_page.py`.
+  click on a faded item, say). A study in the sandbox answers its items after the click
+  (`req/shell/study/sandbox/menu`). Test: `web-tests/test_image_point_page.py`, `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/image/minimap` While an analysis's areas are worked, a minimap is embedded in the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, the areas over it; it has no control of its own.
@@ -4710,13 +4713,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
-  (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
+  (`menuAt`, `req/shell/image/menu`) the context menu's. A study whose logic is in the sandbox has the logic draw and
+  answer these from there instead (`req/shell/study/sandbox/drawings`), as TestStudy does. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
   through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
   `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`;
+  whose page is split into the other parts; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`;
   `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
   </details>
 
@@ -4850,8 +4854,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: the shell keeps for the user which of a study's Model menu toggles were on, the same for every study; a
   study is not told they are kept.
   Not built yet: all of it but `req/shell/study/sandbox/algorithm`, and each other `req/shell/study/sandbox` entry
-  below. Until it is, a line elsewhere in this file
-  that says otherwise describes the page as it is. `req/checks/hostile-study` is what holds it.
+  below that names no test. Until it is, a line elsewhere in this file that says otherwise describes the page as it
+  is. `req/checks/hostile-study` is what holds it.
   </details>
 
 - `req/shell/study/sandbox/algorithm` A study's algorithm is handed the image and the settings and answers a model; it
@@ -4891,6 +4895,10 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: a drawing holding anything else is refused whole, as a malformed message is
   (`req/shell/study/sandbox/messages`), and the layer keeps the drawing it had.
   Tentative: a study's sample pictures of its looks (`req/setup/settings/looks`) pass the SVG list too.
+  Tentative: a drawing says which image it is of, and one of an image no longer open is left out; what a study draws
+  is sent again for the next image, but a mask of another size.
+  Tentative: a change names a layer's outermost elements alone, and a study has at most 40 layers.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
   </details>
 
 - `req/shell/study/sandbox/drawings/gltf` A 3D drawing is binary glTF 2.0 in the stack's coordinates, drawn by a 3D
@@ -4927,6 +4935,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A mask of any other size is refused.
   Tentative: a byte names one of the looks sent with the mask, each a colour and an opacity, so one mask can hold
   several; 0 is clear, and a byte naming no look is refused.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
   </details>
 
 - `req/shell/study/sandbox/drawings/svg` A 2D drawing is an SVG fragment in the image's coordinates, holding shapes,
@@ -4943,7 +4952,10 @@ nobody has decided: what the page does there is not a requirement yet.
   - no `class` or `style`, and no value holding `url(`.
 
   Tentative: a group with `data-fixed`, naming a point of the image, keeps its size on the screen about that point at
-  every zoom, as handles and labels do, with no message to the study.
+  every zoom, as handles and labels do, with no message to the study. Such a group has no `transform` of its own and
+  holds no other. Two elements of one layer never carry the same `data-id`, and a drawing not written whole, or holding
+  a comment, a declaration or an entity but XML's own five, is refused.
+  Test: `web-tests/test_svg_allowed_js.py`, `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/study/sandbox/gestures` A pointer gesture over the image is the shell's; the study draws the handles and
@@ -4992,7 +5004,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879; `req/setup/settings/looks`). On a change the study sends
-  its drawing again in the new colours; the shell recolours nothing itself.
+  its drawing again in the new colours; the shell recolours nothing itself. A look's colour is the one of the theme on
+  show, so a change of theme is a change of the looks. Test: `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/study/sandbox/menu` The right-click menu asks the study what it offers for what is under the pointer, and
@@ -5005,6 +5018,7 @@ nobody has decided: what the page does there is not a requirement yet.
   answer that comes after the user has pressed elsewhere opens no menu.
   Tentative: over the image of a study that has a menu, the browser's own menu never opens, a point the study offers
   nothing at included: the page must allow or refuse it before a study can answer.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_image_point_page.py`.
   </details>
 
 - `req/shell/study/sandbox/messages` A message from a study does only what its kind allows; one that is malformed does
@@ -5049,6 +5063,9 @@ nobody has decided: what the page does there is not a requirement yet.
   picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
   which may be clear. A pick is told to the study, which says what task it belongs to
   (`req/shell/ground-truth/selection`).
+  Tentative, in 2D: the highlight is a band round the element in the Ring colour (`req/setup/settings/tagging`), under what
+  the study draws, so its own colours stay; the selected one's is the stronger. A handle, in an edit layer, is not
+  picked. Test: `web-tests/test_drawings_page.py`.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
   marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.
@@ -5103,9 +5120,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those two alone, and
   nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
-  Tentative: the study is told once per crossing, in either direction, with the zoom it is now at.
+  Tentative: the study is told once per crossing, in either direction, with the zoom it is now at; a zoom exactly on
+  a threshold has crossed it.
   Tentative: of the depth colouring it is told which channel, over which slices and by which colours. A new spacing
-  between slices tells it nothing. Test: `web-tests/test_model3d_page.py`.
+  between slices tells it nothing. Test: `web-tests/test_model3d_page.py`,
+  `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
   </details>
 
 - `req/shell/study/sandbox/voxels` A study whose code reads the stack is handed one copy of it for each image opened.
@@ -6301,6 +6320,8 @@ nobody has decided: what the page does there is not a requirement yet.
   mark, which keep it readable over any colour, and the page's own controls are not looks. **Tentative**: the rows
   carry no hover help; the labels and the sections' names wait for the owner's review. Test:
   `web-tests/test_setup_study_saga.py`, `web-tests/test_study_looks_page.py`, `web-tests/test_study_looks_figures.py`.
+  A picture holding more than a picture may (`req/shell/study/sandbox/drawings/svg`) is not shown. Test:
+  `web-tests/test_look_pictures_js.py`.
   </details>
 
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.

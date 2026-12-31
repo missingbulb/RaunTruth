@@ -111,7 +111,7 @@ for (const [name, kind] of Object.entries(KINDS)) {
   check(typeof kind.p === "function" && (kind.from === "shell" || (kind.from === "study" && !kind.p(undefined) && !kind.p({ admin: 1 }))), `${name}: what a study sends has a form`);
   check(!kind.within || (kind.answer && DEADLINES[kind.within]), `${name}: a time is for an ask`);
 }
-const patch = { layer: "model", replace: [{ id: "a", svg: "<g/>" }], remove: ["b"] };
-check(KINDS["draw.patch"].p(patch) && KINDS["gesture.move"].answer(patch) && !KINDS["draw.patch"].p({ ...patch, remove: [1] }), "a drawing's change names elements by their ids");
+const patch = { image: 1, layer: "model", replace: [{ id: "a", svg: "<g/>" }], remove: ["b"] };
+check(KINDS["draw.patch"].p(patch) && KINDS["gesture.move"].answer({ layer: "model", replace: [], remove: [] }) && !KINDS["draw.patch"].p({ ...patch, remove: [1] }), "a drawing's change names elements by their ids");
 const at = { x: 1, y: 2 };
 check(KINDS.menu.p({ at, items: [{ label: "Delete", token: "d" }, { label: "Merge", why: "one only" }, { note: "n" }] }) && !KINDS.menu.p({ at, items: [{ label: "Delete" }] }), "a menu's item is a choice, one refused or a note");
