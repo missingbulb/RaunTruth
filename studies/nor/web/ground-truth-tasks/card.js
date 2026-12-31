@@ -1,4 +1,4 @@
-// The card of the walk's node in the tasks' panel (req/nor/cards): its crop, turned so the NoR lies level, with its outlines,
+// The card of the walk's node in the tasks' panel (req/nor/nodes/decide): its crop, turned so the NoR lies level, with its outlines,
 // bars, lengths and the ends of its lines to drag (req/nor/cards/adjusters), the thumbs under it, and the options of what
 // it shows, kept for the visit. A line's drag stays on the card until it is dropped, one GT action.
 import * as C from "../model/nodes.js";
