@@ -21,8 +21,8 @@ export const askedAgain = () => Object.assign(new Error("Asked again."), { cance
 /**
  * name: the company's, as the person is told it; client: the site's id there. What it gives opens the window, and settles once it has answered;
  * asked again meanwhile, it starts afresh, as a window closed says nothing. Its renew has another token by what one gave to renew it, with no
- * window; refusal: what the person is told of a refusal of the company's own, null for the usual words
- * @param {{ name: string, client: string, window: string, token: string, refusal?: (said: WindowSaid) => string | null }} company
+ * window; refusal: the error a refusal of the company's own is told by, null for the usual words
+ * @param {{ name: string, client: string, window: string, token: string, refusal?: (said: WindowSaid) => Error | null }} company
  */
 export function signInWindow({ name, client, window: address, token, refusal = () => null }) {
   /** @type {AbortController | null} */
@@ -46,7 +46,7 @@ export function signInWindow({ name, client, window: address, token, refusal = (
     const sum = base64url(await work.during(crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)), "the sign-in window asked"));
     win.location.href = `${address}?${new URLSearchParams({ client_id: client, response_type: "code", code_challenge: sum, code_challenge_method: "S256", redirect_uri: back, state, scope, ...more })}`;
     const got = await said;
-    if (!got.code) throw new Error(refusal(got) ?? (got.error === "access_denied" ? `${name} did not sign you in: its window was answered no.` : `${name} did not sign you in (${got.error_description || got.error || "no code"}).`));
+    if (!got.code) throw refusal(got) ?? new Error(got.error === "access_denied" ? `${name} did not sign you in: its window was answered no.` : `${name} did not sign you in (${got.error_description || got.error || "no code"}).`);
     return work.during(given(got.code, verifier, back, mine.signal), "the sign-in's token");
   };
   // the code the window gave, changed for a token

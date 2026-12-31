@@ -3,6 +3,7 @@
 // window, opens an image, annotates it from nothing and hands the model in; their token runs out and is had again with no window, until
 // a day has passed, when one click asks for it.
 //   node web-tests/onedrive_study_saga_driver.mjs ANSWERS STUDIES IMAGE [SHOTS]
+import { isDeepStrictEqual as same } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { testWorld, check, mustHold, idle, until, look, expecting, shot, fromScratch, untilModeled, unfoldTo, pressDrive, unsettled } from "./world.mjs";
@@ -34,7 +35,9 @@ await shot(page, shots, "needs");
 w.oneDrive.answers("approval");
 await page.click("#needs-sign-in");
 await until(page, () => !document.querySelector("#needs-failed").hidden);
-check(/organization/.test((await dialog(page)).failed), "someone whose organization must approve the site first is told so", (await dialog(page)).failed);
+const guide = (page, at) => look(page, (at) => { const a = document.querySelector(`${at} a`); return a && { to: new URL(a.href).pathname, tab: a.target }; }, at);
+check(/organization/.test((await dialog(page)).failed) && same(await guide(page, "#needs-failed"), { to: "/microsoft-approval", tab: "_blank" }),
+  "someone whose organization must approve the site first is told so, with the page to send its administrator", { said: (await dialog(page)).failed, link: await guide(page, "#needs-failed") });
 await shot(page, shots, "approval");
 w.oneDrive.answers("grant");
 
@@ -107,5 +110,18 @@ check(true, "ended early, the page asks for the click");
 await unsettled(next).click("#sign-in-again");
 await until(next, () => !document.querySelector("#sign-in-again-dlg").open && document.querySelector("#remote-dlg").open);
 await idle(next);
+
+// the same refusal, met on switching account from the avatar's menu
+w.oneDrive.answers("approval");
+await next.keyboard.press("Escape");
+await next.click("#user-menu summary");
+await next.click("#sign-in");
+await next.click("#sign-in-microsoft");
+await until(next, () => !document.querySelector("#sign-in-failed").hidden);
+check(/organization/.test(await next.textContent("#sign-in-failed")) && (await guide(next, "#sign-in-failed"))?.to === "/microsoft-approval", "switching account says it too, with the same page", await next.textContent("#sign-in-failed"));
+
+// the administrator, back from Microsoft's approval
+await next.goto(new URL("/connected?admin_consent=True&tenant=acme", next.url()).href);
+check(/is approved for your organization/.test(await next.textContent("body")), "an administrator who approved the site is told it is done", await next.textContent("body"));
 
 await w.end();

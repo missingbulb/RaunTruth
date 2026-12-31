@@ -3624,9 +3624,20 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-31, as Dropbox's is (`req/shell/dropbox/sign-in`): one sign-in at a time, bringing its
   own storage. Microsoft's key lasts an hour and is renewed with no window for a day from the sign-in; the page then
-  asks for a click. Where an organization lets only its administrator approve a site, the page says to ask them. The
+  asks for a click. The
   settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
   `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
+  </details>
+
+- `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
+  <details>
+
+  Asked for by the owner on 2026-12-31. Where an organization lets only its administrator approve a site, the page says
+  so wherever they signed in, with a link to rauntruth.com/microsoft-approval: how to approve it, opening Microsoft's
+  own approval for the organization, what it asks for and why, where files go, and how to limit or undo it. It asks for
+  what signing in asks for. It is published where the site has a Microsoft app, and listed in the sitemap. An
+  administrator who approved it comes back to a page of the site that says so. Test:
+  `web-tests/test_published_site.py`, `web-tests/test_onedrive_study_saga.py`.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approve RaunTruth for your organization · rauntruth.com</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<nav><a href="/">← Back to rauntruth.com</a> · <a href="privacy">Privacy policy</a> · <a href="terms">Terms of service</a></nav>
+<h1>Approve RaunTruth for your organization</h1>
+<p class="dim">For the administrator of a Microsoft work or school organization</p>
+
+<p>Someone in your organization wants to sign in to rauntruth.com with Microsoft, to work on microscopy images kept in OneDrive. Your
+organization lets only an administrator approve a site, so they need you to do it once, for everyone.</p>
+
+<h2>Approve it</h2>
+<ol class="steps">
+  <li>Open <a href="{APPROVE}">Microsoft's approval page</a>, and sign in as a Cloud Application Administrator, or a role above it.</li>
+  <li>Check that it names RaunTruth and asks for what is listed below, then press Accept.</li>
+  <li>Tell the person who sent you here to sign in again.</li>
+</ol>
+<p>If your organization collects such requests, this one may also be waiting in the
+<a href="https://entra.microsoft.com">Microsoft Entra admin center</a>, under Entra ID, Enterprise apps, Admin consent requests.</p>
+
+<h2>What it asks for</h2>
+<ul>
+  <li><b>Sign people in, and read their name and email</b> (<code>openid</code>, <code>profile</code>, <code>email</code>), to show who is
+    signed in and to mark whose work a result is.</li>
+  <li><b>Full access to the files of the person signed in</b> (<code>Files.ReadWrite</code>). The site opens the images they choose, saves
+    results into their study's folder, keeps their settings in one file, and makes or takes off a study folder's link when the study's
+    owner presses a button for it. Microsoft grants it for their whole OneDrive and the files others shared with them.</li>
+  <li><b>Keep that access for up to a day</b> (<code>offline_access</code>), so that they are not asked to sign in again every hour.</li>
+</ul>
+<p>All of these act as the person signed in: the site reaches nothing they could not open themselves, and nothing at all once their
+sign-in has run out. It asks for no mail, calendar, directory or SharePoint administration.</p>
+
+<h2>Where the files go</h2>
+<p>RaunTruth has no server. Images are analysed in the person's own browser, and files go only between that browser and OneDrive; we receive
+none of them. The <a href="privacy">privacy policy</a> says it in full, and the site's code is
+<a href="https://github.com/missingbulb/RaunTruth">open source</a>.</p>
+
+<h2>Check it, limit it or undo it</h2>
+<ul>
+  <li>RaunTruth's application ID is <code>{CLIENT}</code>.</li>
+  <li>Microsoft shows its publisher as unverified. Verifying one needs a company in Microsoft's partner program, and RaunTruth is run by one
+    person.</li>
+  <li>To let only some people use it, or to remove it, open RaunTruth under Entra ID, Enterprise apps, All applications.</li>
+</ul>
+
+<p>Questions: <a href="mailto:ariel@rauntruth.com">ariel@rauntruth.com</a>.</p>
+</main>
+</body>
+</html>

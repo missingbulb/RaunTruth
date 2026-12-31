@@ -88,7 +88,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   /** @type {Promise<string | null> | null} */
   let renewal = null;
   // what went wrong the last time a token was asked for and none came, as the user is told it
-  let failure = "";
+  let /** @type {Error | ""} */ failure = "";
   const live = () => !!(me && me.token && Date.now() < me.until - MARGIN_MS);
   // whoever the page now shows the settings of; the page draws them again only where one differs
   const wear = () => { if (files.wear(mine())) applied(); };
@@ -297,7 +297,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     if (!byWindow && !fresh() && quietly()) return true;
     if (!me || fresh() || !at.loaded() || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
     failure = "";
-    const mine = renewal = asked(at, {}).catch((e) => { if (!e.cancelled) failure = e.message; return null; }).finally(() => { if (renewal === mine) renewal = null; });
+    const mine = renewal = asked(at, {}).catch((e) => { if (!e.cancelled) failure = e; return null; }).finally(() => { if (renewal === mine) renewal = null; });
     return true;
   };
 

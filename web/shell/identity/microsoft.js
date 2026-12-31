@@ -4,6 +4,7 @@
 "use strict";
 import { html } from "../../base/dom.js";
 import { signInWindow } from "../sign_in_window.js";
+import { failure } from "../sign_in_failure.js";
 import { microsoftSettings, SETTINGS_WORDS } from "../microsoft_settings.js";
 /** @import { StoreAccess } from "../../storage/store_contract.js" */
 /** @import { Identity, Tokens, User } from "./identity.js" */
@@ -13,6 +14,8 @@ const LOGO = html`<svg viewBox="0 0 21 21" width="20" height="20" aria-hidden="t
 const DOOR = "https://login.microsoftonline.com/common/oauth2/v2.0/";
 // how Microsoft numbers its refusals of a person whose organization keeps to its administrator the approving of a site
 const APPROVAL = /AADSTS(65001|90093|90094|90095|900941|900981)\b/;
+/** @type {import("../sign_in_failure.js").Said} */
+const FOR_ADMINISTRATORS = { before: "Your organization lets only its administrator approve a site. Send them ", link: { text: "how to approve RaunTruth", href: "../microsoft-approval" }, after: ", then sign in again." };
 const DAY_MS = 24 * 3600 * 1000;
 
 // who the person is, as the sign-in's own answer says it: nothing more is asked of Microsoft for it
@@ -26,7 +29,7 @@ function userOf(sealed) {
 /** @param {{ store: string, access: StoreAccess, config?: { clientId?: string } }} deps @returns {Identity} */
 export function microsoft({ store, access, config: { clientId = "" } = {} }) {
   const scopes = `openid profile email offline_access ${access.write}`;
-  const refusal = (/** @type {WindowSaid} */ said) => (APPROVAL.test(said.error_description ?? "") ? "Your organization lets only its administrator approve a site. Ask them to approve RaunTruth, then sign in again." : null);
+  const refusal = (/** @type {WindowSaid} */ said) => (APPROVAL.test(said.error_description ?? "") ? failure(FOR_ADMINISTRATORS) : null);
   const open = signInWindow({ name: "Microsoft", client: clientId, window: DOOR + "authorize", token: DOOR + "token", refusal });
   // Microsoft names a permission with or without the address it is for
   const has = (/** @type {string | undefined} */ held) => (held ?? "").split(" ").some((s) => s.split("/").at(-1) === access.write);

@@ -6,6 +6,7 @@
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
 import { holds, rootReader, startStudy } from "../storage/study_root.js";
 import { writeToUs } from "./write_to_us.js";
+import { wordsOf } from "./sign_in_failure.js";
 import { studyStore } from "../storage/study_store.js";
 import { work } from "../base/pending.js";
 import { settle } from "../base/pacing.js";
@@ -170,7 +171,7 @@ export function studyRequest({ $, systems, signIn }) {
     found = null; rootFailed = null; checking = false;
     if (link?.kind !== "folder") { rootFailed = `That does not look like a ${remote.label} folder link.`; return draw(); }
     // a person signing in is not the page's work
-    if (!ready()) try { await signIn.signIn(signIn.opens(remote.kind)?.kind); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : /** @type {Error} */ (e).message; return draw(); }
+    if (!ready()) try { await signIn.signIn(signIn.opens(remote.kind)?.kind); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : wordsOf(/** @type {Error} */ (e)); return draw(); }
     if (mine !== asked) return;
     checking = true; draw();
     // the person checks what they changed in the store just now, so nothing is taken from what the visit read before
