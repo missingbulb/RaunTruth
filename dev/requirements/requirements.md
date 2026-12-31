@@ -4839,10 +4839,11 @@ nobody has decided: what the page does there is not a requirement yet.
   words approved by the owner on 2026-12-09. The lines:
   1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Retina Layer
      Thickness"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
-  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
-     2026-12-09: the root is on Drive, said where it is asked for; someone signed in with Dropbox or Microsoft is asked for
-     their own storage's, beside its logo): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
-     owner on 2026-12-09). The check lists that folder once
+  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the
+     owner on 2026-12-09: the root is on Drive, said where it is asked for; someone signed in with Dropbox or
+     Microsoft is asked for their own storage's, beside its logo): the link of a Google Drive folder, checked
+     as it is pasted or typed, with no button to press (set by the owner on 2026-12-09).
+     The check lists that folder once
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
      whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,
      "12 images" and "3 articles", counted two levels deep, one listing of each and of each folder in it, and "12+ images"
