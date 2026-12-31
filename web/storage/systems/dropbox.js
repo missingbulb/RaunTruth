@@ -175,7 +175,8 @@ function dropboxOn(connection) {
     const said = JSON.stringify(arg).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
     let renewed = false;
     for (let waited = 0; ; ) {
-      const headers = { authorization: "Bearer " + await token(), ...(content ? { "dropbox-api-arg": said, ...(body ? { "content-type": "application/octet-stream" } : {}) } : { "content-type": "application/json" }), ...(range ? { range } : {}) };
+      const used = await token();
+      const headers = { authorization: "Bearer " + used, ...(content ? { "dropbox-api-arg": said, ...(body ? { "content-type": "application/octet-stream" } : {}) } : { "content-type": "application/json" }), ...(range ? { range } : {}) };
       if (writes) just.clear();
       const end = watch(writes);
       let r;
@@ -189,7 +190,7 @@ function dropboxOn(connection) {
       const why = told.error_summary ?? "";
       if (r.status === 401 && !/missing_scope/.test(why)) {
         // a token Dropbox refused waits for the person to connect again, and the request goes once more
-        connection.refused();
+        connection.refused(used);
         if (!renewed) { renewed = true; continue; }
       }
       if (r.status === 429) {
