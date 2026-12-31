@@ -3,6 +3,8 @@
 // time, area by area, its area framed, a verdict moving on, Back and Skip, a cell picked on the image opening its step),
 // req/microglia/truth/add (a click in the walk's area adding a missed cell, approved, and nowhere else), req/microglia/truth/keys
 // (F, J, Space, Backspace and S). Exits 1 on a failed check, 2 when it cannot run.
+// How it works: it reads where the walk stands from the page's watched state, and what the study draws by its layers'
+// elements and the outline mask's pixels, since the study's own code runs in the sandbox and answers to nothing here.
 //   node studies/microglia/web-tests/truth_tasks_page_driver.mjs STUDIES PNG CELLS MISSED [SHOTS]
 // SHOTS: a folder the walk's screenshots go to, at twice the pixels, for a person to look at
 import { testWorld, fromScratch, idle, check, mustHold, look, acceptsDialogs, studyModel, panel, shot as shotOf }

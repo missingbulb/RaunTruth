@@ -204,7 +204,7 @@ export function mount(shell) {
       ...(c.verdict === "no" ? [] : [{ label: `Reject ${n}`, run: say("no") }]),
       ...(c.verdict ? [{ label: `Undecide ${n}`, run: say(null) }] : [])];
   }
-  // a sideways scroll over the image is Skip, or back the other way (req/shell/image/view)
+  // a sideways scroll over the image is Skip, or back the other way (req/shell/study/sandbox/gestures)
   shell.answers("swiped", (/** @type {{ dir: number }} */ { dir }) => {
     const s = w.get();
     if (!s.ui.tagging || s.blank) return;

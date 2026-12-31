@@ -6,4 +6,4 @@ studies/microglia/algorithm-tests/test_outlines.py: python-unit
 studies/microglia/algorithm-tests/test_reader.py: python-unit
 studies/microglia/algorithm-tests/test_scorer.py: python-unit
 studies/microglia/web-tests/test_microglia_gt_actions.py: node-unit
-studies/microglia/web-tests/test_microglia_truth_tasks_page.py: playwright-aaa, 1 devices, 1 page loads
+studies/microglia/web-tests/test_microglia_truth_tasks_page.py: playwright-other, 1 devices, 1 page loads
