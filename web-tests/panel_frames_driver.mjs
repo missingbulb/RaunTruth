@@ -22,6 +22,7 @@ const MORE = `
 export function mount(shell) {
   mounted(shell);
   globalThis.counted = shell.tasks.count;
+  globalThis.tooled = (key, off) => shell.tasks.tools(key, key && [{ key: "again", label: "Again ›", help: "Once more", off }], (pressed) => { shell.$("#more").dataset.tool = (shell.$("#more").dataset.tool ?? "") + pressed + ";"; });
   document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`), shell.nodeOf(shell.html\`<p id="held">held</p>\`));
   const held = shell.$("#held");
   // as a press that would select text is stopped, which keeps the press from moving the focus into the frame too
@@ -47,7 +48,7 @@ export function mount(shell) {
   shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
 }`;
 const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "page.toggles", "page.mask"]') + COUNTS;
-const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true }];
+const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true }, { id: "again", label: "Again", keys: ["KeyG"], control: "#tasks-tool-again", legend: true }];
 const served = (module) => (d) => { d.withStudy("teststudy", { actions }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); d.servesTestStudyFile("web/summary-box/summary.js", summaryModule); };
 
 const page = await open(true, { arranging: served(tasksModule) }), tasks = panel(page, "tasks"), summary = panel(page, "summary");
@@ -156,6 +157,25 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   const at = await place(), marksTop = await look(page, () => document.querySelector('#gt-tasks > li[data-task="marks"]').getBoundingClientRect().top - document.querySelector("#tasks-panel").getBoundingClientRect().bottom);
   check(at.open === "check" && Math.abs(at.under) <= 1 && marksTop >= -1, "a later task that is done stands under the open one's panel", { at, marksTop });
   check(await tasks.evaluate(() => window.here === true), "and it was not loaded again");
+}
+// ---- the open task's tools, drawn by the page at its row
+{
+  const tool = () => look(page, () => { const b = document.querySelector("#tasks-tool-again"); return b && { where: b.closest("li")?.dataset.task, head: !!b.closest(".task-head"), shown: b.checkVisibility(), off: b.disabled, help: b.dataset.help, text: b.firstChild.textContent }; });
+  await tasks.evaluate(() => globalThis.tooled("check", false));
+  await idle(page);
+  check(JSON.stringify(await tool()) === JSON.stringify({ where: "check", head: true, shown: true, off: false, help: "Once more", text: "Again ›" }), "a tool stands at the open task's row, as the panel said it", await tool());
+  await page.click("#tasks-tool-again");
+  await page.keyboard.press("g");
+  await tasks.focus("#fx-add");
+  await page.keyboard.press("g");
+  await idle(page);
+  check(await tasks.evaluate(() => document.querySelector("#more").dataset.tool) === "again;again;again;", "pressed, or by its action's key from the page or the panel, the panel hears of it", await tasks.evaluate(() => document.querySelector("#more").dataset.tool));
+  await tasks.evaluate(() => globalThis.tooled("check", true));
+  await idle(page);
+  check((await tool()).off && await look(page, () => document.querySelector("#key-again").closest(".key-row").hidden), "one said off can't be pressed, its action with it", await tool());
+  await tasks.evaluate(() => globalThis.tooled(null));
+  await idle(page);
+  check(await tool() === null, "none said, none stands", await tool());
 }
 // ---- help and a menu, drawn by the page as the words they are
 {

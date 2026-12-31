@@ -5084,6 +5084,8 @@ nobody has decided: what the page does there is not a requirement yet.
   keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
   is on show, the tasks' standing under whichever task is open; it is handed a picture of a part of the image when it
   asks for one; and it sends an upload only after the user pressed Update Common Model.
+  Tentative: the tasks' panel may say buttons for the open task's row, which the shell draws there; a button's id is
+  `tasks-tool-` and its key, which an action of the study may name as its control.
   Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
   asked for as one is saved, and is told the mask (`req/shell/summary/mask`); a panel that brings a point of the image
   into view leaves the view alone where the point is in its middle already; and a drag inside a panel is given up by Esc

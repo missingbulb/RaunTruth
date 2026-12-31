@@ -225,6 +225,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       "tasks.count": of("tasks", /** @param {{ key: string, did: number | null, of: number | null, done?: boolean, shown?: string }} p */ (p) => tasks.count(p.key, p.did, p.of, p.done, p.shown)),
       "tasks.open": of("tasks", /** @param {{ key: string | null }} p */ ({ key }) => { tasks.open(key); }),
       "tasks.steps": of("tasks", /** @param {{ key: string | null, steps: TaskStep[], now: string | null }} p */ ({ key, steps, now: on }) => tasks.steps(key, steps, on, (step) => did("step", { key: step }))),
+      "tasks.tools": of("tasks", /** @param {{ key: string | null, tools: { key: string, label: string, help?: string, off?: boolean }[] }} p */ ({ key, tools }) => tasks.tools(key, tools, (tool) => did("tool", { key: tool }))),
       "tasks.ready": of("tasks", /** @param {{ on: boolean, state?: "done" | "part" | "todo", title?: string }} p */ ({ on, state, title }) => tasks.ready(on, state, title)),
       "tasks.now": of("tasks", /** @param {{ now: TaskNow | null }} p */ (p) => { now = p.now; }),
       // the Upload dialog is opened by the user's press alone
