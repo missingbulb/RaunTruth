@@ -158,8 +158,9 @@ const ring = () => look(page, () => { const r = document.querySelector('#overlay
 const swipe = async (dir) => {
   const v = await page.locator("#scroller").boundingBox();
   await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
-  await page.waitForTimeout(260);
+  await page.waitForFunction(() => performance.now() > (window.swipedAt ?? -250) + 250);
   await page.mouse.wheel(120 * dir, 0);
+  await look(page, () => { window.swipedAt = performance.now(); });
   await idle(page);
 };
 // how a node is drawn
