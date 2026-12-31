@@ -215,12 +215,12 @@ Silent cases, each with the owner's decision:
 | `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | missing | id x deleted, id x unshared | web-tests/data_cells_driver.mjs |
 | `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | unknown | id x offline, id x throttled, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `view.guess` | `web/study-management/panels/view_defaults.js` | head (read) | id, sign-in | denied |  | cannot arise |
-| `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
-| `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | unknown(offline) | listing x offline, id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
-| `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | denied |  | cannot arise |
-| `viewer.up` | `studies/viewer/web/image-browser/browser.js` | parent (read) | id, sign-in | missing | id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
-| `viewer.up` | `studies/viewer/web/image-browser/browser.js` | parent (read) | id, sign-in | unknown(offline) | id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
-| `viewer.up` | `studies/viewer/web/image-browser/browser.js` | parent (read) | id, sign-in | denied |  | cannot arise |
+| `viewer.listing` | `web/shell/image_dialog.js` | list (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
+| `viewer.listing` | `web/shell/image_dialog.js` | list (read) | listing, id, sign-in | unknown(offline) | listing x offline, id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
+| `viewer.listing` | `web/shell/image_dialog.js` | list (read) | listing, id, sign-in | denied |  | cannot arise |
+| `viewer.up` | `web/shell/image_dialog.js` | parent (read) | id, sign-in | missing | id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
+| `viewer.up` | `web/shell/image_dialog.js` | parent (read) | id, sign-in | unknown(offline) | id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
+| `viewer.up` | `web/shell/image_dialog.js` | parent (read) | id, sign-in | denied |  | cannot arise |
 
 ## Table 3: what each save does with a file edited elsewhere since the page read it
 

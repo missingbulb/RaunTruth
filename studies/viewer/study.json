@@ -4,5 +4,8 @@
   "files": {
     "accept": ".tif,.tiff,.png,.vsi"
   },
-  "channels": []
+  "channels": [],
+  "panels": {
+    "browser": { "style": true }
+  }
 }

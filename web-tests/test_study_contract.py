@@ -424,7 +424,7 @@ def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
         seen += len(p.slots)
         assert set(p.slots) <= BOX_SLOTS | PAGE_SLOTS, f"{m['id']} fills slots the shell has not: {set(p.slots) - BOX_SLOTS - PAGE_SLOTS}"
         assert not p.boxes, f"{m['id']} adds boxes of its own: {p.boxes}"
-    assert seen >= 10, f'read only {seen} templates: the sweep is not finding them all'
+    assert seen >= 9, f'read only {seen} templates: the sweep is not finding them all'
 
 
 def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():

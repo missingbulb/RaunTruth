@@ -8,5 +8,4 @@
 #viewer-trail { flex: 1; min-width: 0; white-space: nowrap; overflow-x: auto; overflow-y: hidden; }
 #viewer-trail .link { font-size: inherit; }
 #viewer-trail .link + .link::before { content: "/"; margin: 0 4px; color: var(--dim); }
-#remote-dlg.throttled #viewer-path { display: none; }
 }

@@ -87,7 +87,7 @@
 //   idle(page)                          until the page's own work has ended and been drawn
 //   orMissed(wait)                      a wait that may miss, saying so rather than failing
 //   untilHeard(fn, wake)                until fn, run in the test, gives something, looking again at each wake()
-//   panel(page, "tasks" | "summary")    a study's panel in its own frame, acted on and read as the page is (page_panel.mjs)
+//   panel(page, "tasks" | "summary" | "browser")  a study's panel in its own frame, acted on and read as the page is (page_panel.mjs)
 //   unsettled(page)                     the page's acts not waiting for its work to end
 //   bounded(what, () => call, o)        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   held()                              an answer held back, released when the test says (held.mjs)

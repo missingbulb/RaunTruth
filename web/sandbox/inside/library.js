@@ -50,6 +50,7 @@ import { tube } from "./tube.js";
  * @property {Readonly<Record<string, unknown>>} said  what else the page began this part with
  * @property {(kind: string, p?: unknown) => void} tell
  * @property {(kind: string, p: unknown) => Promise<unknown>} ask
+ * @property {StudyLink["work"]["during"]} during  counts what is under way as the page's work
  * @property {(e: unknown) => void} failed  told an error of the study's own code
  */
 
@@ -80,7 +81,7 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
     /** @param {{ manifest: Readonly<Record<string, unknown>> } & Record<string, unknown>} p */
     async start({ manifest, ...rest }) {
       /** @type {Omit<Begun, "manifest" | "said">} */
-      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) };
+      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p), during };
       const added = adding({ manifest, said: rest, ...by });
       // the page tells a part of what changes from its start on, the study's code still on its way
       Object.assign(handlers, added.handlers);

@@ -11,10 +11,10 @@ import layout from "./study_layout.json" with { type: "json" };
  * @typedef {typeof layout.python} PythonPlaces
  */
 /**
- * The left bar's panels a study may have, each run in a frame of its own (req/shell/study/sandbox/panels), and where its files are
+ * The left bar's panels a study may have, and its image browser in the Open Image dialog, each run in a frame of its own (req/shell/study/sandbox/panels), and where its files are
  * @typedef {keyof typeof layout.panels} PanelName
- * @typedef {{ [panel in PanelName]?: { module: string, markup: string, style?: string } }} PanelPlaces
  */
+/** @typedef {{ [panel in PanelName]?: { module: string, markup: string, style?: string } }} PanelPlaces */
 /**
  * @typedef {typeof layout.algorithms} AlgorithmFiles
  * @typedef {{ readonly kind?: string, readonly on?: boolean, readonly items?: readonly MenuNode[] }} MenuNode

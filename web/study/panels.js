@@ -1,8 +1,10 @@
-// The page's side of a study's panels, each in a frame of its own in the left bar (req/shell/study/sandbox/panels): its
+// The page's side of a study's panels, each in a frame of its own in the left bar (req/shell/study/sandbox/panels), and of
+// its image browser in one in the Open Image dialog (req/shell/study/sandbox/image-browser): its
 // place and height, the page's look and keys kept told to it, its hover help and menus drawn as plain text, and what it
 // says of the study's tasks, summary and image done here, each only as far as a study may.
 import { el } from "../base/dom.js";
 import { settle } from "../base/pacing.js";
+import { work } from "../base/pending.js";
 import { popup } from "../base/placement.js";
 import { refused, WHY } from "../sandbox/plain_data.js";
 import { moving } from "../sandbox/protocol.js";
@@ -11,6 +13,7 @@ import { moving } from "../sandbox/protocol.js";
 /** @import { Box, StudyTasks, StudySummary, StudyViewer, TaskDef, TaskNow, TaskStep, TruthSubmission } from "./study_contract.js" */
 /** @import { actions } from "./actions.js" */
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
+/** @import { OwnBrowser } from "../shell/image_dialog.js" */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
 /** @typedef {{ label: string, token: string } | { label: string, why: string } | { note: string }} Item */
 /** @typedef {Exclude<Role, "runtime" | "python">} Panel */
@@ -19,6 +22,8 @@ import { moving } from "../sandbox/protocol.js";
 const ROOT = ["theme", "motion", "stage", "annotating"];
 const MODS = /** @type {const} */ ({ Ctrl: "ctrlKey", Alt: "altKey", Shift: "shiftKey", Meta: "metaKey" });
 const PLACES = /** @type {const} */ ({ tasks: "#tasks-panel", summary: "#summary-panel" });
+// the image browser's place in the Open Image dialog
+const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
 
 /**
  * One for the study on show.
@@ -37,14 +42,15 @@ const PLACES = /** @type {const} */ ({ tasks: "#tasks-panel", summary: "#summary
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
+ * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, algorithm, looks, tell, ask, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, algorithm, looks, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
     places[role] = el("div", { "data-study-panel": "" });
-    $(PLACES[role]).append(places[role]);
+    if (role === "browser") $(BROWSER_SLOT).before(places[role]); else $(PLACES[role]).append(places[role]);
   }
   const frameOf = (/** @type {Panel} */ role) => /** @type {HTMLIFrameElement | null | undefined} */ (places[role]?.querySelector("iframe"));
   const every = (/** @type {string} */ kind, /** @type {object} */ p) => { for (const role of has) if (told.has(role)) tell(role, kind, p); };
@@ -61,12 +67,13 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   // ---- the page's look
   const look = () => {
     const { dataset } = document.documentElement, { key, title } = algorithm;
-    return { root: Object.fromEntries(ROOT.filter((k) => k in dataset).map((k) => [k, dataset[k]])), css: looks.textContent, algorithm: key ? { key, title: title ?? "" } : null };
+    return { root: Object.fromEntries(ROOT.filter((k) => k in dataset).map((k) => [k, dataset[k]])), css: looks.textContent, algorithm: key ? { key, title: title ?? "" } : null,
+      offline: document.documentElement.classList.contains("offline") };
   };
   let looked = "";
   const lookAgain = () => { const now = look(), says = JSON.stringify(now); if (says !== looked) { looked = says; every("look", now); } };
   const watching = new MutationObserver(lookAgain);
-  watching.observe(document.documentElement, { attributes: true, attributeFilter: ROOT.map((k) => `data-${k}`) });
+  watching.observe(document.documentElement, { attributes: true, attributeFilter: ["class", ...ROOT.map((k) => `data-${k}`)] });
   algorithm.on(lookAgain);
 
   // ---- hover help, in the page's one box for it (req/shell/help)
@@ -79,7 +86,9 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   const help = (of) => {
     leaving.cancel(); rested.cancel();
     helping = of; tip.textContent = of.text; tip.hidden = false;
-    if (tip.parentElement !== document.body) document.body.append(tip);
+    // a modal dialog is drawn above all but what lies within it
+    const host = frameOf(of.role)?.closest("dialog[open]") ?? document.body;
+    if (tip.parentElement !== host) host.append(tip);
     popup(tip, { anchor: () => (frameOf(of.role) ? onPage(of.role, of.by) : null), side: "right", gap: 8 }).place();
   };
   const rested = settle(400, help);
@@ -135,15 +144,34 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   // what any panel says, and its logic, which has no frame, does not
   /** @template P @param {(p: P, role: Panel) => unknown} take @returns {(p: P, from: Role) => unknown} */
   const panel = (take) => (p, from) => { if (from === "runtime" || from === "python") throw refused(WHY.FORBIDDEN); return take(p, from); };
+  // the dialog answers null for a folder it never handed the study
+  const handed = async (/** @type {Promise<object | null>} */ answer) => { const a = await answer; if (!a) throw refused(WHY.FORBIDDEN); return a; };
   const image = () => { const v = view(); if (!v || !picture()) throw refused(WHY.EARLY); return v; };
 
+  // ---- the image browser: told once its frame has the study mounted, and never where the study stopped
+  /** @type {(to: boolean) => void} */
+  let came = () => {};
+  const coming = () => new Promise((ok) => { came = ok; });
+  let mounted = coming(), held = false;
+  /** @param {string} kind @param {() => object} p */
+  const toBrowser = (kind, p) => work.during(mounted.then((ok) => { if (ok) tell("browser", kind, p()); }), "the study's image browser");
+
   signal.addEventListener("abort", () => {
+    came(false);
     watching.disconnect(); unhelp(); shut();
     keys.inFrames(null);
     for (const place of Object.values(places)) place.remove();
   });
   return {
     places,
+    // the hooks of the Open Image dialog, for a study with a browser of its own
+    browserHooks: {
+      browserOpened: (/** @type {{ id: string, name?: string } | undefined} */ folder) => toBrowser("browser.opened", () => browser.opening(folder, held)),
+      browserOnline: (/** @type {boolean} */ online) => { if (online) toBrowser("browser.online", () => ({})); else browser.kept(); },
+      browserHeld: (/** @type {boolean} */ on) => { if (on !== held) { held = on; toBrowser("browser.held", () => ({ on })); } },
+    },
+    // the study's frames mounted
+    ready() { came(true); },
     // what a panel begins with beside its study's description
     /** @param {Role} role */
     begins(role) {
@@ -164,6 +192,8 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
         // the page hears of a key only while the keyboard is there, and of one it can do something with
         if (!f || (type === "keyup" ? !down.delete(code) : document.activeElement !== f || (key !== "Escape" && !keys.acting().some((k) => k.code === code)))) return;
         if (type === "keydown") down.set(code, role);
+        // a key made by the page does nothing of its own, so Escape closes the dialog itself
+        if (key === "Escape" && type === "keydown") f.closest("dialog")?.close();
         f.dispatchEvent(new KeyboardEvent(type, { code, key, repeat, bubbles: true, cancelable: true, ...Object.fromEntries(mods.map((m) => [MODS[m], true])) }));
       }),
       controls: panel(/** @param {{ shown: string[], on: string[] }} p */ ({ shown, on }, role) => { controls.set(role, { shown: new Set(shown), on: new Set(on) }); keys.refresh(); }),
@@ -199,12 +229,18 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
         area.current((on) => (on ? v.frame(box, fill) : v.fit()));
         v.frame(box, fill);
       }),
+      "browser.link": of("browser", /** @param {{ text: string }} p */ ({ text }) => browser.link(text)),
+      "browser.show": of("browser", /** @param {{ trail: string[] }} p */ ({ trail }) => handed(browser.show(trail))),
+      "browser.up": of("browser", /** @param {{ ref: string }} p */ ({ ref }) => handed(browser.up(ref))),
       view: panel(/** @param {{ box?: Box, fill?: number, at?: { x: number, y: number } }} p */ ({ box, fill = 0.6, at: point }) => {
         const v = image();
         if (box) v.frame(box, fill); else if (point) v.focus(point.x, point.y); else v.fit();
       }),
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
-    gone() { told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh(); },
+    gone(/** @type {boolean} */ stopped) {
+      told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
+      came(false); mounted = coming(); if (stopped) came(false);
+    },
   };
 }
