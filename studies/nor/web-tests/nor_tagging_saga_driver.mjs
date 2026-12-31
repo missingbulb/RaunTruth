@@ -5,8 +5,8 @@
 // shows and what the model and its history then hold.
 //   node studies/nor/web-tests/nor_tagging_saga_driver.mjs ANSWERS IMAGE
 // How it works: the study's code runs in the sandbox, as on the site, so what the walk, the verdicts and the lines are is
-// computed here, by the study's own model/ modules from the page's watched state; the walk is moved where a person would do
-// so slowly by writing that state, as the study's own panel does; it waits for the view to hold still by what it last saw,
+// computed here from the page's watched state, and the walk moved by writing it where a person would do so slowly
+// (walk_on_page.mjs); it waits for the view to hold still by what it last saw,
 // kept in the page; it reads where a node is drawn from its box on the screen, and measures every drawn canvas, the
 // panels' too, against its own pixels.
 // A check that fails is told and the story goes on; a step that cannot be made ends it.
@@ -21,12 +21,11 @@ import { panels } from "../../../web-tests/page_panel.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { record, recordIn } from "../../../web-tests/page_motions.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
+import { studyNow, stand } from "./walk_on_page.mjs";
 import { readHistory } from "../../../web/models/truth_actions.js";
 import { parseModel } from "../../../web/models/model_file.js";
-import * as Areas from "../../../web/models/gt_areas.js";
 import * as N from "../web/model/gt_actions.js";
 import * as C from "../web/model/nodes.js";
-import * as W from "../web/model/walk.js";
 
 const [answers, image] = process.argv.slice(2);
 const chapter = (said) => console.log(`-- ${said}`);
@@ -69,22 +68,9 @@ const NARROW = { "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) 
 // ---- what the page shows and holds; `page` is the one on show ----
 let page, tasks, summary;
 const on = (p) => { page = p; tasks = panel(p, "tasks"); summary = panel(p, "summary"); };
-// the study as the page holds it now: its state, the run it makes of the finder's answer, the walk and where that stands
-async function study() {
-  const s = await look(page, () => {
-    const { model, ui, study, page: { image } } = shellForTests.watched.get(), { selected, task, area, tagging, areas } = ui, { answer, back, dir, went } = study;
-    return { model, ui: { selected, task, area, tagging, areas }, study: { answer: answer && { meta: answer.meta, bytes: [...answer.bytes] }, back, dir, went }, page: { image: image && { name: image.name, W: image.W, H: image.H, um: image.um } } };
-  });
-  if (s.study.answer) s.study.answer.bytes = Uint8Array.from(s.study.answer.bytes);
-  const run = C.onShow()(s.model, s.study.answer), walked = W.walkOf(s, run, Areas);
-  return { s, m: s.model, um: s.page.image?.um ?? null, run, order: run?.order ?? [], ...walked, checked: W.areasChecked(s.model, walked.grid), node: (id) => C.nodeOf(s.model, run, id), passes: C.finalists(s.model, run)?.passes ?? null };
-}
+const study = () => studyNow(page);
 // the walk taken to a step, as the study's own panel moves it
-async function goTo(key) {
-  const { s, w, p } = await study();
-  await look(page, (patch) => shellForTests.watched.set(patch), W.goTo(w, key, {}, p, s.study));
-  await idle(page); await cardAtRest();
-}
+const goTo = async (key) => { await stand(page, key); await idle(page); await cardAtRest(); };
 const shown = (sel) => look(page, (s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden"; }, sel);
 // Edit History's rows, newest first, and how many of the user's actions it counts
 const rows = () => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
