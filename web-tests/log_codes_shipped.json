@@ -55,6 +55,8 @@
  "store.trash",
  "store.unshare",
  "store.write",
+ "study.fault",
+ "study.ignored",
  "study.open",
  "tag.add",
  "tag.remove",

@@ -5,8 +5,10 @@
 import { after } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { moduleTexts } from "./module_texts.js";
-import { channel, DEADLINES, ROLES, VERSION } from "./protocol.js";
+import { channel, DEADLINES, ended, KINDS, ROLES, VERSION } from "./protocol.js";
+import { kindOfError, WHY } from "./plain_data.js";
 /** @import { Role } from "./protocol.js" */
+/** @import { Refusal, Why } from "./plain_data.js" */
 
 // more messages than this in a second is a study that never stops
 const FLOOD = 2000;
@@ -48,6 +50,7 @@ export function studyFrame() {
 
 /** @typedef {"starting" | "ready" | "stopped" | "left"} RealmState */
 /** @typedef {{ state: RealmState, dropped: number, faults: number }} RealmNow dropped: its malformed messages; faults: its errors */
+/** @typedef {{ failed: string } | { ignored: Why }} Wrong a study's code failed, with this kind of error, or a message of its was ignored, and why */
 /**
  * The realm of a study, its frames begun at once.
  * @param {object} study
@@ -55,9 +58,9 @@ export function studyFrame() {
  * @param {unknown} study.manifest
  * @param {Partial<Record<Role, Element>>} study.places  where each of its frames goes, the logic's, never shown, too
  * @param {(state: RealmState, why?: string) => void} [study.changed]  told of each state and, of a stop, why
- * @param {(what: string) => void} [study.said]  told what the study did wrong
- * @param {Readonly<Record<string, (p: never) => void>>} [study.takes]  what each kind of its messages does, but those
- *   of its coming and going
+ * @param {(what: string, wrong: Wrong) => void} [study.said]  told what the study did wrong, whole, and as a log may say it
+ * @param {Readonly<Record<string, (p: never, role: Role) => unknown>>} [study.takes]  what each kind of its messages does,
+ *   but those of its coming and going; one that refuses it (plain_data.js) has it dropped
  */
 export function studyRealm({ files, manifest, places, changed = () => {}, said = () => {}, takes = {} }) {
   /** @type {RealmNow} */
@@ -67,7 +70,27 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
   /** @type {Partial<Record<Role, import("./protocol.js").Channel>>} */
   const parts = {};
   let told = 0;
-  const tell = (/** @type {string} */ what) => { if (told++ < TOLD) said(what); };
+  const tell = (/** @type {string} */ what, /** @type {Wrong} */ wrong) => { if (told++ < TOLD) said(what, wrong); };
+  /** @param {Why} why @param {string} which */
+  const dropped = (why, which) => { now.dropped++; tell(`ignored a message: ${which}: ${why}`, { ignored: why }); };
+  // what it could not answer, by what it said or what the page found wrong in it
+  /** @param {Error & Partial<Refusal> & { said?: boolean }} e @param {string} kind */
+  const failed = (e, kind) => {
+    if (e.why) return dropped(e.why, `an answer to ${kind}`);
+    if (!e.said) return;
+    now.faults++; tell(`${kind}: ${e.message}`, { failed: kindOfError(/^(\w+): /.exec(e.message)?.[1] ?? "Error") });
+  };
+  // the page's own handlers as a part's channel calls them: one that refuses what it is given drops it, an ask answered so
+  /** @param {Role} role */
+  const taking = (role) => Object.fromEntries(Object.entries(takes).map(([kind, take]) => {
+    /** @param {unknown} e */
+    const refuse = (e) => {
+      const { why } = /** @type {Partial<Refusal>} */ (e);
+      if (why) dropped(why, kind);
+      if (!why || KINDS[kind].answer) throw e;
+    };
+    return [kind, (/** @type {never} */ p) => { try { const r = take(p, role); return r instanceof Promise ? r.catch(refuse) : r; } catch (e) { return refuse(e); } }];
+  }));
   /** @param {RealmState} state @param {string} [why] */
   const turn = (state, why) => { now.state = state; changed(state, why); };
   const takeDown = () => { for (const down of open.splice(0)) down(); };
@@ -87,24 +110,23 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     const { port1, port2 } = new MessageChannel(), frame = studyFrame();
     let greeted = false, busy = /** @type {(() => void) | null} */ (null);
     const starting = work.begin(`the study's ${role} starting`), silent = after(DEADLINES.start, () => stop("silent"));
-    const dropped = (/** @type {string} */ why) => { now.dropped++; tell(`dropped a message: ${why}`); };
     const to = channel(port1, { after, heard, dropped, late: (kind) => stop(`no answer to ${kind}`), handlers: {
-      ...takes,
+      ...taking(role),
       /** @param {{ v: number, role: string }} p */
       hello({ v, role: as }) {
-        if (greeted || as !== role) return dropped("another hello");
+        if (greeted || as !== role) return dropped(WHY.UNKNOWN, "another hello");
         greeted = true; silent();
         if (v !== VERSION) return stop(`version ${v}`);
-        to.ask("start", { manifest }).then(() => { starting(); ok(); }, (/** @type {Error} */ e) => {
+        to.ask("start", { manifest }).then(() => { starting(); ok(); }, (/** @type {Error & Partial<Refusal>} */ e) => {
           if (parts[role] !== to) return;
-          tell(e.message); stop("failed");
+          failed(e, "start"); stop("failed");
         });
       },
       /** @param {{ n: number }} p */
       work({ n }) { if (n && !busy) busy = work.begin("the study's own work"); else if (!n) { busy?.(); busy = null; } },
       /** @param {{ name: string, message: string, stack: string }} p */
       fault({ name, message, stack }) {
-        now.faults++; tell(`${name}: ${message}${stack ? "\n" + stack : ""}`);
+        now.faults++; tell(`${name}: ${message}${stack ? "\n" + stack : ""}`, { failed: kindOfError(name) });
         if (!greeted) stop("failed");
       },
     } });
@@ -138,7 +160,12 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     // a part of the study asked something of protocol.js; fails where it says so, is not there or does not answer in
     // time
     /** @param {Role} role @param {string} kind @param {unknown} p @returns {Promise<unknown>} */
-    ask: async (role, kind, p) => { const to = parts[role]; if (!to) throw new Error("left"); return to.ask(kind, p); },
+    ask: async (role, kind, p) => { const to = parts[role]; if (!to) throw ended("left"); return to.ask(kind, p); },
+    // a part told something of protocol.js; nothing where it is not there
+    /** @param {Role} role @param {string} kind @param {unknown} p */
+    tell(role, kind, p) { parts[role]?.tell(kind, p); },
+    // an answer that failed, or that the page could not take, told as the study's
+    failed,
     // the study started again, from the files it had
     restart: start,
     leave() { takeDown(); turn("left"); },

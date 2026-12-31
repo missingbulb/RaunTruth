@@ -88,6 +88,16 @@ check({}.admin === undefined, "no object was given a field by one");
   check(c.sent.length === sent && await c.on.ask("quick").catch((e) => e.message) === "left", "and nothing is sent");
 }
 
+// ---- asked by a study
+{
+  const c = made({ kinds: { ...MADE_UP, may: { from: "study", p: holding({ words: text(5) }), answer: () => true } }, handlers: { may: ({ words }) => ({ words }) } });
+  const may = (id, words) => c.comes({ v: VERSION, t: "may", id, p: { words } });
+  may(1, "yes"); may(2, 3); may(3, "too long");
+  await new Promise((ok) => setImmediate(ok));
+  check(JSON.stringify(c.sent.toSorted((a, b) => a.re - b.re).map(({ re, ok, p }) => [re, ok, p])) === '[[1,true,{"words":"yes"}],[2,false,"malformed"],[3,false,"too long"]]' && JSON.stringify(c.dropped) === '["malformed","too long"]',
+    "what a study asks is answered, and one malformed, or too long, dropped and answered so", { sent: c.sent, dropped: c.dropped });
+}
+
 // ---- answering, the frame's side
 {
   const c = made({ trusted: true, handlers: { quick: ({ n }) => ({ n: n + 1 }), slow: () => { throw new Error("no such thing"); } } });

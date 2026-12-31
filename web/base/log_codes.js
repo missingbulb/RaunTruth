@@ -56,6 +56,10 @@ export const SHELL_CODES = Object.freeze({
   // what the page's code warned of, by its own words before any detail
   "console.warn": "The page warned: {v}",
   "console.error": "The page logged an error: {v}",
+  // a study's code in the sandbox (req/shell/study/sandbox): the kind of error it failed with, never its words, and why
+  // the page took no notice of a message of its
+  "study.fault": "The study's code failed: {v}",
+  "study.ignored": "Ignored a message from the study: {v}",
   // a problem report
   "report.open": "Opened Report a problem",
   "report.sent": "Opened the report on GitHub",

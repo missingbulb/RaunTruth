@@ -2,11 +2,21 @@
 // to, and tells the shell of the study's work and of its errors. It reaches the shell by the port alone and asks
 // nothing of a document, so the study's logic may run in a page or in a worker.
 import { channel, VERSION } from "../protocol.js";
+import { studyState } from "./state.js";
+/** @import { Declares } from "./state.js" */
 
-/** @typedef {{ mount?: (shell: StudySide) => unknown }} StudyModule what a study's module offers */
 /**
- * What a study is given as shell
- * @typedef {object} StudySide
+ * What a study's module may answer from its mount: what it adds to a call of its algorithm, and the run it makes of an
+ * answer, {output, params}, or none
+ * @typedef {{ starting?: (action: string) => unknown, result?: (action: string, meta: unknown, bytes: Uint8Array | null) => unknown }} RunHooks
+ */
+/** @typedef {Declares & { mount?: (shell: StudySide) => unknown }} StudyModule what a study's module offers */
+/**
+ * What a study is given as shell, its watched state and its log of GT actions with it (state.js)
+ * @typedef {ReturnType<typeof studyState>["given"] & StudyLink} StudySide
+ */
+/**
+ * @typedef {object} StudyLink
  * @property {string} role            which of the study's frames this is
  * @property {Readonly<Record<string, unknown>>} manifest  the study's study.json
  * @property {(kind: string, p?: unknown) => void} tell    a message of protocol.js sent to the shell
@@ -30,17 +40,28 @@ const told = (thrown) => {
 export function start(port, { role }, study) {
   const leaving = new AbortController();
   let under = 0;
+  /** @type {Promise<RunHooks>} */
+  let mounted = Promise.resolve({});
   /** @type {StudySide["work"]["during"]} */
   const during = async (promise) => { counted(1); try { return await promise; } finally { counted(-1); } };
   /** @type {Record<string, (p: never) => unknown>} */
   const handlers = {
     /** @param {{ manifest: Readonly<Record<string, unknown>> }} p */
     async start({ manifest }) {
+      const module = await study();
+      const state = studyState({ role, study: module ?? {}, signal: leaving.signal, failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) });
+      Object.assign(handlers, state.handlers);
+      await state.begin();
       /** @type {StudySide} */
-      const given = Object.freeze({ role, manifest, signal: leaving.signal,
+      const given = Object.freeze({ ...state.given, role, manifest, signal: leaving.signal,
         tell: (kind, p) => shell.tell(kind, p), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
-      await (await study())?.mount?.(given);
+      mounted = Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {}));
+      await mounted;
     },
+    /** @param {{ action: string }} p */
+    "run.starting": async ({ action }) => (await (await mounted).starting?.(action)) ?? {},
+    /** @param {{ action: string, meta: unknown, bytes: Uint8Array | null }} p */
+    async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
     leave() { leaving.abort(); },
   };
   const shell = channel(port, { trusted: true, handlers });

@@ -23,6 +23,8 @@ export function actionLog({ page, version = "", store = "", codes = {} }) {
   const log = clientLog({ page, codes: { ...SHELL_CODES, ...codes }, store, version, browser, track: (p) => work.during(p, "the log's write", { quiet: true }) });
   installErrorCapture((thrown, src) => log.error(thrown, { src }));
   // what the page's code warns of, by its first words, which name no file: the detail after them stays in the console
+  // aside(what): a warning in the console alone, of what a code of its own already tells the log
+  const warns = console.warn.bind(console), aside = (/** @type {string} */ what) => warns(what);
   for (const level of /** @type {const} */ (["warn", "error"])) {
     const was = console[level].bind(console);
     console[level] = (...a) => { was(...a); if (typeof a[0] === "string") log.add(level === "warn" ? "console.warn" : "console.error", gist(a[0])); };
@@ -53,6 +55,6 @@ export function actionLog({ page, version = "", store = "", codes = {} }) {
   // what the status line said in red: the page telling the person of something it handled, a line of the log and no error
   /** @param {string} text */
   const toldRed = (text) => log.add("status.red", gist(text.replace(/^Error:\s*/, "")));
-  return Object.assign(log, { watch, toldRed });
+  return Object.assign(log, { watch, toldRed, aside });
 }
 /** @typedef {ReturnType<typeof actionLog>} PageLog */
