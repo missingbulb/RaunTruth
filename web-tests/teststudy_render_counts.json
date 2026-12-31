@@ -609,8 +609,5 @@
    "scales": true
   }
  },
- "study": "teststudy",
- "unsteady": [
-  "recalcs"
- ]
+ "study": "teststudy"
 }
