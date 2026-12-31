@@ -5105,6 +5105,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). In 2D it is the SVG element under the pointer, in 3D
   the first node a ray through the scene meets; both give the `id` the study put on it. The highlight is the shell's,
   the same in every study.
+  An element's `title` is shown in the page's own box for hover help, beside the pointer, never in the browser's tooltip.
   Tentative: a pointer within a few screen pixels of a thin line or a point is on it; an element with no `id` is never
   picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
   which may be clear. A pick is told to the study, which says what task it belongs to
