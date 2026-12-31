@@ -45,6 +45,8 @@ const PICTURED = /\.(jpe?g|png|tiff?|gif|webp|bmp)$/i;
 // a listing's entries in one answer, and what one batch may carry
 const PAGE = 200, BATCH_MOST = 20;
 
+// a PNG whose upload ended early: OneDrive makes no picture of one
+const cutShort = (f) => /\.png$/i.test(f.name) && !f.bytes.subarray(-12).includes("IEND");
 const digest = (b) => crypto.createHash("sha256").update(b).digest();
 const json = (status, body, headers = {}) => ({ status, headers: { ...CORS, ...headers }, contentType: "application/json", body: JSON.stringify(body) });
 const refused = (status, code, message = code, headers) => json(status, { error: { code, message } }, headers);
@@ -191,7 +193,7 @@ export function microsoftAnswers(microsoft) {
     if (method === "GET" && tail === "/children") return f.folder ? json(200, part(f, email, +(q.get("$skiptoken") ?? 0), undefined, undefined, q)) : missing();
     if (method === "GET" && tail === "/permissions") return json(200, { value: shares(f, email) });
     if (method === "GET" && tail === "/contentStream" && beta) return f.folder ? refused(400, "invalidRequest", "Cannot open a folder") : bytesOf(f, headers.range);
-    if (method === "GET" && /^\/thumbnails\/0\/(small|medium|large)\/content$/.test(tail)) return PICTURED.test(f.name) ? { status: 200, headers: CORS, contentType: "image/png", body: f.bytes } : missing();
+    if (method === "GET" && /^\/thumbnails\/0\/(small|medium|large)\/content$/.test(tail)) return PICTURED.test(f.name) && !cutShort(f) ? { status: 200, headers: CORS, contentType: "image/png", body: f.bytes } : missing();
     if (method === "POST" && tail === "/children") {
       const { name: called, folder } = sent();
       if (!folder) return refused(400, "invalidRequest");

@@ -74,10 +74,10 @@ const several = held();
 w.driveHolds((call) => (call.kind === "batch" ? several.hold() : null));
 await unsettled(page).click("#load-remote");
 await several.asked;
-const said = await unsettled(page).evaluate(() => document.querySelector('.net-call[data-server="drive"].on .net-text').textContent);
+const loads = await orMissed(until(page, () => /^Loading from Google Drive/.test(document.querySelector('.net-call[data-server="drive"].on')?.textContent.trim())));
 w.driveHolds(null);
 several.release();
 await idle(page);
-check(/^Loading from Google Drive/.test(said), "reads asked together are said to load, not to save", said);
+check(loads, "reads asked together are said to load, not to save");
 
 await w.end();

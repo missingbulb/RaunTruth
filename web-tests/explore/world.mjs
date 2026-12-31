@@ -262,5 +262,5 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const own = world.user ? ownDrive({ drive, folders: w, email: world.user.email, study: s.ROOT }) : null;
   events.ownDrive = { when: () => false, run: (n, a) => own.act(a.op) };
   events.visit = { when: () => false, run: (n, a) => page.goto(s.origin + a.to).then(() => a.to) };
-  return { page, ctx, drive, google, own, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  return { page, ctx, drive, google, cloud: world.keptIn ? microsoftIn(worldOf(w.browser)) : null, own, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }
