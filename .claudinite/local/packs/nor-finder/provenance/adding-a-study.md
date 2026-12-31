@@ -33,4 +33,4 @@
 
 ## 2026-12-31 · reworded · the page layers tell of a study's logic in the sandbox (#1879)
 - **Reason:** a study's logic now runs in the sandbox, where an action answers with a promise and a
-  part sees only what it watches.
+  part sees only what it watches. The contract gained `panels` and lost the toolbar slot.

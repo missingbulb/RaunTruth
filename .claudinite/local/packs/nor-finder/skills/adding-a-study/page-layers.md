@@ -80,7 +80,8 @@ with no model does nothing.
 |---|---|---|
 | the study's lifecycle: opening, running its algorithm, results; `viewState`; the only `gt.on` | `web/<id>.js` | everything below |
 | the study's logic in the sandbox: `truth`, `viewState`, `watches`, what a run of its algorithm starts with and answers; `gt.on` too | `web/logic.js`, with `"logic": true` in `study.json` | `model/`, `web/services/` |
-| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `image-browser`) | its own folder, `model/` |
+| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `summary-box`, `image-browser`) | its own folder, `model/` |
+| the tasks or the summary in a frame of its own (`"panels"` in `study.json`): `watches`, `mount(shell)`, its markup beside it | `web/ground-truth-tasks/tasks.js`, `web/summary-box/summary.js` | its own folder, `model/` |
 | actions, `run`, what is computed from a model | `web/model/` (`gt_actions.js` among it) | `model/` |
 | an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
 | data, no script | any other folder | - |

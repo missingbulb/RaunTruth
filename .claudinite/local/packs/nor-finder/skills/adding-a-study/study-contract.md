@@ -8,7 +8,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
   UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
   and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
-  and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
+  and what they show), `context-menu/` and `summary-box/`; beside them
   `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share). The page module also
   declares `viewState`, its own view-state keys (`{}` where none; a study declaring none is refused); its parts draw
   from the shell's watched state and change the model only by `shell.gt.act` ([page-layers.md](page-layers.md)).
@@ -36,10 +36,14 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   `svg`, `popup`, `template` and `timing` (a motion's pace from the tokens). The left bar is the shell's (`req/shell/left-bar/shells`): a study adds no box, and fills the
   shell's boxes through `processing` (Processing: the algorithm's choice, settings, button and the tools correcting
   its result), `tasks` (Ground Truth Tasks, shown while the study makes ground truth) and `summary` (Summary,
-  shown otherwise); a box it leaves empty is not shown. The page's other slots: `toolbar` (the toolbar's left, how
-  the study's results are drawn over the image: `req/shell/image/toolbar`), `toolbar-end` (its right end),
+  shown otherwise); a box it leaves empty is not shown. The page's other slots: `toolbar-end` (the toolbar's right end),
   `tasks-end`, `view-top`, `views` (beside the image view), `over-image` (floating over the image) and `body`;
   there is no right bar.
+- `panels` — optional, which of `tasks` and `summary` the study draws in a frame of its own,
+  `{"tasks": {}, "summary": {}}`, `"style": true` in one with a stylesheet (`req/shell/study/sandbox/panels`).
+  Such a panel is not a part of the page module: its module, at its fixed place, exports `watches` and
+  `mount(shell)`, and what it may ask of the page is the `shell` it is handed (`web/sandbox/inside/panel.js`).
+  Its frame cuts off a popup of its own: use `shell.menu` and `data-help`, which the page draws.
 - `files` — `from`, the places it opens images from (`local`, this computer, `store`, the storage system its root is in, or both:
   `req/shell/load/from`), what Load accepts, and the text the empty view shows.
 - `root` — optional, the link of the study's Google Drive root folder, the only folder the repo names. Who may read it is Drive's sharing, members only until the study is shared by link (`web/shell/members.js`). The one study file
