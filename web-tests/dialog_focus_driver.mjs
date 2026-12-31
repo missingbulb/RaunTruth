@@ -150,6 +150,34 @@ for (const at of Object.keys(CHOSEN)) {
   }
   await p.close();
 }
+// a dialog opened over another starts where its own markup says, with no help box over it
+{
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
+  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
+  await act(p, () => $("#welcome-dlg").showModal());
+  await frames(p);
+  await act(p, () => { $("#guide-steps").innerHTML = '<li><button type="button" class="help" data-help="A step explained">?</button></li>'; $("#guide-dlg").showModal(); });
+  await frames(p);
+  const at = await look(p, () => ({ id: document.activeElement.id, tip: !$("#tip").hidden }));
+  await mustHold(at.id === "guide-go" && !at.tip, "a dialog opened over another starts on its own primary action, no tip shown", at);
+  await p.close();
+}
+// a dialog closed when the button that opened it has turned itself off: the nearest control to that button has the keyboard
+{
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
+  await p.waitForFunction(() => $("#sb-version").textContent);
+  await p.focus("#sb-version");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => $("#history-dlg").open);
+  await act(p, () => { $("#sb-version").disabled = true; });
+  await p.focus("#history-dlg button[value=close]");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => !$("#history-dlg").open);
+  await frames(p);
+  const at = await look(p, () => ({ in: !!document.activeElement.closest("#statusbar"), id: document.activeElement.id }));
+  await mustHold(at.in, "a dialog closed with its opener turned off: the keyboard goes to the opener's nearest neighbour", at);
+  await p.close();
+}
 // a list that fills after its dialog opened: the keyboard waits on the cancel, then goes to the list's first item
 {
   const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });

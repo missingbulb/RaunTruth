@@ -35,7 +35,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
   /** @type {Map<string, string>} */
   const names = new Map();
   const reader = place.reader, sd = remote.writer(account);
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: sd.together };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
   // redrawn whole: the panel's empty form, put in once as it is made
@@ -176,11 +176,20 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
     if (last === d) drawStore({ ...d, unlisted });
   }
 
+  // a section's place while it is first read: its heading over the page's waiting control
+  /** @param {HTMLElement} section @param {string} title @param {string} key @param {string} what */
+  function waiting(section, title, key, what) {
+    const at = el_("div", {});
+    redraw(section, head(title), at);
+    return calls.fill(at, key, what);
+  }
+
   async function read({ fresh = false } = {}) {
     const mine = ++epoch;
+    const waits = last ? [] : [waiting(store, remote.label, "store", "the study's folders"), ...(fresh ? [] : [waiting(github, githubLabel, "github", "the model format")])];
     const done = [
-      readStore(fresh).catch((e) => { if (mine === epoch) failed("Folders not read", e); }),
-      ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).id, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { if (mine === epoch) drawGithub(format); })]),
+      readStore(fresh).finally(() => waits[0]?.done()).catch((e) => { if (mine === epoch) failed("Folders not read", e); }),
+      ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).id, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { waits[1]?.done(); if (mine === epoch) drawGithub(format); })]),
     ];
     await work.during(Promise.all(done), "the study's sources");
     if (mine === epoch) el.dataset.read = "done";

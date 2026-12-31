@@ -123,7 +123,7 @@ await expecting(NETWORK_GONE, () => covering(page, "data.access", "verdict", "of
 await online();
 // a load that writes the index, which the cells after it change
 await addNext();
-await check(/written now/.test(await page.evaluate(() => document.querySelector("#images-count").dataset.help)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
+await check(/written now/.test(await page.evaluate(() => document.querySelector("#data-index").textContent)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
 await expecting(NETWORK_GONE, () => covering(page, "data.index", "copy", "offline", async () => {
   const index = root.study().index_file;
   await cutAt((c) => c.kind === "write" && c.id === index, addHeld);

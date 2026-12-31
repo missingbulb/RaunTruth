@@ -14,7 +14,7 @@ import { writeImage } from "../../storage/study_root.js";
 import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../storage/image_areas.js";
 import { reapply } from "../../formats/save_policy.js";
 import { repeated } from "../../formats/image_names.js";
-import { parseTag, addTag } from "../../formats/tags.js";
+import { parseTag, addTag, TAG_LENGTH } from "../../formats/tags.js";
 import { ownTags, retag } from "../../formats/tag_edits.js";
 import { put, redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
@@ -295,6 +295,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     log.add("tag.remove");
     writeTags((tags) => tags.filter((x) => x !== t), "Removed the tag from the study.");
   }
+  /** @type {HTMLInputElement} */ ($("#file-tags-add")).maxLength = TAG_LENGTH;
   $("#file-tags-go").onclick = tag;
   // the tag field reads as one input: a click on it anywhere but a chip's × goes to its text
   $("#file-tags-add-row").onclick = (e) => { if (!/** @type {HTMLElement} */ (e.target).closest("button")) $("#file-tags-add").focus(); };

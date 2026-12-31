@@ -25,6 +25,7 @@ import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
+import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -90,7 +91,7 @@ log.watch();
  * @param {import("../shell/status_line.js").More} [more]
  */
 function status(text, err, more) {
-  line(text, !!err, more);
+  line(text, !!err, more); counted(text, !!err);
   if (err) log.toldRed(more?.full ?? text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, servers: {
@@ -99,6 +100,7 @@ const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, serv
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, setup: true, say: (text, err, more) => status(text, err, more) });
 const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow: () => signIn.allow() }, fixed: () => status(READY) });
+const counted = logPill({ $ });
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }
@@ -447,7 +449,12 @@ const setup = {
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 // As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
 const members = membersView({ $, remote, readJSON, writeJSON, connects, manifest: () => manifest, offline: () => net.isOffline() });
-$("#images-members").onclick = () => members.open();
+// what was typed just before is saved first, so the dialog lists the study as the person left it
+$("#images-members").onclick = async () => {
+  const saving = dm.saving(), of = manifest;
+  if (saving) await work.during(saving, "the images' saves before the members' list");
+  if (of === manifest) members.open();
+};
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
@@ -559,7 +566,7 @@ const reads = sectionReads(views.page, (name) => {
 // the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
 // every folder's images
 const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
-  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look(), onLeft: () => status(READY) });
 // an address naming a section opens the page there; one it does not know, Images & Models
 let addressed = false;
 const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });

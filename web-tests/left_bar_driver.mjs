@@ -78,6 +78,16 @@ const marks = await look(page, () => document.querySelectorAll("#left .step-mark
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "before an image the three drawers are there: Image open, Analysis and Summary folded to their titles, waiting");
 await mustHold(marks === 0, "no drawer carries a number, a check or a picture beside its title", marks);
 await edgesAre(["none", "none", "none"], "with no image, no box's edge is coloured: an open box is not marked for being open");
+// a drawer that folds says so by a triangle before its title, turned down while open; a waiting one keeps its room, the titles in line
+const triangles = () => look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
+  const c = getComputedStyle(b.querySelector(".sec-head h2"), "::before");
+  return c.display === "none" ? "gone" : c.visibility === "hidden" ? "kept room" : /^matrix\(0,/.test(c.transform) || /^matrix\(6/.test(c.transform) ? "down" : "right";
+}));
+const trianglesAre = async (want, what) => {
+  const t = await triangles(), said = await look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => b.querySelector(".sec-head h2").getAttribute("aria-expanded")));
+  await mustHold(t.join() === want.join() && t.every((x, k) => said[k] === String(x === "down")), what, { t, said });
+};
+await trianglesAre(["down", "kept room", "kept room"], "the open drawer's triangle points down, the waiting ones show none, their titles in line with it");
 // a waiting drawer is inert: a click on it, or Enter on its title, opens nothing
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(1).click();
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(2).click();
@@ -85,6 +95,8 @@ await act(page, () => document.querySelector("#summary-box h2").dispatchEvent(ne
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "a waiting drawer does not open when pressed");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "an image open: Image folds to its title alone, Analysis opens, Summary still waits");
+await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
+await trianglesAre(["right", "down", "kept room"], "folded, Image's triangle points right: it opens again");
 await edgesAre(["red", "none", "none"], "an image from this computer: Image's edge red, kept while it is folded; Analysis and Summary, with no model, uncoloured");
 await mustHold((await beside(0)).length === 0, "the folded Load drawer shows nothing beside its title", await beside(0));
 // a drawer slides open or shut, and the drawers below slide to their new places: the slide starts and ends
@@ -95,6 +107,8 @@ const slides = await look(page, () => !!document.startViewTransition && CSS.supp
 const slid = slides ? await moved(page, before, /^drawer-/) : null;
 await mustHold(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
 await boxes(["Image open", "Analysis open", "Summary folded waits"], "its title opens a folded drawer");
+await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
+await trianglesAre(["down", "down", "kept room"], "opened again, its triangle points down");
 await mustHold((await beside(0)).join() === "unload,image-dl", "open, the Load drawer's header carries unload image and Download Image", await beside(0));
 await title(0);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");
@@ -113,10 +127,16 @@ await rowEnd(1);
 await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "an open drawer folds from a click anywhere on its header row, not only its title");
 await rowEnd(1);
 // Start, Run: the study's runner and its tasks are parts of the one Analysis drawer, and Summary opens with the model
-await fromScratch(page, "#run");
+await page.click("#annotate-scratch");
+await page.waitForFunction(() => document.querySelector("#run")?.checkVisibility());
+await edgesAre(["red", "orange", "none"], "New, nothing run or marked: Analysis's edge orange, Summary's uncoloured, nothing to count");
+const early = await look(page, () => ({ why: document.querySelector("#analysis-box .edge-why").dataset.help, sum: document.querySelector("#fx-result").textContent, download: document.querySelector("#summary-dl").checkVisibility() }));
+await mustHold(early.why === "Nothing is analyzed yet: press Run algorithm to start." && early.sum === "Nothing counted yet." && !early.download,
+  "its mark says to run the algorithm, and Summary shows no result and offers no download (req/shell/left-bar/edges, req/shell/summary/download)", early);
+await page.click("#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
-await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
+await edgesAre(["red", "orange", "orange"], "a model the algorithm made: Analysis orange, not final, and Summary with it, its area the study's");
 // an orange or red edge carries a round mark at the box's top-left corner, in its colour; hovering it says why the edge
 // has its colour and what changes it, in the page's tip box; a green edge has none, its reason on the title
 // (req/shell/left-bar/edges)
@@ -131,7 +151,7 @@ const tone = (v) => look(page, (v) => { const i = document.createElement("i"); d
 const [red, orange] = [await tone("--no"), await tone("--orange")];
 let d = await dots();
 await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none" && d.slice(0, 2).every((x) => x.round && x.corner && !x.title),
-  "a red and an orange edge each carry a round mark of its colour at the box's top-left corner, no browser tooltip on it; a green edge none", d);
+  "a red and an orange edge each carry a round mark of its colour at the box's top-left corner, no browser tooltip on it; Summary, orange with Analysis, none of its own", d);
 const hoverWhy = async (id) => { await page.mouse.move(0, 0); await page.hover(`#${id} .edge-why`);
   await page.waitForFunction(() => !document.querySelector("#tip").hidden);
   return look(page, () => { const t = document.querySelector("#tip"); return t.checkVisibility() ? t.textContent : null; }); };
@@ -140,15 +160,18 @@ await mustHold(/this computer/.test(whyImage) && /Drive/.test(whyImage) && /not 
   "hovering a box's mark shows why its edge has its colour, and how to change it, in the page's tip box", [whyImage, whyAnalysis]);
 await mustHold((await look(page, () => window.shellForTests.page.get("analysis"))) === "edit" && whyAnalysis === "The model is not final yet: finish the Analysis Tasks to make it final.",
   "in edit mode, the orange mark says only what is left: the Analysis Tasks", { analysis: await look(page, () => window.shellForTests.page.get("analysis")), whyAnalysis });
-await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "a green edge's reason stays on its box's title",
+await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "what Summary counts stays on its box's title",
   await page.getAttribute("#summary-box > .sec-head h2", "data-help"));
+await page.mouse.move(0, 0);
+await page.waitForFunction(() => document.querySelector("#tip").hidden);
 await page.click("#analysis-box .edge-why");
+await mustHold(await look(page, () => { const t = document.querySelector("#tip"); return t.checkVisibility() && t.textContent; }) === whyAnalysis, "a press on the mark says its reason at once, as a (?) does");
 await boxes(["Image folded", "Analysis open", "Summary open"], "a click on the mark neither folds nor opens its box");
 await page.click("#image-box .edge-why");
 await boxes(["Image folded", "Analysis open", "Summary open"], "nor a folded one");
 await page.mouse.move(0, 0);
 await title(1); await title(2);
-await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
+await edgesAre(["red", "orange", "orange"], "every box folded, each edge still says its state");
 d = await dots();
 await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none", "and the marks stay on the folded boxes", d);
 await title(1); await title(2);
@@ -159,7 +182,7 @@ await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head 
 d = await dots();
 await mustHold(d[1] === "none", "green now, the Analysis box's mark is gone", d);
 await page.click("#gt-undo");
-await edgesAre(["red", "orange", "green"], "the check undone: orange again");
+await edgesAre(["red", "orange", "orange"], "the check undone: orange again");
 const parts = await look(page, () => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
   title: document.querySelector("#tasks-title").checkVisibility() && document.querySelector("#tasks-title").textContent.trim(), drawers: document.querySelectorAll("#left > .box.foldable").length }));
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,

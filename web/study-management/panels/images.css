@@ -4,7 +4,7 @@
 #data-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; }
 #images-top { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); }
 #images-top h2 { margin: 0; font-size: var(--fs-10); }
-#images-count { color: var(--dim); font-size: var(--fs-8); border-bottom: 1px dotted var(--dim); cursor: help; }
+#images-count { color: var(--dim); font-size: var(--fs-8); }
 #images-count:empty { display: none; }
 #images-members { margin-left: auto; align-self: center; }
 #data-msg:empty { display: none; }
@@ -37,7 +37,7 @@
 .folder-menu > summary::after { content: none; }
 .folder-menu > summary:hover, .folder-menu[open] > summary { color: var(--text); border-color: var(--line); background: var(--panel); }
 .folder-menu .pop { min-width: 220px; gap: 2px; padding: 6px; }
-.folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
+.folder-menu .pop .item { display: block; padding: 6px 8px; border-radius: var(--r-chip); }
 .folder-menu .pop .item:hover { background: var(--bg); }
 
 /* the list's pane: Select all and the chips above, the name filter under them, the cards scrolling */
@@ -74,6 +74,8 @@
 :is(#tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
 .folder-head .folder-msg:empty { display: none; }
 
+/* the list's checkboxes, large enough to hit one after another down the list */
+:is(#batch-all, #images-rows .pick, #images-rows .pick-folder) { width: 18px; height: 18px; }
 /* a card's own parts: its checkbox, the model's last edit and count in the side column, and the two grey icon links at its right edge */
 #images-rows .img-row .lead { padding-left: 4px; }
 /* an image hidden from members: its picture and name dimmed */

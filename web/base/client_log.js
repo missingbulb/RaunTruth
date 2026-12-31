@@ -352,7 +352,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
     /** @param {() => void} fn */
     onChange(fn) { listeners.add(fn); },
     // what the log takes on the device now
-    bytes: () => [...sizes.values()].reduce((a, b) => a + b, 0) + sizeOf(usage),
+    bytes: () => [...sizes.values()].reduce((a, b) => a + b, 0) + (Object.keys(usage.weeks).length || Object.keys(usage.older).length ? sizeOf(usage) : 0),
     usage: usageNow,
     // everything kept, one JSON object a line: each session's head then its records, the errors, the counts
     async dump() {

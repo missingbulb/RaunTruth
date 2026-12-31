@@ -14,7 +14,7 @@ export const listed = (page) => page.evaluate(() => [...document.querySelectorAl
 // the Study index's sentence: the image count's hover help while all is well, the line under the heading on a failure
 export const indexLine = (page) => page.evaluate(() => {
   const line = document.querySelector("#data-index");
-  return line && !line.hidden && line.textContent ? line.textContent : document.querySelector("#images-count")?.dataset.help ?? "";
+  return line?.textContent ?? "";
 });
 // the image chosen alone, its detail pane showing it
 export async function openDetail(page, name, inFolder) {
@@ -39,12 +39,6 @@ export async function answerTagDialog(page, { text } = {}) {
   await page.waitForFunction(() => document.querySelector("#tag-dlg").open);
   if (text !== undefined) await page.fill("#tag-dlg-text", text);
   await page.click("#tag-dlg-go");
-}
-// every image in a folder given a tag from its heading's menu
-export async function tagFolder(page, id, tag) {
-  await folderMenu(page, id, "Tag every image in this folder…");
-  await answerTagDialog(page, { text: tag });
-  await idle(page);
 }
 // a row of the tags pane, by its kind ("tags" or "hidden_tags") and tag
 export const tagRow = (tag, kind = "tags") => `#tags-pane .tag-row[data-kind="${kind}"][data-tag="${tag}"]`;

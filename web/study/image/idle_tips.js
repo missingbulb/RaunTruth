@@ -32,9 +32,10 @@ const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-$
  *   noteJSON: (key: string, value: unknown) => void,
  *   store: () => string, stores: () => string,
  *   has: Record<TipNeed, () => boolean>,
+ *   newcomer: boolean,
  * }} shell
  */
-export function idleTips({ $, readJSON, writeJSON, noteJSON, store, stores, has }) {
+export function idleTips({ $, readJSON, writeJSON, noteJSON, store, stores, has, newcomer }) {
   let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null;
   const closed = () => new Set(/** @type {string[]} */ (readJSON(TIPS, [])));
   const off = () => readJSON(TIPS_OFF, false) === true;
@@ -56,9 +57,10 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, store, stores, has 
     const shut = closed();
     return all().filter(({ t, id }) => !shut.has(id) && (t.needs || []).every((n) => has[n]())).map(({ t }) => t);
   };
-  // the tip shown first, at random, one that teaches a feature weighing three times one that does not
+  // the tip shown first, at random, one that teaches a feature weighing three times one that does not; on a first visit one
+  // for everyone, as a newcomer has no role in the study yet
   function choose() {
-    const list = fits(), weights = list.map((t) => (t.retires ? 3 : 1)), sum = weights.reduce((a, b) => a + b, 0);
+    const fit = fits(), forAll = newcomer ? fit.filter((t) => !t.for) : [], list = forAll.length ? forAll : fit, weights = list.map((t) => (t.retires ? 3 : 1)), sum = weights.reduce((a, b) => a + b, 0);
     let r = random() * sum;
     shown = list[Math.max(0, weights.findIndex((w) => (r -= w) < 0))] ?? null;
   }
