@@ -42,7 +42,7 @@
    "imageBox": 2,
    "analysisBox": 1,
    "summaryBox": 1,
-   "toolbar": 1,
+   "toolbar": 0,
    "imageView": 1,
    "status": 1
   },
@@ -98,7 +98,7 @@
    "analysisBox": 13,
    "summaryBox": 7,
    "toolbar": 5,
-   "imageView": 12,
+   "imageView": 11,
    "status": 3
   },
   "changes": {
@@ -162,10 +162,10 @@
    "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 15,
-   "analysisBox": 19,
-   "summaryBox": 10,
-   "toolbar": 7,
-   "imageView": 16,
+   "analysisBox": 21,
+   "summaryBox": 12,
+   "toolbar": 6,
+   "imageView": 15,
    "status": 4
   },
   "changes": {
@@ -225,7 +225,7 @@
    "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 5,
-   "analysisBox": 6,
+   "analysisBox": 9,
    "summaryBox": 4,
    "toolbar": 4,
    "imageView": 6,
@@ -238,7 +238,7 @@
    "imageBox": 2,
    "analysisBox": 1,
    "summaryBox": 1,
-   "toolbar": 1,
+   "toolbar": 0,
    "imageView": 1,
    "status": 1
   },
