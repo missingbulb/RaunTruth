@@ -4563,7 +4563,8 @@ nobody has decided: what the page does there is not a requirement yet.
   fixes.
 
   Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name;
-  its icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`, and its logic, where
+  its icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`, but where its `study.json`
+  says `"page": false`, all its page code running in the sandbox (`req/shell/study/sandbox`); and its logic, where
   its `study.json` says `"logic": true`, `web/logic.js`; a panel it names in `panels` (`tasks`, `summary`) is
   `web/ground-truth-tasks/tasks.js` or `web/summary-box/summary.js` with its `.html` beside it, and its `.css` where
   `"style": true`; a study that runs Python keeps it in `algorithm/`, its list

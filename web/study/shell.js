@@ -1985,7 +1985,7 @@ function webOf(pageModule) {
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
-  const whole = SANDBOXED.has(m.id), logic = m.logic ?? (whole ? m.page : null), sandbox = logic ? sandboxFiles(url(logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }]))) : null;
+  const whole = !m.page || SANDBOXED.has(m.id), logic = m.logic ?? (whole ? m.page : null), sandbox = logic ? sandboxFiles(url(logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }]))) : null;
   /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
   const page = whole ? /** @type {Promise<unknown>} */ (sandbox).then(() => ({ viewState: {} })) : import(url(m.page));
   const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
