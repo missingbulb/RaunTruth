@@ -1,7 +1,7 @@
 # Signing in with Microsoft, and studies kept in OneDrive
 
 A design for the owner to review and for the engineer who builds it. It changes no code. Status: proposal; nothing
-here is approved until section 9's questions are answered. It follows `storage-systems-design.md` beside it, whose
+here is approved but the answers of 2026-12-31 recorded in section 9. It follows `storage-systems-design.md` beside it, whose
 contract, registry and checks are built and are taken as they are on `main` at `3d2b4876`.
 
 To review it: section 0, the grid in 1, then 9 (the questions). The rest is for whoever builds it. What Microsoft's
@@ -11,7 +11,8 @@ documents say, what was measured, and what nobody has yet seen are told apart in
 
 1. **One account per company, and one of them is who you are.** A person may have a Google, a Microsoft and a
    Dropbox account on the page at once. Exactly one, Google's or Microsoft's, is the *identity*: the name, the
-   author of what they save, and the home of their settings. The others only open files.
+   author of what they save, and the home of their settings. The others only open files. Somebody signed in with
+   neither is known by the Dropbox account they connected, if any (2.6, proposed).
 2. **Settings are never merged between identities.** Each identity has its own settings file, Google's in Google's
    hidden folder and Microsoft's in the site's folder in OneDrive. Whoever is signed in, theirs win. A person who
    moves from Google to Microsoft takes their settings along with no new code: a first sign-in with no file
@@ -29,7 +30,7 @@ documents say, what was measured, and what nobody has yet seen are told apart in
    closed and opened again under the same address (4.4), and an organization may need its administrator's approval
    (section 5).
 8. **Four pull requests**: the split of the sign-in; Microsoft's sign-in; OneDrive; the remaining combinations
-   (section 8). Dropbox with a Microsoft identity, the owner's last phase, needs tests and words, no mechanism.
+   (section 8), after a small one for Dropbox alone (2.6). Dropbox with a Microsoft identity, the owner's last phase, needs tests and words, no mechanism.
 9. **One thing could change the design**: whether the lighter file permission reaches a folder somebody else
    shared. It is the first thing to try, before OneDrive is built (section 7, M1).
 
@@ -39,7 +40,7 @@ What is asked of the person, and as whom the study is read. "Today" marks what w
 
 | Signed in with | Study in Google Drive | Study in Dropbox | Study in OneDrive |
 |---|---|---|---|
-| nobody | read by the site's key where shared by link (today) | Dropbox connected first (today) | "Sign in with Microsoft" first: one window makes them known and opens the files (question 5) |
+| nobody | read by the site's key where shared by link (today) | Dropbox connected first (today); saving then needs no second sign-in (2.6) | "Sign in with Microsoft" first: one window makes them known and opens the files (decided) |
 | Google | read and saved as them (today) | Dropbox connected first (today) | Microsoft connected first, for files alone; they stay the Google person |
 | Microsoft | read by the site's key where shared by link; Google connected, for files alone, where that is refused or to save | Dropbox connected first | read and saved as them; the files' permission asked for the first time only |
 
@@ -52,7 +53,7 @@ Rules the grid rests on:
   Google accounts today.
 - **Signing out** ends the identity and what rides on it. Accounts connected for files stay until disconnected, as
   Dropbox's does. Switching identity is signing out and in; there is no switch button.
-- **Saving needs an identity**, as today, for the author's name. It also needs the store's account.
+- **Saving needs somebody known**, for the author's name, and the store's account.
 - **A Drive study's reading by the site's key is kept for a Microsoft person.** Google is asked for only where the
   key does not open the study, or in the click on Start, Save or Study Setup.
 - **Different emails on different systems are normal.** Access is the store account's; authorship is the
@@ -84,7 +85,7 @@ interface Provider {                       // a company whose account may be who
 ```
 
 `renew` is what differs. Google's always answers null: a new token takes a click, as today. Microsoft's may answer
-without one for a day (question 3).
+without one for a day.
 
 ### 2.2 What the device keeps
 
@@ -104,7 +105,7 @@ without one for a day (question 3).
 - **Why not Microsoft's library (MSAL):** its current version needs a return page of its own that runs its script,
   and it brings its own store of accounts beside the page's. What it would save is about 100 lines the page already
   has for Dropbox. Cost: the page follows changes in Microsoft's sign-in itself; the documented flow is a standard.
-- **Which accounts:** `common`, personal and work or school accounts both (question 2).
+- **Which accounts:** `common`, personal and work or school accounts both.
 - **Asked at sign-in:** `openid profile email offline_access Files.ReadWrite.AppFolder`. None is on the list of
   what an organization's default policy keeps from its people.
 - **Asked at the first OneDrive study:** `Files.ReadWrite`, or `Files.ReadWrite.All` if M1 shows it is needed.
@@ -140,6 +141,30 @@ warning; this keeps it so and puts the fact in `kept()`, the line of the Setting
   the dialog Dropbox has.
 - **Every "Google" in the page's own sentences about signing in** comes from the identity's words. Outside its own
   files the page does not name Google today, so the list is `account.words`, `SETTINGS_WORDS` and tips 24 and 29.
+
+### 2.6 Dropbox: one window, and it lasts the day
+
+Asked for by the owner on 2026-12-31. Built before the rest, since it needs none of it.
+
+**One window.** Today somebody who only uses Dropbox connects it to read a study, then must sign in with Google to
+save, only so that the page has a name to write. Dropbox already told the page their name and email.
+
+- Saving, tagging and Study Setup ask for the study's store's account, and for an author: the identity, else that
+  account. `maySave`, `mayManage` and `author()` in both pages are the places.
+- Someone signed in with Google or Microsoft stays the author, whatever Dropbox account they connected.
+- Settings are never written to Dropbox (`req/shell/account/settings-apart`): for somebody known by Dropbox alone
+  they stay on the device, and the Settings dialog says so.
+- So Dropbox is not a third button of the welcome popup. It is met on opening a Dropbox study.
+
+**The day.** The page asked for the short token alone because Dropbox's long one has no end by itself and Dropbox
+tells pages with no server to do without it. Dropbox does let the site set an end
+(`refresh_token_expiration_seconds`), which the earlier decision did not know.
+
+- Asked for: a long token that ends after 24 hours, the same as Microsoft's. One number in one place.
+- The page changes it for a new short one with no window, by the token request already approved, about every four
+  hours.
+- Disconnect also ends it at Dropbox (`auth/token/revoke`, a new call), since forgetting it here would leave it
+  good.
 
 ## 3. Who is who, across companies
 
@@ -222,7 +247,14 @@ link is a new address. A study is found by the link in its `study.json`, so clos
 - Personal accounts have no link for "people invited"; the people are invited by name in OneDrive itself.
 - An organization may forbid "anyone" links. The Fix is then refused, and the page says to change it there.
 
-Question 6 asks whether to build the Fix this way or to leave sharing to OneDrive at first.
+The new address is needed whoever presses the button, the page or OneDrive: it comes from OneDrive, not from the
+Fix. Three ways to meet it (question 6, under discussion with the owner):
+
+| Way | Good | Bad |
+|---|---|---|
+| The page makes the link and prepares the email with the new address | the study's owner cannot forget it | strangers cannot open the study until the site's owner merges it |
+| The page says what to do, in OneDrive | least to build | the study's owner must know to send the new link, or the study stays shut to everyone |
+| A second address in `study.json`, `publicRoot`, made once and never deleted; readers try it after `root` | invited people never notice; a return to an earlier stage is the only new address | a second field every study could have; one merge still |
 
 ### 4.5 What cannot be the same as in Drive
 
@@ -296,8 +328,9 @@ Graph Explorer page can show all of them with no code and no app of ours.
 
 | | Pull request | What a person sees | Needs first |
 |---|---|---|---|
+| 0 | Dropbox: one window, lasting the day (2.6) | no second sign-in to save, no window every four hours | 2.6 confirmed |
 | 1 | The split of the sign-in (2.1 but for Microsoft), `people[].you`, the keys by company and id, the menu's list of connections | nothing, but for a right "(you)" on Dropbox | nothing |
-| 2 | Microsoft's sign-in and settings, **and Drive's own connection** (section 1's third row) | two sign-in buttons; a Microsoft person works on today's studies | the app registered; questions 1 to 5, 7 |
+| 2 | Microsoft's sign-in and settings, **and Drive's own connection** (section 1's third row) | two sign-in buttons; a Microsoft person works on today's studies | the app registered; questions 1, 4, 7 |
 | 3 | OneDrive: the adapter, Add my Study, Image Viewer, Study Setup | studies in OneDrive | M1 to M6; question 6 |
 | 4 | The rest of the grid: Microsoft with Dropbox, Google with OneDrive | small wording | 2 and 3 |
 
@@ -320,18 +353,13 @@ Each is its own question.
 
 **Decisions**
 
-2. **Personal and work accounts from the start, or personal first?** Recommendation: both, with the message of
-   section 5. The code is the same.
-3. **Stay signed in for the day, or ask each hour?** Dropbox's long-lived token was turned down because it never
-   ends. Microsoft's ends after 24 hours. Keeping it means no window each hour and a batch run that does not stop;
-   the cost is that a script running on the page could take a day's access and not an hour's. Recommendation: keep it
-   for the day.
+2. **Personal and work accounts from the start.** Decided on 2026-12-31: both, with the message of section 5.
+3. **A Microsoft sign-in lasts what Microsoft gives, a day.** Decided on 2026-12-31. Dropbox's is to last longer
+   too (2.6).
 4. **Separate settings for each identity, never merged** (section 0, 2). Recommendation: yes.
-5. **Someone signed in with nobody opens a OneDrive study: does the one window also make Microsoft their
-   identity?** Recommendation: yes, as Google's does for a Drive study. A second window would ask the same account
-   again.
-6. **Fix on OneDrive although it changes the study's address** (4.4). Recommendation: build it, with the email that
-   carries the new address.
+5. **Somebody not signed in opens a OneDrive study: one window opens the files and makes Microsoft their
+   identity.** Decided on 2026-12-31. The same thought applied to Dropbox is 2.6, for the owner to confirm.
+6. **Fix on OneDrive although the study's address changes** (4.4). Under discussion.
 7. **The person's picture from Microsoft**, one more permission and one more call. Recommendation: no.
 
 **Network calls, each new** (all from the person's browser, with their own token)
@@ -388,11 +416,16 @@ where the settings are kept; the new address after a Fix; tips 24, 29 and 37; th
 | Limits for work accounts | `sharepoint/dev/general-development/how-to-avoid-getting-throttled-or-blocked-in-sharepoint-online` |
 | The picker gives no permission over single files | `onedrive/developer/controls/file-pickers/` |
 
+**Dropbox's documents, read on 2026-12-31** (`docs.dropboxapi.com/dropbox-api/`): the long token, its settable end,
+its use with no secret, and that it is not replaced at each use (`docs/get-started/authorization`); no long token
+advised for a page with no server (`docs/oauth`); ending both tokens (`api-reference/user-endpoints/auth/token-revoke`).
+Measured the same day: its token address tells any site's page that a long token is no good, in a body it can read.
+
 From Microsoft's support pages: the names it refuses, and 30 days of versions on a personal account.
 
 **Reported, not documented:** that personal links stopped opening without an account in 2025
 (`github.com/beppler/onedrivedl`, and questions on Microsoft's forum).
 
 **The pages disagree or are silent:** whether personal accounts may share a link with named people (two pages differ;
-taken as no); the email of a person in a folder's permissions; personal accounts' limits; whether a free Azure
+taken as no); whether a deleted link can ever come back at its old address (taken as no); the email of a person in a folder's permissions; personal accounts' limits; whether a free Azure
 account can always make its first directory.
