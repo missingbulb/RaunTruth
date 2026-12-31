@@ -406,6 +406,25 @@ def user_story(told, s):
     told.check(code == 0, 'then the session ends', said)
 
 
+def slipping_session(told, tmp):
+    """Someone who presses one button over and over, until their hand lands on what is beside it."""
+    s = Session(tmp / 'by-hand', '--world', 'visitor', '--persona', 'user', '--goal', 'Turn the page dark.', '--steps', '8', '--slips', '1')
+    try:
+        for _ in range(8):
+            theme = s.number('Switch between dark and light') if 'Switch between dark and light' in s.said else None
+            if theme is None:
+                break
+            said = s.step('act', theme)
+            told.check(said.startswith('What you meant to do: pressed') and 'Switch between' in said.split('\n')[0] and 'slip' not in said.split('---')[0], 'each press is said back as it was meant', said.split('\n')[0])
+    finally:
+        code, said = s.do('end', 'it is dark', done='yes')
+    steps = s.log()['steps']
+    slips = [t for t in steps if t.get('meant')]
+    told.check(code == 0 and slips and len(slips) < len(steps), 'some presses slip, and not all', [t['did'] for t in steps])
+    told.check(all(t['did'] != t['meant'] and f"you {t['did']}, meaning to have {t['meant']}" in said for t in slips), 'they are told where as they end', said)
+    told.check('**a slip**' in (s.out / 'session.md').read_text(encoding='utf-8'), 'and the session says it to whoever judges')
+
+
 def user_log(told, s):
     log = s.log()
     steps = log['steps']
@@ -515,11 +534,11 @@ def test_the_explorers_saga(tmp_path):
     # long: five walks of the page, three at a time, are the case itself; every other test that needed a walk is a step of these
     told = Told()
     prepared = tmp_path / 'prepared'
-    lanes = [[(user_session, tmp_path)], [(owner_walks, tmp_path)],
+    lanes = [[(user_session, tmp_path)], [(owner_walks, tmp_path), (slipping_session, tmp_path)],
              [(member_walks, tmp_path), (security_session, tmp_path), (stranger_walks, tmp_path, prepared)]]
 
     # a session's pictures come from Chromium's DevTools
-    left_out = () if CHROMIUM else (user_session, security_session)
+    left_out = () if CHROMIUM else (user_session, slipping_session, security_session)
 
     def run(lane):
         for tell, *args in (one for one in lane if one[0] not in left_out):

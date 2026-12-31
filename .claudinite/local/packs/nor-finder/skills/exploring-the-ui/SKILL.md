@@ -16,7 +16,9 @@ world decides what can happen, the person what is noticed. Each is a fresh subag
 in what they know and what they are there for:
 
 - **Users** know only the screen, and come for something: a goal of the world's. What is learned is whether they
-  understood, whether they got it, and whether they know that they did.
+  understood, whether they got it, and whether they know that they did. Now and then their hand slips: the tool presses
+  what they could take for the thing they meant, and says so only as they end. A good page shows what was done and lets
+  it be undone; that is a hope, not a requirement, so what a slip shows is a gap or a call, never a bug.
 - **QA** know every requirement, so nothing the page is meant to do surprises them. They wander.
 - **Designers** have an eye, and the owner's design questions in mind. They wander.
 - **Security testers** have an ordinary account, its Google Drive and the page's published code. They wander, looking
@@ -35,8 +37,8 @@ all of those, some 85,000 tokens that cost a third of the walk and tell a user w
 ## 1. Choose the worlds
 
 Take every world whose person the change reaches, and one it should not: a change for annotators runs `annotator`
-and `offline-tagger`, and `visitor` too, to see what the change shows someone it is not for. A change to signing in or to what Drive lets someone do runs `first-visit`, `expired-token`, `member` and
-`stranger`. A situation no world sets up gets a world of its own: a new file in `worlds/`, data alone, the same
+and `offline-tagger`, and `visitor` too, to see what the change shows someone it is not for. A change to
+signing in or to what Drive lets someone do runs `first-visit`, `shared-computer`, `expired-token`, `member` and `stranger`. A situation no world sets up gets a world of its own: a new file in `worlds/`, data alone, the same
 fields as its neighbours, its `goals` the person and what they came to do, in their words; a world needing a fake to
 do what it cannot yet is a knob on that fake, and a system no fake answers is the owner's call
 (fakes-for-outside-systems).
