@@ -284,9 +284,13 @@ def graft(rules, study):
 
 
 def opens3d(d):
-    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): one of its layers draws there, or it has none."""
+    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): one of its layers draws there, or it has none,
+    and its logic does not say otherwise."""
     said = [open(f, encoding='utf-8').read() for part in ('model-view-layer', 'model-edit-layer')
             for f in glob.glob(os.path.join(d, 'web', part, '*.js'))]
+    logic = os.path.join(d, 'web', 'logic.js')
+    if os.path.isfile(logic) and re.search(r'^export const on3d = false;', open(logic, encoding='utf-8').read(), re.M):
+        return False
     return not said or any(re.search(r'^export const on3d = true;', t, re.M) for t in said)
 
 
