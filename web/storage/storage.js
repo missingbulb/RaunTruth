@@ -133,8 +133,8 @@ export function layer(remote) {
     names: (/** @type {readonly string[]} */ ids) => once(key("names", ...ids), () => remote.names(ids), { fresh, ids: () => ids }),
     checksum: (/** @type {string} */ id) => once(key("checksum", id), () => remote.checksum(id), { fresh }),
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
-    publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
-    permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
+    publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id, { fresh }), { fresh }),
+    permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id, { fresh }), { fresh }),
     // what a file held before, which no one asks but a save checking what came between, so none of it is kept
     revisions: (/** @type {string} */ id) => remote.revisions(id),
     revision: (/** @type {string} */ id, /** @type {string} */ revision) => remote.revision(id, revision),

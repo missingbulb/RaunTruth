@@ -159,9 +159,9 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (!app) return route.fallback();
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     google.heard(`${method} ${req.url()}`);
-    if (!who) return json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
     if (method === "POST" || method === "PATCH") await google.hold({ method });
     if (method === "GET") await google.holdRead({ find: !id, token: bearer(req) });
+    if (!who) return json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
     if (!id && method === "GET") {
       const name = (u.searchParams.get("q") || "").match(/name\s*=\s*'([^']+)'/)?.[1];
       return json(route, 200, paged(google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })), req.url(), google.pages));

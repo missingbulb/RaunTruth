@@ -26,6 +26,7 @@ export interface Lent {
   /** a failure said on the status line: what failed, and why (req/shell/status-bar/short) */
   failed: (lead: string, e: unknown) => void;
   remote: Store;
+  systems: ReturnType<typeof import("../storage/systems.js").registry>;
   account: Account;
   place: StudyPlace;
   calls: NetworkCalls;

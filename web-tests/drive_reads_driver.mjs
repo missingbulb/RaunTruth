@@ -78,6 +78,16 @@ const names = (got) => got.value?.map((f) => f.name);
   check(down.error && !down.error.throttled, "one failing with the details failing too is the error it is, not throttling", down.error?.message || "it opened");
   drive.outage = null;
 }
+// a write whose token Google refuses names it, so that a refusal coming once a new one is in leaves that one standing
+{
+  const old = google.signedIn({ email: "tester@example.com" }).token, told = [];
+  let now = old;
+  google.tokens.get(old).revoked = true;
+  const writer = remote.writer({ signedIn: () => true, token: () => now, forRead: async () => now, writes: () => true,
+    refused(token) { told.push(token); now = google.signedIn({ email: "tester@example.com" }).token; } });
+  const made = await outcome(writer.create(own.id, "late.json", new Blob([BYTES])));
+  check(!made.error && told.length === 1 && told[0] === old, "a refused write names the token refused, and goes again with the new one", { told, error: made.error?.message });
+}
 // req/shell/drive/outcomes: each of Google's reasons for a limit (its Drive API's list of errors), met by every kind of request
 {
   session(3600e3);

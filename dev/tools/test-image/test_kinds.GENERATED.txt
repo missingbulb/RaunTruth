@@ -91,6 +91,7 @@ web-tests/test_drive_storage_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_drive_throttle_page.py: playwright-other, 0 devices, 1 page loads
 web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_dropbox_setup_saga.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_dropbox_store.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_dropbox_study_saga.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
@@ -190,7 +191,7 @@ web-tests/test_shared_writes_page.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_shell_states.py: process
 web-tests/test_shell_states_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 1 devices, 1 page loads
-web-tests/test_sign_in_again_page.py: playwright-other, 4 devices, 3 page loads
+web-tests/test_sign_in_again_page.py: playwright-other, 5 devices, 3 page loads
 web-tests/test_site_config.py: process
 web-tests/test_slow_computer_page.py: playwright-other, 6 devices, 6 page loads
 web-tests/test_stack_picture_page.py: playwright-other, 1 devices, 1 page loads
@@ -220,6 +221,7 @@ web-tests/test_study_models.py: process
 web-tests/test_study_reads_order_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_remembered_reads_page.py: playwright-other, 9 devices, 3 page loads
 web-tests/test_study_request.py: python-unit
+web-tests/test_study_request_dropbox.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_request_page.py: playwright-other, 4 devices, 3 page loads
 web-tests/test_study_root.py: node-unit
 web-tests/test_study_runs.py: playwright-other, 3 devices, 5 page loads
