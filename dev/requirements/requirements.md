@@ -4997,7 +4997,7 @@ nobody has decided: what the page does there is not a requirement yet.
   - a stroke: from the press itself, a dab included, every point the pointer went through told. While one is taken
     anywhere on the image, a press neither pans nor picks;
   - a click: a press let go in place, before the page picks what is there. It may be followed: the study is then told
-    where the pointer goes from one click to the next, no button down, and Escape gives that up, the Esc key showing.
+    where the pointer goes from one click to the next, no button down, and Escape or Enter gives that up, the Esc key showing.
 
   A gesture may be the right button's, may name the layers whose element under the pointer it is told of, never the one
   it holds, and may give the pointer a cross, or a ring as wide as it says in the image's pixels, which the page draws.

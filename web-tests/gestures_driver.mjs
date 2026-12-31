@@ -184,6 +184,9 @@ const spot = bareAt, at = async (dx = 0, dy = 0) => screen(spot[0] + dx, spot[1]
   await check(whats(await heard()).at(-1) === "move" && whats(await heard()).filter((x) => x === "begin").length >= 2, "and the next is followed", whats(await heard()));
   await page.keyboard.press("Escape");
   await check(whats(await heard()).at(-1) === "cancelled", "Escape gives it up, the study told", whats(await heard()));
+  await page.mouse.move(...await at(6, 0)); await idle(page);
+  await page.keyboard.press("Enter");
+  await check(whats(await heard()).at(-1) === "cancelled", "and so does Enter", whats(await heard()));
 }
 
 // ---- the right button

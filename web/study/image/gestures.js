@@ -33,7 +33,7 @@ const MOVED_PX = 4;
  * @param {(action: Record<string, unknown>) => Promise<boolean>} deps.act  whether the action was taken
  * @param {(kind: string, p: object) => Promise<unknown>} deps.ask  the study's logic asked, null where it could not answer
  * @param {(kind: string, p: object) => void} deps.tell
- * @param {() => void} deps.changed  told as what Escape gives up may have changed
+ * @param {() => void} deps.changed  told as what Escape or Enter gives up may have changed
  * @param {AbortSignal} deps.signal
  */
 export function sandboxedGestures({ seer, flat, stage, annotating, offered, shows, act, ask, tell, changed, signal }) {
@@ -146,7 +146,8 @@ export function sandboxedGestures({ seer, flat, stage, annotating, offered, show
     el.addEventListener("pointerdown", (e) => { pointer = e; }, { signal, capture: true });
     el.addEventListener("pointerleave", () => { pointer = null; cursor(); }, { signal });
   }
-  addEventListener("keydown", (e) => { if (e.key === "Escape") giveUp(); }, { signal });
+  // a field's Enter is its own
+  addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.key === "Enter" && !(e.target instanceof Element && e.target.closest("input, select, textarea")))) giveUp(); }, { signal });
   // the study's gestures changed, or whether the user annotates has
   function refresh() { cursor(); if (pointer) follow(pointer); changed(); }
   // whatever is under way given up; and nothing taken either
