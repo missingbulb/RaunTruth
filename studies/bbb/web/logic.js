@@ -103,7 +103,7 @@ export function mount(shell) {
   }));
   w.watch("adds", (s) => s.ui.tagging, (tagging) => adds.takes(tagging ? { on: "bare", shape: "click" } : null));
 
-  // ---------- the right-click menu (req/bbb/truth/menu) ----------
+  // ---------- the right-click menu (req/bbb/truth/add, req/shell/image/edits) ----------
   // While annotating: a vessel added at the point, or the added one under it removed, the verdicts on the fragment under it
   // and its area's check, each the GT action its task control makes; the walk stays where it is, unless the verdict or the
   // check is on the walk's own step.
