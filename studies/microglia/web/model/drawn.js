@@ -113,12 +113,12 @@ export function number(c, n, colour, svg) {
 // how far past its radius a press is still on a cell
 const REACH = 4;
 // the clear shape a press meets: the disc round a cell, less what is nearer another's centre, so that where two cells
-// stand close the press is on the nearer, whichever is drawn over the other
+// stand close the press is on the nearer, whichever is drawn over the other; a path whether cut or not, so that a cell
+// drawn again changes as much of the page wherever it stands
 /** @param {Cell} c @param {readonly Cell[]} near the cells whose discs may meet its own @param {Svg} svg */
 function target(c, near, svg) {
   const r = radius(c) + REACH, clear = { fill: "transparent", "pointer-events": "all" };
   const cuts = near.filter((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < r + radius(o) + REACH && (o.x !== c.x || o.y !== c.y));
-  if (!cuts.length) return svg("circle", { cx: c.x, cy: c.y, r, ...clear });
   let points = Array.from({ length: 24 }, (_, i) => [c.x + r * Math.cos((i * Math.PI) / 12), c.y + r * Math.sin((i * Math.PI) / 12)]);
   for (const o of cuts) {
     // how far past the line halfway to o a point lies, on o's side
