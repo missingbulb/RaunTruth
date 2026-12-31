@@ -58,7 +58,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   };
   redraw($("#gt-areas"), ...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +/** @type {HTMLSelectElement} */ (e.target).value; held({ areas: n }); for (const fn of moved) fn(n); };
-  const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task !== "submit");
+  const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task && li.dataset.task !== "submit");
   /** @param {string} key */
   const counter = (key) => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-counters").children)].find((b) => b.dataset.task === key);
   /** @param {string} key */
@@ -94,6 +94,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   function tagged(now) {
     if (!now) for (const el of [...rows(), ...$("#gt-counters").children, ...$("#gt-bar").children]) el.classList.remove("now");
   }
+  const itemed = () => { if (on && !(itemsOf && go && current)) console.error("the study's tasks name no items on the image: it gives no itemsOf, go and current (req/shell/ground-truth/selection)"); };
 
   const api = {
     // tasks: [{key, name, title}] in the order they are done, or null to show none for now; hooks: {pick(key), submit(),
@@ -107,8 +108,12 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
      */
     list(tasks, hooks = {}) {
       pick = hooks.pick || pick; submit = hooks.submit || submit; heard = hooks.tagging || heard; untick = hooks.untick || untick;
-      itemsOf = hooks.itemsOf || itemsOf; go = hooks.go || go; current = hooks.current || current; listed = true;
+      itemsOf = hooks.itemsOf || itemsOf; go = hooks.go || go; current = hooks.current || current;
+      const late = !listed;
+      listed = true;
       if (!tasks) api.tagging(false);
+      // tasks said only once the user annotates hear of it as those said before do
+      if (late && on) { heard?.(on); itemed(); }
       $("#gt-list").hidden = !tasks;
       if (!tasks || rows().map((li) => li.dataset.task).join() === tasks.map((t) => t.key).join()) return;
       for (const li of rows()) li.remove();
@@ -120,7 +125,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
         const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;
-        $('#gt-tasks > li[data-task="submit"]').before(li);
+        $("#tasks-panel").before(li);
         const c = Object.assign(document.createElement("button"), { type: "button" });
         setHTML(c, html`<span class="n"></span> `);
         c.dataset.task = t.key; c.hidden = true; c.append(t.name, Object.assign(document.createElement("span"), { className: "tick", ariaHidden: "true" }));
@@ -199,7 +204,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       now = !!now;
       if (now === on) return on;
       on = now; held({ tagging: on }); tagged(on); heardBy?.(on); heard?.(on);
-      if (on && listed && !(itemsOf && go && current)) console.error("the study's tasks name no items on the image: it gives no itemsOf, go and current (req/shell/ground-truth/selection)");
+      if (listed) itemed();
       return on;
     },
     // a thing picked on the image while the user annotates opens its task at it (req/shell/ground-truth/selection): whether

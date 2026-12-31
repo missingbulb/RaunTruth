@@ -3020,8 +3020,8 @@ nobody has decided: what the page does there is not a requirement yet.
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
-  declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
-  toolbar slot with a menu of its own. Set by the owner the same day: a study's item card may keep its own options menu.
+  declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study adds nothing
+  to the toolbar itself (`req/shell/study/sandbox/panels`). Set by the owner the same day: a study's item card may keep its own options menu.
   Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
 
   What follows was set before, kept for the record.
@@ -4437,7 +4437,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name;
   its icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`, and its logic, where
-  its `study.json` says `"logic": true`, `web/logic.js`; a study that runs Python keeps it in `algorithm/`, its list
+  its `study.json` says `"logic": true`, `web/logic.js`; a panel it names in `panels` (`tasks`, `summary`) is
+  `web/ground-truth-tasks/tasks.js` or `web/summary-box/summary.js` with its `.html` beside it, and its `.css` where
+  `"style": true`; a study that runs Python keeps it in `algorithm/`, its list
   of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`, and its ground truth's
   pure actions in `web/model/gt_actions.js`.
   The places are one file's,
@@ -4585,12 +4587,14 @@ nobody has decided: what the page does there is not a requirement yet.
   its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
   hooks from its part alone, never from the page module: what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
-  model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
+  model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks', or the logic's where the study's
+  tasks are in a frame; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
   through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
   `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
-  running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
+  running its algorithm, results. A study may keep its tasks and its summary in frames of their own instead
+  (`req/shell/study/sandbox/panels`). A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
   whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`;
   `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
@@ -4890,11 +4894,16 @@ nobody has decided: what the page does there is not a requirement yet.
   the toolbar and floats nothing over the image. What is selected on the image shows inside the tasks, in the same box
   in every study. Each panel is handed the model and the current item, and sends actions. The shell's own parts of those
   boxes stay the shell's (`req/shell/ground-truth/tasks`, `req/shell/summary/mask`).
+  A panel's hover help and menus are drawn by the page, as plain text, so they are not cut off at the left bar's edge
+  (set by the owner on 2026-12-30).
   Tentative: a panel is as tall as its content, with no scroll bar of its own; it follows the page's theme; the page's
   keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
-  is on show; and it is handed a picture of a part of the image when it asks for one.
-  Undecided: a menu or hover help opened inside a panel, which cannot leave its frame, where
-  `req/shell/popups/placement` has it placed within the window.
+  is on show, the tasks' standing under whichever task is open; it is handed a picture of a part of the image when it
+  asks for one; and it sends an upload only after the user pressed Update Common Model.
+  A study says in its `study.json` which of the two it keeps so (`req/shell/study/layout`); one that names none still
+  draws them on the page.
+
+  Test: `web-tests/test_panel_frames_page.py`, `web-tests/test_protocol_js.py`.
   </details>
 
 - `req/shell/study/sandbox/picking` The shell finds the element under the pointer and highlights it, and the selected
@@ -4926,7 +4935,7 @@ nobody has decided: what the page does there is not a requirement yet.
     key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
     is a model.
   - A study's logic is `web/logic.js`, where its `study.json` says it has one (`req/shell/study/layout`); until the
-    study's panels and drawings are in the sandbox too, its page module and parts go on drawing on the page.
+    study's drawings are in the sandbox too, its page module and parts go on drawing on the page.
 
   Test: `web-tests/test_sandboxed_state_js.py`, `web-tests/test_sandboxed_state_page.py`.
   </details>

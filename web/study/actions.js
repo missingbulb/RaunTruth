@@ -32,6 +32,7 @@ owning(actionsOwn);
  */
 function parse(key) { const parts = key.split("+"), code = /** @type {string} */ (parts.pop()); return { code, mods: parts }; }
 const hintOf = (/** @type {readonly string[]} */ keys) => { const { code, mods } = parse(keys[0]); return [...mods, nameOf(code)].join("+"); };
+const shortcutOf = (/** @type {ViewerActionSpec} */ spec) => spec.keys[0].replace(/(^|\+)(Key|Digit)/g, "$1");
 // the keys the shell keeps for the channels and the views, in every study
 const KEPT = /^(?:Digit[1-9]|Numpad[1-9]|Key[QWERT])$/;
 // the modifiers held with the key, those it is itself aside, exactly those it names
@@ -48,6 +49,10 @@ const FIELD = 'input, select, textarea, [contenteditable=""], [contenteditable="
 export const busy = () => !!document.querySelector("dialog[open], details.menu[open], :popover-open")
   || [...document.querySelectorAll('[role="menu"]:not([hidden])')].some((m) => m.checkVisibility());
 const shown = (/** @type {HTMLElement | null} */ el) => !!el && !(/** @type {HTMLButtonElement} */ (el)).disabled && el.checkVisibility() && !el.closest("[inert]");
+
+// Where a study's panels run in frames of their own, what of its declared actions is in them, by id: whether a control
+// can be pressed there and is on, and doing one there
+/** @typedef {{ shown(id: string): boolean, on(id: string): boolean, act(id: string, phase: ActionPhase): void }} Framed */
 
 // legend: the element the rows go into, top to bottom as on a keyboard: a study's own rows as chips, Esc's keycap, the
 // channels', the views' (their picture on top, their label on the front edge), and Shift's; acted(id) hears each action taken by its key
@@ -69,6 +74,9 @@ export function actions(legend, acted = () => {}) {
   const down = new Set();
   /** @type {((holds: (c: string) => boolean) => void)[]} */
   const hearing = [];
+  let framed = /** @type {Framed | null} */ (null), painted = () => {};
+  // the actions a key would do, as last painted
+  let able = /** @type {Action[]} */ ([]);
   // a declared condition, "name" or "!name", over the states reported
   const holds = (/** @type {string} */ c) => (c[0] === "!" ? !state[c.slice(1)] : !!state[c]);
   // every action says whether it is a state of the view, listed in the legend, or not, its key only on its control
@@ -83,12 +91,12 @@ export function actions(legend, acted = () => {}) {
     const keys = spec.keys.map(parse);
     const a = /** @type {Action} */ ({ spec, keys, order, codes: keys.map((k) => k.code), held: false });
     a.control = () => (typeof spec.control === "string" ? document.querySelector(/** @type {string} */ (spec.control)) : null);
-    a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()));
+    a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()) || !!framed?.shown(spec.id));
     a.on = () => {
       if (typeof spec.on === "function") return !!spec.on();
       if (typeof spec.on === "string") return !!state[spec.on];
       const c = a.control();
-      return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!(/** @type {HTMLInputElement} */ (c)).checked);
+      return spec.kind === "toggle" && (c ? c.getAttribute("aria-pressed") === "true" || !!(/** @type {HTMLInputElement} */ (c)).checked : !!framed?.on(spec.id));
     };
     a.tile = !!spec.cap;
     // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a wide keycap
@@ -129,15 +137,18 @@ export function actions(legend, acted = () => {}) {
     const fn = handlerOf(a), c = a.control();
     if (e && phase !== "up") acted(a.spec.id);
     if (fn) return fn(phase, { event: e, control: c });
-    if (c && phase !== "up") c.click();
+    if (!c) return framed?.act(a.spec.id, phase);
+    if (phase !== "up") c.click();
   }
   // every row shown or not, filled or not, and each control carrying its key
-  function paint(framed = false) {
+  function paint(onFrame = false) {
     // a control no action has any more loses its hint once a frame, so one registered again within it keeps it (req/shell/rendering/no-rebuild)
-    if (framed) for (const c of left) if (!list.some((b) => b.control() === c)) c.querySelector(":scope > kbd.key-on")?.remove();
-    if (framed) left.clear();
+    if (onFrame) for (const c of left) if (!list.some((b) => b.control() === c)) c.querySelector(":scope > kbd.key-on")?.remove();
+    if (onFrame) left.clear();
+    able = [];
     for (const a of list) {
       const on = a.active();
+      if (on) able.push(a);
       if (a.row.hidden === on) a.row.hidden = !on;
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
@@ -147,9 +158,10 @@ export function actions(legend, acted = () => {}) {
       const c = a.control();
       if (c && !c.querySelector(":scope > kbd.key-on")) {
         const k = el("kbd", { className: "key-on", textContent: a.spec.hint || hintOf(a.spec.keys) });
-        k.setAttribute("aria-hidden", "true"); c.append(" ", k); c.setAttribute("aria-keyshortcuts", a.spec.keys[0].replace(/(^|\+)(Key|Digit)/g, "$1"));
+        k.setAttribute("aria-hidden", "true"); c.append(" ", k); c.setAttribute("aria-keyshortcuts", shortcutOf(a.spec));
       }
     }
+    painted();
   }
   // the page changes under the actions: once a frame at most, their rows and controls follow
   const later = () => { if (!painting) painting = requestAnimationFrame(() => { painting = 0; paint(true); }); };
@@ -205,6 +217,14 @@ export function actions(legend, acted = () => {}) {
     refresh: () => paint(),
     // the same with the next frame, for what changes in the middle of a drag
     refreshSoon: later,
+    // the study's panels in frames of their own (req/shell/study/sandbox/panels), null for none: what of its actions is in
+    // them, and fn told each time a key may act that did not, or no more
+    /** @param {Framed | null} at @param {() => void} [fn] */
+    inFrames(at, fn = () => {}) { framed = at; painted = fn; },
+    // the study's actions on a control, each with its key as a control wears it, and the keys that act now, as last painted
+    declared: () => list.filter((a) => Number.isFinite(a.order) && a.spec.control)
+      .map(({ spec }) => ({ id: spec.id, control: /** @type {string} */ (spec.control), hint: spec.hint || hintOf(spec.keys), shortcut: shortcutOf(spec) })),
+    acting: () => able.filter((a) => a.spec.wired !== false).flatMap((a) => a.keys.map(({ code, mods }) => ({ code, mods, field: a.spec.inField ?? null, own: !!a.spec.ownControl }))),
     // fn(holds) as the states the study reports change, holds(c) over them as a declared condition reads
     /** @param {(holds: (c: string) => boolean) => void} fn */
     states(fn) { hearing.push(fn); },

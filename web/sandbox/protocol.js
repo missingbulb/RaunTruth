@@ -70,6 +70,11 @@ const NUMBER = (/** @type {unknown} */ v) => Number.isSafeInteger(v), CHANGE = (
 const PLACE = count(1e7), FINAL = either([flag, oneOf([null])]);
 const STATE = holding({ n: PLACE, change: CHANGE, dead: NUMBER, skipped: listOf((v) => Array.isArray(v) && v.length === 2 && PLACE(v[0]) && WORDS(v[1]), 1e6) });
 const NAMES = listOf(ID, 200);
+// what the panels say of the tasks, the summary and the image
+const MAYBE = (/** @type {Form} */ form) => either([oneOf([null]), form]), HOW_MANY = MAYBE(count(1e9)), FLAGS = (/** @type {unknown} */ v) => data()(v) && Object.values(/** @type {object} */ (v)).every(flag);
+const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unknown[]} */ (v).length === 4;
+const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
+const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
 /**
  * A kind of message
@@ -94,8 +99,9 @@ export const KINDS = Object.freeze({
   "draw.patch": { from: "study", p: PATCH },
   // an element dragged to here so far, answered by what of the drawing it changes
   "gesture.move": { from: "shell", p: any, answer: PATCH, within: "fast" },
-  // a panel's hover help and its menu, as words the page draws beside a box of the panel's; no text, or no items: gone
-  help: { from: "study", p: holding({ by: holding({ x: finite, y: finite, w: finite, h: finite }), text: text(2000) }) },
+  // a panel's hover help and its menu, as words the page draws beside a box of the panel's; no text, or no items: gone.
+  // now: asked for by the keyboard or a tap, with no rest to wait for
+  help: { from: "study", p: holding({ by: holding({ x: finite, y: finite, w: finite, h: finite }), text: text(2000), now: flag }) },
   menu: { from: "study", p: holding({ at: POINT, items: listOf(ITEM, 100) }) },
   // one of its items chosen
   "menu.run": { from: "shell", p: any, answer: holding({}), within: "fast" },
@@ -106,8 +112,8 @@ export const KINDS = Object.freeze({
   // what a part watches of the page's state, by key, with the view state the study adds to it, its first values, and
   // what it answers of its model; answered by those keys as they are now
   declare: { from: "study", p: holding({ watches: NAMES, view: data({ bytes: true }), truth: holding({ has: NAMES, columns: data(), version: finite, modelOnly: flag }, ["columns", "version", "modelOnly"]) }, ["view", "truth"]), answer: any },
-  // the keys it watches that changed
-  snapshot: { from: "shell", p: any },
+  // the keys it watches that changed, answered once it has drawn them
+  snapshot: { from: "shell", p: any, answer: holding({}), within: "long" },
   // view state a part writes; a preview, a model of its own, comes apart
   "view.set": { from: "study", p: holding({ patch: data({ bytes: true }), preview: either([oneOf([null]), holding({ n: NUMBER, of: NUMBER, change: CHANGE })]) }, ["preview"]) },
   // a GT action the study asks for, answered by whether it was taken, the state it made already sent
@@ -128,6 +134,41 @@ export const KINDS = Object.freeze({
   step: { from: "study", p: holding({ key: ID, done: flag }) },
   status: { from: "study", p: holding({ text: WORDS }) },
   busy: { from: "study", p: holding({ on: flag, text: WORDS }, ["text"]) },
+  // the study's document with nothing marked, before any run
+  "run.blank": { from: "shell", p: any, answer: holding({ doc: MAYBE(data()) }), within: "fast" },
+
+  // ---- a panel (req/shell/study/sandbox/panels)
+  // how tall its content is; the page's theme, and the study's colours, as they change
+  size: { from: "study", p: holding({ h: count(1e5) }) },
+  look: { from: "shell", p: any, answer: holding({}), within: "long" },
+  // a key pressed or let go with the keyboard in the panel; the page's keys that act now, which it lets go of to the page
+  typed: { from: "study", p: holding({ type: oneOf(["keydown", "keyup"]), code: ID, key: ID, mods: listOf(oneOf(["Ctrl", "Alt", "Shift", "Meta"]), 4), repeat: flag }) },
+  acting: { from: "shell", p: any, answer: holding({}), within: "long" },
+  // of the study's declared actions, by id, those whose control can be pressed and those whose control is on; one's key
+  // pressed or let go; the states its actions wait on; its cursors' icons, in their declared order
+  controls: { from: "study", p: holding({ shown: NAMES, on: NAMES }) },
+  act: { from: "shell", p: any, answer: holding({}), within: "long" },
+  states: { from: "study", p: holding({ states: FLAGS }) },
+  icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  // a picture of a part of the image, in pixels of the picture's own; none with no image open
+  crop: { from: "study", p: holding({ box: BOX, w: count(4096), h: count(4096), smooth: flag }), answer: any },
+  // its tasks (req/shell/ground-truth/tasks): the list, how far one has got, the one open, its steps, whether the model
+  // may be uploaded and what is left to do, the open one's item; and what the user did to them
+  "tasks.list": { from: "study", p: holding({ tasks: MAYBE(listOf(holding({ key: ID, name: WORDS, title: WORDS }, ["title"]), 1000)), unticks: flag, items: flag }) },
+  "tasks.count": { from: "study", p: holding({ key: ID, did: HOW_MANY, of: HOW_MANY, done: flag, shown: WORDS }, ["done", "shown"]) },
+  "tasks.open": { from: "study", p: holding({ key: MAYBE(ID) }) },
+  "tasks.steps": { from: "study", p: holding({ key: MAYBE(ID), steps: listOf(holding({ key: ID, name: WORDS, said: WORDS, done: flag }, ["said", "done"]), 100), now: MAYBE(ID) }) },
+  "tasks.ready": { from: "study", p: holding({ on: flag, state: oneOf(["done", "part", "todo"]), title: text(5000) }, ["state", "title"]) },
+  "tasks.now": { from: "study", p: holding({ now: MAYBE(holding({ task: ID, step: MAYBE(ID), item: MAYBE(either([ID, finite])) }, ["step"])) }) },
+  "tasks.did": { from: "shell", p: any, answer: holding({}), within: "long" },
+  submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS }) },
+  // the summary's numbers, for its download
+  summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
+  // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
+  "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
+  "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },
+  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite }, ["fill"]) },
+  view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) })]) },
 });
 // the longest reason a study may give for what it could not do
 const REASON = text(2000);
@@ -141,6 +182,12 @@ const failure = (e) => (e?.name && e.name !== "Error" ? `${e.name}: ${e.message}
 // what was asked has no answer, the study gone or too long about it: said elsewhere, and no failure of the page's
 /** @param {string} why */
 export const ended = (why) => Object.assign(new Error(why), { ended: true });
+
+// what an answer hands over rather than copies, a picture say: moving(p, [picture]) is p, returned by a handler
+/** @type {WeakMap<object, Transferable[]>} */
+const handing = new WeakMap();
+/** @template {object} T @param {T} p @param {Transferable[]} moved @returns {T} */
+export const moving = (p, moved) => { handing.set(p, moved); return p; };
 
 /** @typedef {(p: never) => unknown} Handler given what a message holds; what it returns answers a request */
 /** @typedef {{ t: string, ok: (p: unknown) => void, no: (e: Error) => void, done: () => void }} Asked done: its deadline no longer runs */
@@ -188,7 +235,7 @@ export function channel(port, { handlers, kinds = KINDS, trusted = false,
     const given = /** @type {never} */ (m.p);
     if (!isAsked) { handlers[t](given); return null; }
     const re = m.id;
-    Promise.resolve().then(() => handlers[t](given)).then((p) => send({ re, ok: true, p: p ?? {} }),
+    Promise.resolve().then(() => handlers[t](given)).then((p) => send({ re, ok: true, p: p ?? {} }, handing.get(/** @type {object} */ (p))),
       (e) => send({ re, ok: false, p: failure(e) }));
     return null;
   };

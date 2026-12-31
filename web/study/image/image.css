@@ -142,11 +142,11 @@
 #stage[data-view=alone] { background: var(--black); }
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
 #image-view { position: relative; }
-#point-menu { position: fixed; z-index: var(--z-menu); display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
-#point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
-#point-menu .item:enabled:hover, #point-menu .item:focus-visible { color: var(--accent); }
-#point-menu .item:disabled { color: var(--dim); cursor: default; }
-#point-menu .note { padding: 4px; }
+:is(#point-menu, #panel-menu) { position: fixed; z-index: var(--z-menu); display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
+:is(#point-menu, #panel-menu) .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
+:is(#point-menu, #panel-menu) .item:is(:enabled:hover, :focus-visible) { color: var(--accent); }
+:is(#point-menu, #panel-menu) .item:disabled { color: var(--dim); cursor: default; }
+:is(#point-menu, #panel-menu) .note { padding: 4px; }
 /* the minimap of the walk's areas, in the Analysis Tasks under their strip's head, the tasks' width */
 #minimap { margin: 6px 0; border-radius: var(--r-ctl); overflow: hidden; }
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }

@@ -90,6 +90,7 @@ export const mount = async () => {
 // the page's own frame for a study, as its HTML holds it
 const FRAME = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8").match(/<template id="study-frame">[^]*?<\/template>/)[0];
 const w = await testWorld({ serves: {
+  "/panel.html": { type: "text/html", body: "<p>made up</p>" },
   "/before": { type: "text/html", body: "<!doctype html><title>before</title>" },
   "/escapes": { type: "text/html", body: `<!doctype html><title>the page</title><body>${FRAME}` },
 } });
@@ -101,13 +102,13 @@ async function runs(group) {
   // the page may be gone before this ends: a case's own doing
   await page.evaluate(async (cases) => {
     addEventListener("message", (e) => { if (e.data?.n) window.studySays(e.data.n, e.data.says); });
-    const { studyFiles, studyRealm } = await import("/web/sandbox/realm.js"), files = await studyFiles("/web/sandbox/inside/link.js");
+    const { studyFiles, studyRealm } = await import("/web/sandbox/realm.js"), files = await studyFiles("/web/sandbox/inside/link.js", { tasks: { module: "/web/sandbox/inside/link.js", markup: "/panel.html" } });
     await caches.open("escapes");
     new BroadcastChannel("escapes").onmessage = (e) => e.target.postMessage("answered");
     for (const { n, side, part, study } of cases) {
       if (side === "held") {
-        const of = { ...files, files: { ...files.files, "made/up.js": study }, study: "made/up.js" };
-        studyRealm({ files: of, manifest: {}, places: { [part === "logic" ? "runtime" : "tasks"]: document.body },
+        const of = { ...files, files: { ...files.files, "made/up.js": study }, study: "made/up.js", panels: { tasks: { ...files.panels.tasks, study: "made/up.js" } } };
+        studyRealm({ files: of, manifest: {}, begins: (role) => (role === "runtime" ? {} : { look: { root: {}, css: "", algorithm: null }, keys: { declared: [], acting: [] } }), places: { [part === "logic" ? "runtime" : "tasks"]: document.body },
           said: (what) => window.studySays(n, part === "logic" ? what.split("\n")[0].replace(/^Error: /, "") : "told: " + what) });
         continue;
       }

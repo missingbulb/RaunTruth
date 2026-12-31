@@ -86,6 +86,7 @@
 //   idle(page)                          until the page's own work has ended and been drawn
 //   orMissed(wait)                      a wait that may miss, saying so rather than failing
 //   untilHeard(fn, wake)                until fn, run in the test, gives something, looking again at each wake()
+//   panel(page, "tasks" | "summary")    a study's panel in its own frame, acted on and read as the page is (page_panel.mjs)
 //   unsettled(page)                     the page's acts not waiting for its work to end
 //   bounded(what, () => call, o)        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   held()                              an answer held back, released when the test says (held.mjs)
@@ -172,6 +173,7 @@ import { filePicker } from "./fakes/file_picker.mjs";
 import { googlePicker } from "./fakes/google_picker.mjs";
 export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
 export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
+export { panel } from "./page_panel.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { bounded } from "./page_bound.mjs";
 export { held } from "./held.mjs";
@@ -410,7 +412,7 @@ export const look = (page, fn, arg) => page.evaluate(fn, arg);
 // a person's act made in the page, where no verb of Playwright's makes it, ending once the work it set off has
 export async function act(page, fn, arg) {
   const r = await page.evaluate(fn, arg);
-  await settled(page);
+  await settled(page.page?.() ?? page);
   return r;
 }
 

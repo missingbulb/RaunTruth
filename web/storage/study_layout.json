@@ -3,6 +3,10 @@
   "poster": "web/poster.jpg",
   "page": "web/{id}.js",
   "logic": "web/logic.js",
+  "panels": {
+    "tasks": {"module": "web/ground-truth-tasks/tasks.js", "markup": "web/ground-truth-tasks/tasks.html", "style": "web/ground-truth-tasks/tasks.css"},
+    "summary": {"module": "web/summary-box/summary.js", "markup": "web/summary-box/summary.html", "style": "web/summary-box/summary.css"}
+  },
   "python": {"paths": ["algorithm/"]},
   "algorithms": {"list": "web/algorithms.json", "metrics": "web/algorithm_metrics.json", "history": "web/development_history.json"},
   "truthActions": "web/model/gt_actions.js",

@@ -12,15 +12,16 @@ import { act, check, look, newTab, testWorld, timePasses, until } from "./world.
 
 // the page's own frame for a study, as its HTML holds it
 const FRAME = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8").match(/<template id="study-frame">[^]*?<\/template>/)[0];
-const w = await testWorld({ serves: { "/realm": { type: "text/html", body: `<!doctype html><meta charset=utf-8><title>realm</title><body><button>press</button>${FRAME}` } } });
+const w = await testWorld({ serves: { "/panel.html": { type: "text/html", body: "<p>made up</p>" }, "/realm": { type: "text/html", body: `<!doctype html><meta charset=utf-8><title>realm</title><body><button>press</button>${FRAME}` } } });
 const page = await w.device().dated().opensTabs().visits("/realm", { until: "none" });
 await look(page, async () => {
-  const { studyFiles, studyRealm } = await import("/web/sandbox/realm.js"), files = await studyFiles("/web/sandbox/inside/link.js");
+  const { studyFiles, studyRealm } = await import("/web/sandbox/realm.js"), files = await studyFiles("/web/sandbox/inside/link.js", { tasks: { module: "/web/sandbox/inside/link.js", markup: "/panel.html" } });
   // a study of this text, its parts in these places: {realm, states, said, manifest}
   window.made = (name, text, roles = ["runtime"]) => {
     const m = window[name] = { states: [], said: [], manifest: { broken: true }, patches: [] };
-    m.realm = studyRealm({ files: { ...files, files: { ...files.files, "made/up.js": text }, study: "made/up.js" }, manifest: m.manifest,
-      places: Object.fromEntries(roles.map((role) => [role, document.body])), said: (what) => m.said.push(what), takes: { "draw.patch": (p) => m.patches.push(p) },
+    m.realm = studyRealm({ files: { ...files, files: { ...files.files, "made/up.js": text }, study: "made/up.js", panels: { tasks: { ...files.panels.tasks, study: "made/up.js" } } }, manifest: m.manifest,
+      begins: (role) => (role === "runtime" ? {} : { look: { root: {}, css: "", algorithm: null }, keys: { declared: [], acting: [] } }),
+      places: Object.fromEntries(roles.map((role) => [role, document.body])), said: (what) => m.said.push(what), takes: { "draw.patch": (p) => m.patches.push(p), size() {}, controls() {} },
       changed: (state, why) => m.states.push(why ? `${state}: ${why}` : state) });
   };
   window.pressed = 0; document.querySelector("button").onclick = () => { window.pressed++; };

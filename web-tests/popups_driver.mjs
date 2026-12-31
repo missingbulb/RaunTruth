@@ -34,7 +34,7 @@ const ANCHORED = {
   "#stage-menu > .pop": "#stage-menu",
 };
 // each popup placed where the user points, or at what they hover at that moment: the sweep points at each corner
-const AT_POINT = ["#point-menu", "#tip", "#stage-pop", ".v3-palettes"];
+const AT_POINT = ["#point-menu", "#panel-menu", "#tip", "#stage-pop", ".v3-palettes"];
 // every study's page, and the popups a study's own parts hold, anchored as above, with the panel the page shows once its
 // part is up (its web-tests/popups.json)
 const STUDIES = studyDirs(REPO).map((s) => s.id);

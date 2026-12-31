@@ -98,6 +98,7 @@ import { hostLoad } from "../formats/package_host.js";
 import { SANDBOXED } from "./sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
 import { sandboxedState } from "./sandboxed_state.js";
+import { studyPanels } from "./panels.js";
 import { mayWrite } from "./view_writers.js";
 import { ended as unanswered } from "../sandbox/protocol.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
@@ -1828,7 +1829,8 @@ async function mountNow(id, read, address = false) {
   // with no slot is, and the study opens with no page code of its own
   /** @type {StudyPageModule<{}, object, GtAction, ModelDoc>} */
   let pageModule = await own.page;
-  if (!("viewState" in pageModule)) {
+  const unsaid = !("viewState" in pageModule);
+  if (unsaid) {
     console.warn(`the study's page module declares no viewState: ${manifest.page}`);
     pageModule = { viewState: {} };
   }
@@ -1874,6 +1876,8 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const asked = own.sandbox ? sandboxState() : null;
+  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api,
+    algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
@@ -1893,14 +1897,14 @@ async function mountNow(id, read, address = false) {
     const m = manifest, files = await own.sandbox;
     // the study's part in a run of its algorithm is its logic's
     let landed = Promise.resolve();
-    Object.assign(study, { starting: asked.starting, settled: () => landed,
+    Object.assign(study, { starting: asked.starting, settled: () => landed, blank: asked.blank,
       result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
         const key = algorithms.api.key;
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: run.output })), "the study's answer").then(() => {});
       } });
-    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: asked.takes,
+    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...panels.takes }, begins: panels.begins,
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
-      changed: (state) => { asked.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+      changed: (state) => { asked.turned(state); if (state !== "ready") panels.gone(); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
   }
   watched.flush();
   toolbarMenus();
@@ -1945,7 +1949,7 @@ function webOf(pageModule) {
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
-  const whole = SANDBOXED.has(m.id), logic = whole ? m.page : m.logic, sandbox = logic ? sandboxFiles(url(logic)) : null;
+  const whole = SANDBOXED.has(m.id), logic = whole ? m.page : m.logic, sandbox = logic ? sandboxFiles(url(logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }]))) : null;
   /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
   const page = whole ? /** @type {Promise<unknown>} */ (sandbox).then(() => ({ viewState: {} })) : import(url(m.page));
   const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)

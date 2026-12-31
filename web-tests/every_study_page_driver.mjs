@@ -22,6 +22,7 @@ import path from "node:path";
 import { standIn, fromScratch, startAgain, idle, frames, unsettled } from "./world.mjs";
 import { SOFTWARE_3D } from "./engine.mjs";
 import { look } from "./explore/page_look.mjs";
+import { panels } from "./page_panel.mjs";
 import { cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 import { detached, grown } from "./instruments/detached_nodes.mjs";
 import { studyDir } from "./repo_file.mjs";
@@ -102,7 +103,7 @@ const helped = () => page.evaluate(async (id) => {
       const m = W.get().model;
       return { file: JSON.stringify(sorted({ doc: G.document(m), work: G.work(m) })), at: JSON.stringify(shellForTests.tasks.current()), did: T.can("undo"),
         summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m), save: button("submit").dataset.state,
-        undone: [...document.querySelectorAll('#gt-tasks > li:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
+        undone: [...document.querySelectorAll('#gt-tasks > li[data-task]:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
     },
     // an edit just made, taken back and made again, the page then back where the run left it; none made, back there
     async back() {
@@ -166,14 +167,19 @@ const begin = async () => {
   return start;
 };
 
+// the part each panel is, where a study mounts it in the page itself
+const PART_OF = { tasks: "ground-truth-tasks", summary: "summary-box" };
+
 const CASES = {
   async parts() {
     await opened();
     // the study's own page module, the one the page loaded
-    const parts = await page.evaluate(async (id) => {
+    const own = await page.evaluate(async (id) => {
       const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
       return Object.keys((await import(at)).parts);
     }, study);
+    // and its panels, each in a frame of its own (req/shell/study/sandbox/panels)
+    const framed = Object.fromEntries(await panels(page)), parts = [...own, ...Object.keys(framed).map((k) => PART_OF[k])];
     await run(); await rest();
     const now = await look(page);
     const inside = (box) => now.controls.filter((c) => c.ids.includes(box));
@@ -182,10 +188,12 @@ const CASES = {
       const r = own?.getBoundingClientRect();
       return { shown: !!el?.checkVisibility() && !!own?.checkVisibility(), wide: r?.width ?? 0, text: el?.innerText.trim() ?? "" };
     }, box);
+    const words = async (k) => (framed[k] ? await framed[k].innerText("body") : "");
+    const usable = async (k) => (framed[k] ? framed[k].evaluate(() => [...document.querySelectorAll("button, input, select, [data-act]")].some((c) => c.checkVisibility() && !c.disabled)) : false);
     // a part is shown by the place the shell mounts it in
     const SHOWN = {
-      "summary-box": async () => { const p = await panel("#summary-box"); return p.shown && p.wide > 0 && p.text.length > "Summary".length; },
-      "ground-truth-tasks": async () => { const p = await panel("#tasks-box"); return p.shown && p.wide > 0 && inside("tasks-box").some((c) => !c.disabled && !c.ids.includes("gt-submit")); },
+      "summary-box": async () => { const p = await panel("#summary-box"); return p.shown && p.wide > 0 && p.text.length + (await words("summary")).length > "Summary".length; },
+      "ground-truth-tasks": async () => { const p = await panel("#tasks-box"); return p.shown && p.wide > 0 && (inside("tasks-box").some((c) => !c.disabled && !c.ids.includes("gt-submit")) || await usable("tasks")); },
       // the model is drawn on the image: with the markings turned off (the keys legend's 2) it is another picture,
       // looked at above the legend, whose own tile changes
       "model-view-layer": async () => {

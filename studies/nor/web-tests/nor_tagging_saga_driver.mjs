@@ -87,7 +87,7 @@ const nextOpen = async (key) => {
   return [...xs.slice(k + 1), ...xs.slice(0, Math.max(k, 0))].find((x) => !x.done)?.key ?? null;
 };
 const now = () => look(page, () => ({ cur: nor.state.cur, task: nor.state.task, sel: nor.state.sel, shell: window.shellForTests.tasks.current(), card: document.querySelector("#task-card .card")?.dataset.i,
-  rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
+  rows: [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task, back: !$("#task-back").disabled,
   steps: [...document.querySelectorAll("#gt-tasks > li.now .gt-steps button")].map((b) => b.textContent.trim()),
   step: document.querySelector('#gt-tasks > li.now .gt-steps button[aria-pressed="true"]')?.dataset.step ?? null,
@@ -95,7 +95,7 @@ const now = () => look(page, () => ({ cur: nor.state.cur, task: nor.state.task, 
   bar: [...document.querySelectorAll("#gt-bar > span")].map((b) => ({ grow: +getComputedStyle(b).flexGrow, fill: +b.style.getPropertyValue("--done") })) }));
 const numOf = (i) => look(page, (i) => nor.numOf(nor.nodeOf(i)), i);
 const linesOf = (i) => look(page, (i) => nor.linesOf(nor.nodeOf(i)), i);
-const taskKeys = () => page.$$eval("#gt-tasks > li:not([data-task=edits])", (li) => li.map((l) => l.dataset.task));
+const taskKeys = () => page.$$eval("#gt-tasks > li[data-task]:not([data-task=edits])", (li) => li.map((l) => l.dataset.task));
 
 // one of the task card's handles for a measuring line's end, dragged; escape: let go of by Escape on the way
 async function dragEnd(line, end, dx, dy, escape = false) {
@@ -260,7 +260,7 @@ try {
     const r = (e) => e.getBoundingClientRect(), d = $("#task-card .card"), crop = r(d.querySelector(".crop canvas")), up = r(d.querySelector(".verdict .up")), down = r(d.querySelector(".verdict .down"));
     const head = document.querySelector("#gt-tasks > li.now .task-head");
     return { cards: document.querySelectorAll("#tasks-box .card").length, share: crop.width / r($("#gt-tasks")).width, under: up.top >= crop.bottom - 1 && Math.abs(up.top - down.top) < 1 && down.left > up.left, big: up.width >= 60 && up.height >= 36,
-      head: !!d.querySelector(".head, .num, .state, .goto, .tag, .reset-lines"), ticks: [...document.querySelectorAll("#gt-tasks > li:not(.done) .tick")].filter((t) => t.offsetParent).length,
+      head: !!d.querySelector(".head, .num, .state, .goto, .tag, .reset-lines"), ticks: [...document.querySelectorAll("#gt-tasks > li[data-task]:not(.done) .tick")].filter((t) => t.offsetParent).length,
       cog: !!head.querySelector("#card-menu summary svg") && !$("#card-menu summary").textContent.trim() && !$("#card-menu").open,
       skip: head.contains($("#task-skip")) && /skip/i.test($("#task-skip").textContent), back: head.contains($("#task-back")) && /back/i.test($("#task-back").textContent),
       hints: [...head.querySelectorAll("#task-skip kbd, #task-back kbd")].filter((k) => k.checkVisibility()).length,
@@ -565,7 +565,7 @@ try {
   await act(page, () => { for (let k = 0; k < 20 && nor.state.task === "missed"; k++) $("#area-ok").click(); });
   s = await now();
   check(s.task === "submit" && s.checked === 16 && s.bar.every((b) => b.fill === 1) && await colour() === "done", "every task done: Submit, its button green", [s, await colour()]);
-  check(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 16 && l.every((x) => x.classList.contains("done"))), "every tile's row is done");
+  check(await page.$$eval('#gt-tasks > li[data-task]:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 16 && l.every((x) => x.classList.contains("done"))), "every tile's row is done");
   check(await crumbs() === "Load image › Run algorithm › Review all items › Upload | ", "every step is done", await crumbs());
 
   chapter("another device takes the work up");

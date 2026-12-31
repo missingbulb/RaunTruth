@@ -23,7 +23,9 @@ async function read(path) {
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.text();
 }
-const LIBRARY = pathOf("inside/library.js");
+const LIBRARY = pathOf("inside/library.js"), PANEL = pathOf("inside/panel.js");
+// what a panel looks like the page by, in the order the page has them, and what being alone in a frame changes
+const SHEETS = ["../base/tokens.css", "../base/base.css", "../shell/shell.css", "../study/analysis/analysis.css", "inside/panel.css"];
 
 /**
  * All that a study's frames start from
@@ -32,14 +34,22 @@ const LIBRARY = pathOf("inside/library.js");
  * @property {string} logic    the first script of the logic's worker
  * @property {Record<string, string>} files  every module's text, by its path
  * @property {string} study    the path of the study's own
+ * @property {Partial<Record<Role, { study: string, markup: string, sheets: readonly string[] }>>} panels  each panel's module, by its path, and what it is drawn with
  */
-// the files of the study whose module is at this address, and the sandbox's own
-/** @param {string} module @returns {Promise<StudyFiles>} */
-export async function studyFiles(module) {
-  const study = pathOf(module);
-  const own = ["inside/link.js", "inside/logic_boot.js"].map((name) => read(pathOf(name)));
-  const [files, link, logic] = await work.during(Promise.all([moduleTexts([LIBRARY, study], read), ...own]), "the study's code");
-  return { link, logic, files, study };
+/** @typedef {{ module: string, markup: string, style?: string }} PanelFiles where a panel's files are */
+// the files of the study whose module and panels are at these addresses, and the sandbox's own
+/** @param {string} module @param {Partial<Record<Role, PanelFiles>>} [panels] @returns {Promise<StudyFiles>} */
+export async function studyFiles(module, panels = {}) {
+  const study = pathOf(module), named = /** @type {[Role, PanelFiles][]} */ (Object.entries(panels));
+  const texts = (/** @type {readonly string[]} */ addresses) => Promise.all(addresses.map((address) => read(pathOf(address))));
+  const [files, [link, logic], sheets, drawn] = await work.during(Promise.all([
+    moduleTexts([LIBRARY, study, ...(named.length ? [PANEL] : []), ...named.map(([, p]) => pathOf(p.module))], read),
+    texts(["inside/link.js", "inside/logic_boot.js"]), texts(named.length ? SHEETS : []),
+    Promise.all(named.map(([, p]) => texts([p.markup, ...(p.style ? [p.style] : [])])))]), "the study's code");
+  return { link, logic, files, study, panels: Object.fromEntries(named.map(([role, p], i) => {
+    const [markup, ...own] = drawn[i];
+    return [role, { study: pathOf(p.module), markup, sheets: [...sheets, ...own] }];
+  })) };
 }
 
 // a copy of the frame the page's HTML holds, not yet on the page
@@ -61,8 +71,9 @@ export function studyFrame() {
  * @param {(what: string, wrong: Wrong) => void} [study.said]  told what the study did wrong, whole, and as a log may say it
  * @param {Readonly<Record<string, (p: never, role: Role) => unknown>>} [study.takes]  what each kind of its messages does,
  *   but those of its coming and going; one that refuses it (plain_data.js) has it dropped
+ * @param {(role: Role) => object} [study.begins]  what else a part begins with
  */
-export function studyRealm({ files, manifest, places, changed = () => {}, said = () => {}, takes = {} }) {
+export function studyRealm({ files, manifest, places, changed = () => {}, said = () => {}, takes = {}, begins = () => ({}) }) {
   /** @type {RealmNow} */
   const now = { state: "left", dropped: 0, faults: 0 };
   /** @type {(() => void)[]} what takes each thing under way down */
@@ -117,7 +128,7 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
         if (greeted || as !== role) return dropped(WHY.UNKNOWN, "another hello");
         greeted = true; silent();
         if (v !== VERSION) return stop(`version ${v}`);
-        to.ask("start", { manifest }).then(() => { starting(); ok(); }, (/** @type {Error & Partial<Refusal>} */ e) => {
+        to.ask("start", { manifest, ...begins(role) }).then(() => { starting(); ok(); }, (/** @type {Error & Partial<Refusal>} */ e) => {
           if (parts[role] !== to) return;
           failed(e, "start"); stop("failed");
         });
@@ -134,7 +145,8 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     open.push(() => { delete parts[role]; to.tell("leave"); to.close(); silent(); starting(); busy?.(); frame.remove(); });
     // the frame within holds the study; what it is handed first is all it takes from a window
     frame.addEventListener("load", () => {
-      const handed = { link: files.link, files: files.files, entry: LIBRARY, study: files.study, start: { role } };
+      const { study, ...drawn } = files.panels?.[role] ?? { study: files.study };
+      const handed = { link: files.link, files: files.files, entry: role === "runtime" ? LIBRARY : PANEL, study, start: { role, ...drawn } };
       const within = /** @type {Window} */ (frame.contentWindow)[0];
       within.postMessage(role === "runtime" ? { ...handed, logic: files.logic } : handed, "*", [port2]);
     }, { once: true });
@@ -161,9 +173,14 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     // time
     /** @param {Role} role @param {string} kind @param {unknown} p @returns {Promise<unknown>} */
     ask: async (role, kind, p) => { const to = parts[role]; if (!to) throw ended("left"); return to.ask(kind, p); },
-    // a part told something of protocol.js; nothing where it is not there
+    // a part told something of protocol.js; nothing where it is not there. What it says it is done with is the page's
+    // work until then
     /** @param {Role} role @param {string} kind @param {unknown} p */
-    tell(role, kind, p) { parts[role]?.tell(kind, p); },
+    tell(role, kind, p) {
+      const to = parts[role];
+      if (!KINDS[kind].answer) return to?.tell(kind, p);
+      if (to) work.during(to.ask(kind, p).catch((e) => failed(e, kind)), `the study's ${role} taking ${kind}`);
+    },
     // an answer that failed, or that the page could not take, told as the study's
     failed,
     // the study started again, from the files it had

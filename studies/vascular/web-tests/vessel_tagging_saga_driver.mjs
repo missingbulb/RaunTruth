@@ -114,9 +114,9 @@ const brightnessNow = () => look(page, () => {
   for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
   return s / (d.length / 4);
 });
-const rows = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
+const rows = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")].map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
 // the rows listed: walked by areas, the open area's alone, then Upload
-const listed = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].filter((li) => li.getClientRects().length).map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
+const listed = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")].filter((li) => li.getClientRects().length).map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
 // the panels floating over the view as it was last read, in the canvas's own pixels: a point under one is not clickable
 let covers = [];
 const shown = async () => {
