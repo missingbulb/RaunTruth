@@ -28,6 +28,9 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
    services/ (engines, downloads)  <-- only the study's page module (studies/<id>/web/<id>.js) starts them
 ```
 
+A study with `"page": false` in its `study.json` has no page module and no parts on the page: its `web/logic.js` draws
+the layers over the image and its panels' modules draw the rest, all in the sandbox.
+
 1. **The model changes in one way only**: a part calls `gt.act(action)`; the model layer's `run` returns a new
    model; the shell's log keeps it. Nothing ever edits a model in place. In a study with a `web/logic.js`, `run` runs in
    the sandbox, so `gt.act` answers with a promise: await it before reading what it made.

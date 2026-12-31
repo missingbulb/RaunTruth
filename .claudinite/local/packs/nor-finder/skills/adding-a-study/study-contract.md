@@ -45,6 +45,11 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   Such a panel is not a part of the page module: its module, at its fixed place, exports `watches` and
   `mount(shell)`, and what it may ask of the page is the `shell` it is handed (`web/sandbox/inside/panel.js`).
   Its frame cuts off a popup of its own: use `shell.menu` and `data-help`, which the page draws.
+- `"page": false` — a study all of whose page code runs in the sandbox: no page module, only `web/logic.js` and its
+  `panels`; where it is left out, the page loads `web/<id>.js` (`req/shell/study/sandbox`).
+- `keeps` — optional, what such a study keeps in the browser through the shell (`web/study/study_contract.d.ts`):
+  `settings`, the key of a panel's own settings, begun with the study's id, and the words Settings lists it by;
+  `toggles`, its words for the Model menu's toggles kept; `old`, keys it kept before, deleted as it opens.
 - `files` — `from`, the places it opens images from (`local`, this computer, `store`, the storage system its root is in, or both:
   `req/shell/load/from`), what Load accepts, and the text the empty view shows.
 - `root` — optional, the link of the study's Google Drive root folder, the only folder the repo names. Who may read it is Drive's sharing, members only until the study is shared by link (`web/shell/members.js`). The one study file

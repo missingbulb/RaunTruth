@@ -3,6 +3,7 @@
 // acts. A study hands over only its handlers and the states its actions wait on.
 import { el, setHTML, nodeOf } from "../base/dom.js";
 /** @import { Markup } from "../base/dom.js" */
+import { work } from "../base/pending.js";
 import { owning } from "../base/redrawn.js";
 import { CAP, CAP_SHADES, WIDE_CAP, capBody } from "./key_caps.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
@@ -52,7 +53,7 @@ const shown = (/** @type {HTMLElement | null} */ el) => !!el && !(/** @type {HTM
 
 // Where a study's panels run in frames of their own, what of its declared actions is in them, by id: whether a control
 // can be pressed there and is on, and doing one there
-/** @typedef {{ shown(id: string): boolean, on(id: string): boolean, act(id: string, phase: ActionPhase): void }} Framed */
+/** @typedef {{ shown(id: string): boolean, on(id: string): boolean, act(id: string, phase: ActionPhase): void, done(): Promise<unknown> | null }} Framed done: once what the last of them began is, null with none under way */
 
 // legend: the element the rows go into, top to bottom as on a keyboard: a study's own rows as chips, Esc's keycap, the
 // channels', the views' (their picture on top, their label on the front edge), and Shift's; acted(id) hears each action taken by its key
@@ -77,6 +78,17 @@ export function actions(legend, acted = () => {}) {
   let framed = /** @type {Framed | null} */ (null), painted = () => {};
   // the actions a key would do, as last painted
   let able = /** @type {Action[]} */ ([]);
+  // the study's keys pressed while what another began in its frames is under way, each to act, or not, on what that leaves
+  // (req/shell/image/keys)
+  /** @type {{ a: Action, e: KeyboardEvent }[]} */
+  let next = [];
+  async function inTurn() {
+    for (const mine = next; next === mine && next.length;) {
+      await framed?.done();
+      const one = next === mine ? next.shift() : null;
+      if (one && !busy() && one.a.active()) { act(one.a, "press", one.e); paint(); }
+    }
+  }
   // a declared condition, "name" or "!name", over the states reported
   const holds = (/** @type {string} */ c) => (c[0] === "!" ? !state[c.slice(1)] : !!state[c]);
   // every action says whether it is a state of the view, listed in the legend, or not, its key only on its control
@@ -170,6 +182,13 @@ export function actions(legend, acted = () => {}) {
   addEventListener("keydown", (e) => {
     const t = e.target instanceof Element ? e.target : null;
     if (!t?.closest(FIELD)) down.add(e.code);
+    const late = framed?.done() && !e.repeat && !busy() && !t?.closest(FIELD) && list.find((x) => Number.isFinite(x.order) && !!x.spec.control && x.spec.kind === "press" && x.spec.wired !== false && x.keys.some((k) => matches(k, e)));
+    if (late) {
+      e.preventDefault();
+      next.push({ a: late, e });
+      if (next.length === 1) work.during(inTurn(), "the keys waiting their turn");
+      return paint();
+    }
     const a = !e.isComposing && e.keyCode !== 229 && list.find((x) => x.spec.wired !== false && x.keys.some((k) => matches(k, e)) && x.active());
     if (a && !e.repeat && !busy() && !(t?.closest(FIELD) && !(a.spec.inField && t.closest(a.spec.inField)))
       && !(a.spec.ownControl && t !== document.body && t?.closest("button, a[href], summary, [role=button]"))) {
@@ -190,6 +209,7 @@ export function actions(legend, acted = () => {}) {
     paint();
   });
 
+  const keysOf = (/** @type {Pick<Action, "spec" | "keys">} */ { spec, keys }) => keys.map(({ code, mods }) => ({ code, mods, field: spec.inField ?? null, own: !!spec.ownControl }));
   return {
     // a viewer's own action, its handler with it, below every study's, until signal ends it
     add: /** @type {(spec: ViewerActionSpec, signal?: AbortSignal) => Action | void} */ ((spec, signal) => add(spec, Infinity, signal)),
@@ -220,11 +240,11 @@ export function actions(legend, acted = () => {}) {
     // the study's panels in frames of their own (req/shell/study/sandbox/panels), null for none: what of its actions is in
     // them, and fn told each time a key may act that did not, or no more
     /** @param {Framed | null} at @param {() => void} [fn] */
-    inFrames(at, fn = () => {}) { framed = at; painted = fn; },
+    inFrames(at, fn = () => {}) { framed = at; painted = fn; next = []; },
     // the study's actions on a control, each with its key as a control wears it, and the keys that act now, as last painted
     declared: () => list.filter((a) => Number.isFinite(a.order) && a.spec.control)
-      .map(({ spec }) => ({ id: spec.id, control: /** @type {string} */ (spec.control), hint: spec.hint || hintOf(spec.keys), shortcut: shortcutOf(spec) })),
-    acting: () => able.filter((a) => a.spec.wired !== false).flatMap((a) => a.keys.map(({ code, mods }) => ({ code, mods, field: a.spec.inField ?? null, own: !!a.spec.ownControl }))),
+      .map(({ spec, keys }) => ({ id: spec.id, keys: keysOf({ spec, keys }), control: /** @type {string} */ (spec.control), hint: spec.hint || hintOf(spec.keys), shortcut: shortcutOf(spec) })),
+    acting: () => able.filter((a) => a.spec.wired !== false).flatMap(keysOf),
     // fn(holds) as the states the study reports change, holds(c) over them as a declared condition reads
     /** @param {(holds: (c: string) => boolean) => void} fn */
     states(fn) { hearing.push(fn); },
