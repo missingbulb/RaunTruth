@@ -1588,6 +1588,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
   </details>
 
+- `req/shell/dropbox/checksums` The study index keeps the SHA-256 of each image the page has read, where the store gives none.
+  <details>
+
+  Set by the owner on 2026-12-30. An image's address, its marks and its model go by its SHA-256, which Dropbox
+  does not say. Study Setup writes it in the study index when it reads an image to make its preview, and when it
+  reads a model saved since its image last changed, which names it; it stays there while the file is unchanged,
+  for a device that read none of them too. An image nobody has read has no address yet. Test:
+  `web-tests/test_dropbox_setup_saga.py`.
+  </details>
+
 - `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
   <details>
 
@@ -1596,6 +1606,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
   alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
   (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/pictures` A photo in Dropbox shows Dropbox's small picture of it, where a photo in Drive shows Drive's.
+  <details>
+
+  Set by the owner on 2026-12-30: asked for the images in view and the next 10, more as the list scrolls, in a
+  folder's list and in Study Setup's Images & Models, each once a visit. A TIFF's comes from its folder's
+  previews file, as in Drive (`req/shell/drive/previews`). Test: `web-tests/test_dropbox_setup_saga.py`,
+  `studies/viewer/web-tests/test_dropbox_link.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.

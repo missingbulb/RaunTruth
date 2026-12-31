@@ -41,6 +41,7 @@ export type StoreFile = { name: string; bytes: ArrayBuffer; folder?: undefined }
 export type StoreFolderLink = { folder: true; id: string; name: string };
 export type OnStart = (name: string) => void;
 export type OnChunk = (buffer: ArrayBuffer, got: number, total: number | null) => void;
+/** preview: what picture() is asked with for the small picture the store has of a file, null where it has none */
 export type ListedFile = { id: string; name: string; folder: boolean; size: number | null; created: Date | null; preview: string | null; sha: string | null };
 /** check: what a store that gives no SHA-256 says of the contents instead (contents_check.js); sha is then what the page itself has worked
  * out of them on this device, null where it has not read them */
@@ -103,8 +104,9 @@ export type StoreWords = {
   hint(signed: boolean): string; placeholder: string; folderLink: string; notLink: string; unready: string; noKey: string;
   throttling: string; throttled: string; signedOut: string; notPicked: string;
 };
-/** Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
+/** fixes: whether the page may change sharing there itself. Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
 export type StoreSharing = {
+  fixes: boolean;
   link(kind: "file" | "folder", id: string): string; check: string; open: string; refused: string;
   general: { link: { name: string; view: string; edit: string; viewer: string; editor: string }; named: { name: string; says: string } };
   pictures: Record<"link" | "named" | "editor", string[]>;
@@ -174,6 +176,9 @@ export interface StoreSystem {
   all(id: string, options?: { pictures?: boolean; fresh?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
   named(folder: string, names: readonly string[], options?: { fresh?: boolean }): Pending<ReadOutcome<NamedEntry[]>>;
   namedIn(asks: readonly NamedAsk[], ids?: readonly string[]): Pending<ReadOutcome<NamedIn>>;
+  /** the address of the small picture of a file whose listing gave this preview, which the page may show for as long as it is open; null where the store gives none now, which
+   * only leaves the image without one */
+  picture(preview: string): Promise<string | null>;
   readable(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
   name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;

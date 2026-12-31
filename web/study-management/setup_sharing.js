@@ -137,6 +137,8 @@ export function sharingPanel(ctx) {
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {string | null} */ who = null, epoch = 0, shownOn = false,
     /** @type {{ stage: Stage, items: SharedItem[] } | null} */ last = null, /** @type {Correction | null} */ asked = null, /** @type {Set<string>} */ refused = new Set();
   const offline = () => root.classList.contains("offline");
+  /** @param {Correction} c a change the store does not let this page make */
+  const barred = (c) => c.how !== "ask" && (!remote.sharing.fixes || refused.has(c.key));
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
@@ -252,7 +254,7 @@ export function sharingPanel(ctx) {
   // an item's row: its name, who may open it, and at its end OK, or the one button that puts it right; under it what is to change
   /** @param {SharedItem} it @param {readonly Correction[]} fixes */
   function row(it, fixes) {
-    const next = fixes.find((c) => c.how !== "ask" && !refused.has(c.key)), name = it.label.replace(/^The /, "");
+    const next = fixes.find((c) => c.how !== "ask" && !barred(c)), name = it.label.replace(/^The /, "");
     const href = remote.sharing.link(/** @type {"file" | "folder"} */ (it.kind === "root" || it.kind === "data" ? "folder" : "file"), it.id);
     let end = el("span", { className: "sharing-ok", textContent: `${MARK} OK` });
     if (next) {
@@ -269,7 +271,7 @@ export function sharingPanel(ctx) {
     const [src, alt] = remote.sharing.pictures[/** @type {keyof StoreSharing["pictures"]} */ (c.picture)] || [];
     const body = el("div", { className: "sharing-body" });
     body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
-      refused.has(c.key) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
+      barred(c) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
       src && el("img", { src, alt, width: "280", height: "150" })].filter(Boolean)));
     return el("div", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" },
       el("summary", {}, el("span", { className: "sharing-change", textContent: c.change })), body));

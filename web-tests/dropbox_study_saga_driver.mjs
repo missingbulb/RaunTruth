@@ -59,6 +59,12 @@ const handsIn = async () => {
 };
 const said = async () => { await page.waitForFunction(() => /Updated|not updated/.test($("#gt-msg").textContent)); return page.textContent("#gt-msg"); };
 const uploads = () => w.dropbox.calls().filter((c) => c.route === "files/upload" && c.status === 200 && /_model\.json$/.test(c.arg.path));
+// the page over the study and its image, the user menu and the study switcher apart
+const wrong = await look(page, () => [...document.querySelectorAll("body *")].filter((e) => e.checkVisibility() && !e.closest("#user-menu, #study-list"))
+  .flatMap((e) => [...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent), e.getAttribute("aria-label") ?? "", e.dataset?.help ?? "",
+    e.matches('use[href="#remote-logo"]') ? "Google Drive's logo" : ""]).filter((t) => /Google|\bDrive\b/.test(t)));
+check(!wrong.length, "nothing on the study's page names Google or shows its logo", wrong);
+check(!w.driveCalls().some((c) => c.id === scan.id || c.parent === data.id), "and Google is asked nothing of the image");
 await handsIn();
 const first = await said();
 check(/^Updated/.test(first) && uploads().length === 1 && !/Drive|Google/.test(first), "the model handed in is saved beside its image in Dropbox", first + JSON.stringify(uploads().map((c) => c.arg)));
@@ -71,6 +77,7 @@ await expecting(/401/, async () => { await pressDrive(page); await asksToConnect
 const expired = await dialog(page);
 check(expired.title === "Dropbox connection expired" && expired.go === "Reconnect Dropbox" && expired.aside === "Disconnect Dropbox", "a connection run out is asked for again", JSON.stringify(expired));
 await shot(page, shots, "expired");
+check(await look(page, () => ["teststudy"].every((id) => document.querySelector(`#study-list a[data-id="${id}"]`))), "with the connection run out, the switcher still lists the study");
 await page.click("#connect-store");
 await until(page, () => !document.querySelector("#connect-dlg").open);
 await idle(page);

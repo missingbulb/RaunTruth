@@ -830,6 +830,7 @@ export const drive = (() => {
     },
     // where a person changes an item's sharing in the store themselves, and the words and pictures of doing it there
     sharing: {
+      fixes: true,
       link: (/** @type {"file" | "folder"} */ kind, /** @type {string} */ id) => (kind === "file" ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/view?usp=sharing`
         : `https://drive.google.com/drive/folders/${encodeURIComponent(id)}?usp=sharing`),
       // what Drive calls who may open an item beyond the people named on it
@@ -852,6 +853,8 @@ export const drive = (() => {
     file: answering("store read file", file), guessed: answering("store read guessed", guessed), head: answering("store read head", head),
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
     named: answering("store read named", named), namedIn: answering("store read namedIn", namedIn), readable: answering("store read readable", readable),
+    // a listing gives the picture's own address
+    picture: async (/** @type {string} */ preview) => preview,
     name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
     revisions: answering("store read revisions", revisions), revision: answering("store read revision", revision),
     permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),

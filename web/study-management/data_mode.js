@@ -31,6 +31,7 @@ import { detailPane } from "./detail_pane.js";
 import { tagDialog } from "./tag_dialog.js";
 import { setupBatch } from "./setup_batch.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading } from "./model_summary.js";
+import { parseModel } from "../models/model_file.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -188,6 +189,21 @@ export function dataMode(ctx) {
   const asStarted = asLoaded(["#data-msg", "#data-index", "#images-rows", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
+  // the SHA-256 of files whose store gives none, by id, as the study index holds it or as this page found it reading them; it holds
+  // while the file is unchanged (req/shell/dropbox/checksums)
+  /** @type {Map<string, { sha: string, modified: string | null }>} */
+  const contents = new Map();
+  let found = false, cutShort = false;
+  /** @param {FolderFile[]} files */
+  const known = (files) => { for (const f of files) { const c = f.sha ? null : contents.get(f.id); if (c && c.modified === f.modified) f.sha = c.sha; } return files; };
+  /** @param {FolderFile} f @param {unknown} sha */
+  const learnSha = (f, sha) => {
+    if (f.sha || typeof sha !== "string") return;
+    f.sha = sha; contents.set(f.id, { sha, modified: f.modified }); found = true;
+  };
+  // the index written again with what was found of the images since it was last written
+  /** @param {number} of */
+  const indexFound = async (of) => { if (!found || of !== epoch) return; found = false; await index(of, cutShort); await learnShas(of); };
   // every folder under the study's own, listed with every file in it; once per study
   function load() {
     if (loaded) return loaded;
@@ -227,6 +243,7 @@ export function dataMode(ctx) {
         return listing.get(id);
       };
       const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
+      for (const i of held.values()) if (i.sha) contents.set(i.id, { sha: i.sha, modified: i.modified });
       for (const id of roots) ask(id);
       for (const i of held.values()) if (i.folder) ask(i.folder);
       // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings, after
@@ -244,7 +261,7 @@ export function dataMode(ctx) {
         if (nodes.has(at.id)) continue;
         const { all, error } = await /** @type {Promise<{ all: FolderFile[], error?: string }>} */ (ask(at.id, true));
         if (of !== epoch) return;
-        const pairs = described(at.id, all, held);
+        const pairs = described(at.id, known(all), held);
         /** @type {FolderNode} */
         const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: error || null, files: all.filter((f) => !f.folder),
           folders: all.filter((f) => f.folder && !pairs.has(f.id)).map((f) => f.id), access: null };
@@ -252,7 +269,7 @@ export function dataMode(ctx) {
         for (const f of all) if (f.folder && !pairs.has(f.id)) { queue.push({ id: f.id, parent: at.id, name: f.name }); ask(f.id); }
       }
       // whether the walk stopped at the cap with folders still unlisted, taken before the cellSens pairs leave nodes
-      const cut = queue.some((q) => !nodes.has(q.id));
+      const cut = cutShort = queue.some((q) => !nodes.has(q.id));
       // a listing asked for a folder the walk did not reach ends before the page goes on
       await Promise.all(listing.values());
       if (of !== epoch) return;
@@ -273,6 +290,7 @@ export function dataMode(ctx) {
       ctx.setup?.imagesRead();
       await index(of, cut);
       await catchUp(of);
+      await indexFound(of);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
@@ -545,7 +563,7 @@ export function dataMode(ctx) {
   /** @param {Previews | null} pv @param {FolderFile} f */
   async function pictureOf(pv, f) {
     const e = pv?.entry(f.name, f.sha);
-    let src = previewedHere(f.name) ? null : f.preview;
+    let src = !e && !previewedHere(f.name) && f.preview ? await remote.picture(f.preview) : null;
     if (e) try { src = await /** @type {Previews} */ (pv).picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
     return src || null;
   }
@@ -750,7 +768,7 @@ export function dataMode(ctx) {
     const all = /** @type {FolderFile[]} */ (await remote.all(n.id, { pictures: true }).settle("data.relist", {
       ok: ({ value }) => value,
       missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
-    n.files = all.filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
+    n.files = known(all).filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
   }
   // Update previews: the previews of the images with none up to date, and the model summary brought up to date with the models saved since
   // (req/shell/data/update-previews, req/shell/extractions/summary)
@@ -791,7 +809,9 @@ export function dataMode(ctx) {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
             const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
-            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
+            const sha256 = await ctx.sha256(storedPart(got.bytes));
+            learnSha(s.f, sha256);
+            made.push({ name: s.f.name, sha256, ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
@@ -830,6 +850,7 @@ export function dataMode(ctx) {
         if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
         pressing.delete(id);
         draw();
+        await indexFound(epoch);
         if (tried !== false) tell(parts.join(", ") + ".");
       } catch (e) {
         tell(/** @type {Error} */ (e).message || String(e), true);
@@ -868,7 +889,12 @@ export function dataMode(ctx) {
       const got = await remote.file(s2.model.id, modelName(s2.f.name)).settle("data.model", {
         ok: ({ value }) => value,
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-      try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, read: reading }); }
+      const text = new TextDecoder().decode(got.bytes);
+      try {
+        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read: reading });
+        // the model says which image it was made on, the one there now unless that changed since
+        if ((s2.f.modified ?? "") <= (s2.model.modified ?? "")) learnSha(s2.f, parseModel(text)?.image?.sha256);
+      }
       catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });

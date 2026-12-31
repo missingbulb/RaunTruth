@@ -100,6 +100,8 @@ const answering = (what, fn) => (...a) => new Pending(work.during(Promise.resolv
 const saving = (what, fn) => (...a) => new Pending(work.during(Promise.resolve().then(() => fn(...a)).then((v) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (ok(v))),
   (e) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (met(e)))), "dropbox " + what));
 
+// what Dropbox draws a small picture of, up to this many bytes; a TIFF is pictured from its folder's previews file, as on every store
+const PICTURED = /\.(jpe?g|png|gif|webp|ppm|bmp)$/i, PICTURED_MOST = 20 * 1024 * 1024;
 const SUMS = "rauntruth-dropbox-sums", PLACES = "rauntruth-dropbox-places";
 /** @param {string} id */
 const isLink = (id) => id.startsWith("https://");
@@ -411,16 +413,31 @@ function dropboxOn(connection) {
   // how far a file had come, and what Dropbox says of its contents
   /** @param {Entry} e */
   const seen = (e) => ({ sha: e.content_hash ? sums.get(e.content_hash) ?? null : null, check: blocksCheck(e.content_hash), version: null, head: e.rev ?? null });
+  /** @param {Entry} e the file as it is now, by its id and revision */
+  const previewOf = (e) => (!isFolder(e) && PICTURED.test(e.name) && (e.size ?? 0) <= PICTURED_MOST ? `${e.id} ${e.rev}` : null);
+  /** @type {Map<string, Promise<string>>} */
+  const drawn = new Map();
+  /** @param {string} preview @returns {Promise<string>} */
+  function picture(preview) {
+    const had = drawn.get(preview);
+    if (had) return had;
+    const id = preview.slice(0, preview.lastIndexOf(" ")), of = { kind: /** @type {const} */ ("picture"), id }, as = { format: "jpeg", size: "w256h256" };
+    const asking = fewReads(() => reached(id, (own) => call("files/get_thumbnail_v2", { resource: { ".tag": "path", path: own }, ...as }, of),
+      (at) => call("files/get_thumbnail_v2", { resource: { ".tag": "link", url: at.link, path: at.path }, ...as }, of))).then(async (r) => URL.createObjectURL(await r.blob()));
+    drawn.set(preview, asking);
+    asking.catch(() => drawn.delete(preview));
+    return asking;
+  }
   /** @param {string} id @param {string} accept @param {{ fresh?: boolean }} [o] @returns {Promise<ListedFile[]>} */
   async function list(id, accept, { fresh } = {}) {
     const opens = accepts(accept), all = await entries(id, fresh), images = all.filter((e) => !isFolder(e) && opens(e.name));
     const pairs = new Set(images.filter((e) => isVsi(e.name)).map((e) => `_${e.name.replace(/\.vsi$/i, "")}_`));
     return [...all.filter((e) => isFolder(e) && !pairs.has(e.name)), ...images].map((e) => ({ id: e.id, name: e.name, folder: isFolder(e),
-      size: isVsi(e.name) ? null : e.size ?? null, created: e.server_modified ? new Date(e.server_modified) : null, preview: null, sha: seen(e).sha }))
+      size: isVsi(e.name) ? null : e.size ?? null, created: e.server_modified ? new Date(e.server_modified) : null, preview: previewOf(e), sha: seen(e).sha }))
       .sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name));
   }
   /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<StoreItem[]>} */
-  const all = async (id, { fresh } = {}) => (await entries(id, fresh)).map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), size: e.size ?? null, modified: e.server_modified ?? null, properties: {}, preview: null, ...seen(e) }));
+  const all = async (id, { fresh } = {}) => (await entries(id, fresh)).map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), size: e.size ?? null, modified: e.server_modified ?? null, properties: {}, preview: previewOf(e), ...seen(e) }));
   /** @param {string} folder @param {readonly string[]} wanted @param {{ fresh?: boolean }} [o] @returns {Promise<NamedEntry[]>} */
   const named = async (folder, wanted, { fresh } = {}) => (await entries(folder, fresh)).filter((e) => wanted.includes(e.name))
     .map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), modified: e.server_modified ?? null, by: null, ...seen(e) }));
@@ -507,7 +524,8 @@ function dropboxOn(connection) {
       const e = await oneWrite(() => reached(id, (own) => asked("files/upload", { path: own, mode, mute: true }, { kind: "write", id }, { body: blob }), async () => { throw linkOnly(); }));
       return { ...await wrote(e, blob), over: !!over };
     }),
-    share: answering("share", async () => { throw refused(409, "no_permission/", "sharing"); }),
+    // the link of a study's folder opens what is in it, so a file there needs no link of its own
+    share: answering("share", async (/** @type {string} */ id) => { if (!isLink(id) && linkOver(id)) return; throw refused(409, "no_permission/", "sharing"); }),
     unshare: answering("unshare", async () => { throw refused(409, "no_permission/", "sharing"); }),
     trash: answering("trash", async (/** @type {string} */ id) => {
       await oneWrite(() => reached(id, (own) => asked("files/delete_v2", { path: own }, { kind: "trash", id }), async () => { throw linkOnly(); }));
@@ -532,6 +550,7 @@ function dropboxOn(connection) {
       throttling: THROTTLING, throttled: THROTTLING + ". Try again in a minute.", signedOut: "your Dropbox is not connected", notPicked: "",
     },
     sharing: {
+      fixes: false,
       link: (_kind, id) => (isLink(id) ? id : linkOver(id) ?? "https://www.dropbox.com/home"), check: "Check its sharing in Dropbox", open: "Open its sharing in Dropbox",
       refused: "This site does not change sharing in Dropbox: change it there, with the link above.",
       general: { link: { name: "Anyone with this link", view: "Anyone with this link can view", edit: "Anyone with this link can edit", viewer: "Can view", editor: "Can edit" },
@@ -553,7 +572,11 @@ function dropboxOn(connection) {
     locate(src) { const link = linkOver(src.id); return { source: KIND, dropbox_id: src.id, ...(link ? { url: link } : {}) }; },
     file: answering("file", file), guessed: answering("guessed", guessed), head: answering("head", head), checksum: answering("checksum", checksum),
     revisions: answering("revisions", revisions), revision: answering("revision", revision), list: answering("list", list), all: answering("all", all),
-    named: answering("named", named), namedIn: answering("namedIn", namedIn), readable: answering("readable", readable),
+    named: answering("named", named), namedIn: answering("namedIn", namedIn), readable: answering("readable", readable), picture: (preview) => work.during(picture(preview).catch((e) => {
+      const o = classify(e);
+      if (o.kind !== "unknown" || o.why === "failed") console.warn("a small picture was not read:", o.message);
+      return null;
+    }), "dropbox picture"),
     name: answering("name", name), names: answering("names", namesOf), parent: answering("parent", parent),
     permissions: answering("permissions", permissions), publicly: answering("publicly", publicly), canWrite: answering("canWrite", canWrite), writer,
   };

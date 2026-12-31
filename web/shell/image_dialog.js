@@ -392,8 +392,8 @@ export function imageDialog(shell) {
       try { [map, marks, models] = await Promise.all([truth.status(), truth.marks(), modelsOf(items, folder)]); } catch (e) { console.warn("extractions not read:", e); return; }
       if (asked !== listing) return;
       for (const f of items) {
-        if (!cards.card(f.id) || f.folder || !f.sha) continue;
-        const g = standing(map, marks, f.name, f.sha), found = models?.get(f.id);
+        if (!cards.card(f.id) || f.folder) continue;
+        const g = f.sha ? standing(map, marks, f.name, f.sha) : null, found = models?.get(f.id);
         if (g?.needed) cards.mark(f.id, { wanted: true });
         if (!found && !g?.locked && !g?.saved) continue;
         const when = found?.modified ? agoWords(Date.parse(found.modified)) : "";
@@ -433,8 +433,8 @@ export function imageDialog(shell) {
       lastLink: () => readJSON(REMOTE_LINK, ""),
       keepLink: (/** @type {string} */ link) => writeJSON(REMOTE_LINK, link),
     });
-    // each image's thumbnail: the one saved when it was last opened here, else the study's ready-made one,
-    // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the remote store,
+    // each image's thumbnail: the one saved when it was last opened here, else the store's small picture or the study's ready-made one,
+    // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the store's files,
     // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. Progress
     // shows beside the checkbox and in the status bar.
     const thumbs = (() => {
@@ -469,14 +469,21 @@ export function imageDialog(shell) {
         frame = 0;
         for (const want = wanted(); running < AT_ONCE && want.length; ) {
           const r = /** @type {ThumbRow} */ (want.shift()), signal = ctl.signal;
-          r.asked = true; running++; asked++;
+          // the note counts what the page fetches itself, not what the store pictures
+          const told = r.f.preview ? 0 : 1;
+          r.asked = true; running++; asked += told;
           work.during(job(r, signal), "a thumbnail").catch((e) => { if (e.throttled) throttle(); })
-            .finally(() => { if (signal.aborted) return; r.done = true; running--; done++; tell(); next(); });
+            .finally(() => { if (signal.aborted) return; r.done = true; running--; done += told; tell(); next(); });
         }
         tell();
       };
       /** @type {(r: ThumbRow, signal: AbortSignal) => Promise<void>} */
       const job = async (r, signal) => {
+        if (r.f.preview) {
+          const url = await remote.picture(r.f.preview);
+          if (url && !signal.aborted) put(/** @type {Element} */ (r.row.querySelector(".pic")), url);
+          return;
+        }
         const res = await fetch(`${dir}${r.f.id}.jpg`, { signal }), b = res.ok ? await res.blob() : null;
         if (b && !signal.aborted) { bytes += b.size; made.set(r.f.id, URL.createObjectURL(b)); put(/** @type {Element} */ (r.row.querySelector(".pic")), /** @type {string} */ (made.get(r.f.id))); }
       };
@@ -511,9 +518,9 @@ export function imageDialog(shell) {
         if (e) return fromPreviews(pic, e, /** @type {Previews} */ (pv));
         const saved = made.get(f.id) ? "" : await thumbUrl(f.id);
         if (of !== epoch) { if (saved) URL.revokeObjectURL(saved); return; }
-        const url = made.get(f.id) || saved || f.preview;
+        const url = made.get(f.id) || saved;
         if (url) put(pic, url, !!saved);
-        const thumb = !url && (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id);
+        const thumb = !url && (!!f.preview || (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id));
         if (of !== epoch || !thumb) return;
         rows.push({ at, row: /** @type {HTMLElement} */ (pic.closest(".item")), f, asked: false, done: false }); later();
       };
