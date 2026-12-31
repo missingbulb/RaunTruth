@@ -24,6 +24,7 @@ import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
+import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -88,7 +89,7 @@ log.watch();
  * @param {import("../shell/status_line.js").More} [more]
  */
 function status(text, err, more) {
-  line(text, !!err, more);
+  line(text, !!err, more); counted(text, !!err);
   if (err) log.toldRed(more?.full ?? text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, servers: {
@@ -97,6 +98,7 @@ const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, serv
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, setup: true, say: (text, err, more) => status(text, err, more) });
 const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status(READY) });
+const counted = logPill({ $ });
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }

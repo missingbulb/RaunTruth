@@ -919,6 +919,7 @@
     },
     {"name": "Status bar", "select": "#statusbar", "req": "req/shell/status-bar", "steady": "always shown",
       "children": [
+        {"name": "Log", "select": "#sb-log", "control": true, "req": "req/shell/status-bar/log", "steady": "always shown"},
         {"name": "Now", "select": "#sb-now", "req": "req/shell/status-bar", "steady": "always shown",
           "children": [
             {"name": "Spinner", "select": "#spin", "req": "req/shell/waiting/visible", "steady": "turns only while something loads, never once the page has settled",
