@@ -67,10 +67,11 @@ const area = (a, on) => G.recorded(m, { type: "check-area", area: a, grid: 2, bo
 assert.deepEqual(area(0, true), { type: "checked", kind: "missed", box: halves[0], area: 0 }, "an area checked is the shell's checked");
 let done = run(said(m, { type: "approve", item: "f2" }), area(0, true));
 assert.equal(G.final(done), false, "half the plane checked is not final");
-assert.equal(G.progress(done), 0.75, "its progress: the mean of every verdict given and half the plane checked");
+assert.equal(G.progress(done), 3.5 / 4, "its progress: the tasks done of all, three verdicts and the check, half the plane of it done");
 done = run(done, area(1, true));
 assert.equal(G.final(done), true, "every fragment decided and the plane checked is final");
 assert.equal(G.progress(done), 1);
+assert.equal(G.progress(run(m, { type: "add", item: "u1", to: [1, 1] })), 3 / 5, "a vessel added is a task, done");
 assert.deepEqual(G.work(done).checked, halves.map((box) => ({ kind: "missed", box })), "the areas checked are the work's");
 assert.equal(G.final(run(done, area(1, false))), false, "an area taken back is not");
 

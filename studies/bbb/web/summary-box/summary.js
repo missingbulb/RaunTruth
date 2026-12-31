@@ -1,28 +1,26 @@
-// The BBB Leakage study's summary (req/shell/study/parts, req/bbb/truth/summary): the stack's four primary endpoints,
+// The BBB Leakage study's summary (req/bbb/truth/summary), in a panel of its own (req/shell/study/sandbox/panels): the stack's four primary endpoints,
 // IgG-positive volume fraction and mean IgG inside the vascular compartment and outside it, each beside its denominator;
 // the secondary numbers; and the run's QC flags. A value the algorithm could not give shows as a dash with the flag that
 // says why in its hover help, never as 0. In the Summary box and as the shell's Download Summary saves it.
-/** @import { PartHooks } from "../../../../web/study/study_contract.js" */
 /** @import { SummaryRow } from "../../../../web/models/summary_download.js" */
 /** @import { Metrics } from "../model/gt_actions.js" */
-/** @import { BbbPartShell, BbbSnapshot } from "../bbb.js" */
+/** @import { BbbPanel, BbbSnapshot } from "../bbb_shell.js" */
 /**
  * @typedef {{voxels?: number, volume_um3?: number | null, positive_pct?: number | null, mean?: number | null}} Compartment
  * @typedef {{primary?: {[k: string]: number | null}, secondary?: {[k: string]: number | null}, compartments?: {[name: string]: Compartment}, qc?: string[]}} Measured
  */
 
-// the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
-export const panels = "summary.html", style = "summary.css";
+export const watches = { summary: ["result"] };
 
 /** @param {number | null | undefined} v @param {number} digits */
 const fmt = (v, digits) => (v == null ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: digits }));
 
-/** @param {BbbPartShell} shell @returns {PartHooks["summary-box"]} */
+/** @param {BbbPanel} shell */
 export function mount(shell) {
   const { $ } = shell, w = shell.watched;
   /** @param {Metrics | null} metrics */
   const draw = (metrics) => {
-    const box = /** @type {HTMLElement} */ ($("#bbb-summary"));
+    const box = $("#bbb-summary");
     const m = /** @type {Measured | null} */ (metrics);
     if (!m?.primary) { box.replaceChildren(); shell.put(box, { classes: { dim: true } }); shell.summary.set(null); return; }
     const p = m.primary, s = m.secondary ?? {}, qc = m.qc ?? [], comp = m.compartments ?? {};
@@ -81,5 +79,4 @@ export function mount(shell) {
     shell.summary.set({ over: "the whole stack", rows });
   };
   w.watch("metrics", /** @param {BbbSnapshot} s */ (s) => s.result?.metrics ?? null, draw);
-  return {};
 }
