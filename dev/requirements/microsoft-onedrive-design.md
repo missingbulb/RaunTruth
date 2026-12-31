@@ -74,8 +74,8 @@ interface Provider {                       // a company whose account may be who
 
 The connection beside Google's sign-in is gone, its dialog become `web/shell/store_sign_in.js`'s.
 
-`renew` is what differs. Google's and Dropbox's always answer null: a new token takes a click, as today. Microsoft's may answer
-without one for a day.
+`renew` is what differs. Google's and Dropbox's always answer null: a new token takes a click, as today.
+Microsoft's may answer without one for a day.
 
 ### 2.2 What the device keeps
 
@@ -89,7 +89,8 @@ without one for a day.
 
 - **Flow:** the authorization code flow with PKCE, for an app registered as a single-page application. No secret.
   The code comes back to `/connected`, which Dropbox's window already uses, in the address's query as Dropbox's
-  does (asked for by name, `response_mode=query`; that a single-page address may have it is not yet seen). The page must be served with no `Cross-Origin-Opener-Policy`, as it is.
+  does (asked for by name, `response_mode=query`; that a single-page address may have it is not yet seen). The
+  page must be served with no `Cross-Origin-Opener-Policy`, as it is.
 - **Why not Microsoft's library (MSAL):** its current version needs a return page of its own that runs its script,
   and it brings its own store of accounts beside the page's. What it would save is about 100 lines the page already
   has for Dropbox. Cost: the page follows changes in Microsoft's sign-in itself; the documented flow is a standard.
@@ -138,11 +139,13 @@ already give. `req/shell/account/settings-apart` holds: the module that writes i
 **One person, several sign-ins** (the owner, 2026-12-31): the computer is the meeting place, and the person says once
 which accounts are theirs. Emails are never compared: one person has different ones at Google and at Microsoft.
 
-Built with Dropbox's sign-in; what it does, the question, undoing a wrong answer and what is not supported are said once,
+Built with Dropbox's sign-in; what it does, the question, undoing a wrong answer and what is not supported are
+said once,
 in `req/shell/account/settings-carried`, and how is in `web/shell/settings_files.js`. Two things changed in the
 building:
 
-- **Each account keeps what it changed itself**, and joined accounts read the newest change of each setting, where this design
+- **Each account keeps what it changed itself**, and joined accounts read the newest change of each setting,
+  where this design
   had the newer file replace the older whole. A wrong answer can then be undone after it has spread, and different
   settings changed on two computers no longer lose one another.
 - **What is not supported** is therefore other cases than the four listed here before.
@@ -352,11 +355,13 @@ Each is its own question.
 **The tests' own parts**
 
 13. **The fake of Microsoft's servers**, `web-tests/fakes/microsoft.mjs`.
-14. **Its commands:** `device.signedInWithDropboxAs(...)`; `w.microsoft.person(...)`, `.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`,
+14. **Its commands:** `device.signedInWithDropboxAs(...)`; `w.microsoft.person(...)`, `.folder(...)`,
+    `.file(...)`, `.study(...)`, `.calls()`,
     `.tokenRunsOut()`, `.needsApproval()`, `.throttles()`, `.down()`; and `device.signedInWithMicrosoftAs(...)`.
 
 **Texts**, each with a screenshot when it is built: the new buttons of the welcome popup and menu;
-the line saying which sign-in a study needs; an organization's approval needed; the line for a manager who is not the owner;
+the line saying which sign-in a study needs; an organization's approval needed; the line for a manager who is
+not the owner;
 where the settings are kept; the new address after a Fix; tips 24, 29 and 37; the privacy page and the terms.
 
 ## 10. Where each statement is from
@@ -397,5 +402,6 @@ From Microsoft's support pages: the names it refuses, and 30 days of versions on
 (`github.com/beppler/onedrivedl`, and questions on Microsoft's forum).
 
 **The pages disagree or are silent:** whether personal accounts may share a link with named people (two pages differ;
-taken as no); whether a deleted link can ever come back at its old address (taken as no); the email of a person in a folder's permissions; personal accounts' limits; whether a free Azure
+taken as no); whether a deleted link can ever come back at its old address (taken as no); the email of a
+person in a folder's permissions; personal accounts' limits; whether a free Azure
 account can always make its first directory.

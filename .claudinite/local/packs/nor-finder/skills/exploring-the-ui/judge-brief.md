@@ -63,8 +63,10 @@ is. Then name it, on its heading, one of:
 - **fooled**: they were sure they had it, and had not;
 - **gave-up**: they did not, and knew it. Say so too of one whose actions ran out.
 
-A user slips now and then: a step marked **a slip** pressed something else than they meant, untold. The slip is never the
-fault. Say of each whether they noticed it, at which step and by what on the screen, whether they put it back, and what it
+A user slips now and then: a step marked **a slip** pressed something else than they meant, untold. The slip
+is never the
+fault. Say of each whether they noticed it, at which step and by what on the screen, whether they put it back,
+and what it
 left on Drive or in the browser that they do not know of. A page that hid what was done, or gave no way back, is a
 **gap** where a small thing on the screen would have shown it or undone it, and a **call** otherwise.
 

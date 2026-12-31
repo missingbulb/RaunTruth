@@ -113,16 +113,18 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings-apart` The user's settings go with their sign-in and never with a study's store: whatever store a study uses, they are read and written in the same place.
   <details>
 
-  Set by the owner on 2026-12-30, before a second store. Google's settings file and a study's files are both reached through
+  Set by the owner on 2026-12-30, before a second store. Google's settings file and a study's files are both
+  reached through
   Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
   own (`drive.appdata`). Each company's settings file has one module of its own (`web/shell/google_settings.js`,
   `web/shell/dropbox_settings.js`) that finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
-  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the
+  store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
   writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
   `storage-vocabulary-in-its-home`.
   </details>
-- `req/shell/account/settings-carried` One person's settings follow them between accounts of any company, once they say the accounts are theirs.
+- `req/shell/account/settings-carried` One person's settings follow them between their accounts, of any company.
   <details>
 
   Set by the owner on 2026-12-31. With no server, the computer is where a person's accounts meet. Signing in with an
@@ -136,10 +138,12 @@ nobody has decided: what the page does there is not a requirement yet.
   the accounts joined to it and holds what each changed, so another computer that meets the file carries on with no
   question. A wrong answer is therefore undone at any time, on any computer: Settings lists the accounts joined, and
   clearing one gives each account back what it changed itself, there and wherever the mistake had spread. Settings
-  also joins an account later, and one cleared stays listed there, to be put back. The question left unanswered (the tab closed) changes nothing, and is asked again.
+  also joins an account later, and one cleared stays listed there, to be put back. The question left
+  unanswered (the tab closed) changes nothing, and is asked again.
   Signing out shows this computer's own settings again.
 
-  Not supported, each approved by the owner on 2026-12-31 and a test of how it behaves: accounts met only on different computers; a computer whose clock
+  Not supported, each approved by the owner on 2026-12-31 and a test of how it behaves: accounts met only on
+  different computers; a computer whose clock
   is wrong; a mistake undone where the other person never signs in again. Test: `web-tests/test_settings_carried.py`,
   `web-tests/test_settings_question.py`.
   </details>
@@ -151,7 +155,8 @@ nobody has decided: what the page does there is not a requirement yet.
   in, in Google's own window, and the page reads and writes their settings in their own Google Drive,
   in the app's hidden folder (`drive.appdata`), as one small file it reads whole and replaces whole.
   When the site has a Google client (the repository variable `GOOGLE_CLIENT_ID`, written into
-  `config.js` by the build), the avatar's menu offers Sign In, whose dialog offers Sign in with Google, which asks Google for the
+  `config.js` by the build), the avatar's menu offers Sign In, whose dialog offers Sign in with Google, which
+  asks Google for the
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
   2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
   per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
@@ -174,7 +179,8 @@ nobody has decided: what the page does there is not a requirement yet.
   file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
   looked up again, or made, by the next sync or save, with no warning. While it has a token,
   each change the user makes to a setting that follows them saves the whole file. Sign out forgets the token
-  on this device and shows this computer's own settings again (`req/shell/account/settings-carried`). A visitor who never signs in is asked
+  on this device and shows this computer's own settings again (`req/shell/account/settings-carried`). A
+  visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
@@ -251,8 +257,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
   asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
 
-  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person may sign in with.
-  A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
+  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person
+  may sign in with. A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
 - `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
@@ -1672,7 +1678,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
-  (`req/shell/drive/systems`), and is opened by the sign-in of that system's company (`req/shell/dropbox/sign-in`). What the page does for a study is the same in both: the store answers for
+  (`req/shell/drive/systems`), and is opened by the sign-in of that system's company
+  (`req/shell/dropbox/sign-in`). What the page does for a study is the same in both: the store answers for
   what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
   has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
   person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
@@ -1710,15 +1717,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_dropbox_store.py`, `web-tests/test_study_request_dropbox.py`.
   </details>
 
-- `req/shell/dropbox/sign-in` A person signs in with Dropbox as they do with Google, in place of it, and it opens their Dropbox studies and keeps their settings.
+- `req/shell/dropbox/sign-in` A person may sign in with Dropbox in place of Google, for their studies and settings.
   <details>
 
   Set by the owner on 2026-12-31, in place of the connection beside Google's sign-in of 2026-12-30. One sign-in at a
   time brings its own storage: signed in with Dropbox, the studies listed are Dropbox's, and a Drive study opens as
   for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
-  so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox, naming whose place it takes;
+  so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
+  naming whose place it takes;
   taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
-  opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page, and closes. The
+  opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,
+  and closes. The
   sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
   settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
   break is met as one that says nothing. Test: `web-tests/test_dropbox_study_saga.py`,

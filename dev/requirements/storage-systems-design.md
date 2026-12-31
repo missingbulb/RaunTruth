@@ -25,7 +25,8 @@ unverified is marked there and where it is used.
    studies' `root` lines stay as they are, and Drive is their system because Drive's own `parse` recognises the
    link. A Dropbox study is one whose `root` is a Dropbox link.
 4. **No stored data migrates.** Ids inside a study's files belong to the study's system, so those files need no
-   system field. A Dropbox id holds for every reader (section 8). On the device, a kept thing's place is derived from the system's `kind`: Drive's kind stays
+   system field. A Dropbox id holds for every reader (section 8). On the device, a kept thing's place is
+   derived from the system's `kind`: Drive's kind stays
    `"drive"`, so today's `drive-image/<id>` cache paths, `rauntruth-drive-throttled-until` key, `{kind:
    "drive"}` sources and `drive_id` fields are exactly what the general rule produces. An entry kept before
    kinds were recorded belongs to the registry's first system.
@@ -383,10 +384,11 @@ interface Connection {
 ```
 
 Drive's connection is `google.tokenFor(drive.connection.scopes)`. The token, the popup and where it is kept
-(`rauntruth-google-sign-in`) are unchanged, so nothing changes for a user. The settings file uses the same Drive API, in a
+(`rauntruth-google-sign-in`) are unchanged, so nothing changes for a user. The settings file uses the same
+Drive API, in a
 hidden folder and under a scope of its own, but is no part of the Drive system: it has a file of its own beside
-the sign-in, so no system a study uses can carry the settings with it. A system with its own connection (Dropbox) implements
-`Connection` itself and keeps its token under its own key.
+the sign-in, so no system a study uses can carry the settings with it. A system with its own connection
+(Dropbox) implements `Connection` itself and keeps its token under its own key.
 
 What stays Google-named after PR 1, and why:
 
@@ -456,7 +458,8 @@ Sources are in section 12. "SDK" is the unpacked `dropbox` package, version 10.6
   `cross-origin-opener-policy: same-origin-allow-popups`, which cuts it, and the page then reads the window as
   closed while it is open (both seen in Chromium, 2026-12-30, on a stand-in with that header; Firefox and WebKit
   not tried). So the page cannot tell that a person closed the window: its overlay stays until a code comes or
-  the person presses again. The code carries a `state` the page made, and one it did not make is ignored. The page then posts the code and its verifier to
+  the person presses again. The code carries a `state` the page made, and one it did not make is ignored. The
+  page then posts the code and its verifier to
   `https://api.dropboxapi.com/oauth2/token`. That endpoint answers a CORS preflight
   from rauntruth.com (measured).
 - The redirect URI must be registered exactly (OAuth guide: "register the exact redirect URI(s)"). It is a new
@@ -702,7 +705,8 @@ and runs for each registered system. Added to what it asserts, for each system:
 - every member of `StoreSystem` is there and of its type; every `words` entry is a non-empty string or function;
 - `parse(linkOf(kind, id))` gives back `{kind, id}` for ids the fake made, and `parse` answers null for another
   system's links;
-- `classify` stamps the system's kind; every limit the system's `facts` declare is played on its fake, in each mode and for
+- `classify` stamps the system's kind; every limit the system's `facts` declare is played on its fake, in each
+  mode and for
   each kind of request: the page waits as declared, holds what is declared and nothing else, and never tells it as
   a "no";
 - every `Fact` is answered, with its source and date; the unknown ones are printed;
@@ -1140,7 +1144,8 @@ from rebasing).
 
 **Unverified** (section 8 has what was since learned): what Dropbox's thumbnail of a multi-channel TIFF looks
 like; a shared link's plain download from a page or from Python; how long Dropbox keeps a file's versions; whether
-Google's token client can ask for added scopes later (9.10; not looked up, since PR 1 and PR 2 do not use it). Two pages could not be fetched: Dropbox's content-hash page and the Markdown
+Google's token client can ask for added scopes later (9.10; not looked up, since PR 1 and PR 2 do not use it).
+Two pages could not be fetched: Dropbox's content-hash page and the Markdown
 developer guide answered 403 ("User is not logged in"); the content-hash algorithm is taken from the SDK's own
 code instead.
 

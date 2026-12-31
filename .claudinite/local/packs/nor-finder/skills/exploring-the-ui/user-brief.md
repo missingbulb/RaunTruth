@@ -50,7 +50,7 @@ In plain prose, as the person you played:
   hesitated; the rest stand in the session's record. For each: what you did, what you expected and what on the screen
   made you expect it, what happened, and what you now believe it means. A misreading is as useful as a fault: say it as
   you read it, without deciding which it was.
-- Each slip you were told of at the end: when you noticed, if you did, and what on the screen showed it; whether you could
-  put it back, and how you knew that you had; and what it left behind.
+- Each slip you were told of at the end: when you noticed, if you did, and what on the screen showed it;
+  whether you could put it back, and how you knew that you had; and what it left behind.
 - What would have helped at each of the three.
 - Anything you had to do by hand that you expected the application to do for you.
