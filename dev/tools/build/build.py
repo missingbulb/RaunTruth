@@ -8,7 +8,8 @@ so does a local preview:
   python3 dev/tools/build/serve.py        then open http://localhost:8000/
 
 It also fetches the third-party wheels the studies install into Pyodide (packages Pyodide does not
-ship, each study's python.wheels) into web/vendor/, so the page never depends on PyPI at run time;
+ship, each study's python.wheels) and the page's own JavaScript libraries (vendored.py) into web/vendor/, so the page never
+depends on PyPI or npm at run time;
 writes the version history the page shows (version_history.py) and the Study Directory its header offers
 (studies.json), each study's name, stage and description as its study.json says them, the page reading each study's own settings
 file and keeping what they say on the device (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
@@ -21,6 +22,7 @@ import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.pa
 from html import escape
 
 import preloads
+import vendored
 import version_history
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
@@ -371,17 +373,21 @@ def write_json(path, value, **kw):
 
 def vendor():
     """The pinned wheels into web/vendor/, each file swapped in whole and the stale ones then removed, so the
-    folder is never empty or half-written while the build runs."""
+    folder is never empty or half-written while the build runs; and the page's libraries, each in a folder of its own."""
     os.makedirs(SITE, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.path.dirname(SITE)) as tmp:
-        subprocess.run([sys.executable, '-m', 'pip', 'download', '-q', '--no-deps', '--only-binary', ':all:', '-d', tmp, *wheels()], check=True)
+        pins = wheels()
+        if pins:
+            subprocess.run([sys.executable, '-m', 'pip', 'download', '-q', '--no-deps', '--only-binary', ':all:', '-d', tmp, *pins], check=True)
         got = sorted(os.listdir(tmp))
         os.makedirs(OUT, exist_ok=True)
         for f in got:
             os.replace(os.path.join(tmp, f), os.path.join(OUT, f))
     write_json(os.path.join(OUT, 'wheels.json'), [f for f in got if f.endswith('.whl')])
-    for f in set(os.listdir(OUT)) - set(got) - {'wheels.json'}:
-        os.remove(os.path.join(OUT, f))
+    for f in set(os.listdir(OUT)) - set(got) - {'wheels.json'} - set(map(vendored.folder, vendored.LIBRARIES)):
+        path = os.path.join(OUT, f)
+        shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+    vendored.vendor(OUT, os.path.join(ROOT, 'web-tests', 'node_modules'))
 
 
 if __name__ == '__main__':

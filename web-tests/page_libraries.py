@@ -1,7 +1,8 @@
 """The libraries the page loads from jsDelivr, installed under web-tests/node_modules at the versions the page pins,
 for the page tests that run them under Node and for the tests' fake of jsDelivr (fakes/cdn.mjs), and beside
 Pyodide the packages the studies' study.json files name, from Pyodide's own folder on jsDelivr, each checked
-against pyodide-lock.json's SHA-256. The page's own code and the studies' study.json files are the one list; beside
+against pyodide-lock.json's SHA-256. Beside them, the libraries the site serves itself (dev/tools/build/vendored.py),
+each file checked against its pinned SHA-256. The page's own code and the studies' study.json files are the one list; beside
 it, the tools the page's checks run (TOOLS), which the page never loads.
   python3 web-tests/page_libraries.py           install them
   python3 web-tests/page_libraries.py --check   exit 1 unless each is installed at its version
@@ -16,6 +17,8 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PREFIX = os.path.join(ROOT, 'web-tests')
+sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
+import vendored  # noqa: E402 - the build's, once its folder is on the path
 # what checks the page's types (req/checks/types)
 TOOLS = [('typescript', '5.9.3')]
 CDN = re.compile(r'cdn\.jsdelivr\.net/(?:npm/((?:@[\w.-]+/)?[\w.-]+)@([\w.-]+)|(pyodide)/v([\w.-]+)/)')
@@ -31,6 +34,15 @@ def libraries(root=ROOT):
     if clash:
         sys.exit(f'the page pins more than one version of {clash}')
     return sorted(found)
+
+
+def served_here():
+    return [(name, library['version']) for name, library in sorted(vendored.LIBRARIES.items())]
+
+
+def differing():
+    """The files of the libraries the site serves itself that are not installed as pinned."""
+    return [f'{name}/{f}' for name in vendored.LIBRARIES for f in vendored.differing(name, vendored.in_folder(os.path.join(PREFIX, 'node_modules', name)))]
 
 
 def packages():
@@ -78,11 +90,13 @@ if __name__ == '__main__':
     if not libs:
         sys.exit('no jsDelivr library found in the page code')
     if '--list' in sys.argv:
-        print('\n'.join([f'{n}@{v}' for n, v in libs] + [f'pyodide package {n}' for n in packages()]))
+        print('\n'.join([f'{n}@{v}' for n, v in libs + served_here()] + [f'pyodide package {n}' for n in packages()]))
     elif '--check' in sys.argv:
-        missing = [f'{n}@{v}' for n, v in libs + TOOLS if installed(n) != v] + [name for name, sha in wheels() if not wheel_ok(name, sha)]
+        missing = [f'{n}@{v}' for n, v in libs + TOOLS if installed(n) != v] + differing() + [name for name, sha in wheels() if not wheel_ok(name, sha)]
         if missing:
             sys.exit(f'not installed: {" ".join(missing)} (python3 web-tests/page_libraries.py)')
     else:
-        subprocess.run(['npm', 'install', '--silent', '--no-save', '--prefix', PREFIX, *(f'{n}@{v}' for n, v in libs + TOOLS)], check=True)
+        subprocess.run(['npm', 'install', '--silent', '--no-save', '--prefix', PREFIX, *(f'{n}@{v}' for n, v in libs + served_here() + TOOLS)], check=True)
+        if differing():
+            sys.exit(f'npm gave other files than pinned: {" ".join(differing())}')
         fetch_wheels()

@@ -3,7 +3,8 @@
 // own page; a file at the top that the repo
 // keeps elsewhere is what the site serves there (web/www/'s own, or the analytics loader the build tree commits); a
 // file of one of the tests' own studies is served under /studies/ beside the real ones, though the site never
-// publishes it; anything else is the repo's own file.
+// publishes it; a library the build puts under the page's vendor/ (dev/tools/build/vendored.py) is the package installed for
+// the tests; anything else is the repo's own file.
 import fs from "node:fs";
 import path from "node:path";
 import { complete } from "../web/storage/study_layout.js";
@@ -32,6 +33,9 @@ export function repoFile(repo, u) {
   if (id === "" || (id && isStudy(repo, id))) return path.join(repo, "web", "index.html");
   const own = testStudyFile(repo, u);
   if (own) return own;
+  // /web/vendor/<package>-<version>/<file>: the pinned bytes, which the installer checks
+  const vendored = /^\/web\/vendor\/([\w-]+)-[\d.]+\/([\w.]+)$/.exec(u);
+  if (vendored) return path.join(repo, "web-tests", "node_modules", vendored[1], "build", vendored[2]);
   const top = /^\/[^/]+$/.test(u) && !fs.existsSync(path.join(repo, u))
     && [path.join(repo, "web", "www", u), path.join(repo, "dev", "build", "site", u)].find((f) => fs.existsSync(f));
   return top || path.join(repo, u);

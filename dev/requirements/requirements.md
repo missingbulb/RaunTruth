@@ -4099,7 +4099,10 @@ nobody has decided: what the page does there is not a requirement yet.
   A study's docs, data, tests and lab notes stay in the repo, and nothing
   in a study says how, where or whether it is published; of its docs the site carries one thing the build writes, the list of each study's
   article summaries by file, heading and paper named (`literature.json`, `req/setup/literature`; owner, 2026-11-25), never their text. The build (`dev/tools/build/build.py`)
-  assembles the set under `dev/build/site/`, the tree the release uploads. Test:
+  assembles the set under `dev/build/site/`, the tree the release uploads. three.js, which draws a study's 3D drawing
+  (`req/shell/study/sandbox/drawings/gltf`), is a file of the site's own (owner, 2026-12-30, #1879): the build takes one version of it from
+  npm, only where each file's SHA-256 is the one the repo holds (`dev/tools/build/vendored.py`), and serves it under an
+  address that names the version, since the page's service worker keeps such files for weeks. Test:
   `web-tests/test_published_site.py`.
   </details>
 
