@@ -577,7 +577,7 @@ function dropboxOn(connection) {
       pictures: { link: [], named: [], editor: [] },
     },
     // Dropbox asks nothing of the page's own sign-in
-    access: { read: "", write: "", why: [], kept: "", steps: [], pickGuide: { title: "", go: "", wait: "", steps: [] }, pick: async () => [] },
+    access: { read: "", write: "", why: [], kept: "", steps: [], asks: "", pickGuide: { title: "", go: "", wait: "", steps: [] }, pick: async () => [] },
     use() {}, signedIn: () => connection.signedIn(), ready: connection.offered,
     watched(w) { watch = w; },
     tells(fn) { tell = fn; for (const [k, v] of early) fn(k, v); early = []; },

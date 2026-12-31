@@ -3,7 +3,7 @@
 // Google's picker, which gives the site its per-file permission. The sign-in takes all of it as its access (web/shell/account.js).
 "use strict";
 import { html } from "../../base/dom.js";
-import { shot, IFUNPLAY } from "../../base/guide_shots.js";
+import { shot } from "../../base/guide_shots.js";
 /** @import { StoreAccess } from "../store_contract.js" */
 
 // reads the user's Drive (req/shell/drive/credentials), and Google's per-file permission (req/shell/data/drive-access)
@@ -11,12 +11,10 @@ const READ = "https://www.googleapis.com/auth/drive.readonly";
 const WRITE = "https://www.googleapis.com/auth/drive.file";
 // a (?) saying where the log shows what the site asked of Drive (req/shell/report/drive-log)
 const driveLogged = (/** @type {string} */ words) => html`<span class="help" tabindex="0" data-help="${words}">?</span>`;
-const STEPS = [
-  { text: html`Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.${driveLogged("Every file and folder this site reads or changes in your Drive is listed by name in Log & usage, in the avatar menu: Timeline, Drive only.")}`,
-    shot: shot("consent-read"), from: "Google's example screen, from developers.google.com, CC BY 4.0" },
-  { text: html`One of them lets the site <b>see, edit, create and delete only the specific Google Drive files you use with this app</b>.`,
-    shot: shot("consent-file"), from: IFUNPLAY },
-];
+/** @type {StoreAccess["steps"]} */
+const STEPS = [{ shot: shot("consent"), alt: "Check that it says rauntruth.com, tick Select all, then click Continue.", clicks: [[12, 48], [73, 85.5]] }];
+// what the boxes Google shows are for, as the guide's own question is answered
+const ASKS = "The three boxes let the site keep your settings, open your study's files and save yours. Log & usage, in the avatar menu, lists all it does in your Drive.";
 // Google's picker (req/shell/data/drive-access), opened on exactly the files a save writes, so the person may give the site's
 // per-file permission over files someone else's page made; its script is loaded the first time it is needed
 const PICKER = "https://apis.google.com/js/api.js";
@@ -71,7 +69,7 @@ const FLICKER_WHY = [
 
 /** @type {StoreAccess} */
 export const driveAccess = {
-  read: READ, write: WRITE, steps: STEPS, why: FLICKER_WHY, pickGuide: PICK_GUIDE, pick,
+  read: READ, write: WRITE, steps: STEPS, asks: ASKS, why: FLICKER_WHY, pickGuide: PICK_GUIDE, pick,
   // what this device keeps of it beside the sign-in, as the Storage tab says it
   kept: "what was last read from Drive as them: the studies they may open, their roles, each study's stage, settings and file ids",
 };

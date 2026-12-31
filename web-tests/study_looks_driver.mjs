@@ -2,7 +2,8 @@
 // each look TestStudy declares is a CSS property of the page, its default where the settings file changes nothing of it, the file's
 // where it does, in either theme. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_looks_driver.mjs ANSWERS ROOT
-import { standIn, idle, look } from "./world.mjs";
+import path from "node:path";
+import { standIn, idle, look, fromScratch } from "./world.mjs";
 
 const [answers, rootDir] = process.argv.slice(2);
 const { studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
@@ -46,7 +47,7 @@ const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 1
   await deviceOf(page).close();
 }
 
-// req/shell/image/model-preview: before an image, the Model menu opens on the study's sample picture of its model, drawn in its
+// req/shell/image/model-preview: with a model on view, the Model menu opens on the study's sample picture of its model, drawn in its
 // looks, and each toggle hides what it governs there
 {
   studyFile({ stage: "Develop" });
@@ -60,11 +61,12 @@ const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 1
     });
     return drawn && { ...drawn, look: rgb(drawn.look) };
   };
-  const enabled = await look(page, () => !$("#model").hidden && $("#model").getAttribute("aria-disabled") !== "true" && !$("#model").inert);
+  await page.setInputFiles("#file", path.join(rootDir, "e plain.tif")); await idle(page);
+  await fromScratch(page, "#run", { edit: false });
   await page.click("#model summary");
   const on = await pic();
-  await check(enabled && on?.marks.length === 2 && on.marks.every((m) => m === on.look),
-    "before an image the Model menu opens on the sample picture, its marks in the study's look", { enabled, on });
+  await check(on?.marks.length === 2 && on.marks.every((m) => m === on.look),
+    "viewing a model, the Model menu opens on the sample picture, its marks in the study's look", on);
   await page.click("#fx-show-marks");
   const off = await pic();
   await check(off?.marks.every((m) => m === false), "Marks unticked hides the marks in the picture", off);

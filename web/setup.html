@@ -133,7 +133,7 @@
         <section class="set-card" id="sources" data-panel="sources" aria-labelledby="sources-title"><h3 id="sources-title" tabindex="-1">Folders &amp; sources</h3><div class="set-body"><template data-panel-template="sources"><div class="set-part" data-section="store"></div><div class="set-part" data-section="github"></div></template></div></section>
         <section class="set-card" id="image-view" data-panel="view_defaults" aria-labelledby="image-view-title"><h3 id="image-view-title" tabindex="-1">Image view defaults</h3><div class="set-body"><template data-panel-template="view_defaults"><div class="set-section"><p class="hint">Only how an image first shows. Everyone can change it for themselves, image by image.</p>
 <button id="view-guess" type="button" data-log="guess-values" data-needs-network>Guess values from images</button><div class="view-channels"></div>
-<datalist id="view-words"></datalist><div class="set-row" id="view-zrow" hidden><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network></div>
+<datalist id="view-words"></datalist><div class="set-row" id="view-zrow" hidden><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" placeholder="1" autocomplete="off" spellcheck="false" data-needs-network></div>
 <p class="hint" id="view-found" hidden>Found in the images just now:</p>
 <div class="set-row" id="view-pixel" hidden><span class="set-label">Pixel size (µm)</span><span class="pixel-sizes"><span class="sizes"><span class="share" aria-hidden="true"><i></i></span><span class="um"></span></span>
   <button type="button" class="link" data-log="pixel-size"></button></span></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></div></template></div></section>
@@ -197,7 +197,7 @@
         <section class="set-card" id="algorithm" data-panel="algorithm" aria-labelledby="algorithm-title"><h3 id="algorithm-title" tabindex="-1">Algorithm</h3><div class="set-body"><template data-panel-template="algorithm"><div class="set-part" data-section="scores"><h4>Scores</h4><div class="table-scroll"><table class="scores"></table></div></div><div class="set-part" data-section="pseudocode"><h4>Pseudocode</h4><div class="pseudo-part"><h5>The algorithm</h5><pre class="pseudo" data-part="algorithm"></pre></div><div class="pseudo-part"><h5>The scorer</h5><pre class="pseudo" data-part="scorer"></pre></div></div><div class="set-part" data-section="history"><h4>Development history</h4><div class="table-scroll"><table class="timeline"></table></div></div></template></div></section>
       </section>
       <section class="set-group" data-stage="review" aria-labelledby="group-review"><h2 id="group-review" class="set-group-name"></h2>
-        <section class="set-card" id="article" data-panel="article" aria-labelledby="article-title"><h3 id="article-title" tabindex="-1">Article</h3><div class="set-body"><template data-panel-template="article"><div class="set-section"><div class="set-row"><label class="set-label" for="set-article">Article</label><input id="set-article" type="text" autocomplete="off" spellcheck="false" data-needs-network></div><div class="set-row"><span class="set-label"><label for="set-show-article">Show the article now</label><span class="help" tabindex="0" data-help="Shows the Article link in the study's header before the study is Public.">?</span></span><input id="set-show-article" type="checkbox" data-needs-network></div><p class="set-msg err" id="article-msg" role="alert" hidden></p></div></template></div></section>
+        <section class="set-card" id="article" data-panel="article" aria-labelledby="article-title"><h3 id="article-title" tabindex="-1">Article</h3><div class="set-body"><template data-panel-template="article"><div class="set-section"><div class="set-row"><label class="set-label" for="set-article">Article</label><input id="set-article" type="text" autocomplete="off" spellcheck="false" data-needs-network></div><div class="set-row"><span class="set-label"><label for="set-show-article">Show the article now</label><span class="help" tabindex="0" data-help="Shows the Article link in the study's header before the study is Published.">?</span></span><input id="set-show-article" type="checkbox" data-needs-network></div><p class="set-msg err" id="article-msg" role="alert" hidden></p></div></template></div></section>
       </section>
     </div>
   </div>
@@ -309,7 +309,7 @@
   <h2 id="guide-title"></h2>
   <ol id="guide-steps"></ol>
   <p class="hint" id="guide-wait" role="status"></p>
-  <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
+  <div class="dlg-row end"><span id="guide-why" class="asks-why" tabindex="0" hidden></span><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
 </dialog>
 <dialog id="connect-dlg" class="again-dlg" aria-labelledby="connect-title" closedby="closerequest" data-starts="#connect-store" data-cancel="#connect-aside">
   <h2 id="connect-title"></h2>
