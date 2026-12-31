@@ -84,14 +84,14 @@ const bareAt = await imageOf(...bare);
   await check(JSON.stringify(place(mid.preview ?? { marks: [{ id: one }] }, one)) === JSON.stringify(await drawnAt(one)), "and is what the page previews", mid.preview);
   await check(await cap(), "the keys say Escape cancels it");
   // many moves within one frame
-  const sent = await look(page, async ([x, y]) => {
-    window.gestured.length = 0;
-    for (let f = 0; f < 5; f++) {
-      for (let k = 0; k < 8; k++) $("#scroller").dispatchEvent(new PointerEvent("pointermove", { pointerId: window.pressedBy, buttons: 1, bubbles: true, clientX: x + f + k / 8, clientY: y }));
-      await new Promise((ok) => requestAnimationFrame(ok));
-    }
-    return window.gestured.map(([, f]) => f);
-  }, [at[0] + 12, at[1] + 10]);
+  await look(page, () => { window.gestured.length = 0; });
+  for (let f = 0; f < 5; f++) {
+    await look(page, ([x, y]) => {
+      for (let k = 0; k < 8; k++) $("#scroller").dispatchEvent(new PointerEvent("pointermove", { pointerId: window.pressedBy, buttons: 1, bubbles: true, clientX: x + k / 8, clientY: y }));
+    }, [at[0] + 12 + f, at[1] + 10]);
+    await frames(page, 1);
+  }
+  const sent = await look(page, () => window.gestured.map(([, f]) => f));
   await check(sent.length > 1 && new Set(sent).size === sent.length, "however often the pointer moves, the study is told once a frame at most", sent);
   await idle(page);
   await page.mouse.move(at[0] + 14, at[1] + 6);
@@ -194,6 +194,9 @@ const spot = bareAt, at = async (dx = 0, dy = 0) => screen(spot[0] + dx, spot[1]
   const said = await heard(), menu = () => look(page, () => !$("#point-menu").hidden);
   await check(said.at(-1).what === "end" && said.at(-1).id === one && said.at(-1).over === two && !await menu(), "a right drag from one mark to another tells both, and opens no menu", said.at(-1));
   await takes({ on: ["marks"], shape: "drag", right: true, aims: ["marks"] });
+  await press(from); await moves(from, [from[0] + 20, from[1]]); await page.mouse.up(); await idle(page);
+  await check(!(await heard()).length, "the left button's drag of it is none of the right one's", await heard());
+  await page.keyboard.press("Control+z"); await idle(page);
   await press(from, { button: "right" }); await page.mouse.up({ button: "right" }); await idle(page);
   await check(!(await heard()).length && await until(page, () => !$("#point-menu").hidden), "let go in place it is the menu's");
   await page.keyboard.press("Escape"); await idle(page);

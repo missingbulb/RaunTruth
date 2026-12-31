@@ -81,19 +81,21 @@ check(await look(page, () => !$("#v3-stage").hidden), "the stack is on show in 3
   await turned(0.5, -0.3);
   const was = await marks(), stood = await rot(), from = await light(1), to = [from[0] + 40, from[1] + 24];
   await page.mouse.move(...from); await page.mouse.down(); await moves(from, to);
-  // the pointer still over the handle where it is drawn now
-  await page.mouse.move(to[0] + 1, to[1]); await idle(page); await viewDrawn(page);
   const said = await heard(), last = said.at(-1), green = await light(1);
   check(said[0].what === "begin" && said[0].id === "m1" && last.what === "move", "the handle pressed is the one told of", said[0]);
   check(await marks() === was && far(green, from) > 15, "the model is drawn anew as it goes, itself as it was", { green, from });
   check(await rot() === stood, "and the stack does not turn");
-  check(last.over === null, "the handle itself is not what it is over", last);
   await page.keyboard.press("Escape"); await page.mouse.up(); await idle(page); await viewDrawn(page);
   check(await marks() === was && far(await light(1), from) < 1.5, "Escape puts it back, the model as it was", { now: await light(1), from });
 
   await turned(0, 0);
   const a = await light(1), b = await light(2);
-  await page.mouse.move(...a); await page.mouse.down(); await moves(a, b);
+  await page.mouse.move(...a); await page.mouse.down(); await moves(a, [a[0] + 30, a[1] + 20]);
+  // the pointer over the handle where it is drawn by now
+  await page.mouse.move(a[0] + 31, a[1] + 20);
+  const alone = (await heard()).at(-1);
+  check(alone.what === "move" && alone.over === null, "the handle itself is not what it is over", alone);
+  await moves([a[0] + 31, a[1] + 20], b);
   const at = (await heard()).at(-1);
   check(at.over === "m2" && Math.hypot(at.at.x - 40, at.at.y - 34) < 0.8 && Math.abs(at.at.z - DEEP) < 0.3, "dragged onto another it is at that one's place, in its own slice, and told of it", at);
   await page.mouse.up(); await idle(page);

@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "study-isolation-t12 52b61a2e",
+ "recorded": "study-isolation-base 865391a0",
  "scenarios": {
   "drag": {
    "10x": {
