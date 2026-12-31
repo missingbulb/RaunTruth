@@ -64,9 +64,12 @@ export async function counting(page, regions) {
 
 // the page brought to rest, the pointer off it, and every count at zero: where a scenario starts. Its cadences are held
 // first, so that the rest draws the last tick (the status bar's numbers each second): one after the rest would be drawn
-// with the action, and counted as the action's or not by chance
+// with the action, and counted as the action's or not by chance.
+// The log's pill goes seconds after a message, so it too would fall in a later scenario by chance: it
+// is taken off the page, its own small cost then in no count (req/shell/status-bar/log)
 export async function fromRest(page) {
   await realWorldClock(page).stillCadences();
+  await page.evaluate(() => document.querySelector("#sb-log .pill")?.remove());
   await unsettled(page).mouse.move(...REST);
   await idle(page);
   await resetCounts(page);

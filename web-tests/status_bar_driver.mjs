@@ -82,7 +82,7 @@ const bars = (page) => look(page, () => {
   const shown = [...document.querySelectorAll("#statusbar > *")].flatMap((e) => (e.id === "sb-res" ? [...e.querySelectorAll("#sb-res-items > *, #sb-res-icon")] : [e]))
     .filter((e) => e.getBoundingClientRect().width >= 1 && !e.matches(".grow, #whats-new") && (clip > 0 || !four(e)));
   return shown.slice(1).map((b, k) => { const a = shown[k];
-    return [a.id, b.id, getComputedStyle(a).borderRightWidth === "1px" || getComputedStyle(b).borderLeftWidth === "1px", !(four(a) && (four(b) || b.id === "sb-res-icon"))]; });
+    return [a.id, b.id, getComputedStyle(a).borderRightWidth === "1px" || getComputedStyle(b).borderLeftWidth === "1px", !(four(a) && (four(b) || b.id === "sb-res-icon")) && a.id !== "sb-log"]; });
 });
 
 // clock: the page's clock made one the test can move past a wait on the page's own timers; it runs as the real one does;
@@ -212,11 +212,11 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(/^\d+ MB$/.test(right[1].text), 'the memory reads "253 MB", with no word', right[1].text);
   await mustHold(/^\d+(\.\d)? (KB|MB|GB)\/s$/.test(right[2].text), 'the network reads "1.2 MB/s"', right[2].text);
   await mustHold(/^\d+%$/.test(right[3].text), 'the CPU reads "12%"', right[3].text);
-  const left = await look(page, () => document.querySelector("#sb-now").getBoundingClientRect().left);
-  await mustHold(left < 40, "what the page is doing, from the left", left);
+  const left = await look(page, () => ["#sb-log", "#sb-now"].map((s) => document.querySelector(s).getBoundingClientRect().left));
+  await mustHold(left[0] < 40 && left[1] > left[0], "the log's button, then what the page is doing, from the left", left);
   // a mild bar between every two items on show, but the four resources
   const seps = await bars(page);
-  await mustHold(seps.length >= 5 && seps.every((x) => x[2] === x[3]), "a vertical bar between every two items on show, none between the four resources", seps);
+  await mustHold(seps.length >= 5 && seps.every((x) => x[2] === x[3]), "a vertical bar between every two items on show, none between the four resources, nor the log's button and the message", seps);
   // an item that can be clicked reads as a button under the pointer
   const edge = (sel) => look(page, (s) => getComputedStyle(document.querySelector(s), "::after").borderTopColor, sel);
   const plain = await edge("#sb-version");

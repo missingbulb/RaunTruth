@@ -98,7 +98,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
   :root:not([data-theme]) #theme .sun { display: none; }
   :root:not([data-theme]) #theme .moon { display: inline; }
 }
-/* the footer: the study's stage and its steps, then what the page is doing, at the left; the disk, memory, network,
+/* the footer: the log's button, then what the page is doing, at the left; the disk, memory, network,
    CPU and version at the right, alike: a grey icon and plain text that brightens on hover. A mild bar between
    every two items. */
 #statusbar { display: flex; align-items: center; gap: 10px; height: 1cm; padding: 0 14px; background: var(--panel); border-top: 1px solid var(--line);
@@ -116,6 +116,14 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 #statusbar .sb-item svg { flex: none; color: var(--icon); }
 #statusbar .sb-item:has(> .v:empty) { display: none; }
 #statusbar .grow ~ .sb-item, #statusbar #sb-res-icon, #sb-res-items > .sb-item:first-child, #statusbar #sb-calls:not(:empty) { --sep: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
+/* the messages said lately, counted on the log's icon (req/shell/status-bar/log) */
+#sb-log { flex: none; }
+/* level with the middle of the message's capitals */
+#sb-log svg { transform: translateY(-1px); }
+#sb-log .pill { position: absolute; top: -3px; left: 9px; min-width: 14px; padding: 0 4px; border-radius: 7px; background: var(--icon); color: var(--panel);
+  font-size: var(--fs-1); font-weight: 700; line-height: 14px; text-align: center; opacity: 0; z-index: var(--z-over); transition: opacity var(--t-slow) ease; pointer-events: none; }
+#sb-log .pill.on { opacity: 1; }
+#sb-log .pill.err { background: var(--err); }
 #sb-now { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 #sb-now #status { overflow: hidden; text-overflow: ellipsis; }
 #status-fix { flex: none; padding: 2px 10px; }

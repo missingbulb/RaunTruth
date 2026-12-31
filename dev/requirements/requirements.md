@@ -3741,7 +3741,9 @@ nobody has decided: what the page does there is not a requirement yet.
   browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
   </details>
 
-- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
+- `req/shell/report/log-view` Log & usage…, in the avatar's menu and from the status bar on the Study page and Study
+  Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors
+  in full.
   <details>
 
   Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
@@ -3932,7 +3934,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   From the left edge:
-  the spinner and what the page is doing now (each stage of Python's loading, the study's progress,
+  the log's icon (`req/shell/status-bar/log`), the spinner and what the page is doing now (each stage of Python's
+  loading, the study's progress,
   an error in red) and the thumbnails' progress (`req/shell/drive/dialog`). From the right edge inward: the site's
   version (stamped by each release; `req/shell/version-history`, `req/shell/site/out-of-date`), the CPU (`req/shell/status-bar/cpu`), the network (`req/shell/status-bar/network`), the
   memory (`req/shell/status-bar/memory`) and the disk (`req/shell/status-bar/disk`); between the version and those four, the report icon (`req/shell/report/bug`), a bug, or a warning sign in a browser the page does not support,
@@ -3941,7 +3944,8 @@ nobody has decided: what the page does there is not a requirement yet.
   little room, what the page is doing now and the four give way, cut short, while the
   icons and version at the right stay whole (owner, 2026-11-07). Each of the four before the version is a small grey icon
   and its number, with no word naming it; all five are plain, with no box, alike. A mild vertical
-  bar separates each item from the next, but the four, which sit
+  bar separates each item from the next, but the log's icon and the message (`req/shell/status-bar/log`), and the
+  four, which sit
   together with none between them, and none stands between the four on show and the resources icon (set by the owner on 2026-11-24).
   Hovering or focusing an item that can be clicked fades a button's border in around it, quickly, so it reads as
   something to press; what cannot be clicked gets none (set by the owner on 2026-11-24). Nothing in the status bar turns the pointer into a
@@ -3991,6 +3995,25 @@ nobody has decided: what the page does there is not a requirement yet.
   What the site keeps on this device, the total the Storage tab reports (`req/shell/storage/manage`), kept current as the
   page saves or the user deletes. Clicking it opens the Storage tab (`req/shell/resources-dialog`). Test:
   `web-tests/test_status_bar_page.py`.
+  </details>
+
+- `req/shell/status-bar/log` A small grey list icon, first in the status bar, opens the log; a grey pill on it counts
+  the messages just said.
+  <details>
+
+  Set by the owner on 2026-12-31: a person who sees a message on the status line should learn that the log is where to
+  look later. The icon stands at the left edge, before the spinner and the message, on the Study page and Study Setup,
+  with no border and no separator between it and the message, the two being one thing. Its hover help says
+  "Past messages and actions". It opens Log & usage (`req/shell/report/log-view`) on its Timeline. The log itself keeps
+  what it kept: of the messages, those in red (`req/shell/report/action-log`).
+
+  When the status line says something new, a grey pill shows on the icon for four seconds after the last
+  message, with the number of messages said since it appeared, and the next one after it went starts at 1. A click
+  or a request to Drive, which the log records, shows none. Work telling how far it has come, the same words with other
+  numbers, is one message. Test: `web-tests/test_log_button_page.py`.
+
+  Changed by the owner on 2026-12-31: the pill is red while a red message is among those it counts, and the next count
+  starts grey. Test: `web-tests/test_log_button_page.py`.
   </details>
 
 - `req/shell/status-bar/memory` The memory, a memory-chip icon and "253 MB", opens what holds it.

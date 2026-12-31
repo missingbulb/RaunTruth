@@ -56,6 +56,7 @@ import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
+import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -363,6 +364,7 @@ let studyCode = null;
 // load, in its place unless that was an error (req/shell/drive/dialog)
 let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
 const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
+const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
   if (loading && !said.err) line(loading, false); else line(said.text, said.err, said.more);
@@ -373,7 +375,7 @@ const say = () => {
  * @param {import("../shell/status_line.js").More} [more]
  */
 function status(text, err, more = {}) {
-  said = { text, err: !!err, more }; say();
+  said = { text, err: !!err, more }; say(); counted(text, !!err);
   if (err && !more.logged) log.toldRed(more.full ?? text);
   if (st.busySince) $("#busy-text").textContent = text;
   if (err) busy(false);
