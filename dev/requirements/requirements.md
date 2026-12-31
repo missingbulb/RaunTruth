@@ -2614,8 +2614,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
   an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
-  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
+  (`req/shell/image/minimap`), nor the toolbar's Model menu (`req/shell/image/model-preview`, changed by the owner on
+  2026-12-31). The empty
   viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
   nothing. The words for the project (starring RaunTruth on GitHub, telling colleagues about it) are tips like any
   other, changed by the owner on 2026-12-20; until then one of them stood alone with tips off. Test:
@@ -2844,7 +2844,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
-- `req/shell/image/model-preview` The Model menu opens before an image too, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
+- `req/shell/image/model-preview` The Model menu is there while an analysis is under way on the image or a model is shown on it, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
   <details>
 
   Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
@@ -2860,6 +2860,11 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
+  Changed by the owner on 2026-12-31: "Why does the "Model" menu show before there's a model potentially showing? It
+  shouldn't be there not just when the image isn't there, but also if not in the analysis stage yet." The menu comes
+  with Start New or a model loaded and goes, closed, with Unload analysis or the image. Until then it opened before an
+  image too, its sample picture showing what the toggles would do. Test: `web-tests/test_idle_view_page.py`.
+
   <details>
 
   Set by the owner on 2026-11-07. The shell reads a TIFF (ImageJ hyperstacks, OME-TIFFs in one file and plain

@@ -663,6 +663,7 @@ async function holding(btn, action) {
 // arguments (starting(action)), and hears each answer in its result hook as ever
 const runs = () => !!manifest?.phases.some((p) => p.action);
 const menus = imageMenus($);
+page.watch("analysis", (a) => menus.modelled(!!a && a !== "none"));
 async function runAlgorithm() {
   await algorithms.api.ready;
   const algorithm = algorithms.api.key;
@@ -1624,12 +1625,11 @@ addTips([
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
-// a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
-// menu apart (req/shell/image/model-preview)
+// a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle),
 // and one a study moves out of it is its own again
 function toolbarMenus() {
   for (const m of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll("#view .toolbar details.menu, details.menu[aria-disabled]"))) {
-    const off = !page.get("image") && !!m.closest("#view .toolbar") && m.id !== "model";
+    const off = !page.get("image") && !!m.closest("#view .toolbar");
     m.inert = off; if (off) { m.setAttribute("aria-disabled", "true"); m.open = false; } else m.removeAttribute("aria-disabled");
   }
 }
