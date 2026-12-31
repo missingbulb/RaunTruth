@@ -43,12 +43,16 @@ export function mount(shell) {
   const w = shell.watched, more = document.createElement("p");
   more.id = "counts";
   document.body.append(more);
-  w.watch("shell's", (s) => s.page, ({ toggles, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
+  w.watch("edits", (s) => s.edits, (n) => { more.dataset.edits = JSON.stringify(n); });
+  w.watch("shell's", (s) => s.page, ({ toggles, choices, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.choices = JSON.stringify(choices); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
   shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
 }`;
-const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "page.toggles", "page.mask"]') + COUNTS;
+const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "edits", "page.toggles", "page.choices", "page.mask"]') + COUNTS;
 const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true }];
-const served = (module) => (d) => { d.withStudy("teststudy", { actions }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); d.servesTestStudyFile("web/summary-box/summary.js", summaryModule); };
+const modelMenu = [{ kind: "toggle", key: "fx-show-marks", label: "Marks" },
+  { kind: "choice", key: "fx-side", value: "all", options: [{ value: "all", label: "All" }, { value: "near", label: "Near" }] },
+  { kind: "group", when: { "fx-side": ["near"] }, items: [{ kind: "range", key: "fx-reach", label: "Reach", min: 0, max: 20, value: 5, readout: true, unit: "% wide" }] }];
+const served = (module) => (d) => { d.withStudy("teststudy", { actions, modelMenu }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); d.servesTestStudyFile("web/summary-box/summary.js", summaryModule); };
 
 const page = await open(true, { arranging: served(tasksModule) }), tasks = panel(page, "tasks"), summary = panel(page, "summary");
 await openFromDrive(page, image, { in: DATA });
@@ -91,6 +95,15 @@ const frameOf = (which) => look(page, (which) => { const r = document.querySelec
   await page.click("#fx-show-marks");
   await until(summary, () => JSON.parse(document.querySelector("#counts").dataset.toggles)["fx-show-marks"] === false);
   check(JSON.stringify(JSON.parse((await keptOn(page)).local["rauntruth-model-toggles"])) === '{"teststudy":{"fx-show-marks":false}}', "one turned off is told, and kept for the study");
+  // its choices and its slider are told too, one that waits on a choice shown while that is made
+  const reach = () => look(page, () => { const s = document.querySelector("#fx-reach"); return { shown: s.checkVisibility(), says: document.querySelector("#fx-reach-o").value }; });
+  const first = { told: await said("choices"), ...await reach() };
+  check(JSON.stringify(first) === '{"told":{"fx-side":"all","fx-reach":5},"shown":false,"says":"5% wide"}', "a panel is told what the menu's choices are at, a slider hidden while the choice it waits on is another", first);
+  await page.click('#fx-side [data-v="near"]');
+  await page.fill("#fx-reach", "7");
+  await until(summary, () => JSON.parse(document.querySelector("#counts").dataset.choices)["fx-reach"] === 7);
+  const then = { told: await said("choices"), ...await reach() };
+  check(JSON.stringify(then) === '{"told":{"fx-side":"near","fx-reach":7},"shown":true,"says":"7% wide"}', "a choice made shows it, and both are told as they change", then);
   await page.keyboard.press("Escape");
   const saved = await download(page, async () => { await page.click("#analysis-dl"); await page.click('#analysis-dl-menu [data-key="points"]'); });
   check(saved.text === 'n,said\n1,"a, ""b"""\n2,' && saved.name.endsWith("_points.csv"), "a panel's own table is saved as a CSV", saved);
@@ -119,7 +132,7 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
 // ---- the keyboard, wherever the focus is
 {
   await look(page, () => document.activeElement?.blur());
-  const n = await marks();
+  const n = await marks(), counted = () => look(summary, () => JSON.parse(document.querySelector("#counts").dataset.edits)), edits = await counted();
   check(await look(page, () => !document.querySelector("#key-add").closest(".key-row").hidden), "the action on a control of the panel's is in the legend");
   check(await tasks.textContent("#fx-add kbd") === "A", "and its key on the control");
   await page.keyboard.press("a");
@@ -129,6 +142,8 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await page.keyboard.press("a");
   await until(page, (n) => window.teststudy.model().marks.length === n + 2, n);
   check(await marks() === n + 2, "the study's key acts from the page and from the panel, once each");
+  await idle(page);
+  check(await counted() === edits + 2, "a panel is told how many edits there are", { edits, now: await counted() });
   const shown = () => look(page, () => window.shellForTests.page.get("modelShown"));
   await page.keyboard.down("w");
   await until(page, () => !window.shellForTests.page.get("modelShown"));

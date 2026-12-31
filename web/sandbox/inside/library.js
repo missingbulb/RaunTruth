@@ -16,7 +16,7 @@ import { tube } from "./tube.js";
 /**
  * What a study's module may answer from its mount: what it adds to a call of its algorithm, and the run it makes of an
  * answer, {output, params}, or none; and its document with nothing marked, before any run
- * @typedef {{ blank?: () => object | null, starting?: (action: string) => unknown, result?: (action: string, meta: unknown, bytes: Uint8Array | null) => unknown }} RunHooks
+ * @typedef {{ blank?: () => object | null, starting?: (action: string, algorithm: { key: string, title?: string }) => unknown, result?: (action: string, meta: unknown, bytes: Uint8Array | null) => unknown }} RunHooks
  */
 /** @typedef {Declares & { mount?: (shell: StudySide) => unknown }} StudyModule what a study's module offers */
 /**
@@ -107,8 +107,8 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
       await mounted;
       added.mounted();
     },
-    /** @param {{ action: string }} p */
-    "run.starting": async ({ action }) => (await (await mounted).starting?.(action)) ?? {},
+    /** @param {{ action: string, algorithm: { key: string, title?: string } }} p */
+    "run.starting": async ({ action, algorithm }) => (await (await mounted).starting?.(action, algorithm)) ?? {},
     /** @param {{ action: string, meta: unknown, bytes: Uint8Array | null }} p */
     async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
     "run.blank": async () => ({ doc: (await mounted).blank?.() ?? null }),

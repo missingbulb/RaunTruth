@@ -73,7 +73,7 @@ function crossings(zooms, zoomOf) {
 /**
  * @param {object} deps
  * @param {() => PageWatched} deps.watched
- * @param {{ act(action: NewAction): unknown, blank(): boolean }} deps.gt  the image's log of GT actions
+ * @param {{ act(action: NewAction): unknown, blank(): boolean, count(): number }} deps.gt  the image's log of GT actions
  * @param {() => boolean} deps.makesTruth  whether the person annotates now
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
@@ -81,10 +81,11 @@ function crossings(zooms, zoomOf) {
  * @param {() => number | null} [deps.zoom3d]  how many times the whole stack's the 3D view's zoom is, null while it is not on show
  * @param {() => object} [deps.looks]  the study's looks as drawn now, by key, the same object until one changes
  * @param {() => object} [deps.toggles]  each toggle of the Model menu, on or not, the same object until one is turned
+ * @param {() => object} [deps.choices]  what each row of choices and each slider of that menu is at, so too
  * @param {(revision: number) => object} [deps.mask]  what the Summary counts, at this revision of it
  * @param {{ step(key: string, done: boolean): void, status(text: string): void, draws3d(on: boolean): void, busy(on: boolean, text?: string): void }} deps.page
  */
-export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE, toggles = () => NONE, mask = () => NONE }) {
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE, toggles = () => NONE, choices = () => NONE, mask = () => NONE }) {
   /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
@@ -103,7 +104,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   let there = coming(), told = false, masked = { revision: -1, of: /** @type {object} */ (NONE) };
   // what the shell holds of the page past the watched state, each the same object until it changes
   /** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
-  const SHELLS = { blank: () => gt.blank(), "page.looks": looks, "page.toggles": toggles,
+  const SHELLS = { blank: () => gt.blank(), edits: () => gt.count(), "page.looks": looks, "page.toggles": toggles, "page.choices": choices,
     "page.mask": ({ ui }) => { if (masked.revision !== ui.mask) masked = { revision: ui.mask, of: mask(ui.mask) }; return masked.of; } };
   const arrive = () => { told = true; there.resolve(); };
   /** @param {string} key @param {readonly number[]} zooms @param {readonly number[]} zooms3d */
@@ -220,8 +221,8 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     /** @returns {Promise<object | null>} */
     blank: async () => /** @type {{ doc: object | null } | null} */ (await asked("run.blank", {}))?.doc ?? null,
     // a step of the study's algorithm about to run, by what the study adds to its call
-    /** @param {string} action @returns {Promise<object>} */
-    starting: async (action) => (await asked("run.starting", { action })) ?? {},
+    /** @param {string} action @param {{ key: string, title?: string }} algorithm @returns {Promise<object>} */
+    starting: async (action, { key, title }) => (await asked("run.starting", { action, algorithm: { key, title } })) ?? {},
     // and its answer, by the run the study makes of it, null where it makes none
     /** @param {string} action @param {unknown} meta @param {Uint8Array | null} bytes @returns {Promise<{ params?: Fields, output: unknown } | null>} */
     async result(action, meta, bytes) {

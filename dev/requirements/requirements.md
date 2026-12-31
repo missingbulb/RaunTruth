@@ -3135,7 +3135,8 @@ nobody has decided: what the page does there is not a requirement yet.
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
-  key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
+  key, label and tooltip, and groups of them, a group shown only while a choice it names is made where it says so), drawn
+  by the shell in one look and heard by the study's code; a study
   declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study adds nothing
   to the toolbar itself (`req/shell/study/sandbox/panels`). Set by the owner the same day: a study's item card may keep its own options menu.
   Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
@@ -5128,8 +5129,10 @@ nobody has decided: what the page does there is not a requirement yet.
     what changed of it, so a hover sends no model.
   - An image is told of by its name, size and scale, never where it is kept. The file a study writes of its model is
     given the image's name and SHA-256 by the shell, where it names an image.
-  - The Model menu's toggles (`req/shell/image/toolbar`) are told to whichever part watches them. The shell keeps each as
-    the user left it, for each study, on the device (set by the owner on 2026-12-31, missingbulb/RaunTruth#1879).
+  - The Model menu's toggles, choices and sliders (`req/shell/image/toolbar`) are told to whichever part watches them. The
+    shell keeps each toggle as the user left it, for each study, on the device (set by the owner on 2026-12-31,
+    missingbulb/RaunTruth#1879).
+  - A part may watch how many edits the image's log counts, for a line that says so.
   - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's
     key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
     is a model.

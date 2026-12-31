@@ -383,7 +383,7 @@ function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
     ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, choices: menus.choices, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
     page: { step, status: (text) => status(text), busy: studyBusy, draws3d: logicDraws3d },
     zoom3d: () => stack3d?.zoom() ?? null }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
@@ -687,7 +687,7 @@ async function holding(btn, action) {
 }
 // The study's algorithm run (req/shell/processing/runner): each step its study.json names a Python action for, in order,
 // with the default algorithm, each waiting for the one before it to answer; the study's code may add to a call's
-// arguments (starting(action)), and hears each answer in its result hook as ever
+// arguments (starting(action, algorithm)), and hears each answer in its result hook as ever
 const runs = () => !!manifest?.phases.some((p) => p.action);
 // the Model menu's toggles as the person left them, by study (req/shell/image/toolbar)
 const togglesKept = () => /** @type {{ [study: string]: import("./image/image_menus.js").Toggles }} */ (readJSON(TOGGLES));
@@ -699,7 +699,7 @@ async function runAlgorithm() {
   if (!algorithm) return status("The study names no default algorithm, so nothing ran.", true);
   for (const p of /** @type {StudyManifest} */ (manifest).phases.filter((x) => x.action)) {
     studyBusy(true, /** @type {StudyManifest} */ (manifest).progress?.[/** @type {string} */ (p.action)] || `${p.name}…`);
-    const args = { ...((await study.starting?.(/** @type {string} */ (p.action))) || {}), algorithm };
+    const args = { ...((await study.starting?.(/** @type {string} */ (p.action), { key: algorithm, title: algorithms.api.title })) || {}), algorithm };
     const answered = taken(until(`result:${p.action}`));
     call(/** @type {string} */ (p.action), args);
     // a step that fails ends the run: the page has said why, on the status line, as for any of Python's errors

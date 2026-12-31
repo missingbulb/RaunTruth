@@ -99,13 +99,16 @@ export interface ViewerActionSpec extends ActionSpec {
 // the toolbar's Model menu (req/shell/image/toolbar)
 export type MenuShows = "viewing" | "annotating";
 export type MenuControl =
-  | { readonly kind: "group"; readonly items: readonly MenuControl[]; readonly id?: string; readonly layout?: "column"; readonly title?: string; readonly hidden?: boolean; readonly shows?: MenuShows }
+  | { readonly kind: "group"; readonly items: readonly MenuControl[]; readonly id?: string; readonly layout?: "column"; readonly title?: string; readonly hidden?: boolean; readonly shows?: MenuShows;
+      // shown only while each choice of the menu it names, by key, is one of these
+      readonly when?: { readonly [key: string]: readonly string[] } }
   | { readonly kind: "choice"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows;
       readonly options: readonly { readonly value: string; readonly label: string; readonly title?: string }[] }
   | { readonly kind: "toggle"; readonly key: string; readonly label: string; readonly on?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
   | { readonly kind: "colour"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
   | { readonly kind: "range"; readonly key: string; readonly label?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly value?: number;
-      readonly readout?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
+      // unit: what the readout says after the number
+      readonly readout?: boolean; readonly unit?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
 
 // a colour and width the study draws over the image (req/setup/settings/looks)
 export interface StudyLook {
@@ -699,7 +702,7 @@ export interface StudyHooks<Shared extends object = {}> {
   result?(action: string, meta: Json, bytes: Uint8Array | null, echo: unknown): void;
   error?(): void;
   // req/shell/processing/runner
-  starting?(action: string): object | void | Promise<object | void>;
+  starting?(action: string, algorithm: { readonly key: string; readonly title?: string }): object | void | Promise<object | void>;
   settled?(): Promise<void> | void;
   holds?(message: WorkerAnswer): boolean;
   idle?(): void;
