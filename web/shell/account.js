@@ -42,10 +42,10 @@ const BEFORE = "rauntruth-dropbox-connection";
 // (guide.js); watched(server, sending): told as each call in the user's name begins, it returns what ends it, with the error it failed
 // with if it did; owed(what): told as a save of the settings is first asked for, it returns what ends it once the file has them or the save is
 // given up; waits(server, what): told as work in the background begins to wait for the user to sign back in, it returns what ends the
-// wait; whose(who, people): asks the person which of the people with settings here they are, null for none; tells(kind, v): told
+// wait; whose(who, people): asks the person which of the people with settings here they are, null for none; tells(kind, v, server): told
 // each request for the settings file, for the log
 /**
- * @param {{ with: readonly Identity[], keys: string[], menu: HTMLDetailsElement, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, whose: (who: User & { company: string }, people: Person[]) => Promise<string | null>, tells: (kind: StoreKind, v: string) => void }} deps
+ * @param {{ with: readonly Identity[], keys: string[], menu: HTMLDetailsElement, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, whose: (who: User & { company: string }, people: Person[]) => Promise<string | null>, tells: (kind: StoreKind, v: string, server: string) => void }} deps
  */
 export function account({ with: all, keys, menu, applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, whose, tells }) {
   /** @param {string} s */
@@ -130,7 +130,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     return fine(c, r);
   }
   /** @type {Map<Identity, SettingsFile>} */
-  const kept = new Map(all.map((c) => [c, c.file({ send, tells })]));
+  const kept = new Map(all.map((c) => [c, c.file({ send, tells: (kind, v) => tells(kind, v, c.settings.server) })]));
   const file = () => /** @type {SettingsFile} */ (kept.get(at));
   /** @returns {Promise<string | null>} */
   async function fileId() {

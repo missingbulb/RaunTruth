@@ -40,7 +40,7 @@ import { SETTINGS_FILES } from "../shell/settings_files.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
 import { UNDER_WAY } from "../storage/chained_saves.js";
-import { STORE_CODES, storeCodes } from "../base/log_codes.js";
+import { storeCodes } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -224,7 +224,7 @@ const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJS
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
-  tells: (kind, v) => log.add(STORE_CODES[kind], v),
+  tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),

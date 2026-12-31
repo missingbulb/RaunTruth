@@ -15,7 +15,7 @@ import { identities } from "../shell/identity/list.js";
 import { settingsQuestion } from "../shell/settings_question.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
-import { STORE_CODES, storeCodes } from "../base/log_codes.js";
+import { storeCodes } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -150,7 +150,7 @@ const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJS
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
-  tells: (kind, v) => log.add(STORE_CODES[kind], v),
+  tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),

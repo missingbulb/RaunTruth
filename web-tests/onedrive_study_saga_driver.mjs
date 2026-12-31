@@ -50,6 +50,11 @@ check(inside.stage === "Analyze" && inside.who === ADA && /OneDrive/.test(inside
 const opening = requests().length;
 check(opening <= 6, `it opens in ${opening} requests`, JSON.stringify(requests().map((c) => c.route)));
 check(w.oneDrive.calls().some((c) => /approot:\/rauntruth-settings\.json:\/content$/.test(c.route) && c.status === 201), "their settings go to one file in their own OneDrive");
+await page.click("#sb-log");
+await page.click('#log-dlg [role=tab][data-tab="timeline"]');
+const told = await look(page, () => [...document.querySelectorAll('#log-dlg [data-tab="timeline"] li')].map((l) => l.textContent).filter((l) => /rauntruth-settings/.test(l)));
+check(told.length > 0 && told.every((l) => /OneDrive: /.test(l)), "and the log says so", told);
+await page.click("#log-close");
 
 await pressDrive(page);
 await until(page, () => document.querySelector("#remote-dlg").open);
