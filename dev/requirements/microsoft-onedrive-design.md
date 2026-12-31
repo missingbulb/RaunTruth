@@ -11,8 +11,8 @@ documents say, what was measured, and what nobody has yet seen are told apart in
 
 1. **One account per company, and one of them is who you are.** A person may have a Google, a Microsoft and a
    Dropbox account on the page at once. Exactly one, Google's or Microsoft's, is the *identity*: the name, the
-   author of what they save, and the home of their settings. The others only open files. Somebody signed in with
-   neither is known by the Dropbox account they connected, if any (2.6, proposed).
+   author of what they save, and the home of their settings. The others only open files. Proposed since: Dropbox's
+   too can be the identity (2.6).
 2. **Settings are never merged between identities.** Each identity has its own settings file, Google's in Google's
    hidden folder and Microsoft's in the site's folder in OneDrive. Whoever is signed in, theirs win. A person who
    moves from Google to Microsoft takes their settings along with no new code: a first sign-in with no file
@@ -144,23 +144,46 @@ warning; this keeps it so and puts the fact in `kept()`, the line of the Setting
 
 ### 2.6 Dropbox: one window, and it lasts the day
 
-Asked for by the owner on 2026-12-31. Built before the rest, since it needs none of it.
+Asked for by the owner on 2026-12-31. The day, and saving under the Dropbox name, can be built before the rest; the
+settings file and the button in the welcome popup come with the split of the sign-in (2.1).
 
 **One window.** Today somebody who only uses Dropbox connects it to read a study, then must sign in with Google to
-save, only so that the page has a name to write. Dropbox already told the page their name and email.
+save, only so that the page has a name to write. Dropbox already told the page their name and email. So Dropbox
+becomes a sign-in like the other two: the account a person signs in with first is who they are, and any further one
+only opens files. (Proposed; the owner leans to it.)
 
-- Saving, tagging and Study Setup ask for the study's store's account, and for an author: the identity, else that
-  account. `maySave`, `mayManage` and `author()` in both pages are the places.
-- Someone signed in with Google or Microsoft stays the author, whatever Dropbox account they connected.
-- Settings are never written to Dropbox (`req/shell/account/settings-apart`): for somebody known by Dropbox alone
-  they stay on the device, and the Settings dialog says so.
-- So Dropbox is not a third button of the welcome popup. It is met on opening a Dropbox study.
+**Where the settings go then.** No server is needed for settings to follow a sign-in, Dropbox's included: each
+company can hold one small file for its own person.
+
+| Signed in with | The file |
+|---|---|
+| Google | the hidden folder Google keeps for the site (today) |
+| Microsoft | the site's folder in their OneDrive |
+| Dropbox | `/Apps/RaunTruth/rauntruth-settings.json` in their Dropbox, with the permission they already gave |
+
+This changes `req/shell/account/settings-apart` in one word only: settings still go with the sign-in and never with a
+study's store. The file is in the person's own Dropbox at a fixed place, even where the study is in Dropbox too, and
+the one module that writes it is given no study.
+
+**One person, two sign-ins, one set of settings** is a different wish, and a server alone does not grant it: the
+server too must learn that the two are the same person.
+
+| Way | Cost |
+|---|---|
+| Separate; a first sign-in starts from what this device holds (as today) | a setting changed under one is not seen under the other on another computer |
+| Where both accounts are connected in one browser, the page writes the settings to both, the newest winning | no server; a lab's shared Dropbox account would get a person's settings, so it is asked for once |
+| A server of the site's own holding everyone's settings, by email or by linked accounts | personal data to keep, protect, delete on request and describe in the privacy page; each company's sign-in checked by the server; one more thing that can be down |
+
+Recommendation: the first, and the second only if people miss it. What is lost at worst is looks and keys to set once
+more; no work is in the settings.
 
 **The day.** The page asked for the short token alone because Dropbox's long one has no end by itself and Dropbox
 tells pages with no server to do without it. Dropbox does let the site set an end
 (`refresh_token_expiration_seconds`), which the earlier decision did not know.
 
-- Asked for: a long token that ends after 24 hours, the same as Microsoft's. One number in one place.
+- Asked for: a long token that ends after 24 hours, the same as Microsoft's (the owner, 2026-12-31). One number in one
+  place. It opens nothing itself: it only fetches the short one, which carries both who the person is and their
+  files.
 - The page changes it for a new short one with no window, by the token request already approved, about every four
   hours.
 - Disconnect also ends it at Dropbox (`auth/token/revoke`, a new call), since forgetting it here would leave it
@@ -247,14 +270,10 @@ link is a new address. A study is found by the link in its `study.json`, so clos
 - Personal accounts have no link for "people invited"; the people are invited by name in OneDrive itself.
 - An organization may forbid "anyone" links. The Fix is then refused, and the page says to change it there.
 
-The new address is needed whoever presses the button, the page or OneDrive: it comes from OneDrive, not from the
-Fix. Three ways to meet it (question 6, under discussion with the owner):
-
-| Way | Good | Bad |
-|---|---|---|
-| The page makes the link and prepares the email with the new address | the study's owner cannot forget it | strangers cannot open the study until the site's owner merges it |
-| The page says what to do, in OneDrive | least to build | the study's owner must know to send the new link, or the study stays shut to everyone |
-| A second address in `study.json`, `publicRoot`, made once and never deleted; readers try it after `root` | invited people never notice; a return to an earlier stage is the only new address | a second field every study could have; one merge still |
+**Known, and left so.** The owner on 2026-12-31: how studies are found, and `study.json` with it, will soon change,
+so nothing is built to make the change of address smooth. Until then a new address reaches the site as a new study
+does, by email. Whoever redesigns `study.json` should know that a OneDrive study may need one address for the people
+invited and another for everyone.
 
 ### 4.5 What cannot be the same as in Drive
 
@@ -328,8 +347,8 @@ Graph Explorer page can show all of them with no code and no app of ours.
 
 | | Pull request | What a person sees | Needs first |
 |---|---|---|---|
-| 0 | Dropbox: one window, lasting the day (2.6) | no second sign-in to save, no window every four hours | 2.6 confirmed |
-| 1 | The split of the sign-in (2.1 but for Microsoft), `people[].you`, the keys by company and id, the menu's list of connections | nothing, but for a right "(you)" on Dropbox | nothing |
+| 0 | Dropbox lasts the day, and is enough to save (2.6) | no second sign-in to save, no window every four hours | 2.6 confirmed |
+| 1 | Dropbox as a sign-in with its settings file (2.6), and the split of the sign-in (2.1 but for Microsoft), `people[].you`, the keys by company and id, the menu's list of connections | a Dropbox button beside Google's; a right "(you)" on Dropbox | nothing |
 | 2 | Microsoft's sign-in and settings, **and Drive's own connection** (section 1's third row) | two sign-in buttons; a Microsoft person works on today's studies | the app registered; questions 1, 4, 7 |
 | 3 | OneDrive: the adapter, Add my Study, Image Viewer, Study Setup | studies in OneDrive | M1 to M6; question 6 |
 | 4 | The rest of the grid: Microsoft with Dropbox, Google with OneDrive | small wording | 2 and 3 |
@@ -356,10 +375,12 @@ Each is its own question.
 2. **Personal and work accounts from the start.** Decided on 2026-12-31: both, with the message of section 5.
 3. **A Microsoft sign-in lasts what Microsoft gives, a day.** Decided on 2026-12-31. Dropbox's is to last longer
    too (2.6).
-4. **Separate settings for each identity, never merged** (section 0, 2). Recommendation: yes.
+4. **Where settings live when Dropbox is a sign-in too, and whether two sign-ins of one person share them** (2.6).
+   Recommendation: a file with each sign-in, not shared, no server.
 5. **Somebody not signed in opens a OneDrive study: one window opens the files and makes Microsoft their
    identity.** Decided on 2026-12-31. The same thought applied to Dropbox is 2.6, for the owner to confirm.
-6. **Fix on OneDrive although the study's address changes** (4.4). Under discussion.
+6. **Fix on OneDrive although the study's address changes** (4.4). Decided on 2026-12-31: not made smooth now, the
+   issue noted for the coming change of `study.json`.
 7. **The person's picture from Microsoft**, one more permission and one more call. Recommendation: no.
 
 **Network calls, each new** (all from the person's browser, with their own token)
