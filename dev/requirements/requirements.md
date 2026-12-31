@@ -3596,6 +3596,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
   </details>
 
+- `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
+  <details>
+
+  Asked for by the owner on 2026-12-31. Where an organization lets only its administrator approve a site, the page says
+  so wherever they signed in, with a link to rauntruth.com/microsoft-approval: how to approve it, opening Microsoft's
+  own approval for the organization, what it asks for and why, where files go, and how to limit or undo it. It asks for
+  what signing in asks for. It is published where the site has a Microsoft app, and listed in the sitemap. An
+  administrator who approved it comes back to a page of the site that says so. Test:
+  `web-tests/test_published_site.py`, `web-tests/test_onedrive_study_saga.py`.
+  </details>
+
 - `req/shell/onedrive/pictures` A photo in OneDrive shows OneDrive's small picture of it.
   <details>
 
@@ -3627,17 +3638,6 @@ nobody has decided: what the page does there is not a requirement yet.
   asks for a click. The
   settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
   `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
-  </details>
-
-- `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
-  <details>
-
-  Asked for by the owner on 2026-12-31. Where an organization lets only its administrator approve a site, the page says
-  so wherever they signed in, with a link to rauntruth.com/microsoft-approval: how to approve it, opening Microsoft's
-  own approval for the organization, what it asks for and why, where files go, and how to limit or undo it. It asks for
-  what signing in asks for. It is published where the site has a Microsoft app, and listed in the sitemap. An
-  administrator who approved it comes back to a page of the site that says so. Test:
-  `web-tests/test_published_site.py`, `web-tests/test_onedrive_study_saga.py`.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.
@@ -4887,8 +4887,8 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-12-09.
   Set by the owner on 2026-12-31: a link of another company's storage than the person is signed in with is checked all the
   same, as anyone may read it, with nothing asked of them first. Where the folder is not found so, its row says "Not
-  found", and the form offers Switch Account at its end, saying on hover that the folder may be private and which company
-  the person is signed in with. Dropbox and OneDrive show nothing to someone not signed in with them, so there it is not
+  found", and the form offers Switch Account at its end, saying on hover that the folder may be private and which
+  company the person is signed in with. Dropbox and OneDrive show nothing to someone not signed in with them, so there it is not
   found without asking. Send then writes no study file, and the email says so.
   Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
@@ -6290,7 +6290,8 @@ nobody has decided: what the page does there is not a requirement yet.
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
   with Remove from study, except the study's top Data folder, which has none, and a pasted link). Set by the owner on
   2026-12-31, Remove from study asks first, naming the folder and how many images leave the study with it: those no
-  other listed folder holds; the number is left out while the folders are still being listed. **Tentative, for the owner to approve as network calls**: when the sub-tab is
+  other listed folder holds; the number is left out while the folders are still being listed.
+  **Tentative, for the owner to approve as network calls**: when the sub-tab is
   first chosen, the names of the root, the data folders and the Literature folder are asked of Drive in one batched
   request, whatever their number, and a name is asked for once in a visit; the Data folder is listed, for its folders to
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test:

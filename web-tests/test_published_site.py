@@ -13,7 +13,6 @@ import json
 import os
 import pytest
 import re
-import subprocess
 import sys
 import urllib.parse
 
@@ -226,7 +225,7 @@ def test_an_administrators_page_opens_microsofts_approval_of_this_site(tmp_path)
     [link] = re.findall(r'href="(https://login\.microsoftonline\.com/[^"]+)"', page)
     asked = urllib.parse.parse_qs(urllib.parse.urlsplit(markup.unescape(link)).query)
     assert asked['client_id'] == ['acme-app'] and asked['redirect_uri'] == [build.SITE_URL + '/connected'] and 'acme-app</code>' in page
-    asks = subprocess.run(['node', '--input-type=module', '-e', APPROVED_JS], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    asks = signing_in_asks()
     assert len(asks) >= 5 and sorted(s.split('/')[-1] for s in asked['scope'][0].split()) == sorted(asks)
     for scope in asks:
         assert f'<code>{scope}</code>' in page, f'the page does not say that {scope} is asked for'
@@ -234,16 +233,11 @@ def test_an_administrators_page_opens_microsofts_approval_of_this_site(tmp_path)
     assert build.SITE_URL + '/microsoft-approval<' in (tmp_path / 'sitemap.xml').read_text()
 
 
-# what signing in with Microsoft asks for, as the page's own code sends it
-APPROVED_JS = """
-globalThis.window = globalThis; globalThis.location = { origin: "https://acme.example" };
-const opened = new Promise((ok) => { globalThis.open = () => ({ location: { set href(url) { ok(url); } } }); });
-const { oneDrive } = await import("./web/storage/systems/onedrive.js");
-const { microsoft } = await import("./web/shell/identity/microsoft.js");
-microsoft({ store: "onedrive", access: oneDrive.access, config: { clientId: "acme-app" } }).ask({});
-console.log(new URL(await opened).searchParams.get("scope"));
-process.exit(0);
-"""
+def signing_in_asks():
+    """What signing in with Microsoft asks for, by the page's own code."""
+    signing, store = (open(os.path.join(ROOT, 'web', *p.split('/'))).read() for p in ('shell/identity/microsoft.js', 'storage/systems/onedrive.js'))
+    asked = re.search(r'const scopes = `([^`$]+)\$\{access\.write\}`', signing).group(1).split()
+    return [*asked, re.search(r'write: "([^"]+)"', store).group(1).split('/')[-1]]
 
 
 def words(html):

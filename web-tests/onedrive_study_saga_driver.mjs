@@ -121,7 +121,7 @@ await until(next, () => !document.querySelector("#sign-in-failed").hidden);
 check(/organization/.test(await next.textContent("#sign-in-failed")) && (await guide(next, "#sign-in-failed"))?.to === "/microsoft-approval", "switching account says it too, with the same page", await next.textContent("#sign-in-failed"));
 
 // the administrator, back from Microsoft's approval
-await next.goto(new URL("/connected?admin_consent=True&tenant=acme", next.url()).href);
+await w.device().visits("/connected?admin_consent=True&tenant=acme", { in: next, until: "none" });
 check(/is approved for your organization/.test(await next.textContent("body")), "an administrator who approved the site is told it is done", await next.textContent("body"));
 
 await w.end();
