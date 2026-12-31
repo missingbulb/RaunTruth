@@ -113,10 +113,12 @@ export function imageMenus($) {
       framing = !!on;
       const f = frame();
       if (f) f.hidden = !framing;
-      $("#model").hidden = !modelled || ![...$("#model-pop").children].some((c) => !(/** @type {HTMLElement} */ (c)).hidden && !c.classList.contains("model-preview"));
+      const none = !modelled || ![...$("#model-pop").children].some((c) => !(/** @type {HTMLElement} */ (c)).hidden && !c.classList.contains("model-preview"));
+      if ($("#model").hidden !== none) $("#model").hidden = none;
     },
     /** @param {boolean} on */
     modelled(on) {
+      if (modelled === !!on) return;
       modelled = !!on;
       if (!on) /** @type {HTMLDetailsElement} */ ($("#model")).open = false;
       api.framing(framing);
