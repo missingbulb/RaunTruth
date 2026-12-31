@@ -35,8 +35,10 @@ const dir = studyDir(path.join(import.meta.dirname, ".."), study);
 const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"), "utf8"));
 const manifest = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
 const stood = own ? await import(path.join(dir, own)) : {};
+// the cases find a study's modules among what the page loaded, and the browser's list of that holds 250 unless told
+const prepare = async (ctx) => { await ctx.addInitScript(() => performance.setResourceTimingBufferSize(2000)); await stood.prepare?.(ctx); };
 // a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
-const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor / 2, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: 2 } } });
+const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor / 2, seed: { ...stood.seed }, prepare, study: { stage: "Develop", groundTruth: { areas: 2 } } });
 
 const opened = async () => {
   await page.setInputFiles("#file", file);
