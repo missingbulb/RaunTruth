@@ -3,6 +3,7 @@
 // count is done and when the walk starts again; it draws the counted pixels and a ring per mark over the image, and says what
 // a click there, the right-click menu and the curated ground truth shown read-only do. It has no page to touch.
 import * as gtActions from "./model/gt_actions.js";
+import { document as docOf } from "./model/gt_actions.js";
 import { runOf, THRESHOLD } from "./model/count.js";
 import { byId } from "./model/marks.js";
 
@@ -47,6 +48,8 @@ export function mount(shell) {
   });
   shell.answers("truth.drop", () => w.set({ truth: null }));
   return {
+    // the count with no mark, before any run
+    blank: () => docOf({ threshold: THRESHOLD, count: 0, marks: [], checked: false }),
     // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call
     starting() { shell.busy(true, "Counting…"); return { threshold: THRESHOLD }; },
     result(action, meta, bytes) {

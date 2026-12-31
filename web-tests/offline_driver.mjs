@@ -30,7 +30,7 @@ import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { siteHeaders } from "./site_headers.mjs";
-import { world } from "./world.mjs";
+import { panel, world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
 import { keptSizesWrong } from "./instruments/kept_sizes.mjs";
@@ -121,9 +121,10 @@ async function count(p) {
   await p.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
   await p.setInputFiles("#file", { name: "squares.png", mimeType: "image/png", buffer: SQUARES });
   await p.waitForFunction(() => !$("#run").disabled, null, { timeout: BOOT });
-  await p.evaluate(() => { $("#fx-result").textContent = ""; $("#run").click(); });
+  await panel(p, "tasks").evaluate(() => { document.querySelector("#fx-result").textContent = ""; });
+  await p.evaluate(() => $("#run").click());
 }
-const counted = (timeout = FIRST_RUN) => page.waitForFunction(() => /pixels/.test($("#fx-result").textContent), null, { timeout });
+const counted = (timeout = FIRST_RUN) => until(panel(page, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent), null, { timeout });
 const statusText = () => page.textContent("#status");
 
 try {

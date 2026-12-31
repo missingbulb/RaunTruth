@@ -1,6 +1,6 @@
 // Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), its study.json served declaring two actions that mirror the 2D viewer's Ruler and the
-// teststudy's Pins buttons, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
+// teststudy's Pins buttons, the second in its panel's own frame, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
 // its modifiers, once per press, never while typing in a field or with a menu open; the keys legend at the image's
 // bottom left lists only the actions that act, a toggle's row filled blue while its button is on and a held key's
 // while it is held; and each button carries its key.
@@ -10,7 +10,7 @@
 // Pins still on, to see its row leave the legend.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/keys_driver.mjs ANSWERS IMAGE.png STUDIES
-import { testWorld, expecting, check, frames, look, act } from "./world.mjs";
+import { testWorld, expecting, check, frames, fromScratch, look, act, panel } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
@@ -46,7 +46,7 @@ const legend = () => look(page, (blue) => {
   return rows;
 }, BLUE.source);
 const ruler = () => look(page, () => $("#ruler-btn").getAttribute("aria-pressed") === "true");
-const pins = () => look(page, () => $("#fx-pins").getAttribute("aria-pressed") === "true");
+const pins = () => look(panel(page, "summary"), () => document.querySelector("#fx-pins").getAttribute("aria-pressed") === "true");
 // a key pressed where the page hears it, on the element given or the page, writing its Latin letter or the one given:
 // whether the page kept it to itself
 const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = false, writes = code.replace(/^Key/, "").toLowerCase() } = {}) => act(page, ({ code, on, repeat, altKey, ctrlKey, writes }) => {
@@ -67,6 +67,9 @@ try {
 
   await page.setInputFiles("#file", image);
   check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
+  // Pins is in the Summary, folded until there is a model, its key off till then
+  check((await legend()).map((r) => r.label).join() === "Ruler", "a control in a box folded away has no row", await legend());
+  await expecting(/seventh/, () => fromScratch(page, "#run", { edit: false }));
   let rows = await legend();
   check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Ruler L, Pins Alt+G" && rows.every((r) => r.faded && r.beside && r.corner && !r.lit),
     "the legend lists the actions that act, in the study's order, at the image's bottom left, each key faded beside its label", rows);
@@ -132,6 +135,11 @@ try {
   await page.click("#key-ruler");
   check(await ruler(), "clicking the Ruler row presses Ruler");
   await page.click("#key-ruler");
+
+  const litPins = async () => (await legend()).find((r) => r.label === "Pins").lit, on = await litPins();
+  await panel(page, "summary").click("#fx-pins");
+  check(on && !(await litPins()), "pressed in its own panel, Pins's row in the legend follows");
+  await panel(page, "summary").click("#fx-pins");
 
   // a control off takes its row away
   await page.evaluate(() => { $("#ruler-btn").disabled = true; });

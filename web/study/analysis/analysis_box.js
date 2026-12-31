@@ -275,10 +275,10 @@ export function analysisBox(shell) {
   function startEditing() {
     if (!st.img || shell.annotating) return;
     if (!stageAllows("annotate")) return startAnalysis();
-    enterAnnotating("scratch", () => {
-      const doc = shell.study.blank?.();
-      if (doc && !shell.gtSession.api.model()) shell.gtSession.api.base(doc, { note: "the image alone, before any run", blank: true });
-    });
+    enterAnnotating("scratch", () => work.during((async () => {
+      const image = st.sha, doc = await shell.study.blank?.();
+      if (doc && st.sha === image && shell.annotating && !shell.gtSession.api.model()) shell.gtSession.api.base(doc, { note: "the image alone, before any run", blank: true });
+    })(), "the study's empty model"));
   }
   // a button pressed for the user as soon as it can be, while the study on show stays
   /** @param {HTMLButtonElement} b */

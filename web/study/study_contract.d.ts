@@ -17,6 +17,7 @@ import type { still, timing } from "../base/motion.js";
 import type { settle } from "../base/pacing.js";
 import type { work } from "../base/pending.js";
 import type { Query } from "../shell/page.js";
+import type { PanelPlaces } from "../storage/study_layout.js";
 
 // ---------- shared shapes ----------
 
@@ -148,10 +149,12 @@ export interface StudyJson {
   // req/shell/study/sandbox/state: whether the study has a logic module, which runs in the sandbox, its page module and
   // parts still drawing on the page; left out, all its page code runs in the one place or the other
   readonly logic?: true;
+  // req/shell/study/sandbox/panels: the panels of the left bar the study has in frames of their own, style where one has a style sheet
+  readonly panels?: { readonly tasks?: { readonly style?: true }; readonly summary?: { readonly style?: true } };
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
-export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "logic" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
+export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "logic" | "panels" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
   readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
@@ -161,6 +164,7 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly poster: string;
   readonly page: string;
   readonly logic?: string;
+  readonly panels?: PanelPlaces;
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[]; readonly paths: string[] };
   readonly algorithms?: { readonly list: string; readonly metrics: string; readonly history: string };
   title: string;
@@ -720,9 +724,8 @@ export interface PartHooks<Thing = unknown, Doc extends object = object> {
     dropTruth?(): void;
   };
   "model-edit-layer": { capturesPointer?(): boolean };
-  "ground-truth-tasks": { blank?(): Doc | null | undefined; step?(dir: number): void };
+  "ground-truth-tasks": { blank?(): Doc | null | undefined | Promise<Doc | null>; step?(dir: number): void };
   "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | Promise<readonly MenuItem[]> | null | undefined };
-  "toolbar-controls": {};
   "summary-box": {};
   "image-browser": {
     browserOpened?(folder?: { readonly id: string; readonly name?: string }): void;

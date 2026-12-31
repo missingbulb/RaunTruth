@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn, asksWhereToSave, filePickerOf, openFromDrive, until, untilModeled, idle, expecting, NETWORK_GONE, download, clockOf, timePasses,
-  dateIs, orMissed, unsettled, look, act, check, kit, fromScratch, folderImages, holdImages, modelBytes, localTime, stillAt } from "./world.mjs";
+  dateIs, orMissed, unsettled, look, act, check, kit, fromScratch, folderImages, holdImages, modelBytes, localTime, stillAt, panel } from "./world.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 import { helpTip } from "./help_tip.mjs";
@@ -108,13 +108,13 @@ const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && 
 const opened = async (page, file = image) => { await openFromDrive(page, file, { in: DATA }); await loaded(page, path.basename(file)); };
 // Start, then Run in its dialog: the study opens afresh on the same image in annotation mode, and its count has run
 const scratch = async (page) => { await fromScratch(page, "#run"); await until(page, () => !!window.teststudy.model()); };
-// Enter Edit Mode pressed on a model shown read-only: whether the study's panel is the node it was, what the page sent its
+// Enter Edit Mode pressed on a model shown read-only: whether the study's panel is the frame it was, what the page sent its
 // Python and which holds it started meanwhile, and what the study keeps of the read-only drawing
 const inPlace = async (page) => {
-  await look(page, () => { window.holdsBefore = window.holds?.length ?? 0; window.sentBefore = window.pySent?.length ?? 0; window.panelBefore = $("#fx-result"); });
+  await look(page, () => { window.holdsBefore = window.holds?.length ?? 0; window.sentBefore = window.pySent?.length ?? 0; window.panelBefore = $("#tasks-panel iframe"); });
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!window.teststudy?.model());
-  return look(page, () => ({ same: $("#fx-result") === window.panelBefore, sent: window.pySent?.slice(window.sentBefore) ?? null,
+  return look(page, () => ({ same: $("#tasks-panel iframe") === window.panelBefore, sent: window.pySent?.slice(window.sentBefore) ?? null,
     holds: window.holds?.slice(window.holdsBefore) ?? null, truth: window.teststudy.truth() }));
 };
 const update = (page) => look(page, () => ({ text: $("#gt-submit").textContent.trim(), off: $("#gt-submit").disabled }));
@@ -211,20 +211,21 @@ await chapter("an image that has a model: read, changed, and files of this compu
     window.loadSeen = seen;
   });
   await page.click("#annotate-load");
-  await until(page, () => /^Ground truth: 7 pixels/.test($("#fx-result").textContent));
+  await until(panel(page, "tasks"), () => /^Ground truth: 7 pixels/.test(document.querySelector("#fx-result").textContent));
   await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisibility() && !$("#annotate-load").classList.contains("working"));
   const seenLoading = await look(page, () => window.loadSeen);
   check(seenLoading.held && /^Loading the common model/.test(seenLoading.hold) && /common model/.test(seenLoading.call),
     "while Common loads, its button is held with a spinner, the image is held under its words, and the store's logo turns saying it loads the common model", seenLoading);
   check(await look(page, () => !document.querySelector("dialog[open]")) && listings(sub.id) === 0 && askedStore() === 1,
     "Load Common Model opens no dialog and lists nothing: the press reads the model the image's opening found", { listed: listings(sub.id), asked: askedStore() });
-  check(/^Ground truth: 7 pixels/.test(await page.textContent("#fx-result")) && !(await annotating(page)) && !(await shown(page, "#run")) && !(await shown(page, "#gt-undo")) && await editMode(page) === "Enter Edit Mode"
+  check(/^Ground truth: 7 pixels/.test(await panel(page, "tasks").textContent("#fx-result")) && !(await annotating(page)) && !(await shown(page, "#run")) && !(await shown(page, "#gt-undo")) && await editMode(page) === "Enter Edit Mode"
     && await analysisIs(page) === "view",
     "the one loaded is in view mode: no tool, no runner, and the toolbar offers Enter Edit Mode", { annotating: await annotating(page), edit: await editMode(page), analysis: await analysisIs(page) });
   check(await shown(page, "#summary-box") && await look(page, () => !$("#summary-box").classList.contains("waits") && !$("#summary-box").classList.contains("folded")) && !(await shown(page, "#tasks-box")),
     "a model loaded read-only opens Summary");
   // what is shown can be counted and downloaded, read-only as it is (req/shell/summary/download, req/shell/extractions/save)
-  const now = await look(page, () => ({ sum: $("#fx-sum").textContent, analysis: $("#analysis-dl").checkVisibility(), summary: $("#summary-dl").checkVisibility() }));
+  const now = await look(page, () => ({ analysis: $("#analysis-dl").checkVisibility(), summary: $("#summary-dl").checkVisibility() }));
+  now.sum = await panel(page, "summary").textContent("#fx-sum");
   check(/^7 pixels/.test(now.sum) && now.analysis && now.summary, "Summary shows its result, and both downloads are offered", now);
   const [file, table] = [await download(page, () => page.click("#analysis-dl")), await download(page, () => page.click("#summary-dl"))];
   check(/_analysis\.json$/.test(file.name) && JSON.stringify(JSON.parse(file.text)) === JSON.stringify(JSON.parse(String(storedBytes))) && /,7(,|$)/m.test(table.text),
@@ -232,7 +233,7 @@ await chapter("an image that has a model: read, changed, and files of this compu
   check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
     "a model on view, read-only, carries Unload analysis on the Analysis header");
   await page.click("#annotate-clear");
-  check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
+  check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^Ground truth/.test(await panel(page, "tasks").textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
     "Unload analysis takes the model off the image, asking nothing where nothing is unsaved: the choices are back");
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, of this image, is drawn in view mode like one of
   // the store's; one of another image is refused, nothing loaded
@@ -242,21 +243,21 @@ await chapter("an image that has a model: read, changed, and files of this compu
     const fileOf = (name, buffer) => ({ name, mimeType: name.endsWith(".png") ? "image/png" : "application/json", buffer: Buffer.from(buffer) });
     await page.setInputFiles("#annotate-file-input", fileOf("other_analysis.json", await doc("0".repeat(64))));
     await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
-    check(await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")), "an analysis file of another image is refused, saying so, and nothing is loaded", await page.textContent("#status"));
+    check(await analysisIs(page) === "none" && !/^Ground truth/.test(await panel(page, "tasks").textContent("#fx-result")), "an analysis file of another image is refused, saying so, and nothing is loaded", await page.textContent("#status"));
     await page.setInputFiles("#annotate-file-input", fileOf("squares.png", [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]));
     await page.waitForFunction(() => /squares\.png/.test(document.querySelector("#status").textContent));
     check(await page.textContent("#status") === "squares.png not loaded: not a readable analysis file", "a file that is no analysis at all is refused in words, not the parser's", await page.textContent("#status"));
     await page.setInputFiles("#annotate-file-input", fileOf("mine_analysis.json", await doc(sha)));
     await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
-    check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
-      "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
+    check(/^Ground truth: 5 pixels/.test(await panel(page, "tasks").textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
+      "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await panel(page, "tasks").textContent("#fx-result"), say: await page.textContent("#annotate-say") });
     // the status line tells of the load, never left saying what it said before (owner, 2026-12-08)
     const said = await look(page, () => ({ text: $("#status").textContent, err: $("#status").classList.contains("err") }));
     check(/mine_analysis\.json/.test(said.text) && !said.err, "the status line says the file is loaded, the refusal before it gone", said);
     // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
     check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
     const fromFile = await inPlace(page);
-    check(fromFile.same && fromFile.sent.length === 0 && fromFile.holds.length === 0 && fromFile.truth === null && (await model(page))?.marks.length === 1 && /^Ground truth: 5 pixels|5 pixels/.test(await page.textContent("#fx-result")),
+    check(fromFile.same && fromFile.sent.length === 0 && fromFile.holds.length === 0 && fromFile.truth === null && (await model(page))?.marks.length === 1 && /^Ground truth: 5 pixels|5 pixels/.test(await panel(page, "tasks").textContent("#fx-result")),
       "on a file of this computer, Enter Edit Mode changes the mode in place too, the file's model loaded into the session", { ...fromFile, marks: (await model(page))?.marks });
     await page.click("#annotate-clear");
     await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
@@ -277,7 +278,7 @@ await chapter("an image that has a model: read, changed, and files of this compu
     "Enter Edit Mode enters edit mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
   // a model just loaded from the store, its tasks done, has nothing to update there until it is changed (owner, 2026-11-29)
   const asLoaded = await update(page);
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   const afterAdd = await update(page);
   check(asLoaded.text === "Update Common Model" && asLoaded.off && !afterAdd.off, "Update Common Model is off on a model as the store has it, and on once it is changed", { asLoaded, afterAdd });
   await page.click("#gt-undo");
@@ -313,7 +314,7 @@ await chapter("an image that has a model: read, changed, and files of this compu
 await chapter("another image, which has none", async () => {
   // loading another image asks nothing: the edit just made is kept as the first image's draft
   const asks = questions(page);
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   const marksLeft = (await model(page)).marks.length;
   await opened(page, second);
   asks.stop();
@@ -337,7 +338,7 @@ await chapter("started from nothing, then by the algorithm", async () => {
   await startedNew(page);
   const fresh = await model(page);
   check(await annotating(page) && await analysisIs(page) === "edit" && !(await look(page, () => !!document.querySelector("dialog[open]"))) && fresh?.count === 0
-    && fresh?.marks.length === 0 && await look(page, () => !$("#fx-add").disabled) && await editMode(page) === "Back to View Mode",
+    && fresh?.marks.length === 0 && await panel(page, "tasks").isEnabled("#fx-add") && await editMode(page) === "Back to View Mode",
     "Start runs nothing and opens no dialog: it enters edit mode on the study's empty model, its tools there to mark from nothing",
     { analysis: await analysisIs(page), edit: await editMode(page), model: fresh });
   check(await shown(page, "#run") && await shown(page, "#algorithm-help") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#gt-strip")),
@@ -351,7 +352,8 @@ await chapter("started from nothing, then by the algorithm", async () => {
   check(await look(page, () => !!$("#edit-mode").closest("#analysis-box") && ["#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#image-view") && !$(sel).closest(".toolbar"))),
     "Enter Edit Mode is in the Analysis box; Edit History, Undo and Redo are over the image, not in its toolbar (req/shell/analysis/modes)");
   await page.click("#run");
-  await until(page, () => /pixels above the threshold/.test($("#fx-result").textContent) && !!window.teststudy?.model()?.marks.length);
+  await until(page, () => !!window.teststudy?.model()?.marks.length);
+  await until(panel(page, "tasks"), () => /pixels above the threshold/.test(document.querySelector("#fx-result").textContent));
   check(await analysisIs(page) === "edit" && !(await shown(page, "#run")) && await shown(page, "#gt-undo"),
     "Run algorithm pressed in edit mode runs the study's default algorithm, the model staying in edit mode", { analysis: await analysisIs(page) });
 });
@@ -382,7 +384,7 @@ await chapter("the Edit History follows the work, and goes back and forward in i
   // its rows: the count, newest on top, the current one dotted, what was undone above it until a new action
   const runMarks = await marks(page);
   await moved(page, "m1", 12, 12);
-  await act(page, () => $("#fx-add").click());
+  await act(panel(page, "tasks"), () => document.querySelector("#fx-add").click());
   await moved(page, "m2", -10, 8);
   let rows = real(await rowsOf(page));
   const title = await page.textContent("#eh-count");
@@ -397,7 +399,7 @@ await chapter("the Edit History follows the work, and goes back and forward in i
   const [struck, plain] = [await ink("#eh-list li.undone .what"), await ink("#eh-list li.here .what")];
   check(struck.line === "line-through" && struck.colour !== plain.colour && plain.line === "none", "an undone row is struck through and dimmed, the current one neither", { struck, plain });
   check(/^Undo: Moved mark m1/.test(await page.getAttribute("#gt-undo", "data-help")), "Undo's tooltip names what it will undo", await page.getAttribute("#gt-undo", "data-help"));
-  await act(page, () => $("#fx-done").click());
+  await act(panel(page, "tasks"), () => document.querySelector("#fx-done").click());
   await until(page, () => !document.querySelector("#eh-list .undone"));
   rows = real(await rowsOf(page));
   check(rows.length === 4 && /Count checked/.test(rows[0].text), "a new action takes the undone rows away", rows);
@@ -423,7 +425,7 @@ await chapter("the Edit History follows the work, and goes back and forward in i
 
 await chapter("view mode and back, the work keeping itself", async () => {
   const ranMarks = (await model(page)).marks.length;
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   await page.click("#edit-mode");
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.teststudy?.model());
   check(await analysisIs(page) === "view" && (await model(page)).marks.length === ranMarks + 1 && !(await shown(page, "#gt-undo")) && (await draftsOf(page, second)).length === 1,
@@ -439,7 +441,7 @@ await chapter("view mode and back, the work keeping itself", async () => {
   // after the last edit
   check(!(await look(page, () => !!document.querySelector("#gt-continue, .gt-clear-slot, .gt-clear, #gt-save-draft, #gt-unsaved, #gt-load-draft"))),
     "there is no Save Draft, no Load draft, no Continue GT tagging, no Clear progress and no count of unsaved actions");
-  await page.click("#fx-add"); await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add"); await panel(page, "tasks").click("#fx-add");
   const marksNow = (await model(page)).marks.length;
   await idle(page);
   check((await draftsOf(page, second)).map((d) => d.model.marks.length).join() === String(marksNow), "a few seconds after the last edit the device's draft holds it, nothing pressed",
@@ -557,14 +559,15 @@ await chapter("two marks corrected, undone and redone", async () => {
 });
 
 await chapter("the work left and taken up again", async () => {
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   const before = w.driveWrites().length, marksAtUnload = (await model(page)).marks.length + 1;
   check(await look(page, () => $("#annotate-clear").closest(".sec-head") === $("#analysis-box > .sec-head") && $("#annotate-clear").textContent.trim() === "Unload analysis"),
     "Unload analysis is a link on the Analysis box's header");
   const askedAtReset = askedStore(second), listedAtReset = listings(sub.id);
   const asks = questions(page);
   // the last mark made and the analysis unloaded in one go, before the draft could save itself
-  await act(page, () => { $("#fx-add").click(); $("#annotate-clear").click(); });
+  await look(panel(page, "tasks"), () => document.querySelector("#fx-add").click());
+  await act(page, async (n) => { while (window.teststudy.model().marks.length < n) await new Promise(requestAnimationFrame); $("#annotate-clear").click(); }, marksAtUnload);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model() === null && !!window.shellForTests.page.get("image") && !!$("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "file");
   const afterUnload = await choices(page);
   asks.stop();
@@ -625,7 +628,7 @@ await chapter("marks made with no run", async () => {
   await startedNew(page);
   // a mark made with no run: TestStudy's tool sits in its task, hidden while Run algorithm is offered, where a real
   // study marks on the image
-  await act(page, () => $("#fx-add").click());
+  await act(panel(page, "tasks"), () => document.querySelector("#fx-add").click());
   check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
     "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
   // a mark made while the algorithm is still at work: its answer, come after, is dropped
@@ -638,7 +641,8 @@ await chapter("marks made with no run", async () => {
   await unsettled(page).click("#run");
   await page.waitForFunction(() => !!window.sendCall && !document.querySelector("#busy").hidden);
   check(await look(page, () => $("#busy").classList.contains("scan")), "while the algorithm works, the shell sweeps its light over the image, the study not asking (req/shell/waiting/visible)");
-  await look(page, () => $("#fx-add").click());
+  await unsettled(panel(page, "tasks")).evaluate(() => document.querySelector("#fx-add").click());
+  await until(page, () => window.teststudy.model().marks.length === 1);
   await look(page, () => { window.sendCall(); MessagePort.prototype.postMessage = window.sendNow; });
   await page.waitForFunction(() => /^Answer not used/.test($("#status").textContent));
   check((await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent))).some((t) => /^Algorithm ran/.test(t)),
@@ -651,7 +655,9 @@ await chapter("the image unloaded, and its draft deleted in Manage storage", asy
   // study has come in again, so nothing of the change between shows
   const asks = questions(page);
   const heldBefore = await look(page, () => window.holds.length);
-  const left = await act(page, () => { $("#fx-add").click(); const m = JSON.stringify(window.teststudy.model().marks); $("#unload").click(); return m; });
+  const had = (await model(page)).marks.length;
+  await look(panel(page, "tasks"), () => document.querySelector("#fx-add").click());
+  const left = await act(page, async (n) => { while (window.teststudy.model().marks.length <= n) await new Promise(requestAnimationFrame); const m = JSON.stringify(window.teststudy.model().marks); $("#unload").click(); return m; }, had);
   await page.waitForFunction(() => !st.img && $("#status").textContent.startsWith("Ready"));
   await idle(page);
   const unloaded = await look(page, (n) => window.holds.slice(n), heldBefore);
@@ -737,7 +743,7 @@ await chapter("another day, on the device that kept the work", async () => {
     "continuing enters annotation mode with the draft's two moves and no runner, the status line saying the work is back, counting its edits", await page.textContent("#status"));
   const sent = await look(page, () => window.pySent.slice(window.sentBefore));
   check(!sent.includes("python.call"), "and the study runs nothing again", sent);
-  check((await page.textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector('canvas[data-layer="study:counted"]')), "the count is back, with no mask: no Count ran this visit");
+  check((await panel(page, "tasks").textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector('canvas[data-layer="study:counted"]')), "the count is back, with no mask: no Count ran this visit");
   check(!(await update(page)).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update(page));
   // hovering a row rings its item; a click pans there when it is out of view
   await page.click("#history-btn");
@@ -796,7 +802,7 @@ await chapter("yesterday's work", async () => {
   let rows = await rowsOf(page);
   const fold = rows.find((r) => /Moved 4 marks/.test(r.text));
   check(rows[0].cls.includes("day") && rows[0].text === "Yesterday" && /^\d\d:\d\d–\d\d:\d\d$/.test(fold?.when ?? ""), "a draft from yesterday shows a Yesterday rule, and a fold shows its span of time", { rows, fold });
-  await act(page, () => $("#fx-add").click());
+  await act(panel(page, "tasks"), () => document.querySelector("#fx-add").click());
   await untilModeled(page, "teststudy", (m) => m.marks.length === 3);
   rows = await rowsOf(page);
   check(rows[0].text.startsWith("Added mark") && rows[1].text === "Yesterday", "a sitting today is told from yesterday's by the rule", rows.slice(0, 3));
@@ -843,7 +849,7 @@ await chapter("signed out", async () => {
   check(JSON.stringify(await choices(page)) === ALL && listings(sub.id) === listedBefore && askedStore() === askedBefore, "signed out, the three ways are offered, and the store was asked nothing as the image opened",
     { choices: await choices(page), listed: listings(sub.id) - listedBefore, asked: askedStore() - askedBefore });
   await page.click("#annotate-load");
-  await until(page, () => /^Ground truth: 7 pixels/.test($("#fx-result").textContent));
+  await until(panel(page, "tasks"), () => /^Ground truth: 7 pixels/.test(document.querySelector("#fx-result").textContent));
   check(askedStore() === askedBefore + 1 && listings(sub.id) === listedBefore, "its press asks the store once and loads the model, listing nothing", { asked: askedStore() - askedBefore, listed: listings(sub.id) - listedBefore });
   const handed = await look(page, () => Object.keys(window.teststudy.truth()));
   check(handed.includes("labels") && !handed.includes("history"), "the study is handed the file's model without its history", handed);
@@ -851,7 +857,8 @@ await chapter("signed out", async () => {
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await scratch(page);
   const line = await look(page, () => ({ upload: !!$("#gt-submit").checkVisibility(), download: $("#analysis-dl").checkVisibility() && !$("#analysis-dl").disabled, title: $("#analysis-dl").dataset.help,
-    onHeader: $("#analysis-dl").closest(".sec-head") === $("#analysis-box > .sec-head"), say: $("#left .gt-access").textContent.trim(), tools: !!$("#fx-add").checkVisibility() }));
+    onHeader: $("#analysis-dl").closest(".sec-head") === $("#analysis-box > .sec-head"), say: $("#left .gt-access").textContent.trim() }));
+  line.tools = await panel(page, "tasks").isVisible("#fx-add");
   check(!line.upload && line.download && line.onHeader && line.title === "Download Analysis" && line.tools && /sign in/i.test(line.say),
     "signed out, there is no Upload, Download Analysis is on the box's header, the tools work and a line says to sign in", line);
   const file = await download(page, () => page.click("#analysis-dl"));
@@ -895,7 +902,7 @@ await chapter("a store that does not answer", async () => {
   const sinceTokens = await clockOf(page);
   await opened(page);
   await scratch(page);
-  await page.click("#fx-add"); await page.click("#fx-add"); await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add"); await panel(page, "tasks").click("#fx-add"); await panel(page, "tasks").click("#fx-add");
   const work = (await model(page)).marks.length;
   // the settings the page syncs meanwhile meet the token it was just refused, and the network that went
   await expecting(new RegExp(NETWORK_GONE.source + "|401|settings not (synced|saved)"), async () => {
@@ -927,7 +934,7 @@ await chapter("a store that does not answer", async () => {
     check(/waits on this device/.test(msg) && wrote() === w0, "Save, the store not answering, waits on this device", msg);
     await opened(page, second);
     await scratch(page);
-    await page.click("#fx-add");
+    await panel(page, "tasks").click("#fx-add");
     msg = await save();
     const waiting = await look(page, () => $("#gt-waiting").hidden ? "" : $("#gt-waiting").textContent.trim());
     check(/waits on this device/.test(msg) && /^2 images waiting to upload/.test(waiting), "the second image's Save waits too, and a count says 2 are waiting", { msg, waiting });

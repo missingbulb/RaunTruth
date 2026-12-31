@@ -54,6 +54,8 @@ export function settle(page) {
 // the page's actions as Playwright makes them, ending as soon as each is made
 const plainOf = (target, plain) => new Proxy(target, { get: (t, k) => (k in plain ? plain[k] : Reflect.get(t, k)) });
 export function unsettled(page) {
+  // a study's panel (page_panel.mjs)
+  if (page.unsettled) return page.unsettled();
   const plain = raw.get(page);
   if (!plain) return page;
   const { keyboard, mouse, ...own } = plain, kb = plainOf(page.keyboard, keyboard), ms = plainOf(page.mouse, mouse);

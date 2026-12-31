@@ -1,0 +1,7 @@
+/* A study's panel, alone in its frame (panel.js): the page's own sheets draw it, and this undoes what of them lays a whole
+   page out. The frame is as tall as what is in it, so nothing here fills or scrolls. */
+@layer analysis {
+html, body { height: auto; overflow: hidden; }
+body { display: flow-root; background: var(--panel); }
+.hint { margin: 0 0 6px; }
+}

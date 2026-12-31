@@ -189,6 +189,9 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
       if (told) there = coming();
       told = false;
     },
+    // the study's document with nothing marked, before any run, null where it makes none
+    /** @returns {Promise<object | null>} */
+    blank: async () => /** @type {{ doc: object | null } | null} */ (await asked("run.blank", {}))?.doc ?? null,
     // a step of the study's algorithm about to run, by what the study adds to its call
     /** @param {string} action @returns {Promise<object>} */
     starting: async (action) => (await asked("run.starting", { action })) ?? {},

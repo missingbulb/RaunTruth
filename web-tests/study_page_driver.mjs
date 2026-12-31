@@ -15,7 +15,7 @@
 // How it works: on Chromium a DevTools session counts the listeners on the shell's own objects, an init script wraps the
 // page's end of the sandbox's channel to record the bytes the page hands it, and the page's work is read through the shell's test surface; the rest
 // arranges, acts and reads through the world.
-import { fromScratch, unsettled, held as holding, expecting, NETWORK_GONE, world, orMissed, idle, look, act } from "./world.mjs";
+import { fromScratch, unsettled, held as holding, expecting, NETWORK_GONE, world, orMissed, idle, look, act, panel, until } from "./world.mjs";
 import { pythonStandIn } from "./python_stand_in.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -158,8 +158,8 @@ try {
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await look(page, () => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
-  await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const result = await look(page, () => [document.querySelector("#fx-result").textContent, !!document.querySelector('canvas[data-layer="study:counted"]')]);
+  await until(panel(page, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const result = [await panel(page, "tasks").textContent("#fx-result"), await look(page, () => !!document.querySelector('canvas[data-layer="study:counted"]'))];
   console.log(result[0]);
   if (result[0] !== "400 pixels above the threshold" || !result[1]) problems.push("the call's answer did not reach the study, or its layer was not drawn");
   // req/shell/summary/download: the study's summary, handed to the shell as data, saved as the shell's one CSV
@@ -181,6 +181,8 @@ try {
   const cdp = ENGINE === "chromium" ? await ctx.newCDPSession(page) : null;
   const listeners = async () => {
     if (!cdp) return null;
+    // a study still coming in has added only some of its own
+    await idle(page);
     let n = 0;
     for (const expression of ["document", "window", "document.querySelector('#scroller')", "document.querySelector('#overlay')"]) {
       const { result } = await cdp.send("Runtime.evaluate", { expression });
@@ -192,7 +194,7 @@ try {
     stayed: !!window.stayed, path: location.pathname, title: document.title, h1: document.querySelector("#title").textContent,
     image: !document.querySelector("#stage").hidden && [document.querySelector("#base").width, document.querySelector("#base").height].join(),
     file: document.querySelector("#file-name").textContent, unload: !document.querySelector("#unload").hidden,
-    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, teststudy: !!document.querySelector("#fx-result"),
+    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, teststudy: !!document.querySelector("#tasks-panel iframe"),
     css: [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.getAttribute("href")).filter((h) => h.includes("studies/")),
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join(),
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
@@ -265,8 +267,8 @@ try {
     await page.click("#study-menu summary");
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
-    const failed = await look(page, () => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#tasks-panel iframe")));
+    const failed = await look(page, () => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#tasks-panel iframe"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
     if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });
@@ -294,7 +296,7 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await look(early, () => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#fx-result"),
+  const chosen = await look(early, () => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#tasks-panel iframe"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
   if (!swapped || chosen.path !== "/web/" || chosen.teststudy) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
@@ -331,8 +333,8 @@ try {
   await live.waitForFunction(() => !document.querySelector("#run").disabled);
   if (await look(live, () => window.__workers) !== 0) problems.push("Python started before the first run");
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const said = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const said = await panel(live, "tasks").textContent("#fx-result");
   console.log("real worker: " + said);
   if (said !== "400 pixels above the threshold") problems.push("the real worker answered " + said);
   const held = await look(live, () => window.__held), file = [...fs.readFileSync(image)];
@@ -342,8 +344,8 @@ try {
   await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await live.$eval("#show-0", (b) => b.click());
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const hidden = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const hidden = await panel(live, "tasks").textContent("#fx-result");
   if (hidden !== said) problems.push("with its channel hidden the real worker answered " + hidden);
   // the study opens afresh on the image as the analysis is unloaded, so the file is handed again, but Python is not started again
   if (await look(live, () => window.__workers) !== 1) problems.push("a second Count started Python again");
@@ -356,8 +358,8 @@ try {
   await live.click("#annotate-clear");
   await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const again = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const again = await panel(live, "tasks").textContent("#fx-result");
   await orMissed(live.waitForFunction(() => window.__ended === 2, null, { timeout: STEP }));
   const afterUnload = await look(live, (b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
   if (again !== said || afterUnload !== "2,2,1")

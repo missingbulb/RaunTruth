@@ -9,7 +9,7 @@
 import { watchedState } from "../web/study/watched_state.js";
 import { sandboxedState } from "../web/study/sandboxed_state.js";
 import { actionLog } from "../web/models/truth_actions.js";
-import { channel } from "../web/sandbox/protocol.js";
+import { channel, KINDS } from "../web/sandbox/protocol.js";
 import { studyState } from "../web/sandbox/inside/state.js";
 
 export async function pair({ study, role = "runtime", view = {}, makesTruth = () => true }) {
@@ -31,7 +31,9 @@ export async function pair({ study, role = "runtime", view = {}, makesTruth = ()
     const refuse = (e) => { if (!e.why) throw e; refused.push(e.why); if (kind === "gt.act" || kind === "declare") throw e; };
     try { const r = take(p, role); return r instanceof Promise ? r.catch(refuse) : r; } catch (e) { return refuse(e); }
   }]));
-  const state = sandboxedState({ watched: () => watched, gt, makesTruth, ask: (_role, kind, p) => shell.ask(kind, p), tell: (_role, kind, p) => shell.tell(kind, p), failed: (e, kind) => failed.push([kind, e.message]),
+  // as the page's realm tells a part (web/sandbox/realm.js): what the part says it is done with is asked
+  const telling = (_role, kind, p) => (KINDS[kind].answer ? void shell.ask(kind, p).catch((e) => failed.push([kind, e.message])) : shell.tell(kind, p));
+  const state = sandboxedState({ watched: () => watched, gt, makesTruth, ask: (_role, kind, p) => shell.ask(kind, p), tell: telling, failed: (e, kind) => failed.push([kind, e.message]),
     page: { step: (...a) => page.push(["step", ...a]), status: (...a) => page.push(["status", ...a]), busy: (...a) => page.push(["busy", ...a]) } });
   const handlers = {}, faults = [];
   const shell = channel(ends.page, { handlers: takes(state.takes), dropped: (why) => refused.push(why) });

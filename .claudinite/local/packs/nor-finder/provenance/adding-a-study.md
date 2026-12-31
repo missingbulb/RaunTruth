@@ -33,6 +33,7 @@
 
 ## 2026-12-31 · reworded · the page layers tell of a study's logic in the sandbox (#1879)
 - **Reason:** a study's logic now runs in the sandbox, where an action answers with a promise and a
-  part sees only what it watches. what it draws over the image, a click there and the right-click
-  menu are messages, which a study's writer reaches by the names the sandbox lends.
+  part sees only what it watches. What it draws over the image, a click there and the right-click
+  menu are messages, which a study's writer reaches by the names the sandbox lends. The contract
+  gained `panels` and lost the toolbar slot.
 - **Actor:** @missingbulb (owner) asked for #1879.

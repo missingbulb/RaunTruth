@@ -6,12 +6,13 @@
 // the logic has no page; and what it does wrong is said in the page's log in the approved words, its own text never.
 //   node web-tests/sandboxed_state_driver.mjs ANSWERS STUDIES ROOT_DIR IMAGE
 // How it works: MessagePort's send is wrapped before the page's scripts run, noting the kind, the length and the keys of
-// each message the page sends the study's frame; the 200 actions are ticks of the study's own checkbox, pressed from
-// inside the page, each once the one before has landed, since 200 presses of the mouse would cost the test a minute; the
+// each message the page sends the study's frame; the 200 actions are made by the act the
+// study's tasks' panel is handed, each once the one before has landed, since 200 presses of the mouse would cost the test
+// a minute; the
 // work of one page is given to the next as the draft the first one kept; and what the logic does wrong is a line added to
 // its module as served. The logic of the crossings is TestStudy's with a list of tries added: the test selects "try NAME",
 // which reaches the logic as any selection does, and the logic writes what came of it in its own view state.
-import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, standIn, testStudyFile, timePasses, unsettled, until, untilModeled } from "./world.mjs";
+import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, standIn, testStudyFile, timePasses, unsettled, until, untilModeled, panel } from "./world.mjs";
 import { seedDrafts, storedDrafts } from "./device_storage.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
@@ -31,20 +32,19 @@ studyFile({ folders: [DATA] });
 root.indexes(folderImages(w.driveFiles(), DATA));
 
 // but for the page asking, after each snapshot, whether the study has drawn
-const sent = (page) => look(page, () => window.sentToStudy.splice(0).filter((m) => m.t !== "drawn"));
+const sent = (page) => look(page, () => window.sentToStudy.splice(0));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
 const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
 
-let page = await open(true, { prepare: heeds });
+const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js"), acting = tasksModule.replace("const $ = shell.$", "globalThis.acts = shell.gt.act; const $ = shell.$");
+check(acting !== tasksModule, "the tasks' module, as served, gives the test its act");
+let page = await open(true, { prepare: heeds, arranging: (d) => d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", acting) });
 const opened = async (page) => { await openFromDrive(page, image, { in: DATA }); await until(page, () => !!window.shellForTests?.page.get("image")); await idle(page); };
 await opened(page);
 await fromScratch(page, "#run");
 await untilModeled(page, "teststudy");
-// the count's tick, on and off: each click an action
-await look(page, async (n) => {
-  const tick = document.querySelector("#fx-done");
-  for (let k = 0; k < n; k++) { const was = window.teststudy.model(); tick.click(); while (window.teststudy.model() === was) await new Promise(requestAnimationFrame); }
-}, N);
+// the count's tick, on and off: each an action
+await panel(page, "tasks").evaluate(async (n) => { for (let k = 0; k < n; k++) await globalThis.acts({ type: "check", on: k % 2 === 0 }); }, N);
 await idle(page);
 const made = await model(page), drafts = await storedDrafts(page);
 await deviceOf(page).close();
@@ -131,7 +131,7 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   await look(page, () => window.shellForTests.watched.set({ selected: "m1" })); await idle(page);
   let all = await sent(page);
   check(same(all.map((m) => [m.t, m.keys]), [["snapshot", ["ui.selected"]]]), "in the real sandbox, a selection sends the selection alone", all);
-  await page.click("#fx-add"); await idle(page);
+  await panel(page, "tasks").click("#fx-add"); await idle(page);
   all = await sent(page);
   const shots = all.filter((m) => m.keys.includes("model"));
   check(all.filter((m) => m.t === "gt.tried").length === 1 && shots.length === 1 && !shots[0].whole && shots[0].keys.includes("why"), "an edit is asked once, and the model it made named to the study, not sent back", all);
@@ -158,7 +158,7 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   const n = (await state()).n;
   for (const [name, what] of [["lies", "a run given for an answer"], ["liesOfModel", "a list given for a model"], ["fails", "an action the study fails at"]]) {
     await tried(name);
-    await page.click("#fx-add"); await idle(page);
+    await panel(page, "tasks").click("#fx-add"); await idle(page);
     check((await state()).n === n, `${what} leaves the model as it was`, await state());
   }
   const said = await logged(page), // the log says a line said again as the one line, (×N)
@@ -178,18 +178,18 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   await fromScratch(page, "#run");
   await untilModeled(page, "teststudy");
   const marks = () => look(page, () => window.teststudy.model().marks.length), n = await marks();
-  const ticks = () => look(page, () => document.querySelector("#fx-done").click());
-  await page.click("#fx-add"); await ticks();
+  const ticks = () => look(panel(page, "tasks"), () => document.querySelector("#fx-done").click());
+  await panel(page, "tasks").click("#fx-add"); await ticks();
   await until(page, () => window.teststudy.model().checked);
   await ticks();
   await until(page, () => !window.teststudy.model().checked);
   // the logic now loops: what is asked next is not answered
-  await unsettled(page).click("#fx-add");
+  await unsettled(panel(page, "tasks")).click("#fx-add");
   await timePasses(page, 2500, { cutting: true });
   await until(page, () => document.querySelector("#status").textContent === "This study stopped answering.");
   check(await marks() === n + 1, "a logic that stops answering loses nothing marked", { n, marks: await marks(), status: await look(page, () => document.querySelector("#status").textContent) });
   await page.click("#status-fix");
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   await until(page, (n) => window.teststudy.model().marks.length === n, n + 2);
   await page.click("#gt-undo");
   check(await marks() === n + 1, "started again, it takes the model as it stands, the next edit and its undo", await marks());

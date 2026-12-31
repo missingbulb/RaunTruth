@@ -5,7 +5,7 @@
 // is an address of the test's server, which notes it, and the page's storage is read from inside it afterwards. Pyodide's
 // start is most of the time.
 import { AS_SERVED } from "./site_server.mjs";
-import { check, expecting, fromScratch, idle, image, look, testWorld, unsettled, until } from "./world.mjs";
+import { check, expecting, fromScratch, idle, image, look, panel, testWorld, unsettled, until } from "./world.mjs";
 import { FIRST_RUN } from "./deadlines.mjs";
 
 // each way by its name, those that hold the worker first, since a request left waiting may keep theirs from going: a request it would make is for /out?<name>, and what it would keep is named "from python"
@@ -67,7 +67,7 @@ await fromScratch(page, "#run", { run: false });
 // each engine says in words of its own what it refused, or nothing; WebKit's Pyodide cannot raise its refused pyfetch
 await expecting(/Security.Policy|t establish a connection|invalid exception/, async () => {
   await unsettled(page).click("#run"); // Python starts first, which may take longer than an action may
-  await until(page, (n) => document.querySelector("#fx-result").textContent.startsWith(`${n} `), Object.keys(WAYS).length, { timeout: FIRST_RUN });
+  await until(panel(page, "tasks"), (n) => document.querySelector("#fx-result").textContent.startsWith(`${n} `), Object.keys(WAYS).length, { timeout: FIRST_RUN });
   // a request under way as the run ends has begun by the time another round to the server is over
   await idle(page); await look(page, () => fetch("/web/config.js").then(() => {}));
 }, { maybe: true });

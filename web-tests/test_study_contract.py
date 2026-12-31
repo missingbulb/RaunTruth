@@ -121,6 +121,10 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
     for js in [m['page']] + ['web/' + imports[var] for _, var in parts]:
         for name in re.findall(r'(?:panels|style) = "([^"]+)"', open(os.path.join(base, js), encoding='utf8').read()):
             named.add(os.path.normpath(os.path.join(os.path.dirname(js), name)).replace(os.sep, '/'))
+    # a panel in a frame of its own: its files are the study.json's to name (req/shell/study/sandbox/panels)
+    for files in m.get('panels', {}).values():
+        assert os.path.exists(os.path.join(base, files['module'])), files['module']
+        named |= {files[k] for k in ('markup', 'style') if k in files}
     files = set(build.web_files(base, 'panels')) | set(build.web_files(base, 'style'))
     assert files == named, f'panels and stylesheets no module names: {files - named}; named but missing: {named - files}'
 
@@ -358,7 +362,7 @@ class Panels(HTMLParser):
 # the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page, the Open Image dialog's own browser's
 # among them (req/shell/study/parts)
 BOX_SLOTS = {'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'docked', 'body', 'image-browser'}
+PAGE_SLOTS = {'toolbar-end', 'view-top', 'docked', 'body', 'image-browser'}
 
 
 def test_a_docked_panel_names_its_corner():

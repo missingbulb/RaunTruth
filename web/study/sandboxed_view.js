@@ -34,20 +34,10 @@ export function sandboxedView({ view, page, zoom, looks, watched, ask, signal })
   signal.addEventListener("abort", () => themed.disconnect());
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", watched.touch, { signal });
 
-  // after what the study is told changed, the page is at rest only once the study has drawn it
-  let drawing = false, again = false;
-  async function drawn() {
-    if (drawing) { again = true; return; }
-    drawing = true;
-    do { again = false; await asked("drawn", {}, "the study drawing"); } while (again);
-    drawing = false;
-  }
   let offers = false;
   return {
     looks: looksNow(looks),
     takes: { ...drawings.takes, "menu.offers"() { offers = true; } },
-    /** @param {string} kind a message the logic was sent */
-    told(kind) { if (kind === "snapshot") drawn(); },
     // a study that starts again draws anew; one that stopped leaves what it drew
     /** @param {string} state */
     turned(state) { if (state === "starting" || state === "left") { drawings.clear(); offers = false; } },

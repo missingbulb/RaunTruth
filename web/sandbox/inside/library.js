@@ -13,8 +13,8 @@ import { tube } from "./tube.js";
 
 /**
  * What a study's module may answer from its mount: what it adds to a call of its algorithm, and the run it makes of an
- * answer, {output, params}, or none
- * @typedef {{ starting?: (action: string) => unknown, result?: (action: string, meta: unknown, bytes: Uint8Array | null) => unknown }} RunHooks
+ * answer, {output, params}, or none; and its document with nothing marked, before any run
+ * @typedef {{ blank?: () => object | null, starting?: (action: string) => unknown, result?: (action: string, meta: unknown, bytes: Uint8Array | null) => unknown }} RunHooks
  */
 /** @typedef {Declares & { mount?: (shell: StudySide) => unknown }} StudyModule what a study's module offers */
 /**
@@ -38,6 +38,21 @@ import { tube } from "./tube.js";
  * @property {{ during<T>(promise: T): Promise<Awaited<T>> }} work  counts what is under way as the page's work
  */
 
+/**
+ * What a panel's own library adds to this one (panel.js): what its study is given besides, what it answers the page, and
+ * what it does once the study is mounted
+ * @typedef {{ given: object, handlers: Record<string, (p: never) => unknown>, mounted: () => void }} Added
+ */
+/**
+ * What it makes them of
+ * @typedef {object} Begun
+ * @property {Readonly<Record<string, unknown>>} manifest
+ * @property {Readonly<Record<string, unknown>>} said  what else the page began this part with
+ * @property {(kind: string, p?: unknown) => void} tell
+ * @property {(kind: string, p: unknown) => Promise<unknown>} ask
+ * @property {(e: unknown) => void} failed  told an error of the study's own code
+ */
+
 /** @param {unknown} thrown */
 const told = (thrown) => {
   const e = /** @type {{ name?: unknown, message?: unknown, stack?: unknown } | null | undefined} */ (thrown);
@@ -49,38 +64,48 @@ const told = (thrown) => {
  * @param {MessagePort} port
  * @param {{ role: string }} part
  * @param {() => Promise<StudyModule> | null} study
+ * @param {(begun: Begun) => Added} [adding]
  */
-export function start(port, { role }, study) {
+export function start(port, { role }, study, adding = () => ({ given: {}, handlers: {}, mounted() {} })) {
   const leaving = new AbortController();
   let under = 0;
-  /** @type {Promise<RunHooks>} */
-  let mounted = Promise.resolve({});
+  // what the page asks of the study's run before the study is mounted waits until it is
+  /** @type {(hooks: RunHooks | PromiseLike<RunHooks>) => void} */
+  let mounts = () => {};
+  const mounted = /** @type {Promise<RunHooks>} */ (new Promise((ok) => { mounts = ok; }));
   /** @type {StudySide["work"]["during"]} */
   const during = async (promise) => { counted(1); try { return await promise; } finally { counted(-1); } };
   /** @type {Record<string, (p: never) => unknown>} */
   const handlers = {
-    /** @param {{ manifest: Readonly<Record<string, unknown>> }} p */
-    async start({ manifest }) {
+    /** @param {{ manifest: Readonly<Record<string, unknown>> } & Record<string, unknown>} p */
+    async start({ manifest, ...rest }) {
+      /** @type {Omit<Begun, "manifest" | "said">} */
+      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) };
+      const added = adding({ manifest, said: rest, ...by });
+      // the page tells a part of what changes from its start on, the study's code still on its way
+      Object.assign(handlers, added.handlers);
       const own = await study(), logic = role === "runtime" && !!own?.watches?.runtime;
       // what it draws lies over the image the page says is open, which every logic that draws so watches
       const module = logic ? { ...own, watches: { ...own.watches, runtime: [...new Set([...own.watches?.runtime ?? [], "page.canvas"])] } } : own;
-      const state = studyState({ role, study: module ?? {}, signal: leaving.signal, failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) });
+      const state = studyState({ role, study: module ?? {}, signal: leaving.signal, ...by });
       const drawings = studyDrawings({ tell: (kind, p, moved) => shell.tell(kind, p, moved), canvas: () => (logic ? /** @type {{ page: { canvas: Canvas | null } }} */ (state.given.watched.get()).page.canvas : null) });
       Object.assign(handlers, state.handlers, { snapshot(/** @type {never} */ p) { state.handlers.snapshot(p); drawings.follow(); } });
       await state.begin();
       /** @type {StudySide} */
       const given = Object.freeze({ ...state.given, role, manifest, signal: leaving.signal,
         layer: logic ? drawings.layer : () => { throw new Error("only a logic that says what it watches draws"); }, svg, said, menu: offered.menu, stack: stack.given, glb, tube,
-        tell: (kind, p, moved) => shell.tell(kind, p, moved), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
-      mounted = Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {}));
+        tell: (kind, p, moved) => shell.tell(kind, p, moved), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }), ...added.given });
+      mounts(Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {})));
       await mounted;
+      added.mounted();
     },
     /** @param {{ action: string }} p */
     "run.starting": async ({ action }) => (await (await mounted).starting?.(action)) ?? {},
     /** @param {{ action: string, meta: unknown, bytes: Uint8Array | null }} p */
     async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
+    "run.blank": async () => ({ doc: (await mounted).blank?.() ?? null }),
     // what a study may say of a click, and of an Analysis File shown read-only, where it says nothing
-    drawn: () => ({}), picked: () => ({}), "truth.show": () => ({ says: "" }), "truth.drop": () => ({}),
+    picked: () => ({}), "truth.show": () => ({ says: "" }), "truth.drop": () => ({}),
     leave() { leaving.abort(); },
   };
   const offered = imageMenu((kind) => shell.tell(kind));

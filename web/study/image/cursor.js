@@ -46,6 +46,7 @@ export function imageCursor(scroller) {
   const icons = new Map();
   /** @type {Set<string>} */
   const said = new Set();
+  let held = (/** @type {string} */ _state) => false;
   /** @param {string} sel */
   const svgOf = (sel) => {
     const kept = icons.get(sel), s = kept ? null : document.querySelector(sel);
@@ -67,7 +68,13 @@ export function imageCursor(scroller) {
       declared = cursors; icons.clear(); said.clear();
       signal.addEventListener("abort", () => { declared = undefined; icons.clear(); put(null); });
     },
+    // the icons a panel of the study's in a frame of its own holds, in the order the cursors are declared
+    /** @param {readonly (Icon | null)[]} drawn */
+    drawn(drawn) {
+      declared?.forEach((c, i) => { const icon = drawn[i]; if ("icon" in c && icon) icons.set(c.icon, icon); });
+      this.paint(held);
+    },
     /** @param {(state: string) => boolean} holds */
-    paint(holds) { put(cursorOf(declared, holds, svgOf, say)); },
+    paint(holds) { held = holds; put(cursorOf(declared, holds, svgOf, say)); },
   };
 }

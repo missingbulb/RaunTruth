@@ -48,7 +48,7 @@ export interface Viewing {
 export interface TruthHooks {
   showTruth?(doc: ModelDoc): string | Promise<string>;
   dropTruth?(): void;
-  blank?(): ModelDoc | null | undefined;
+  blank?(): ModelDoc | null | undefined | Promise<ModelDoc | null>;
 }
 
 export interface AnalysisShell {

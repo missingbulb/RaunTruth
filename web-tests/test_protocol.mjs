@@ -115,3 +115,22 @@ const patch = { image: 1, layer: "model", replace: [{ id: "a", svg: "<g/>" }], r
 check(KINDS["draw.patch"].p(patch) && KINDS["gesture.move"].answer({ layer: "model", replace: [], remove: [] }) && !KINDS["draw.patch"].p({ ...patch, remove: [1] }), "a drawing's change names elements by their ids");
 const at = { x: 1, y: 2 };
 check(KINDS.menu.p({ at, items: [{ label: "Delete", token: "d" }, { label: "Merge", why: "one only" }, { note: "n" }] }) && !KINDS.menu.p({ at, items: [{ label: "Delete" }] }), "a menu's item is a choice, one refused or a note");
+// what a panel says (req/shell/study/sandbox/panels): one of each taken, and what is not of its form refused
+const area = { mark: "", title: "Tile 1: done" }, row = { measurement: "Pixels", unit: "pixels", value: 4 };
+const SAYS = {
+  size: [[{ h: 40 }], [{ h: -1 }, { h: 1e9 }, { h: "40px" }]],
+  help: [[{ by: { ...at, w: 1, h: 1 }, text: "a", now: true }], [{ by: at, text: "a", now: true }, { by: { ...at, w: 1, h: 1 }, text: "a" }]],
+  typed: [[{ type: "keydown", code: "KeyA", key: "a", mods: ["Ctrl"], repeat: false }], [{ type: "click", code: "KeyA", key: "a", mods: [], repeat: false }, { type: "keyup", code: "KeyA", key: "a", mods: ["Hyper"], repeat: false }]],
+  states: [[{ states: { on: true } }], [{ states: { on: "yes" } }]],
+  crop: [[{ box: [0, 0, 4, 4], w: 4, h: 4, smooth: true }], [{ box: [0, 0, 4], w: 4, h: 4, smooth: true }, { box: [0, 0, 4, NaN], w: 4, h: 4, smooth: true }, { box: [0, 0, 4, 4], w: 5000, h: 4, smooth: true }]],
+  "tasks.list": [[{ tasks: null, unticks: false, items: false }, { tasks: [{ key: "a", name: "A" }], unticks: true, items: true }], [{ tasks: [{ key: "a" }], unticks: true, items: true }, { tasks: [{ key: "a", name: "A", html: "<b>" }], unticks: true, items: true }]],
+  "tasks.count": [[{ key: "a", did: 1, of: null }], [{ key: "a", did: -1, of: 1 }]],
+  "tasks.now": [[{ now: null }, { now: { task: "a", item: 3 } }, { now: { task: "a", item: null } }], [{ now: { task: "a" } }, { now: { task: "a", item: { id: 3 } } }]],
+  submit: [[{ count: 1, items: [{ ok: false, text: "one left", level: "warn" }], empty: "" }], [{ count: 1, items: [{ ok: false, text: "one left", level: "fatal" }], empty: "" }]],
+  summary: [[{ summary: null }, { summary: { rows: [row] } }], [{ summary: { rows: [{ ...row, value: {} }] } }, { summary: { rows: [{ unit: "pixels" }] } }]],
+  "area.map": [[{ map: null }, { map: { n: 2, now: 0, areas: [area] } }], [{ map: { n: 2, now: 0, areas: [{ ...area, mark: "red" }] } }]],
+  view: [[{ box: [0, 0, 1, 1] }, { at }, { whole: true }], [{ box: [0, 0, 1, 1], at }, { whole: false }]],
+};
+for (const [kind, [good, bad]] of Object.entries(SAYS)) {
+  check(good.every((p) => KINDS[kind].p(p)) && bad.every((p) => !KINDS[kind].p(p)), `${kind}: what is of its form is taken, the rest refused`, { good: good.map((p) => KINDS[kind].p(p)), bad: bad.map((p) => KINDS[kind].p(p)) });
+}

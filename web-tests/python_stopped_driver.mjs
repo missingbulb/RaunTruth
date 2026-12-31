@@ -4,7 +4,7 @@
 // own, gone as the person leaves it, and after a run where they chose so.
 //   node web-tests/python_stopped_driver.mjs
 import { pythonStandIn } from "./python_stand_in.mjs";
-import { check, expecting, fromScratch, idle, image, look, testWorld, unsettled, until } from "./world.mjs";
+import { check, expecting, fromScratch, idle, image, look, panel, testWorld, unsettled, until } from "./world.mjs";
 
 // what the study's Python does with a run each time it is started: its answer the last time and after
 const ANSWERS = `postMessage({ type: "result", meta: { threshold: 0, count: 7, above: { $bytes: [0, 4800], dtype: "uint8", shape: [4800] } }, bytes: new Uint8Array(4800) });`;
@@ -15,10 +15,10 @@ postMessage({ type: "ready", info: {} });
 onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); else { ${run} } };`));
 
 const grey = (name, value) => { const { mimeType, bytes: buffer } = image.greyPng(name, { width: 80, height: 60, value }); return { name, mimeType, buffer }; };
-// frames: the study's own code has one as long as it is in, its Python another
+// frames: of those never shown, the study's own code has one as long as it is in, its Python another
 const said = (page) => look(page, () => ({ text: document.querySelector("#status").textContent, fix: document.querySelector("#status-fix").checkVisibility(),
-  busy: document.querySelector("#busy").checkVisibility(), frames: document.querySelectorAll("iframe").length }));
-const counted = (page) => until(page, () => /^7 /.test(document.querySelector("#fx-result").textContent));
+  busy: document.querySelector("#busy").checkVisibility(), frames: document.querySelectorAll("body > iframe").length }));
+const counted = (page) => until(panel(page, "tasks"), () => /^7 /.test(document.querySelector("#fx-result").textContent));
 
 let its;
 const w = await testWorld({ serves: { "/web/python_worker.js": () => its.script(), "/web/studies.json": "[]", "/web/vendor/wheels.json": "[]" } });

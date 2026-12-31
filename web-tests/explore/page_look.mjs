@@ -8,7 +8,23 @@
 // view, as a hash, the status bar's left out, whose figures change by themselves. facts: what the page knows that decides
 // whether an element shows and no rule says (effects.json's shellStates.waitsOn). vars: the shell-states vars this page shows (web-tests/explore/shell_oracle.py).
 
-export const look = (page) => page.evaluate(() => {
+// A study's panels, each in a frame of its own (page_panel.mjs), are read the same way, their controls and helped among the
+// page's, each with `in`, the panel it is in, and the ids of what the panel stands in.
+import { panels } from "../page_panel.mjs";
+
+export async function look(page) {
+  const now = await lookIn(page);
+  for (const [which, own] of now.app ? await panels(page) : []) {
+    const holds = await page.evaluate((k) => { const out = []; let e = document.querySelector(`#${k}-panel iframe`); if (!e?.checkVisibility()) return null; for (; e; e = e.parentElement) if (e.id) out.push(e.id); return out; }, which);
+    if (!holds) continue;
+    const { controls, helped, seen } = await lookIn(own);
+    now.controls.push(...controls.map((c) => ({ ...c, in: which, ids: [...c.ids, ...holds], inScope: !now.modal })));
+    if (!now.modal) now.helped.push(...helped.map((h) => ({ ...h, in: which })));
+    now.seen += "." + seen;
+  }
+  return now;
+}
+const lookIn = (page) => page.evaluate(() => {
   const SEL = "button, [role=button], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=tab], [role=option], "
     + "[role=checkbox], [role=switch], [role=treeitem], summary, a[href], input, select, textarea, canvas, [tabindex]:not([tabindex='-1'])";
   const keyOf = (el) => {

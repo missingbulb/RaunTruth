@@ -26,6 +26,7 @@ import { idle } from "./page_until.mjs";
 import { fallsTo } from "./shards.mjs";
 import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { panel } from "./page_panel.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { studyDir, studyDirs } from "./repo_file.mjs";
 import { complete } from "../web/storage/study_layout.js";
@@ -284,7 +285,7 @@ for (const [study, kind] of MODELS) {
       }
       // the Update Common Model dialog, which a model made ready to save opens
       if (edit && study === "teststudy") {
-        await page.evaluate(() => document.querySelector("#fx-done").click());
+        await panel(page, "tasks").evaluate(() => document.querySelector("#fx-done").click());
         await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
         await page.click("#gt-submit");
         await page.waitForFunction(() => document.querySelector("#gt-dlg").open);
