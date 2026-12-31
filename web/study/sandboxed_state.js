@@ -1,0 +1,177 @@
+// The page's side of the state a study in the sandbox works from (req/shell/study/sandbox/state): each part sent the
+// keys it watches as they change and no other, a model as what changed of it, and once; what a part writes back taken
+// where the table of writers gives it (view_writers.js); and the GT actions it asks for, kept, saved and undone here.
+import { heldModels } from "../sandbox/held_models.js";
+import { refused, WHY } from "../sandbox/plain_data.js";
+import { ended } from "../sandbox/protocol.js";
+import { shallow } from "../base/watching.js";
+import { actionOf, askedTruth } from "./truth/asked_truth.js";
+import { roleMayWrite } from "./view_writers.js";
+/** @import { Role } from "../sandbox/protocol.js" */
+/** @import { Refusal } from "../sandbox/plain_data.js" */
+/** @import { Offered } from "../sandbox/held_models.js" */
+/** @import { NewAction } from "../models/truth_actions.js" */
+/** @import { GtRun, PageImage, PageValues, Snapshot } from "./study_contract.js" */
+/** @import { SaidOfTruth } from "./truth/asked_truth.js" */
+/** @import { watchedState } from "./watched_state.js" */
+/** @typedef {Snapshot<{}, object>} Snap */
+/** @typedef {{ readonly [key: string]: unknown }} Fields */
+/** @typedef {ReturnType<typeof watchedState<{}, object>>} PageWatched */
+
+// the keys of the page's state a study may watch, as it is given each, past the view state's (ui.) and its own (study.)
+/** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
+const READS = {
+  why: (s) => s.why, action: (s) => s.action,
+  "page.image": (s) => imageOf(s.page.image), "page.modelShown": (s) => s.page.modelShown, "page.imageView": (s) => s.page.imageView, "page.flat": (s) => s.page.flat, "page.analysis": (s) => s.page.analysis,
+};
+/** @type {{ readonly [key: string]: (s: Snap) => object | null }} */
+const MODELS = { model: (s) => s.model, shown: (s) => s.shown, read: (s) => s.read, result: (s) => s.result, "ui.preview": (s) => s.ui.preview };
+// an image's name and measures, none of its pixels, nor where it is kept
+/** @type {WeakMap<PageImage, object>} */
+const images = new WeakMap();
+/** @param {PageImage | null} image */
+function imageOf(image) {
+  if (!image) return null;
+  if (!images.has(image)) { const { name, W, H, um, umY, Z, spacing } = image; images.set(image, Object.freeze({ name, W, H, um, umY, Z, spacing })); }
+  return images.get(image);
+}
+/** @param {string} key @returns {(s: Snap) => unknown} */
+function reader(key) {
+  const own = MODELS[key] ?? READS[key];
+  if (own) return own;
+  const [group, name, more] = key.split(".");
+  if (more !== undefined || !name || (group !== "ui" && group !== "study")) throw refused(WHY.UNKNOWN);
+  return (s) => /** @type {Fields} */ (s[group])[name] ?? null;
+}
+
+/**
+ * @param {object} deps
+ * @param {() => PageWatched} deps.watched
+ * @param {{ act(action: NewAction): unknown, blank(): boolean }} deps.gt  the image's log of GT actions
+ * @param {() => boolean} deps.makesTruth  whether the person annotates now
+ * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
+ * @param {(role: Role, kind: string, p: object) => void} deps.tell
+ * @param {(e: Error & Partial<Refusal>, kind: string) => void} deps.failed  told what the study could not answer
+ * @param {{ step(key: string, done: boolean): void, status(text: string): void, busy(on: boolean, text?: string): void }} deps.page
+ */
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page }) {
+  /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
+  /** @type {Map<Role, Part>} the parts in the sandbox now */
+  let parts = new Map();
+  /** @type {SaidOfTruth | null} */
+  let said = null;
+  // the study's logic in, or that it is not coming
+  const coming = () => {
+    /** @type {() => void} */
+    let resolve = () => {};
+    /** @type {(e: Error) => void} */
+    let reject = () => {};
+    const promise = /** @type {Promise<void>} */ (new Promise((ok, no) => { resolve = ok; reject = no; }));
+    promise.catch(() => {});
+    return { promise, resolve, reject };
+  };
+  let there = coming(), told = false;
+  const arrive = () => { told = true; there.resolve(); };
+  // whether the model stands on the study's empty one, as Start makes it, is the log's to say
+  const readerOf = (/** @type {string} */ key) => (key === "blank" ? () => gt.blank() : reader(key));
+  /** @param {Role} role */
+  const partOf = (role) => { if (!parts.has(role)) parts.set(role, { models: heldModels() }); return /** @type {Part} */ (parts.get(role)); };
+
+  // what a part is sent of a snapshot: the keys whose value is not the one it had
+  /** @param {Part} part @param {Fields} now @param {Fields} [was] */
+  function changes({ models }, now, was = {}) {
+    /** @type {{ [key: string]: unknown }} */
+    const set = {}, /** @type {{ [key: string]: unknown }} */ named = {};
+    for (const [key, v] of Object.entries(now)) {
+      // why the model changed is said each time it did, and its end, which the part sees for itself, not at all
+      const had = Object.hasOwn(was, key), said = key === "why" || key === "action";
+      if (had && (said ? v === null : Object.is(was[key], v))) continue;
+      if (key in MODELS) named[key] = models.give(/** @type {object | null} */ (v)); else if (key !== EVENT) set[key] = v;
+    }
+    return { set, ...(Object.keys(named).length ? { models: named } : {}) };
+  }
+
+  const takes = {
+    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth }} p @param {Role} role */
+    declare({ watches, view, truth }, role) {
+      const part = partOf(role), w = watched();
+      if (part.off || (role !== "runtime" && (view || truth))) throw refused(WHY.FORBIDDEN);
+      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key)]));
+      if (view) { try { w.declare(view); } catch { throw refused(WHY.FORBIDDEN); } }
+      if (role === "runtime") { said = truth ?? null; arrive(); }
+      const events = watches.includes("why");
+      const pick = (/** @type {Snap} */ s) => /** @type {Fields} */ ({ ...Object.fromEntries(reads.map(([key, read]) => [key, read(s)])), ...(events ? { [EVENT]: s.why ? s : null } : {}) });
+      const first = pick(w.get());
+      let sent = first;
+      part.off = w.watch(`sandbox/${role}`, pick, (now) => {
+        const was = sent;
+        sent = now;
+        if (shallow(now, was)) return;
+        const p = changes(part, now, was);
+        if (Object.keys(p.set).length || p.models) tell(role, "snapshot", p);
+      }, { same: shallow });
+      return changes(part, first);
+    },
+    /** @param {{ patch: Fields, preview?: Offered | null }} p @param {Role} role */
+    "view.set"({ patch, preview }, role) {
+      const { models } = partOf(role), keys = [...Object.keys(patch), ...(preview === undefined ? [] : ["preview"])];
+      if ("preview" in patch) throw refused(WHY.MALFORMED);
+      if (!keys.every((key) => roleMayWrite(role, key))) throw refused(WHY.FORBIDDEN);
+      const w = watched(), s = w.get();
+      if (!Object.keys(patch).every((key) => Object.hasOwn(s.ui, key) || Object.hasOwn(s.study, key))) throw refused(WHY.UNKNOWN);
+      w.forStudies.set({ ...patch, ...(preview === undefined ? {} : { preview: preview && models.offered(preview) }) });
+      const drop = models.overdue;
+      if (drop) tell(role, "snapshot", { set: {}, ...drop });
+    },
+    /** @param {{ action: Record<string, unknown> }} p @param {Role} role */
+    async "gt.act"({ action }, role) {
+      if (!makesTruth()) throw refused(WHY.FORBIDDEN);
+      if (!watched().get().model) throw refused(WHY.EARLY);
+      // when it was done is the log's to say
+      if ("at" in action) throw refused(WHY.FORBIDDEN);
+      const took = !!(await gt.act(actionOf(action)));
+      // what it made is sent before the answer
+      if (parts.has(role)) watched().flush();
+      return { took };
+    },
+    /** @param {{ key: string, done: boolean }} p */
+    step({ key, done }) { page.step(key, done); },
+    /** @param {{ text: string }} p */
+    status({ text }) { page.status(text); },
+    /** @param {{ on: boolean, text?: string }} p */
+    busy({ on, text }) { page.busy(on, text); },
+  };
+
+  const asks = (/** @type {string} */ kind, /** @type {object} */ p) => ask("runtime", kind, p);
+  /** @template T @param {string} kind @param {object} p @returns {Promise<T | null>} */
+  const asked = async (kind, p) => {
+    await there.promise;
+    try { return /** @type {T} */ (await asks(kind, p)); } catch (e) { failed(/** @type {Error} */ (e), kind); return null; }
+  };
+  return {
+    takes,
+    truth: askedTruth({ ask: asks, models: () => partOf("runtime").models, ready: () => there.promise, told: () => said, failed }),
+    // the study's frames as they come and go: new ones hold nothing yet, a study that is in without a word of its state
+    // has none, and once they are gone whatever waited for them ends
+    /** @param {"starting" | "ready" | "stopped" | "left"} state */
+    turned(state) {
+      if (state === "ready") return arrive();
+      for (const { off } of parts.values()) off?.();
+      parts = new Map();
+      if (state !== "starting") { told = true; return there.reject(ended("left")); }
+      if (told) there = coming();
+      told = false;
+    },
+    // a step of the study's algorithm about to run, by what the study adds to its call
+    /** @param {string} action @returns {Promise<object>} */
+    starting: async (action) => (await asked("run.starting", { action })) ?? {},
+    // and its answer, by the run the study makes of it, null where it makes none
+    /** @param {string} action @param {unknown} meta @param {Uint8Array | null} bytes @returns {Promise<{ params?: Fields, output: unknown } | null>} */
+    async result(action, meta, bytes) {
+      const r = /** @type {{ run?: { params?: Fields, output: unknown } } | null} */ (await asked("run.result", { action, meta, bytes }));
+      return r?.run ?? null;
+    },
+  };
+}
+// a change of the model, as a key of its own among what is compared: the same words may be said twice running
+const EVENT = "event";

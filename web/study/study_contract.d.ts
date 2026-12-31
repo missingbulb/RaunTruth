@@ -145,10 +145,13 @@ export interface StudyJson {
   readonly looks?: readonly StudyLook[];
   // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
   readonly logCodes?: { readonly [code: string]: string };
+  // req/shell/study/sandbox/state: whether the study has a logic module, which runs in the sandbox, its page module and
+  // parts still drawing on the page; left out, all its page code runs in the one place or the other
+  readonly logic?: true;
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
-export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
+export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "logic" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
   readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
@@ -157,6 +160,7 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly icon: string;
   readonly poster: string;
   readonly page: string;
+  readonly logic?: string;
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[]; readonly paths: string[] };
   readonly algorithms?: { readonly list: string; readonly metrics: string; readonly history: string };
   title: string;
@@ -298,7 +302,8 @@ export interface GtBaseFrom {
   readonly blank?: boolean;
 }
 
-// shell.gt as the page module has it
+// shell.gt as the page module has it. Where the study's logic runs in the sandbox (req/shell/study/sandbox/ground-truth),
+// act, ran, document, base, goto and clear answer with a promise of the same
 export interface GtLog<Model, Action extends GtAction, Doc extends object> {
   act(action: Action): Model | null;
   ran(run: GtRun): void;

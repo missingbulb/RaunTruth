@@ -97,13 +97,16 @@ import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
 import { SANDBOXED } from "./sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
+import { sandboxedState } from "./sandboxed_state.js";
+import { mayWrite } from "./view_writers.js";
+import { ended as unanswered } from "../sandbox/protocol.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
 /** @import { StoreError, StoreSource, StoreFile } from "../storage/store_contract.js" */
 /** @import { StudyIndex } from "../storage/study_root.js" */
 /**
- * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
+ * @import { GtLog, StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
  *   ShellState as ShellFields, KeptFile, ImageSource, OpenedMeta, ResultMessage, OpenedMessage, WorkerAnswer, StudyTable, StudyViewer,
  *   ViewPatch, ShellView, Frozen, Watched, GtAction, StudyPhase } from "./study_contract.js"
  * @import { BridgeMessage, ServiceReply } from "./bridge.js"
@@ -369,6 +372,16 @@ const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow
 // again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
 /** @type {ReturnType<typeof studyRealm> | null} */
 let realm = null;
+// its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
+/** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null }} SandboxState */
+/** @returns {SandboxState} */
+function sandboxState() {
+  /** @type {SandboxState} */
+  const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
+    ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
+    failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null) });
+  return state;
+}
 const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
@@ -1860,7 +1873,8 @@ async function mountNow(id, read, address = false) {
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
-  gtSession.mount(own.actions ? await own.actions : null);
+  const asked = own.sandbox ? sandboxState() : null;
+  gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
@@ -1875,10 +1889,18 @@ async function mountNow(id, read, address = false) {
   if (looksStyle.textContent) document.head.append(looksStyle);
   study = (await pageModule.mount?.(narrowed("page"))) || {};
   await mountParts(parts);
-  if (own.sandbox) {
-    const m = manifest;
-    realm = studyRealm({ files: await own.sandbox, manifest: m, places: { runtime: document.body }, said: (what) => console.warn(`${m.id}: ${what}`),
-      changed: (state) => { if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+  if (own.sandbox && asked) {
+    const m = manifest, files = await own.sandbox;
+    // the study's part in a run of its algorithm is its logic's
+    let landed = Promise.resolve();
+    Object.assign(study, { starting: asked.starting, settled: () => landed,
+      result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
+        const key = algorithms.api.key;
+        landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: run.output })), "the study's answer").then(() => {});
+      } });
+    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: asked.takes,
+      said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
+      changed: (state) => { asked.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
   }
   watched.flush();
   toolbarMenus();
@@ -1923,19 +1945,19 @@ function webOf(pageModule) {
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
-  const sandbox = SANDBOXED.has(m.id) ? sandboxFiles(url(m.page)) : null;
+  const whole = SANDBOXED.has(m.id), logic = whole ? m.page : m.logic, sandbox = logic ? sandboxFiles(url(logic)) : null;
   /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
-  const page = sandbox ? sandbox.then(() => ({ viewState: {} })) : import(url(m.page));
+  const page = whole ? /** @type {Promise<unknown>} */ (sandbox).then(() => ({ viewState: {} })) : import(url(m.page));
   const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
     .map((w) => calls.during("site", "the study's panels", () => fetch(at + w.dir + w.panels)))));
-  const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
+  const actions = !sandbox && m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
   /** @type {Record<string, Promise<Response>>} */
   const algorithms = Object.fromEntries((m.algorithms ? [m.algorithms.list, m.algorithms.metrics] : []).filter(Boolean).map((rel) => [rel, fetch(at + rel)]));
   // the picture of its model the Model menu shows (req/shell/image/model-preview)
   const picture = m.modelMenu?.length
     ? calls.during("site", "the study's picture of its model", () => fetch(at + layout.looks.replace("{part}", "view"))).then((r) => (r.ok ? r.text() : null))
     : null;
-  for (const p of [page, panels, actions, picture, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
+  for (const p of [page, sandbox, panels, actions, picture, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
   return { page, sandbox, panels, actions, algorithms, picture };
 }
 /** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
@@ -1969,15 +1991,6 @@ const stateRead = new Proxy(st, {
   defineProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
   deleteProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
 });
-// which of the shell's view-state keys a study writes, by who may (req/shell/study/watched): "page" its page module, else
-// the part's slot; a key not named here is anyone's
-/** @type {{ [key: string]: (PartName | "page")[] | undefined }} */
-const WRITERS = {
-  hover: ["model-view-layer", "model-edit-layer"],
-  task: ["ground-truth-tasks", "context-menu", "page"],
-  area: ["ground-truth-tasks", "context-menu", "page"],
-  preview: ["model-edit-layer", "page"],
-};
 // the shell as a study's page module ("page") or one of its parts (its slot) receives it: st read alone, the
 // watched state's watches named under who registers them; a part's log only acted on and read, never listened to, and
 // the page's state only read and watched
@@ -1995,7 +2008,7 @@ const WRITERS = {
 function narrowed(who) {
   const w = /** @type {NonNullable<typeof watched>} */ (watched).forStudies, named = (/** @type {string} */ n) => `${who}/${n}`;
   const set = (/** @type {ViewPatch<{}, object>} */ patch) => {
-    for (const k of Object.keys(patch)) if (WRITERS[k] && !WRITERS[k].includes(who)) throw new Error(`view state "${k}" is not written by ${who}`);
+    for (const k of Object.keys(patch)) if (!mayWrite(who, k)) throw new Error(`view state "${k}" is not written by ${who}`);
     w.set(patch);
   };
   const members = /** @type {PropertyDescriptorMap} */ (Object.getOwnPropertyDescriptors(shell));
@@ -2142,7 +2155,7 @@ for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawView
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, readJSON, writeJSON,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
-  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
+  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), read: () => watched?.touch(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
 // each edit of the ground truth, by its kind, never what it holds
@@ -2155,7 +2168,10 @@ gtSession.api.on((_model, why, action) => {
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
 // answers are dropped.
 function leaveStudy() {
-  realm?.leave(); realm = null;
+  // the study's code goes once the work in hand, which it says as a document, is written
+  const going = realm;
+  realm = null;
+  if (going) gtSession.leftOver.finally(() => going.leave());
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
@@ -2223,7 +2239,7 @@ const shell = {
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
-  gt: gtSession.api,
+  gt: /** @type {GtLog<object, GtAction, ModelDoc>} */ (/** @type {unknown} */ (gtSession.api)), // types: a study in the sandbox is promised what the others are given at once
   // the study's own log (req/shell/report/action-log): log(code, value) for a code its study.json declares, count(code) to count it alone
   log: studyLog,
   // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)

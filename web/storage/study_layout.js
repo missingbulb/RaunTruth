@@ -18,13 +18,13 @@ import layout from "./study_layout.json" with { type: "json" };
  */
 /**
  * What of a study's study.json the layout and the shell's defaults read
- * @typedef {{ python?: object, groundTruth?: object, root?: string, phases?: readonly object[], files?: object, summary?: object,
+ * @typedef {{ python?: object, groundTruth?: object, logic?: true, root?: string, phases?: readonly object[], files?: object, summary?: object,
  *   actions?: readonly object[], modelMenu?: readonly MenuNode[], tips?: readonly TipNode[], results?: { readonly measures: readonly MeasureNode[] } }} StudyJsonParts
  */
 /**
  * A study's study.json, M, with what its folder fixes filled in
  * @template {StudyJsonParts} M
- * @typedef {Omit<M, "python" | "groundTruth"> & StudyPlaces & { python?: M["python"] & PythonPlaces, algorithms?: AlgorithmFiles, groundTruth?: M["groundTruth"] & { actions: string } }} CompletedStudy
+ * @typedef {Omit<M, "python" | "groundTruth" | "logic"> & StudyPlaces & { logic?: string, python?: M["python"] & PythonPlaces, algorithms?: AlgorithmFiles, groundTruth?: M["groundTruth"] & { actions: string } }} CompletedStudy
  */
 
 // what the shell fills in where the study's study.json says nothing (req/shell/study/defaults)
@@ -43,8 +43,8 @@ function defaulted(m) {
   };
 }
 
-// m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and page module, and for a study
-// that runs Python, where its Python, its algorithms and its ground truth's actions are
+// m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and page module, the module of
+// its logic where it says it has one, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are
 /**
  * @template {StudyJsonParts} M
  * @param {M} m
@@ -53,6 +53,7 @@ function defaulted(m) {
  */
 export function complete(m, id) {
   const out = /** @type {CompletedStudy<M>} */ ({ ...m, ...defaulted(m), id, icon: layout.icon, poster: layout.poster, page: layout.page.replace("{id}", id) });
+  if (m.logic) out.logic = layout.logic;
   if (m.python) {
     out.python = { wheels: [], ...m.python, paths: layout.python.paths };
     out.algorithms = layout.algorithms;
