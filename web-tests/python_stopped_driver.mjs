@@ -15,6 +15,7 @@ postMessage({ type: "ready", info: {} });
 onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); else { ${run} } };`));
 
 const grey = (name, value) => { const { mimeType, bytes: buffer } = image.greyPng(name, { width: 80, height: 60, value }); return { name, mimeType, buffer }; };
+// frames: the study's own code has one as long as it is in, its Python another
 const said = (page) => look(page, () => ({ text: document.querySelector("#status").textContent, fix: document.querySelector("#status-fix").checkVisibility(),
   busy: document.querySelector("#busy").checkVisibility(), frames: document.querySelectorAll("iframe").length }));
 const counted = (page) => until(page, () => /^7 /.test(document.querySelector("#fx-result").textContent));
@@ -47,14 +48,14 @@ for (const [what, run] of [["loops", "for (;;);"], ["never answers", ""]]) {
   await press(page);
   await until(page, () => window.shellForTests.work.doing.some((d) => /^Python run/.test(d)) && window.st.ready);
   let now = await said(page);
-  check(now.busy && now.frames === 1 && await themed(page), `a run that ${what} is said to be under way, the page's own controls working`, now);
+  check(now.busy && now.frames === 2 && await themed(page), `a run that ${what} is said to be under way, the page's own controls working`, now);
   await unsettled(page).setInputFiles("#file", grey("another.png", 9));
   await until(page, () => window.st.fileName === "another.png" && document.querySelector("#annotate-scratch")?.checkVisibility());
   await unsettled(page).click("#annotate-scratch");
   await until(page, () => document.querySelector("#run").checkVisibility() && !document.querySelector("#run").disabled);
   await press(page); await counted(page); await idle(page);
   now = await said(page);
-  check(its.started() === 2 && now.frames === 1 && !now.busy, `a run that ${what}, left for another image, holds back no run on it`, { ...now, started: its.started() });
+  check(its.started() === 2 && now.frames === 2 && !now.busy, `a run that ${what}, left for another image, holds back no run on it`, { ...now, started: its.started() });
   await page.close();
 }
 page = await visit(doing("for (;;);", ANSWERS));
@@ -62,7 +63,7 @@ await press(page);
 await until(page, () => window.shellForTests.work.doing.some((d) => /^Python run/.test(d)) && window.st.ready);
 await unsettled(page).dispatchEvent('#study-list a[data-id="viewer"]', "click");
 await idle(page);
-check((await said(page)).frames === 0, "a study left while its run loops, its Python is gone");
+check((await said(page)).frames === 0, "a study left while its run loops, its Python is gone with its own code");
 await page.dispatchEvent('#study-list a[data-id="teststudy"]', "click");
 await idle(page); await opened(page);
 await press(page); await counted(page); await idle(page);
@@ -79,7 +80,7 @@ for (const [what, python] of Object.entries(BROKEN)) {
     await idle(page);
   }, { maybe: true });
   let now = await said(page);
-  check(now.fix && !now.busy && now.frames === 0, `a Python that ${what} is said to have stopped, its frame gone`, now);
+  check(now.fix && !now.busy && now.frames === 1, `a Python that ${what} is said to have stopped, its frame gone`, now);
   await page.click("#status-fix"); await idle(page);
   check(!(await said(page)).fix, `a Python that ${what}: restarted, nothing is said of it`);
   await press(page); await counted(page);
@@ -90,7 +91,7 @@ for (const [what, python] of Object.entries(BROKEN)) {
 its = doing(ANSWERS);
 page = await w.device().signedInAs(w.tagger("teststudy")).keeps({ "rauntruth-unload-python": "true" }).opens("teststudy");
 await opened(page); await press(page); await counted(page); await idle(page);
-check((await said(page)).frames === 0, "Python is gone after a run, where the person chose it");
+check((await said(page)).frames === 1, "Python is gone after a run, where the person chose it");
 await page.click("#annotate-clear"); await idle(page);
 await fromScratch(page, "#run", { run: false });
 await press(page); await counted(page); await idle(page);
