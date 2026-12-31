@@ -533,14 +533,15 @@ export const recordsKept = (page, name, store) => page.evaluate(([name, store]) 
 
 // every question the page asks from here on (a confirm, an alert) accepted
 export const acceptsDialogs = (page) => page.on("dialog", (d) => d.accept());
-// the model a study's page holds, as the study's own test surface gives it (window[study].model()), null for none yet;
+// the model a study's page holds, as the study's own test surface gives it (window[study].model()), or, with all its code
+// in the sandbox, as the page holds it for the study, null for none yet;
 // untilModeled: that model once it holds one, and, given said (a function of the model, or its source, run in the
 // page), one said holds of
-export const studyModel = (page, study) => page.evaluate((s) => window[s]?.model() ?? null, study);
+export const studyModel = (page, study) => page.evaluate((s) => (window[s] ? window[s].model() : window.shellForTests?.watched?.get().model) ?? null, study);
 // another read of a study's own test surface (window[study][part](), e.g. its walk's place: current())
 export const studySays = (page, study, part) => page.evaluate(([s, p]) => window[s][p](), [study, part]);
 export const untilModeled = (page, study, said = () => true, o) =>
-  untilShown(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return m && (${said})(m) ? m : null; })()`, undefined, o);
+  untilShown(page, `(() => { const own = window[${JSON.stringify(study)}], m = own ? own.model() : window.shellForTests?.watched?.get().model; return m && (${said})(m) ? m : null; })()`, undefined, o);
 // the page's clock skipped ms ahead, as after the computer slept, its timers left as they were (Date.now)
 export const clockSkips = (page, ms) => page.evaluate((ms) => { const was = Date.now; Date.now = () => was() + ms; }, ms);
 // the instant of h:m:s on the device's clock, days before today
