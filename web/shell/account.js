@@ -7,14 +7,14 @@
 import { CONNECTION } from "../base/connection.js";
 import { fetchOnline } from "../storage/fetch_online.js";
 import { googleSettings, SETTINGS_SCOPE, SETTINGS_WORDS } from "./google_settings.js";
-import { shot, IFUNPLAY } from "../base/guide_shots.js";
+import { shot } from "../base/guide_shots.js";
 import { override } from "../formats/save_policy.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
-/** @import { Guide, GuideDialog, GuideStep } from "./guide.js" */
+/** @import { Guide, GuideDialog } from "./guide.js" */
 /** @import { StoreAccess } from "../storage/store_contract.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 /** @import { Override } from "../formats/save_policy.js" */
@@ -45,20 +45,17 @@ const WINDOW = {
   popup_closed: "Google's window was closed before it answered.",
   popup_failed_to_open: "Google's window did not open: let this site open pop-ups, then click again.",
 };
-// The guide to Google's windows (req/shell/account/consent-guide, web/shell/guide.js): while the site is unverified Google
-// hides the way in. The screenshots are other apps' screens on Google, published where each step's from says.
+// The guide to Google's windows (req/shell/account/consent-guide): while the site is unverified Google hides the way in.
+/** @type {StoreAccess["steps"]} */
 const UNVERIFIED = [
-  { text: html`If Google says it hasn't verified this site, click <b>Advanced</b>.`, shot: shot("advanced"), from: IFUNPLAY },
-  { text: html`Then click <b>Go to rauntruth.com (unsafe)</b> at the bottom.`, shot: shot("unsafe"), from: IFUNPLAY },
+  { shot: shot("advanced"), alt: "If Google says it hasn't verified this app, click Advanced.", clicks: [[17, 56.5]] },
+  { shot: shot("go"), alt: "Then click Go to rauntruth.com (unsafe).", clicks: [[31, 68]] },
 ];
-/** @param {GuideStep[]} permissions @returns {Guide} */
-const signInGuide = (permissions) => ({
-  title: "Signing in with Google", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
-  steps: [
-    { text: "Choose your Google account." },
-    ...UNVERIFIED,
-    ...permissions,
-  ],
+/** @param {StoreAccess} access @returns {Guide} */
+const signInGuide = (access) => ({
+  title: "Google will ask you this next", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
+  why: `Without this you can't sign in to RaunTruth. After getting Google's review of this site - this screen will be gone. Sorry for the hassle. ${access.asks}`,
+  steps: [...UNVERIFIED, ...access.steps],
 });
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
 // as Google listed it), fileId, changed, noted, learned}, changed the keys whose settings this device changed since their file last
@@ -77,7 +74,7 @@ export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for
  * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
  */
 export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, access, tells }) {
-  const scopes = `openid email profile ${SETTINGS_SCOPE} ${access.read} ${access.write}`, signIns = signInGuide(access.steps);
+  const scopes = `openid email profile ${SETTINGS_SCOPE} ${access.read} ${access.write}`, signIns = signInGuide(access);
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)

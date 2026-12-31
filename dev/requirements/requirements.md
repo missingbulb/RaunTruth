@@ -19,6 +19,20 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/consent-guide` Before the page opens a Google window that will ask the user something, a guide shows its screens, framing what to click, and stays until Google answers.
   <details>
 
+  Changed by the owner on 2026-12-31: "too much wordings". The sign-in's guide is three pictures of Google's screens as
+  they show for this site, drawn and no longer other apps' screenshots: the unverified-app warning, its Advanced
+  framed; the same opened, its Go to rauntruth.com (unsafe) framed; and the permissions, the boxes ticked and Continue
+  framed. The dialog shows at a glance that it only plays what comes next (the owner, the same day: "The look of this
+  popup should indicate it"): it is titled "Google will ask you this next", and the pictures are Google's own
+  windows, one over the other down a diagonal, on a dark stage, and each comes forward in its turn while a pointer clicks there what the person will, over and over. With
+  animations off they stand still, one below the other on a narrow window. Beside each rauntruth.com, which stays
+  readable, a magnifying glass shows it large, lines leading to it from the words. There are no numbers and no words
+  beside the pictures, whose descriptions tell a screen reader what to click. "Why do I need to do this?" at the foot
+  answers in its hover help, on a press too: that there is no signing in without it, that it goes once Google has
+  reviewed the site, what the boxes are for, and that Log & usage lists what the site does in Drive.
+  The picker's guide stays one step in words.
+  Tests: `web-tests/test_welcome_page.py`, `web-tests/test_account_page.py`.
+
   Set by the owner on 2026-12-30: the button opening Google's window carries Google's logo, in the sign-in's guide and
   in the picker's, for a feeling of safety. Test: `web-tests/test_account_page.py`.
 
@@ -1269,6 +1283,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
+
+  Accepted by the owner on 2026-12-31: a person may take the curved shade at the edge a list scrolls past for a smudge,
+  and it stays, a common sign that there is more.
 
   Set by the owner on 2026-12-30. Where Drive refuses the signed-in account the study's folder, the dialog says
   "This study's images are not shared with name@lab.org. Ask a study owner for access.", naming the account; only a
@@ -2645,8 +2662,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
   an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
-  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
+  (`req/shell/image/minimap`), nor the toolbar's Model menu (`req/shell/image/model-preview`, changed by the owner on
+  2026-12-31). The empty
   viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
   nothing. The words for the project (starring RaunTruth on GitHub, telling colleagues about it) are tips like any
   other, changed by the owner on 2026-12-20; until then one of them stood alone with tips off. Test:
@@ -2875,8 +2892,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
-- `req/shell/image/model-preview` The Model menu opens before an image too, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
+- `req/shell/image/model-preview` The Model menu is there while an analysis is under way on the image or a model is
+  shown on it, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its
+  toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
   <details>
+
+  Changed by the owner on 2026-12-31: "Why does the "Model" menu show before there's a model potentially showing? It
+  shouldn't be there not just when the image isn't there, but also if not in the analysis stage yet." The menu comes
+  with Start New or a model loaded and goes, closed, with Unload analysis or the image. Until then it opened before an
+  image too, its sample picture showing what the toggles would do. Test: `web-tests/test_idle_view_page.py`.
 
   Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
   dropdown, just one that allows the user to see if they disable the width/cells how a sample image would look like
@@ -2886,8 +2910,7 @@ nobody has decided: what the page does there is not a requirement yet.
   looks pictures (`req/setup/settings/looks`), drawn in the study's looks as Study Setup draws it; an element toggles
   govern carries `data-control` naming their keys, hidden while any is off, and one drawn only while it is off
   carries `data-off`. Each toggle the menu shows while viewing governs some element of the picture. While annotating
-  the menu shows no picture. The Model menu is not greyed out before an image (`req/shell/image/idle`): what is set
-  there holds once one opens. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
+  the menu shows no picture. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -3842,6 +3865,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-19, after the first version: the small picture Drive draws of a file, which the page
   shows from the link a listing gave, is told too, by the file's name, each time the browser fetches it; one the
   browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
+
+  Accepted by the owner on 2026-12-31: a person may take the Timeline's ids, shown where Drive gave no name, and its
+  "Drive answered 404" for a broken list, and they are what Drive was asked and answered.
   </details>
 
 - `req/shell/report/log-view` Log & usage…, in the avatar's menu and from the status bar on the Study page and Study
@@ -4318,8 +4344,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The header's Article link shows from Public, and
   before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
   Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the
-  study's header before the study is Public." (both approved by the owner on 2026-12-18). The tick is written in one
-  write and the header follows at once; it is closed where the article's field is. The note below that it is not
+  study's header before the study is Published." (both approved by the owner on 2026-12-18; "Public" until
+  2026-12-31). The tick is written in one write and the header follows at once; it is closed where the article's
+  field is. The note below that it is not
   built yet no longer holds. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The owner names the article in Study Setup's Article section, last on the
@@ -5418,7 +5445,8 @@ nobody has decided: what the page does there is not a requirement yet.
   image is read whole, nothing is read until it is pressed, and nothing read is kept beyond the page's visit but the
   settings it fills, written in one save. It never changes a value the study has: a channel is added for each that
   most images hold, in the colour, and by the name, most of them give it, and the z-distance is the one the stacks
-  state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
+  state most; where none states one it is left as it is, an empty field hinting the 1 the 3D view takes (changed by the
+  owner on 2026-12-31: a guess no image made read as one found in them). A
   series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
   channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
   pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a link beside

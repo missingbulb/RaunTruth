@@ -259,19 +259,55 @@ html.offline #sb-online :is(.off, .word) { display: block; }
 #welcome-dlg label { display: flex; align-items: center; gap: 4px; }
 #welcome-dlg .welcome-choices { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
 #welcome-dlg .welcome-choices button { padding: 8px 12px; }
-/* the guide to an outside window (req/shell/account/consent-guide): a step per column, its screenshot under it */
+/* the guide to an outside window (req/shell/account/consent-guide): its screens the windows about to
+   open, one over the other, each coming forward in its turn, a pointer clicking there what a person will */
 #guide-dlg { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: 10px; }
 #guide-dlg::backdrop { background: var(--scrim); }
 #guide-dlg h2 { margin: 0 0 10px; font-size: var(--fs-12); }
-#guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0 0 12px; padding-left: 20px; }
+#guide-steps { position: relative; margin: 0 0 14px; padding: 0; list-style: none; }
+#guide-steps:has(.guide-screen) { display: grid; padding: 18px 24px 26px; border-radius: 8px; background: var(--scrim); }
 #guide-steps li p { margin: 0 0 6px; }
-#guide-steps li:not(:has(figure)) { grid-column: 1 / -1; }
-#guide-steps figure { margin: 0; }
-#guide-steps img { display: block; width: 100%; max-width: 320px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
-#guide-steps figcaption { font-size: var(--fs-4); color: var(--dim); }
+.guide-screen { grid-area: 1 / 1; align-self: start; position: relative; width: 40%; max-width: 400px; left: calc(var(--turn) * 30%); margin-top: calc(var(--turn) * 34px);
+  z-index: var(--z-over); animation: guide-turn 13.5s linear calc((var(--turn) - 3) * 4.5s) infinite; }
+.guide-screen img { display: block; width: 100%; aspect-ratio: 400 / 526; border-radius: 8px; background: var(--white); box-shadow: 0 10px 34px rgba(0, 0, 0, .45); }
+.guide-pointer { position: absolute; inset: 0; opacity: 0; pointer-events: none; animation: guide-point 13.5s ease-in-out calc((var(--turn) - 3) * 4.5s) infinite; }
+.guide-pointer svg { position: absolute; left: -5px; top: -2px; width: 30px; height: 30px; fill: var(--black); stroke: var(--white); stroke-width: 1.4; transform-origin: 5px 2px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.guide-pointer::before { content: ""; position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); opacity: 0;
+  animation: guide-click 13.5s linear calc((var(--turn) - 3) * 4.5s) infinite; }
+@keyframes guide-turn {
+  0% { z-index: var(--z-float); filter: brightness(.6); transform: none; }
+  3%, 32% { filter: none; transform: scale(1.04); }
+  33.3% { z-index: var(--z-float); filter: none; transform: none; }
+  33.4% { z-index: var(--z-over); }
+  36%, 100% { z-index: var(--z-over); filter: brightness(.6); transform: none; }
+}
+@keyframes guide-point {
+  0%, 4% { opacity: 0; transform: translate(80%, 96%); }
+  6% { opacity: 1; transform: translate(80%, 96%); }
+  13%, 18% { opacity: 1; transform: translate(var(--x), var(--y)); }
+  24%, 31% { opacity: 1; transform: translate(var(--x-last), var(--y-last)); }
+  33%, 100% { opacity: 0; transform: translate(var(--x-last), var(--y-last)); }
+}
+@keyframes guide-click {
+  0%, 14%, 18%, 25%, 30%, 100% { opacity: 0; transform: scale(.2); }
+  14.5%, 25.5% { opacity: .7; transform: scale(.4); }
+  17.9%, 29.9% { opacity: 0; transform: scale(1.6); }
+}
+@media (max-width: 760px) {
+  #guide-steps:has(.guide-screen) { padding: 12px 10px 18px; }
+  .guide-screen { width: 82%; left: calc(var(--turn) * 9%); margin-top: calc(var(--turn) * 40px); }
+  :root[data-motion="off"] .guide-screen { grid-area: auto; left: 9%; margin: 8px 0; }
+  #guide-dlg .dlg-row { flex-wrap: wrap; }
+  #guide-why { flex-basis: 100%; }
+}
+/* standing still, the screens overlap where there is room for each one's click to show, and else follow each other down */
+@media (prefers-reduced-motion: reduce) { .guide-screen, .guide-screen *, .guide-pointer::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 760px) { .guide-screen { grid-area: auto; left: 9%; margin: 8px 0; } }
+#guide-why { color: var(--dim); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 #guide-dlg.brief { width: var(--dlg-small); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
-#guide-dlg.brief #guide-steps { display: block; padding-left: 0; list-style: none; }
+#guide-dlg.brief #guide-steps { display: block; }
 #guide-wait { display: none; }
 #guide-dlg.waiting #guide-wait { display: block; }
 #guide-go { display: inline-flex; align-items: center; gap: 8px; }
