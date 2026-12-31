@@ -22,7 +22,10 @@ const MORE = `
 export function mount(shell) {
   mounted(shell);
   globalThis.counted = shell.tasks.count;
-  document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`));
+  document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`), shell.nodeOf(shell.html\`<p id="held">held</p>\`));
+  const held = shell.$("#held");
+  // as a press that would select text is stopped, which keeps the press from moving the focus into the frame too
+  held.onpointerdown = (e) => { e.preventDefault(); held.dataset.said = "held"; shell.drag(held, e, { move() {}, drop() { held.dataset.said = "dropped"; }, cancel() { held.dataset.said = "canceled"; } }); };
   shell.$("#more").oncontextmenu = (e) => {
     e.preventDefault();
     shell.menu({ x: e.clientX, y: e.clientY }, e.altKey ? [{ note: "only a note" }] : [{ label: ${JSON.stringify(SAID)}, run() { shell.$("#more").dataset.chosen = "yes"; } }, { label: "Never", why: "not here" }, { note: "a note" }]);
@@ -64,6 +67,20 @@ const frameOf = (which) => look(page, (which) => { const r = document.querySelec
   await until(summary, () => /pixels/.test(document.querySelector("#fx-sum").textContent));
   check(await summary.isVisible("#fx-sum"), "the summary's shows in its own");
   check(await look(page, () => !document.querySelector("#summary-dl, #summary-download")?.hidden), "and its numbers can be downloaded");
+}
+// ---- a drag in a panel is let go by Escape, whatever of the page had the keyboard
+{
+  await page.focus("#edit-mode");
+  const { x, y, width, height } = await (await tasks.$("#held")).boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 5, y + height / 2);
+  await until(tasks, () => document.querySelector("#held").dataset.said === "held");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await until(tasks, () => document.querySelector("#held").dataset.said !== "held");
+  const said = await look(tasks, () => document.querySelector("#held").dataset.said);
+  check(said === "canceled", "Escape in the middle of a panel's drag cancels it", said);
 }
 // ---- the Model menu's toggles and the summary's mask reach a panel, and its table is read as it is saved
 {

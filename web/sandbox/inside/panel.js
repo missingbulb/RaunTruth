@@ -117,8 +117,9 @@ export function start(port, { role, markup, sheets }, study) {
         tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix }) => ({ key, label, suffix })) }); } }),
         // whether a point is in what the summary counts, page.mask of the watched state
         isCounted,
-        // a pointer pressed on el, its moves and its release the drag's until Escape
-        drag,
+        // a pointer pressed on el, its moves and its release the drag's until Escape, which this part is to hear
+        /** @type {typeof drag} */
+        drag: (at, down, does) => { focus(); drag(at, down, does); },
         // what is drawn of the image in box, [x0, y0, x1, y1], as an ImageBitmap w by h pixels large; null with no image drawn
         /** @type {(box: readonly number[], size: { w: number, h: number, smooth?: boolean }) => Promise<ImageBitmap | null>} */
         crop: async (box, { w, h, smooth = true }) => /** @type {{ picture?: ImageBitmap }} */ (await ask("crop", { box: [...box], w, h, smooth })).picture ?? null,
