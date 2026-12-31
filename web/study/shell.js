@@ -98,6 +98,7 @@ import { hostLoad } from "../formats/package_host.js";
 import { SANDBOXED } from "./sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
 import { sandboxedState } from "./sandboxed_state.js";
+import { sandboxedView } from "./sandboxed_view.js";
 import { mayWrite } from "./view_writers.js";
 import { ended as unanswered } from "../sandbox/protocol.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
@@ -373,13 +374,13 @@ const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow
 /** @type {ReturnType<typeof studyRealm> | null} */
 let realm = null;
 // its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
-/** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null }} SandboxState */
+/** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null, view: ReturnType<typeof sandboxedView> | null }} SandboxState view: what it draws over the image, once the study's parts are in */
 /** @returns {SandboxState} */
 function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
-    ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null) });
+    ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => { state.at?.tell(role, kind, p); if (role === "runtime") state.view?.told(kind); },
+    looks: () => state.view?.looks() ?? {}, failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
 }
 const counted = logPill({ $ });
@@ -1898,9 +1899,12 @@ async function mountNow(id, read, address = false) {
         const key = algorithms.api.key;
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: run.output })), "the study's answer").then(() => {});
       } });
-    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: asked.takes,
+    // what the study's own page code does not answer of the image, its logic does
+    const drawn = asked.view = sandboxedView({ view: () => view, page, zoom: () => st.zoom, looks: looksOf(m.looks, m.looksSet), watched, ask: asked.asked, signal: lifetime.signal });
+    study = Object.assign({ ...drawn.hooks }, study);
+    realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: { ...asked.takes, ...drawn.takes },
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
-      changed: (state) => { asked.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+      changed: (state) => { asked.turned(state); drawn.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
   }
   watched.flush();
   toolbarMenus();

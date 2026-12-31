@@ -61,7 +61,14 @@ const ID = text(200), WORDS = text(500), POINT = holding({ x: finite, y: finite 
 /** @type {(forms: readonly Form[]) => Form} */
 const either = (forms) => (v) => forms.some((form) => form(v));
 // a drawing's changed elements, by the id each carries; what an element holds is for the drawing's own list to refuse
-const PATCH = holding({ layer: ID, replace: listOf(holding({ id: ID, svg: text(1e6) }), 5000), remove: listOf(ID, 5000) });
+const CHANGES = { layer: ID, replace: listOf(holding({ id: ID, svg: text(1e6), before: ID }, ["before"]), 5000), remove: listOf(ID, 5000) };
+const PATCH = holding(CHANGES);
+// the image a drawing is of, by the number the page gave it; one of another is of no use by now
+const IMAGE = count(Number.MAX_SAFE_INTEGER);
+// a layer by its name, which the page writes into its own markup
+/** @type {Form} */
+const LAYER = (v) => typeof v === "string" && /^[\w-]{1,40}$/.test(v);
+const MASK = holding({ w: count(1e6), h: count(1e6), bytes: bytes(4e8), palette: listOf(holding({ colour: text(9), alpha: finite }), 255) });
 const ITEM = either([holding({ label: WORDS, token: ID }), holding({ label: WORDS, why: WORDS }), holding({ note: WORDS })]);
 
 // a study's own model, named by its number or said as what changed of one the page has (held_models.js), whose content
@@ -91,7 +98,19 @@ export const KINDS = Object.freeze({
   // an error of the study's own that nothing caught
   fault: { from: "study", p: holding({ name: text(200), message: text(2000), stack: text(20000) }) },
   // elements of a drawing changed, those not named left as they are
-  "draw.patch": { from: "study", p: PATCH },
+  "draw.patch": { from: "study", p: holding({ image: IMAGE, ...CHANGES }) },
+  // a layer drawn whole: elements, or a picture of pixels, or neither for an empty one
+  draw: { from: "study", p: holding({ image: IMAGE, layer: LAYER, kind: oneOf(["tools", "model", "edit"]), svg: text(5e6), mask: MASK }, ["svg", "mask"]) },
+  // answered once what the study was last told is drawn
+  drawn: { from: "shell", p: any, answer: holding({}), within: "long" },
+  // an element clicked, or nothing; open: clicked twice
+  picked: { from: "shell", p: any, answer: holding({}), within: "fast" },
+  // the study has a menu over the image, and what it offers at a point of it
+  "menu.offers": { from: "study", p: holding({}) },
+  "menu.at": { from: "shell", p: any, answer: holding({ items: listOf(ITEM, 100) }), within: "fast" },
+  // an Analysis File shown read-only, answered by what it holds in a few words; and shown no more
+  "truth.show": { from: "shell", p: any, answer: holding({ says: WORDS }), within: "long" },
+  "truth.drop": { from: "shell", p: any, answer: holding({}), within: "fast" },
   // an element dragged to here so far, answered by what of the drawing it changes
   "gesture.move": { from: "shell", p: any, answer: PATCH, within: "fast" },
   // a panel's hover help and its menu, as words the page draws beside a box of the panel's; no text, or no items: gone
@@ -103,9 +122,9 @@ export const KINDS = Object.freeze({
   leave: { from: "shell", p: any },
 
   // ---- the study's state (req/shell/study/sandbox/state)
-  // what a part watches of the page's state, by key, with the view state the study adds to it, its first values, and
-  // what it answers of its model; answered by those keys as they are now
-  declare: { from: "study", p: holding({ watches: NAMES, view: data({ bytes: true }), truth: holding({ has: NAMES, columns: data(), version: finite, modelOnly: flag }, ["columns", "version", "modelOnly"]) }, ["view", "truth"]), answer: any },
+  // what a part watches of the page's state, by key, with the view state the study adds to it, its first values, the
+  // zooms it draws otherwise from, and what it answers of its model; answered by those keys as they are now
+  declare: { from: "study", p: holding({ watches: NAMES, view: data({ bytes: true }), truth: holding({ has: NAMES, columns: data(), version: finite, modelOnly: flag }, ["columns", "version", "modelOnly"]), zooms: listOf(finite, 50) }, ["view", "truth", "zooms"]), answer: any },
   // the keys it watches that changed
   snapshot: { from: "shell", p: any },
   // view state a part writes; a preview, a model of its own, comes apart

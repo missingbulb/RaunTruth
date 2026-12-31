@@ -7,8 +7,8 @@
 // The study's hooks it calls: pickAt(event) -> what was clicked, or null; pick(it) when a click, not a
 // drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
 // lasso, say) takes the pointer; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
-// each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu
-// (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
+// each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu,
+// or a promise of them (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
 //
 // layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
@@ -477,12 +477,24 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
 
   // the study's menu at the point right-clicked (req/shell/image/menu); a move of the view of the page's own leaves it open, the user's
   // own wheel closes it
-  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
-  // the study's items at the event's point opened at the pointer, the first that acts focused; false where it offers none
+  const menu = $("#point-menu"), menuAt = popup(menu, { gap: 0 });
+  // the items a study was asked for and has not answered yet: what closes a menu has them open none
+  let /** @type {Promise<readonly MenuLine[]> | null} */ asked = null;
+  const closeMenu = () => { asked = null; menu.hidden = true; menu.replaceChildren(); }, menuDue = () => !menu.hidden || !!asked;
+  // the study's items at the event's point opened at the pointer; false where it offers none, true where they are still to come
   /** @param {MouseEvent} e */
   function openMenu(e) {
     closeMenu();
-    const /** @type {readonly MenuLine[]} */ items = hooks.menuAt?.(e) || [];
+    const items = hooks.menuAt?.(e) || [];
+    if (!(items instanceof Promise)) return showMenu(e, items);
+    asked = items;
+    items.then((list) => { if (asked === items) showMenu(e, list); });
+    return true;
+  }
+  // the first that acts focused
+  /** @param {MouseEvent} e @param {readonly MenuLine[]} items */
+  function showMenu(e, items) {
+    asked = null;
     if (!items.length) return false;
     menu.append(...items.map(({ label, run, why, note }) => {
       if (note != null) return el("div", { className: "note", textContent: note });
@@ -502,9 +514,9 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     sc.addEventListener("contextmenu", (e) => {
       if (st.img ? openMenu(e) : (closeMenu(), false)) e.preventDefault();
     });
-    document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(/** @type {Node | null} */ (e.target))) closeMenu(); }, true);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
-    sc.addEventListener("wheel", () => { if (!menu.hidden) closeMenu(); }, { passive: true });
+    document.addEventListener("pointerdown", (e) => { if (menuDue() && !menu.contains(/** @type {Node | null} */ (e.target))) closeMenu(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuDue()) closeMenu(); });
+    sc.addEventListener("wheel", () => { if (menuDue()) closeMenu(); }, { passive: true });
   }
   // the ruler: its button arms it, a drag from a point shows the reach around it, and on release the ruler
   // stays between the two points with their distance, in µm when the file gives the pixel's width and height

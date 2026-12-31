@@ -39,13 +39,14 @@ export interface Viewing {
   readonly doc: ModelDoc;
   readonly held: ModelDoc;
   readonly id: string | null;
-  readonly counts: string;
+  // what the study says of it, once it has
+  counts: string;
   readonly from: "stored" | "file";
 }
 
 // the study's hooks the box calls
 export interface TruthHooks {
-  showTruth?(doc: ModelDoc): string;
+  showTruth?(doc: ModelDoc): string | Promise<string>;
   dropTruth?(): void;
   blank?(): ModelDoc | null | undefined;
 }

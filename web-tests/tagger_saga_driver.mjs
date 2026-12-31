@@ -737,7 +737,7 @@ await chapter("another day, on the device that kept the work", async () => {
     "continuing enters annotation mode with the draft's two moves and no runner, the status line saying the work is back, counting its edits", await page.textContent("#status"));
   const sent = await look(page, () => window.pySent.slice(window.sentBefore));
   check(!sent.includes("call"), "and the study runs nothing again", sent);
-  check((await page.textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector("#fx-mask")), "the count is back, with no mask: no Count ran this visit");
+  check((await page.textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector('canvas[data-layer="study:counted"]')), "the count is back, with no mask: no Count ran this visit");
   check(!(await update(page)).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update(page));
   // hovering a row rings its item; a click pans there when it is out of view
   await page.click("#history-btn");
@@ -754,7 +754,7 @@ await chapter("another day, on the device that kept the work", async () => {
   const drawnRing = await look(page, (id) => {
     const mid = (r) => [r.x + r.width / 2, r.y + r.height / 2];
     const rings = [...document.querySelectorAll('#overlay g[data-layer="ring"] ellipse')].map((e) => ({ r: e.getBoundingClientRect(), stroke: getComputedStyle(e).stroke, width: parseFloat(getComputedStyle(e).strokeWidth), scaled: e.getAttribute("vector-effect") !== "non-scaling-stroke" }));
-    const m = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(), line = rings.at(-1);
+    const m = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(), line = rings.at(-1);
     return line ? { at: mid(line.r), mark: mid(m), wide: line.r.width, markWide: m.width, stroke: line.stroke, width: line.width, scaled: line.scaled } : null;
   }, "m2");
   check(drawnRing && Math.abs(drawnRing.at[0] - drawnRing.mark[0]) < 1 && Math.abs(drawnRing.at[1] - drawnRing.mark[1]) < 1 && drawnRing.wide > drawnRing.markWide

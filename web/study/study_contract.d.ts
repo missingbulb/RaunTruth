@@ -719,12 +719,12 @@ export interface PartHooks<Thing = unknown, Doc extends object = object> {
     open?(thing: Thing): void;
     zoomed?(): void;
     // req/shell/analysis/modes
-    showTruth?(doc: Doc): string;
+    showTruth?(doc: Doc): string | Promise<string>;
     dropTruth?(): void;
   };
   "model-edit-layer": { capturesPointer?(): boolean };
   "ground-truth-tasks": { blank?(): Doc | null | undefined; step?(dir: number): void };
-  "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | null | undefined };
+  "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | Promise<readonly MenuItem[]> | null | undefined };
   "toolbar-controls": {};
   "summary-box": {};
   "image-browser": {

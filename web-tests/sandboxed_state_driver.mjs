@@ -64,7 +64,7 @@ for (const [what, press] of [["an undo", "#gt-undo"], ["a redo", "#gt-redo"]]) {
   check(await model(page) !== was && all.length === 1, `${what} is one message`, all);
 }
 {
-  const at = await look(page, () => { const r = document.querySelector("#fx-marks circle").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  const at = await look(page, () => { const r = document.querySelector('[data-layer="study:marks"] circle').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
   await page.mouse.move(5, 5); await idle(page); await sent(page);
   await page.mouse.move(...at); await idle(page);
   const all = await sent(page);

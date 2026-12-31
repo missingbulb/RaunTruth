@@ -6,9 +6,9 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { openFromDrive } from "./drive_open.mjs";
-import { frames } from "./page_frames.mjs";
+import { frames, studyAnswersApart } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";
-import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./instruments/page_counts.mjs";
+import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf, REST } from "./instruments/page_counts.mjs";
 import { studyTag } from "../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -60,6 +60,7 @@ export async function open(browser, times, [studies], { prepare } = {}) {
   const doc = actions.document(model);
   await data.holdsWithModel(png, { ...doc, study: studyTag(id, doc), image: { name: png.name, sha256: createHash("sha256").update(png.bytes).digest("hex") } });
   const device = w.device().signedInAs(tagger).countsDrawing();
+  await (await device.context()).addInitScript(studyAnswersApart);
   await prepare?.(await device.context());
   const page = await device.opens(id);
   await openFromDrive(page, png, { in: data });
@@ -75,9 +76,16 @@ export async function open(browser, times, [studies], { prepare } = {}) {
 export const regions = { layer: "#overlay", tasks: "#tasks-box", summary: "#summary-box", menu: "#point-menu" };
 
 // where a mark, or an element, is on the screen now
-const markAt = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+const markAt = (page, id) => page.evaluate((id) => { const r = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
 const undo = (page, n = 1) => presses(page, "Control+z", n);
 const pick = async (page, id) => { await tap(page, await markAt(page, id)); await idle(page); };
+// as drag() is, but each move let be answered by the study, which draws the mark there, before the next
+async function dragMark(page, from, by, phase) {
+  await page.mouse.move(...from); await page.mouse.down(); await idle(page);
+  for (let k = 1; k <= 10; k++) { await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10); await idle(page); }
+  await phase("moving");
+  await page.mouse.up(); await page.mouse.move(...REST);
+}
 
 export const scenarios = [
   // a verdict: the mark picked deleted
@@ -86,7 +94,7 @@ export const scenarios = [
   { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await centre(page, "#fx-del")); await idle(page); },
     act: (page) => page.keyboard.press("Control+z") },
   { name: "select", before: async (page) => { await pick(page, "m1"); return markAt(page, "m2"); }, act: (page, at) => tap(page, at) },
-  { name: "drag", last: "drop", before: (page) => markAt(page, "m1"), act: (page, at, phase) => drag(page, at, [5, 4], phase), after: (page) => undo(page) },
+  { name: "drag", last: "drop", before: (page) => markAt(page, "m1"), act: (page, at, phase) => dragMark(page, at, [5, 4], phase), after: (page) => undo(page) },
   { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await centre(page, "#fx-del") }),
     act: async (page, { marks, del }) => { for (const at of marks) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); } },
     after: (page) => undo(page, 5) },

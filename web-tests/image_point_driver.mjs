@@ -10,7 +10,7 @@
 // in the page through the shell's test handle, since no person's act reaches them with a chosen box or zoom; the
 // view's rest is waited for by a wait that notes the scroll and zoom frame by frame in the page; and a listener the test
 // adds notes the image point of a right click as the page moves the view.
-import { testWorld, check, expecting, look, until, orMissed } from "./world.mjs";
+import { testWorld, testStudyFile, check, expecting, idle, look, until, orMissed } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -41,7 +41,7 @@ const noted = () => page.textContent("#status");
 await page.evaluate(() => { shellForTests.viewer.setZoom(4); $("#scroller").scrollTo({ left: 0, top: 0, behavior: "instant" }); });
 await rest();
 let [sx, sy] = await screen(20, 15);
-await page.mouse.click(sx, sy, { button: "right" });
+await page.mouse.click(sx, sy, { button: "right" }); await idle(page);
 let m = await menu();
 check(m?.shown && m.role === "menu" && m.items.join() === "Note this point,Forget this point", "a right click on the image opens the shell's menu of the study's items there", m);
 check(m?.focused && Math.abs(m.left - sx) <= 2 && Math.abs(m.top - sy) <= 2, "at the pointer, its first item focused", [m, sx, sy]);
@@ -54,11 +54,11 @@ check((await menu()).shown && !/Noted|Forgot/.test(await noted()), "a greyed ite
 await page.keyboard.press("Escape");
 check(!(await menu()).shown, "Escape closes it");
 
-await page.mouse.click(sx, sy, { button: "right" });
+await page.mouse.click(sx, sy, { button: "right" }); await idle(page);
 await page.mouse.click(5, 5);
 check(!(await menu()).shown && !/Noted/.test(await noted()), "a press off it closes it, and nothing is done");
 
-await page.mouse.click(sx, sy, { button: "right" });
+await page.mouse.click(sx, sy, { button: "right" }); await idle(page);
 await page.mouse.wheel(0, 40);
 await orMissed(until(page, () => document.querySelector("#point-menu").hidden));
 check(!(await menu()).shown, "the user's wheel over the image closes it");
@@ -68,7 +68,7 @@ await rest();
 await page.evaluate(() => { shellForTests.viewer.setZoom(16); $("#scroller").scrollTo({ left: 0, top: 0, behavior: "instant" }); });
 await rest();
 const corner = await look(page, () => { const sc = $("#scroller"), v = sc.getBoundingClientRect(); return [v.left + sc.clientWidth - 20, v.top + sc.clientHeight - 20]; });
-await page.mouse.click(...corner, { button: "right" });
+await page.mouse.click(...corner, { button: "right" }); await idle(page);
 m = await menu();
 check(m?.shown && m.right <= 900 - 8 && m.bottom <= 640 - 8 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window, 8 px from its edges", [m, corner]);
 await page.keyboard.press("Escape");
@@ -80,7 +80,7 @@ await rest();
 await page.evaluate(() => shellForTests.viewer.focus(st.W, st.H));
 await page.waitForFunction(() => $("#scroller").scrollTop > 0, null, { polling: "raf" });
 await page.evaluate(() => addEventListener("contextmenu", (e) => { const [x, y] = shellForTests.viewer.toImage(e); window.clicked = `${Math.round(x)}, ${Math.round(y)}`; }, { capture: true, once: true }));
-await page.mouse.click(sx, sy, { button: "right" });
+await page.mouse.click(sx, sy, { button: "right" }); await idle(page);
 const at = await look(page, () => window.clicked);
 await rest();
 check((await menu()).shown, "a right click as the page moves the view keeps its menu open once the view rests");
@@ -93,7 +93,7 @@ await page.evaluate(() => { shellForTests.viewer.setZoom(1); });
 await rest();
 const off = await look(page, () => { const b = $("#base").getBoundingClientRect(), v = $("#scroller").getBoundingClientRect(); return [Math.min(b.right + 20, v.right - 5), Math.min(b.bottom + 20, v.bottom - 5), b.right < v.right - 25]; });
 if (check(off[2], "the whole image fits the view at 100%, with room beside it", off)) {
-  await page.mouse.click(off[0], off[1], { button: "right" });
+  await page.mouse.click(off[0], off[1], { button: "right" }); await idle(page);
   check(!(await menu()).shown, "off the image, where the study offers nothing, no menu opens");
   await page.mouse.click(5, 5);
 }
@@ -143,16 +143,15 @@ for (const [z, moves, what] of [
   check(moves ? Math.abs(v.zoom - fit) < 1e-9 : v.zoom === was, what, { fit, was, now: v.zoom });
 }
 
-// ---------- the menu is the study's context-menu part's (req/shell/study/parts) ----------
-// the same study naming no context-menu part offers no menu at a point its part offers one
-w.studies.withoutPart("teststudy", "context-menu");
-const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("teststudy");
+// ---------- the menu is the study's own (req/shell/study/sandbox/menu) ----------
+// the same study offering none has none at a point it offers one
+const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).servesTestStudyFile("web/logic.js", testStudyFile("web/logic.js").replace("shell.menu(", "void (")).opens("teststudy");
 await bare.setInputFiles("#file", image);
-check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu part", await bare.textContent("#status"));
+check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu", await bare.textContent("#status"));
 const [bx, by] = await look(bare, () => { const b = $("#base").getBoundingClientRect(); return [b.left + 20 * st.zoom, b.top + 15 * st.zoom]; });
-await bare.mouse.click(bx, by, { button: "right" });
+await bare.mouse.click(bx, by, { button: "right" }); await idle(bare);
 check(await look(bare, () => { const m = document.querySelector("#point-menu"); return !m || m.hidden; }),
-  "a study naming no context-menu part offers no menu, whatever its page module returns");
+  "a study that offers no menu has none");
 
 // ---------- a study whose page module declares no view state is refused, as a part with no slot is (req/shell/study/watched) ----------
 w.studies.withoutViewState("teststudy");

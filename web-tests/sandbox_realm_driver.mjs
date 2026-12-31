@@ -36,10 +36,10 @@ const SAYS = "const say = (what) => void Promise.reject(new Error(what)); const 
 const ANSWERS = "shell.answers('gesture.move', ({ id }) => patch(id));";
 
 // said as it is mounted, before it fails to end that
-const HERE = "shell.tell('draw.patch', patch('here'));";
+const HERE = "shell.tell('draw.patch', { image: 1, ...patch('here') });";
 
 // ---- one that does as it should
-await starts("good", `${SAYS} export const mount = (shell) => { ${ANSWERS} shell.tell("draw.patch", patch("sent")); shell.tell("nope", {}); shell.tell("draw.patch", { layer: 1 });
+await starts("good", `${SAYS} export const mount = (shell) => { ${ANSWERS} shell.tell("draw.patch", { image: 1, ...patch("sent") }); shell.tell("nope", {}); shell.tell("draw.patch", { layer: 1 });
   shell.signal.addEventListener("abort", () => say("told to leave")); say(shell.role + " in " + (typeof document === "undefined" ? "a worker" : "a frame")); };`, ["runtime", "tasks"]);
 let it = await turns("good", "ready");
 check(it.said.includes("Error: runtime in a worker") && it.said.includes("Error: tasks in a frame"), "a study's logic runs in a worker, its panel in a frame", it);
@@ -53,7 +53,7 @@ check(await frames() === 0 && (await now("good")).state === "left" && await aske
 const BROKEN = {
   throws: { text: `${SAYS} export const mount = (shell) => { if (shell.manifest.broken) throw new Error("it broke"); ${ANSWERS} };`, why: "stopped: failed" },
   "is no module": { text: `export const mount = ;`, why: "stopped: failed", stays: true },
-  floods: { text: `${SAYS} export const mount = (shell) => { ${ANSWERS} if (shell.manifest.broken) for (let i = 0; i < 5000; i++) shell.tell("draw.patch", patch("x")); };`, why: "stopped: flood" },
+  floods: { text: `${SAYS} export const mount = (shell) => { ${ANSWERS} if (shell.manifest.broken) for (let i = 0; i < 5000; i++) shell.tell("draw.patch", { image: 1, ...patch("x") }); };`, why: "stopped: flood" },
   "never comes in": { text: `${SAYS} export const mount = async (shell) => { ${ANSWERS} ${HERE} if (shell.manifest.broken) await new Promise(() => {}); };`, passes: 11000, why: "stopped: no answer to start" },
   "loops as it comes in": { text: `${SAYS} export const mount = (shell) => { ${ANSWERS} ${HERE} if (shell.manifest.broken) for (;;); };`, passes: 11000, why: "stopped: no answer to start" },
   "never answers": { text: `${SAYS} export const mount = (shell) => { shell.answers("gesture.move", ({ id }) => (shell.manifest.broken ? new Promise(() => {}) : patch(id))); };`, asks: true, why: "stopped: no answer to gesture.move" },

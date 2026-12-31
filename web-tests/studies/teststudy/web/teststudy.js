@@ -1,20 +1,17 @@
 // TestStudy's page: its UI parts, drawn from the shell's watched state (req/shell/study/watched). What it decides, its
-// ground truth, its count and its walk, is its logic's (logic.js), which runs in the sandbox (req/shell/study/sandbox).
-import * as modelViewLayer from "./model-view-layer/layer.js";
+// ground truth, its count and its walk, and what it draws over the image, is its logic's (logic.js), which runs in the sandbox (req/shell/study/sandbox).
 import * as modelEditLayer from "./model-edit-layer/edit.js";
 import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
-import * as contextMenu from "./context-menu/menu.js";
 import * as toolbarControls from "./toolbar-controls/pins.js";
 import * as summaryBox from "./summary-box/summary.js";
 import { THRESHOLD } from "./model/count.js";
 
 // the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
-export const parts = { "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "toolbar-controls": toolbarControls, "summary-box": summaryBox };
+export const parts = { "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "toolbar-controls": toolbarControls, "summary-box": summaryBox };
 // the panels and stylesheet of the page itself, files beside it
 export const panels = "teststudy.html";
-// the study's own view state, beside its logic's: the curated ground truth's document shown read-only, and whether the
-// count is done only by a count of this visit
-export const viewState = { truth: null, byRun: false };
+// the study's own view state, beside its logic's: whether the count is done only by a count of this visit
+export const viewState = { byRun: false };
 
 export function mount(shell) {
   const w = shell.watched;

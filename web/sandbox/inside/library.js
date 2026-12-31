@@ -2,7 +2,10 @@
 // to, and tells the shell of the study's work and of its errors. It reaches the shell by the port alone and asks
 // nothing of a document, so the study's logic may run in a page or in a worker.
 import { channel, VERSION } from "../protocol.js";
+import { said, studyDrawings, svg } from "./drawings.js";
+import { imageMenu } from "./image_menu.js";
 import { studyState } from "./state.js";
+/** @import { Canvas } from "./drawings.js" */
 /** @import { Declares } from "./state.js" */
 
 /**
@@ -19,9 +22,13 @@ import { studyState } from "./state.js";
  * @typedef {object} StudyLink
  * @property {string} role            which of the study's frames this is
  * @property {Readonly<Record<string, unknown>>} manifest  the study's study.json
- * @property {(kind: string, p?: unknown) => void} tell    a message of protocol.js sent to the shell
+ * @property {(kind: string, p?: unknown, moved?: Transferable[]) => void} tell    a message of protocol.js sent to the shell
  * @property {(kind: string, answer: (p: never) => unknown) => void} answers  what the shell asks by that kind answered so
  * @property {AbortSignal} signal     aborted when the study leaves
+ * @property {ReturnType<typeof studyDrawings>["layer"]} layer  a layer over the image to draw into, for a logic that says what it watches
+ * @property {typeof svg} svg         an element of a drawing as text, and words of one
+ * @property {typeof said} said
+ * @property {ReturnType<typeof imageMenu>["menu"]} menu  what the study offers on a right-click over the image
  * @property {{ during<T>(promise: T): Promise<Awaited<T>> }} work  counts what is under way as the page's work
  */
 
@@ -48,13 +55,16 @@ export function start(port, { role }, study) {
   const handlers = {
     /** @param {{ manifest: Readonly<Record<string, unknown>> }} p */
     async start({ manifest }) {
-      const module = await study();
+      const own = await study(), logic = role === "runtime" && !!own?.watches?.runtime;
+      // what it draws lies over the image the page says is open, which every logic that draws so watches
+      const module = logic ? { ...own, watches: { ...own.watches, runtime: [...new Set([...own.watches?.runtime ?? [], "page.canvas"])] } } : own;
       const state = studyState({ role, study: module ?? {}, signal: leaving.signal, failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p) });
-      Object.assign(handlers, state.handlers);
+      const drawings = studyDrawings({ tell: (kind, p, moved) => shell.tell(kind, p, moved), canvas: () => (logic ? /** @type {{ page: { canvas: Canvas | null } }} */ (state.given.watched.get()).page.canvas : null) });
+      Object.assign(handlers, state.handlers, { snapshot(/** @type {never} */ p) { state.handlers.snapshot(p); drawings.follow(); } });
       await state.begin();
       /** @type {StudySide} */
       const given = Object.freeze({ ...state.given, role, manifest, signal: leaving.signal,
-        tell: (kind, p) => shell.tell(kind, p), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
+        layer: logic ? drawings.layer : () => { throw new Error("only a logic that says what it watches draws"); }, svg, said, menu: offered.menu, tell: (kind, p, moved) => shell.tell(kind, p, moved), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }) });
       mounted = Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {}));
       await mounted;
     },
@@ -62,8 +72,12 @@ export function start(port, { role }, study) {
     "run.starting": async ({ action }) => (await (await mounted).starting?.(action)) ?? {},
     /** @param {{ action: string, meta: unknown, bytes: Uint8Array | null }} p */
     async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
+    // what a study may say of a click, and of an Analysis File shown read-only, where it says nothing
+    drawn: () => ({}), picked: () => ({}), "truth.show": () => ({ says: "" }), "truth.drop": () => ({}),
     leave() { leaving.abort(); },
   };
+  const offered = imageMenu((kind) => shell.tell(kind));
+  Object.assign(handlers, offered.handlers);
   const shell = channel(port, { trusted: true, handlers });
   /** @param {number} by */
   const counted = (by) => { under += by; shell.tell("work", { n: under }); };
