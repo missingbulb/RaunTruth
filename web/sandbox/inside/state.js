@@ -137,7 +137,10 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
         model: () => values.get("model") ?? null,
         // fn(model, why, action) at each change of the log, before what is watched is drawn, for a part that watches why
         /** @param {Hears} fn */
-        on(fn) { listeners.add(fn); },
+        on(fn) {
+          for (const key of ["why", "action"]) if (!values.has(key)) throw new Error(`${key} is not among what this part watches`);
+          listeners.add(fn);
+        },
       }),
       /** @param {string} key @param {boolean} done */
       step: (key, done) => tell("step", { key, done }),

@@ -68,6 +68,10 @@ check(same(snapshots(), [{ set: { "page.image": { name: "a.png", W: 4, H: 3, um:
   check(p.watched.get().study.counted.bytes[49] === 3 && seen.get().study.counted.bytes.length === 50, "its own view state comes to the page and back");
   let threw = null;
   try { void seen.get().ui.zoom; } catch (e) { threw = e.message; }
+  const deaf = await pair({ study: { truth, watches: { runtime: ["model", "why"] } } });
+  let unheard = null;
+  try { deaf.given.gt.on(() => {}); } catch (e) { unheard = e.message; }
+  check(/action is not among/.test(unheard), "listening to the log without watching why it changed and by what action is one too", unheard);
   check(/ui\.zoom is not among/.test(threw), "reading a key it does not watch is an error in its code", threw);
 }
 check(!p.refused.length && !p.faults.length && !p.failed.length, "nothing was refused", [p.refused, p.faults, p.failed]);

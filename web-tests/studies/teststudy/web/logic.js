@@ -8,7 +8,7 @@ import { byId } from "./model/marks.js";
 export const truth = gtActions;
 // the pixels this visit's Count counted ({bytes})
 export const viewState = { counted: null };
-export const watches = { runtime: ["model", "why", "blank", "ui.selected", "study.counted", "study.byRun", "page.image"] };
+export const watches = { runtime: ["model", "why", "action", "blank", "ui.selected", "study.counted", "study.byRun", "page.image"] };
 
 export function mount(shell) {
   const w = shell.watched;
