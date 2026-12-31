@@ -6453,7 +6453,7 @@ nobody has decided: what the page does there is not a requirement yet.
   failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is
   unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
-  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn_image.py`,
+  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn.py`,
   `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 

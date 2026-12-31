@@ -12,7 +12,7 @@ import path from "node:path";
 import { pw } from "../../../web-tests/playwright.mjs";
 import { check, mustHold } from "../../../web-tests/checks.mjs";
 import { orMissed } from "../../../web-tests/page_until.mjs";
-import { drawnImage } from "./drawn_image.mjs";
+import { drawnImage } from "./drawn.mjs";
 import { writesToGoogle } from "./google_writes.mjs";
 
 const [site, out, ...asked] = process.argv.slice(2);
