@@ -2299,8 +2299,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-13, in place of Load earlier edits (2026-11-17), which offered such a store once as a base
   or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
-  kept in the settings' storage (`gt-draft|…`) as the page opens, and each study the keys of its own as it mounts, each
-  study's spec naming its own; Analysis Tasks shows no Load
+  kept in the settings' storage (`gt-draft|…`) as the page opens, and the keys a study kept as that study mounts, each
+  study's spec naming its own and its `study.json`'s `keeps.old` listing them for the shell, a key ending in `:` standing
+  for every key that begins so; Analysis Tasks shows no Load
   earlier edits. Tests: `web-tests/test_storage_page.py`.
   </details>
 
@@ -5087,7 +5088,10 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
   asked for as one is saved, and is told the mask (`req/shell/summary/mask`); a panel that brings a point of the image
   into view leaves the view alone where the point is in its middle already; and a drag inside a panel is given up by Esc
-  as the page's are (`req/shell/drag/escape`).
+  as the page's are (`req/shell/drag/escape`), which the keys legend says (`req/shell/drag/hint`).
+  Tentative: a panel's own settings are kept in this browser by the shell, under the key the study's `study.json` names
+  (`keeps.settings`), and told to its panels as they begin. Settings lists them (`req/shell/account/settings`), and the
+  Model menu's toggles of the study on show, where its `keeps` has words for them.
   A study says in its `study.json` which of the two it keeps so (`req/shell/study/layout`); one that names none still
   draws them on the page.
 

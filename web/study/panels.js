@@ -22,6 +22,8 @@ import { moving } from "../sandbox/protocol.js";
 const ROOT = ["theme", "motion", "stage", "annotating"];
 const MODS = /** @type {const} */ ({ Ctrl: "ctrlKey", Alt: "altKey", Shift: "shiftKey", Meta: "metaKey" });
 const PLACES = /** @type {const} */ ({ tasks: "#tasks-panel", summary: "#summary-panel" });
+// how long, as text, the settings a study keeps may be
+const SETTINGS = 20000;
 // the image browser's place in the Open Image dialog
 const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
 
@@ -41,12 +43,13 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {(tables: StudyTable[]) => void} deps.tables  the study's own tables, those there were before gone
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
+ * @param {{ read(): object, write(settings: object): void }} deps.kept  the study's own settings in this browser
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, kept, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -190,7 +193,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     begins(role) {
       if (role === "runtime" || role === "python") return {};
       told.add(role); controls.delete(role);
-      return { look: look(), keys: { declared: keys.declared(), acting: keys.acting() } };
+      return { look: look(), keys: { declared: keys.declared(), acting: keys.acting() }, settings: kept.read() };
     },
     /** @type {Record<string, (p: never, role: Role) => unknown>} */
     takes: {
@@ -211,6 +214,10 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       }),
       controls: panel(/** @param {{ shown: string[], on: string[] }} p */ ({ shown, on }, role) => { controls.set(role, { shown: new Set(shown), on: new Set(on) }); keys.refresh(); }),
       states: panel(/** @param {{ states: Record<string, boolean> }} p */ ({ states }) => keys.api.report(states)),
+      keep: panel(/** @param {{ settings: object }} p */ ({ settings }) => {
+        if (JSON.stringify(settings).length > SETTINGS) throw refused(WHY.LONG);
+        kept.write(settings);
+      }),
       cancels: panel(/** @param {{ on: boolean }} p */ ({ on }, role) => { if (on) cancels.add(role); else cancels.delete(role); keys.refreshSoon(); }),
       icons: panel(/** @param {{ icons: (Icon | null)[] }} p */ ({ icons }) => cursor.drawn(icons)),
       crop: panel(/** @param {{ box: Box, w: number, h: number, smooth: boolean }} p */ ({ box: [x0, y0, x1, y1], w, h, smooth }) => {

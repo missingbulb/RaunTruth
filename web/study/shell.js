@@ -1029,6 +1029,10 @@ const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
 const RETIRED_THUMBS = "rauntruth-drive-thumbs";
 try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+// what a study kept in this browser before, by its study.json's keeps (req/shell/ground-truth/old-stores)
+function forgetOld(/** @type {readonly string[]} */ old) {
+  try { for (const k of Object.keys(localStorage)) if (old.some((o) => (o.endsWith(":") ? k.startsWith(o) : k === o))) localStorage.removeItem(k); } catch { /* nothing kept */ }
+}
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.close();
@@ -1127,7 +1131,7 @@ const OWN_SETTINGS = {
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
   ...Object.fromEntries(systems.all.flatMap((s) => [[s.wait.key, `Wait after ${s.short} downloads were throttled`], ...Object.entries(s.keeps ?? {})])),
-  [TOGGLES]: "Show menu of the image view",
+  [TOGGLES]: "Each study's Model menu, its toggles as you left them",
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
@@ -1383,15 +1387,21 @@ const settingsHere = () => (signIn.signedIn() ? [...signIn.settings.joined().map
   .map(({ p, on }) => ({ id: p.id, ...personWords(p), on }));
 // the settings kept here of everyone but who the page shows, each to be forgotten
 const OF = "settings-of:";
+// the Model menu's toggles of the study on show, in its own words, where it has any for them (its study.json's keeps)
+const TOGGLES_OF = "toggles-of:";
+const togglesListed = () => {
+  const words = manifest?.keeps?.toggles, id = manifest?.id ?? "", on = togglesKept()[id];
+  return words && on ? [{ key: TOGGLES_OF + id, label: words, size: sizeText(2 * JSON.stringify(on).length) }] : [];
+};
 const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "" }));
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), TOGGLES, SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
-  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], othersKept())).sort((a, b) => a.label.localeCompare(b.label));
+  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], togglesListed(), othersKept())).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
@@ -1443,6 +1453,7 @@ const settings = settingsDialog({
   set: (k, v) => {
     // the log listed is the Study page's; Study Setup's goes with it
     if (k === LOG_ENTRY) { if (v === null) { log.clear(); try { indexedDB.deleteDatabase(dbName("setup")); } catch { /* none kept */ } } return; }
+    if (k.startsWith(TOGGLES_OF)) { if (v === null) { const { [k.slice(TOGGLES_OF.length)]: _, ...left } = togglesKept(); writeJSON(TOGGLES, left); } return; }
     if (k.startsWith(OF)) { if (v === null) signIn.settings.forget(k.slice(OF.length)); return; }
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode: this page only */ }
     signIn.changed(k);
@@ -1902,8 +1913,11 @@ async function mountNow(id, read, address = false) {
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
+  const keeps = manifest.keeps ?? {};
+  forgetOld(keeps.old ?? []);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
   const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+    kept: { read: () => /** @type {object} */ (keeps.settings ? readJSON(keeps.settings.key) : {}), write: (v) => { if (keeps.settings) writeJSON(keeps.settings.key, v); } },
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
@@ -1958,6 +1972,7 @@ async function mountNow(id, read, address = false) {
         }
         if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
       } });
+    if (keeps.settings) { const { key, label } = keeps.settings; study.stored = (k) => (k === key ? { group: "settings", what: label } : null); }
     if (m.panels?.browser) Object.assign(study, panels.browserHooks);
     if (m.panels?.tasks) study = { ...panels.taskHooks, ...study };
   }

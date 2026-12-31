@@ -94,6 +94,7 @@ export function start(port, { role, markup, sheets }, study) {
     /** @type {readonly { key: string, label: string, suffix: string, head(): readonly Cell[], rows(): readonly (readonly Cell[])[] }[]} */
     let tables = [];
 
+    let settings = Object.freeze(/** @type {Record<string, unknown>} */ (said.settings ?? {}));
     const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell });
     const tasks = panelTasks({ tell });
     whenCancellable(() => tell("cancels", { on: cancellable() }));
@@ -126,6 +127,8 @@ export function start(port, { role, markup, sheets }, study) {
         summary: Object.freeze({ set: (/** @type {object | null} */ summary) => tell("summary", { summary }) }),
         // the study's own tables beside it, [{key, label, suffix, head(), rows()}], read as one is saved; null for none
         tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix }) => ({ key, label, suffix })) }); } }),
+        // the study's own settings, kept in this browser between visits (its study.json's keeps): as they are, and as they are to be
+        settings: Object.freeze({ get: () => settings, set(/** @type {Record<string, unknown>} */ now) { settings = Object.freeze({ ...now }); tell("keep", { settings }); } }),
         // whether a point is in what the summary counts, page.mask of the watched state
         isCounted,
         // a pointer pressed on el, its moves and its release the drag's until Escape, which this part is to hear

@@ -222,6 +222,8 @@ export const KINDS = Object.freeze({
   act: { from: "shell", p: any, answer: holding({}), within: "long" },
   states: { from: "study", p: holding({ states: FLAGS }) },
   icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  // its settings, which the page keeps in this browser as they are here (req/shell/study/sandbox/panels)
+  keep: { from: "study", p: holding({ settings: data() }) },
   // whether a drag in it has moved something Esc puts back (req/shell/drag/hint)
   cancels: { from: "study", p: holding({ on: flag }) },
   // a picture of a part of the image, in pixels of the picture's own; none with no image open
