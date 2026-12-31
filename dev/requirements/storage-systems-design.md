@@ -1016,8 +1016,8 @@ Each is its own question. Ordered by what blocks first.
    link pasted there, and `files/list_folder` where the link is a folder's.
 
 9. **A Dropbox token that runs out: ask again in the person's click, or keep a refresh token.** Decided on
-   2026-12-30: ask again. Changed by the owner on 2026-12-31: let it last longer. Dropbox lets the site set the
-   token's end, which was not known here (`microsoft-onedrive-design.md`, 2.6).
+   2026-12-30: ask again. Weighed again on 2026-12-31 and kept. Dropbox becomes a sign-in of its own in place of a
+   connection beside Google's (`microsoft-onedrive-design.md`, sections 0 and 2.6).
    - *Ask again* (recommended): nothing long-lived is kept; it is what Dropbox tells pure-JavaScript apps to do;
      the cost is a window that flashes when the token has run out, and work in the background (a batch run, a
      waiting upload) that stops until the person clicks, exactly as on Drive today.

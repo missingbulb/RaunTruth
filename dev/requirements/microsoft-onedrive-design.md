@@ -1,63 +1,48 @@
 # Signing in with Microsoft, and studies kept in OneDrive
 
-A design for the owner to review and for the engineer who builds it. It changes no code. Status: proposal; nothing
-here is approved but the answers of 2026-12-31 recorded in section 9. It follows `storage-systems-design.md` beside it, whose
-contract, registry and checks are built and are taken as they are on `main` at `3d2b4876`.
+A design for the owner to review and for the engineer who builds it. It changes no code. Status: proposal; what the
+owner decided on 2026-12-31 is marked so. It follows `storage-systems-design.md` beside it, whose contract, registry
+and checks are built and are taken as they are on `main` at `3d2b4876`.
 
-To review it: section 0, the grid in 1, then 9 (the questions). The rest is for whoever builds it. What Microsoft's
-documents say, what was measured, and what nobody has yet seen are told apart in section 10.
+To review it: sections 0, 1, 2.6 and 9. The rest is for whoever builds it. What Microsoft's documents say, what was
+measured, and what nobody has yet seen are told apart in section 10.
 
 ## 0. The decisions, in short
 
-1. **One account per company, and one of them is who you are.** A person may have a Google, a Microsoft and a
-   Dropbox account on the page at once. Exactly one, Google's or Microsoft's, is the *identity*: the name, the
-   author of what they save, and the home of their settings. The others only open files. Proposed since: Dropbox's
-   too can be the identity (2.6).
-2. **Settings are never merged between identities.** Each identity has its own settings file, Google's in Google's
-   hidden folder and Microsoft's in the site's folder in OneDrive. Whoever is signed in, theirs win. A person who
-   moves from Google to Microsoft takes their settings along with no new code: a first sign-in with no file
-   starts one from what the device holds, as today.
-3. **Any identity opens any study.** A study's store decides which company's account reads it. Where that is the
-   identity's company, nothing more is asked; else that company's account is connected, as Dropbox is today.
-4. **Google Drive gets a connection of its own.** This is the largest change, and the easiest to miss: all five
-   studies are on Drive, so a person signed in with Microsoft must be able to connect Google for its files alone.
-5. **Signing in with Microsoft never asks for a person's files.** It asks who they are and for the site's own
-   folder. OneDrive's files are asked for when a OneDrive study is first opened.
-6. **The page does the sign-in itself**, as it does Dropbox's, with the same window and return page. No Microsoft
+1. **One sign-in at a time, and it brings its own storage** (the owner, 2026-12-31). Google with Google Drive,
+   Dropbox with Dropbox, Microsoft with OneDrive. The account is who you are, opens the files, and holds your
+   settings. No second account is ever connected beside it.
+2. **You see the studies of your sign-in's storage.** All five of today's studies are in Drive, so somebody signed in
+   with another company has none in the list yet. The owner accepts this: how studies are found will soon change.
+3. **Settings are kept with each sign-in, and this computer carries them from one to the next** (2.6). No server.
+4. **Dropbox comes first**: a sign-in like Google's, replacing today's connection beside Google's.
+5. **The page does the sign-in itself**, as it does Dropbox's, with the same window and return page. No Microsoft
    library is added.
-7. **OneDrive behaves most like Dropbox**: nobody reads without connecting, no SHA-256, one name once in a folder,
+6. **OneDrive behaves most like Dropbox**: nobody reads without signing in, no SHA-256, one name once in a folder,
    a stale save refused. What was built for Dropbox carries it. Two things are its own: a sharing link cannot be
    closed and opened again under the same address (4.4), and an organization may need its administrator's approval
    (section 5).
-8. **Four pull requests**: the split of the sign-in; Microsoft's sign-in; OneDrive; the remaining combinations
-   (section 8), after a small one for Dropbox alone (2.6). Dropbox with a Microsoft identity, the owner's last phase, needs tests and words, no mechanism.
-9. **One thing could change the design**: whether the lighter file permission reaches a folder somebody else
+7. **Three pull requests** (section 8): Dropbox as a sign-in; settings carried by the computer; Microsoft and
+   OneDrive together.
+8. **One thing could change the design**: whether the lighter file permission reaches a folder somebody else
    shared. It is the first thing to try, before OneDrive is built (section 7, M1).
 
-## 1. Every identity with every store
+## 1. What each person sees
 
-What is asked of the person, and as whom the study is read. "Today" marks what works already.
+| | A study in their sign-in's storage | A study elsewhere, opened by its address |
+|---|---|---|
+| signed out | does not apply | Drive, shared by link: read by the site's key, as today. Dropbox, OneDrive: "Sign in with Dropbox" or "with Microsoft" |
+| signed in | in the list; read and saved as them | Drive, shared by link: read by the site's key, not saved. Anything else: the page says which sign-in it needs, and offers it |
 
-| Signed in with | Study in Google Drive | Study in Dropbox | Study in OneDrive |
-|---|---|---|---|
-| nobody | read by the site's key where shared by link (today) | Dropbox connected first (today); saving then needs no second sign-in (2.6) | "Sign in with Microsoft" first: one window makes them known and opens the files (decided) |
-| Google | read and saved as them (today) | Dropbox connected first (today) | Microsoft connected first, for files alone; they stay the Google person |
-| Microsoft | read by the site's key where shared by link; Google connected, for files alone, where that is refused or to save | Dropbox connected first | read and saved as them; the files' permission asked for the first time only |
-
-Rules the grid rests on:
-
-- **Connecting never changes who you are.** A Google person who connects Microsoft for a study keeps their name,
-  settings and authorship.
-- **One account per company.** An identity's company cannot be connected a second time under another account: a
-  Microsoft person reads OneDrive as themselves. Someone with two Microsoft accounts signs out and in, as with two
-  Google accounts today.
-- **Signing out** ends the identity and what rides on it. Accounts connected for files stay until disconnected, as
-  Dropbox's does. Switching identity is signing out and in; there is no switch button.
-- **Saving needs somebody known**, for the author's name, and the store's account.
-- **A Drive study's reading by the site's key is kept for a Microsoft person.** Google is asked for only where the
-  key does not open the study, or in the click on Start, Save or Study Setup.
-- **Different emails on different systems are normal.** Access is the store account's; authorship is the
-  identity's (section 3).
+- **Taking that offer changes who is signed in.** It ends the one and starts the other in the same click.
+- **A change in progress goes with nobody.** A draft kept on the device stays with its study, as today.
+- **What this takes away:** somebody signed in with Google can today open and save a Dropbox study with Dropbox
+  connected beside it. They will sign in with Dropbox instead. No study in the site's list is in Dropbox yet.
+- **What it makes simpler:** the account that saves is the account whose name is written, the "(you)" of the Fix
+  dialog is right, and a token that runs out has one place to be asked for again. Drive's permissions stay a part of
+  Google's sign-in, which closes question 10 of the other design.
+- **The Image Viewer** opens links of the sign-in's storage, and of Drive where the site's key opens them. Another
+  link says which sign-in it needs.
 
 ## 2. The sign-in
 
@@ -67,16 +52,18 @@ Its 500 lines hold both what is Google's and what is any sign-in's. `google_sett
 
 | New home | Holds |
 |---|---|
-| `web/shell/account.js` | The identity, whichever company's: the avatar and menu, the settings that follow a person (`here`, `apply`, `save`, `sync`, `changed`, `noted`), what was learned for them, the waiters and the overlay, the storage event from another tab. |
+| `web/shell/account.js` | The one signed in, whichever company's: the avatar and menu, the settings that follow a person (`here`, `apply`, `save`, `sync`, `changed`, `noted`), what was learned for them, the waiters and the overlay, the storage event from another tab. |
 | `web/shell/identity/google.js` | Google's script and token client, account details, guide, "G", words. |
+| `web/shell/identity/dropbox.js` | What `dropbox_connection.js` holds, as a sign-in. |
 | `web/shell/identity/microsoft.js` | Microsoft's window, tokens, account details, words, logo. |
-| `web/shell/identity/list.js` | The two, in the order the page offers them; the one place an identity is added, as `systems/list.js` is for stores. |
-| `web/shell/google_settings.js`, `microsoft_settings.js` | Each identity's settings file, with the same four calls: `find`, `make`, `read`, `replace`. |
-| `web/base/sign_in_window.js` | What `dropbox_connection.js` does today for any company: open the window in the click, the one-time code and its proof (PKCE), the answer over the `rauntruth-connected` channel, the code changed for a token. Dropbox's connection then keeps only its addresses, scopes and words. |
+| `web/shell/identity/list.js` | The three, in the order the page offers them; the one place an identity is added, as `systems/list.js` is for stores. |
+| `web/shell/google_settings.js`, `dropbox_settings.js`, `microsoft_settings.js` | Each identity's settings file, with the same four calls: `find`, `make`, `read`, `replace`. |
+| `web/base/sign_in_window.js` | What `dropbox_connection.js` does today for any company: open the window in the click, the one-time code and its proof (PKCE), the answer over the `rauntruth-connected` channel, the code changed for a token. |
 
 ```ts
 interface Provider {                       // a company whose account may be who you are
-  kind: "google" | "microsoft"; logo: Markup; words: ProviderWords; offered: boolean;
+  kind: "google" | "dropbox" | "microsoft"; store: string;  // the system its account opens
+  logo: Markup; words: ProviderWords; offered: boolean;
   open(scopes: string, hint?: string): Promise<Tokens>;     // in a click: its window
   renew(t: Tokens, scopes: string): Promise<Tokens | null>; // with no click, where it can; null where it cannot
   who(t: Tokens): Promise<Person>;                          // { id, name, email, picture }
@@ -84,18 +71,18 @@ interface Provider {                       // a company whose account may be who
 }
 ```
 
-`renew` is what differs. Google's always answers null: a new token takes a click, as today. Microsoft's may answer
+`StoreConnection` and `web/shell/store_connection.js` go, their dialog becoming the sign-in's.
+
+`renew` is what differs. Google's and Dropbox's always answer null: a new token takes a click, as today. Microsoft's may answer
 without one for a day.
 
 ### 2.2 What the device keeps
 
-- Google's key, `rauntruth-google-sign-in`, stays as it is, so nobody is signed out by the change.
-- Microsoft's is `rauntruth-microsoft-sign-in`, of the same shape.
-- An account connected for files alone is in the same key, marked `files: true` and with no settings, so one
-  company has one record. The identity is the record without that mark; there is never a second one.
+- One record of who is signed in. Google's key, `rauntruth-google-sign-in`, is read once and carried over, so nobody
+  is signed out by the change. Dropbox's `rauntruth-dropbox-connection` becomes a sign-in where nobody is signed in
+  with Google, and is dropped otherwise.
 - `whose`, by which `storage.js` forgets what it read as another person, is made of the company and the account's
-  id, not the email: one person may have the same email at both companies.
-- `remembered_files.js` keeps a study's file ids by email and root. It takes the same key.
+  id, not the email: one person may have the same email at two companies. `remembered_files.js` takes the same key.
 
 ### 2.3 Microsoft's window
 
@@ -106,9 +93,9 @@ without one for a day.
   and it brings its own store of accounts beside the page's. What it would save is about 100 lines the page already
   has for Dropbox. Cost: the page follows changes in Microsoft's sign-in itself; the documented flow is a standard.
 - **Which accounts:** `common`, personal and work or school accounts both.
-- **Asked at sign-in:** `openid profile email offline_access Files.ReadWrite.AppFolder`. None is on the list of
-  what an organization's default policy keeps from its people.
-- **Asked at the first OneDrive study:** `Files.ReadWrite`, or `Files.ReadWrite.All` if M1 shows it is needed.
+- **Asked at sign-in:** `openid profile email offline_access Files.ReadWrite`, or `Files.ReadWrite.All` if M1 shows it
+  is needed. The first is not on the list of what an organization's default policy keeps from its people. The site's
+  own folder should need no permission beside it (taken from what the permission covers, not said).
 - **Who they are** comes in the answer that brings the token, so no call is made for it: the id (`tid` and `oid`
   together, as Microsoft asks), the name and the email. The picture would take another call; the avatar then shows
   as it does for a Google person with none (question 7).
@@ -125,79 +112,61 @@ Google's file. What differs, and what follows:
 |---|---|---|
 | nobody sees it | the person sees it, under Apps | the file may be edited or deleted by hand: one that does not parse is met as no file and started again from the device, said in the log |
 | no part of what they can browse | counts in their storage | a few KB |
-| | the permission is marked "Preview" by Microsoft | if withdrawn, sign-in still works and settings stay on the device, which the Settings dialog says |
-| | a work account may have no OneDrive | the same |
+| | a work account may have no OneDrive | sign-in still works and settings stay on the device, which the Settings dialog says |
 
-The last two mean that a sign-in must not fail because the settings file does. Today a failed sync is already only a
+The last means that a sign-in must not fail because the settings file does. Today a failed sync is already only a
 warning; this keeps it so and puts the fact in `kept()`, the line of the Settings dialog.
 
 ### 2.5 What the person sees
 
-- **Welcome popup and user menu:** a button for each identity, Google's first. The remembered choice is the
-  identity's kind, as now.
-- **User menu:** one line for each account connected for files, with Disconnect. Today it shows only the first
-  (`store_connection.js`), which three companies outgrow.
-- **Signing back in:** the overlay, with the identity's own logo and words. An account connected for files keeps
-  the dialog Dropbox has.
-- **Every "Google" in the page's own sentences about signing in** comes from the identity's words. Outside its own
-  files the page does not name Google today, so the list is `account.words`, `SETTINGS_WORDS` and tips 24 and 29.
+- **Welcome popup and user menu:** a button for each company, Google's first. The remembered choice is its kind, as
+  now.
+- **Signing back in:** the overlay, with the company's own logo and words.
+- **Every "Google" in the page's own sentences about signing in** comes from the sign-in's words: `account.words`,
+  `SETTINGS_WORDS` and tips 24 and 29.
 
-### 2.6 Dropbox: one window, and it lasts the day
+### 2.6 Dropbox as a sign-in, and settings carried by the computer
 
-Asked for by the owner on 2026-12-31. The day, and saving under the Dropbox name, can be built before the rest; the
-settings file and the button in the welcome popup come with the split of the sign-in (2.1).
+**The token stays the short one.** It lasts about four hours, and the page then asks for a click whose window closes
+by itself, exactly as Google's does each hour. A longer one would only save that click. It is not worth a second kind
+of token kept in the browser, nor the call to end it.
 
-**One window.** Today somebody who only uses Dropbox connects it to read a study, then must sign in with Google to
-save, only so that the page has a name to write. Dropbox already told the page their name and email. So Dropbox
-becomes a sign-in like the other two: the account a person signs in with first is who they are, and any further one
-only opens files. (Proposed; the owner leans to it.)
+**The settings file:** `/Apps/RaunTruth/rauntruth-settings.json` in the person's own Dropbox, with the permission they
+already give. `req/shell/account/settings-apart` holds: the module that writes it is given no study.
 
-**Where the settings go then.** No server is needed for settings to follow a sign-in, Dropbox's included: each
-company can hold one small file for its own person.
+**One person, several sign-ins** (the owner, 2026-12-31): the computer is the meeting place. The settings stay on it
+after a sign-out, as today. On signing in with another account, the time of the last change on the computer is
+compared with the time in the account's file, and the newer set replaces the older, whole. Within one account nothing
+changes: each setting this device changed is kept over the file's, as today.
 
-| Signed in with | The file |
-|---|---|
-| Google | the hidden folder Google keeps for the site (today) |
-| Microsoft | the site's folder in their OneDrive |
-| Dropbox | `/Apps/RaunTruth/rauntruth-settings.json` in their Dropbox, with the permission they already gave |
+Three things the rule needs:
 
-This changes `req/shell/account/settings-apart` in one word only: settings still go with the sign-in and never with a
-study's store. The file is in the person's own Dropbox at a fixed place, even where the study is in Dropbox too, and
-the one module that writes it is given no study.
+| Case | Without care | The design |
+|---|---|---|
+| **Two people share a computer**, as in a lab: A signs out, B signs in | A's newer settings replace B's in B's own file | carried only between accounts of the same email. With another email the account's file wins, and one with no file starts from the computer, both as today |
+| **Changes made signed out** | anybody's change on a shared computer would win at the next sign-in | only changes made signed in have a time; others lose to a file, as today |
+| **The last link and the images opened lately** are among the settings, and belong to one storage | a Drive link and Drive images shown to somebody in Dropbox | they stay with their own sign-in; looks, keys and tips are carried |
 
-**One person, two sign-ins, one set of settings** is a different wish, and a server alone does not grant it: the
-server too must learn that the two are the same person.
+The time is written only when a person changes a setting, never for what the page notes by itself. A file with no
+time, every one of today's, is older than any with one.
 
-| Way | Cost |
-|---|---|
-| Separate; a first sign-in starts from what this device holds (as today) | a setting changed under one is not seen under the other on another computer |
-| Where both accounts are connected in one browser, the page writes the settings to both, the newest winning | no server; a lab's shared Dropbox account would get a person's settings, so it is asked for once |
-| A server of the site's own holding everyone's settings, by email or by linked accounts | personal data to keep, protect, delete on request and describe in the privacy page; each company's sign-in checked by the server; one more thing that can be down |
+**Not handled, by the owner's decision.** If this is built, each is a test of that exact case, marked
+`unsupported`, and each is put to the owner for approval by itself:
 
-Recommendation: the first, and the second only if people miss it. What is lost at worst is looks and keys to set once
-more; no work is in the settings.
-
-**The day.** The page asked for the short token alone because Dropbox's long one has no end by itself and Dropbox
-tells pages with no server to do without it. Dropbox does let the site set an end
-(`refresh_token_expiration_seconds`), which the earlier decision did not know.
-
-- Asked for: a long token that ends after 24 hours, the same as Microsoft's (the owner, 2026-12-31). One number in one
-  place. It opens nothing itself: it only fetches the short one, which carries both who the person is and their
-  files.
-- The page changes it for a new short one with no window, by the token request already approved, about every four
-  hours.
-- Disconnect also ends it at Dropbox (`auth/token/revoke`, a new call), since forgetting it here would leave it
-  good.
+1. Two computers, one company on each: a change on one never reaches the other.
+2. Two computers, and an account used on both: different settings changed on each under different companies; the
+   whole of the newer set wins, and the other's change is lost.
+3. A computer whose clock is wrong: the wrong set may win.
+4. One person with different emails at two companies: nothing is carried but to an account with no file yet.
+5. Settings changed signed out on a computer, then signing in with an account that has a file: the file wins.
 
 ## 3. Who is who, across companies
 
 | Where a person is told by their email | Problem | The design |
 |---|---|---|
 | `by` of an action, `tagger`, `saved_by` in a study's files | a Microsoft account may have no email, or one its organization set freely | writes the email, else the sign-in name Microsoft gives, which looks like one. It stays what it is today: a name to show, never what decides access |
-| "(you)" in the Fix dialog | compares the store's list with the identity's email: wrong already for a Dropbox account with another email | the store says which one is you: `people[].you`, from the account it reads as |
 | Study Setup's table of people | rows are keyed by email and one with none is dropped; OneDrive's documents promise a name and an id, not an email | rows are keyed by the store's own id for the person, and show the email where there is one |
-| "Someone else's model" (`others-model`) | the same person with two identities is met as somebody else | left so: it asks one question more, and never loses work |
-| Roles and files learned for a person | kept under the identity | kept under the account that read them |
+| "(you)" in the Fix dialog | compares emails, which OneDrive may not give | the store says which one is you: `people[].you` |
 
 **Nothing decides access by an email**, and a check keeps it so where it can (section 6). Microsoft warns that the
 email of an account can be set by an administrator to anything. Someone could therefore appear in a file under
@@ -321,13 +290,15 @@ department once, whatever is built.
 - **A fake of Microsoft's servers**, `web-tests/fakes/microsoft.mjs`: its window, tokens and the Graph calls of
   section 9, turning away any other. Written from the documents, corrected by the first real use.
 - **The contract test, the store matrix and the traffic table** run for a third system: each is a row of data.
-- **The grid of section 1** is a test of its own: for each of the 9 cells, the study opens, a save carries the
-  identity's name, a token that runs out asks its own company and no other, and the settings file touched is the
-  identity's. Five are new; none downloads an image.
+- **The table of section 1** is a test of its own: each company's sign-in with a study of each storage, that it opens,
+  is only read, or says which sign-in it needs; and that no server but the sign-in's own, and the site's key's, is
+  asked anything.
 - **One story from start to end:** a Microsoft person's OneDrive study, set up, tagged, closed and opened to
   everyone.
-- **Moving from Google to Microsoft on one device** keeps the settings, and changes nothing in Google's file.
-- **Split first, unchanged:** the first pull request passes every sign-in test as it is, with the same requests.
+- **Settings carried**: from Google to Dropbox and back on one computer; two people on one computer, neither
+  changing the other's file; and the five cases of 2.6.
+- **Google unchanged:** the first pull request passes every one of Google's sign-in tests as it is, with the same
+  requests. Those of Dropbox connected beside Google change with the decision.
 
 ## 7. What must be seen on a real account first
 
@@ -347,17 +318,11 @@ Graph Explorer page can show all of them with no code and no app of ours.
 
 | | Pull request | What a person sees | Needs first |
 |---|---|---|---|
-| 0 | Dropbox lasts the day, and is enough to save (2.6) | no second sign-in to save, no window every four hours | 2.6 confirmed |
-| 1 | Dropbox as a sign-in with its settings file (2.6), and the split of the sign-in (2.1 but for Microsoft), `people[].you`, the keys by company and id, the menu's list of connections | a Dropbox button beside Google's; a right "(you)" on Dropbox | nothing |
-| 2 | Microsoft's sign-in and settings, **and Drive's own connection** (section 1's third row) | two sign-in buttons; a Microsoft person works on today's studies | the app registered; questions 1, 4, 7 |
-| 3 | OneDrive: the adapter, Add my Study, Image Viewer, Study Setup | studies in OneDrive | M1 to M6; question 6 |
-| 4 | The rest of the grid: Microsoft with Dropbox, Google with OneDrive | small wording | 2 and 3 |
+| 1 | Dropbox as a sign-in: the split of the sign-in (2.1), its settings file, the list by the sign-in's storage; the connection beside Google goes | "Sign in with Dropbox" beside Google's; one window for all of Dropbox | the texts and calls approved |
+| 2 | Settings carried by the computer (2.6) | their looks and keys met again under another sign-in | the five cases approved |
+| 3 | Microsoft's sign-in and OneDrive | a third button; studies in OneDrive | the app registered; M1 to M6 |
 
-Microsoft's sign-in and Drive's own connection go together: without the second, a Microsoft person could sign in and
-save nothing, since every study is in Drive.
-
-Not in these: the lab reading OneDrive studies (`lab/fetch.py`), Box, and an account that joins a person's two
-identities into one.
+Not in these: the lab reading OneDrive studies (`lab/fetch.py`), and Box.
 
 ## 9. What the owner must decide or approve
 
@@ -373,12 +338,11 @@ Each is its own question.
 **Decisions**
 
 2. **Personal and work accounts from the start.** Decided on 2026-12-31: both, with the message of section 5.
-3. **A Microsoft sign-in lasts what Microsoft gives, a day.** Decided on 2026-12-31. Dropbox's is to last longer
-   too (2.6).
-4. **Where settings live when Dropbox is a sign-in too, and whether two sign-ins of one person share them** (2.6).
-   Recommendation: a file with each sign-in, not shared, no server.
-5. **Somebody not signed in opens a OneDrive study: one window opens the files and makes Microsoft their
-   identity.** Decided on 2026-12-31. The same thought applied to Dropbox is 2.6, for the owner to confirm.
+3. **A Microsoft sign-in lasts what Microsoft gives, a day.** Decided on 2026-12-31. Dropbox's stays the
+   short one (2.6).
+4. **Settings: a file with each sign-in, carried by the computer.** Decided on 2026-12-31. What the owner has not yet
+   seen is the rule that they are carried only between accounts of the same email (2.6).
+5. **One sign-in at a time, with its own storage.** Decided on 2026-12-31.
 6. **Fix on OneDrive although the study's address changes** (4.4). Decided on 2026-12-31: not made smooth now, the
    issue noted for the coming change of `study.json`.
 7. **The person's picture from Microsoft**, one more permission and one more call. Recommendation: no.
@@ -389,7 +353,8 @@ Each is its own question.
    token.
 9. **The settings file:** `graph.microsoft.com`, `special/approot`: found and read at each visit and written after a
    setting changes, as with Google.
-10. **Google's window asked of a Microsoft person**, for Drive's files alone, with Drive's two permissions.
+10. **Dropbox's settings file:** found and read at each visit and written after a setting changes, as with Google:
+    `files/download` and `files/upload` of one file in `/Apps/RaunTruth/`, with today's permissions.
 11. **OneDrive's files:** `/shares/…/driveItem` once per study per visit; `children` wherever Drive lists; an item's
     details and its download address wherever Drive downloads; `thumbnails` for the cards in view; upload, folder
     and delete wherever Drive writes; `/$batch` for up to 20 of these.
@@ -398,11 +363,11 @@ Each is its own question.
 **The tests' own parts**
 
 13. **The fake of Microsoft's servers**, `web-tests/fakes/microsoft.mjs`.
-14. **Its commands:** `w.microsoft.person(...)`, `.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`,
+14. **Its commands:** `device.signedInWithDropboxAs(...)`; `w.microsoft.person(...)`, `.folder(...)`, `.file(...)`, `.study(...)`, `.calls()`,
     `.tokenRunsOut()`, `.needsApproval()`, `.throttles()`, `.down()`; and `device.signedInWithMicrosoftAs(...)`.
 
-**Texts**, each with a screenshot when it is built: the second button of the welcome popup and menu; "Connect
-Microsoft" and "Connect Google"; an organization's approval needed; the line for a manager who is not the owner;
+**Texts**, each with a screenshot when it is built: the new buttons of the welcome popup and menu;
+the line saying which sign-in a study needs; an organization's approval needed; the line for a manager who is not the owner;
 where the settings are kept; the new address after a Fix; tips 24, 29 and 37; the privacy page and the terms.
 
 ## 10. Where each statement is from
@@ -436,11 +401,6 @@ where the settings are kept; the new address after a Fix; tips 24, 29 and 37; th
 | An id stays through a rename or a move | `graph/onedrive-addressing-driveitems` |
 | Limits for work accounts | `sharepoint/dev/general-development/how-to-avoid-getting-throttled-or-blocked-in-sharepoint-online` |
 | The picker gives no permission over single files | `onedrive/developer/controls/file-pickers/` |
-
-**Dropbox's documents, read on 2026-12-31** (`docs.dropboxapi.com/dropbox-api/`): the long token, its settable end,
-its use with no secret, and that it is not replaced at each use (`docs/get-started/authorization`); no long token
-advised for a page with no server (`docs/oauth`); ending both tokens (`api-reference/user-endpoints/auth/token-revoke`).
-Measured the same day: its token address tells any site's page that a long token is no good, in a body it can read.
 
 From Microsoft's support pages: the names it refuses, and 30 days of versions on a personal account.
 
