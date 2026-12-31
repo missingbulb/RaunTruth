@@ -8,6 +8,7 @@ import { work } from "../base/pending.js";
 import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
+import { mailTo } from "../shell/write_to_us.js";
 /** @import { Stage } from "../shell/stages.js" */
 /** @import { Sharing } from "../storage/store_contract.js" */
 /** @import { Store } from "../storage/storage.js" */
@@ -28,8 +29,8 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {"share" | "unshare" | "ask"} How
  */
 /**
- * A correction the stage asks; narrows: the link stays, to read alone
- * @typedef {{ key: string, kind: ItemKind, id: string, label: string, link: string, how: How, change: string, why: string, picture: keyof StoreSharing["pictures"] | null, permission?: string, narrows?: boolean }} Correction
+ * A correction the stage asks; narrows: the link stays, to read alone; address: the link to take off is the one the study is found by
+ * @typedef {{ key: string, kind: ItemKind, id: string, label: string, link: string, how: How, change: string, why: string, picture: keyof StoreSharing["pictures"] | null, permission?: string, narrows?: boolean, address?: boolean }} Correction
  */
 /**
  * A person named on the root or the data folders, and which levels they hold
@@ -78,8 +79,8 @@ export function corrections(stage, items, sharing) {
     const apart = it.kind === "root" || sharing.apart(it.id);
     const at = { kind: it.kind, id: it.id, label: it.label, link: sharing.link(/** @type {"file" | "folder"} */ (LINK_KIND[it.kind] || it.kind), it.id) };
     /** @param {How} how @param {string} change @param {string} why @param {Correction["picture"]} picture @param {string} [permission] @param {boolean} [narrows] */
-    const add = (how, change, why, picture, permission, narrows) => out.push({ key: `${it.kind}:${it.id}:${how}`, ...at, how, change, why, picture, permission, narrows });
-    if (!it.shared) { add("ask", sharing.check, WHY.unread, null); continue; }
+    const add = (how, change, why, picture, permission, narrows) => out.push({ key: `${it.kind}:${it.id}:${how}`, ...at, how, change, why, picture, permission, narrows, address: how === "unshare" && !!it.shared?.link?.address });
+    if (!it.shared || (it.kind === "root" && rule.root === "link" && untold(it.shared))) { add("ask", sharing.check, WHY.unread, null); continue; }
     const { link, people } = it.shared;
     if (it.kind === "root") {
       if (rule.root === "named" && link) add("unshare", "Make it shared with named people only", WHY.named, "named", link.grant);
@@ -116,6 +117,10 @@ export function holders(items) {
     .filter((m) => m.sees || m.submits || m.manages), link: !!root?.shared?.link };
 }
 
+// whether an item may have a link this account is not told of
+/** @param {Sharing} shared */
+const untold = (shared) => !!shared.partial && !shared.link;
+
 // the items read by the link the root holds, which taking it off the root may take off them too: each that the link opens now
 /** @param {Correction} c @param {readonly SharedItem[]} items */
 const linkedBeside = (c, items) => (c.kind === "root" && c.how === "unshare" ? items.filter((i) => i.id !== c.id && i.shared?.link) : []);
@@ -124,7 +129,7 @@ const midway = (/** @type {string} */ label) => label.replace(/^The /, "the ");
 // who may open an item, as its row says it
 /** @param {SharedItem} it @param {StoreSharing["general"]} general */
 const accessOf = ({ shared }, general) => {
-  if (!shared) return "Sharing not readable here";
+  if (!shared || untold(shared)) return "Sharing not readable here";
   return !shared.link ? general.named.name : `${general.link.name} can ${shared.link.edits ? "edit" : "view"}`;
 };
 
@@ -137,10 +142,12 @@ export function sharingPanel(ctx) {
   // manifest and who: the study and account last mounted; last: what the check found; asked: the correction the dialog
   // asks of; refused: the keys the store refused the change of, which then show no Fix
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {string | null} */ who = null, epoch = 0, shownOn = false,
-    /** @type {{ stage: Stage, items: SharedItem[] } | null} */ last = null, /** @type {Correction | null} */ asked = null, /** @type {Set<string>} */ refused = new Set();
+    /** @type {{ stage: Stage, items: SharedItem[] } | null} */ last = null, /** @type {Correction | null} */ asked = null, /** @type {Set<string>} */ refused = new Set(),
+    // the study's root opened by a link of another address than the one the site knows, not yet told to it
+    /** @type {string | null} */ moved = null;
   const offline = () => root.classList.contains("offline");
   /** @param {Correction} c a change the store does not let this page make */
-  const barred = (c) => c.how !== "ask" && ((c.narrows && !remote.sharing.narrows) || refused.has(c.key));
+  const barred = (c) => c.how !== "ask" && (c.address || (c.narrows && !remote.sharing.narrows) || refused.has(c.key));
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
@@ -204,11 +211,20 @@ export function sharingPanel(ctx) {
     return el("td", { "data-level": key }, text && el("span", { className: "holds", textContent: text }));
   };
 
+  // the study's new link, asked to be sent on by whoever made it: the site learns it by hand alone
+  function drawMoved() {
+    const at = $("#sharing-moved"), study = manifest?.title || manifest?.id || "";
+    at.hidden = !moved;
+    redraw(at, ...(moved ? [el("span", { textContent: "The study has a new link. Until we have it, only people invited can open the study here. " }),
+      el("a", { href: mailTo(`New link for the study ${study}`, `Study: ${study}\nNew link: ${moved}\nSent by: ${account.email()}`), textContent: "Send us the new link" })] : []));
+  }
+
   function draw() {
     const list = $("#sharing-corrections"), folks = $("#people-list");
     if (!last) { list.replaceChildren(); folks.replaceChildren(); return; }
     $("#sharing-title").textContent = `Sharing (${NAME[last.stage]})`;
     const fixes = corrections(last.stage, last.items, remote.sharing);
+    drawMoved();
     say(fixes.length ? `${fixes.length} thing${fixes.length === 1 ? "" : "s"} to change for this stage:` : "Sharing is as this stage needs.");
     const shownHow = new Set([...list.querySelectorAll("details.sharing-how[open]")].map((d) => /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key));
     redraw(list, ...last.items.map((it) => row(it, fixes.filter((c) => c.id === it.id))));
@@ -221,6 +237,7 @@ export function sharingPanel(ctx) {
         el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),
           level(m, "sees"), level(m, "submits"), level(m, "manages")))))) : null,
       members.length ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
+      remote.sharing.partial && last.items.some((i) => i.shared?.partial) ? el("li", { className: "hint sharing-partial", textContent: remote.sharing.partial }) : null,
     ].filter(Boolean)));
   }
 
@@ -273,7 +290,7 @@ export function sharingPanel(ctx) {
     const [src, alt] = remote.sharing.pictures[/** @type {keyof StoreSharing["pictures"]} */ (c.picture)] || [];
     const body = el("div", { className: "sharing-body" });
     body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
-      barred(c) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
+      barred(c) && el("p", { className: "hint sharing-refused", textContent: (c.address && remote.sharing.address) || remote.sharing.refused }),
       src && el("img", { src, alt, width: "280", height: "150" })].filter(Boolean)));
     return el("div", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" },
       el("summary", {}, el("span", { className: "sharing-change", textContent: c.change })), body));
@@ -298,7 +315,7 @@ export function sharingPanel(ctx) {
     try {
       await work.during(calls.saving("store", "Changed the sharing, as the correction said.", async () => {
         await (c.how === "share" ? sd.share(c.id) : sd.unshare(c.id, /** @type {string} */ (c.permission))).settle("sharing.fix", {
-          ok: () => {},
+          ok: ({ value }) => { if (c.kind === "root" && value) moved = value; },
           missing: ({ error }) => refusing(error),
           denied: ({ why, error }) => { if (why !== "signed-out") refusing(error); throw error; },
           unknown: ({ error }) => { throw error; },
@@ -333,7 +350,7 @@ export function sharingPanel(ctx) {
     /** @param {SetupStudy} m */
     mount(m) {
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); shownOn = false; last = null; asked = null; refused = new Set();
+      epoch++; manifest = m; who = account.email(); shownOn = false; last = null; asked = null; refused = new Set(); moved = null;
       if (ask.open) ask.close();
       box.dataset.state = "checking"; box.dataset.checks = "0"; draw();
     },

@@ -2,27 +2,33 @@
  "requests at most": {
   "open the study": {
    "drive": 10,
-   "dropbox": 8
+   "dropbox": 8,
+   "onedrive": 4
   },
   "list its images": {
    "drive": 2,
-   "dropbox": 2
+   "dropbox": 2,
+   "onedrive": 2
   },
   "open an image": {
    "drive": 3,
-   "dropbox": 2
+   "dropbox": 2,
+   "onedrive": 2
   },
   "annotate it": {
    "drive": 2,
-   "dropbox": 2
+   "dropbox": 2,
+   "onedrive": 1
   },
   "hand the model in": {
    "drive": 4,
-   "dropbox": 3
+   "dropbox": 3,
+   "onedrive": 3
   },
   "open its Study Setup": {
    "drive": 24,
-   "dropbox": 22
+   "dropbox": 22,
+   "onedrive": 20
   }
  },
  "asked again": {

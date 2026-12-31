@@ -22,7 +22,7 @@ stays on your device, and what reaches other services, and when.</p>
 <p>Images are analysed on your own computer, inside your browser. They are never uploaded to us. The site
 sends them to no one else either, with the exceptions a person asks for: a study's owner can have
 it save small previews of a study folder's images into a Previews folder in that study's Google Drive root. The results stay in your browser unless you download them yourself or
-save an annotation, which the site saves into the study's folders in Google Drive or, for a study kept there, in Dropbox (below).</p>
+save an annotation, which the site saves into the study's folders in Google Drive or, for a study kept there, in Dropbox or OneDrive (below).</p>
 
 <h2>What stays on your device</h2>
 <p>To start faster, to work without the internet and to remember your choices, the site keeps these in
@@ -31,7 +31,7 @@ your browser's storage on this device:</p>
   <li>a copy of the site's own pages and code, so it opens without the internet;</li>
   <li>Python and its packages, so the page starts without downloading them again, including those of
     the studies you make available offline;</li>
-  <li>images you opened from Google Drive or Dropbox (unless you turn off Auto-save images in Settings), the ones you choose in
+  <li>images you opened from Google Drive, Dropbox or OneDrive (unless you turn off Auto-save images in Settings), the ones you choose in
     you keep when making a study available offline, small pictures of them, and Drive folders' preview files;</li>
   <li>the image index of each of the last five studies you opened Open Image in (its images' names, sizes, folders and
     tags), so the dialog opens without the internet, those read while you were signed in until you sign out;</li>
@@ -40,17 +40,17 @@ your browser's storage on this device:</p>
     while you were signed in until you sign out;</li>
   <li>in Chrome and Edge, for each file you open from your computer in the Image Viewer, its name and the
     browser's reference to it, so the recent list opens it again, never a copy of the file;</li>
-  <li>your settings, such as the theme, the tips you closed and the last Google Drive or Dropbox link you pasted in the Image Viewer; for
+  <li>your settings, such as the theme, the tips you closed and the last Google Drive, Dropbox or OneDrive link you pasted in the Image Viewer; for
     each account you signed in with here, the settings it changed, with its email address, so they are yours again when you sign back
     in, and which of the accounts you said are the same person's. Settings, in the avatar menu, forgets any of them;</li>
   <li>your work on each image, such as your selections and corrections, and, when you press Save Draft or Save while annotating, your draft of that image: each correction in order, with the time you made it, and what the algorithm proposed, and, while the study's folder cannot be reached or your sign-in has run out, the annotation you saved, which waits here for your next click online to send it; and which images you saved an annotation of, so Load study images can mark them, and each recent image's lock and marks as last read from its study's folder, so the image selector shows them at once;</li>
   <li>a log of what you do on each page, such as the buttons you clicked and the kinds of edits you made, the errors the
     page met, in full with where in its code they happened, and a count of how often you used each thing, never what you
-    type; and every request it made to your Google Drive or Dropbox, saying what it did and naming the file or folder by its name
+    type; and every request it made to your Google Drive, Dropbox or OneDrive, saying what it did and naming the file or folder by its name
     and id, which Log &amp; usage in the avatar menu shows under Timeline; kept for 21 days and within 256 KB for the Study page and as much for Study Setup, the oldest
     going first, so that Report a problem can quote its last lines and errors in the GitHub issue it opens for you to read
     and submit, and so that you can copy or download the whole log yourself. It is cleared in Settings;</li>
-  <li>while a save to your Google Drive or Dropbox is under way, the ids of the file and of the version it was made from, never what
+  <li>while a save to your Google Drive, Dropbox or OneDrive is under way, the ids of the file and of the version it was made from, never what
     was saved, so that a save cut short by closing the page is finished when you next open a study; taken off once the save is done;</li>
   <li>when you are signed in, what the site last learned from Google Drive as you, until you sign out: which of the
     listed studies your account may open; for each study you opened, whether you may manage it and save its ground truth,
@@ -58,8 +58,8 @@ your browser's storage on this device:</p>
     said them, so the page shows them while Drive cannot be reached; and the Google Drive ids of its settings and index
     files and of the common models you last loaded there, so the study opens sooner next time;</li>
   <li>when you are signed in, your name, email address and picture, and the sign-in token Google
-    gives for about an hour, or Dropbox for about four (see below);</li>
-  <li>the checksums of the images you opened from Dropbox, and where those you opened by a Dropbox link are.</li>
+    gives for about an hour, Dropbox for about four, or Microsoft for up to a day (see below);</li>
+  <li>the checksums of the images you opened from Dropbox or OneDrive, and where those you opened by such a link are.</li>
 </ul>
 <p>The avatar menu's Manage storage lists all of it, with sizes, and deletes any of it. None of it is
 sent to us.</p>
@@ -89,6 +89,10 @@ sent to us.</p>
   <li><b>Dropbox</b> is reached only after you connect it (see below): when you open a study kept in Dropbox, or an image or a folder
     by a Dropbox link, and when you save to such a study. See
     <a href="https://www.dropbox.com/privacy">Dropbox's privacy policy</a>.</li>
+  <li><b>Microsoft</b> is reached only after you sign in with it (see below): when you open a study kept in OneDrive, or an image or a
+    folder by a OneDrive link, when you save to such a study, when the page reads or saves your settings file, and about once an hour
+    while the page is open, to renew your sign-in. See
+    <a href="https://www.microsoft.com/privacy/privacystatement">Microsoft's privacy statement</a>.</li>
   <li><b>YouTube</b> (Google) is reached only when you press play on the intro video on the home page. Until
     then the picture shown there is one this site serves. Pressing play loads YouTube's player from
     youtube-nocookie.com, and Google then receives what any request to it carries, such as your browser's
@@ -124,7 +128,7 @@ permission for the site to:</p>
     the files someone else in the study added through the site that you pick for it in Google's picker.</li>
 </ul>
 <p>If you tell the site that another account is yours too (Settings, or the question asked when you first sign in with it), each account's
-settings file holds the settings and the email address of the others, in whichever of Google Drive and Dropbox it is kept. Removing the
+settings file holds the settings and the email address of the others, in whichever of Google Drive, Dropbox and OneDrive it is kept. Removing the
 account in Settings takes them apart again.</p>
 <p>Google has not yet verified the site for reading your Drive, so its sign-in window warns that the app is
 unverified; continuing past the warning signs you in as above.</p>
@@ -169,8 +173,8 @@ Log &amp; usage, in the avatar menu, lists every file and folder the site read o
     stays in your own Google Drive, and the files the site adds stay in the study's folders. We keep no copy of any of it, anywhere.</li>
   <li><b>Shared:</b> your email address is in the annotation files you save, which anyone with the Extractions folder's link can read, with the time of each correction, and,
     for a study's owner, in the study file their visit writes, which anyone with its link can read.
-    In a study kept in Dropbox those files are in its Dropbox folder, so your email address goes there with them.
-    If you join your Google account's settings to a Dropbox account of yours, your email address and those settings go there with them.
+    In a study kept in Dropbox or OneDrive those files are in its folder there, so your email address goes there with them.
+    If you join your Google account's settings to a Dropbox or Microsoft account of yours, your email address and those settings go there with them.
     Otherwise Google user data goes only between your browser and Google, never to
     us or to any third party. It is not used for advertising, sold, or used to train any model.</li>
 </ul>
@@ -200,6 +204,28 @@ Dropbox in place of Google, in Dropbox's own window, and either of these asks yo
 only between your browser and Dropbox; we receive none of it. Sign out, in the avatar menu, forgets your name and the
 token on this device; the settings your account changed stay, as above. To withdraw the site's access entirely, remove it at
 <a href="https://www.dropbox.com/account/connected_apps">your Dropbox account's connected apps</a>.</p>
+
+<h2>Signing in with Microsoft</h2>
+<p>A study may be kept in OneDrive, personal or of an organization, and the Image Viewer opens OneDrive links. You may sign in with
+Microsoft in place of Google, in Microsoft's own window, and either of these asks you to. An organization may let only its administrator
+approve the site. It asks to:</p>
+<ul>
+  <li>see your name and email address there, shown in the avatar menu;</li>
+  <li>see, add, change and delete files, which Microsoft grants for your whole OneDrive and the files others shared with you. The site
+    opens only the folder of the study on the page, the folders and images whose links you paste, and those it finds in them. It adds,
+    changes and deletes files only in the folders of a study you save to or set up, and only that study's own files, as above for Google
+    Drive, and for your settings, in one file, Apps/RaunTruth/rauntruth-settings.json, which you can see and delete there;</li>
+  <li>stay signed in while you work, for up to a day.</li>
+</ul>
+<p>The same permission lets the site see and change whom a file is shared with. It reads who a study's folder is shared with, to show it
+in Study Setup. It changes that only when the study's owner presses the Fix button of a correction Study Setup lists, or of the root
+folder in Add my Study, and then only makes, or takes off, the study folder's link that is open to anyone. When you first open a link
+others shared with you, OneDrive adds you to the people it was opened by, as when you open it in OneDrive itself.</p>
+<p>Microsoft's keys, one lasting about an hour and one that renews it for up to a day, are kept in your browser on this device; after that
+the site asks you again. What it reads goes only between your browser and Microsoft; we receive none of it. Sign out, in the avatar menu,
+forgets your name and the keys on this device; the settings your account changed stay, as above. To withdraw the site's access entirely,
+remove it at <a href="https://account.live.com/consent/Manage">your Microsoft account's app permissions</a>, or, for a work or school
+account, at <a href="https://myapps.microsoft.com">My Apps</a>.</p>
 
 <h2>Annotations</h2>
 <p>Save writes your annotation of an image into the study's Extractions folder in Google Drive, as one file per

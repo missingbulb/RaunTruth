@@ -30,8 +30,7 @@
     "vnd\\.google-apps",
     "usp=sharing",
     "[lL]imitExceeded",
-    "Anyone with the link",
-    "drive_id",
+    "\\bdrive_id",
     "apis\\.google\\.com/js/api"
   ]
 }

@@ -5,6 +5,7 @@
 // then the root's study file written where it has none, and an email asking for the study. What it needs of the page: the storage systems, the
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
 import { holds, rootReader, startStudy } from "../storage/study_root.js";
+import { writeToUs } from "./write_to_us.js";
 import { studyStore } from "../storage/study_store.js";
 import { work } from "../base/pending.js";
 import { settle } from "../base/pacing.js";
@@ -17,7 +18,6 @@ import { settle } from "../base/pacing.js";
 /** @typedef {{ files: number, deeper: boolean }} Counted */
 /** @typedef {{ id: string, data: string | null, literature: string | null, files: RootItem[], open: boolean | null, counts: Record<"data" | "literature", Counted | "" | null> }} FoundRoot */
 
-const TO = "ariel@rauntruth.com";
 // how long typing in the root's field rests before the root is checked
 const REST_MS = 600;
 // what a row says where its check fails, approved by the owner on 2026-12-09
@@ -204,7 +204,11 @@ export function studyRequest({ $, systems, signIn }) {
     /** @param {{ message: string }} o */
     const refused = (o) => { rootFailed = [`${o.message}. `, Object.assign(document.createElement("a"), { href: folderLink(root.id), target: "_blank", rel: "noopener", textContent: remote.sharing.open })]; };
     await writer.share(root.id).settle("request.share", {
-      ok: () => { root.open = true; rootFailed = null; },
+      ok: ({ value: moved }) => {
+        root.open = true; rootFailed = null;
+        // opened by another link than the one pasted, which the study is asked for by
+        if (moved) { root.id = moved; /** @type {HTMLInputElement} */ ($("#request-root")).value = moved; }
+      },
       missing: (o) => refused(o),
       denied: (o) => refused(o),
       unknown: (o) => refused(o),
@@ -227,9 +231,7 @@ export function studyRequest({ $, systems, signIn }) {
     if (wrote === null) { draw(); return; }
     const body = [`Study name: ${name()}`, `Root folder: ${folderLink(/** @type {FoundRoot} */ (found).id)}`, `Data folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).data))}`, `Literature folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).literature))}`,
       `Study file: ${wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${opened?.file === doc ? opened.link : fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
-    const mail = document.createElement("a");
-    mail.href = `mailto:${TO}?subject=${encodeURIComponent("New study request: " + name())}&body=${encodeURIComponent(body)}`;
-    mail.click();
+    writeToUs("New study request: " + name(), body);
     for (const f of ["#request-name", "#request-root", "#request-summary"]) /** @type {HTMLInputElement} */ ($(f)).value = "";
     found = null; rootFailed = null;
     dlg.close();

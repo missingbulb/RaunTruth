@@ -70,8 +70,8 @@ const taken = { asked: [acme4.asked, birch4.asked], wrote: [acme4.wrote, birch4.
 const [acme3, birch3] = [made("acme"), made("birch")], listed = registry([acme3, birch3]).byStore([{ id: "one", root: A.root }, { id: "two", root: B.root }, { id: "none" }, { id: "three", root: "https://acme.example/closed3" }]);
 const list = { members: await members(listed), asked: [acme3.asked, birch3.asked] };
 
-// an item of each kind by the id each of the page's own systems knows it by, a Dropbox one read by its link being known by the link
-const ids = (s) => (s.kind === "dropbox" ? { file: "https://www.dropbox.com/scl/fi/abc123/scan.png?rlkey=k1", folder: "https://www.dropbox.com/scl/fo/abc123/hash?rlkey=k1" } : { file: "0123456789abcdefghij", folder: "0123456789abcdefghij" });
+// an item of each kind by the id each of the page's own systems knows it by, one of Dropbox or OneDrive read by its link being known by the link
+const ids = (s) => (s.kind === "dropbox" ? { file: "https://www.dropbox.com/scl/fi/abc123/scan.png?rlkey=k1", folder: "https://www.dropbox.com/scl/fo/abc123/hash?rlkey=k1" } : s.kind === "onedrive" ? { file: "https://1drv.ms/i/c/abc123/IQabc", folder: "https://1drv.ms/f/c/abc123/IgAbc" } : { file: "0123456789abcdefghij", folder: "0123456789abcdefghij" });
 console.log("storage-systems: " + JSON.stringify({
   links: ["https://acme.example/a1", "https://birch.example/b1", "https://other.example/c1", "", null].map((l) => { const at = two.ofLink(l); return at && [at.system.kind, at.link.id]; }),
   studies: [{ root: "https://birch.example/b1" }, {}, null].map((m) => kindOf(two.ofStudy(m))),

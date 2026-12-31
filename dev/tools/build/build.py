@@ -132,8 +132,9 @@ def config_js(env):
     if not env.get('GOOGLE_API_KEY'):
         return None
     settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')},
-                'dropbox': {'appKey': env.get('DROPBOX_APP_KEY', '')}}
-    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY, GOOGLE_CLIENT_ID and DROPBOX_APP_KEY\n'
+                'dropbox': {'appKey': env.get('DROPBOX_APP_KEY', '')},
+                'microsoft': {'clientId': env.get('MICROSOFT_CLIENT_ID', '')}}
+    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY, GOOGLE_CLIENT_ID, DROPBOX_APP_KEY and MICROSOFT_CLIENT_ID\n'
             f'window.RAUNTRUTH_CONFIG = {json.dumps(settings)};\n')
 
 

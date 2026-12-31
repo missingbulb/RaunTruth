@@ -1,0 +1,24 @@
+{
+  "home": [
+    "web/storage/systems/onedrive.js",
+    "web/shell/microsoft_settings.js",
+    "web/shell/identity/microsoft.js"
+  ],
+  "idioms": [
+    "graph\\.microsoft\\.com",
+    "login\\.microsoftonline\\.com",
+    "\\b1drv\\.ms\\b",
+    "onedrive\\.live\\.com",
+    "sharepoint\\.com",
+    "\\bapproot\\b",
+    "@microsoft\\.graph\\b",
+    "\\bdriveItem\\b",
+    "\\bcreateLink\\b",
+    "\\bcontentStream\\b",
+    "redeemSharingLink",
+    "\\bgrantedToV2\\b",
+    "\\bquickXorHash\\b",
+    "Files\\.ReadWrite",
+    "onedrive_id"
+  ]
+}

@@ -15,16 +15,16 @@ import { redraw } from "../base/redrawn.js";
 import { signInAgain } from "./sign_in_again.js";
 import { settingsFiles, keyOf } from "./settings_files.js";
 /** @import { GuideDialog } from "./guide.js" */
-/** @import { Identity, Send, SettingsFile, User } from "./identity/identity.js" */
+/** @import { Identity, Renews, Send, SettingsFile, User } from "./identity/identity.js" */
 /** @import { Person } from "./settings_files.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 /** @import { Override } from "../formats/save_policy.js" */
 
 // who is signed in on this device, kept under their company's key: what the page knows of them, the token, until (ms) and
-// scopes (what it may do, as the company listed it), fileId their settings file's, changed the keys whose settings this device changed since
+// scopes (what it may do, as the company listed it), renews what has another with no window, fileId their settings file's, changed the keys whose settings this device changed since
 // that file last had them, noted those of them the page wrote by itself, learned {name: what the page last learned from the store for this
 // user under it}
-/** @typedef {{ user: User, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
+/** @typedef {{ user: User, token: string | null, until: number, scopes: string, asked?: string, renews?: Renews | null, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
 /** @typedef {ReturnType<typeof account>} Account */
 // what a store, and what the page does in it, holds of the sign-in: nobody where the store is not theirs
 /** @typedef {ReturnType<Account["of"]>} StoreUser */
@@ -211,7 +211,9 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     if (ask || writes) return save(true, !id);
     keep();
   }
-  const syncing = () => work.during(inTurn(() => sync()).catch(failed("synced with")), "settings synced");
+  // whether their file was met since the page opened
+  let synced = false;
+  const syncing = () => { synced = true; return work.during(inTurn(() => sync()).catch(failed("synced with")), "settings synced"); };
 
   // the avatar shown while no one with a picture is signed in, kept aside while a picture stands in its place
   /** @type {Element | null} */
@@ -241,9 +243,10 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   // takes the place of whoever was signed in; nobody is signed out by a window that gives none
   /** @param {Identity} c @param {{ first?: boolean, anew?: boolean, another?: boolean }} how @returns {Promise<string>} */
   async function asked(c, { first = false, anew = false, another = false }) {
-    const before = me, got = await c.ask({ first, anew, another, email: before?.user.email });
+    const before = me, { user: told, ...got } = await c.ask({ first, anew, another, email: before?.user.email });
+    if (!first && told && told.id !== before?.user.id) throw new Error(`That is another account, ${told.email}. Sign in as ${before?.user.email}, or use Switch Account.`);
     if (first) {
-      const user = await work.during(c.who(async (...ask) => fine(c, await sent(c, got.token, ask))), "the account's details")
+      const user = told ?? await work.during(c.who(async (...ask) => fine(c, await sent(c, got.token, ask))), "the account's details")
         .catch((e) => { console.warn(`${c.name} gave no account details:`, /** @type {Error} */ (e).message); throw e; });
       saving.cancel();
       // the same account chosen again keeps what waits to be saved
@@ -257,14 +260,39 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     if (!first) renewed();
     return got.token;
   }
+  // another token had with no window, where the company gives one so: null where it does not, and settling to null where it will not any more
+  /** @type {Promise<string | null> | null} */
+  let quiet = null;
+  const quietly = () => {
+    const who = me, renews = who?.renews, renew = at.renew;
+    if (quiet) return quiet;
+    if (!who || !renews || !renew || Date.now() > renews.until - MARGIN_MS || offline() || !at.enough(who)) return null;
+    return quiet = work.during(renew(renews), "the sign-in renewed").then((got) => {
+      if (me?.user !== who.user) return null;
+      me = { ...me, ...got };
+      keep();
+      return got.token;
+    }, (/** @type {Error & { status?: number }} */ e) => {
+      // refused, not merely unanswered: only the window helps now
+      if (e.status === 400 && me?.user === who.user) { me.renews = null; keep(); }
+      console.warn(`${at.name} renewed no sign-in:`, e.message);
+      return null;
+    }).then((token) => {
+      quiet = null;
+      if (token) { if (!synced || me?.changed?.length) void syncing(); resume(token); } else drawOverlay();
+      return token;
+    });
+  };
   const offline = () => !navigator.onLine || document.documentElement.classList.contains("offline");
   // a token can be asked for only in the user's own click or key press: the company's window opens, and closes by itself
   // while it still remembers their consent; the new token syncs at once. One lacking a permission the page asks for now is renewed
   // too, and one in its last minutes. It is asked for once until the window answers, but where one closed says nothing. Offline, it is
   // not asked: the window could show only the browser's offline page
   const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && at.enough(me);
-  const renew = () => {
+  // byWindow: by the window even where another token may be had without it
+  const renew = (byWindow = false) => {
     if (renewal && !at.silent) return true;
+    if (!byWindow && !fresh() && quietly()) return true;
     if (!me || fresh() || !at.loaded() || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
     failure = "";
     const mine = renewal = asked(at, {}).catch((e) => { if (!e.cancelled) failure = e.message; return null; }).finally(() => { if (renewal === mine) renewal = null; });
@@ -310,12 +338,12 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     async again() {
       if (live()) { resume(/** @type {SignedIn} */ (me).token); return ""; }
       if (!at.loaded()) { await at.ready(); return at.loaded() ? `${at.name}'s sign-in is ready now: click again.` : `${at.name}'s sign-in did not load: check the connection, then click again.`; }
-      if (!renew()) return "";
+      if (!renew(true)) return "";
       return await renewal ? "" : failure;
     },
     logOut() { signOut(); keyboardAfterReload("#user-menu > summary"); location.reload(); },
   });
-  const drawOverlay = () => { if (me && !offline() && waiters.some((w) => w.shows)) { void at.ready(); overlay.show(); } else overlay.hide(); };
+  const drawOverlay = () => { if (me && !offline() && !quiet && waiters.some((w) => w.shows)) { void at.ready(); overlay.show(); } else overlay.hide(); };
   // a wait for the user to sign back in, the page idle meanwhile: it is the user's to end
   /**
    * @param {boolean} shows
@@ -324,6 +352,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
    */
   const wait = (shows, what = "") => work.asking(new Promise((ok) => {
     waiters.push({ ok, shows, end: what ? waits(at.settings.server, what) : () => {} });
+    void quietly();
     drawOverlay();
   }));
   /** @param {string | null} token */
@@ -352,7 +381,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
 
   show();
   if (live()) void syncing();
-  else if (me) void at.ready(); // so a click that needs a token can ask at once
+  else if (me && !quietly()) void at.ready(); // so a click that needs a token can ask at once
   // another tab signed in or out: this one follows, so its next save cannot undo that
   addEventListener("storage", (e) => {
     if (e.key !== null && !all.some((c) => c.key === e.key)) return;
@@ -370,7 +399,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     drawOverlay();
     if (!e.detail.online) return;
     if (live()) void syncing();
-    else if (me) void at.ready();
+    else if (me && !quietly()) void at.ready();
   });
 
   const user = () => me?.user ?? null;

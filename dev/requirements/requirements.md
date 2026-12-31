@@ -63,7 +63,8 @@ nobody has decided: what the page does there is not a requirement yet.
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
 
-  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours.
+  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours. Microsoft's is renewed
+  with no window for a day (`req/shell/onedrive/sign-in`), so nothing flickers there.
   </details>
 
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
@@ -117,7 +118,8 @@ nobody has decided: what the page does there is not a requirement yet.
   reached through
   Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
   own (`drive.appdata`). Each company's settings file has one module of its own (`web/shell/google_settings.js`,
-  `web/shell/dropbox_settings.js`) that finds, makes, reads and replaces that one file and can do
+  `web/shell/dropbox_settings.js`, `web/shell/microsoft_settings.js`)
+  that finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
   sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the
   store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
@@ -1704,7 +1706,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30: asked for the images in view and the next 10, more as the list scrolls, in a
   folder's list and in Study Setup's Images & Models, each once a visit. A TIFF's comes from its folder's
   previews file, as in Drive (`req/shell/drive/previews`). Test: `web-tests/test_dropbox_setup_saga.py`,
-  `studies/viewer/web-tests/test_dropbox_link.py`.
+  `studies/viewer/web-tests/test_stores_link.py`.
   </details>
 
 - `req/shell/dropbox/sharing` A Fix closes or opens a Dropbox study folder's link.
@@ -3574,6 +3576,53 @@ nobody has decided: what the page does there is not a requirement yet.
   status bar shows the call (`req/shell/status-bar/calls`).
   When Google throttles the downloads (`req/shell/drive/throttle`) it stops and says so. Test: `web-tests/test_offline_page.py`,
   and `web-tests/test_offline_progress_page.py` for the progress.
+  </details>
+
+- `req/shell/onedrive` A study, and an image opened by its link, may be in OneDrive, personal or of an organization.
+  <details>
+
+  Set by the owner on 2026-12-31. As for Dropbox (`req/shell/dropbox`), what the page does for a study is the same;
+  the store answers for what differs. The owner asked not to "find one-to-one replacement for existing API calls",
+  but to serve each process in the way that suits Microsoft: questions asked at one moment go out as one request, up
+  to 20 together; opening a study asks its root, what is in it and what the person may change there at once; a file's
+  version, sum and place come with every listing. A file is read and saved by a request of its own. OneDrive tells a
+  file's contents by a sum of its own, met as Dropbox's is (`req/shell/dropbox/checksums`), and refuses a save made
+  from an older file.
+
+  A shared folder is first looked at without being added to what the person has opened; its link is taken up for good
+  only when something in it is not reached otherwise. Test: `web-tests/test_store_contract.py`,
+  `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
+  </details>
+
+- `req/shell/onedrive/pictures` A photo in OneDrive shows OneDrive's small picture of it.
+  <details>
+
+  Set by the owner on 2026-12-31, by the call Microsoft keeps after 2027-04-01: "Let's not implement something that
+  will only live for 4 months." Until then a browser may be refused the picture, and the photo shows none. Asked for as
+  Dropbox's are (`req/shell/dropbox/pictures`); a TIFF's comes from its folder's previews file. Test:
+  `web-tests/test_onedrive_setup_saga.py`.
+  </details>
+
+- `req/shell/onedrive/sharing` A Fix makes or takes off a OneDrive study folder's link open to anyone.
+  <details>
+
+  Set by the owner on 2026-12-31. OneDrive makes a link for one audience and deletes it, and never changes it to
+  another, so a new link is a new address and the study is known by the old one. The link the study is found by
+  is not taken off here, and Study Setup says why. A link made here for a study found by another is shown with an email
+  that sends us its address; Add my Study puts it in place of the one pasted. This is not made smoother, on purpose.
+
+  OneDrive tells whom a folder is shared with to its owner alone; to anyone else Study Setup says so, and offers no Fix
+  for a link they are not told of. Test: `web-tests/test_onedrive_setup_saga.py`.
+  </details>
+
+- `req/shell/onedrive/sign-in` A person may sign in with Microsoft, personal or work, for their studies and settings.
+  <details>
+
+  Set by the owner on 2026-12-31, as Dropbox's is (`req/shell/dropbox/sign-in`): one sign-in at a time, bringing its
+  own storage. Microsoft's key lasts an hour and is renewed with no window for a day from the sign-in; the page then
+  asks for a click. Where an organization lets only its administrator approve a site, the page says to ask them. The
+  settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
+  `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.

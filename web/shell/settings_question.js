@@ -7,7 +7,7 @@ import { redrawHTML } from "../base/redrawn.js";
 import { agoWords } from "../base/text.js";
 /** @import { Person } from "./settings_files.js" */
 
-const NAMES = { google: "Google", dropbox: "Dropbox" };
+const NAMES = { google: "Google", dropbox: "Dropbox", microsoft: "Microsoft" };
 const accountOf = (/** @type {{ kind: string, email: string }} */ w) => `${w.email} (${/** @type {Record<string, string>} */ (NAMES)[w.kind] ?? w.kind})`;
 // a person as the page names them: their accounts, or this computer's own settings, and when they last changed one
 /** @param {Person} p */
