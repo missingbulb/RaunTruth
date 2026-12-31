@@ -1649,8 +1649,8 @@ nobody has decided: what the page does there is not a requirement yet.
   read as an envelope: a file that is no envelope, one of before it with the study's keys and the shell's side by side
   among them, is refused as the page refuses any file it cannot read, in the store, a draft or a file of this computer;
   the files of before it are no longer read. A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
-  study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
-  call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
+  study's Python as the release's offline list names its files (the page reads it from the list it fetches to find the
+  study's modules, so no call is added). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
   `web-tests/test_python_files.py`, `web-tests/test_model_to_lock_saga.py`.
   </details>
@@ -3352,7 +3352,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  . Held for the shell, on a stand-in study: the bridge in Python's worker hands back what it hands out, and the page
+  opening
   image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
   study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
@@ -3616,9 +3617,10 @@ nobody has decided: what the page does there is not a requirement yet.
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
   before any Run; once the network is back they are kept, with no reload. Online, the server they come from not
   answering (down, or refused on that network), it says that server did not answer, never that the internet cannot be
-  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). Python's importer asks the
-  site only for a module the study's folders hold on the release (its offline list), never for a name they
-  lack, as scipy's and scikit-image's optional imports are. Test: `web-tests/test_python_files.py`,
+  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). The page fetches
+  every module the study's folders hold on the release (its offline list) and hands them over before the study's
+  entry is imported (`req/shell/study/sandbox/algorithm`); a name they lack, as scipy's and scikit-image's optional
+  imports are, is asked of no one. Test: `web-tests/test_python_files.py`,
   `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
@@ -3628,18 +3630,18 @@ nobody has decided: what the page does there is not a requirement yet.
   The shell's Python runtime runs the study contract the lab runs too (`lab/README.md`; the owner, 2026-11-17: each
   study gives one algorithm entry point that both the page and the lab run). It opens a file with the study's
   `read(path)`; `run` runs one of its `VERSIONS` on it, and any other action one of its `STAGES` on the last run's
-  answer, which stays in Python. An answer comes back as JSON, its arrays as bytes. A version that needs a service
-  only the page has (reading text) asks for it, the page's study answers through its `serve` hook, and the version
-  goes on. A version or stage that takes `damaged` is handed the image's damaged areas with every call
+  answer, which stays in Python. An answer comes back as JSON, its arrays as bytes. A version can ask the page
+  for nothing (`req/shell/study/sandbox/algorithm`). A version or stage that takes `damaged` is handed the image's
+  damaged areas with every call
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
-  action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
-  version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page.
+  action. Test: `web-tests/test_study_runs.py` runs TestStudy
+  through the bridge in Pyodide and through the real worker in the page.
   </details>
 
 - `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
   <details>
 
-  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the page picks
   them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
   algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
   TestStudy's. Test: `web-tests/test_study_imports.py`.
@@ -3881,8 +3883,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Third-party code (Pyodide, its packages, vendored wheels) is cached in the browser for 30 days.
-  The site's own files are fetched fresh whenever the network answers, so a release shows on the
-  next load; a copy is kept only to open the page offline (`req/shell/offline/default`).
+  The site's own files, a study's Python modules among them, are fetched fresh whenever the network answers, so a
+  release shows on the next load; a copy is kept only to open the page offline (`req/shell/offline/default`).
   </details>
 
 - `req/shell/site/crawlers` `sitemap.xml` lists the site's own pages, never the app or a study; `robots.txt` keeps crawlers off the app.
@@ -4045,7 +4047,8 @@ nobody has decided: what the page does there is not a requirement yet.
   page it is asked for (an image opened, one kept, the offline download), is shown by the Drive client itself, by the file's name and
   how much of it is in, "Loading from Google Drive: <name> · 45%", from its request until its last byte is in, not only until Drive
   begins to answer; the offline download's Python shows the same way on jsDelivr's logo. Not yet through it, and so not shown:
-  thumbnails, a study's list of algorithms and what the Python worker fetches itself. Test: `web-tests/test_offline_progress_page.py`
+  thumbnails, a study's list of algorithms and what a study's Python is started from. Test:
+  `web-tests/test_offline_progress_page.py`
   with `web-tests/offline_progress_driver.mjs`, for the downloads. Test:
   `web-tests/test_setup_study_saga.py`; `web-tests/test_github_facts_page.py` for GitHub's call.
   </details>
@@ -4721,7 +4724,8 @@ nobody has decided: what the page does there is not a requirement yet.
   what a study's own panels say to the user.
   Tentative: the shell keeps for the user which of a study's Model menu toggles were on, the same for every study; a
   study is not told they are kept.
-  Not built yet: all of it, and each `req/shell/study/sandbox` entry below. Until it is, a line elsewhere in this file
+  Not built yet: all of it but `req/shell/study/sandbox/algorithm`, and each other `req/shell/study/sandbox` entry
+  below. Until it is, a line elsewhere in this file
   that says otherwise describes the page as it is. `req/checks/hostile-study` is what holds it.
   </details>
 
@@ -4736,8 +4740,17 @@ nobody has decided: what the page does there is not a requirement yet.
   gives a version is part of the settings. Each study has a Python of its own (owner, 2026-12-30): nothing a study
   leaves in Python is there for another, and coming back to a study starts its Python again. Unload Python after each
   run keeps its checkbox and its timing (`req/shell/resources-dialog/unload-python`).
-  Tentative: while it runs, the algorithm also says how far it has come, which the status bar shows
-  (`req/shell/python/on-run`), and stopping it ends its Python.
+  Python runs in a worker of its own in a hidden frame of the study's sandbox, apart from the study's page code; the
+  status bar's words while it loads and runs are the page's (`req/shell/python/on-run`).
+  Tentative: a run has no time limit; one that is slow or never ends leaves the rest of the page working, and leaving
+  its image and running on another, or leaving the study, ends its Python. A Python that cannot start or floods the
+  page with messages is said to have stopped (`req/shell/study/sandbox/unanswering`), and the next run starts it again.
+  Not built yet: an algorithm saying itself how far it has come, and a control that stops a run on the image it is on.
+  In the tests every study's algorithm runs in that worker, in a browser, on its sample, and finds what the lab's own
+  Python finds; no test puts anything in the sandbox's own place (the owner, 2026-12-31: the tests' fakes never hide
+  it).
+  Test: `web-tests/test_study_python_page.py`, `web-tests/test_python_sandbox_page.py`,
+  `web-tests/test_sandbox_not_stood_in.py`, `web-tests/test_pyodide_shim.py`, `web-tests/test_study_imports.py`.
   </details>
 
 - `req/shell/study/sandbox/drawings` A study does not draw on the image: it sends the shell a drawing, as SVG, a mask
@@ -5068,8 +5081,9 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Choosing a study in the switcher, or going back and forward between studies, changes the address
-  and swaps the study without reloading the page: Python stays loaded and adds only the packages the
-  new study needs. The image on show is unloaded, as Unload does, and nothing of it carries over (its
+  and swaps the study without reloading the page: the leaving study's Python goes with it, and the new
+  study's starts at its first run (owner, 2026-12-30, `req/shell/study/sandbox/algorithm`). The image on show is
+  unloaded, as Unload does, and nothing of it carries over (its
   steps, its results, Python's copy of it), so the new study starts as one just opened. The study that leaves
   takes its panels, its stylesheet, its drawing and its listeners with it (each listener it adds
   outside its own panels carries `shell.signal`), and an answer its Python was still working on is
@@ -6948,8 +6962,9 @@ nobody has decided: what the page does there is not a requirement yet.
   gone. The files stay `.js` and are served as they are; `tsconfig.json` checks them with `checkJs` under `strict`,
   and the shapes more than one file shares (a study's records, `study.json`, what the page keeps, a worker's messages)
   are declared once, in `.d.ts` files. TypeScript is pinned beside the page's libraries (`web-tests/page_libraries.py`),
-  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
-  (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
+  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page, with Python's worker
+  (`web/python_worker.js`), and the service worker (`web/sw.js`), which runs in a worker's scope, are two programs
+  (`tsconfig.json`,
   `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
   (`req/shell/site/published-files`). The check is incremental and runs in the quick loop of every change it reads a
   file of, marked `every_loop`,

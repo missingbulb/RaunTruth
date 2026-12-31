@@ -9,7 +9,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
   and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
   and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
-  `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share). The page module also
+  `services/` (its page's engines) and `model/` (page-free logic the parts share). The page module also
   declares `viewState`, its own view-state keys (`{}` where none; a study declaring none is refused); its parts draw
   from the shell's watched state and change the model only by `shell.gt.act` ([page-layers.md](page-layers.md)).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
@@ -76,12 +76,15 @@ browser decodes, each channel under the file's name and colour and in the file's
 flattened and slice by slice. Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
-loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
-what its algorithms need from the file, and `call(action, args)` (JSON result and optional bytes). The shell
+loaded; what the page needs before any Python ships beside the page part instead), `read(path)`, `VERSIONS` and
+`STAGES`,
+as `lab/README.md` says. It runs with no network and no storage, handed the study's modules and named packages alone,
+and
+can ask the page for nothing (`req/shell/study/sandbox/algorithm`). The shell
 forwards every call and knows none of their meanings; Unload has it let the open image go. `mount(shell)` returns the study's hooks; the list, and
 what `shell` offers, heads `web/study/shell.js`, and the viewer's own heads `web/study/image/viewer2d.js`; a study draws over the 3D
 view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/study/image/viewer3d.js` builds it). The header's
-switcher swaps studies in place, in the same page and the same Python, so a study must be able to
+switcher swaps studies in place, in the same page, each with a Python of its own, so a study must be able to
 leave: every listener it adds outside its own panels takes `shell.signal` (req/shell/study/switch-in-place).
 `web-tests/studies/teststudy/` is the smallest study there is; the shell's own tests run on it. The tests' server
 serves it at `/studies/teststudy/` and `/app/teststudy`, beside the real studies; the site never publishes it.
