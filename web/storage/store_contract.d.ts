@@ -96,7 +96,7 @@ export type StoreFacts = {
  * window, and the store's own window giving the site a permission over single files */
 export type StoreAccess = {
   read: string; write: string; why: string[]; kept: string;
-  steps: { shot: string; alt: string }[]; asks: string;
+  steps: { shot: string; alt: string; clicks: readonly [number, number][] }[]; asks: string;
   pickGuide: { title: string; go: string; wait: string; steps: { text: Markup }[] };
   pick(o: { ids: string[]; token: string; key: string; client: string }): Promise<string[]>;
 };

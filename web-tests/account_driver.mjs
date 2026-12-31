@@ -258,8 +258,16 @@ try {
   await b.page.click("#sign-in");
   await b.page.waitForSelector("#guide-dlg[open]");
   await check(await b.page.evaluate(() => { const g = document.querySelector("#guide-go"); return !!g.querySelector("svg")?.checkVisibility() && g.textContent.trim() === "Open Google's window"; }), "the button opening Google's window carries Google's logo");
-  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType, tops: [...$("#guide-steps").children].map((l) => Math.round(l.getBoundingClientRect().top)) }));
-  check(look.steps > 1 && !look.brief && look.marker === "none" && new Set(look.tops).size === 1, "the sign-in's guide, several screens, stays wide, its screens in one row", look);
+  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType, places: [...$("#guide-steps").children].map((l) => [l.offsetLeft, l.offsetTop, l.offsetWidth]) }));
+  check(look.steps > 1 && !look.brief && look.marker === "none" && look.places.slice(1).every(([x, y], k) => x > look.places[k][0] && x < look.places[k][0] + look.places[k][2] && y > look.places[k][1]), "the sign-in's guide, several screens, stays wide, each screen over the one before, down and to its right", look);
+  const still = await b.page.evaluate(() => {
+    const r = document.documentElement, was = r.dataset.motion;
+    r.dataset.motion = "off";
+    const left = $("#guide-dlg").getAnimations({ subtree: true }).filter((a) => /^guide-/.test(a.animationName)).length;
+    if (was === undefined) delete r.dataset.motion; else r.dataset.motion = was;
+    return left;
+  });
+  check(still === 0, "with animations off, the guide's screens stand still", still);
   await b.page.click("#guide-why");
   const why = await b.page.evaluate(() => (document.querySelector("#tip").checkVisibility() ? document.querySelector("#tip").textContent : ""));
   check(/can't sign in/.test(why) && /Log & usage/.test(why), "asked why, it says so, and where Log & usage lists what the site does in Drive (req/shell/report/drive-log)", why);

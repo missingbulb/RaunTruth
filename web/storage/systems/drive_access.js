@@ -11,7 +11,8 @@ const READ = "https://www.googleapis.com/auth/drive.readonly";
 const WRITE = "https://www.googleapis.com/auth/drive.file";
 // a (?) saying where the log shows what the site asked of Drive (req/shell/report/drive-log)
 const driveLogged = (/** @type {string} */ words) => html`<span class="help" tabindex="0" data-help="${words}">?</span>`;
-const STEPS = [{ shot: shot("consent"), alt: "Check that it says rauntruth.com, tick Select all, then click Continue." }];
+/** @type {StoreAccess["steps"]} */
+const STEPS = [{ shot: shot("consent"), alt: "Check that it says rauntruth.com, tick Select all, then click Continue.", clicks: [[12, 48], [73, 85.5]] }];
 // what the boxes Google shows are for, as the guide's own question is answered
 const ASKS = "The three boxes let the site keep your settings, open your study's files and save yours. Log & usage, in the avatar menu, lists all it does in your Drive.";
 // Google's picker (req/shell/data/drive-access), opened on exactly the files a save writes, so the person may give the site's

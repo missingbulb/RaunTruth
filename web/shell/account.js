@@ -46,13 +46,14 @@ const WINDOW = {
   popup_failed_to_open: "Google's window did not open: let this site open pop-ups, then click again.",
 };
 // The guide to Google's windows (req/shell/account/consent-guide): while the site is unverified Google hides the way in.
+/** @type {StoreAccess["steps"]} */
 const UNVERIFIED = [
-  { shot: shot("advanced"), alt: "If Google says it hasn't verified this app, click Advanced." },
-  { shot: shot("go"), alt: "Then click Go to rauntruth.com (unsafe)." },
+  { shot: shot("advanced"), alt: "If Google says it hasn't verified this app, click Advanced.", clicks: [[17, 56.5]] },
+  { shot: shot("go"), alt: "Then click Go to rauntruth.com (unsafe).", clicks: [[31, 68]] },
 ];
 /** @param {StoreAccess} access @returns {Guide} */
 const signInGuide = (access) => ({
-  title: "Signing in with Google", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
+  title: "Google will ask you this next", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   why: `Without this you can't sign in to RaunTruth. After getting Google's review of this site - this screen will be gone. Sorry for the hassle. ${access.asks}`,
   steps: [...UNVERIFIED, ...access.steps],
 });

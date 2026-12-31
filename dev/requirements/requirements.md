@@ -22,12 +22,15 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-31: "too much wordings". The sign-in's guide is three pictures of Google's screens as
   they show for this site, drawn and no longer other apps' screenshots: the unverified-app warning, its Advanced
   framed; the same opened, its Go to rauntruth.com (unsafe) framed; and the permissions, the boxes ticked and Continue
-  framed. An arrow leads from each to the next, downwards on a narrow window, and beside each rauntruth.com, which stays
+  framed. The dialog shows at a glance that it only plays what comes next (the owner, the same day: "The look of this
+  popup should indicate it"): it is titled "Google will ask you this next", and the pictures are Google's own windows, one over the other down a diagonal, on a dark
+  stage, and each comes forward in its turn while a pointer clicks there what the person will, over and over. With
+  animations off they stand still, one below the other on a narrow window. Beside each rauntruth.com, which stays
   readable, a magnifying glass shows it large, lines leading to it from the words. There are no numbers and no words
   beside the pictures, whose descriptions tell a screen reader what to click. "Why do I need to do this?" at the foot
   answers in its hover help, on a press too: that there is no signing in without it, that it goes once Google has
-  reviewed the site, what
-  the boxes are for, and that Log & usage lists what the site does in Drive. The picker's guide stays one step in words.
+  reviewed the site, what the boxes are for, and that Log & usage lists what the site does in Drive.
+  The picker's guide stays one step in words.
   Tests: `web-tests/test_welcome_page.py`, `web-tests/test_account_page.py`.
 
   Set by the owner on 2026-12-30: the button opening Google's window carries Google's logo, in the sign-in's guide and
