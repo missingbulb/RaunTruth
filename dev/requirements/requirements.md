@@ -6393,7 +6393,8 @@ nobody has decided: what the page does there is not a requirement yet.
   attempt opens the same one, so a broken image is not cleared by drawing another.
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
-  failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
+  failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is
+  unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
   `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn_image.py`,
   `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
