@@ -10,7 +10,7 @@ import { testWorld, check, idle, until, orMissed, held, unsettled, timePasses, f
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
 
-w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "store"] } }));
 const tagger = w.tagger("teststudy"), root = w.studyFolder("teststudy");
 const data = w.of(root).folder("Data").public(), bytes = fs.readFileSync(image);
 for (const n of ["a.png", "b.png", "c.png"]) data.holds({ name: n, mimeType: "image/png", bytes });
@@ -40,7 +40,7 @@ const openImages = async ({ turned = false } = {}) => {
   await unsettled(page).click("#load-remote");
   if (turned) {
     await read.asked;
-    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="store"].on')));
+    turned = !!await orMissed(until(page, () => !!document.querySelector('.net-call[data-server="drive"].on')));
     w.driveHolds(null);
     read.release();
   }

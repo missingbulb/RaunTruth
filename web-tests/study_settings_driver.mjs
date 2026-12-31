@@ -53,6 +53,8 @@ for (const [settings, shown, why] of [
   [{ stage: "Public", show_article: false }, true, "in Public the Article pill shows whatever the tick says"],
   [{ stage: "Review", show_article: false }, false, "in Review, unticked, no Article pill"],
   [{ stage: "Public", article: null }, false, "a study naming no article has no Article pill, in Public either"],
+  [{ stage: "Public", article: "javascript:void 0" }, false, "a file naming a script for its article gets no Article pill"],
+  [{ stage: "Public", article: "http://example.org/a" }, false, "a file naming an address that is not https gets no Article pill"],
 ]) {
   studyFile({ article: "https://example.org/a", ...settings });
   const page = await open(true);
@@ -114,7 +116,7 @@ studyFile({ show_article: null });
   const got = await look(page, () => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
   await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
   const calls = w.driveCalls().slice(n);
-  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root).filter(Boolean);
+  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root?.split("/").pop()).filter(Boolean);
   await check(members(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && rootsListed.includes(c.id)),
     "signed in, the switcher makes one Drive request, the members' batch, and none for a study's name", calls.map((c) => [c.kind, c.id, c.batched]));
   await deviceOf(page).close();

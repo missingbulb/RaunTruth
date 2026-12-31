@@ -190,7 +190,7 @@ Depends on WP1.
     "as Drive last said" under it. Sign out then in as y: x's list is gone.
   - **Build:** `web/study/shell.js` `studyMenu()`/`drawStudies()` take the list from a new `web/shell/members.js`
     (`members(remote, studies)` returning ids, cached per account through `signIn.learn("members")`).
-    `web/storage/drive.js` gains `batch(calls)`.
+    `web/storage/systems/drive.js` gains `batch(calls)`.
 - `req/shell/study/visibility` (rewritten) A study's address opened by someone who may not see it says so: signed
   in, naming the account; signed out, "not open right now".
   - **Test:** in `test_study_members_page.py`: open `app/A` as y: the message names y and offers Sign out; signed
@@ -216,9 +216,9 @@ Depends on WP2.
   extraction list, shell/extractions/list; the chosen one shows read-only, with **Edit this annotation**
   entering annotation mode from it), or **Start annotating from scratch** (annotation mode, and the only route that
   shows the algorithm runner). Every annotation tool shows only in annotation mode. Loading another image asks again.
-  - **Test:** `web-tests/test_annotate_mode_page.py` (rename of `test_roles_page.py`; driver `annotate_driver.mjs`
-    from `roles_driver.mjs`). Stand-in Drive, one image with a device draft (seeded IndexedDB `gt-drafts`) and one
-    without, two extractions on Drive. Assert: no `#role-menu` in the DOM; after load the three choices show, the
+  - **Test:** `web-tests/test_tagger_saga.py`. Stand-in Drive, one image with a device draft (seeded IndexedDB
+    `gt-drafts`) and one without, two extractions on Drive. Assert: no `#role-menu` in the DOM; after load the
+    three choices show, the
     first only on the image with a draft; the Processing box (algorithm runner) is absent until "from scratch";
     "Load annotation from Drive" shows the list, choosing one draws its model with no annotation tool, "Edit this
     annotation" enters `html[data-annotating]`; loading the second image clears the mode and asks again.
@@ -264,7 +264,7 @@ Depends on WP3.
   - **Build:** `web/models/truth_actions.js` `run` entries; the studies' `run` calls pass the version the shell hands them.
 - `shell/extractions/save` Save writes the person's one extraction for the image to the study's extractions
   folder, replacing their own and keeping Drive's old revision; a count says how many images wait to upload.
-  - **Test:** `web-tests/test_extractions_page.py` with `extractions_driver.mjs`: Save twice on one image: one
+  - **Test:** `web-tests/test_model_to_lock_saga.py`: Save twice on one image: one
     file `<stem>__<sha8>/x_<key>.json` (key: a hash of the email), two revisions; two images saved offline: "2 waiting"; online and a click:
     0. `test_truth_folders.py` (Node) covers naming and replace.
   - **Build:** `web/models/truth_folders.js` loses `accept`/`reject`/`status`'s curated branch; `submit` becomes `save`
@@ -311,7 +311,7 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
   - **Test:** `test_setup_page.py` with `setup_marks_driver.mjs`: mark y's extraction GT: the study file (read from
     the fake) holds `marks[<image sha256>] = {gt: {file, by}}`, the format the main app already reads (`marksOf`);
     y saves again: the mark still names the file and the main app shows y's new model as GT; marking another GT for
-    the image replaces the first. "Mark all of this batch" is tested with the batch (`setup_batch_driver.mjs`).
+    the image replaces the first. "Mark all of this batch" is tested with the batch (`setup_images_saga_driver.mjs`).
   - **Build:** `web/storage/study_root.js` `writeMarks` (one write, merged into the marks the root holds now).
     (Retired 2026-12-09 with `req/setup/marks`: Study Setup no longer has an extractions box.)
 - `setup/batch` The owner runs a chosen algorithm over chosen images; each image gets an extraction at that
@@ -344,7 +344,7 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
     Then press Fix on "Share the root by link" and confirm: the log holds exactly one permission write, on the
     root, and the correction clears; Fix then Cancel writes nothing.
   - **Build:** a rules table in `web/study-management/setup_sharing.js` (stage, item, expected), checked against the permissions read
-    of `setup/people`; the corrections list renders above People. Fix calls `web/storage/drive.js` `share(id)` (exists)
+    of `setup/people`; the corrections list renders above People. Fix calls `web/storage/systems/drive.js` `share(id)` (exists)
     or a new `unshare(id, permissionId)`. Verify first, with a real run, that the owner's sign-in scope may change
     sharing on a folder the page did not make; where it may not, the correction keeps its pictures and link and
     shows no Fix button.

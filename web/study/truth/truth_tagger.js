@@ -5,6 +5,7 @@
 import { saveModel, lookup, marksOf, sharesName } from "../../models/truth_folders.js";
 import { asLoaded } from "../../base/as_loaded.js";
 import { writeMarks } from "../../storage/study_root.js";
+import { reapply } from "../../formats/save_policy.js";
 import { LOCKED, lockedFile } from "../../models/lock.js";
 import { parseModel } from "../../models/model_file.js";
 import { redraw } from "../../base/redrawn.js";
@@ -12,8 +13,8 @@ import { truthReader } from "../../shell/truth_reader.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Columns } from "../../models/truth_actions.js" */
 /** @import { Moved, Refused } from "../../models/truth_folders.js" */
-/** @import { StoreSource } from "../../storage/drive.js" */
-/** @import { store } from "../../storage/storage.js" */
+/** @import { StoreSource } from "../../storage/store_contract.js" */
+/** @import { Store } from "../../storage/storage.js" */
 /** @import { studyPlace } from "../../storage/study_root.js" */
 /** @import { Account } from "../../shell/account.js" */
 /** @typedef {StoreSource | {kind: "local", id?: undefined, folder?: undefined}} SeenSource */
@@ -47,7 +48,7 @@ export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be s
 /**
  * @param {object} deps
  * @param {Account} deps.account
- * @param {typeof store} deps.remote
+ * @param {Store} deps.remote
  * @param {ReturnType<typeof studyPlace>} deps.place
  * @param {() => TaggedImage | null} deps.image
  * @param {() => boolean} deps.on
@@ -133,7 +134,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     lock(sha, file, sha256 = null) {
       // a refusal fails the lock, which its caller says
       // kept away: missing: a save makes the study's settings file anew where it is gone
-      return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
+      return writeMarks({ onEdited: reapply("the one image's lock, put on or taken off"), reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
         ok: () => {},
         missing: ({ error }) => { throw error; },
         denied: ({ error }) => { throw error; },

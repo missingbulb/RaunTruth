@@ -313,7 +313,8 @@ const walk = async (k, p) => {
   const opened = {
     id: p.study, study: { stage: p.stage, ...opens, ...p.settings }, ...(/owner/.test(p.root) ? {} : { email: OTHER }),
     // signed out, the switcher offers the released studies and those with no root alone (shell/study/members): another study is listed as one with none, for the switch away and back
-    seed: { ...stood.seed },
+    // the project's own lines, which have no title, closed before: whichever tip chance draws has every part the rules name
+    seed: { "rauntruth-tips-closed": JSON.stringify(["tip-30", "tip-31"]), ...stood.seed },
     // the list names the stage the path sets, as the study's own file does
     prepare: async (ctx) => {
       await stood.prepare?.(ctx);

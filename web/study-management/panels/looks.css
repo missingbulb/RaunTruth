@@ -5,6 +5,8 @@
 [data-looks="cards"]:has(.look-row) { border-top: 1px solid var(--line); padding-top: var(--pad); }
 .look-controls { display: inline-flex; align-items: center; gap: 10px; justify-self: start; }
 .look-controls input[type=text] { width: 7ch; }
+.look-width { color: var(--dim); font-size: var(--fs-8); }
+.look-row .set-msg { grid-column: 2; margin: 0; }
 /* a picture of what the looks beside it change, on the image's black, or the cards' panel */
 .look-figure { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--pad); align-items: start; }
 .look-figure + .look-figure { border-top: 1px solid var(--line); padding-top: var(--pad); }

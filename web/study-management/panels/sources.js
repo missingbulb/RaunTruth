@@ -8,6 +8,7 @@ import { work } from "../../base/pending.js";
 import { el as el_, html, setHTML } from "../../base/dom.js";
 import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
 import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
+import { reapply } from "../../formats/save_policy.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
 import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
@@ -60,12 +61,12 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const say = (text, err) => { message.textContent = text; message.classList.toggle("err", !!err); };
 
   // the study's folders written into the study file, and the section drawn again from what the store then holds
-  const change = work.counting("the study's folders changed", async (/** @type {string[]} */ next, /** @type {string} */ said = "") => {
+  const change = work.counting("the study's folders changed", async (/** @type {{ add?: string[], drop?: string[] }} */ { add: joins, drop }, /** @type {string} */ said = "") => {
     const root = place.root();
     if (!root || !editable()) return;
     store.classList.add("busy");
     try {
-      await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root, folders: next }).settle("sources.folders", {
+      await calls.saving("store", "Saved the study's folders.", () => setFolders({ onEdited: reapply("the one folder added or taken out"), reader, writer, root, add: joins, drop }).settle("sources.folders", {
         ok: () => {}, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
       }));
     }
@@ -83,7 +84,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const unsaid = () => null;
     const shared = await remote.publicly(ref.id).settle("sources.publicly", { ok: ({ value }) => value, missing: () => unsaid(), denied: () => unsaid(), unknown: () => unsaid() });
     link.value = "";
-    await change([.../** @type {StoreRows} */ (last).listed, ref.id], shared === false ? `Added. It is not shared as "Anyone with the link", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
+    await change({ add: [ref.id] }, shared === false ? `Added. It is not shared as "${remote.sharing.general.link.name}", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
   }
   add.onclick = addLink;
   link.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } };
@@ -101,13 +102,13 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
       const b = el_("button", { type: "button", className: "unlist icon", "data-log": "folder-remove" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       setHTML(b, html`<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`);
-      b.onclick = () => change(d.listed.filter((id) => id !== li.dataset.id));
+      b.onclick = () => change({ drop: [/** @type {string} */ (li.dataset.id)] });
       li.append(b);
     }
     const out = can ? (d.unlisted ?? []).map((f) => {
       const li = item("unlisted", "Not in the study", f.name, f.id);
       const b = el_("button", { type: "button", className: "link add", "data-log": "folder-add-unlisted", textContent: "Add to study" });
-      b.dataset.needsNetwork = ""; b.onclick = () => change([...d.listed, f.id]);
+      b.dataset.needsNetwork = ""; b.onclick = () => change({ add: [f.id] });
       li.append(b);
       return li;
     }) : [];

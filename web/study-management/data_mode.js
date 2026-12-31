@@ -7,6 +7,8 @@
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
+import { refusalKnown, refusalOf } from "../storage/outcomes.js";
+import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
 import { openImage, inOrder } from "../formats/image_open.js";
@@ -20,7 +22,8 @@ import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
-import { parseTag, addTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
+import { parseTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
+import { withTag, withoutTag, describedAs, hid, recordOf, retagged } from "../formats/tag_edits.js";
 import { imagesList, lockState, nameFilter } from "./images_list.js";
 import { tagsPanel } from "./tags_panel.js";
 import { detailPane } from "./detail_pane.js";
@@ -34,7 +37,7 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
-/** @import { StoreItem, Access } from "../storage/drive.js" */
+/** @import { StoreItem, Access } from "../storage/store_contract.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**
@@ -81,6 +84,8 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
  */
 
 const MAX_FOLDERS = 200;
+// how often a file made of a folder is made again where someone else keeps saving it at the same moment
+const REMAKES = 3;
 // the tag the Hide of before gave the images selected, with a hide rule naming it, which the rules' end takes off (req/shell/data/hidden)
 const HIDDEN = "hidden";
 // what each access means beside a folder, by the store's label; why: the error that kept a "failed" one from being read
@@ -339,12 +344,15 @@ export function dataMode(ctx) {
     for (const id of roots) walk(id, [], []);
     return { folders: roots.map((id) => ({ id, name: nodes.get(id)?.name || "Folder" })), images, hide: l.hide };
   }
+  // the tags a folder of the page's listing gives its images, for the index a tag save writes; null for one it has not listed
+  /** @param {string} folder @param {StudyTags} now */
+  const inheritedIn = (folder, now) => (nodes.has(folder) ? inheritedOf(folder, false, "tags", now).map((l) => l.tags) : null);
   // the tags with the hide rules ended (req/shell/data/hidden): each image a rule hides marked hidden, and the tag the Hide of before gave it
   // taken off where a rule named it
   /** @param {StudyTags} t @param {string[]} hide @returns {StudyTags} */
   function rulesEnded(t, hide) {
     let next = t;
-    for (const i of indexOf(t, { hide }).images) if (isHidden(i.tags, hide)) next = withImage(next, i.id, { hidden: true });
+    for (const i of indexOf(t, { hide }).images) if (isHidden(i.tags, hide)) next = hid([i.id], true)(next);
     return hide.includes(HIDDEN) ? { ...next, images: Object.fromEntries(Object.entries(next.images).flatMap(([id, r]) => {
       const kept = recordOf(r, { tags: (r.tags || []).filter((x) => x !== HIDDEN) });
       return kept ? [[id, kept]] : [];
@@ -394,7 +402,7 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
         ok: ({ value }) => /** @type {Written} */ (value),
         denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
         missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
@@ -403,15 +411,15 @@ export function dataMode(ctx) {
   }
 
   // ---------- tags, hidden tags, descriptions and hiding (req/shell/data/tags, req/shell/data/hidden-tags, req/shell/data/hidden) ----------
-  /** @type {(id: string, kind?: TagKind) => string[]} */
-  const folderTags = (id, kind = "tags") => tagsDoc.folders[id]?.[kind] || [];
+  /** @type {(id: string, kind?: TagKind, doc?: StudyTags) => string[]} */
+  const folderTags = (id, kind = "tags", doc = tagsDoc) => doc.folders[id]?.[kind] || [];
   // [{tags, from}] the tags of a kind the folders holding the chosen folder or image give it, nearest first
-  /** @param {string} folderId @param {boolean} self @param {TagKind} kind */
-  const inheritedOf = (folderId, self, kind) => {
+  /** @param {string} folderId @param {boolean} self @param {TagKind} kind @param {StudyTags} [doc] */
+  const inheritedOf = (folderId, self, kind, doc = tagsDoc) => {
     /** @type {{ tags: string[], from: string }[]} */
     const out = [];
     for (let n = nodes.get(folderId), first = true; n; n = nodes.get(/** @type {string} */ (n.parent)), first = false) {
-      if (!(self && first)) out.push({ tags: folderTags(n.id, kind), from: n.name });
+      if (!(self && first)) out.push({ tags: folderTags(n.id, kind, doc), from: n.name });
       if (roots.includes(n.id)) break;
     }
     return out;
@@ -435,25 +443,27 @@ export function dataMode(ctx) {
   // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
   // said at target too unless quiet: the caller says it where the person typed.
   // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
-  // pane already shows as typed, whose leaving may be the press on another control
+  // pane already shows as typed, whose leaving may be the press on another control; seen: what the person saw of the records whose
+  // description edit replaces, which is saved over that alone
   const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
-    /** @type {{ drawn?: boolean, quiet?: boolean }} */ { drawn = true, quiet = false } = {}) => {
+    /** @type {{ drawn?: boolean, quiet?: boolean, seen?: Record<string, ImageRecord> | null }} */ { drawn = true, quiet = false, seen = null } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return null;
     tagsDoc = edit(tagsDoc);
     if (drawn) draw();
     const of = epoch, why = indexBlocked(false);
-    let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done;
+    let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done, /** @type {StudyTags | null} */ found = null;
     try {
       done = await calls.saving("store", line, async () => {
-        return writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l) => (ix = indexOf(t, l)), by: account.email() }).settle("data.tags", {
+        return writeStudyData({ onEdited: seen ? refuse(seen) : reapply("the one tag or mark, on what the person picked"), reader, writer, root: top, tags: (now) => { found = now; return edit(now); }, index: why ? undefined : (t, l, held) => (ix = held.index ? { folders: held.index.folders, images: retagged(held.index.images, held.tags, t, inheritedIn), hide: l.hide } : indexOf(t, l)), by: account.email() }).settle("data.tags", {
           ok: ({ value }) => /** @type {Written} */ (value),
           denied: ({ why, error }) => { throw why === "not-ours" ? new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`) : error; },
           missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       });
     } catch (e) {
-      tagsDoc = was; draw();
-      const failed = `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`;
+      const why = refusalKnown(e), theirs = seen && found && why?.kind === "changed" && why.edited ? /** @type {StudyTags} */ (found) : null;
+      tagsDoc = theirs ?? was; draw();
+      const failed = theirs ? describedElsewhere(Object.keys(seen ?? {}).map((id) => theirs.images[id]?.description ?? "").join(" ")) : `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`;
       if (!quiet) say(target, failed, true);
       return failed;
     }
@@ -462,33 +472,6 @@ export function dataMode(ctx) {
     if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
     return null;
   });
-  // a record with change made to it, a list left empty and a description left blank gone, the record with them where it holds nothing
-  /** @param {Record<string, unknown>} was @param {Record<string, unknown>} change */
-  const recordOf = (was, change) => {
-    const next = { ...was, ...change };
-    for (const k of ["tags", HIDDEN_TAGS]) if (!(/** @type {unknown[] | undefined} */ (next[k]))?.length) delete next[k];
-    if (!next.description) delete next.description;
-    if (!next.hidden) delete next.hidden;
-    return Object.keys(next).length ? next : null;
-  };
-  /** @type {(doc: StudyTags, id: string, change: ImageRecord) => StudyTags} */
-  const withImage = (doc, id, change) => {
-    const next = recordOf(doc.images[id] || {}, change), images = { ...doc.images };
-    if (next) images[id] = next; else delete images[id];
-    return { ...doc, images };
-  };
-  /** @type {(doc: StudyTags, id: string, change: { tags?: string[], hidden_tags?: string[] }) => StudyTags} */
-  const withFolder = (doc, id, change) => {
-    const next = recordOf(doc.folders[id] || {}, change), folders = { ...doc.folders };
-    if (next) folders[id] = /** @type {StudyTags["folders"][string]} */ (next); else delete folders[id];
-    return { ...doc, folders };
-  };
-  // the kind a string is added as: the kind the study holds it as, in the tags the save finds, a new one a tag (req/shell/data/hidden-tags)
-  /** @param {StudyTags} d @param {string} t @returns {TagKind} */
-  const kindTo = (d, t) => studyKind(d, t) ?? "tags";
-  // a record's list of a kind with t added, unless the record holds t as the other kind, as a record of before may
-  /** @param {import("../formats/tags.js").TaggedRecord | undefined} r @param {string} t @param {TagKind} kind */
-  const added = (r, t, kind) => (heldAs(r, t) && heldAs(r, t) !== kind ? r?.[kind] || [] : addTag(r?.[kind] || [], t));
   // a tag added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a folder's left
   // to the dialog it was typed in
   /** @param {TagTarget} target @param {string} text @returns {Promise<string | null>} */
@@ -497,9 +480,7 @@ export function dataMode(ctx) {
       const got = parseTag(text);
       if (got.error) return got.error;
       const t = /** @type {string} */ (got.tag), line = `Saved the tag ${t} to the study.`;
-      return target.kind === "image"
-        ? saveTags((d) => { const kind = kindTo(d, t); return withImage(d, target.id, { [kind]: added(d.images[target.id], t, kind) }); }, line, "", target, { quiet: true })
-        : saveTags((d) => { const kind = kindTo(d, t); return withFolder(d, target.id, { [kind]: added(d.folders[target.id], t, kind) }); }, line, "", target, { quiet: true });
+      return saveTags(withTag([target], t), line, "", target, { quiet: true });
     })();
     if (why && target.kind === "image") say(target, why, true);
     return why;
@@ -507,17 +488,18 @@ export function dataMode(ctx) {
   /** @param {TagTarget} target @param {string} t @param {{ hidden?: boolean }} [o] */
   function untag(target, t, { hidden } = {}) {
     const line = "Removed the tag from the study.", kind = hidden ? HIDDEN_TAGS : "tags";
-    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { [kind]: (d.images[target.id]?.[kind] || []).filter((x) => x !== t) }), line, "", target);
-    else saveTags((d) => withFolder(d, target.id, { [kind]: (d.folders[target.id]?.[kind] || []).filter((x) => x !== t) }), line, "", target);
+    saveTags(withoutTag([target], t, kind), line, "", target);
   }
+  /** @param {string[]} ids */
+  const imagesAt = (ids) => ids.map((id) => ({ kind: /** @type {const} */ ("image"), id }));
   const images = (/** @type {number} */ n) => (n === 1 ? "1 image" : `${n} images`);
   // a tag given to each of the images, of the kind the study holds it as, or one of a kind taken off their own records: one save
   // (req/setup/batch); why it was not saved, or null
   /** @param {string[]} ids @param {string} t @returns {Promise<string | null>} */
-  const tagMany = (ids, t) => saveTags((d) => { const kind = kindTo(d, t); return ids.reduce((doc, id) => withImage(doc, id, { [kind]: added(doc.images[id], t, kind) }), d); },
+  const tagMany = (ids, t) => saveTags(withTag(imagesAt(ids), t),
     `Saved the tag ${t} to ${images(ids.length)}.`, "", null, { quiet: true });
   /** @param {string[]} ids @param {string} t @param {TagKind} kind */
-  const untagMany = (ids, t, kind) => saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { [kind]: (doc.images[id]?.[kind] || []).filter((x) => x !== t) }), d),
+  const untagMany = (ids, t, kind) => saveTags(withoutTag(imagesAt(ids), t, kind),
     `Took the tag ${t} off ${images(ids.length)}.`, "", null, { quiet: true });
   // a tag renamed on every image and folder, whichever kind holds it: one save (req/setup/tags-panel)
   /** @param {string} from @param {string} to */
@@ -531,8 +513,11 @@ export function dataMode(ctx) {
   /** @param {string} id @param {string} text */
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
-    saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
+    saveTags(describedAs(id, text), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false, seen: { [id]: { description: tagsDoc.images[id]?.description ?? "" } } });
   }
+  // a description someone else changed since this page read it, told beside what was typed, which stays in its field
+  /** @param {string} theirs */
+  const describedElsewhere = (theirs) => `Not saved: this description was changed elsewhere${theirs ? ` to “${theirs}”` : ", and is empty now"}. Yours is still in the field: change it again to save it instead.`;
 
   // ---------- a folder's images, previews and models ----------
   // a folder's images, the kinds the study opens
@@ -662,7 +647,7 @@ export function dataMode(ctx) {
     const picked = batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r);
     detail.draw(picked, { editable: editable(), said: imageSays?.ids === picked.map((r) => r.id).join(",") ? imageSays : null });
   }
-  const list = imagesList({ $, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+  const list = imagesList({ $, store: remote, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
     choose(id, e) { batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
@@ -684,7 +669,7 @@ export function dataMode(ctx) {
     takeOff(kind, t, n) { dialog.open({ mode: "takeoff", tag: t, n, hidden: kind === HIDDEN_TAGS, go: () => takeOffAll(t) }); },
     kind: (t, hide) => { makeKind(t, hide); },
   } });
-  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), on: {
+  const detail = detailPane({ $, sizeText, status: ctx.status, store: remote, picture: (id) => list.picture(id), on: {
     tag: (id, text) => tag({ kind: "image", id }, text), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
     tagMany: async (ids, text) => { const got = parseTag(text); const why = got.error ?? (await tagMany(ids, /** @type {string} */ (got.tag))); if (why) say(null, why, true); return why; },
     untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids, on) => requestModels(ids, on),
@@ -706,7 +691,7 @@ export function dataMode(ctx) {
   /** @param {string[]} ids @param {boolean} on @returns {Promise<string | null>} */
   async function setHidden(ids, on) {
     if (!place.root() || offline() || !editable() || !ids.length) return null;
-    return saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { hidden: on }), d), on ? `Hid ${images(ids.length)} from members.` : `Showed ${images(ids.length)} to members again.`, "", null, { quiet: true });
+    return saveTags(hid(ids, on), on ? `Hid ${images(ids.length)} from members.` : `Showed ${images(ids.length)} to members again.`, "", null, { quiet: true });
   }
   // a model asked for each of the images given, or with on false the request taken back: each index entry's `requested` flag, in one
   // write; a locked model is not asked for again; why it was not done, or null
@@ -716,7 +701,7 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask, on }).settle("data.request", {
+      await calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
@@ -742,7 +727,7 @@ export function dataMode(ctx) {
           const held = await place.settings();
           if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) {
             // kept away: missing: a save makes the study's settings file anew where it is gone
-            await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.catch-up-files", {
+            await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.catch-up-files", {
               ok: () => undefined,
               missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
           }
@@ -773,7 +758,10 @@ export function dataMode(ctx) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
     // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
-    return ctx.working(btn, async () => {
+    let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+    const count = { made: 0, kept: 0 };
+    // again: how often the previews were made again, from the folder as it is, someone else having saved them meanwhile (req/shell/drive/save-check)
+    const run = async (again = 0) => {
       pressing.add(id);
       /** @param {string} t @param {boolean} [err] */
       const tell = (t, err) => say(id, t, err);
@@ -788,7 +776,8 @@ export function dataMode(ctx) {
         if (!ours) return tell(`This folder's previews file, ${/** @type {{ name: string }} */ (f).name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
         const pv = f ? await ctx.folderPreviews(n, f) : null, all = (await catching.get(n.id), states(n, pv)), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
         const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
-        let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+        const since = f ? n.files.find((x) => x.id === f.id) : null;
+        let between = false;
         if (todo.length) {
           for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await /** @type {Previews} */ (pv).pages(s.entry) });
           for (const [k, s] of todo.entries()) {
@@ -807,23 +796,25 @@ export function dataMode(ctx) {
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
           await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
             const saved = f
-              ? await sd.replace(f.id, blob).settle("data.previews-replace", {
+              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images"), since }).settle("data.previews-replace", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
-            named = { id: fid, sha };
+            const fid = f ? f.id : saved.id, sha = saved?.sha || null;
+            named = { id: fid, sha }; between = "between" in saved && !!saved.between;
             place.namePreviews(n.id, fid, sha);
           });
+          count.made += made.length; count.kept = kept.length;
+          if (between && again < REMAKES) return run(again + 1);
         }
         const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
         // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
         if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
           // kept away: missing: a save makes the study's settings file anew where it is gone
-          await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.name-files", {
+          await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.name-files", {
             ok: () => undefined,
             missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
         }
@@ -834,7 +825,7 @@ export function dataMode(ctx) {
         list.forget();
         ctx.setup?.imagesRead();
         const parts = [];
-        if (todo.length || !wanted.read.length) parts.push(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept`);
+        if (named || !wanted.read.length) parts.push(`${count.made} preview${count.made === 1 ? "" : "s"} made, ${count.kept} kept`);
         if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
         pressing.delete(id);
         draw();
@@ -842,28 +833,31 @@ export function dataMode(ctx) {
       } catch (e) {
         tell(/** @type {Error} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
-    })?.then(draw);
+    };
+    return ctx.working(btn, () => run())?.then(draw);
   }
   // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
-  // the file there is not the page's
+  // the file there is not the page's; made again from the folder as it is where someone else saved it meanwhile (req/shell/drive/save-check)
   /**
    * @param {FolderNode} n
    * @param {SummaryWork} wanted
    * @param {(t: string, err?: boolean) => void} tell
-   * @param {{ quiet?: boolean }} [o] quiet: written with nothing said once it is in, as no one asked for it
+   * @param {{ quiet?: boolean, again?: number }} [o] quiet: written with nothing said once it is in, as no one asked for it; again: how often it was made again
    * @returns {Promise<{ id: string, created: boolean, entries: Record<string, SummaryEntry | undefined> } | false>}
    */
-  async function updateSummary(n, wanted, tell, { quiet = false } = {}) {
-    const s = await place.settings({ fresh: true });
+  async function updateSummary(n, wanted, tell, { quiet = false, again = 0 } = {}) {
+    // the summary known to this visit is written over with no read first: it is made of the models alone, and an entry another device
+    // wrote since for a newer model is found missing and read again as the study next opens; one not known is looked for afresh, not
+    // to make a second beside it
+    const visit = await place.settings(), s = visit?.summaryFiles?.[n.id] ? visit : await place.settings({ fresh: true });
     let file = s?.summaryFiles?.[n.id] ? { id: s.summaryFiles[n.id] } : n.files.find((x) => x.name.toLowerCase() === SUMMARY.toLowerCase()) || null;
     // holds: verdict, sign-in
     const ours = !file || await sd.ours(file.id).settle("data.summary-ours", {
       ok: ({ value }) => value,
       missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
     if (!ours) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
-    /** @type {Record<string, SummaryEntry | undefined>} */
-    let entries = {};
-    if (file) try { entries = entriesOf(JSON.parse(await reader.text(file.id))); } catch { entries = {}; }
+    // those this visit read or wrote, from which wanted was worked out
+    const entries = { ...summaries.get(n.id) };
     if (reading === undefined) reading = await studyReading(manifest);
     const measures = (/** @type {SetupStudy} */ (manifest).results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
     for (const id of wanted.orphans) delete entries[id];
@@ -879,9 +873,10 @@ export function dataMode(ctx) {
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
     /** @type {<T>(run: () => Promise<T>) => Promise<T>} */
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
-    return write(async () => {
+    const listed = file && n.files.find((x) => x.id === file.id), since = listed ? { version: listed.version, head: listed.head } : null;
+    const made = await write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), since }).settle("data.summary-replace", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
@@ -889,8 +884,15 @@ export function dataMode(ctx) {
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       const id = file ? file.id : saved.id;
       place.nameSummary(n.id, id);
-      return { id, created: !s?.summaryFiles?.[n.id], entries };
+      if (listed) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha });
+      return { id, created: !s?.summaryFiles?.[n.id], entries, between: "between" in saved && !!saved.between };
     });
+    if (!made.between || again >= REMAKES) return made;
+    await relist(n);
+    summaries.set(n.id, entries);
+    const more = summaryWork(n, states(n, previews.get(n.id) ?? null));
+    const next = more.read.length || more.orphans.length ? await updateSummary(n, more, tell, { quiet, again: again + 1 }) : null;
+    return next ? { ...next, created: made.created || next.created } : made;
   }
   // ---------- entering and leaving ----------
   /** @param {boolean} open */

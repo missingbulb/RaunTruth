@@ -22,7 +22,7 @@ import { addTips } from "../base/tips.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
-/** @import { ListedFile } from "../storage/drive.js" */
+/** @import { ListedFile } from "../storage/store_contract.js" */
 /** @import { RemoteStore, StudyManifest, StudyJson } from "./study_contract.js" */
 /** @import { ListedStudy } from "../shell/study_directory.js" */
 /**
@@ -185,7 +185,7 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
       /** @param {string} message */
       const unread = (message) => `Its ${remote.label} folder could not be read: ${message}`;
       const listed = await remote.list(at.id, s.manifest.files.accept).settle("offline.listing", {
-        ok: ({ value }) => value,
+        ok: ({ value }) => /** @type {ListedFile[] | string} */ (value),
         missing: ({ message }) => unread(message),
         denied: ({ message }) => unread(message),
         unknown: ({ message }) => unread(message),
@@ -397,5 +397,5 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", demo: "offline" },
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online", link: { words: "online icon", opens: "#sb-online" }, demo: "offline" },
 ]);

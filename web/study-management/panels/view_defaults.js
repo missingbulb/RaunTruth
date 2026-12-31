@@ -4,7 +4,8 @@
 import { channelRows } from "../../formats/channel_rows.js";
 import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
-import { settle } from "../../base/pacing.js";
+import { after, settle } from "../../base/pacing.js";
+import { work } from "../../base/pending.js";
 import { HEAD, guessFrom, headFacts } from "../../formats/image_guess.js";
 import { AT_ONCE, limiter } from "../../storage/in_flight.js";
 // el is the panel's own element, as in every panel
@@ -42,11 +43,11 @@ export function panel(lent) {
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
   const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
   const guess = /** @type {HTMLButtonElement} */ (el.querySelector("#view-guess")), zrow = /** @type {HTMLElement} */ (el.querySelector("#view-zrow")),
-    pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
+    pixel = /** @type {HTMLElement} */ (el.querySelector("#view-pixel")), differ = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), words = /** @type {HTMLElement} */ (el.querySelector("#view-words")), msg = /** @type {HTMLElement} */ (el.querySelector("#view-msg"));
   // what the images said when they were last asked, for as long as the study is on show
   let /** @type {Guess | null} */ guessed = null;
-  // each channel's block, in their order: its control, and its name and description under it
-  const /** @type {{ block: HTMLElement, control: HTMLElement, fields: HTMLElement }[]} */ blocks = [];
+  // each channel's block, in their order: its control, its name in it, and its description under it
+  const /** @type {{ block: HTMLElement, control: HTMLElement, name: HTMLInputElement, fields: HTMLElement }[]} */ blocks = [];
   const say = refusal(msg);
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
     /** @type {Spacing | null} */ spacing = null;
@@ -62,7 +63,7 @@ export function panel(lent) {
   async function keep(next, said, shown = started, more = {}) {
     const was = { declared, started };
     declared = next; started = shown;
-    const saved = await write({ channels: next, ...more }, said);
+    const saved = await write({ channels: next, ...more }, said, { channels: was.declared, ...(more.spacing ? { spacing } : {}) });
     if (saved) /** @type {SetupStudy} */ (manifest).channels = next; else if (declared === next) ({ declared, started } = was);
     return saved;
   }
@@ -76,40 +77,53 @@ export function panel(lent) {
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
   });
+  // what channel k is called while the study names it nothing: by the colour its row shows
+  const unnamed = (/** @type {number} */ k) => resolve(declared.map((d, j) => (j === k ? { ...d, name: undefined, colour: chans[k].colour } : d)), null, declared.length)[k].name;
+  // a field for what the study says of channel k, saved once entered; emptied, the study says nothing of it
+  /** @param {HTMLInputElement} input @param {number} k @param {"name" | "about"} key @param {(value: string) => void} typed */
+  function field(input, k, key, typed) {
+    const what = key === "name" ? "name" : "description";
+    input.setAttribute("aria-label", `${key === "name" ? "Name" : "Description"} of channel ${k + 1}`);
+    input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
+    // the field on the page, which a later draw may keep in place of this one
+    input.oninput = (e) => typed(/** @type {HTMLInputElement} */ (e.currentTarget).value.trim());
+    // Safari gives Enter to the names a field offers and tells of no change: told here once the key has done its own
+    input.onkeydown = (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      const on = /** @type {HTMLInputElement} */ (e.currentTarget), over = work.begin("a channel's field entered");
+      after(0, () => {
+        if (on.value.trim() !== (declared[k][key] ?? "")) on.dispatchEvent(new Event("change", { bubbles: true }));
+        over();
+      });
+    };
+    input.onchange = async (e) => {
+      const on = /** @type {HTMLInputElement} */ (e.currentTarget), value = on.value.trim(), was = declared[k][key] ?? "";
+      if (value === was) { on.value = was; typed(was); return; }
+      const next = declared.map((d, j) => (j === k ? { ...d, [key]: value || undefined } : d));
+      if (!(await keep(next, `Saved the channel ${what} to the study.`))) { on.value = was; typed(was); }
+    };
+  }
   /** @param {number} k */
-  const fieldsOf = (k) => {
-    const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
-    const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
-    name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
-    if (guessed?.words.length) name.setAttribute("list", "view-words");
-    name.placeholder = "Name"; about.placeholder = "Description";
-    for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
-      input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
-      // the field on the page, which a later draw may keep in place of this one
-      input.oninput = (e) => tell(k, { [key]: /** @type {HTMLInputElement} */ (e.currentTarget).value.trim() });
-      input.onchange = async (e) => {
-        const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
-        if (value === was || (key === "name" && !value)) { field.value = was; tell(k); return; }
-        const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) { field.value = was; tell(k); }
-      };
-    }
-    return [name, about];
-  };
-  // channel k's control naming and describing it as the study says, or as typed so far
-  /** @param {number} k @param {StudyChannel} [typed] */
-  function tell(k, typed = {}) {
-    const { name, about } = resolve(declared.map((d, j) => (j === k ? { ...d, ...typed } : d)), null, declared.length)[k];
-    if (chans[k].name === name && chans[k].about === about) return;
-    Object.assign(chans[k], { name, about });
-    row(k);
+  function aboutOf(k) {
+    const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", placeholder: "Description", autocomplete: "off" });
+    field(about, k, "about", (value) => { if (chans[k].about !== value) { chans[k].about = value; row(k); } });
+    return about;
   }
   // the rows, drawn again when a channel is coloured by depth or not, its colour picker then a palette picker
   const rows = () => chans.forEach((_, k) => row(k));
   /** @param {number} k */
   function row(k) {
-    const { control } = blocks[k];
-    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
+    const { control, name } = blocks[k], held = document.activeElement === name ? [name.selectionStart, name.selectionEnd] : null;
+    channelRows({ host: control, channels: [chans[k]], first: k, el: el_, idPrefix: "view-", withRow: depth.withRow,
+      onChange: () => { name.placeholder = unnamed(k); flush(); },
+      naming: (c, _, renamed) => {
+        field(name, k, "name", (value) => { c.name = value || unnamed(k); renamed(c.name); });
+        name.placeholder = unnamed(k);
+        if (guessed?.words.length) name.setAttribute("list", "view-words"); else name.removeAttribute("list");
+        return name;
+      } });
+    // the row is made anew around the field a person may be typing in
+    if (held) { name.focus(); name.setSelectionRange(held[0], held[1]); }
     for (const i of control.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
   }
   // a block for each channel, those there kept
@@ -117,8 +131,9 @@ export function panel(lent) {
     while (blocks.length > chans.length) blocks.pop()?.block.remove();
     while (blocks.length < chans.length) {
       const control = el_("div", { className: "view-control" }), fields = el_("div", { className: "set-row view-field" }), block = el_("div", { className: "view-channel" });
+      const name = Object.assign(document.createElement("input"), { type: "text", className: "view-name", autocomplete: "off" });
       block.append(control, fields); host.append(block);
-      blocks.push({ block, control, fields });
+      blocks.push({ block, control, name, fields });
     }
   }
   function draw() {
@@ -126,13 +141,14 @@ export function panel(lent) {
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     layOut();
+    blocks.forEach(({ name }, k) => { if (document.activeElement !== name) name.value = declared[k].name ?? ""; });
     // drawn first, so that a channel's depth the study leaves to the page is started as the palette the row shows
     rows();
     started = asShown();
-    blocks.forEach(({ fields }, k) => redraw(fields, ...fieldsOf(k)));
+    blocks.forEach(({ fields }, k) => { redraw(fields, aboutOf(k)); });
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
-    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll(".view-field input"))]) i.disabled = !editable();
+    for (const i of [step, guess, .../** @type {NodeListOf<HTMLInputElement>} */ (host.querySelectorAll("input[type=text]"))]) i.disabled = !editable();
     say.clear(step);
     drawImages();
   }
@@ -143,17 +159,20 @@ export function panel(lent) {
     const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
     pixel.hidden = !sizes.some((s) => s.um);
     if (pixel.hidden) return;
-    const button = /** @type {HTMLButtonElement} */ (pixel.querySelector("button")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
+    const shown = /** @type {HTMLElement} */ (pixel.querySelector(".sizes")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
     const says = [most.um ? `${most.ids.length} ${most.ids.length === 1 ? "image is" : "images are"} ${most.um} µm a pixel` : `${most.ids.length} ${most.ids.length === 1 ? "image gives" : "images give"} no pixel size`,
       ...others.map(({ um, ids }) => `${ids.length} ${um ? `${are(ids.length)} ${um}` : `${ids.length === 1 ? "gives" : "give"} none`}`)].join(", ");
-    button.dataset.help = `${says}.${odd ? ` Click to select the ${odd}.` : ""}`;
-    button.setAttribute("aria-disabled", String(!odd));
-    /** @type {HTMLElement} */ (button.querySelector("i")).style.width = `${(100 * most.ids.length) / all}%`;
-    /** @type {HTMLElement} */ (button.querySelector(".um")).textContent = most.um ? String(most.um) : "?";
+    shown.dataset.help = `${says}.`;
+    differ.hidden = !odd;
+    differ.textContent = odd === 1 ? "1 image differs" : `${odd} images differ`;
+    /** @type {HTMLElement} */ (shown.querySelector("i")).style.width = `${(100 * most.ids.length) / all}%`;
+    /** @type {HTMLElement} */ (shown.querySelector(".um")).textContent = most.um ? String(most.um) : "?";
   }
-  /** @type {HTMLButtonElement} */ (pixel.querySelector("button")).onclick = () => {
+  differ.onclick = () => {
     const ids = (guessed?.sizes ?? []).slice(1).flatMap((s) => s.ids);
-    if (ids.length) images.pick(ids);
+    if (!ids.length) return;
+    images.pick(ids);
+    lent.status(ids.length === 1 ? "Selected the image whose pixel size differs." : `Selected the ${ids.length} images whose pixel size differs.`);
   };
   // the start of each image read, and what the study leaves unset filled in from them, in one write; nothing read is kept
   guess.onclick = () => lent.working(guess, async () => {
@@ -193,7 +212,7 @@ export function panel(lent) {
     say.clear(step);
     if (!text ? !spacing : um === spacing?.um) return;
     const next = text ? { um, by: account.email() } : null;
-    const saved = await write({ spacing: next }, "Saved the z-distance to the study.");
+    const saved = await write({ spacing: next }, "Saved the z-distance to the study.", { spacing });
     if (!saved) { step.value = spacing ? String(spacing.um) : ""; return; }
     spacing = /** @type {SetupStudy} */ (manifest).spacing = next;
   };

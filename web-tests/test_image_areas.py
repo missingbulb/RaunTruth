@@ -35,7 +35,7 @@ def test_a_first_area_creates_the_file_beside_the_image_with_its_outline_who_mar
 
 def test_a_second_area_is_added_to_what_the_file_holds_read_afresh(out):
     a = out['save']['added']
-    assert a['calls'] == ['named', 'text'] and a['writes'] == [['replace', NAME]]
+    assert (a['asked'], a['calls']) == (['named', 'text'], 2) and a['writes'] == [['replace', NAME]]
     assert [x['outline'] for x in a['body']['damaged']] == [SQ] and a['body']['interest'] == [{'outline': BIG, 'by': 'bob@acme.example', 'at': '2026-12-17T10:01:00.000Z'}]
     assert a['outlines'] == {'damaged': [SQ], 'interest': [BIG]}
 
@@ -89,3 +89,8 @@ def test_opening_an_image_costs_one_look_up_and_a_download_only_where_it_has_a_f
     assert c['one'] == {'calls': ['named', 'text'], 'outlines': {'damaged': [SQ], 'interest': []}}
     assert c['again'] == {'calls': ['named'], 'outlines': {'damaged': [SQ], 'interest': []}}
     assert c['changed'] == {'calls': ['named', 'text'], 'outlines': {'damaged': [SQ, TRI], 'interest': []}}
+
+
+def test_areas_the_person_never_saw_are_not_taken_off_and_a_damaged_file_is_not_written_over(out):
+    """req/shell/data/areas-file"""
+    assert out['unseen'] == {'left': {'damaged': [TRI], 'interest': []}, 'refused': True, 'writes': [], 'untouched': True}

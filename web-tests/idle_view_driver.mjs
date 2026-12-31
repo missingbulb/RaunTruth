@@ -12,7 +12,7 @@ const w = await testWorld({ answers, studies });
 const studyFile = held();
 w.studies.holdsStudy("teststudy", () => studyFile.hold());
 // TestStudy opening from this computer and from Drive, as the Image Viewer does
-w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "store"] } }));
 const tagger = w.tagger("teststudy");
 // Drive answers nothing until the test lets it
 const driveAnswers = held();

@@ -61,7 +61,7 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-11-29 (`req/shell/image/edits`): the model is corrected in edit mode alone. In view mode
   the right-click menu on a vessel or a point offers none of the edits below, only the look from the side at a
   junction; a click on a faded vessel opens nothing, its A and D approve and decline nothing, and a right-drag connects
-  nothing. Test: `studies/vascular/web-tests/test_vessel_menu_page.py`. What follows holds in edit mode.
+  nothing. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`. What follows holds in edit mode.
 
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
@@ -82,7 +82,8 @@ owner's decisions on the stacks and the vessel model, are
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
   history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key (`mv-model:`) are
-  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_gt_actions_page.py`). A tip dropped where
+  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_tagging_saga.py`).
+  A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
   and the model's knots and set widths are amber, and green is the colour furthest from every palette and every mark
@@ -90,7 +91,7 @@ owner's decisions on the stacks and the vessel model, are
   shown while an action is pointed at, is told from them by its shape. A file keeps its point and
   segment ids, so a model read again counts on from its largest.
   Test: `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_page.py`,
-  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`, `studies/vascular/web-tests/test_model_js.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`, `studies/vascular/web-tests/test_model_js.py`.
   </details>
 
 - `req/vascular/model/damaged` The model leaves the damaged areas out of its measurements, and the scorer out of the score.
@@ -217,10 +218,10 @@ owner's decisions on the stacks and the vessel model, are
   reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
   format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
-  `studies/vascular/web-tests/test_vessel_tasks_page.py`, `web-tests/test_every_study_actions.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`, `web-tests/test_every_study_actions.py`.
 
   Its GT actions say `MODEL_ONLY_VIEW` (`req/shell/study/model-schema`, owner, 2026-12-08): a model shown read-only is
-  handed no work. Test: `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  handed no work. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`,
   `studies/vascular/web-tests/test_vessel_hints_page.py`.
   </details>
 
@@ -307,7 +308,7 @@ owner's decisions on the stacks and the vessel model, are
   the first Execute (owner, 2026-11-07). Test:
   `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python
   importing in Pyodide) and
-  `web-tests/test_algorithm_choice_page.py`, `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
+  `web-tests/test_algorithm_choice_page.py`, `studies/vascular/web-tests/test_vessel_tagging_saga.py` (the page).
 
   Changed by the owner on 2026-11-30 (`req/shell/analysis/start`): Start makes the study's empty model, the stack with
   no vessel, and none where the stack records no µm per pixel, which only a run can give it.
@@ -356,7 +357,7 @@ owner's decisions on the stacks and the vessel model, are
   over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
   it; the viewer never shows it. Where what follows says the low-confidence vessels show
   faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
-  `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+  `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
   by depth, is coloured along each vessel by its depth there, in the colours the stack's own signal takes at that depth,
@@ -374,9 +375,9 @@ owner's decisions on the stacks and the vessel model, are
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
   the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
   viewer frames as it comes to show, and No markings hides them. Side by side in 2D is the 2D viewer's, and a drag pans
-  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key 5. Where what
+  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key E. Where what
   follows says the grey picture, it reads so. **Tentative**: Model (1) in 2D shows the widths alone over black. Test:
-  `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
   the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
@@ -420,7 +421,8 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, the shell's key 4 shows the whole stack while held, and its row clicked keeps it (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
+  Analysis Tasks is open, the shell's key T shows the whole stack while held, and its row clicked keeps it
+  (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
   Changed by the owner on 2026-11-29: 1 was the shell's Model, which hid the model and its glyphs to show the stack
   alone, and the model alone was the Show menu's Model alone, with no key. Changed by the owner the same day, correcting
@@ -431,7 +433,7 @@ owner's decisions on the stacks and the vessel model, are
   showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
   (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
   what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/web-tests/test_model_page.py`,
-  `studies/vascular/web-tests/test_vessel_keys_page.py`, `web-tests/test_image_layers_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`, `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/vascular/model/width-growth` A vessel's width grows along it no faster than half a µm of radius per µm, a tip's too.
@@ -558,8 +560,12 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/web-tests/test_model_js.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, U says can't tell,
+  Space does the step; − + and ⌫ step the chosen point's width.
   <details>
+
+  Changed by the owner on 2026-12-30: can't tell is on **U**; Q until then, which the shell took for Model
+  (`req/shell/image/keys`).
 
   Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): there is no vessel chosen apart from the
   width card's, so − + and ⌫ are the card's buttons alone, on its chosen point or every point of its vessel.
@@ -578,7 +584,8 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-15, one scheme for every study's ground-truth tasks, the keys read by their place on the
   keyboard so they work in any layout: F gives the verdict the box offers first, J the other. In the four steps of
   `req/vascular/truth/tasks` (owner, 2026-11-28): F is Keep, Junction or Agree, and J is Reject, They cross or Not a
-  vessel; Q is Can't tell, on a junction or a width; − and + make the vessel's width 0.25 µm narrower or wider and ⌫
+  vessel; U is Can't tell, on a junction or a width; − and + make the vessel's width 0.25 µm narrower or wider
+  and ⌫
   puts the algorithm's back; `,` and `.` step the slices in the Missed step; Space is the step's own button, Nothing
   else missing or Tile done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
   Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`). A key
@@ -588,7 +595,7 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-11-16, they are the study's declared actions (`req/shell/image/keys`), each button
   showing its key and the image's keys legend listing each while it acts, its button shown and on, filled blue while
   the key is held; the number keys show the views as anywhere (`req/vascular/model/view`). Test:
-  `studies/vascular/web-tests/test_vessel_keys_page.py`, `web-tests/test_keys_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`, `web-tests/test_keys_page.py`.
   </details>
 
 - `req/vascular/truth/marks` While tagging, the current area is framed and its item marked; nothing done is cut out of the stack.
@@ -598,7 +605,7 @@ owner's decisions on the stacks and the vessel model, are
   the whole-image view, switched by the Show menu's Cut out what is done): the owner no longer needs it, so the stack
   is always whole and the Show menu has no such row. The current area is framed on the whole image, and the current
   junction is drawn white over a dark rim, which reads over any signal. Test:
-  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
@@ -648,7 +655,7 @@ owner's decisions on the stacks and the vessel model, are
   as the junction's Can't tell; and they apply only on the vessel the card asks about, since its width is the card's
   own, as it was measured and stepped there. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
   moves the walk on, as its card does; Tile done on the area open moves to the next. In view mode the menu lists none of
-  them. Each is one GT action. Test: `studies/vascular/web-tests/test_vessel_menu_page.py`.
+  them. Each is one GT action. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
   </details>
 
 - `req/vascular/truth/order` The areas come one after another, all of an area's work before the next.
@@ -660,7 +667,7 @@ owner's decisions on the stacks and the vessel model, are
   box (from one area for the whole field to 10 × 10, 4 × 4 at first; the shell's Areas menu since 2026-11-19,
   `req/shell/ground-truth/areas`), since a bigger area is sometimes the better one to judge
   whole; an area done stays done in every area it covers whatever is chosen after. Test:
-  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
   </details>
 
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
@@ -677,7 +684,7 @@ owner's decisions on the stacks and the vessel model, are
 
   Changed by the owner on 2026-12-08: no area open is a place of its own while annotating, as a finished model opens:
   the whole stack in view, the model edited there as anywhere. A click on the current area in the minimap leaves it for
-  there, another click on any area opens that one. Test: `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+  there, another click on any area opens that one. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): only the open area's
   row is listed, the bar keeping a part per area, and the area's four tasks at its head are the shell's steps. Where
@@ -738,14 +745,16 @@ owner's decisions on the stacks and the vessel model, are
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
   1 shows the model alone and 2, the shell's No markings, hides the lines over the stack (owner, 2026-11-29,
-  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 4 (5 until the owner's renumbering of 2026-11-29) leaves the area for the whole stack while held, its row clicked keeping it, and let go returns to the
+  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key T (4 until the
+  owner's change of 2026-12-30) leaves the area for the whole stack while held, its row clicked keeping it, and
+  let go returns to the
   area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
   the step `missed`, its `slices_seen` and `seconds`. In a file from the three steps, an area counts done where its
   `lines`, `missed` and `junctions` boxes all cover it. The file keeps the boxes of the areas done alone, each read back
   as an area done (`req/vascular/model/ground-truth`). Test:
-  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
   </details>
 
 - `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
@@ -773,7 +782,7 @@ owner's decisions on the stacks and the vessel model, are
   point's width, the other rim mirroring it, in 0.25 µm steps; clicking a dot chooses that point. − and + step the chosen
   point's width, with no point chosen every point of the vessel, and ⌫ puts it at its half-height width, measured across
   the vessel at that point. The card keeps one per vessel, without the vessel straightened or the brightness across it:
-  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (Q) records
+  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (U) records
   that on each of its points. Each change is one `set-width` GT action naming its points; a vessel from a junction to a
   junction with no point of its own is named by its segments, and the action adds the point at its middle. The grey widths view draws the rims through the points' widths and has
   no lens. Where what follows says a vessel's one width, the card's straightened vessel or profile, or a rim dragged, this
@@ -787,7 +796,7 @@ owner's decisions on the stacks and the vessel model, are
   ⌫ puts it at its half-height width, and the right-click menu's width items give their answers
   (`req/vascular/truth/menu`). Each change is one `set-width` GT action, as the card records it (`nudge`, or `measured`
   at half height), one row of Edit History. The width card stays the Vessels task's guide, and its own vessel is set
-  by the card as below; no width change needs it. Test: `studies/vascular/web-tests/test_vessel_steps_page.py`.
+  by the card as below; no width change needs it. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Set by the owner on 2026-11-28: every vessel gets a card (`req/vascular/truth/tasks`), replacing the area's widths
   step of 2026-11-16, whose "These widths look right" recorded every width nobody touched as looked at. The card shows
@@ -799,13 +808,14 @@ owner's decisions on the stacks and the vessel model, are
   the algorithm's. The main view draws the vessel whole, with its two rims at the width the buttons record; dragging either rim moves
   both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
-  drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
+  drew; Can't tell (U) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
   point's `width` in the model is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
   from it) or `unclear`, `um` on the first two; a vessel nobody said anything of has none, which never reads as
   agreement. The file (`req/vascular/model/ground-truth`) keeps `{um, how}` of a `measured` or `nudge` width, and of a
   `walls` width a file may carry; `unclear` and the day are the history's. The algorithm's `r` stays as it wrote it. **Tentative**: the edge convention,
-  half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28). Test: `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+  half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28).
+  Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
 
   Set by the owner on 2026-11-30 (`req/shell/image/views-2d`): its widths step opens flat, through `shell.views`, the
-  keys held still applying over it. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  keys held still applying over it. Test: `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
   </details>

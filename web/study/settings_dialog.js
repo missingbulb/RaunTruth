@@ -1,9 +1,11 @@
 // The Settings dialog (req/shell/account/settings): every setting that follows the user, each with a control, saved together. It knows the
-// settings only as the groups the shell hands it, [{title, fields?, link?, folds?}], each under its heading: its fields, then a link
+// settings only as the groups the shell hands it, [{id?, title, fields?, sample?, link?, folds?}], each under its heading: its fields, then a
+// sample ({node, draw(value)}: what its fields look like, drawn again as they change, value(key) what the dialog says now), then a link
 // ({id, label, open()}: closes Settings and opens what it names), then its folds ({id, title, action, clears, fields}), each folded shut under
 // a line with its title, how many it holds and its action ("all": clears every tick, "device": forgets at once); fields are
 // {key, label, kind, ...}, kind one of
 //   choice     options [[value, label]], fallback: a select;           toggle  on, off, fallback, label: a checkbox;
+//   range      min, max, step, fallback, words(v): a slider, its exact figure in its hover help;
 //   remembered value(v): its words, absent when nothing is kept: a tick, cleared to forget it;
 //   set        [string], name(entry): a tick per entry, cleared to drop it; list  [object], name(entry): the same;
 //   device     entries(): [{key, label, size}], other keys the browser keeps: a tick each, cleared to forget it on Save;
@@ -19,13 +21,14 @@ import { redrawHTML } from "../base/redrawn.js";
  * @typedef {{ key: string, label: string, raw?: boolean }} FieldBase
  * @typedef {FieldBase & { kind: "choice", fallback: string, options: [value: string, label: string][] }} ChoiceField
  * @typedef {FieldBase & { kind: "toggle", on: Settable, off: Settable, fallback: Settable }} ToggleField
+ * @typedef {FieldBase & { kind: "range", min: number, max: number, step: number, fallback: number, words(v: number): string }} RangeField
  * @typedef {FieldBase & { kind: "remembered", value(v: unknown): string | null }} RememberedField
  * @typedef {FieldBase & { kind: "set", name(entry: string): string }} SetField
  * @typedef {FieldBase & { kind: "list", name(entry: { readonly [key: string]: unknown }): string }} ListField
  * @typedef {FieldBase & { kind: "device", entries(): { key: string, label: string, size: string }[] }} DeviceField
- * @typedef {ChoiceField | ToggleField | RememberedField | SetField | ListField | DeviceField} SettingField
+ * @typedef {ChoiceField | ToggleField | RangeField | RememberedField | SetField | ListField | DeviceField} SettingField
  * @typedef {{ id: string, title: string, action: string, clears: "all" | "device", fields: SettingField[] }} SettingFold
- * @typedef {{ title: string, fields?: SettingField[], link?: { id: string, label: string, open(): void }, folds?: SettingFold[] }} SettingGroup
+ * @typedef {{ id?: string, title: string, fields?: SettingField[], sample?: { node: HTMLElement, draw(value: (key: string) => unknown): void }, link?: { id: string, label: string, open(): void }, folds?: SettingFold[] }} SettingGroup
  */
 
 /**
@@ -54,6 +57,10 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
       return html`<div class="setting"><span class="name">${f.label}</span><div class="control"><select ${attrs({ name: f.key })} aria-label="${f.label}">${f.options.map(([o, l]) => html`<option value="${o}" ${attrs({ selected: o === now })}>${l}</option>`)}</select></div></div>`;
     }
     if (f.kind === "toggle") return html`<div class="setting">${box(f.key, "", f.label, (v === undefined ? f.fallback : v) === f.on)}</div>`;
+    if (f.kind === "range") {
+      const now = typeof v === "number" ? Math.min(f.max, Math.max(f.min, v)) : f.fallback;
+      return html`<div class="setting"><span class="name">${f.label}</span><div class="control"><input type="range" ${attrs({ name: f.key, min: f.min, max: f.max, step: f.step })} value="${now}" aria-label="${f.label}" aria-valuetext="${f.words(now)}" data-help="${f.words(now)}"></div></div>`;
+    }
     return ticks(f);
   }
   // what the page remembers: a tick for each, cleared to forget it; an entry holds what the user named or opened, so is
@@ -74,7 +81,7 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
       items.length ? html`<button type="button" class="link" data-log="fold.${f.id}.clear" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
   }
   /** @param {SettingGroup} g */
-  const group = (g) => html`<div class="settings-group"><h3>${g.title}</h3>${(g.fields ?? []).map(row)}${
+  const group = (g) => html`<div class="settings-group" ${attrs({ "data-group": g.id ?? null })}><h3>${g.title}</h3>${(g.fields ?? []).map(row)}${g.sample ? html`<div class="setting-sample"></div>` : ""}${
     g.link ? html`<div class="setting"><button type="button" class="link" data-log="${g.link.id}" data-settings-link="${g.link.id}">${g.link.label}</button></div>` : ""}${(g.folds ?? []).map(fold)}</div>`;
 
   // what the dialog now says each field holds, as the browser would keep it: null to forget it
@@ -86,8 +93,9 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
     const inputs = [.../** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(f.key)}"]`))];
     const keep = (/** @type {unknown} */ v) => /** @type {string} */ (f.raw ? v : JSON.stringify(v));
     // a setting never set and left as it shows stays unset
-    const chosen = (/** @type {Settable} */ v) => (v === "" || (get(f.key) === null && v === (/** @type {ChoiceField | ToggleField} */ (f)).fallback) ? null : keep(v));
+    const chosen = (/** @type {Settable} */ v) => (v === "" || (get(f.key) === null && v === (/** @type {ChoiceField | ToggleField | RangeField} */ (f)).fallback) ? null : keep(v));
     if (f.kind === "choice") return chosen(inputs[0].value);
+    if (f.kind === "range") return chosen(Number(inputs[0].value));
     if (f.kind === "toggle") return chosen(inputs[0].checked ? f.on : f.off);
     if (!inputs.length) return get(f.key);
     if (f.kind === "remembered") return inputs[0].checked ? get(f.key) : null;
@@ -108,10 +116,23 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
     dialog.close();
     saved();
   };
+  // a group's sample, following its controls as they change, each slider's words with it
+  /** @param {SettingGroup} g */
+  function sampled(g) {
+    const part = /** @type {HTMLElement} */ (dialog.querySelector(`[data-group="${g.id}"]`)), { node, draw: show } = /** @type {NonNullable<SettingGroup["sample"]>} */ (g.sample);
+    const input = (/** @type {string} */ key) => /** @type {HTMLInputElement} */ (part.querySelector(`[name="${key}"]`));
+    const follow = () => {
+      for (const f of g.fields ?? []) if (f.kind === "range") { const i = input(f.key), says = f.words(Number(i.value)); i.dataset.help = says; i.setAttribute("aria-valuetext", says); }
+      show((key) => { const i = input(key); return i.type === "range" ? Number(i.value) : i.value; });
+    };
+    /** @type {HTMLElement} */ (part.querySelector(".setting-sample")).replaceChildren(node);
+    part.oninput = follow; follow();
+  }
   // a fold's action: clears its ticks, for Save; the device's forgets them at once, with no Save, and says so
   function draw() {
     const all = groups(), folds = all.flatMap((g) => g.folds ?? []);
     redrawHTML($("#settings-list"), html`${all.map(group)}`);
+    for (const g of all) if (g.sample) sampled(g);
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-settings-link]"))) b.onclick = () => {
       dialog.close();
       /** @type {NonNullable<SettingGroup["link"]>} */ (all.find((g) => g.link?.id === b.dataset.settingsLink)?.link).open();

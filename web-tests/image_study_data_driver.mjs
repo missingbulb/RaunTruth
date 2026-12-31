@@ -285,12 +285,40 @@ b = await box(page);
 check(areasFile("acme.png")?.interest.length === 0 && areasFile("acme.png").damaged.length === 1 && b.interest.count === "(0)" && b.drawn.interest === 0 && b.interest.greyed && studyWrites() === w0,
   "yes empties it in the areas file", { areas: areasFile("acme.png"), b });
 check(!/damaged|interest/.test(JSON.stringify([record(), entry()])), "and neither acme.png's tags record nor its index entry holds an area", { record: record(), entry: entry() });
+// an area marked on another device since this page read them: clearing the kind takes off those shown here, and shows that one
+{
+  const file = w.driveFiles().find((f) => f.parent === DATA && f.name === areasName("acme.png")), doc = areasFile("acme.png");
+  const theirs = { outline: square(50, 50, 60, 60), by: OTHER, at: "2026-12-02T10:00:00.000Z" };
+  w.rewriteFile(file, JSON.stringify({ ...doc, damaged: [...doc.damaged, theirs] }));
+  await covering(page, "areas.save", "id", "edited", async () => {
+    await answered(page, true, () => page.click("#areas-damaged-clear"));
+    await idle(page);
+    return () => JSON.stringify(areasFile("acme.png").damaged) === JSON.stringify([theirs]);
+  });
+  b = await box(page);
+  check(JSON.stringify(areasFile("acme.png").damaged) === JSON.stringify([theirs]) && b.damaged.count === "(1)", "an area marked elsewhere meanwhile is not cleared with those shown here, and shows", { areas: areasFile("acme.png").damaged, count: b.damaged.count });
+  if (b.damaged.clear) await answered(page, true, () => page.click("#areas-damaged-clear"));
+  check(areasFile("acme.png").damaged.length === 0, "cleared again, once shown, it goes too", areasFile("acme.png").damaged);
+  await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
+}
 
 // req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
 // taken off the image again
 const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
 const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status"),
   whole: await page.getAttribute("#status", "data-help"), fix: await look(page, () => { const b = $("#status-fix"); return b.checkVisibility() ? b.textContent : null; }) });
+// tagged on another device since this page read the image's tags: a tag added here joins that one, and shows it
+{
+  const was = record().tags;
+  root.annotatedElsewhere(ACME, { tags: [...was, "theirs"] });
+  await covering(page, "images.save", "copy", "edited", async () => { await addTag("Ours"); return () => record().tags.includes("theirs") && record().tags.includes("ours"); });
+  check(record().tags.includes("theirs") && record().tags.includes("ours") && entry().tags.includes("theirs") && (await box(page)).edited.some((t) => t.tag === "theirs"),
+    "a tag added on another device meanwhile stays as one is added here, and shows", { record: record(), entry: entry() });
+  root.annotatedElsewhere(ACME, { tags: [...record().tags, "theirs-2"] });
+  await answered(page, true, () => untag("ours"));
+  check(record().tags.includes("theirs-2") && !record().tags.includes("ours"), "and as one is taken off here", record());
+  root.annotatedElsewhere(ACME, { tags: was });
+}
 const name = settings.name;
 await covering(page, "images.save", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await addTag("Lost one"); });
 let gone = await lost("lost-one");
@@ -334,10 +362,12 @@ await deviceOf(page).close();
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
 const index = () => w.driveFile(JSON.parse(settings.bytes.toString()).index_file);
+const unlost = record().tags;
 w.trashFile(index()); await addTag("Lost four");
 gone = await lost("lost-four");
 check(!gone.shown && gone.said === "Not saved: the file was deleted" && /bin/.test(gone.whole), "a tag added once the index file is in Drive's bin says the file was deleted", gone);
-w.restoreFile(index());
+// the binned file took the write; brought back, it is as it was before it
+w.restoreFile(index()); root.annotatedElsewhere(ACME, { tags: unlost });
 w.driveFails(() => true);
 await expecting(/50\d|fetch|ERR_/i, () => addTag("Lost five"), { maybe: true });
 w.driveFails(null);

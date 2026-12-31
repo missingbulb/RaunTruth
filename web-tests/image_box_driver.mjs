@@ -126,7 +126,7 @@ await mustHold(bar.last && !bar.inImage && !bar.right, "Save is the last task, n
 // edit mode, which Start now enters, leaves the Image box folded: opened as a person opens it
 if (await look(page, () => $("#image-box").classList.contains("folded"))) await page.click("#image-box");
 const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour,
-  help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
+  help: r.querySelector(".help")?.dataset.help || "", words: r.querySelector(".ch-name").textContent, levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
 await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
@@ -154,8 +154,8 @@ const line = await page.$eval("#channels .channel:nth-child(1)", (r) => {
       return { wide: b.width > b.height, thick: parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) >= 3 }; })() };
 });
 await mustHold(line.h <= 24 && Math.max(...line.mids) - Math.min(...line.mids) <= 4 && line.order.every(Boolean), "the row is one line: checkbox, name, slider, then the colour picker", line);
-await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a swatch wider than tall in a thick frame", line.frame);
-// its swatch is shaded on the diagonal: lighter at the top left, darker at the bottom right, the colour at the centre
+await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a button wider than tall, framed around its colour", line.frame);
+// its colour is flat, with an arrow right of it saying it opens
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#808080"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 // the pointer off the row, so no control's help is drawn over the swatch (req/shell/help)
 await page.mouse.move(0, 0); await idle(page);
@@ -164,9 +164,10 @@ const shade = await look(page, async (b64) => {
   const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
   const c = new OffscreenCanvas(im.width, im.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const at = (fx, fy) => g.getImageData(Math.round(fx * (im.width - 1)), Math.round(fy * (im.height - 1)), 1, 1).data[0];
-  return { topLeft: at(0.3, 0.3), centre: at(0.5, 0.5), bottomRight: at(0.7, 0.7) };
+  const right = Array.from({ length: 12 }, (_, k) => at(0.7 + k * 0.02, 0.5));
+  return { colour: [at(0.2, 0.3), at(0.35, 0.5), at(0.5, 0.7)], arrow: Math.max(...right) - Math.min(...right) };
 }, swatch.toString("base64"));
-await mustHold(shade.topLeft > shade.centre + 4 && shade.bottomRight < shade.centre - 4 && Math.abs(shade.centre - 128) <= 8, "its colour is shaded on the diagonal, the channel's colour at the centre", shade);
+await mustHold(shade.colour.every((v) => Math.abs(v - 128) <= 2) && shade.arrow > 20, "its colour is flat, the channel's own, with an arrow beside it", shade);
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#ffffff"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 // the slider's track sits in the middle of the row, its points on it
 const mids = await page.$eval("#channels .channel:nth-child(1) .levels", (l) => { const b = l.getBoundingClientRect(), t = getComputedStyle(l, "::before");
@@ -206,7 +207,17 @@ await loadImage(three);
 await title();
 ch = await rows();
 await mustHold(ch.map((r) => r.name).join() === "Grey,Nuclei,Blue" && ch.map((r) => r.colour).join() === "#ffffff,#ff00ff,#0000ff", "the study names its channel; the file the next; red, green and blue the rest", ch);
-await mustHold(ch[0].file.includes("Ch1"), "the file's own name for a channel the study names shows beside it", ch[0]);
+await mustHold(ch[0].words === "Grey?", "a channel the study names shows that name alone, the file's own not beside it", ch[0]);
+const channelsLine = await look(page, () => [...document.querySelectorAll("#file-info dt")].find((d) => d.textContent === "Channels")?.nextElementSibling.textContent);
+const roomy = await look(page, () => {
+  const box = $("#file-box"), more = $("#file-more"), was = [box.open, more.open];
+  box.open = more.open = true;
+  const value = [...more.querySelectorAll("dd")].find((d) => d.textContent === "seventeen"), got = value && { value: value.offsetWidth, list: value.parentElement.offsetWidth };
+  [box.open, more.open] = was;
+  return got;
+});
+await mustHold(roomy && roomy.value >= 0.4 * roomy.list, "a long name leaves the values beside it room to read (req/shell/image/file-info)", roomy);
+await mustHold(/^3: Ch1, Nuclei/.test(channelsLine), "the image's properties say what the file calls each channel", channelsLine);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
@@ -215,7 +226,7 @@ const shared = await look(page, async () => {
   const { el } = await import(new URL("base/dom.js", document.baseURI).href);
   const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
   const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
-    fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
+    black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
     on: r.querySelector("input[type=checkbox]").checked }));
   const channels = said.map((c) => ({ ...c, depth: null, base: { black: c.black, white: c.white } }));
   const host = document.createElement("div"); document.body.append(host);

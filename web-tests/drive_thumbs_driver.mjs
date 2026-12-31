@@ -1,5 +1,5 @@
 // Drives the Open Image dialog (web/) in headless Chromium against the Drive fake, TestStudy indexing
-// N images, with a stand-in driveThumbs set whose thumbnail for row k is k + 1 pixels wide,
+// N images, with a stand-in thumbs set whose thumbnail for row k is k + 1 pixels wide,
 // so a thumbnail in the wrong row shows. Checks req/shell/drive/dialog: thumbnails are fetched for the rows in view and the next
 // 10, each landing in its own row whatever order they arrive in; a fast scroll skips the rows passed over; closing stops the fetches and reopening shows those already fetched at once
 // and fetches what the rows in view still lack.
@@ -25,7 +25,7 @@ const IMAGES = [];
 
 const w = await testWorld({ serves: { "/studies/teststudy/thumbs/index.json": () => JSON.stringify(IMAGES.map((f) => f.id)) } }), { origin } = w;
 // TestStudy with ready-made thumbnails, opening the TIFFs its folder holds
-w.studies.edit("teststudy", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
+w.studies.edit("teststudy", (m) => ({ ...m, thumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
 // TestStudy's own folder, which its dialog lists, and a device remembering its link
 const teststudy = w.studyFolder("teststudy");
 const device = w.visitorWithLink(teststudy), ctx = await device.context();
@@ -99,9 +99,19 @@ const quiet = async () => {
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
+  // this opening's listing: opened again, the dialog still holds the last one's rows, and empties them before it lists
+  await page.evaluate((n) => {
+    const list = $("#remote-list"), rows = () => list.querySelectorAll(".item").length;
+    let emptied = !rows();
+    window.listed = false;
+    new MutationObserver((changes, seen) => {
+      emptied ||= changes.some((c) => c.removedNodes.length);
+      if (emptied && rows() === n) { seen.disconnect(); window.listed = true; }
+    }).observe(list, { childList: true, subtree: true });
+  }, N + 1);
   // the thumbnails held, the page is left working: the click does not wait for it
   await pressDrive(unsettled(page));
-  await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N + 1, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => window.listed, null, { timeout: STEP }));
   check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N + 1), "the dialog lists every image");
 };
 

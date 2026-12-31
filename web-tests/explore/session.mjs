@@ -9,7 +9,7 @@
 //       --steps actions on the page it takes no more:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page zoom N                                 the part of the last screenshot round N, at two device pixels to a CSS pixel
-//   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
+//   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]...] [--file png] [--confirm]
 //                  [--right | --double] [--by 80,0] [--holding Shift]
 //       --right and --double a right-click and a double-click; --by drags an edge so many pixels across and down;
 //       --holding a key held down through the action
@@ -66,7 +66,7 @@ function parse(argv) {
     if (!a.startsWith("--")) { words.push(a); continue; }
     const k = a.slice(2);
     if (lone.has(k)) flags[k] = true;
-    else if (k === "plant") (flags.plant ||= []).push(argv[++i]);
+    else if (k === "plant" || k === "to") (flags[k] ||= []).push(argv[++i]);
     else flags[k] = argv[++i];
   }
   return { flags, words };
@@ -79,6 +79,15 @@ const sheet = (job) => {
   if (r.status !== 0) console.error("no picture: " + r.stderr.trim().split("\n").at(-1));
   return r.status === 0;
 };
+// a picture drawn while the session goes on: whether it was made
+const drawn = (job) => new Promise((ok) => {
+  const p = spawn("python3", [path.join(HERE, "sheet.py")], { stdio: ["pipe", "ignore", "pipe"] });
+  let said = "";
+  p.stderr.on("data", (d) => { said += d; });
+  p.on("error", (e) => { console.error("no picture: " + e.message); ok(false); });
+  p.on("close", (code) => { if (code !== 0) console.error("no picture: " + said.trim().split("\n").at(-1)); ok(code === 0); });
+  p.stdin.end(JSON.stringify(job));
+});
 
 // ---------- what a person sees of each control ----------
 
@@ -261,6 +270,8 @@ async function serve(flags) {
   let taken = 0;
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
+  // the contact sheet of the step just taken, while it is drawn: whether it could be
+  let sheetMade = null;
   const wait = () => { ready = new Promise((ok) => { isReady = ok; }); };
   wait();
   let chosen = [];
@@ -336,12 +347,13 @@ async function serve(flags) {
       const distinct = h.frames.filter((f, k) => k === 0 || f.data !== h.frames[k - 1].data);
       const picked = distinct.length <= SHEET ? distinct : Array.from({ length: SHEET }, (_, k) => distinct[Math.round(k * (distinct.length - 1) / (SHEET - 1))]);
       let sheetFile = null;
+      sheetMade = null;
       if (picked.length > 1) {
         const dir = path.join(seenDir, `step-${String(current.i + 1).padStart(3, "0")}-frames`);
         fs.mkdirSync(dir, { recursive: true });
         const files = picked.map((f, k) => { const file = path.join(dir, `${String(k).padStart(2, "0")}.jpg`); fs.writeFileSync(file, Buffer.from(f.data, "base64")); return { file, ms: f.ms }; });
         sheetFile = path.join(seenDir, `step-${String(current.i + 1).padStart(3, "0")}-motion.png`);
-        if (!sheet({ sheet: { frames: files, out: sheetFile } })) sheetFile = null;
+        sheetMade = drawn({ sheet: { frames: files, out: sheetFile } });
       }
       const count = (names) => [...names.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map())].map(([n, k]) => (k > 1 ? `${n} ×${k}` : n)).join(", ");
       current.happened = { ms: h.took, changedFor: distinct.length > 1 ? distinct.at(-1).ms : 0, frames: distinct.length, sheet: sheetFile,
@@ -369,7 +381,7 @@ async function serve(flags) {
     // the sharp one is kept for a closer look and for whoever judges what was seen: a model pays by the pixel for each picture
     const sharp = path.join(seenDir, `look-${id}-sharp.png`);
     await page.screenshot({ path: sharp });
-    sheet({ halved: { image: sharp, out: shot } });
+    await page.screenshot({ path: shot, scale: "css" });
     const hasMarks = marks && sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x, y: d.y, w: d.w, h: d.h })) } });
     const dialog = now.modal && await page.evaluate((key) => {
       const d = document.querySelector(key);
@@ -409,6 +421,8 @@ async function serve(flags) {
     wait();
     give(action);
     await finished;
+    const after = await see({ marks: false });
+    if (sheetMade && !(await sheetMade)) current.happened.sheet = null;
     const h = current.happened, lines = [`Done: ${did}.${onPage && limit < Infinity ? ` Action ${taken} of ${limit}.` : ""}`];
     if (h.error) lines.push("The page did not take it: what you aimed at did not answer (it may be covered, gone or not usable).");
     lines.push(`The page was still again after ${h.ms} ms.` + (h.frames > 1 ? ` The screen went on changing for about ${h.changedFor} ms: its ${h.frames} frames, in order, are in ${h.sheet || "(no picture could be made)"}`
@@ -425,7 +439,6 @@ async function serve(flags) {
       else lines.push(`A new browser tab opened (${p}) and was closed again for this session.`);
     }
     for (const d of h.dialogs) lines.push(`The browser itself asked or said: ${d} (answered ${action.confirm ? "OK" : "Cancel"}).`);
-    const after = await see({ marks: false });
     current.after = { shot: after.shot, numbered: after.marked, listing: after.text };
     lines.push("", "Now say whether that is what you expected:  saw --as-expected yes|partly|no \"<what happened, in your words>\"", "", "--- the page now ---", after.text);
     return { code: 0, text: lines.join("\n") };
@@ -494,9 +507,9 @@ async function serve(flags) {
         return step({ ...base, kind: "select", value: c.value }, `chose "${c.label}" in ${called(x.d)}`, flags.expect);
       }
       if (kinds[0] === "canvas") {
-        const at = point(flags.at ?? "0.5,0.5"), to = flags.to ? point(flags.to) : null;
-        if (!at || (flags.to && !to)) return refuse("a place on the picture is two numbers from 0 to 1, across then down: --at 0.3,0.6");
-        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}) }, (to ? `dragged on the picture from ${at} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
+        const at = point(flags.at ?? "0.5,0.5"), places = (flags.to ?? []).map(point), to = places.at(-1), through = places.slice(0, -1);
+        if (!at || places.some((p) => !p)) return refuse("a place on the picture is two numbers from 0 to 1, across then down: --at 0.3,0.6");
+        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}), ...(through.length ? { through } : {}) }, (to ? `dragged on the picture from ${at}${through.map((p) => ` through ${p}`).join("")} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
       }
       if (kinds[0] === "file") return step({ ...base, kind: "file" }, `gave ${called(x.d)} ${SAMPLES[base.file]}`, flags.expect);
       return step({ ...base, kind: "click" }, `pressed ${called(x.d)}${holding}`, flags.expect);

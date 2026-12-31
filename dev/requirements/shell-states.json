@@ -229,9 +229,18 @@
                         {"name": "Selector's face", "select": "#image-pick", "req": "req/shell/load/selector"}
                       ]
                     },
-                    {"name": "This computer", "select": "#load-main", "control": true, "req": "req/shell/load/from",
+                    {"name": "Ways to load", "select": "#load-from", "req": "req/shell/load/from",
                       "rule": [
                         {"when": {"fromComputer": [false]}, "is": "hidden"}
+                      ],
+                      "children": [
+                        {"name": "Drop-down arrow", "select": "#load-more", "req": "req/shell/load/from"}
+                      ]
+                    },
+                    {"name": "Load button", "select": "#load-main", "control": true, "req": "req/shell/load/button",
+                      "unwalked": "shown only in a study opening from this computer alone, which no path has",
+                      "rule": [
+                        {"is": "hidden"}
                       ]
                     },
                     {"name": "Google Drive button", "select": "#load-remote", "control": true, "req": "req/shell/load/selector"}
@@ -468,15 +477,6 @@
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
               ]
             },
-            {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
-              "rule": [
-                {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d"},
-                {"when": {"stack": [false]}, "is": "hidden"}
-              ],
-              "children": [
-                {"name": "Reset view to top", "select": "#v3-reset", "made": "by the 3D view, once a stack opens", "control": true, "req": "req/shell/viewer-3d"}
-              ]
-            },
             {"name": "Zoom out", "select": "#zoom-out", "control": true, "req": "req/shell/image/minimap",
               "rule": [
                 {"when": {"image": ["none"]}, "is": "disabled"}
@@ -494,8 +494,7 @@
                 {"is": "hidden"}
               ],
               "children": [
-                {"name": "Hint's words", "select": "#image-hint-text", "req": "req/shell/image/screen-layers"},
-                {"name": "Hint's Esc", "select": "#image-hint-esc", "control": true, "req": "req/shell/image/screen-layers"}
+                {"name": "Hint's words", "select": "#image-hint-text", "req": "req/shell/image/screen-layers"}
               ]
             },
             {"name": "Own mask warning", "select": "#mask-warning", "req": "req/shell/data/area-of-interest", "steady": "shows only while the summary counts a mask the viewer drew, which no path draws",
@@ -627,6 +626,17 @@
                         {"when": {"makesTruth": [false]}, "is": "hidden"},
                         {"when": {"walksAreas": [false]}, "is": "hidden"},
                         {"is": "shown", "about": "only while the walk has an area open, which the states do not say (approved by the owner on 2026-12-20)"}
+                      ]
+                    },
+                    {"name": "Reset view's key", "select": "#v3-reset-key", "made": "by the 3D view, once a stack opens", "control": true, "req": "req/shell/viewer-3d",
+                      "rule": [
+                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d"},
+                        {"when": {"stack": [false]}, "is": "hidden"}
+                      ]
+                    },
+                    {"name": "Esc's key", "select": "#esc-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/drag/hint", "steady": "shows only while a drag or a gesture is under way, which no path does",
+                      "rule": [
+                        {"is": "hidden"}
                       ]
                     },
                     {"name": "Panning", "select": "#v3-pan", "made": "by the 3D view, once a stack opens", "control": true, "req": "req/shell/viewer-3d",

@@ -244,3 +244,50 @@ def test_a_settings_file_renamed_in_the_store_is_met_as_changed_and_never_writte
     the file is binned, one is made anew."""
     assert out['renamed'] == {'renamed': 'changed', 'again': 'changed', 'made': 1, 'asked': 3, 'gone': 'ok', 'madeAgain': 2}
     assert out['renamedKept'] == {'renamed': 'changed', 'gone': 'ok'}
+
+
+def test_a_save_that_cannot_read_a_file_of_the_study_writes_nothing_over_it(out):
+    """req/shell/study/one-file: neither a store that failed to give the file nor bytes that are not JSON are an empty study"""
+    cases = out['unreadSave']
+    assert len(cases) == 8, cases
+    for name, r in cases.items():
+        assert (r['failed'], r['writes'], r['untouched']) == ('refused', 0, True), (name, r)
+        stage, tags = ('Develop', ['new']) if name.endswith('image') else ('Review', None)
+        assert r['after'] == ['Kept', stage, ['S1'], 2, 'kept', tags], (name, r)
+
+
+def test_marks_that_could_not_be_read_are_never_said_to_be_none(out):
+    """req/shell/extractions/lock: a model whose lock is unknown is not taken for an unlocked one"""
+    assert out['marksUnread'] == {'down': 'unread', 'downUnvisited': 'unread', 'damaged': 'unread', 'deleted': []}
+
+
+def test_of_two_pages_saving_the_study_neither_loses_what_the_other_saved(out):
+    """req/shell/study/one-file: a folder is added or taken out by itself; a setting changed since the page showed it refuses the
+    whole save, unless the file holds what the save would write; one nobody else changed is saved"""
+    r = out['twoPages']
+    assert r['folders'] == ['B', 'C', 'D'], r
+    assert (r['first'], r['second'], r['unwritten']) == ('ok', 'changed', True), r
+    assert r['doc'] == {'looks': {'cell': {'width': 2}, 'nucleus': {'width': 3}}, 'title': 'Kept'}, r
+    assert (r['agreed'], r['apart'], r['asTheFileHasIt'], r['none']) == ('ok', 'ok', 'ok', 'ok'), r
+    assert r['unseen'] == {'shown': 'unknown', 'title': 'New'}, r
+    assert (r['last']['title'], r['last']['description'], r['last']['spacing']['um']) == ('New', 'First', 1), r
+
+
+def test_a_description_is_saved_only_over_the_one_it_was_written_over(out):
+    """req/shell/study/one-file: one changed since is left, the save refused; the same save made over what the file holds goes in"""
+    r = out['describedTwice']
+    assert r['over'] == {'kind': 'changed', 'edited': True, 'held': {'description': 'theirs', 'tags': ['t']}}, r
+    assert r['again'] == {'kind': 'ok', 'edited': False, 'held': {'description': 'mine', 'tags': ['t']}}, r
+    assert r['agreed'] == {'kind': 'ok', 'edited': False, 'held': {'description': 'mine', 'tags': ['t']}}, r
+
+
+def test_a_new_study_never_writes_over_a_study_file_made_meanwhile(out):
+    """req/shell/study/request-form"""
+    r = out['startedTwice']
+    assert r == {'wrote': False, 'looks': 1, 'untouched': True, 'empty': True, 'emptyLooks': 1}, r
+
+
+def test_a_save_asks_for_the_listing_and_both_files_at_once(out):
+    r = out['readsAtOnce']
+    assert r['same'] == {'asked': ['all', 'text', 'text'], 'reads': 3, 'tags': ['first', 'mine'], 'first': ['first', 'mine']}, r
+    assert (r['moved']['tags'], r['moved']['first']) == (['second', 'mine'], ['first']), r

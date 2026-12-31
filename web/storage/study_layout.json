@@ -9,6 +9,6 @@
   "ring": "web/looks/ring.svg",
   "defaults": {
     "phases": [{"key": "find", "name": "Run algorithm", "action": "run"}, {"key": "review", "name": "Review all items"}],
-    "from": {"rooted": ["drive"], "rootless": ["local", "drive"]}
+    "from": {"rooted": ["store"], "rootless": ["local", "store"]}
   }
 }

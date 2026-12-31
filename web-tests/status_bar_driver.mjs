@@ -640,7 +640,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 {
   const { ctx, page } = await open(null);
   await stageIs(page, null);
-  await shines(page, ["#load-main"]);
+  await shines(page, ["#load-remote"]);
   await page.setInputFiles("#file", image);
   await shines(page, []);
   // switching study in place: its stage and steps come with it, and it starts with no image open

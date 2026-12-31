@@ -48,7 +48,6 @@ export function panel(lent, { section, part, rows: where }) {
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {LookSet} */ set = {}, saving = 0;
   const editable = () => stageAllows("setup-data");
   const box = () => /** @type {HTMLElement} */ (el.querySelector(where));
-  const say = () => refusal(/** @type {HTMLElement} */ (box().querySelector(".looks-msg")));
 
   // the settings file's looks with `key` changed to `to`, nothing kept of it where `to` is empty
   /** @param {string} key @param {{ colour?: string, width?: number }} to */
@@ -59,9 +58,10 @@ export function panel(lent, { section, part, rows: where }) {
   };
   /** @param {LookSet} next @param {string} said */
   async function change(next, said) {
+    const seen = { looks: set };
     set = next;
     saving++;
-    const saved = await write({ looks: next }, said).finally(() => { saving--; });
+    const saved = await write({ looks: next }, said, seen).finally(() => { saving--; });
     if (saved && manifest) manifest.looksSet = next;
     for (const p of panels) p.draw();
   }
@@ -87,7 +87,7 @@ export function panel(lent, { section, part, rows: where }) {
 
   // each picture beside the rows of the looks it draws first; a picture drawing none of the part's is not shown
   function arrange() {
-    const b = box(), msg = /** @type {HTMLElement} */ (b.querySelector(".looks-msg"));
+    const b = box();
     const rows = /** @type {HTMLElement[]} */ ([...b.querySelectorAll(".look-row")]);
     for (const f of b.querySelectorAll(".look-figure")) f.remove();
     const taken = new Set();
@@ -104,7 +104,7 @@ export function panel(lent, { section, part, rows: where }) {
       f.append(pic, its);
       return [f];
     });
-    msg.before(...figures, ...rows.filter((r) => !taken.has(r)));
+    b.append(...figures, ...rows.filter((r) => !taken.has(r)));
   }
 
   // the rows drawn, by key, each with its controls
@@ -116,7 +116,10 @@ export function panel(lent, { section, part, rows: where }) {
     r.dataset.look = l.key;
     const label = Object.assign(document.createElement("label"), { className: "set-label", textContent: l.label });
     const controls = Object.assign(document.createElement("span"), { className: "look-controls" });
-    r.append(label, controls);
+    const msg = Object.assign(document.createElement("p"), { className: "set-msg err", hidden: true });
+    msg.setAttribute("role", "alert");
+    const say = refusal(msg);
+    r.append(label, controls, msg);
     let /** @type {HTMLInputElement | null} */ colour = null, /** @type {HTMLInputElement | null} */ width = null;
     if (l.colour != null) {
       const c = colour = Object.assign(document.createElement("input"), { type: "color", id: `look-${l.key}` });
@@ -134,16 +137,16 @@ export function panel(lent, { section, part, rows: where }) {
       w.oninput = () => { const v = Number(w.value.trim()); if (w.value.trim() && isWidth(v)) preview(`--look-${l.key}-w`, `${v}px`); };
       w.onchange = () => {
         const v = Number(w.value.trim());
-        if (!w.value.trim() || !isWidth(v)) return say().refuse(w, `A width is ${WIDTHS.min} to ${WIDTHS.max}.`);
-        say().clear(w);
+        if (!w.value.trim() || !isWidth(v)) return say.refuse(w, `A width is ${WIDTHS.min} to ${WIDTHS.max}.`);
+        say.clear(w);
         change(changed(l.key, { ...set[l.key], width: v }), `Saved the ${l.label} width to the study.`);
       };
-      controls.append(w);
+      controls.append(Object.assign(document.createElement("label"), { className: "look-width", htmlFor: w.id, textContent: "Width" }), w);
     }
     const reset = Object.assign(document.createElement("button"), { type: "button", className: "link look-reset", textContent: "Reset" });
     reset.dataset.needsNetwork = ""; reset.dataset.log = `look-${l.key}-reset`;
     reset.setAttribute("aria-label", `${l.label}: back to the study's default`);
-    reset.onclick = () => change(changed(l.key, {}), `Saved the ${l.label} default to the study.`);
+    reset.onclick = () => { say.clear(width ?? undefined); change(changed(l.key, {}), `Saved the ${l.label} default to the study.`); };
     controls.append(reset);
     drawn.set(l.key, { colour, width, reset });
     return r;
@@ -158,7 +161,7 @@ export function panel(lent, { section, part, rows: where }) {
       drawn.clear();
       const b = box();
       for (const r of b.querySelectorAll(".look-row")) r.remove();
-      /** @type {HTMLElement} */ (b.querySelector(".looks-msg")).before(...looks.map(row));
+      b.append(...looks.map(row));
       arrange();
     }
     for (const l of looks) {

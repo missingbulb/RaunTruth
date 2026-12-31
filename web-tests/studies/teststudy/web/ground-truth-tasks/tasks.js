@@ -39,7 +39,7 @@ export function mount(shell, { THRESHOLD }) {
     if (body) body.append($("#fx-check"), $("#fx-marks-tools"));
   }, { same: w.shallow });
   // the tiles the study file cuts an image into, where it cuts it (req/shell/ground-truth/area-map,
-  // req/shell/analysis/area-key): their map while tagging, a tile picked framed, which key 4 leaves for the whole image;
+  // req/shell/analysis/area-key): their map while tagging, a tile picked framed, which key T leaves for the whole image;
   // a tile begun once picked, done once the count is checked with it open
   let tile = null;
   const begun = new Set(), done = new Set(), AREAS = shell.tasks.areas;

@@ -1,5 +1,5 @@
 // The page's one way to a study's files and images (req/shell/drive/storage): every read and write goes through here, and only
-// what this layer cannot answer itself goes to the remote store's client, the one file that talks to it. It offers the store's
+// what this layer cannot answer itself goes to the storage system's own client, the one file that talks to it. It offers the store's
 // own interface, so a caller neither knows nor cares where an answer came from. What the store said is kept in memory for the
 // visit, per signed-in user: a reload forgets it, and so do signing in or out and coming back online, as the store may have
 // changed while the page could not ask. A write updates what is kept: the file's new
@@ -9,14 +9,13 @@
 // (kept_images.js: images, previews files) is the layer's too, and so is
 // answering offline from it. The sign-in and the user's own settings file are another provider (account.js), not this layer.
 "use strict";
-import { remote, classify } from "./drive.js";
 import { work } from "../base/pending.js";
 import { Answer, Pending, ok } from "./outcomes.js";
+import { savedBetween } from "./chained_saves.js";
 import { savedImage, keepImage, folderPreviews, keptPreviews } from "./kept_images.js";
 import { isVsiAlone, storedPart } from "../formats/vsi.js";
-import { throttled } from "./drive_throttle.js";
 import { CONNECTION } from "../base/connection.js";
-/** @import { StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk, ReadOutcome } from "./drive.js" */
+/** @import { StoreSystem, StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk, ReadOutcome } from "./store_contract.js" */
 /** @import { AnyOutcome, ValueOf } from "./outcomes.js" */
 /** @import { PreviewsFolder, PreviewsFile } from "./kept_images.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
@@ -42,7 +41,9 @@ import { CONNECTION } from "../base/connection.js";
 // the documents a study keeps in the store, whose contents are kept for the visit: its settings, index, models and summaries
 const DOCUMENT = /\.json$/i;
 
-export const store = (() => {
+// one system's layer: what it keeps is that system's alone (systems.js holds one for each)
+/** @param {StoreSystem} remote */
+export function layer(remote) {
   // what the store answered, by the read that asked; the reads under way, by the same key
   /** @type {Map<string, unknown>} */
   const kept = new Map(), flying = /** @type {Map<string, Promise<unknown>>} */ (new Map());
@@ -106,7 +107,7 @@ export const store = (() => {
     drop((k) => ids.some((id) => holds.get(k)?.has(id) || k.split("\0")[1] === id) || folders.some((f) => k.split("\0")[1] === f));
   };
   /** @param {string} k */
-  const sharing = (k) => /^(permissions|publicly|batch|canWrite|access|accessOf)\0/.test(k);
+  const sharing = (k) => /^(permissions|publicly|readable|canWrite|access|accessOf)\0/.test(k);
   // whether the signed-in user may write each folder a kept write question answered, by id
   const mayWrite = () => {
     /** @type {Map<string, boolean>} */
@@ -130,7 +131,10 @@ export const store = (() => {
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
     publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
     permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
-    batch: (/** @type {readonly string[]} */ calls) => once(key("batch", ...calls), () => remote.batch(calls), { fresh }),
+    // what a file held before, which no one asks but a save checking what came between, so none of it is kept
+    revisions: (/** @type {string} */ id) => remote.revisions(id),
+    revision: (/** @type {string} */ id, /** @type {string} */ revision) => remote.revision(id, revision),
+    readable: (/** @type {readonly string[]} */ ids) => once(key("readable", ...ids), () => remote.readable(ids), { fresh }),
     // a file's contents: a document's kept for the visit, an image's or another file's asked of the store each time, as the
     // device keeps those (kept_images.js); a download under way with no one following its progress is shared
     /**
@@ -198,10 +202,21 @@ export const store = (() => {
       /** @param {string} id */
       ours: (id) => (mine.has(id) ? new Pending(Promise.resolve(new Answer(/** @type {ReadOutcome<boolean>} */ (ok(/** @type {boolean} */ (mine.get(id)))))))
         : after(w.ours(id), (v) => { mine.set(id, v); })),
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [o] */
-      replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
-      /** @param {string} id @param {Record<string, string>} properties */
-      mark: (id, properties) => after(w.mark(id, properties), () => { wrote({ ids: [id] }); }),
+      // onEdited: what the caller did about an edit made elsewhere; the store itself writes over whatever is there. since: how far the
+      // file had come when the caller read it: the answer's between then says whether someone else saved it after that, their save
+      // now under this one among the store's past versions (req/shell/drive/save-check)
+      /**
+       * @param {string} id @param {Blob} blob
+       * @param {{ onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean, since?: import("./store_contract.js").Seen | null }} o
+       * @returns {Pending<import("./store_contract.js").WriteOutcome<import("./store_contract.js").Written & { between?: boolean }>>}
+       */
+      replace: (id, blob, { since, ...o }) => {
+        const name = named(id);
+        /** @type {boolean | undefined} */
+        let between;
+        return after(w.replace(id, blob, o), async (r) => { wrote({ ids: [id] }); await keep(id, name, blob); if (since) between = await savedBetween((f) => remote.revisions(f).orThrow(), id, since, r); })
+          .map((r) => (between === undefined ? r : { ...r, between }));
+      },
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes
       /** @param {string} id */
       share: (id) => after(w.share(id), () => { wrote({ ids: [id] }); drop(sharing); }),
@@ -241,10 +256,10 @@ export const store = (() => {
     begun.delete(id);
     if (early && early.name === name && sha === undefined && !trusted && String(early.path) === String(path)) return early.follow(onStart, onChunk);
     const k = await savedImage(id).then((x) => (x && !alone(x.bytes) ? x : null));
-    if (k && !trusted && sha === undefined && !device.offline() && !throttled()) sha = await cached.checksum(id).orThrow().catch(() => null);
+    if (k && !trusted && sha === undefined && !device.offline() && !remote.wait.on()) sha = await cached.checksum(id).orThrow().catch(() => null);
     if (k && (trusted || device.offline() || (sha && sha === (await hex(storedPart(k.bytes)))))) return { ...k, kept: true };
     if (device.offline()) throw Object.assign(new Error(OFFLINE), { offline: true });
-    if (throttled()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
+    if (remote.wait.on()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
     /** @type {StoreFile | StoreFolderLink} */
     let f;
     try { f = await remote.file(id, name, onStart, onChunk).orThrow(); } catch (e) { if (/** @type {StoreError} */ (e).throttled) device.throttle(); throw e; }
@@ -280,11 +295,11 @@ export const store = (() => {
   // SHA-256, else downloaded and kept; offline, or with no entry to go by (undefined), the copy kept here. null for none.
   /** @param {PreviewsFolder} folder @param {PreviewsFile | null | undefined} file */
   const previews = (folder, file) => work.during(file === undefined || device.offline() ? keptPreviews(folder, device.spacing(), look)
-    : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null), "a folder's previews read");
+    : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), from: remote, throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null), "a folder's previews read");
 
   // an image's open as a read's answer (req/shell/drive/outcomes), counted as the page's work while under way
   /** @param {Promise<StoreImage>} p @returns {Pending<ReadOutcome<StoreImage>>} */
-  const answer = (p) => new Pending(work.during(p.then((v) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (ok(v))), (e) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (classify(e)))), "store image"));
+  const answer = (p) => new Pending(work.during(p.then((v) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (ok(v))), (e) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (remote.classify(e)))), "store image"));
   /** @param {string} id @param {string} [name] @param {ImageOptions} [options] */
   const image = (id, name, options) => answer(opened(id, name, options));
 
@@ -301,4 +316,5 @@ export const store = (() => {
     kept: savedImage,
     previews,
   };
-})();
+}
+/** @typedef {ReturnType<typeof layer>} Store */

@@ -16,7 +16,7 @@
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
 "use strict";
 import { storedPart } from "../formats/vsi.js";
-import { drag, dragging } from "../base/drag.js";
+import { drag, dragging, cancellable, whenCancellable } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { looksOf, looksSheet, lookNow } from "../formats/looks.js";
 import { el, html, attrs, setHTML, nodeOf, fragment, parseDocument, trusted } from "../base/dom.js";
@@ -32,8 +32,10 @@ import { imageMenus } from "./image/image_menus.js";
 import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
-import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
-import { store as remote } from "../storage/storage.js";
+import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
+import { systems } from "../storage/systems.js";
+import { studyStore } from "../storage/study_store.js";
+import { UNDER_WAY } from "../storage/chained_saves.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
@@ -43,6 +45,7 @@ import { STAGES, stageAllows as allows } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
+import { KEYS_CLEARS, KEYS_SIZES, lookOfKeys, sampleKeys } from "./key_caps.js";
 import { offline, APP_ASKED } from "./offline.js";
 import { markOffline, SAYS } from "../shell/offline_mark.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
@@ -74,10 +77,9 @@ import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "../shell/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
-import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR, REMOTE_LINK, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
@@ -95,7 +97,7 @@ import { hostLoad } from "../formats/package_host.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
-/** @import { StoreError, StoreSource, StoreFile } from "../storage/drive.js" */
+/** @import { StoreError, StoreSource, StoreFile } from "../storage/store_contract.js" */
 /** @import { StudyIndex } from "../storage/study_root.js" */
 /**
  * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
@@ -176,6 +178,10 @@ const READY = "Ready. Load an image.";
 // Batch run on the study's own page (req/shell/batch), once the page is built
 /** @type {ReturnType<typeof batchRun> | null} */
 let batch = null;
+/** @type {StudyManifest | null} */
+let manifest = null;
+// the store of the study on show, whichever system it is in
+const remote = studyStore(systems, () => manifest);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog({ page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
 remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
@@ -200,19 +206,21 @@ const PAGE_GB = 1, LOW_GB = 4;
 // browser's own share; measured once as Chrome's private memory for the tab against the readable total (2026-10-07)
 const UNREAD_MB = 190;
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
-const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, words: remote.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, servers: {
+  ...Object.fromEntries(systems.all.map((s) => [s.kind, { name: s.label, words: s.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${s.logo.id}"/></svg>`, own: true }])),
   python: { name: "jsDelivr", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, say: (text, err, more) => status(text, err, more) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
-const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
+const flickers = flicker({ $, why: remote.access.why, readJSON, writeJSON });
 const signIn = account({
+  access: remote.access,
+  tells: (kind, v) => log.add(STORE_CODES[kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
-  watched: (sending) => calls.begin("store", "your settings", { sending }),
+  watched: (server, sending) => calls.begin(server, "your settings", { sending }),
   owed: (what) => work.begin(what),
-  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
+  waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
@@ -227,7 +235,7 @@ const signIn = account({
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
 remote.use(signIn);
-remote.watched((sending, what = "") => calls.begin("store", what, { sending }));
+remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 // Python and its packages coming in, from when its thread starts until it says it is ready or fails
 /** @type {CallEnd | null} */
 let pythonComing = null;
@@ -241,8 +249,7 @@ function pythonLoads(on, failed) {
   else if (pythonComing) { pythonComing(failed ? new Error("Python did not load") : undefined); pythonComing = null; }
 }
 // the remote store's name, words and logo, where the page shows them
-$("#logos").prepend(fragment(remote.logo.symbol, "svg"));
-$("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
+for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"));
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
 const place = studyPlace(remote, () => manifest);
@@ -256,7 +263,7 @@ async function readRoles() {
   const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
   return place.roles().settle("study.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); return value; },
+    ok: ({ value }) => { signIn.learn(name, value); if (value.tagger) work.during(place.finishCutShort(remote.writer(signIn)), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); return { ...last(), failed: true }; },
   });
 }
@@ -273,7 +280,7 @@ const truth = truthTagger({ account: signIn, remote, place,
  * @returns {Json | T}
  */
 function readJSON(key, fallback = /** @type {T} */ ({})) {
-  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) ?? fallback; } catch { return fallback; }
 }
 /**
  * @param {string} key
@@ -331,7 +338,7 @@ function restoreLoaded() {
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
 const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, turning, imageUrl } = imageKeeping({ st, diskBar, get view() { return view; }, get manifest() { return manifest; } });
-let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, /** @type {StudyManifest | null} */ manifest = null, base = "";
+let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 /** @type {string | null} */
 let studyCode = null;
@@ -439,7 +446,7 @@ async function diskBarNow() {
 const showDisk = (/** @type {number} */ n) => showNumber($("#sb-disk"), sizeText(n));
 $("#sb-disk").onclick = () => usage("storage");
 
-const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
+const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
 // ---------- animations: on unless the user turned them off in the CPU tab (motion.js) ----------
 const motion = /** @type {HTMLInputElement} */ ($("#motion"));
 const drawMotion = () => { motion.checked = motionOn(); showMotion(); };
@@ -538,6 +545,7 @@ function showAccess() {
   truth.draw();
   wantList();
   drawAnnotate();
+  idle.redraw();
 }
 // the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
 $("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
@@ -918,7 +926,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -1054,7 +1062,7 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
@@ -1073,18 +1081,22 @@ const OWN_SETTINGS = {
   [LOCAL_RECENT]: "Recent files from this computer",
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
-  [THROTTLE]: `Wait after ${remote.short} downloads were throttled`,
+  [remote.wait.key]: `Wait after ${remote.short} downloads were throttled`,
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
   [MEMORY_TIP]: "Low-memory popup turned off",
   [UPDATE_BUBBLE]: "Popup after updates turned off",
-  [SIGNED_IN]: SIGNED_IN_LABEL,
+  [SIGNED_IN]: `${SIGNED_IN_LABEL}, and ${remote.access.kept}`,
+  [UNDER_WAY]: `Saves to ${remote.label} under way, to finish one that was cut short`,
   [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`,
   [GT_SAVED]: `The images you saved an annotation of in each study`,
   [MOTION]: "Animations turned off",
   [UNLOAD_PYTHON]: "Unload Python after each run",
   [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open",
+  [KEYS_LOOK]: "The look of the keys on the image",
+  [KEYS_SIZE]: "The size of the keys on the image",
+  [KEYS_CLEAR]: "How transparent the keys on the image are",
   [APP_ASKED]: "Asked for the site as an app",
   [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
@@ -1325,6 +1337,8 @@ function deviceSettings() {
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
+const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
+sampleStage.append(sampled);
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   groups: () => [
@@ -1333,6 +1347,11 @@ const settings = settingsDialog({
       { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
       { key: TIPS_OFF, label: "Tips in the empty viewer", kind: "toggle", on: false, off: true, fallback: false },
     ] },
+    { id: "keys", title: "Keys on the image", fields: [
+      { key: KEYS_LOOK, label: "Look", kind: "choice", fallback: "keyboard", options: [["keyboard", "Old keyboard"], ["laptop", "Laptop keyboard"]] },
+      { key: KEYS_SIZE, label: "Size", kind: "range", min: KEYS_SIZES.min, max: KEYS_SIZES.max, step: 5, fallback: KEYS_SIZES.first, words: (v) => `${v}%` },
+      { key: KEYS_CLEAR, label: "Transparency", kind: "range", min: KEYS_CLEARS.min, max: KEYS_CLEARS.max, step: 5, fallback: KEYS_CLEARS.first, words: (v) => `${v}%` },
+    ], sample: { node: sampleStage, draw: (value) => lookOfKeys(sampled, { look: value(KEYS_LOOK), size: value(KEYS_SIZE), clear: value(KEYS_CLEAR) }) } },
     { title: "A slow computer", fields: [
       { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
       { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
@@ -1376,7 +1395,7 @@ function reapply() {
   let t = null;
   try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); idle.redraw();
+  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); showKeysLook(); idle.redraw();
 }
 $("#open-settings").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
@@ -1419,7 +1438,7 @@ const icon = (/** @type {string} */ name, /** @type {string} */ cls = "") => {
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
-const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, failed, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, remote, icon, outline, status, failed, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => { if ("tagging" in patch) menus.framing(framing()); watched?.setByShell(patch); }, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -1570,8 +1589,9 @@ function foldable() {
   });
   unfoldFirst();
 }
-// the words for the project among the empty viewer's tips (req/shell/image/idle)
+// who a study is shared with, and the words for the project, among the empty viewer's tips (req/shell/image/idle)
 addTips([
+  { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, submits models to it or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
@@ -1624,7 +1644,7 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "" }) });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "", store: () => remote.label }) });
 
 const inView = pauseOffscreen();
 
@@ -1641,9 +1661,9 @@ const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME 
 // where a study is switched to
 const addressOf = studyAddress;
 
-const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
+const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
   showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf });
-studyRequest({ $, remote, signIn });
+studyRequest({ $, systems, signIn });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
@@ -1685,6 +1705,8 @@ function swap() {
         history.replaceState(null, "", addressOf(was) + location.hash);
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
+      // a page serves the studies of one storage system: one of another comes in on a page of its own (req/shell/drive/systems)
+      if (!remote.opens(await work.during(read.clone().json().catch(() => null), "the study's own description read"))) return location.reload();
     }
     annotating = false; route = null; resume = null; editBase = null;
     dropImage();
@@ -1727,6 +1749,8 @@ async function mountNow(id, read, address = false) {
   manifest = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+  // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
+  if (!read && remote.study(manifest).root) signIn.neededAtStart();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   // the reads below meet whatever it met themselves
@@ -1984,7 +2008,7 @@ function showBoxes() {
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 let draws3d = true;
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
-const screen = screenLayers($);
+const screen = screenLayers($, () => keys.refresh());
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
   get manifest() { return manifest; }, get view() { return view; } });
 // the summary's mask told to the study as a revision of it
@@ -1996,9 +2020,16 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
+function showKeysLook() { lookOfKeys(legend, { look: readJSON(KEYS_LOOK, null), size: readJSON(KEYS_SIZE, null), clear: readJSON(KEYS_CLEAR, null) }); }
+showKeysLook();
 const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
+// Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
+// is under way hears the key itself, and a click here gives a gesture up
+keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
+  active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
+whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
-const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
+const idle = idleTips({ $, readJSON, writeJSON, noteJSON, store: () => remote.label, has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,
@@ -2015,27 +2046,27 @@ const studyCursor = imageCursor(/** @type {HTMLElement} */ ($("#scroller")));
 keys.states((holds) => studyCursor.paint(holds));
 // the service worker's errors, which it hands to the pages it serves
 navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "log-error") log.error(e.data.error, { src: "sw" }); });
-// the numbered views a viewer offers while the image open carries a model, hidden until it does
+// the views a viewer offers while the image open carries a model, hidden until it does
 const imageOpen = () => !!manifest && !!page.get("image");
-// key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
+// key W, the shell's in every study with a model: Markings, on while what is drawn over the image shows
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
-keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
+keys.add({ id: "markings-key", label: "Markings", title: "Hold W to see the image without the markings while held; click to turn them off or on", keys: ["KeyW"], cap: { row: "views", at: 1 },
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", () => keys.refresh());
-// key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
-// and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; each image opens with
+// key Q, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
+// and on any stack, with a model or without, key E, the stack in 3D or in the 2D viewer; each image opens with
 // neither. The page's imageView and flat are the view on show, which the viewers
 // draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => imageOpen() && !!view?.can3d;
-keys.add({ id: "alone-key", label: "Model", title: "Hold 1 to see the model alone while held; click to keep it", keys: ["Digit1", "Numpad1"],
+keys.add({ id: "alone-key", label: "Model", title: "Hold Q to see the model alone while held; click to keep it", keys: ["KeyQ"], cap: { row: "views", at: 0 },
   kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", /** @type {"down" | "up" | "click"} */ (phase)) });
-// key 3's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
+// key E's cap names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
-keys.add({ id: "swap-key", label: "2D", title: "Hold 3 to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
-  keys: ["Digit3", "Numpad3"], kind: "hold", legend: true, active: in3d,
+keys.add({ id: "swap-key", label: "2D", title: "Hold E to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
+  keys: ["KeyE"], cap: { row: "views", at: 2 }, kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", /** @type {"down" | "up" | "click"} */ (phase)) });
 function drawViews() {
   const swap = $("#swap-key .key-label");
@@ -2044,11 +2075,11 @@ function drawViews() {
 }
 page.watch(["imageView", "flat"], () => { drawViews(); keys.refresh(); });
 page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
-// key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// key T, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
-  keys.add({ id: "area-key", label: "Tile", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
+  keys.add({ id: "area-key", label: "Tile", title: "Hold T to see the whole image while held; click to keep it", keys: ["KeyT"], cap: { row: "views", at: 4 },
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
     handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
@@ -2058,13 +2089,15 @@ const area = (() => {
 })();
 // the view keys' tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 1, title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
-  { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
-  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
-  { n: 4, for: "taggers", title: "The whole image", text: "While you work a tile, hold [4] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
+  { n: 1, title: "The model alone", text: "Hold [Q] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
+  { n: 2, title: "The image bare", text: "Hold [W] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
+  { n: 3, title: "A stack in 3D", text: "On a stack, hold [E] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
+  { n: 4, for: "taggers", title: "The whole image", text: "While you work a tile, hold [T] to see the whole image; let go to come back to your tile.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
   { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
-  { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
-  { n: 9, for: "taggers", title: "Where am I?", text: "Lost inside a tile? Tap [4] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 8, title: "Blink the markings", text: "Tap [W] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
+  { n: 9, for: "taggers", title: "Where am I?", text: "Lost inside a tile? Tap [T] for the whole image, and tap it again to come back.", needs: ["areas", "keyboard"], demo: "whole" },
+  { n: 35, title: "One channel at a time", text: "Hold [1], [2], [3]... to show or hide that channel; let go and it is back. A click on its key keeps it.", needs: ["keyboard"],
+    retires: { keys: ["channel-key-1", "channel-key-2", "channel-key-3", "channel-key-4", "channel-key-5", "channel-key-6", "channel-key-7", "channel-key-8", "channel-key-9"] }, demo: "channel" },
 ]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
@@ -2133,7 +2166,7 @@ const shell = {
   },
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
   imageBrowser,
-  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where
+  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), Esc's key in the keys legend where
   // giveUp is given; hint(null) clears it
   hint: screen.hint,
   // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
@@ -2147,7 +2180,7 @@ const shell = {
   // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
   // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
   views: { get: () => views.get(), set: (v) => views.set(v) },
-  // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // the walk's current area, which key T frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)

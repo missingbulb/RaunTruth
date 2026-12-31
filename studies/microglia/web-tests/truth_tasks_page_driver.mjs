@@ -76,9 +76,9 @@ try {
   const plain = await cursors();
   await press("KeyB");
   const brush = await cursors();
-  await press("KeyE");
+  await press("KeyX");
   const erase = await cursors();
-  await press("KeyE");
+  await press("KeyX");
   const off = await cursors();
   const icon = (c) => /^url\("data:image\/svg\+xml,.+"\) \d+ \d+, crosshair$/.test(c);
   check(plain[0] === "grab" && icon(brush[0]) && brush[1] === brush[0] && icon(erase[0]) && erase[1] === erase[0] && erase[0] !== brush[0]
@@ -129,12 +129,12 @@ try {
   at = await now();
   check(at.cur === "a:3" && at.area === 3, "the walk goes on to the next area not done, the one with no cell to decide", at);
   // the whole image in view while 4 is held, so the click lands on the image outside the framed area
-  await page.keyboard.down("Digit4");
+  await page.keyboard.down("KeyT");
   await idle(page);
   check(await look(page, () => { const r = $("#base").getBoundingClientRect(), s = $("#scroller").getBoundingClientRect(); return r.top >= s.top - 1 && r.left >= s.left - 1; }),
     "4 held shows the whole image");
   await clickAt(150, 10);
-  await page.keyboard.up("Digit4");
+  await page.keyboard.up("KeyT");
   await idle(page);
   check(!(await cells()).some((c) => c.id.startsWith("u")) && (await now()).cur === "a:3", "a click on no cell outside the walk's area adds nothing", await now());
   await clickAt(...MISSED);

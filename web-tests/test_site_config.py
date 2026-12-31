@@ -58,7 +58,7 @@ def test_the_directory_is_written_from_the_study_jsons_alone(tmp_path, monkeypat
     listing = build.studies(root)
     got = {s['id']: s for s in listing}
     assert (got['alpha']['title'], got['alpha']['stage'], got['alpha']['description'], got['alpha']['icon'], got['alpha']['root']) == \
-        ('Alpha (study.json)', 'Develop', 'What alpha is.', 'web/icon.svg', 'ROOTALPHA0001')
+        ('Alpha (study.json)', 'Develop', 'What alpha is.', 'web/icon.svg', 'https://drive.google.com/drive/folders/ROOTALPHA0001')
     assert 'SECRETFILEID' not in json.dumps(listing)
     assert all('settings' not in s for s in listing)
 
@@ -68,7 +68,7 @@ def test_a_rooted_study_without_a_title_is_listed_by_its_id_and_one_without_a_st
     got = {s['id']: s for s in build.studies(drawn_studies(tmp_path))}
     assert (got['beta']['title'], got['beta']['stage']) == ('beta', 'Review') and 'description' not in got['beta']
     assert (got['gamma']['title'], got['gamma']['stage']) == ('Gamma (study.json)', 'Setup')
-    assert got['gamma']['root'] == 'ROOTGAMMA0003'
+    assert got['gamma']['root'] == 'https://drive.google.com/drive/folders/ROOTGAMMA0003'
 
 
 def test_a_study_with_no_root_is_listed_from_its_study_json(tmp_path):

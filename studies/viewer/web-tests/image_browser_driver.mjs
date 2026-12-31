@@ -71,8 +71,8 @@ await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg")
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image opened from the list closes the dialog");
 await idle(page);
 const keyed = await legend(page);
-await check(await page.evaluate(() => !document.querySelector("#empty").checkVisibility()) && keyed.length === 0,
-  "an image open shows no Model and no Markings key: the Image Viewer has no models (req/shell/image/keys)", keyed);
+await check(await page.evaluate(() => !document.querySelector("#empty").checkVisibility()) && keyed.map((r) => r.key).join("") === "123",
+  "an image open shows its channels' keys alone, no Model and no Markings key: the Image Viewer has no models (req/shell/image/keys)", keyed);
 
 // a device no one is signed in on: Drive gives the site's key no folder's parent
 page = await w.device().opens(undefined, { until: "title" });

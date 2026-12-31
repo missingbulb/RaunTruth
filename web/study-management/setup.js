@@ -9,8 +9,9 @@ import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
-import { account, FLICKER_WHY } from "../shell/account.js";
-import { store as remote } from "../storage/storage.js";
+import { account } from "../shell/account.js";
+import { systems } from "../storage/systems.js";
+import { studyStore } from "../storage/study_store.js";
 import { STORE_CODES } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
@@ -39,7 +40,6 @@ import { header, headerPopups } from "../shell/header.js";
 import { helps } from "../base/help.js";
 import { sizeText } from "../base/text.js";
 import { html, fragment } from "../base/dom.js";
-import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
 import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
@@ -72,6 +72,10 @@ const $ = /** @type {Query} */ ((s) => document.querySelector(s));
 const DEFAULT_STUDY = "viewer";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
+/** @type {SetupStudy | null} */
+let manifest = null;
+// the store of the study on show, whichever system it is in
+const remote = studyStore(systems, () => manifest);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog({ page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
 remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
@@ -87,8 +91,8 @@ function status(text, err, more) {
   line(text, !!err, more);
   if (err) log.toldRed(more?.full ?? text);
 }
-const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, words: remote.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, servers: {
+  ...Object.fromEntries(systems.all.map((s) => [s.kind, { name: s.label, words: s.words, logo: html`<svg viewBox="0 0 24 21"><use href="#${s.logo.id}"/></svg>`, own: true }])),
   github: { name: githubLabel, logo: html`<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, setup: true, say: (text, err, more) => status(text, err, more) });
@@ -96,7 +100,7 @@ const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: (
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }
-$("#logos").prepend(fragment(html`${remote.logo.symbol}${githubLogo.symbol}`, "svg"));
+$("#logos").prepend(fragment(html`${systems.all.map((s) => s.logo.symbol)}${githubLogo.symbol}`, "svg"));
 
 // ---------- settings: the user's, as the account keeps them ----------
 /**
@@ -134,13 +138,15 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
-const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
+const flickers = flicker({ $, why: remote.access.why, readJSON, writeJSON });
 const signIn = account({
+  access: remote.access,
+  tells: (kind, v) => log.add(STORE_CODES[kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
-  watched: (sending) => calls.begin("store", "your settings", { sending }),
+  watched: (server, sending) => calls.begin(server, "your settings", { sending }),
   owed: (what) => work.begin(what),
-  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
+  waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
@@ -151,7 +157,7 @@ const signIn = account({
   }),
 });
 remote.use(signIn);
-remote.watched((sending, what = "") => calls.begin("store", what, { sending }));
+remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 
 // ---------- the page's own ways ----------
 headerPopups($);
@@ -182,8 +188,6 @@ $("#notice-ok").onclick = () => { $("#notice").hidden = true; };
 $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out").click(); };
 
 // ---------- the study, and what the store lets this user do in it ----------
-/** @type {SetupStudy | null} */
-let manifest = null;
 const place = studyPlace(remote, () => manifest, { hiddenTags: true });
 // what the store lets the signed-in user write in the study (req/shell/data/roles), read as the study comes in; while the sign-in's
 // token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed; null while unknown
@@ -205,7 +209,7 @@ async function readRoles() {
     ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
   if (slot) $("#setup-note").hidden = false;
   return place.roles().settle("setup.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); return value; },
+    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); if (value.tagger) work.during(place.finishCutShort(sd), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); slot?.failed(error); return { ...last(), failed: true }; },
   });
 }
@@ -266,9 +270,9 @@ const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME 
 // where the switcher takes this page: the other study's setup
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
 const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
-const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
+const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
-studyRequest({ $, remote, signIn });
+studyRequest({ $, systems, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();
@@ -292,6 +296,8 @@ function swap() {
         history.replaceState(null, "", addressOf(was));
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
+      // a page serves the studies of one storage system: one of another comes in on a page of its own (req/shell/drive/systems)
+      if (!remote.opens(await work.during(read.clone().json().catch(() => null), "the study's own description read"))) return location.reload();
     }
     manifest = null; members.left(); $("#notice").hidden = true; $("#tip").hidden = true;
     try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
@@ -327,6 +333,8 @@ async function mountNow(id, read) {
   if (!r.ok) throw new Error(`no study "${id}"`);
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   storeRoles = null;
+  // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
+  if (!read && remote.study(manifest).root) signIn.neededAtStart();
   // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
   // study; the reads below take them only where the root's listing and the settings file name the same
   // (req/shell/study/remembered-reads)
@@ -395,11 +403,12 @@ async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
-remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => remote.wait.begin() });
 /** @type {Lent} */
-const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
+const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
+  settingsMoved: () => settingsMoved(),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
   images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), pick: (ids) => dm.pick(ids) },
@@ -422,7 +431,7 @@ const setup = {
 };
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 // As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
-const members = membersView({ $, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
+const members = membersView({ $, remote, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
 $("#images-members").onclick = () => members.open();
 attach(dm);
 
@@ -433,7 +442,7 @@ attach(sharing);
 
 // the stage (req/setup/promote): promoted and moved back here, and once it is written the page's own stage follows, so that the data and
 // the marks open or close at once and the sharing is checked against what the new stage needs
-stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), calls });
+stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), moved: () => settingsMoved(), calls });
 attach(stage);
 // the results (req/setup/results): the locked models' numbers, read on a press
 /**
@@ -463,6 +472,18 @@ const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent)
   looks_areas: looksPanel(lent, { section: "#areas-looks", part: "areas", rows: "[data-looks=areas]" }),
   looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }) };
 for (const p of Object.values(panels)) attach(p);
+// the settings changed elsewhere since the page read them (req/shell/study/one-file): read afresh, and shown wherever the page shows them
+async function settingsMoved() {
+  const m = manifest;
+  if (!m) return;
+  const now = await readStage({ fresh: true });
+  if (manifest !== m) return;
+  const { study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards } = panels;
+  for (const p of [study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards]) p.mount(m);
+  document.title = `Study Setup · ${m.title}`; $("#title").textContent = m.title;
+  showArticle($, m);
+  setStage(now);
+}
 
 // the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze
 /** @type {Record<string, string>} */

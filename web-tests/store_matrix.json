@@ -1,8 +1,9 @@
 {
   "about": [
     "The store matrix (req/checks/store-matrix, missingbulb/RaunTruth#1639): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes).",
-    "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
-    "Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them."
+    "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, {past} where a save's look at what a file held before (its history, Drive's to a signed-in user alone and saying nothing of the bin), marked past, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
+    "Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them.",
+    "An operation marked saves replaces what a file holds: what it meets where the file was edited elsewhere is by the policy the page's code gives it (web/formats/save_policy.js). Under overrides, the files the owner lets write over another's edit."
   ],
   "held": {
     "id": "the id of a file or folder: an index entry, a previews file, a model, the settings file, a pasted link",
@@ -30,12 +31,12 @@
   "cells": {
     "id": {
       "deleted": { "read": "missing", "write": "missing", "each": "ok", "note": "each item's own status answers inside an ok answer, a missing item among them" },
-      "trashed": { "read": "missing", "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "download": { "silent": "S8", "decision": "unsupported", "says": "a binned file downloaded by an id whose name the page holds answers its bytes: no details read to see the bin" }, "each": "ok", "note": "S5: a read of a file's details meets missing (Q4)", "bare": "ok" },
+      "trashed": { "read": "missing", "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "download": { "silent": "S8", "decision": "unsupported", "says": "a binned file downloaded by an id whose name the page holds answers its bytes: no details read to see the bin" }, "each": "ok", "note": "S5: a read of a file's details meets missing (Q4)", "bare": "ok", "past": "ok" },
       "renamed": { "read": "ok", "write": "ok", "note": "Drive's ids survive a rename or a move" },
       "edited": "ok",
       "unshared": { "read": "missing", "write": "denied", "made": { "silent": "S11", "decision": "unsupported", "says": "Drive keeps an owner's rights: one whose write to a study's folder is taken away still saves to the files and folders their page made there" }, "each": "ok" },
       "token-expired": "absorbed",
-      "signed-out": { "read": "ok", "write": "denied", "note": "a read goes on as anyone, by the site's key" },
+      "signed-out": { "read": "ok", "write": "denied", "past": "denied", "note": "a read goes on as anyone, by the site's key" },
       "offline": "unknown",
       "throttled": { "read": "ok", "download": "unknown", "write": "ok", "note": "Google throttles downloads alone: a file's details still answer" }
     },
@@ -43,7 +44,7 @@
       "deleted": "missing",
       "trashed": "missing",
       "renamed": { "silent": "S6", "decision": "approved", "now": "changed", "says": "a save whose name lookup misses while it holds the id asks the id once and meets changed (Q3, approved 2026-12-16)" },
-      "edited": { "read": "ok", "write": "changed", "screen": { "silent": "S4", "decision": "unsupported", "says": "the screen keeps the copy it read until reloaded; saves meet changed" } },
+      "edited": { "read": "ok", "write": { "refuse": "changed", "reapply": "ok", "rebuild": "ok", "override": "ok" }, "screen": { "silent": "S4", "decision": "unsupported", "says": "the screen keeps the copy it read until reloaded; a save does as its policy says" } },
       "unshared": { "read": "denied", "write": "denied", "made": { "silent": "S11", "decision": "unsupported", "says": "Drive keeps an owner's rights: one whose write to a study's folder is taken away still saves to the files and folders their page made there" } },
       "token-expired": "absorbed",
       "signed-out": "denied",
@@ -97,12 +98,18 @@
     "S10": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "a binned folder lists empty until restored" },
     "S11": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "Drive keeps an owner's rights; the manager can still move or delete those files" }
   },
+  "overrides": {
+    "web/shell/account.js": { "by": "owner", "on": "2026-12-30", "says": "the same person's settings on another device of theirs are written over" },
+    "web/models/truth_folders.js": { "by": "owner", "on": "2026-12-13", "says": "a whole model, at the word of the person asked, never merged (req/shell/extractions/save-safe)" }
+  },
   "operations": {
     "file": { "door": "read", "downloads": true, "holds": ["id"] },
     "guess": { "door": "read", "downloads": true, "holds": ["id"] },
     "guessed": { "door": "read", "downloads": true, "holds": ["id"] },
     "head": { "door": "read", "downloads": true, "holds": ["id"] },
     "checksum": { "door": "read", "holds": ["id"] },
+    "revisions": { "door": "read", "past": true, "holds": ["id"] },
+    "revision": { "door": "read", "downloads": true, "past": true, "holds": ["id"] },
     "name": { "door": "read", "holds": ["id"] },
     "parent": { "door": "read", "holds": ["id"] },
     "names": { "door": "read", "holds": ["id"], "each": true },
@@ -111,8 +118,8 @@
     "list": { "door": "read", "holds": ["listing", "id"] },
     "all": { "door": "read", "holds": ["listing", "id"] },
     "named": { "door": "read", "holds": ["listing", "id"] },
-    "batched": { "door": "read", "holds": ["listing", "id"], "each": true },
-    "batch": { "door": "read", "holds": ["listing", "id"], "each": true },
+    "namedIn": { "door": "read", "holds": ["listing", "id"], "each": true },
+    "readable": { "door": "read", "holds": ["listing", "id"], "each": true },
     "permissions": { "door": "read", "holds": ["listing", "id"] },
     "publicly": { "door": "read", "holds": ["verdict"] },
     "canWrite": { "door": "read", "holds": ["verdict"] },
@@ -121,8 +128,7 @@
     "ours": { "door": "read", "gates": true, "holds": ["verdict"] },
     "create": { "door": "write", "holds": ["id"] },
     "folder": { "door": "write", "holds": ["id"] },
-    "replace": { "door": "write", "made": true, "holds": ["id", "copy"] },
-    "mark": { "door": "write", "made": true, "holds": ["id"] },
+    "replace": { "door": "write", "saves": true, "made": true, "holds": ["id", "copy"] },
     "share": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "unshare": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "trash": { "door": "write", "made": true, "bare": true, "holds": ["id"] }
@@ -135,14 +141,14 @@
     "readTags": { "door": "read", "holds": ["listing", "id"] },
     "readMarksNow": { "door": "read", "holds": ["listing", "id"] },
     "startStudy": { "door": "write", "holds": ["copy"] },
-    "setStudy": { "door": "write", "holds": ["copy"], "made": true },
-    "setFolders": { "door": "write", "holds": ["copy"], "made": true },
-    "writeMarks": { "door": "write", "holds": ["copy"], "made": true },
-    "writeStudyData": { "door": "write", "holds": ["copy"], "made": true },
-    "writeTags": { "door": "write", "holds": ["copy"], "made": true },
-    "writeImage": { "door": "write", "holds": ["copy"], "made": true },
-    "writeRequested": { "door": "write", "holds": ["copy"], "made": true },
-    "writeIndex": { "door": "write", "holds": ["copy"], "made": true },
-    "saveAreas": { "door": "write", "holds": ["id"] }
+    "setStudy": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "setFolders": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeMarks": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeStudyData": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeTags": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeImage": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeRequested": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "writeIndex": { "door": "write", "saves": true, "holds": ["copy"], "made": true },
+    "saveAreas": { "door": "write", "saves": true, "holds": ["id"] }
   }
 }

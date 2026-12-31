@@ -98,7 +98,7 @@
    "analysisBox": 11,
    "summaryBox": 7,
    "toolbar": 6,
-   "imageView": 11,
+   "imageView": 12,
    "status": 3
   },
   "changes": {
@@ -165,7 +165,7 @@
    "analysisBox": 15,
    "summaryBox": 9,
    "toolbar": 6,
-   "imageView": 13,
+   "imageView": 14,
    "status": 4
   },
   "changes": {
@@ -342,7 +342,7 @@
    "title": 1,
    "studyMenu": 5,
    "userMenu": 2,
-   "stage": 6,
+   "stage": 5,
    "rail": 3,
    "folders": 3,
    "note": 3,

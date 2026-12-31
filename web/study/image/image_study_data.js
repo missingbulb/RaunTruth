@@ -12,11 +12,13 @@
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
 import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../storage/image_areas.js";
+import { reapply } from "../../formats/save_policy.js";
 import { repeated } from "../../formats/image_names.js";
-import { parseTag, addTag, effective } from "../../formats/tags.js";
+import { parseTag, addTag } from "../../formats/tags.js";
+import { ownTags, retag } from "../../formats/tag_edits.js";
 import { put, redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
-/** @import { ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
+/** @import { ImageRecord, IndexImage, StudySettings, studyPlace } from "../../storage/study_root.js" */
 /** @import { AreasChange, AreasDoc } from "../../storage/image_areas.js" */
 /** @import { Account } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
@@ -55,7 +57,7 @@ import { addTips } from "../../base/tips.js";
  */
 /**
  * one change of the image's record
- * @typedef {{ id: string, line: string, said?: string, show: () => void, undo: () => void,
+ * @typedef {{ id: string, line: string, said?: string, show: () => void, undo: () => void, saved: (now: StudySettings) => void,
  *   change: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} RecordChange
  */
 /** @type {() => ImageAreas} */
@@ -160,20 +162,22 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   };
 
   // one change of the image's tags written to the study file and its index: change(record) as it is to be, entry(entry, was,
-  // now) its index entry; shown at once, put back where the write fails
-  const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, line, said }) => {
+  // now) its index entry; shown at once, put back where the write fails, and as the
+  // file then holds it once it is in
+  const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, saved, line, said }) => {
     show();
     try {
       // a refusal fails the save, as said below and on the status bar
       // kept away: missing: a save makes the study's settings file anew where it is gone
-      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
-        ok: () => {},
+      const now = await calls.saving("store", line, () => writeImage({ onEdited: reapply("the one tag put on or taken off"), reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
+        ok: ({ value }) => value,
         missing: ({ error }) => { throw error; },
         denied: ({ error }) => { throw error; },
         changed: ({ error }) => { throw error; },
         unknown: ({ error }) => { throw error; },
       }));
       place.forgetIndex();
+      if (of === id) saved(now);
     } catch (e) {
       // why is on the status line already
       if (of === id) undo();
@@ -211,7 +215,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     const run = work.counting("the image's areas saved", async () => {
       try {
         // a refusal fails the save, as said below and on the status bar
-        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+        const r = await calls.saving("store", line, () => saveAreas({ onEdited: reapply("the one area marked, or those the person saw taken off"), reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
           image: { name: where.name, sha256: where.sha }, names: where.names, change }).settle("areas.save", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; },
@@ -251,7 +255,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   function clearAreas(k) {
     if (!mayMark() || !areas[k].length || !ask(ASK[k])) return;
     log.add("areas.remove", k);
-    writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, without(k), REMOVED[k]);
+    writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, without(k, areas[k]), REMOVED[k]);
   }
   for (const k of KINDS) {
     $(`#areas-${k}-mark`).onclick = () => markArea(k);
@@ -259,20 +263,23 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   }
 
   // ---------- the tags ----------
-  // the image's tags in the study once its own are next: those its folders give it kept, its own over them
-  /** @type {(tags: readonly string[], was: readonly string[], now: string[]) => string[]} */
-  const retag = (tags, was, now) => effective(now, [tags.filter((t) => !was.includes(t))]);
+  // edit: the one tag put on or taken off, made of the tags shown and again of those the save finds, which another device may have changed
   /**
-   * @param {string[]} next
+   * @param {(tags: string[]) => string[]} edit
    * @param {string} line
    */
-  function writeTags(next, line) {
-    const id = /** @type {string} */ (of), was = /** @type {string[]} */ (own), shown = page.get("tags"), before = shown?.of === id ? shown.tags : [];
-    save({ id, line,
+  function writeTags(edit, line) {
+    const id = /** @type {string} */ (of), was = /** @type {string[]} */ (own), next = edit(was), shown = page.get("tags"), before = shown?.of === id ? shown.tags : [];
+    const { own: change, entry } = ownTags(edit);
+    save({ id, line, change, entry,
       show: () => { own = next; page.set({ tags: { of: id, tags: retag(before, was, next) } }); },
       undo: () => { own = was; page.set({ tags: { of: id, tags: before } }); },
-      change: (r) => ({ ...r, tags: next }),
-      entry: (e, w, now) => ({ ...e, tags: retag(e.tags || [], w.tags || [], now.tags || []) }) });
+      saved: (now) => {
+        // a later change shows already
+        if (own !== next) return;
+        own = now.tags.images[id]?.tags ?? [];
+        page.set({ tags: { of: id, tags: now.index?.images.find((i) => i.id === id)?.tags ?? retag(before, was, own) } });
+      } });
   }
   function tag() {
     if (!may() || own == null) return;
@@ -280,13 +287,13 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     if (got.error) return status(got.error, true);
     /** @type {HTMLInputElement} */ ($("#file-tags-add")).value = "";
     log.add("tag.add");
-    writeTags(addTag(own, /** @type {string} */ (got.tag)), `Saved the tag ${got.tag} to the study.`);
+    writeTags((tags) => addTag(tags, /** @type {string} */ (got.tag)), `Saved the tag ${got.tag} to the study.`);
   }
   /** @param {string} t */
   function untag(t) {
     if (!may() || !own?.includes(t) || !ask(`Remove the tag ${t} from this image?`)) return;
     log.add("tag.remove");
-    writeTags(own.filter((x) => x !== t), "Removed the tag from the study.");
+    writeTags((tags) => tags.filter((x) => x !== t), "Removed the tag from the study.");
   }
   $("#file-tags-go").onclick = tag;
   // the tag field reads as one input: a click on it anywhere but a chip's × goes to its text

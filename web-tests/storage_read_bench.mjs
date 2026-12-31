@@ -14,7 +14,7 @@ const OWNER = "owner@acme.example";
 
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
 const page = (p) => import(pathToFileURL(path.join(REPO, "web", p)).href);
-const { store } = await page("storage/storage.js");
+const { systems } = await page("storage/systems.js"), store = systems.store(systems.all[0]);
 const sr = await page("storage/study_root.js"), tf = await page("models/truth_folders.js"), dir = await page("shell/study_directory.js");
 const { MODEL_FORMAT } = await page("models/model_file.js"), { writeHistory, modelOf } = await page("models/truth_actions.js");
 
@@ -59,8 +59,8 @@ export const SCENARIOS = {
   "the Study Directory's read of every root": (n) => {
     const studies = Array.from({ length: n }, (_, k) => ({ id: `study${n}.${k}`, root: on.folder(`Listed root ${n}.${k}`).public().saysStudy({ title: `Study ${k}`, stage: "Develop" }).id }));
     return async () => {
-      const answers = await store.batched(studies.map((s) => dir.listing(store, s.root))).orThrow();
-      return dir.refreshed({ remote: store, studies, answers, copy: {}, signedIn: true });
+      const answers = await store.namedIn(studies.map((s) => dir.listing(s.root))).orThrow();
+      return dir.refreshed({ remote: store, studies, answers: answers.named, copy: {}, signedIn: true });
     };
   },
 };

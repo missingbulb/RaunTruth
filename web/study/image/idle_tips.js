@@ -12,11 +12,11 @@ import { work } from "../../base/pending.js";
 import { random } from "../../base/random.js";
 import { busy } from "../actions.js";
 import { drawTip } from "./tip_card.js";
+import { ring } from "./tip_ring.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
 
-const RING_MS = 4000;
 // how long Copy link says Copied, or that it could not
 const COPIED_MS = 2000;
 
@@ -30,10 +30,11 @@ const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-$
  *   readJSON: (key: string, fallback?: unknown) => unknown,
  *   writeJSON: (key: string, value: unknown) => void,
  *   noteJSON: (key: string, value: unknown) => void,
+ *   store: () => string,
  *   has: Record<TipNeed, () => boolean>,
  * }} shell
  */
-export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
+export function idleTips({ $, readJSON, writeJSON, noteJSON, store, has }) {
   let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null;
   const closed = () => new Set(/** @type {string[]} */ (readJSON(TIPS, [])));
   const off = () => readJSON(TIPS_OFF, false) === true;
@@ -73,7 +74,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put(card, { hidden: !t });
     if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
-    drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
+    drawTip({ role: $("#idle-tip-for"), n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, { study: study ?? "", store: store() });
     put(/** @type {HTMLInputElement} */ ($("#idle-tip-off")), { checked: isOff });
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-copy"), { hidden: !t.copy });
@@ -99,14 +100,11 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     if (!esc || e.key !== "Escape" || e.defaultPrevented || !$("#idle-tip").checkVisibility({ visibilityProperty: true })) return;
     e.preventDefault(); putAway = true; ticked = false; draw();
   });
-  // Show me: the control rung for a few seconds, nothing darkened
-  let unring = () => {};
+  // Show me: the control rung
   $("#idle-tip-show").onclick = () => {
     const t = shown, target = t?.show && /** @type {HTMLElement | null} */ (document.querySelector(t.show));
     if (!target) return;
-    document.querySelector(".tip-ringed")?.classList.remove("tip-ringed");
-    target.classList.add("tip-ringed"); target.scrollIntoView({ block: "nearest" });
-    unring(); unring = after(RING_MS, () => target.classList.remove("tip-ringed"));
+    ring(target);
   };
   // Copy link: the tip's address on the clipboard, the button saying so a moment
   let uncopy = () => {};

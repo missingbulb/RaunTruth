@@ -1,0 +1,4 @@
+{
+  "home": ["web/shell/google_settings.js"],
+  "idioms": ["appDataFolder", "drive\\.appdata", "rauntruth-settings\\.json"]
+}

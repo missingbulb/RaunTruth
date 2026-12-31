@@ -7,8 +7,7 @@ import type { Account } from "../shell/account.js";
 import type { NetworkCalls } from "../shell/network_calls.js";
 import type { StudyPlace } from "../shell/study_stage.js";
 import type { Action } from "../shell/stages.js";
-import type { store } from "../storage/storage.js";
-import type { throttle } from "../storage/drive_throttle.js";
+import type { Store } from "../storage/storage.js";
 import type { sizeText } from "../base/text.js";
 import type { still } from "../base/motion.js";
 
@@ -26,16 +25,18 @@ export interface Lent {
   status: (text: string, err?: boolean, more?: import("../shell/status_line.js").More) => void;
   /** a failure said on the status line: what failed, and why (req/shell/status-bar/short) */
   failed: (lead: string, e: unknown) => void;
-  remote: typeof store;
+  remote: Store;
   account: Account;
   place: StudyPlace;
   calls: NetworkCalls;
   working: (btn: HTMLButtonElement, action: () => Promise<unknown>) => Promise<void> | undefined;
   sha256: (bytes: BufferSource) => Promise<string>;
-  savedImage: typeof store.kept;
+  savedImage: Store["kept"];
   stageAllows: (action: Action) => boolean;
-  throttle: typeof throttle;
-  folderPreviews: typeof store.previews;
+  throttle: () => void;
+  folderPreviews: Store["previews"];
+  /** the study file's settings changed elsewhere: read afresh, and every panel shows them */
+  settingsMoved: () => Promise<void>;
   foldersChanged: (names: ReadonlyMap<string, string>) => Promise<void> | undefined;
   /** the study's images, as Images & Models lists them */
   images: StudyImages;

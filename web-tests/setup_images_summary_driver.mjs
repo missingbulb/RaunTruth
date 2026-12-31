@@ -16,7 +16,7 @@ const a1 = A.holds(image.png("a1.png", { width: 80, height: 60, seed: 1 })), a2 
 const m1 = A.holds({ name: "a1_model.json", bytes: model("a1.png", 7, [{ id: "m1", x: 10, y: 20 }, { id: "m2", x: 40, y: 30 }]) });
 const m2 = A.holds({ name: "a2_model.json", bytes: model("a2.png", 3, [{ id: "m1", x: 20, y: 15 }]) });
 root.saysStudy({ folders: [A.id] });
-const KINDS = { files: { from: ["drive"], accept: ".png,.json", empty: "Load an image." } };
+const KINDS = { files: { from: ["store"], accept: ".png,.json", empty: "Load an image." } };
 const study = () => JSON.parse(w.driveFiles().find((f) => f.parent === root.id && f.name === "rauntruth-study.json").bytes.toString());
 const summaryFile = () => w.driveFiles().find((f) => f.parent === A.id && f.name === "RaunTruth-models.json");
 const summary = () => JSON.parse(summaryFile().bytes.toString());
@@ -77,9 +77,12 @@ await deviceOf(page).close();
 
 // one model rewritten: that one alone is read
 w.rewriteFile(m2, model("a2.png", 5, [{ id: "m1", x: 20, y: 15 }]));
-const mark = reads(m1, m2);
+const mark = reads(m1, m2), asked = w.driveCalls().length, saved = w.driveWrites().length;
 page = await visit();
 const one = reads(m1, m2);
+const rootReads = w.driveCalls().slice(asked).filter((c) => (c.kind === "list" && c.parent === root.id) || (c.kind === "download" && w.driveFile(c.id)?.parent === root.id)).map((c) => `${c.kind} ${c.id ?? c.parent}`);
+await check(rootReads.length === 3 && new Set(rootReads).size === 3 && w.driveWrites().length === saved + 1,
+  "the summary is written in one write, the study's folder, settings and index read once in the visit and not again for it", { rootReads, writes: w.driveWrites().slice(saved) });
 await check(one[0] === mark[0] && one[1] === mark[1] + 1, "after one model is rewritten, opening reads that one alone", { mark, one });
 await check(summary().images[a2.id].measures.pixels === 5 && (await rows(page))["a2.png"].count === "5", "and its entry is the new one", summary().images[a2.id]);
 await deviceOf(page).close();

@@ -25,6 +25,7 @@ const ANCHORED = {
   "#study-menu > .pop": "#study-menu",
   "#user-menu > .pop": "#user-menu",
   "#image-menu > .pop": "#image-menu",
+  "#load-ways": "#load-from",
   "#analysis-dl-menu": "#analysis-dl",
   "#annotate-load-menu > .pop": "#annotate-load-menu",
   "#algorithm-pop": "#algorithm-help",

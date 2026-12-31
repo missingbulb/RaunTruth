@@ -4,17 +4,23 @@
 #image-foot { position: relative; }
 #image-foot:not(:has(> :not([hidden], input, svg))) { display: none; }
 #load { display: flex; gap: 8px; align-items: stretch; }
-#load:not([data-remote]) > #image-menu, #load:not([data-remote]) > #load-remote, #load[data-remote]:not([data-local]) > #load-main { display: none; }
-/* on the top line: the selector, the computer's button, the remote store's */
-#load[data-remote] > #load-main { order: 2; } #load[data-remote] > #load-remote { order: 3; }
-#load-main .computer-logo { display: none; }
-#load[data-remote] > #load-main .word { display: none; }
-#load[data-remote] > #load-main .computer-logo { display: block; width: 18px; height: 16px; }
+#load:not([data-remote]) > #image-menu, #load:not([data-remote]) > #load-remote, #load:not([data-remote]) > #load-from, #load[data-remote] > #load-main { display: none; }
+/* the store's button, and where the study opens from more than one place the arrow of its drop-down joined to it */
+#load-from { margin-left: -9px; }
+#load:has(> #load-from:not([hidden])) > #load-remote { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#load-from > summary { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 3px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--dim); }
+#load-from > summary:not(.shine)::after { content: none; }
+#load-from > summary svg { fill: currentColor; }
+#load-remote.primary + #load-from > summary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#load-ways { min-width: 0; padding: 4px; gap: 0; }
+#load-ways button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; white-space: nowrap; padding: 6px 10px; }
+#load-ways button svg { width: 18px; height: 16px; flex: none; translate: 0 -.5px; }
+#load-ways button:not(:disabled):hover { background: var(--bg); }
+#load-ways button:disabled { opacity: .45; }
 #load-main { font-weight: 600; padding: 4px 14px; }
 #load.done .primary { background: var(--panel); border-color: var(--accent); color: var(--accent); }
 #load[data-remote] { margin: 0 0 10px; position: relative; }
-#load[data-remote] > #load-main, #load-remote { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none; }
-#load[data-remote] > #load-main.primary { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); color: var(--text); }
+#load-remote { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none; }
 #load-remote .remote-logo { width: 18px; height: 16px; }
 #load-remote.primary { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
 /* the selector looks like the header's study switcher: a face holding the name, a darker caret beside it */
@@ -73,8 +79,8 @@
 #file-box[open] > #file-name::before { transform: rotate(90deg); }
 #file-box.empty > #file-name { cursor: default; pointer-events: none; }
 #file-box.empty > #file-name::before { display: none; }
-#file-info, #file-more-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0 26px; font-size: var(--fs-6); }
-#file-info dt, #file-more-list dt { color: var(--dim); }
+#file-info, #file-more-list { display: grid; grid-template-columns: fit-content(55%) 1fr; gap: 2px 10px; margin: 6px 0 0 26px; font-size: var(--fs-6); }
+#file-info dt, #file-more-list dt { color: var(--dim); overflow-wrap: anywhere; }
 #file-info dd, #file-more-list dd { margin: 0; overflow-wrap: anywhere; }
 #file-more { margin: 6px 0 0 26px; font-size: var(--fs-6); }
 #file-more > summary { color: var(--dim); cursor: pointer; }
@@ -122,8 +128,10 @@
 /* a tip's card over the version history (req/shell/version-history) */
 #tip-dlg .tip-card { margin-bottom: 12px; }
 #idle-tip button { cursor: pointer; }
+#idle-tip-text .link, #tip-dlg-text .link { padding: 0; font: inherit; }
 /* Show me: the control a tip points at, rung for a moment */
 .tip-ringed { outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 20%, transparent); border-radius: var(--r-ctl); }
+#settings-dlg .settings-group.tip-ringed { outline-offset: -2px; box-shadow: none; }
 #image-box:not([data-placed]) #load { visibility: hidden; }
 #stage { position: relative; margin: auto; }
 #base { image-rendering: pixelated; display: block; }

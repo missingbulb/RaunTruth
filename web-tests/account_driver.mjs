@@ -176,9 +176,10 @@ try {
   check(listed.theme === "light" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
     "it lists every setting that follows the user, as this device holds it, a popup never dismissed and Show thumbnails not among them", listed);
   check(JSON.stringify(listed.groups) === JSON.stringify([["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
+    ["Keys on the image", "rauntruth-keys-look,rauntruth-keys-size,rauntruth-keys-clear"],
     ["A slow computer", "rauntruth-motion,rauntruth-unload-python"], ["Little disk space", "rauntruth-drive-autosave,storage"],
     ["Privacy", "Remembered from your work,Kept on this device only"], ["Tips you missed", "Popups and tips you dismissed"]]),
-    "Settings groups what it holds by what a person comes for: looks, a slow computer, little disk space, privacy, tips missed", listed.groups);
+    "Settings groups what it holds by what a person comes for: looks, the keys, a slow computer, little disk space, privacy, tips missed", listed.groups);
   check(listed.folds.map((f) => f.name).join("|") === "Remembered from your work|Kept on this device only|Popups and tips you dismissed" && listed.folds.every((f) => !f.open)
     && listed.folds[2].action === "Show all again" && listed.folds[0].action === "Clear" && /^\d+$/.test(listed.folds[2].count),
     "what the page only remembers is folded shut, each fold with how many it holds and one action", listed.folds);

@@ -11,7 +11,7 @@ import { cards } from "./cards.js";
 /** @import { TruthDoc } from "../model/gt_actions.js" */
 /** @import { Grid, Place, Step, StepType } from "../model/walk.js" */
 /** @import { Frozen, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { StoreSource } from "../../../../web/storage/drive.js" */
+/** @import { StoreSource } from "../../../../web/storage/store_contract.js" */
 /** @import { SetsAnyAttribute } from "../dom_strings.js" */
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";
@@ -143,7 +143,7 @@ export function mount(shell, shared) {
     const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) shell.viewer.focus(c.cx, c.cy);
   }
-  // The area the walk is in, framed on the image. It is the shell's current area, which its key 4 frames or leaves for the
+  // The area the walk is in, framed on the image. It is the shell's current area, which its key T frames or leaves for the
   // whole image (req/shell/analysis/area-key). Annotating starts with it brought into view, filling much of it, and so does
   // the walk going to another area or to an area's check; inside one, the image pans to the node only when it is out
   // of the middle of the view.
@@ -172,7 +172,7 @@ export function mount(shell, shared) {
 
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
   // open item's buttons itself, and the states the keys wait on are told as they change; hiding the NoRs over the
-  // image is the shell's key 2 (req/shell/image/markings-key)
+  // image is the shell's key W (req/shell/image/markings-key)
   w.watch("keys", (s) => ({ tagging: s.ui.tagging, step: !!W.walkOf(s, AREAS).p.cur }), (k) => shell.actions.report(k), { same: w.shallow });
 
   // Submit: how finished the ground truth is, once a finder has run

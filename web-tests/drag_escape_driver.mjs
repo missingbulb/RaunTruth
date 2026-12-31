@@ -7,7 +7,7 @@
 // How it works: past a person's presses and drags, the test counts every Escape the page itself hears, by a listener it
 // adds before the page's own scripts run, after the drag's own wrapper has had its say: that an Escape cancelling a
 // drag reaches nothing else has no other sign on the page.
-import { testWorld, mustHold, look, act } from "./world.mjs";
+import { testWorld, mustHold, look, act, frames } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
@@ -24,23 +24,24 @@ await page.setInputFiles("#file", image);
 await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
 // a press at `from` dragged to `to`, Escape while it is held, then a little more motion and the release
-// and, while it is held, the label at the page's bottom center that says Escape cancels it (req/shell/drag/hint)
-const hint = () => look(page, () => {
-  const el = [...document.querySelectorAll("body *")].find((n) => n.textContent.trim() === "Hit 'esc' to cancel" && !n.children.length);
-  if (!el || !el.checkVisibility()) return null;
-  const b = el.getBoundingClientRect(), bar = $("#statusbar").getBoundingClientRect();
-  return { centered: Math.abs(b.x + b.width / 2 - innerWidth / 2) < 2, above: b.bottom <= bar.top && bar.top - b.bottom < 60, through: getComputedStyle(el).pointerEvents === "none" };
-});
-// a drag that only changes the view shows no label, and Escape cancels it all the same
+// and, while it is held, the Esc key over the keys legend that says Escape cancels it (req/shell/drag/hint), which
+// follows the drag with the next frame
+const hint = () => frames(page).then(() => look(page, () => {
+  const cap = $("#esc-key");
+  if (!cap?.checkVisibility()) return null;
+  const others = [...document.querySelectorAll("#keys-legend .key-chip")].filter((k) => k !== cap && k.checkVisibility()).map((k) => k.getBoundingClientRect().top);
+  return { key: cap.nextElementSibling.textContent, label: cap.textContent.trim(), over: others.every((t) => t >= cap.querySelector(".key-label").getBoundingClientRect().bottom) };
+}));
+// a drag that only changes the view shows no Esc key, and Escape cancels it all the same
 async function escaped(from, to, during, { view = false } = {}) {
   await page.mouse.move(...from); await page.mouse.down();
   await page.mouse.move(...to, { steps: 5 });
   const mid = during ? await during() : null;
   const shown = await hint();
-  if (view) await mustHold(shown === null, "mid-drag, a change of view shows no label", shown);
-  else await mustHold(shown && shown.centered && shown.above && shown.through, "mid-drag, 'Hit 'esc' to cancel' shows at the bottom center, above the status bar", shown);
+  if (view) await mustHold(shown === null, "mid-drag, a change of view shows no Esc key", shown);
+  else await mustHold(shown?.key === "Esc" && shown.label === "Cancel" && shown.over, "mid-drag, the Esc key shows over the other keys", shown);
   await page.keyboard.press("Escape");
-  await mustHold(await hint() === null, "Escape takes the label away");
+  await mustHold(await hint() === null, "Escape takes the Esc key away");
   await page.mouse.move(to[0] + 15, to[1] + 10, { steps: 3 });
   await page.mouse.up();
   return mid;
@@ -88,17 +89,17 @@ await home();
   await mustHold(await width() === before && await stored() === kept, "Escape mid-resize puts the bar back at its width, nothing saved", { before, after: await width() });
 }
 
-// a drag let go, not Escaped, takes the label with it; a click that does not move never shows it
+// a drag let go, not Escaped, takes the Esc key with it; a click that does not move never shows it
 {
   await home();
   await page.click("#ruler-btn");
   const at = await middleOf("#scroller");
   await page.mouse.move(...at); await page.mouse.down();
-  await mustHold(await hint() === null, "a press that has not moved shows no label");
+  await mustHold(await hint() === null, "a press that has not moved shows no Esc key");
   await page.mouse.move(at[0] - 30, at[1] - 20, { steps: 3 });
-  await mustHold(await hint() !== null, "the label shows once the press moves");
+  await mustHold(await hint() !== null, "the Esc key shows once the press moves");
   await page.mouse.up();
-  await mustHold(await hint() === null, "letting go takes the label away");
+  await mustHold(await hint() === null, "letting go takes the Esc key away");
   await page.click("#ruler-btn");
   await home();
 }
