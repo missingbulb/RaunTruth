@@ -4287,7 +4287,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The header's Article link shows from Public, and
   before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
   Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the
-  study's header before the study is Public." (both approved by the owner on 2026-12-18). The tick is written in one
+  study's header before the study is Published." (both approved by the owner on 2026-12-18; "Public" until 2026-12-31). The tick is written in one
   write and the header follows at once; it is closed where the article's field is. The note below that it is not
   built yet no longer holds. What follows is the requirement before it, kept for the record.
 
