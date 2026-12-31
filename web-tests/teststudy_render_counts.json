@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "worktree-agent-a9a72416d1ad5cf2d 408b9cad",
+ "recorded": "claude/study-isolation-1879 b7b203a3",
  "scenarios": {
   "drag": {
    "10x": {
@@ -22,6 +22,7 @@
       "model-edit-layer/ring": 1,
       "model-edit-layer/tools": 0,
       "sandbox/runtime": 1,
+      "stack/selected": 0,
       "summary-box/counts": 0,
       "summary-box/truth": 0
      },
@@ -56,6 +57,7 @@
       "model-edit-layer/ring": 11,
       "model-edit-layer/tools": 0,
       "sandbox/runtime": 11,
+      "stack/selected": 1,
       "summary-box/counts": 0,
       "summary-box/truth": 0
      },
@@ -92,6 +94,7 @@
       "model-edit-layer/ring": 1,
       "model-edit-layer/tools": 0,
       "sandbox/runtime": 1,
+      "stack/selected": 0,
       "summary-box/counts": 0,
       "summary-box/truth": 0
      },
@@ -126,6 +129,7 @@
       "model-edit-layer/ring": 11,
       "model-edit-layer/tools": 0,
       "sandbox/runtime": 11,
+      "stack/selected": 1,
       "summary-box/counts": 0,
       "summary-box/truth": 0
      },
@@ -164,6 +168,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 0,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -198,6 +203,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 0,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -235,6 +241,7 @@
      "model-edit-layer/ring": 4,
      "model-edit-layer/tools": 4,
      "sandbox/runtime": 8,
+     "stack/selected": 4,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -274,6 +281,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 0,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -308,6 +316,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 0,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -345,6 +354,7 @@
      "model-edit-layer/ring": 1,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 1,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -379,6 +389,7 @@
      "model-edit-layer/ring": 1,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 1,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -416,6 +427,7 @@
      "model-edit-layer/ring": 9,
      "model-edit-layer/tools": 9,
      "sandbox/runtime": 14,
+     "stack/selected": 9,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -450,6 +462,7 @@
      "model-edit-layer/ring": 9,
      "model-edit-layer/tools": 9,
      "sandbox/runtime": 14,
+     "stack/selected": 9,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -487,6 +500,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -521,6 +535,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -558,6 +573,7 @@
      "model-edit-layer/ring": 1,
      "model-edit-layer/tools": 1,
      "sandbox/runtime": 2,
+     "stack/selected": 1,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -592,6 +608,7 @@
      "model-edit-layer/ring": 1,
      "model-edit-layer/tools": 1,
      "sandbox/runtime": 2,
+     "stack/selected": 1,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -629,6 +646,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },
@@ -663,6 +681,7 @@
      "model-edit-layer/ring": 0,
      "model-edit-layer/tools": 0,
      "sandbox/runtime": 1,
+     "stack/selected": 0,
      "summary-box/counts": 0,
      "summary-box/truth": 0
     },

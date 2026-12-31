@@ -30,7 +30,8 @@ holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
 root.indexes(folderImages(w.driveFiles(), DATA));
 
-const sent = (page) => look(page, () => window.sentToStudy.splice(0));
+// but for the page asking, after each snapshot, whether the study has drawn
+const sent = (page) => look(page, () => window.sentToStudy.splice(0).filter((m) => m.t !== "drawn"));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
 const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
 
@@ -112,7 +113,7 @@ const TRIES = `
   w.watch("tries", (s) => s.ui.selected, (key) => { const name = /^try (\\w+)$/.exec(key ?? "")?.[1]; if (name) tries[name]().then((said) => says(name, said)); });
 `;
 await expecting(/not recorded|not the study's|unknown kind|malformed|too long|secret/, async () => {
-  page = await open(true, { prepare: heeds, arranging: (d) => d.servesTestStudyFile("web/logic.js", adds(TRIES).replace("{ counted: null }", "{ counted: null, tried: null }")) });
+  page = await open(true, { prepare: heeds, arranging: (d) => d.servesTestStudyFile("web/logic.js", adds(TRIES).replace("viewState = {", "viewState = { tried: null,")) });
   await opened(page);
   await fromScratch(page, "#run");
   await untilModeled(page, "teststudy");
@@ -219,7 +220,7 @@ const told = async (line, warned, body = adds(line)) => {
   check(said.some((l) => l.includes("failed: SyntaxError")), "the logic has no document and no storage", said);
 }
 {
-  const said = await told("", /not the study's to change/, testStudyFile("web/logic.js").replace("{ counted: null }", "{ counted: null, zoom: 3 }"));
+  const said = await told("", /not the study's to change/, testStudyFile("web/logic.js").replace("viewState = {", "viewState = { zoom: 3,"));
   check(said.some((l) => l.includes("Ignored a message from the study: not the study's to change")), "a study declaring the shell's key as its own is refused", said);
 }
 await done(0);

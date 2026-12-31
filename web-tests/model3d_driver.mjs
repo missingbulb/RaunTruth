@@ -29,8 +29,8 @@ const middle = ([x, y, z]) => [x + 0.5, y + 0.5, z];
 const LOGIC = `let port; const send = MessagePort.prototype.postMessage;
 MessagePort.prototype.postMessage = function (...a) { port = this; return send.apply(this, a); };
 ${testStudyFile("web/logic.js")}`
-  .replace("counted: null };", "counted: null, order: null, heard: null, looks: [] };")
-  .replace('"page.image"]', '"page.image", "study.order"]')
+  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [],`)
+  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", '))
   .replace("  const w = shell.watched;\n", (m) => `${m}
   const { stack } = shell, layers = {}, looks = [];
   const layer = (o) => (layers[o.layer] ??= stack.layer(o.layer, o.kind ?? "model"));
@@ -49,6 +49,7 @@ ${testStudyFile("web/logic.js")}`
   stack.watch((what) => { looks.push(what === "depth" ? stack.depth : stack.now); w.set({ looks: [...looks] }); });
   w.watch("order", (s) => s.study.order, async (o) => { if (o) w.set({ heard: { n: o.n, said: await does[o.do](o) } }); });
 `);
+for (const put of ["= { order: null", '["study.order"', "const does = {"]) if (!LOGIC.includes(put)) throw new Error(`TestStudy's logic took no ${put}`);
 
 const { origin, server } = await serveSite({
   "/web/python_worker.js": pythonStandIn(`postMessage({ type: "ready", info: {} });
