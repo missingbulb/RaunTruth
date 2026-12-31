@@ -14,3 +14,12 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-31 · scope-changed · srcdoc written in the page's own HTML is let be (#1883)
+- **Reason:** the owner wanted a study's frame written as static HTML, not by a script; the word
+  there is no string put on the page. A script writing srcdoc is found as before, one inside an HTML
+  file too.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the word is looked for in scripts alone; in HTML files, only as a script would
+  write it.
+- **Landed:** #1883

@@ -40,3 +40,14 @@ def test_the_sinks_home_a_read_a_comparison_a_tagged_template_a_comment_vendor_a
         'web/vendor/lib.js': 'e.innerHTML = s;\n',
         'web-tests/a_driver.mjs': 'document.body.innerHTML = s;\n',
     }) == []
+
+
+def test_a_frame_written_in_the_html_is_not_but_one_a_script_writes_is_in_html_too(tmp_path):
+    assert findings(tmp_path, {
+        'web/index.html': ('<template><iframe sandbox="allow-scripts" srcdoc="<!doctype html>\n'
+                           "<iframe sandbox='allow-scripts' srcdoc=&quot;<p>&quot;></iframe>\"></iframe></template>\n"
+                           '<script>frame.srcdoc = s;\n'
+                           'frame.setAttribute("srcdoc", s);\n'
+                           'Object.assign(frame, { srcdoc: s });</script>\n'),
+        'web/shell/a.js': 'box.append(`<iframe srcdoc="${s}">`);\n',
+    }) == ['web/index.html:3', 'web/index.html:4', 'web/index.html:5', 'web/shell/a.js:1']

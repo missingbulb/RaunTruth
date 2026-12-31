@@ -504,7 +504,19 @@
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/dom\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
-        "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b|\\bsrcdoc\\b/",
+        "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b/",
+        "what": "puts a string on the page as markup: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.m?js$/",
+        "match": "/\\bsrcdoc\\b/",
+        "what": "puts a string on the page as markup: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.html$/",
+        "match": "/\\.srcdoc\\b|[\"']srcdoc[\"']|\\bsrcdoc\\s*:/",
         "what": "puts a string on the page as markup: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       },
