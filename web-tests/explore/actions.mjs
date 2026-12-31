@@ -6,6 +6,7 @@
 // destroys or discards, down; and drawn from a seeded random number, so a seed gives the same walk.
 import { STEP } from "../deadlines.mjs";
 import { orMissed } from "../page_until.mjs";
+import { panel } from "../page_panel.mjs";
 
 // a control that does not answer a click within this is not clickable now: the next step tries something else
 const QUICK = STEP / 4;
@@ -84,7 +85,7 @@ export function possible(now, { events, world, focus, tried, effects, fresh = ne
   for (const c of now.app ? now.controls : []) {
     if (c.disabled || !c.inScope || !c.reachable || (c.external && !c.download) || leavesTheApp(c)) continue;
     for (const kind of kindOf(c)) {
-      const a = { kind, key: c.key, text: c.text };
+      const a = { kind, key: c.key, text: c.text, ...(c.in && { in: c.in }) };
       a.family = family(effects, a, c).family;
       let w = kind === "drag" ? 0.5 : 1;
       if (DESTROYS.test(c.text)) w *= 0.6;
@@ -172,7 +173,7 @@ export function handsWay(places) {
 }
 
 async function act(w, a, files) {
-  const page = w.page, at = a.key ? page.locator(a.key).first() : null;
+  const page = w.page, at = a.key ? (a.in ? panel(page, a.in) : page).locator(a.key).first() : null;
   switch (a.kind) {
     case "click": return void await at.click({ timeout: QUICK });
     case "fill":
