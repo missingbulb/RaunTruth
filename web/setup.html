@@ -51,7 +51,6 @@
       <button id="study-request" type="button" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
     </div>
   </details>
-  <button id="add-study" type="button" class="primary" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
   <a id="article-link" target="_blank" rel="noopener" data-help="The study's article, in a tab of its own" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8h4M6.5 10.5h4"/></svg>Article</a>
   <span class="grow"></span>
   <details class="menu" id="user-menu" data-log-in="account">
@@ -97,7 +96,7 @@
     </nav>
     <div id="images-view" data-log-in="images" data-panel="images">
       <div id="data-col" aria-label="The study's images" data-needs-network hidden>
-        <header id="images-top"><h2>Images &amp; Models</h2><span id="images-count" tabindex="0"></span>
+        <header id="images-top"><h2>Images &amp; Models</h2><span id="images-count"></span>
           <button type="button" id="images-members" data-help="Open Image as the study's members see it: the images it hides left out, no hidden tag, nothing to open.">As members see it</button></header>
         <p id="data-msg" class="hint" role="status"></p>
         <p id="data-index" class="hint err" role="alert" hidden></p>
@@ -112,6 +111,7 @@
                 <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
               </div>
               <div class="images-find"><label class="search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><input id="images-filter" type="search" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-label="Filter the images by name" aria-controls="images-rows"><button type="button" id="images-filter-clear" class="x" aria-label="Clear the filter">×</button></label><span class="help" tabindex="0" data-help="Part of a name. * stands for anything, as in treated*20x.">?</span></div></div>
+            <p id="images-nomatch" class="hint" role="status" hidden>No images match.</p>
             <div id="images-rows" class="image-cards scrolls" role="grid" aria-multiselectable="true" data-log="listed-image"></div>
           </div>
           <aside id="detail-pane" class="scrolls" aria-label="The images selected"></aside>
@@ -134,6 +134,7 @@
         <section class="set-card" id="image-view" data-panel="view_defaults" aria-labelledby="image-view-title"><h3 id="image-view-title" tabindex="-1">Image view defaults</h3><div class="set-body"><template data-panel-template="view_defaults"><div class="set-section"><p class="hint">Only how an image first shows. Everyone can change it for themselves, image by image.</p>
 <button id="view-guess" type="button" data-log="guess-values" data-needs-network>Guess values from images</button><div class="view-channels"></div>
 <datalist id="view-words"></datalist><div class="set-row" id="view-zrow" hidden><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network></div>
+<p class="hint" id="view-found" hidden>Found in the images just now:</p>
 <div class="set-row" id="view-pixel" hidden><span class="set-label">Pixel size (µm)</span><span class="pixel-sizes"><span class="sizes"><span class="share" aria-hidden="true"><i></i></span><span class="um"></span></span>
   <button type="button" class="link" data-log="pixel-size"></button></span></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></div></template></div></section>
         <!-- the study's papers in the store against the repo's summaries (req/setup/literature) -->
@@ -187,7 +188,7 @@
         <!-- the study's results over the images' locked models (req/setup/results) -->
         <section class="set-card" id="results" data-panel="results" aria-labelledby="results-title"><h3 id="results-title" tabindex="-1">Results</h3><div class="set-body">
           <div id="results-box" data-needs-network hidden>
-          <div class="folder-actions"><button id="results-show" type="button" class="primary" data-needs-network data-help="Reads each image's locked model, only when you press it.">Show results</button><button id="results-csv" type="button" hidden>Download CSV</button></div>
+          <div class="folder-actions"><button id="results-show" type="button" class="primary" data-needs-network data-help="Reads each image's locked model, only when you press it. To run the algorithm on many images at once, use Batch run… on the study page, in the menu under your picture.">Show results</button><button id="results-csv" type="button" hidden>Download CSV</button></div>
           <div id="results-scroll" hidden>
           <table><thead></thead><tbody data-log="image-result"></tbody><tfoot></tfoot></table>
           </div>
@@ -205,10 +206,11 @@
 <svg hidden id="logos"></svg>
 
 <footer id="statusbar">
+  <button id="sb-log" class="sb-item" type="button" aria-label="Log" data-help="Past messages and actions"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8M6 8h8M6 12.5h8M2.5 3.5h.01M2.5 8h.01M2.5 12.5h.01"/></svg><span class="pill" aria-hidden="true"></span></button>
   <span id="sb-now"><span class="spin" id="spin"></span><span id="status">Starting…</span><button id="status-fix" class="primary" type="button" hidden></button></span>
   <span id="sb-calls"></span>
   <span class="grow"></span>
-  <span id="sb-online" class="sb-item" role="img" aria-label="Online or offline"><svg class="on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.3a9.3 9.3 0 0 1 13 0M3.7 8.8a6.1 6.1 0 0 1 8.6 0M5.9 11.2a2.9 2.9 0 0 1 4.2 0"/><circle cx="8" cy="13.4" r=".6"/></svg><svg class="off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.4a4.1 4.1 0 0 1 6 2.9 2.6 2.6 0 0 1 .9 4.9M10.8 12.6H4.6a3 3 0 0 1-.6-5.9"/><path d="M2 2l12 12"/></svg></span>
+  <span id="sb-online" class="sb-item" role="img" aria-label="Online or offline"><svg class="on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.3a9.3 9.3 0 0 1 13 0M3.7 8.8a6.1 6.1 0 0 1 8.6 0M5.9 11.2a2.9 2.9 0 0 1 4.2 0"/><circle cx="8" cy="13.4" r=".6"/></svg><svg class="off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.4a4.1 4.1 0 0 1 6 2.9 2.6 2.6 0 0 1 .9 4.9M10.8 12.6H4.6a3 3 0 0 1-.6-5.9"/><path d="M2 2l12 12"/></svg><span class="word beside-glyph">Offline</span></span>
   <button id="sb-report" class="sb-item" type="button" aria-label="Report a problem" data-help="Report a problem: opens a new GitHub issue filled in with your browser, the study, where you are in it and your last actions" data-needs-network><svg class="bug" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="8.5" rx="3"/><path d="M6.3 5a1.7 1.7 0 0 1 3.4 0M8 8v5.5M2.5 7.5 5 8.3M13.5 7.5 11 8.3M2.5 11.5 5 11M13.5 11.5 11 11M3.5 3.5l2 1.7M12.5 3.5l-2 1.7"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg><svg class="warn" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 14.8 13.6H1.2Z"/><path d="M8 6v3.6"/><circle cx="8" cy="11.6" r=".4"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg></button>
   <button id="why-flicker" class="sb-item" type="button" hidden>Why the flicker?</button>
   <button id="sb-version" class="sb-item" type="button"></button>
@@ -236,8 +238,8 @@
     <button id="sharing-dlg-go" type="button" class="primary" data-log="sharing-confirm" data-needs-network>Change sharing</button></div>
 </dialog>
 <!-- a folder's tag, a tag renamed or taken off every image (req/setup/tags-panel) -->
-<dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
-  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false">
+<dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2>
+  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" aria-label="The tag's new name">
   <p id="tag-dlg-msg" class="hint err" role="alert" hidden></p>
   <div class="dlg-row end"><span class="grow"></span><button id="tag-dlg-go" type="button" class="primary" data-needs-network></button><button value="close">Cancel</button></div></form></dialog>
 <dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">
@@ -329,7 +331,7 @@
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
-    <div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div>
+    <div id="remote-filter"><span class="say"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 3h12L9.5 8.5v4.5l-3-1.5v-3z"/></svg><span class="beside-glyph">Show only</span></span><div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div></div>
     <div id="remote-list" class="image-cards scrolls" data-log="listed-item"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>

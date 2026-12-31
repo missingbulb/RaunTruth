@@ -133,7 +133,7 @@ check(same(await task(), { open: "check", check: true, start: false }), "counted
 await owner.click('#gt-counters > [data-task="check"]');
 check((await task()).open === "check", "clicking a task's name opens it", await task());
 let u = await update(owner);
-check(/Count checked/.test(u.help) && /still open/i.test(u.help), "with a task still open, Upload's tooltip names it", u);
+check(/^Saves your model as the one everyone sees\. Until then it is only on this device\. Tasks left: .*Count checked.*\.$/.test(u.help), "with a task still open, Update Common Model's help says what it does and names it", u);
 
 chapter("saves the model");
 await owner.click("#fx-add");

@@ -9,7 +9,8 @@
 #scoring-note li > ul, #scoring-note li > ol { margin-top: 2px; }
 /* Run algorithm with its (?) beside it, which opens how the analysis works (req/shell/processing/algorithms) */
 .run-row { display: flex; align-items: center; gap: 6px; }
-#algorithm-pop { width: min(360px, calc(100vw - 16px)); padding: 10px 12px; }
+#algorithm-pop { width: min(360px, calc(100vw - 16px)); padding: 10px 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl);
+  box-shadow: 0 6px 18px var(--shadow-soft); }
 #algorithm-pop h3 { font-size: var(--fs-8); margin: 10px 0 0; }
 #algorithm-note { margin: 8px 0 0; }
 #algorithm-note p { margin: 6px 0 0; }
@@ -117,6 +118,9 @@
    its tooltip; Load and its menu one button (req/shell/annotate/choice, req/shell/analysis/from-file) */
 #annotate-choices { display: flex; gap: 3px; }
 #annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 7px 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--fs-8); }
+/* Resume beside Load File..., the row at its widest, drawn tighter to fit the box in one line */
+#annotate-choices:has(> #annotate-local:not([hidden])):has(> #annotate-load[data-loads=file]:not([hidden])) > button { padding: 0 5px 0 4px; }
+#annotate-choices:has(> #annotate-local:not([hidden])):has(> #annotate-load[data-loads=file]:not([hidden])) > button svg { width: 16px; height: 16px; }
 #annotate-load { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 #annotate-load[data-loads=common] .load-file, #annotate-load[data-loads=file] .load-common { display: none; }
 #annotate-load-menu > summary { height: 32px; display: inline-flex; align-items: center; padding: 0 3px; margin-left: -4px;

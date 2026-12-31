@@ -3,13 +3,14 @@
 export const panels = "summary.html";
 export function mount(shell) {
   const $ = shell.$, w = shell.watched;
-  w.watch("counts", (s) => (s.model ? { count: s.model.count, threshold: s.model.threshold } : null), (c) => {
+  w.watch("counts", (s) => (s.result ? { count: s.result.count, threshold: s.result.threshold, read: !!s.read } : null), (c) => {
     if (!c) {
       for (const e of [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: "Nothing counted yet." });
       shell.summary.set(null);
       return;
     }
-    for (const e of [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: `${c.count} pixels ${shell.algorithm.title} the threshold` });
+    // a document shown read-only keeps the line its drawing gave
+    for (const e of c.read ? [$("#fx-sum")] : [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: `${c.count} pixels ${shell.algorithm.title} the threshold` });
     shell.summary.set({ over: "the whole image", rows: [
       { measurement: "Pixels above the threshold", unit: "pixels", value: c.count },
       { measurement: "Threshold", unit: "grey level", value: c.threshold }] });

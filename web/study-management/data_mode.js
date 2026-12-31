@@ -22,7 +22,7 @@ import { etsPath, isVsi, isVsiAlone, storedPart } from "../formats/vsi.js";
 import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
+import { SETTINGS as SETTINGS_NAME, afterNextSave, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
 import { parseTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { withTag, withoutTag, describedAs, hid, recordOf, retagged } from "../formats/tag_edits.js";
 import { imagesList, lockState, nameFilter } from "./images_list.js";
@@ -140,7 +140,17 @@ export function dataMode(ctx) {
   const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
+  // owed: the files of someone else's the page would have written as it opened, asked for with the study's own at the first save
+  const owed = /** @type {Set<string>} */ (new Set());
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: (/** @type {(string | null)[]} */ ids) => sd.together([...ids, ...owed]) };
+  // for what the page writes by itself as it opens: a file of someone else's that the person would be asked about waits for their
+  // first save, which asks (req/shell/data/index)
+  const unasked = /** @type {typeof sd.replace} */ ((id, blob, o) => sd.replace(id, blob, { ...o, asks: false })), byItself = { ...writer, replace: unasked, unasked: true };
+  const notAsked = (/** @type {{ kind: string, why?: string } | null | undefined} */ r) => r?.kind === "denied" && r.why === "not-picked";
+  const onceSaved = () => afterNextSave(/** @type {string} */ (place.root()), () => {
+    const of = epoch;
+    work.during(index(of).then(() => (of === epoch ? catchUp(of) : undefined)), "the study's files written, as they now may be");
+  });
   // the study file's marks, by image SHA-256
   /** @type {Record<string, Record<string, { file: string, by: string | null }>>} */
   let marks = {};
@@ -367,12 +377,11 @@ export function dataMode(ctx) {
     if (/** @type {(FolderNode["access"] | undefined)[]} */ (["view", "unpermitted"]).includes(nodes.get(/** @type {string} */ (place.root()))?.access)) return "Study index: not written, as this site may not add files to the study's root for you.";
     return null;
   };
-  // what the index came to: while all is well, the hover help of the image count; a failure, a line of its own
+  // what the index came to: a failure is a line of its own; while all is well the line keeps its words and is not shown
   /** @param {string} text @param {boolean} [err] */
   function indexLine(text, err) {
-    const line = $("#data-index"), count = $("#images-count");
-    msg(line, err ? text : "", !!err); line.hidden = !err || !text;
-    if (!err && text) count.dataset.help = text;
+    const line = $("#data-index");
+    msg(line, text, !!err); line.hidden = !err || !text;
   }
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
@@ -403,10 +412,11 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer: byItself, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
         ok: ({ value }) => /** @type {Written} */ (value),
-        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
+        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); if (why === "not-picked") return null; throw error; },
         missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+      if (!done) return onceSaved();
       if (of === epoch) indexSaid(done, ix ?? indexOf());
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
@@ -440,13 +450,18 @@ export function dataMode(ctx) {
     says.set(id, text ? { text, err } : null);
     list.said(id, text ? { text, err } : null);
   };
+  // the saves of the images' tags and requests under way, for what reads the study's files afresh to wait on
+  const /** @type {Set<Promise<unknown>>} */ saves = new Set();
+  /** @template T @param {Promise<T>} save @returns {Promise<T>} */
+  const underway = (save) => { saves.add(save); const over = () => saves.delete(save); save.then(over, over); return save; };
   // the tags, as edit makes them of what the save finds, with the index built from
   // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
   // said at target too unless quiet: the caller says it where the person typed.
   // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
   // pane already shows as typed, whose leaving may be the press on another control; seen: what the person saw of the records whose
   // description edit replaces, which is saved over that alone
-  const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
+  const saveTags = work.counting("tags saved", (/** @type {Parameters<typeof tagsSaved>} */ ...of) => underway(tagsSaved(...of)));
+  const tagsSaved = async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
     /** @type {{ drawn?: boolean, quiet?: boolean, seen?: Record<string, ImageRecord> | null }} */ { drawn = true, quiet = false, seen = null } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return null;
@@ -470,11 +485,11 @@ export function dataMode(ctx) {
     }
     say(target, said || "");
     if (of !== epoch) return null;
+    if (!drawn) draw();
     if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
     return null;
-  });
-  // a tag added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a folder's left
-  // to the dialog it was typed in
+  };
+  // a tag added to an image: why it was refused or not saved, or null, said beside its facts too
   /** @param {TagTarget} target @param {string} text @returns {Promise<string | null>} */
   async function tag(target, text) {
     const why = await (async () => {
@@ -653,8 +668,7 @@ export function dataMode(ctx) {
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
     untag, update: (id, btn) => update(id, btn),
-    folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t }) => tag({ kind: "folder", id }, t) }); },
-    rail(id) { scrollTo(id); ctx.setup?.viewChosen(); },
+    rail(id) { ctx.setup?.viewChosen(); scrollTo(id); },
     chip(name) { chip = name; draw(); },
     filter() { draw(); },
   } });
@@ -683,7 +697,11 @@ export function dataMode(ctx) {
     const head = id ? list.headOf(id) : null, rows = $("#images-rows");
     if (head?.hidden) return;
     if (!head) { rows.scrollTo({ top: 0, behavior: ctx.still() ? "instant" : "smooth" }); return; }
-    rows.scrollTo({ top: rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top, behavior: ctx.still() ? "instant" : "smooth" });
+    // a heading held at the list's top by the scroll is measured where it stands in the list
+    head.style.position = "static";
+    const top = rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top;
+    head.style.position = "";
+    rows.scrollTo({ top, behavior: ctx.still() ? "instant" : "smooth" });
   }
 
   // ---------- the folder's actions ----------
@@ -702,9 +720,9 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
+      await underway(calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
-        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
+        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
     requestedIds = on ? new Set([...requestedIds, ...ask]) : new Set([...requestedIds].filter((id) => !ask.includes(id)));
     draw();
@@ -877,16 +895,17 @@ export function dataMode(ctx) {
     const listed = file && n.files.find((x) => x.id === file.id), since = listed ? { version: listed.version, head: listed.head } : null;
     const made = await write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), since }).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), asks: !quiet, since }).settle("data.summary-replace", {
           ok: ({ value }) => value,
-          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
+          missing: ({ error }) => { throw error; }, denied: (r) => { if (quiet && notAsked(r)) { owed.add(/** @type {{ id: string }} */ (file).id); catching.delete(n.id); onceSaved(); return null; } throw r.error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-      const id = file ? file.id : saved.id;
+      const id = file ? file.id : /** @type {{ id: string }} */ (saved).id;
+      if (saved) owed.delete(id);
       place.nameSummary(n.id, id);
-      if (listed) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha, check: saved.check });
-      return { id, created: !s?.summaryFiles?.[n.id], entries, between: "between" in saved && !!saved.between };
+      if (listed && saved) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha, check: saved.check });
+      return { id, created: !s?.summaryFiles?.[n.id], entries, between: !!saved && "between" in saved && !!saved.between };
     });
     if (!made.between || again >= REMAKES) return made;
     await relist(n);
@@ -924,7 +943,7 @@ export function dataMode(ctx) {
       asStarted();
       list.clear(); list.forget();
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = ""; delete $("#images-count").dataset.help;
+      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = "";
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     /** @param {ReadonlyMap<string, string> | null} [known] */
@@ -936,6 +955,8 @@ export function dataMode(ctx) {
     },
     // the list scrolled to a folder's heading, or to its top for none
     scrollTo,
+    // the images' saves under way, over whether they went in or not; null with none
+    saving: () => (saves.size ? Promise.allSettled([...saves]) : null),
     // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
     // (req/setup/open-reads)
     /** @param {Promise<boolean>} allowed */

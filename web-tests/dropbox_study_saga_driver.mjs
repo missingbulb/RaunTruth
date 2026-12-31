@@ -4,7 +4,7 @@
 //   node web-tests/dropbox_study_saga_driver.mjs ANSWERS STUDIES IMAGE [SHOTS]
 import fs from "node:fs";
 import path from "node:path";
-import { testWorld, check, mustHold, idle, until, look, expecting, shot, fromScratch, untilModeled, unfoldTo, pressDrive } from "./world.mjs";
+import { testWorld, check, mustHold, idle, until, look, expecting, shot, fromScratch, untilModeled, unfoldTo, pressDrive, unsettled } from "./world.mjs";
 
 const [answers, studies, image, shots] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
@@ -71,7 +71,8 @@ await expecting(/401/, async () => { await pressDrive(page); await asksToConnect
 const expired = await dialog(page);
 check(expired.title === "Dropbox connection expired" && expired.go === "Reconnect Dropbox" && expired.aside === "Disconnect Dropbox", "a connection run out is asked for again", JSON.stringify(expired));
 await shot(page, shots, "expired");
-await page.click("#connect-store");
+// the page counts itself as waiting for the person until its new token is in, which the dialog closing says
+await unsettled(page).click("#connect-store");
 await until(page, () => !document.querySelector("#connect-dlg").open);
 await idle(page);
 await page.keyboard.press("Escape");

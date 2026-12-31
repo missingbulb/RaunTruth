@@ -7,9 +7,9 @@ import type { IndexImage } from "./study_root.js";
 import type { storeWait } from "./store_wait.js";
 
 /** The sign-in the store reads as (account.js) */
-export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(): void };
-/** The sign-in a writer writes as (account.js); refused(): told the store refused its token */
-export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): boolean; writes(): boolean; token(): string | null; refused?(): void; permit?(ids: string[]): Promise<string[]> };
+export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(token?: string): void };
+/** The sign-in a writer writes as (account.js); refused(): told the store refused a token of its, or the one it holds where none is named */
+export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): boolean; writes(): boolean; token(): string | null; refused?(token?: string): void; permit?(ids: string[]): Promise<string[]> };
 /** What a read of the store can meet (req/shell/drive/outcomes) */
 export type ReadOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 /** What a question the store answers for anyone can meet: its answer, or none now */

@@ -1,4 +1,4 @@
-// Log & usage (req/shell/report/log-view): the page's own log on this device, seen from the avatar's menu, in three tabs:
+// Log & usage (req/shell/report/log-view): the page's own log on this device, seen from the avatar's menu and the status bar, in three tabs:
 // the counts of what was done, every visit's records and the errors kept, whole; with the whole log to copy or download.
 "use strict";
 import { html } from "../base/dom.js";
@@ -71,6 +71,7 @@ export function logView({ $, log, page, store }) {
     if (!dialog.open) dialog.showModal();
   }
   $("#open-log").onclick = () => open("usage");
+  $("#sb-log").onclick = () => open("timeline");
   // a link elsewhere on the page to what it asked of the remote store
   document.addEventListener("click", (e) => {
     if (!/** @type {Element} */ (e.target).closest?.("[data-open-log=store]")) return;

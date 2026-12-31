@@ -188,7 +188,20 @@ try {
     "no setting is a text box, and a tip is named by its words, not its id", listed.tips);
   if (shots) await a.page.locator("#settings-dlg").screenshot({ path: path.join(shots, "settings.png") });
   await a.page.selectOption('#settings-dlg select[name="rauntruth-theme"]', "dark");
+  // a row unfolding slides nothing under the pointer, an empty one opens onto nothing, and what stands in a row or a column lines up
+  const summaryTop = () => a.page.evaluate(() => document.querySelector("#settings-dlg [data-id=dismissed] > summary").getBoundingClientRect().top);
+  await a.page.hover("#settings-dlg details.settings-fold[data-id=dismissed] > summary .name");
+  const top0 = await summaryTop();
   await a.page.click("#settings-dlg details.settings-fold[data-id=dismissed] > summary .name");
+  check(Math.abs(await summaryTop() - top0) < 1, "a Settings row unfolded stays where it was pressed", [top0, await summaryTop()]);
+  const lined = await a.page.evaluate(() => {
+    const d = document.querySelector("#settings-dlg"), at = (e) => e.getBoundingClientRect(), mid = (r) => (r.top + r.bottom) / 2;
+    const theme = d.querySelector('select[name="rauntruth-theme"]'), name = theme.closest(".setting").querySelector(".name"), tick = d.querySelector(".settings-group > .setting > .tick > input");
+    const arrows = [...d.querySelectorAll(".settings-fold > summary")].map((s) => { const b = getComputedStyle(s, "::before"); return `${s.parentElement.hasAttribute("data-empty")} ${b.content !== "none" && b.visibility === "visible"}`; });
+    return { theme: mid(at(theme)) - mid(at(name)), tick: at(tick).left - at(tick.closest(".setting")).left, arrows };
+  });
+  check(Math.abs(lined.theme) < 1.5 && Math.abs(lined.tick) < 0.5 && lined.arrows.every((x) => x === "false true" || x === "true false"),
+    "Theme stands level with its list, a tick box starts where its row does, and each row that opens has an arrow", lined);
   await a.page.uncheck('#settings-dlg input[name="rauntruth-tips-closed"][value="recent-files"]');
   await a.page.click("#settings-dlg details.settings-fold[data-id=remembered] > summary .name");
   await a.page.uncheck('#settings-dlg input[name="rauntruth-drive-link"]');
@@ -244,6 +257,7 @@ try {
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
   await b.page.waitForSelector("#guide-dlg[open]");
+  await check(await b.page.evaluate(() => { const g = document.querySelector("#guide-go"); return !!g.querySelector("svg")?.checkVisibility() && g.textContent.trim() === "Open Google's window"; }), "the button opening Google's window carries Google's logo");
   const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType }));
   check(look.steps > 1 && !look.brief && look.marker === "decimal", "the sign-in's guide, several steps with their screenshots, stays wide and numbered", look);
   const pointer = await b.page.evaluate(() => [...$("#guide-steps").querySelectorAll(".help")].map((h) => h.dataset.help).join(" "));

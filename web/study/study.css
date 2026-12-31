@@ -95,7 +95,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
 #left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
 #left > .box.foldable > .sec-head h2 { font-size: var(--fs-9); }
-#left > .box.foldable > .sec-head h2::before { display: none; }
+#left > .box.foldable.waits > .sec-head h2::before { visibility: hidden; }
 .box.foldable.waits { cursor: default; }
 .box.foldable.waits > .sec-head h2 { cursor: default; color: var(--dim); opacity: .6; }
 /* folding wins over any box's own layout for its parts */
@@ -114,9 +114,11 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #usage-dlg > form { display: flex; flex-direction: column; height: 100%; }
 #usage-dlg [role=tabpanel] { flex: 1; min-height: 0; overflow: auto; }
 /* Settings: a row per setting, its name at the left and its control at the right */
+/* its top stays where it is as a row unfolds, so nothing slides under a pointer at rest */
+#settings-dlg { margin-top: 6vh; max-height: 88vh; }
 #settings-dlg h2 { margin: 0 0 4px; }
 #settings-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; margin: 10px 0; }
-#settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
+#settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: center; }
 #settings-dlg .setting > .tick { grid-column: 1 / -1; }
 #settings-dlg .setting > .link { grid-column: 1 / -1; justify-self: start; padding: 0; }
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -129,6 +131,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
 #settings-dlg .settings-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 #settings-dlg .settings-fold > summary .count { flex: 1; }
+#settings-dlg .settings-fold[data-empty] > summary { cursor: default; }
+#settings-dlg .settings-fold[data-empty] > summary::before { visibility: hidden; }
 #settings-dlg .fold-body { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px 22px; }
 @media (max-width: 520px) { #settings-dlg .setting { grid-template-columns: 1fr; gap: 4px; } }
 /* storage, memory, network and CPU: one dialog, a tab each, every tab a total and rows alike */
@@ -168,6 +172,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .group > summary .title { flex: 0 1 auto; min-width: 0; }
 #storage-list .group > summary .bar { flex: 1; display: block; height: 4px; margin: 0 6px; border-radius: 2px; background: color-mix(in srgb, var(--line) 60%, transparent); }
 #storage-list .group > summary .bar > i { display: block; height: 100%; border-radius: 2px; background: var(--dim); }
+#storage-list .slot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
+#storage-list .slot .offline-mark { margin: 0; }
 #storage-list .icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--dim); }
 #storage-list .icon-btn:hover { color: var(--accent); }
 #storage-list .icon-btn.clear:hover { color: var(--no); }
@@ -285,11 +291,10 @@ kbd.key-on { display: none; }
 #offline-dlg h2 { margin: 0 0 6px; }
 #offline-dlg p { margin: 4px 0; }
 #offline-dlg .file-row, #offline-dlg .all-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-8); }
-#offline-dlg .size, #offline-dlg .where { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; }
+#offline-dlg .size { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; }
 #offline-dlg .file-row .size { margin-left: auto; display: inline-flex; align-items: center; }
 #offline-dlg .files { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 2px 0 4px 22px; }
 #offline-dlg .file-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#offline-dlg .file-row .where { overflow: hidden; text-overflow: ellipsis; }
 #offline-total { font-size: var(--fs-8); }
 #offline-warn { color: var(--err); font-size: var(--fs-8); }
 #offline-progress { width: 100%; margin-top: 8px; }
@@ -300,7 +305,6 @@ kbd.key-on { display: none; }
 #offline-dlg .file-row[data-state=waiting] .name { color: var(--dim); }
 #usage-dlg .install-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #usage-dlg .install-row .hint { margin: 0; }
-@media (max-width: 520px) { #offline-dlg .where { display: none; } }
 #storage-list .group > summary .title { display: inline-flex; align-items: center; }
 #storage-list .entry .del-none { width: 22px; }
 #left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }

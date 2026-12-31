@@ -19,7 +19,7 @@ import { keptByPage } from "../formats/accepts.js";
 import { REMOTE_LINK } from "../base/follows.js";
 import { modelName } from "../formats/image_names.js";
 import { imageCards } from "./image_cards.js";
-import { analysisName, marksOf } from "../models/truth_folders.js";
+import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { addTips } from "../base/tips.js";
 
@@ -44,12 +44,12 @@ export const STUDY_INDEX = "rauntruth-study-index";
 // an image's standing in the study: ground truth wanted, its model saved from here, its model locked
 /** @typedef {{ needed: boolean | null, locked: boolean, saved: boolean }} Standing */
 // an image's standing from the study's models (TruthReader's status and marks) and the SHA-256s of the models saved from here; null for none
-/** @type {(map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string, saved: Set<string>) => Standing | null} */
-export function standingOf(map, marks, name, sha, saved) {
-  const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
+/** @type {(map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string, saved: Set<string>) => Standing | null} */
+export function standingOf(map, marks, id, sha, saved) {
+  const g = { needed: map.get(id)?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
   return g.needed || g.saved || g.locked ? g : null;
 }
-// what the study's models are read through (truth_reader.js): by analysis name, whether ground truth is wanted; the study file's marks
+// what the study's models are read through (truth_reader.js): by file id, whether ground truth is wanted; the study file's marks
 /** @typedef {{ status(): Promise<Map<string, { needed: boolean }>>, marks(): Promise<Marks> }} TruthReader */
 // a painter of an image's bytes as they arrive: whether it drew them
 /** @typedef {(buffer: ArrayBuffer, got: number) => boolean} PeekPush */
@@ -94,7 +94,7 @@ export function standingOf(map, marks, name, sha, saved) {
  *   agoTag: LoadBox["agoTag"],
  *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
- *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
+ *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string) => Standing | null,
  *   remote: StudyStore,
  *   connects: Pick<ReturnType<typeof import("./store_connection.js").storeConnection>, "reader" | "lacking" | "connected">,
  *   say: () => void,
@@ -268,10 +268,9 @@ export function imageDialog(shell) {
       if (asked !== listing) return;
       kept.sort((a, b) => Number(b.study === shell.manifest.id) - Number(a.study === shell.manifest.id) || a.name.localeCompare(b.name));
       msg(kept.length ? "You are offline: the images kept on this device" : "No image is kept here: Make Available Offline, in Manage storage, keeps a study's.");
-      const shown = kept.map((f) => ({ ...f, description: [remote.label, ...f.path].join(" / ") }));
-      cards.set([{ key: "", label: "", flat: true, items: shown }]);
-      for (const f of shown) markOffline(/** @type {Element} */ (cards.card(f.id)?.querySelector(".kept")), "image", true);
-      for (const f of shown) {
+      cards.set([{ key: "", label: "", flat: true, items: kept }]);
+      for (const f of kept) markOffline(/** @type {Element} */ (cards.card(f.id)?.querySelector(".kept")), "image", true);
+      for (const f of kept) {
         const pic = await thumbUrl(f.id), at = cards.pic(f.id);
         if (pic && at) at.append(Object.assign(new Image(), { alt: "", src: pic, onload: () => URL.revokeObjectURL(pic), onerror: () => URL.revokeObjectURL(pic) }));
         else if (pic) URL.revokeObjectURL(pic);
@@ -335,12 +334,9 @@ export function imageDialog(shell) {
       groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(/** @type {string} */ (dirOf.get(e.target)))?.(); /** @type {IntersectionObserver} */ (groupsSeen).unobserve(e.target); } }, { root: $("#remote-list") });
       thumbs.cover((f) => coverOf(/** @type {string} */ (f.dir)));
       const opened = Object.fromEntries(recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))).map((r) => [r.id, r.at]));
-      // every image listed once; the chips then hide what they filter out. Images of one name say their folder, what tells
-      // them apart, where they carry no description
-      const named = new Map(); for (const im of all) named.set(im.name, (named.get(im.name) ?? 0) + 1);
-      const told = (/** @type {typeof all[number]} */ im) => im.description || (named.get(im.name) > 1 ? (im.path || []).join(" / ") : "");
+      // every image listed once; the chips then hide what they filter out
       const items = byName(all).map((im) => cardOf({ id: im.id, name: im.name, folder: false,
-        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: told(im), hidden: im.hidden }, { kept, opened, off }));
+        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: im.description || "", hidden: im.hidden }, { kept, opened, off }));
       for (const f of items) coverOf(/** @type {string} */ (f.dir));
       draw(items.length ? [{ key: "", label: "", flat: true, items }] : [], kept);
       for (const f of items) { const el = /** @type {HTMLElement} */ (cards.card(f.id)); dirOf.set(el, /** @type {string} */ (f.dir)); groupsSeen.observe(el); }
@@ -393,7 +389,7 @@ export function imageDialog(shell) {
       if (asked !== listing) return;
       for (const f of items) {
         if (!cards.card(f.id) || f.folder || !f.sha) continue;
-        const g = standing(map, marks, f.name, f.sha), found = models?.get(f.id);
+        const g = standing(map, marks, f.id, f.sha), found = models?.get(f.id);
         if (g?.needed) cards.mark(f.id, { wanted: true });
         if (!found && !g?.locked && !g?.saved) continue;
         const when = found?.modified ? agoWords(Date.parse(found.modified)) : "";
@@ -527,7 +523,7 @@ export function imageDialog(shell) {
       if (browser()) return /** @type {Required<PartHooks["image-browser"]>} */ (browser()).browserOpened();
       const off = shell.offlineCopy.offline(), top = place.root();
       if (!top) { clear(); return msg(`This study names no ${remote.label} folder.`); }
-      let /** @type {KeptIndex | null} */ ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.index || null;
+      let refused = false, /** @type {KeptIndex | null} */ ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.index || null;
       if (!off) {
         try {
           ix = await place.index({ fresh: true });
@@ -535,11 +531,14 @@ export function imageDialog(shell) {
           // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
           const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
           writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: connects.reader().signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
-        } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
+        } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); refused = !!/** @type {StoreError | undefined} */ (e)?.noAccess; if (!refused) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);
       if (off) return showKept();
-      clear(); msg("This study has no image index yet: a study owner builds it in Study Setup.");
+      clear();
+      const who = refused && connects.reader().user()?.email;
+      msg(who ? `This study's images are not shared with ${who}. Ask a study owner for access.`
+        : "This study has no image index yet: a study owner builds it in Study Setup.");
     });
     waitEnded = () => { if (/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) open(); };
     remoteOpened = () => { if (!throttled() || shell.offlineCopy.offline()) open(); };

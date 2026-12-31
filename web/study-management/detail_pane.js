@@ -7,7 +7,7 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { HIDDEN_TAGS } from "../formats/tags.js";
+import { HIDDEN_TAGS, TAG_LENGTH } from "../formats/tags.js";
 import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -62,7 +62,7 @@ export function detailPane({ $, sizeText, status, store, picture, on }) {
   function field(chips, placeholder, add, typed) {
     const wrap = el("div", { className: "tag-field" });
     wrap.dataset.log = "tag";
-    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
+    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", maxLength: TAG_LENGTH, placeholder, value: typed.text, "aria-label": placeholder });
     input.dataset.needsNetwork = ""; input.dataset.log = "tag-add";
     const go = el("button", { className: "tags-add-go link", "data-log": "tag-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {
@@ -95,7 +95,7 @@ export function detailPane({ $, sizeText, status, store, picture, on }) {
     request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.log = "request-model";
     request.onchange = async (e) => fail(saysIn(e), await on.request(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
     return el("div", { className: "detail-acts" }, el("label", { className: "act-row" }, box, " Hidden from members"),
-      el("label", { className: "act-row" }, request, " Request a model"));
+      el("label", { className: "act-row", help: "Marks the images as Wanted in the members' list. It runs nothing." }, request, " Request a model"));
   }
   // what is typed in the pane now, where it shows the same images
   /** @param {string} key */

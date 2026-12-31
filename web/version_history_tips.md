@@ -11,7 +11,6 @@ names its tips at the end of its line instead. The site build reads this file; i
 - #815: 29
 - #845: 22
 - #999: 5, 12
-- #1022: 27
 - #1023: 19
 - #1053: 10
 - #1152: 14

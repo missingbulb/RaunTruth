@@ -47,7 +47,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
  *   truth: TruthReader,
- *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, name: string, sha: string) => Standing | null,
+ *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, id: string, sha: string) => Standing | null,
  *   notice: (text: string) => void,
  *   drawSteps: () => void,
  *   keptIds: () => Promise<Set<string>>,
@@ -284,7 +284,7 @@ export function loadBox(shell) {
     const study = shell.manifest.id, /** @type {Record<string, Standing | null>} */ read = {};
     for (const r of recentAll()) {
       if (r.local || !shas[r.id]) continue;
-      tagRow(r.id, (read[r.id] = standing(map, marks, r.name, /** @type {string} */ (shas[r.id]))));
+      tagRow(r.id, (read[r.id] = standing(map, marks, r.id, /** @type {string} */ (shas[r.id]))));
     }
     writeJSON(RECENT_TAGS, { .../** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {})), [study]: read });
   }
@@ -344,13 +344,15 @@ export function loadBox(shell) {
     const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;
     const tags = (shell.manifest && /** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {}))[shell.manifest.id]) || {};
     const how = fromLocal() ? "the buttons at the right open one" : `${remote.short}'s button, at the right, opens one`;
+    // an image of the store carries the study's tags under its name, as this device's copy of the index lists them
+    const tagged = new Map(Object.values(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).flatMap((k) => k.index?.images || []).map((f) => [f.id, (f.tags || []).join(", ")]));
     // each row drawn whole as it shows: its tag, and the offline mark and state the row standing now has from keptRecents
     redraw(box, ...list.map((r) => {
-      const b = document.createElement("button"), where = r.local ? "This computer" : ["Data", ...(r.path || [])].join(" / ");
-      b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
+      const b = document.createElement("button"), where = r.local ? "This computer" : tagged.get(r.id) ?? "";
+      b.type = "button"; b.className = "item recent"; b.dataset.help = r.name; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.keeping(r).logo.id;
-      setHTML(b, html`<svg class="${r.local ? logo : "remote-logo"}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span><span class="where">${where}</span></span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`);
+      setHTML(b, html`<svg class="${r.local ? logo : "remote-logo"}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span>${where ? html`<span class="where">${where}</span>` : ""}</span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`);
       b.onclick = (e) => {
         // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
         // the row on the page, which a later draw may keep in place of this one

@@ -48,8 +48,9 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * @typedef {RootReads & { fresh?: RootReads }} RootReader
  */
 /**
- * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
+ * What writes into a study's root: the storage layer's writer; unasked: for a write the page makes by itself, which asks nothing of the
+ * person and is refused where the store would ask
+ * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void, unasked?: boolean }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
@@ -497,6 +498,11 @@ function ahead(reader, root) {
   const reads = { ...r, text: (/** @type {string} */ id) => { const text = asked.get(id); asked.delete(id); return text ?? r.text(id); } };
   return { ...reads, fresh: reads };
 }
+// per root, what waits for the person's next save there to go through
+/** @type {Map<string, () => void>} */
+const afterSave = new Map();
+/** @param {string} root @param {() => void} then */
+export const afterNextSave = (root, then) => { afterSave.set(root, then); };
 /** @import { Copy, PastVersions, Saving } from "./chained_saves.js" */
 /**
  * What a save is made from: the root as it was read, and of its files the copies that reading was of, which nothing read meanwhile changes
@@ -570,7 +576,8 @@ const CROWDED = "Others were saving the study at the same moment, again and agai
 // first, the changes are made again to what that one left (req/shell/drive/save-check).
 /** @param {Waiting[]} batch */
 async function saveNow(batch) {
-  const { reader, writer, root } = batch[0], policies = batch.map((it) => it.onEdited?.policy);
+  // saves going out together are asked for as the person's among them is
+  const { reader, writer, root } = batch.find((it) => !it.writer.unasked) ?? batch[0], policies = batch.map((it) => it.onEdited?.policy);
   const saving = beginSave(policies.includes("refuse") ? "theirs" : "ours");
   // the files left holding a save that does not count, each to be written again whatever the changes come to
   const owed = /** @type {Set<string>} */ (new Set()), went = /** @type {Set<Waiting>} */ (new Set()), left = /** @type {Set<string>} */ (new Set());
@@ -626,6 +633,8 @@ async function saveNow(batch) {
         answer = wrote;
       }
       for (const id of left) leaveFile(id, saving);
+      const then = any && !writer.unasked ? afterSave.get(root) : null;
+      if (then) { afterSave.delete(root); then(); }
       for (const it of batch) {
         const s = /** @type {Settled} */ (settledOn.get(it));
         if (s.error) it.fail(s.error);

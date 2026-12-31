@@ -1,4 +1,4 @@
-"""req/shell/study/request-form, req/setup/add-study: Add my Study, from Study Setup's top bar and the switcher's Add my Study,
+"""req/shell/study/request-form: Add my Study, from the switcher on Study Setup and on the study page,
 walked to the root's study file and the email, in headless Chromium against a stand-in Google (study_request_driver.mjs)."""
 import pytest
 

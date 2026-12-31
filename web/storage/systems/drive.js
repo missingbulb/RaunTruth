@@ -338,7 +338,7 @@ export const drive = (() => {
     let r = await sent(u, init, missing);
     // a token Google refused waits for the user to sign back in, and the request goes once more (req/shell/drive/outcomes)
     if (mine && r.status === 401) {
-      /** @type {StoreSignIn} */ (signIn).refused();
+      /** @type {StoreSignIn} */ (signIn).refused(token);
       const again = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null;
       if (again) r = await sent(u, { ...init, headers: { ...init.headers, authorization: "Bearer " + again } }, missing);
     }
@@ -686,10 +686,11 @@ export const drive = (() => {
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
     async function google(url, init = {}) {
-      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      const used = await token();
+      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + used } });
       // a token Google refused waits for the user to sign back in, and the write goes once more (req/shell/drive/outcomes)
       if (r.status === 401 && account.refused) {
-        account.refused();
+        account.refused(used);
         r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
       }
       if (r.ok) return r;
@@ -710,12 +711,13 @@ export const drive = (() => {
      * @template T
      * @param {string} id
      * @param {() => Promise<T>} change
+     * @param {boolean} [asks]  false: a write nobody asked for opens no picker, and is refused as one not picked
      * @returns {Promise<T>}
      */
-    async function picked(id, change) {
+    async function picked(id, change, asks = true) {
       try { return await change(); } catch (e) {
         if (!ungranted(e) || !account.permit) throw e;
-        const got = await account.permit(groups.find((g) => g.includes(id)) ?? [id]);
+        const got = asks ? await account.permit(groups.find((g) => g.includes(id)) ?? [id]) : [];
         if (!got.includes(id)) throw Object.assign(new Error(NOT_PICKED), { status: 403 });
         return change();
       }
@@ -768,10 +770,11 @@ export const drive = (() => {
           return f.appProperties?.rauntruth === MINE.rauntruth;
         } catch (e) { if (/** @type {StoreError} */ (e).status === 404 || /** @type {StoreError} */ (e).status === 403) return false; throw e; }
       },
-      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
-      async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => wrote(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,name,parents,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
+      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days; asks: false,
+      // Google's picker never opened for it
+      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean, asks?: boolean }} [options] @returns {Promise<Written>} */
+      async replace(id, blob, { keepForever = false, asks = true } = {}) {
+        return picked(id, async () => wrote(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,name,parents,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"), asks);
       },
       // a folder the page made, shared with anyone with its link to view (req/shell/ground-truth/setup)
       /** @param {string} id @returns {Promise<void>} */

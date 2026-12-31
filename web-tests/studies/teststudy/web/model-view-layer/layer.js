@@ -1,5 +1,5 @@
 // TestStudy's model view layer: its two groups, the counted pixels of this visit's Count and a ring per mark, each mark
-// drawn alone as it enters, moves or leaves; a click on a mark selects it; and the curated ground truth's final
+// drawn alone as it enters, moves or leaves, those of a model shown read-only too; a click on a mark selects it; and the curated ground truth's final
 // result, the count.
 import { markAt } from "../model/marks.js";
 // the viewers it draws on (req/shell/study/viewer-choice)
@@ -25,7 +25,7 @@ export function mount(shell) {
   // the marks shown, each its circle; a group the viewer made anew (another image) is drawn whole
   const drawn = new Map();
   let into = null, entering = [];
-  w.watchEach("marks", (s) => s.shown?.marks ?? NONE, (k) => k.id, {
+  w.watchEach("marks", (s) => s.shown?.marks ?? s.study.truth?.marks ?? NONE, (k) => k.id, {
     enter: (k, i) => entering.push([k, i]),
     update: (k) => { const c = drawn.get(k.id); if (c) { c.setAttribute("cx", k.x); c.setAttribute("cy", k.y); } },
     exit: (k) => { drawn.get(k.id)?.remove(); drawn.delete(k.id); },

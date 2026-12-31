@@ -235,7 +235,7 @@ export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, call
       setHTML($("#offline-files"), html`${fresh.length ? html`<label class="all-row"><input type="checkbox" class="all" checked> All ${fresh.length} images on ${remote.label}</label>` : ""}<div class="files"></div>`);
       redraw($("#offline-files .files"), ...images.map((f) => {
         const l = document.createElement("label"); l.className = "file-row";
-        setHTML(l, html`<input type="checkbox" class="file"><span class="name">${f.name}</span><span class="where">${["Folder", ...f.path].join(" / ")}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`);
+        setHTML(l, html`<input type="checkbox" class="file"><span class="name">${f.name}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`);
         const box = /** @type {HTMLInputElement} */ (l.querySelector("input")); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;
         if (f.kept) markOffline(/** @type {Element} */ (l.querySelector(".size")), "image", true);
         box.onchange = () => recount(s, /** @type {FolderImage[]} */ (images));
@@ -249,6 +249,8 @@ export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, call
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
   const recount = work.counting("the download counted", async (/** @type {StudyFiles} */ s, /** @type {FolderImage[]} */ images) => {
     const asked = ++run;
+    const all = /** @type {HTMLInputElement | null} */ ($("#offline-files input.all")), boxes = [.../** @type {NodeListOf<HTMLInputElement>} */ ($("#offline-files").querySelectorAll("input.file:not(:disabled)"))];
+    if (all) { all.checked = boxes.every((b) => b.checked); all.indeterminate = !all.checked && boxes.some((b) => b.checked); }
     const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
     const chosen = images.filter((f) => ticked.has(f.id)), imageBytes = chosen.reduce((a, f) => a + (f.size || 0), 0);

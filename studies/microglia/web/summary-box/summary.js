@@ -85,7 +85,7 @@ export function mount(shell, shared) {
     shell.redraw(box, n, cd);
     shell.summary.set({ over: masked ? "the mask" : "the whole image", rows });
   };
-  const counts = /** @param {MgSnapshot} s */ (s) => ({ cells: s.model?.cells ?? null, mask: s.ui.mask });
+  const counts = /** @param {MgSnapshot} s */ (s) => ({ cells: s.result?.cells ?? null, mask: s.ui.mask });
   w.watch("counts", counts, draw, { same: w.shallow });
   shared.onFound(() => draw(counts(w.get())));
   return {};

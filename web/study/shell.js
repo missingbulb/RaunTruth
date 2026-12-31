@@ -56,6 +56,7 @@ import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
+import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -369,6 +370,7 @@ const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow
 // again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
 /** @type {ReturnType<typeof studyRealm> | null} */
 let realm = null;
+const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
   if (realm?.now.state === "stopped" && !said.err) return line("This study stopped answering.", true, { fix: "restart" });
@@ -380,7 +382,7 @@ const say = () => {
  * @param {import("../shell/status_line.js").More} [more]
  */
 function status(text, err, more = {}) {
-  said = { text, err: !!err, more }; say();
+  said = { text, err: !!err, more }; say(); counted(text, !!err);
   if (err && !more.logged) log.toldRed(more.full ?? text);
   if (st.busySince) $("#busy-text").textContent = text;
   if (err) busy(false);
@@ -558,7 +560,8 @@ let imageData = null;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
-  // Study Setup, for those the store lets write the study's root (req/setup/page), opens in a page of its own, and says so
+  // Study Setup, for those the store lets write the study's root (req/setup/page), opens in a page of its own, where a sign-in run out
+  // is renewed: a click may open one window
   const link = $("#open-setup");
   link.hidden = !(mayManage() && !storeRoles.stale);
   link.setAttribute("href", `setup?study=${encodeURIComponent(manifest.id)}`);
@@ -569,8 +572,6 @@ function showAccess() {
   drawAnnotate();
   idle.redraw();
 }
-// the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
-$("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its
@@ -1021,13 +1022,14 @@ function restudy(again = true) {
   return swapping = swapping.then(async () => {
     // no study came in before this turn: there is none to mount again
     if (!manifest) return;
-    const { ready, readyInfo } = st, id = manifest.id, image = again && st.img ? st.kept : null;
+    const { ready, readyInfo } = st, id = manifest.id, image = again && st.img ? st.kept : null, ruler = image && view?.rulerHeld();
     dropImage();
     leaveStudy();
     try { await mountStudy(id); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     if (ready) { st.ready = true; st.readyInfo = readyInfo; study.ready?.(readyInfo); }
     statusBar(); status(READY);
     if (image) await openBytes(image.name, image.bytes, image.source);
+    if (ruler && st.kept?.name === image?.name) view?.rulerBack(ruler);
   });
 }
 // The study mounted again, on the image open or (again false) with none, the page held on screen as it is until it is back
@@ -1058,12 +1060,12 @@ const noteSaved = (/** @type {string} */ sha) => {
 /**
  * @param {Map<string, { needed: boolean }>} map
  * @param {import("../models/lock.js").Marks} marks
- * @param {string} name
+ * @param {string} id
  * @param {string} sha
  * @returns {{ needed: boolean | null, locked: boolean, saved: boolean } | null}
  */
-function standing(map, marks, name, sha) {
-  return standingOf(map, marks, name, sha, savedHere());
+function standing(map, marks, id, sha) {
+  return standingOf(map, marks, id, sha, savedHere());
 }
 // an image's tag, [text, title, state], from its standing: its model locked (the lock alone), else saved from here, else GT wanted
 /**
@@ -1275,6 +1277,7 @@ async function listStorage(fresh) {
   const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
   const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
+  const moreToKeep = ordered.some((x) => x.study && x.mark && x.folders);
   redraw(list, ...ordered.map((x) => {
     const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
@@ -1283,14 +1286,17 @@ async function listStorage(fresh) {
     const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
     const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
     setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
-    if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
+    const row = /** @type {HTMLElement} */ (box.firstChild), slot = () => { const s = document.createElement("span"); s.className = "slot"; row.append(s); return s; };
+    // the row's right-hand columns, each kept where it is empty: more to keep, offline or not, and clearing
+    const more = moreToKeep ? slot() : null, offline = slot(), bin = slot();
+    if (x.mark) markOffline(offline, x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
       make.dataset.log = "make-offline";
       setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
       make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
-      /** @type {HTMLElement} */ (box.firstChild).append(make);
+      (x.mark ? /** @type {HTMLElement} */ (more) : offline).append(make);
     }
     if (gone.length) {
       const clear = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn clear" });
@@ -1299,7 +1305,7 @@ async function listStorage(fresh) {
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
       clear.onclick = (e) => { e.preventDefault(); act(gone, ask); };
-      /** @type {HTMLElement} */ (box.firstChild).append(clear);
+      bin.append(clear);
     }
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
@@ -1384,7 +1390,7 @@ const settings = settingsDialog({
     { title: "Privacy", folds: [
       { id: "remembered", title: "Remembered from your work", action: "Clear", clears: "all", fields: [
         { key: REMOTE_LINK, label: `Last ${systems.names("label")} link`, kind: "remembered", value: (v) => (v ? `Last ${(systems.ofLink(String(v))?.system ?? remote).short} link: ${v}` : null) },
-        { key: RECENT, label: `Recent images from ${systems.names("label")}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+        { key: RECENT, label: `Recent images from ${systems.names("label")}`, kind: "list", name: (/** @type {{ study?: string, name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + r.name },
       ] },
       { id: "device", title: "Kept on this device only", action: "Clear all", clears: "device", fields: [
         { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
@@ -1515,37 +1521,40 @@ function drawBoxes() {
   for (const b of boxes()) {
     const w = waits(b), was = b.classList.contains("waits");
     put(b, { classes: { ...(w ? { folded: true } : was ? { folded: false } : {}), waits: w } });
-    put(/** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2")), { tabIndex: w ? -1 : 0, attrs: { "aria-disabled": String(w) } });
+    put(/** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2")), { tabIndex: w ? -1 : 0, attrs: { "aria-disabled": String(w), "aria-expanded": String(!b.classList.contains("folded")) } });
   }
   drawEdges();
 }
 // Each box's left edge says its state (req/shell/left-bar/edges): Image green for an image of the study's store, red for one
 // from this computer; Analysis red in edit mode on a model another person saved last (req/shell/analysis/others-model), else
 // green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
-// red where the area it counts is not the study's, green otherwise; none where there is nothing to say
+// red where the area it counts is not the study's, else as Analysis's, with no mark of its own; none where there is nothing to say
 addTips([
   { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why.", demo: "edges" },
 ]);
+const COUNTED = "The summary counts the study's area.";
 function drawEdges() {
   if (!manifest) return;
-  const im = page.get("image"), model = !!im && hasModel();
+  const im = page.get("image"), model = !!im && hasModel(), final = gtSession.final(viewing?.doc) ? "green" : "orange";
   /** @type {{ [box: string]: string | null }} */
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
-    "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
-    "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
+    "analysis-box": !model ? null : annotating && othersModel() ? "red" : final,
+    "summary-box": !model || $("#summary-box").hidden || !watched?.get().result ? null : !$("#mask-warning").hidden ? "red" : final };
   // why each edge has its colour, and what changes it: a warning's on a round mark at the box's corner, in the tip box
   // while it is hovered; green's on the box's title (a tooltip)
   /** @type {{ [box: string]: { [colour: string]: string } }} */
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
-    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: annotating ? "The model is not final yet: finish the Analysis Tasks to make it final."
+    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: !viewing && nothingYet() && runs() ? "Nothing is analyzed yet: press Run algorithm to start."
+      : !stageAllows("annotate") ? `The algorithm's own result: nobody has checked it. The study is ${manifest.stage === "Public" ? "published" : "submitted"}, so it can't be edited.`
+      : annotating ? "The model is not final yet: finish the Analysis Tasks to make it final."
       : "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
       red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
-    "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
+    "summary-box": { green: COUNTED, orange: COUNTED, red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
   for (const b of boxes()) {
     const e = edge[b.id], h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
     put(b, { attrs: { "data-edge": e } });
-    const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
+    const text = e && why[b.id]?.[e], warns = !!text && e !== "green" && text !== COUNTED;
     let dot = /** @type {HTMLElement | null} */ (h.querySelector(":scope > .edge-why"));
     if (warns && !dot) {
       dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
@@ -1557,9 +1566,14 @@ function drawEdges() {
   }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
+/** @param {HTMLElement} box @param {boolean} folded */
+function fold(box, folded) {
+  box.classList.toggle("folded", folded);
+  /** @type {HTMLElement} */ (box.querySelector(":scope > .sec-head h2")).setAttribute("aria-expanded", String(!folded));
+}
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
 function foldLoad() {
-  if (st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
+  if (st.source?.kind !== "preview" && steps.length > 1) fold($("#image-box"), true);
 }
 // a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent; a file
 // may give it as its lines, so that a word changed in it changes one short line
@@ -1601,7 +1615,7 @@ function slide(change) {
 function foldable() {
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable > .sec-head h2")).forEach((h) => {
     h.tabIndex = 0; h.setAttribute("role", "button");
-    const box = /** @type {HTMLElement} */ (h.closest(".box")), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
+    const box = /** @type {HTMLElement} */ (h.closest(".box")), flip = () => { if (!box.classList.contains("waits")) slide(() => fold(box, !box.classList.contains("folded"))); };
     // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
     const head = /** @type {HTMLElement} */ (h.closest(".sec-head")), control = (/** @type {Element} */ t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
     // the edge's mark only says why, and folds nothing
@@ -1613,7 +1627,7 @@ function foldable() {
 }
 // who a study is shared with, and the words for the project, among the empty viewer's tips (req/shell/image/idle)
 addTips([
-  { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, submits models to it or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
+  { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, updates its images' common models or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
@@ -1666,6 +1680,8 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
+// asked before the version seen is noted: a device that has seen none is on its first visit
+const newcomer = readJSON(SEEN_VERSION, null) === null;
 const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "", store: () => remote.label }) });
 
 const inView = pauseOffscreen();
@@ -1854,7 +1870,7 @@ async function mountNow(id, read, address = false) {
   studyCursor.mount(manifest.cursors, lifetime.signal);
   gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
-  watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
+  watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
   gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
   // the Summary box follows whether the image carries a model
@@ -2017,6 +2033,8 @@ function selecting(s) {
 // puts nothing in is not shown.
 const STUDY_BOXES = { tasks: "#tasks-box", summary: "#summary-box" };
 // whether the image open carries a model: the log's, or one a store's Analysis File shows; a study keeping no GT actions has none
+// an analysis begun with nothing counted or marked in it yet
+const nothingYet = () => gtSession.api.blank() && !gtSession.api.count();
 const hasModel = () => !!viewing || (gtSession.on() && !!gtSession.api.model());
 function showBoxes() {
   if (!manifest) return;
@@ -2058,7 +2076,7 @@ keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", lege
   active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
 whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
-const idle = idleTips({ $, readJSON, writeJSON, noteJSON, store: () => remote.label, has: {
+const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, store: () => remote.label, has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,
@@ -2339,6 +2357,7 @@ async function addressModel() {
 }
 // the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
 function viewingChanged() {
+  watched?.touch();
   if (applying) return;
   if (modelOpen()) return void nameWhatIsOpen();
   const at = imageAddress.parse(location.hash);

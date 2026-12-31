@@ -372,6 +372,10 @@ export type ViewPatch<View extends object, Model, Keys extends ShellKeys = Shell
 export interface Snapshot<View extends object, Model, Action extends GtAction = GtAction, Keys extends ShellKeys = ShellKeys> {
   readonly model: Model | null;
   readonly shown: Model | null;
+  // the model of the document shown read-only
+  readonly read: Model | null;
+  // what a summary counts: the model shown read-only, else the log's once something is counted or marked in it
+  readonly result: Model | null;
   readonly why: GtWhy | null;
   readonly action: Action | null;
   readonly ui: ShellView<Model, Keys>;
