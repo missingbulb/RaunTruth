@@ -1,16 +1,19 @@
 // TestStudy's logic, run in the sandbox (req/shell/study/sandbox/state): the count and its marks are its ground truth, kept
 // as GT actions (model/gt_actions.js); it adds the threshold to a count, makes the run of its answer, and says when the
-// count is done and when the walk starts again; it draws the counted pixels and a ring per mark over the image, and says what
-// a click there, the right-click menu and the curated ground truth shown read-only do. It has no page to touch.
+// count is done and when the walk starts again; it draws the counted pixels and a ring per mark over the image, a
+// wider one round the one selected, and says what a click there, a mark dragged, the right-click menu and the curated ground
+// truth shown read-only do. It has no page to touch.
 import * as gtActions from "./model/gt_actions.js";
-import { document as docOf } from "./model/gt_actions.js";
+import { document as docOf, run } from "./model/gt_actions.js";
 import { runOf, THRESHOLD } from "./model/count.js";
-import { byId } from "./model/marks.js";
+import { byId, selectedMark } from "./model/marks.js";
 
 export const truth = gtActions;
+// a stack opens in 2D (req/shell/study/viewer-choice)
+export const on3d = false;
 // the pixels this visit's Count counted ({bytes}), and the curated ground truth's document shown read-only
 export const viewState = { counted: null, truth: null };
-export const watches = { runtime: ["model", "why", "action", "blank", "ui.selected", "study.counted", "study.byRun", "study.truth", "shown", "page.image"] };
+export const watches = { runtime: ["model", "why", "action", "blank", "ui.selected", "ui.task", "ui.tagging", "study.counted", "study.byRun", "study.truth", "shown", "page.image"] };
 const NONE = [];
 
 export function mount(shell) {
@@ -32,6 +35,20 @@ export function mount(shell) {
   // the marks of a model shown read-only too
   w.watch("marks", (s) => s.shown?.marks ?? s.study.truth?.marks ?? NONE, (list) => marks.items(list.map(({ id, x, y }) => ({ id,
     svg: shell.svg("circle", { "data-id": id, cx: x, cy: y, r: 3, fill: "none", stroke: "#ffd400", "stroke-width": 1, "pointer-events": "all" }) }))));
+
+  const ring = shell.layer("selected", "edit");
+  w.watch("ring", (s) => selectedMark(s.shown, s.ui.task, s.ui.selected), (m) => ring.items(m ? [{ id: m.id,
+    svg: shell.svg("circle", { "data-id": m.id, cx: m.x, cy: m.y, r: 5, fill: "none", stroke: "#ffd400", "stroke-width": 1, "pointer-events": "none" }) }] : []));
+  // a mark dragged to a new place, shown there as it moves (req/shell/study/drag-preview)
+  shell.gesture("move-mark", ({ id }) => {
+    const base = w.get().model, m = byId(base, id), moved = (to) => ({ type: "move-mark", mark: id, to });
+    if (!m) return null;
+    w.set({ selected: id, task: "marks" });
+    return {
+      move: ({ at }) => run(base, moved([at.x, at.y])),
+      end({ at }) { const to = [Math.round(at.x), Math.round(at.y)]; return to[0] !== m.x || to[1] !== m.y ? moved(to) : null; },
+    };
+  }).takes({ on: ["marks"] });
 
   // out of annotating, what a click picks; annotating, the tasks pick it (req/shell/ground-truth/selection)
   shell.answers("picked", ({ id }) => w.set({ selected: id }));

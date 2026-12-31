@@ -4971,11 +4971,29 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A study's edit layer sends a drawing of its handles.
   When a gesture on one ends, the shell asks the study once for the action it makes and logs it like any other
   (`req/shell/ground-truth/history`). Escape cancels the gesture with nothing changed (`req/shell/drag/escape`).
-  Tentative: the study says with each handle which gesture it takes, and when its tool takes a press anywhere on the
-  image (a brush, a line being drawn) and with which of the shell's cursors.
-  Undecided: what a drag shows until it is let go. Either the shell moves the handle alone and asks the study at the
-  end, or each move goes to the study, which answers with a new drawing of the model. Both are built and measured, and
-  the owner chooses from the numbers.
+  While something is dragged the model moves with it, not the handle alone, in 2D and in 3D (the owner's choice, from
+  the measured cost of both): the study is told where the pointer is once a frame at most, and not again before it has
+  answered, and sends what of its drawing that changes, with the model it would make as the preview
+  (`req/shell/study/drag-preview`).
+
+  Tentative: a study names its gestures, and says of each at any time what a press of it is on (elements of the layers it
+  lists, of any kind; the image where no element is; or anywhere on it) and its shape:
+
+  - a drag: from a press on it that then moves more than 4 px on the screen. Let go in place it is a click as any other,
+    or with the right button opens the menu;
+  - a stroke: from the press itself, a dab included, every point the pointer went through told. While one is taken
+    anywhere on the image, a press neither pans nor picks;
+  - a click: a press let go in place, before the page picks what is there. It may be followed: the study is then told
+    where the pointer goes from one click to the next, no button down, and Escape gives that up, the Esc key showing.
+
+  A gesture may be the right button's, may name the layers whose element under the pointer it is told of, never the one
+  it holds, and may give the pointer a cross, or a ring as wide as it says in the image's pixels, which the page draws.
+  A place is a point of the image; over a stack in 3D it has a slice too, at the depth of the element held, else at the
+  brightest voxel shown under the pointer, and beside the stack a click is none. A press on an element is its gesture's
+  before one that takes the image. The page's own come first: the ruler, and in 3D the pan's press.
+  Tentative: a study's gestures are taken only while the user annotates. An action that is not taken, a study that stops,
+  and another image opened each leave the model as it was.
+  Test: `web-tests/test_gestures_page.py`.
   </details>
 
 - `req/shell/study/sandbox/ground-truth` The shell holds the model and its log; the study says what an action makes of
@@ -5080,7 +5098,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/ground-truth/selection`).
   Tentative, in 2D: the highlight is a band round the element in the Ring colour (`req/setup/settings/tagging`), under what
   the study draws, so its own colours stay; the selected one's is the stronger. A handle, in an edit layer, is not
-  picked. Test: `web-tests/test_drawings_page.py`.
+  picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked under the pointer as an element is, and
+  while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
   marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.
@@ -5133,15 +5152,15 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 - `req/shell/study/sandbox/view-changes` A drawing that depends on the view is sent again only when the zoom crosses a
-  threshold the study named, or the depth colouring changes.
+  threshold the study named, the depth colouring changes, or the user sets the spacing between slices.
   <details>
 
-  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those two alone, and
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those alone, and
   nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
   Tentative: the study is told once per crossing, in either direction, with the zoom it is now at; a zoom exactly on
-  a threshold has crossed it.
-  Tentative: of the depth colouring it is told which channel, over which slices and by which colours. A new spacing
-  between slices tells it nothing. Test: `web-tests/test_model3d_page.py`,
+  a threshold has crossed it. The 3D view's zoom, in times the whole stack, has thresholds of its own.
+  Tentative: of the depth colouring it is told which channel, over which slices and by which colours; of the spacing,
+  how wide and high a pixel is and how far apart the slices are now. Test: `web-tests/test_model3d_page.py`,
   `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
   </details>
 
@@ -5309,7 +5328,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A study's layers
   (its model view layer and its model edit layer) say which viewers they draw on, `on2d` and `on3d`; the shell puts each
   on whenever a viewer it draws on is showing, and nothing else is the study's to decide. A stack opens in 3D when one of
-  the study's layers draws in 3D or the study has none, and in 2D otherwise; key E switches it either way
+  the study's layers draws in 3D or the study has none, and in 2D otherwise. Tentative: a study whose logic draws from the
+  sandbox says it there, `on3d`. Key E switches it either way
   (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it accepts. Test:
   `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
 

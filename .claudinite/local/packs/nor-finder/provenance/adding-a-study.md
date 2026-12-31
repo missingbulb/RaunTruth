@@ -35,5 +35,6 @@
 - **Reason:** a study's logic now runs in the sandbox, where an action answers with a promise and a
   part sees only what it watches. What it draws over the image, a click there and the right-click
   menu are messages, which a study's writer reaches by the names the sandbox lends. The contract
-  gained `panels` and lost the toolbar slot.
+  gained `panels` and lost the toolbar slot. A study's logic has no pointer to listen to; it names
+  its gestures and the page follows them.
 - **Actor:** @missingbulb (owner) asked for #1879.

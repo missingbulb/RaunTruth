@@ -377,12 +377,15 @@ let realm = null;
 let stack3d = null;
 // its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
 /** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null, view: ReturnType<typeof sandboxedView> | null }} SandboxState view: what it draws over the image, once the study's parts are in */
+let sandboxed = /** @type {SandboxState | null} */ (null);
 /** @returns {SandboxState} */
 function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
     ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
+    page: { step, status: (text) => status(text), busy: studyBusy, draws3d: logicDraws3d },
+    zoom3d: () => stack3d?.zoom() ?? null }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
 }
 const STOPPED = "This study stopped answering.";
@@ -1897,7 +1900,7 @@ async function mountNow(id, read, address = false) {
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
-  const asked = own.sandbox ? sandboxState() : null;
+  const asked = sandboxed = own.sandbox ? sandboxState() : null;
   const panels = studyPanels({ $, has: /** @type {("tasks" | "summary")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set,
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
@@ -1929,10 +1932,12 @@ async function mountNow(id, read, address = false) {
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: named(run.output) })), "the study's answer").then(() => {});
       } });
     // what the study's own page code does not answer of the image, its logic does
-    const drawn = asked.view = sandboxedView({ view: () => view, page, zoom: () => st.zoom, looks: looksOf(m.looks, m.looksSet), watched, ask: asked.asked, signal: lifetime.signal });
+    const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), tell = (/** @type {string} */ kind, /** @type {object} */ p) => realm?.tell("runtime", kind, p);
+    const drawn = asked.view = sandboxedView({ view: () => view, page, zoom: () => st.zoom, looks: looksOf(m.looks, m.looksSet), watched, ask: asked.asked, tell, signal: lifetime.signal,
+      stage: three.stage, over3d: () => stack.seer, annotating: () => makesTruth() && tasks.tagging(), offered: asked.offered, changed: keys.refreshSoon,
+      act: (action) => asked.takes["gt.act"]({ action }, "runtime").then((r) => r.took, (e) => { asked.at?.failed(e, "gesture.end"); return false; }) });
     study = Object.assign({ ...drawn.hooks }, study);
-    const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal,
-      tell: (kind, p) => realm?.tell("runtime", kind, p), failed: (e) => status("Error: " + e.message, true) });
+    const stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal, tell, zoomed: asked.zoomed3d, failed: (e) => status("Error: " + e.message, true) });
     watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
     realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...drawn.takes, ...stack.takes, ...panels.takes }, begins: panels.begins,
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
@@ -2094,6 +2099,13 @@ function showBoxes() {
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 let draws3d = true;
+// a study's logic says whether it draws over a stack in 3D, an image it opened with shown as it says
+/** @param {boolean} on */
+function logicDraws3d(on) {
+  if (draws3d === on) return;
+  draws3d = on;
+  if ((page.get("image")?.Z || 1) > 1) views.set({ flat: !on });
+}
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
 const screen = screenLayers($, () => keys.refresh());
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
@@ -2113,7 +2125,9 @@ const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
 // is under way hears the key itself, and a click here gives a gesture up
 keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
-  active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
+  active: () => !!screen.giveUp() || cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
+// the study's gesture that follows the pointer from click to click, which Esc gives up, null for none
+function following() { const g = sandboxed?.view?.gestures; return g?.following() ? g : null; }
 whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
 const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, store: () => remote.label, stores: () => systems.names("label"), has: {

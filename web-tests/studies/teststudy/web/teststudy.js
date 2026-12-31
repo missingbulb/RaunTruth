@@ -1,10 +1,7 @@
-// TestStudy's page: its UI parts, drawn from the shell's watched state (req/shell/study/watched). What it decides, its
-// ground truth, its count and its walk, and what it draws over the image, is its logic's (logic.js), and its panels are
-// their own (ground-truth-tasks/, summary-box/), all of which run in the sandbox (req/shell/study/sandbox).
-import * as modelEditLayer from "./model-edit-layer/edit.js";
+// TestStudy's page: only what the tests seed and read. What it decides, its ground truth, its count and its walk, what it
+// draws over the image and what a gesture there does, is its logic's (logic.js), and its panels are their own
+// (ground-truth-tasks/, summary-box/), all of which run in the sandbox (req/shell/study/sandbox).
 
-// the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
-export const parts = { "model-edit-layer": modelEditLayer };
 // the study's own view state, beside its logic's: whether the count is done only by a count of this visit
 export const viewState = { byRun: false };
 

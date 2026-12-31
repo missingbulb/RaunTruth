@@ -102,7 +102,7 @@ await panel(page, "tasks").click("#fx-add");
 const center = await until(page, () => { const c = document.querySelector('[data-layer="study:marks"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await page.mouse.click(...center);
 k = await kinds(page);
-await check(k.find((x) => x.kind === "edit").layers.includes("fx-edit") && await look(page, () => !!document.querySelector('#overlay g[data-kind="edit"] [data-selected]')),
+await check(k.find((x) => x.kind === "edit").layers.includes("study:selected") && await look(page, () => !!document.querySelector('#overlay g[data-kind="edit"] g[data-layer="study:selected"] [data-id]')),
   "the selected mark's ring is TestStudy's edit glyph", k);
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools", "in edit mode too, the markings turned off hide the model and its edit glyphs", await kinds(page));

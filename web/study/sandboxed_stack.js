@@ -23,10 +23,11 @@ const PLAIN = JSON.stringify({ c: null });
  * @param {Pick<PageState, "get" | "watch">} deps.page
  * @param {() => { depth?: unknown, on: boolean }[]} deps.levels
  * @param {(kind: string, p: object) => void} deps.tell  the study's logic told
+ * @param {() => void} deps.zoomed  told as the 3D view's zoom may have changed
  * @param {(e: Error) => void} deps.failed
  * @param {AbortSignal} deps.signal
  */
-export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
+export function sandboxedStack({ view, page, levels, tell, zoomed, failed, signal }) {
   const drawing = model3d({ view, page, failed, signal });
   /** @typedef {{ n: number, image: PageImage, C: number, handed: Set<string> }} Stack handed: the slices the study has */
   let stack = /** @type {Stack | null} */ (null);
@@ -35,9 +36,11 @@ export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
   // each kept channel's planes, the flattened ones first where the image is a stack
   /** @param {PageImage} im */
   const channelsOf = ({ planes, W, H, Z }) => Math.floor(planes.length / (W * H * (Z > 1 ? 1 + Z : 1)));
+  /** @param {PageImage} im */
+  const spacing = (im) => ({ um: im.um || 1, umY: im.umY || im.um || 1, z: view.S.zs });
   function told() {
     const { n, image: { W, H, Z }, C } = stack ?? { C: 0, image: { W: 0, H: 0, Z: 0 }, n: 0 };
-    if (there) tell("stack", stack ? { image: n, W, H, Z, C, volume: view.meta?.shape ?? null } : { image: null });
+    if (there) tell("stack", stack ? { image: n, W, H, Z, C, volume: view.meta?.shape ?? null, spacing: spacing(stack.image) } : { image: null });
   }
   function open() {
     const image = page.get("image");
@@ -55,6 +58,8 @@ export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
   }
   page.watch("image", open, { signal });
   view.onDraw(depth, signal);
+  view.onSpacing(() => { if (there && stack) tell("stack.spacing", { image: stack.n, spacing: spacing(stack.image) }); }, signal);
+  view.onDraw(zoomed, signal);
   open();
 
   /** @param {number} image @returns {Stack | null} the stack this is said of, null where it is gone */
@@ -127,6 +132,10 @@ export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
     takes,
     // the name of the element of the 3D drawing at a pointer's place, null for none, the 3D view hidden included
     at: drawing.at,
+    // the 3D view as a gesture is read off it (image/gestures.js): the pan's and the turn's own presses are never one's
+    seer: { hit: drawing.hit, hold: drawing.hold, steers: (/** @type {PointerEvent} */ e) => e.button === 0 && (e.shiftKey || view.panning) },
+    // how many times the whole stack's its zoom is, null while it is not on show
+    zoom: () => (view.meta && !view.stage.hidden ? view.FIT_DIST / view.S.dist : null),
     /** @param {unknown} id */
     selected: (id) => drawing.mark("selected", typeof id === "string" ? [id] : []),
     // a study started again draws anew and is handed the stack anew; one that stopped leaves what it drew

@@ -29,12 +29,12 @@ await look(page, async () => {
 const starts = (name, text, roles) => act(page, ([name, text, roles]) => window.made(name, text, roles), [name, text, roles]);
 const now = (name) => look(page, (name) => ({ ...window[name].realm.now, states: window[name].states, said: window[name].said.map((s) => s.split("\n")[0]), patches: window[name].patches }), name);
 const turns = async (name, state) => { await until(page, ([name, state]) => window[name].states.at(-1)?.startsWith(state), [name, state]); return now(name); };
-const asked = (name, id) => act(page, ([name, id]) => window[name].realm.ask("runtime", "gesture.move", { id, to: { x: 1, y: 2 } }).then((p) => p.remove[0], (e) => `no: ${e.message}`), [name, id]);
+const asked = (name, id) => act(page, ([name, id]) => window[name].realm.ask("runtime", "menu.at", { id, to: { x: 1, y: 2 } }).then((p) => p.items[0].note, (e) => `no: ${e.message}`), [name, id]);
 const frames = () => look(page, () => document.querySelectorAll("iframe").length);
 const presses = async (what) => { const was = await look(page, () => window.pressed); await page.click("button"); check(await look(page, () => window.pressed) === was + 1, `${what}: the page still answers a press`); };
 
-const SAYS = "const say = (what) => void Promise.reject(new Error(what)); const patch = (id) => ({ layer: 'model', replace: [], remove: [id] });";
-const ANSWERS = "shell.answers('gesture.move', ({ id }) => patch(id));";
+const SAYS = "const say = (what) => void Promise.reject(new Error(what)); const patch = (id) => ({ layer: 'model', replace: [], remove: [id] }), answer = (id) => ({ items: [{ note: id }] });";
+const ANSWERS = "shell.answers('menu.at', ({ id }) => answer(id));";
 
 // said as it is mounted, before it fails to end that
 const HERE = "shell.tell('draw.patch', { image: 1, ...patch('here') });";
@@ -57,8 +57,8 @@ const BROKEN = {
   floods: { text: `${SAYS} export const mount = (shell) => { ${ANSWERS} if (shell.manifest.broken) for (let i = 0; i < 5000; i++) shell.tell("draw.patch", { image: 1, ...patch("x") }); };`, why: "stopped: flood" },
   "never comes in": { text: `${SAYS} export const mount = async (shell) => { ${ANSWERS} ${HERE} if (shell.manifest.broken) await new Promise(() => {}); };`, passes: 11000, why: "stopped: no answer to start" },
   "loops as it comes in": { text: `${SAYS} export const mount = (shell) => { ${ANSWERS} ${HERE} if (shell.manifest.broken) for (;;); };`, passes: 11000, why: "stopped: no answer to start" },
-  "never answers": { text: `${SAYS} export const mount = (shell) => { shell.answers("gesture.move", ({ id }) => (shell.manifest.broken ? new Promise(() => {}) : patch(id))); };`, asks: true, why: "stopped: no answer to gesture.move" },
-  "loops when asked": { text: `${SAYS} export const mount = (shell) => { shell.answers("gesture.move", ({ id }) => { while (shell.manifest.broken); return patch(id); }); };`, asks: true, why: "stopped: no answer to gesture.move" },
+  "never answers": { text: `${SAYS} export const mount = (shell) => { shell.answers("menu.at", ({ id }) => (shell.manifest.broken ? new Promise(() => {}) : answer(id))); };`, asks: true, why: "stopped: no answer to menu.at" },
+  "loops when asked": { text: `${SAYS} export const mount = (shell) => { shell.answers("menu.at", ({ id }) => { while (shell.manifest.broken); return answer(id); }); };`, asks: true, why: "stopped: no answer to menu.at" },
 };
 for (const [what, { text, passes, asks, why, stays }] of Object.entries(BROKEN)) {
   await starts("broken", text);
@@ -106,7 +106,7 @@ await act(page, () => new Promise((ok) => {
 }));
 await turns("alone", "ready");
 await act(page, () => document.querySelector("iframe[sandbox]").contentWindow[0].postMessage("late", "*"));
-check(await act(page, () => window.alone.realm.ask("tasks", "gesture.move", { id: "a", to: { x: 1, y: 2 } }).then((p) => p.remove[0])) === "a", "a study another window spoke to first comes in by the shell's word alone");
+check(await act(page, () => window.alone.realm.ask("tasks", "menu.at", { id: "a", to: { x: 1, y: 2 } }).then((p) => p.items[0].note)) === "a", "a study another window spoke to first comes in by the shell's word alone");
 it = await now("alone");
 check(!it.said.length && await look(page, () => window.evils.length) === 0, "it hears no window, and answers none", it);
 await act(page, () => window.alone.realm.leave());

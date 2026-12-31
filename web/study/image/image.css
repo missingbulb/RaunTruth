@@ -85,7 +85,7 @@
 #file-more { margin: 6px 0 0 26px; font-size: var(--fs-6); }
 #file-more > summary { color: var(--dim); cursor: pointer; }
 #file-more-list { margin-left: 13px; }
-#scroller.measuring { cursor: crosshair; }
+#scroller:is(.measuring, .crossing) { cursor: crosshair; }
 /* a drag anywhere on the image pans it: the labels over it are never selected or dragged as text */
 #scroller { flex: 1; display: grid; overflow: auto; position: relative; background: var(--bg); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 #scroller canvas, #scroller img { -webkit-user-drag: none; }
@@ -188,7 +188,7 @@
 #v3-stage { flex: 1; min-height: 0; position: relative; background: var(--bg); overflow: hidden; }
 #v3-gl, #v3-hud { position: absolute; inset: 0; width: 100%; height: 100%; }
 #v3-gl { cursor: grab; touch-action: none; }
-#v3-stage.measuring > canvas { cursor: crosshair; }
+#v3-stage:is(.measuring, .crossing) > canvas { cursor: crosshair; }
 #v3-hud { pointer-events: none; }
 /* a study's 3D drawing over the stack (model3d.js), and the texts beside its elements */
 #v3-model, .v3-words { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

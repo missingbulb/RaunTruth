@@ -819,7 +819,7 @@ export function world(browser, origin) {
         // Python's heavy files served whole from jsDelivr, for a case that keeps or runs Python; else each comes empty
         keepsPython() { python = true; return device; },
         keepsItsLog() { keepsLog = true; return device; },
-        // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
+        // TestStudy's logic served to this device as one drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
         // each text the parts the selectors name show, while shown, kept from the page's first script (textsSaid())
@@ -883,9 +883,9 @@ export function world(browser, origin) {
               for (const s of sels) { const n = document.querySelector(s); if (n && !n.hidden) (window.textsSaid[s] ??= []).push(n.textContent); }
             }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
           }, texts);
-          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
-          if (in3d) await ctx.route("**/studies/teststudy/web/model-edit-layer/edit.js", (route) => route.fulfill({ contentType: "text/javascript",
-            body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-edit-layer/edit.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
+          if (in3d && !testStudyFiles.some(([file]) => file === "web/logic.js")) testStudyFiles.push(["web/logic.js", testStudyFile("web/logic.js")]);
+          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript",
+            headers: { "Access-Control-Allow-Origin": "*" }, body: in3d && file === "web/logic.js" ? body.replace(/^export const on3d = false;$/m, "export const on3d = true;") : body }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
           for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));
