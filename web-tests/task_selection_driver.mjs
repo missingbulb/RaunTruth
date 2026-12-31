@@ -5,7 +5,7 @@
 // starts. Of a thing more than one task's, the one a pick opens is the first not done.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/task_selection_driver.mjs ANSWERS STUDIES ROOT
-import { standIn, kit, expecting, look, openTask, testStudyFile } from "./world.mjs";
+import { standIn, kit, expecting, look, openTask, panel, testStudyFile } from "./world.mjs";
 import { firstOpen } from "../web/models/task_items.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -30,7 +30,7 @@ await tagger(page);
 await counted(page);
 const ids = (await model(page)).marks.map((m) => m.id);
 await check(ids.length >= 2, "the count leaves two marks or more to pick", ids);
-const rows = await look(page, () => [...document.querySelectorAll("#gt-tasks > li")].map((li) => li.dataset.task));
+const rows = await look(page, () => [...document.querySelectorAll("#gt-tasks > li[data-task]")].map((li) => li.dataset.task));
 await check(rows.includes("marks"), "TestStudy's marks are a task of their own, each mark its item", rows);
 
 await page.mouse.click(...await center(page, ids[0]));
@@ -57,7 +57,7 @@ await check(s.current?.task === "marks" && s.current?.item === ids[1] && s.rings
 
 await page.click('#gt-counters > [data-task="check"]');
 s = await now(page);
-await check(s.current?.task === "check" && s.current?.item == null && s.rings.length === 0 && await look(page, () => $("#fx-del").disabled),
+await check(s.current?.task === "check" && s.current?.item == null && s.rings.length === 0 && await panel(page, "tasks").isDisabled("#fx-del"),
   "another task opened, no mark stays selected, and Delete mark has none to delete", s);
 await page.close();
 

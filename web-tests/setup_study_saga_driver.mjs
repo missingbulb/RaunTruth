@@ -9,7 +9,7 @@
 // are measured on elements the test adds; the page's panes are scrolled by their scrollTop; and the device records each address it
 // asks, to count what each section reads. The rest arranges, acts and reads through the world.
 import { standIn, idle, until, held, unsettled, expecting, aspect, stageAct, look, act, download, modelBytes, realWorldClock, openFromDrive,
-  untilModeled, fromScratch, check } from "./world.mjs";
+  untilModeled, fromScratch, check, panel } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -821,7 +821,7 @@ await chapter("a tagger's page, before the freeze", async () => {
   check(limits.host <= bar && limits.host < limits.column, "its width is at most the study page's left bar's control width, not the column's", { ...limits, bar });
   await fromScratch(tab, "#run");
   await untilModeled(tab, "teststudy");
-  await tab.click("#fx-add");
+  await panel(tab, "tasks").click("#fx-add");
 });
 
 await chapter("the study's data frozen", async () => {

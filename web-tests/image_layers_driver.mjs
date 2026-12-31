@@ -7,7 +7,7 @@
 //   node web-tests/image_layers_driver.mjs ANSWERS STUDIES ROOT
 // How it works: past a person's acts and reads, one case calls the 2D viewer's own layer() in the page with no kind
 // and with a kind it lacks, to read the error each is refused with: no control of the page asks for a layer.
-import { fromScratch, standIn, kit, until, untilModeled, look } from "./world.mjs";
+import { fromScratch, standIn, kit, until, untilModeled, look, panel } from "./world.mjs";
 import { views } from "./keys_legend.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -98,7 +98,7 @@ await untilModeled(page, "teststudy");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "entering edit mode keeps the markings off, the edit glyphs hidden with them", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools model edit", "in edit mode, with the model on, the edit glyphs show over it", await kinds(page));
-await page.click("#fx-add");
+await panel(page, "tasks").click("#fx-add");
 const center = await until(page, () => { const c = document.querySelector('#fx-marks circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await page.mouse.click(...center);
 k = await kinds(page);

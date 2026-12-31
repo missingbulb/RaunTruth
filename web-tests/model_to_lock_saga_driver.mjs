@@ -8,7 +8,7 @@
 // locked model's upload is refused by more than the button, and a lock of before, naming no SHA-256, written to the study
 // file behind an open page. A check that fails is told and the story goes on; one the rest stands on ends it.
 import { standIn, openFromDrive, pickRecent, untilModeled, googlePickerOf, idle, orMissed, held, unsettled, fromScratch, expecting, check,
-  mustHold, look, act, download, answersDialog, dayAsSaid } from "./world.mjs";
+  mustHold, look, act, download, answersDialog, dayAsSaid, panel } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -72,7 +72,7 @@ const editMode = async (page, yes = true) => {
   await idle(page);
   return asked;
 };
-const addMark = async (page) => { await page.click("#fx-add"); await page.waitForFunction(() => !$("#gt-submit").disabled); };
+const addMark = async (page) => { await panel(page, "tasks").click("#fx-add"); await page.waitForFunction(() => !$("#gt-submit").disabled); };
 const lock = (page) => look(page, () => { const b = $("#gt-lock"); return { shown: b.checkVisibility(), pressed: b.getAttribute("aria-pressed"), disabled: b.disabled,
   label: b.getAttribute("aria-label"), icon: !!b.querySelector(".lock-icon"), help: $("#gt-lock-help").checkVisibility() }; });
 const pressLock = async (page) => { await page.waitForFunction(() => $("#gt-lock").checkVisibility() && !$("#gt-lock").disabled); await page.click("#gt-lock"); await idle(page); };
@@ -128,15 +128,15 @@ await untilModeled(owner, "teststudy");
 const access = await owner.waitForFunction(() => { const e = document.querySelector("#left .gt-access"); return e?.dataset.access && { access: e.dataset.access, text: e.textContent.trim(), room: e.offsetHeight > 0 }; }).then((h) => h.jsonValue());
 check(access.access === "write" && !access.text && !access.room && await look(owner, () => !$("#gt-submit").hidden),
   "whoever may write the image's folder may save: Upload is there, and the access line says nothing and takes no room", access);
-const task = () => look(owner, () => ({ open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null, check: !!document.querySelector("#gt-tasks li.now #fx-check"), start: !!document.querySelector("#gt-start") }));
-check(same(await task(), { open: "check", check: true, start: false }), "counted, the study's task is open, with no Start GT tagging", await task());
+const task = async () => ({ ...await look(owner, () => ({ open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null, start: !!document.querySelector("#gt-start") })), check: await panel(owner, "tasks").isVisible("#fx-check") });
+check(same(await task(), { open: "check", start: false, check: true }), "counted, the study's task is open, with no Start GT tagging", await task());
 await owner.click('#gt-counters > [data-task="check"]');
 check((await task()).open === "check", "clicking a task's name opens it", await task());
 let u = await update(owner);
 check(/^Saves your model as the one everyone sees\. Until then it is only on this device\. Tasks left: .*Count checked.*\.$/.test(u.help), "with a task still open, Update Common Model's help says what it does and names it", u);
 
 chapter("saves the model");
-await owner.click("#fx-add");
+await panel(owner, "tasks").click("#fx-add");
 let w0 = w.driveWrites().length, c0 = w.driveCalls().length;
 const write = held();
 let said = await upload(owner, async () => {
@@ -179,7 +179,7 @@ await look(owner, () => { $("#image-menu").open = false; });
 
 chapter("adds an edit, which Edit History tells from the saved ones");
 const edits = (await readHistory(savedModel().history)).filter((a) => !["open", "run", "base"].includes(a.type)).length;
-await owner.click("#fx-add");
+await panel(owner, "tasks").click("#fx-add");
 await owner.waitForFunction(() => document.querySelector("#eh-list > li .when.local"));
 const rows = () => look(owner, () => {
   const paint = (v) => { const p = document.createElement("span"); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
@@ -331,7 +331,7 @@ await idle(visitor);
 check(same(modelReads(), [id]), "its press reads the model alone", downloads);
 const line = await look(visitor, () => $("#annotate-say").textContent), shown = await look(visitor, () => document.body.innerText);
 check(/locked/.test(line) && /pixels counted/.test(line) && ![EMAIL, COLLEAGUE, "@"].some((who) => line.includes(who)) && ![EMAIL, COLLEAGUE].some((who) => shown.includes(who)), "its line says the model is locked, with the study's counts, and the page names nobody", line);
-check(await look(visitor, () => /^Ground truth: \d+ pixels/.test($("#fx-result").textContent) && $("#processing-box").hidden && !$("#image-view").hidden && (!document.querySelector("#busy") || $("#busy").hidden)), "the study shows the final result with the image in view, and nothing to run");
+check(await look(visitor, () => $("#processing-box").hidden && !$("#image-view").hidden && (!document.querySelector("#busy") || $("#busy").hidden)) && /^Ground truth: \d+ pixels/.test(await panel(visitor, "tasks").textContent("#fx-result")), "the study shows the final result with the image in view, and nothing to run");
 await deviceOf(visitor).close();
 
 chapter("the second manager unlocks and updates what the first's page made");

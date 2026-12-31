@@ -19,6 +19,7 @@
 //   await still(page); const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
 //   const { hover, active, focus, disabled } = await forced(page) ?? {};   each as styles gives it, its elements fewer
 import { VOLATILE } from "./page_snapshot.mjs";
+import { panels } from "../page_panel.mjs";
 
 export const SKIPPED = [...VOLATILE.subtrees, "#empty"];
 
@@ -46,9 +47,20 @@ async function plainOf(page, tags) {
   } finally { await blank.close(); }
 }
 
-export async function styles(page, { disabled = false, states = false } = {}) {
+// the page's elements, and those of the study's panels in their own frames, whose forced states are not read: a frame of
+// another process has a DevTools session of its own
+export async function styles(page, how = {}) {
+  const { plain, elements } = await stylesOf(page, page, how);
+  for (const [which, own] of how.states ? [] : await panels(page)) {
+    const read = await stylesOf(page, own, how);
+    Object.assign(plain, read.plain);
+    for (const [at, lines] of Object.entries(read.elements)) elements[`/${which}-panel${at}`] = lines;
+  }
+  return { plain, elements };
+}
+async function stylesOf(top, page, { disabled = false, states = false }) {
   const tags = await page.evaluate(() => [...new Set([...document.querySelectorAll("*")].map((e) => e.localName))]);
-  await plainOf(page, tags);
+  await plainOf(top, tags);
   const plain = Object.fromEntries(tags.map((t) => [t, PLAIN[t]]));
   const elements = await page.evaluate(([SKIPPED, plain, disabled, states]) => {
     // disabled and put back within this one task, before the page's own code runs again

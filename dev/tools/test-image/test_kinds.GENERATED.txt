@@ -160,6 +160,7 @@ web-tests/test_page_loads_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_page_sheets.py: repo-scan
 web-tests/test_page_state_js.py: node-unit
 web-tests/test_page_templates.py: python-unit
+web-tests/test_panel_frames_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_phone_tips_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_phone_width_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_popups_page.py: playwright-other, 1 devices, 2 page loads

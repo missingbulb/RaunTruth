@@ -7,7 +7,7 @@ export const on2d = true;
 export const on3d = false;
 const NONE = [];
 export function mount(shell) {
-  const $ = shell.$, w = shell.watched, NS = "http://www.w3.org/2000/svg", RING = "#ffd400";
+  const w = shell.watched, NS = "http://www.w3.org/2000/svg", RING = "#ffd400";
   const groups = () => {
     const g = shell.viewer.layer("fx", "model");
     let masks = g.querySelector("#fx-masks"), marks = g.querySelector("#fx-marks");
@@ -58,10 +58,9 @@ export function mount(shell) {
     showTruth(doc) {
       w.set({ truth: doc });
       const c = doc.labels?.[0];
-      $("#fx-result").textContent = c ? `Ground truth: ${c.count} pixels above ${c.threshold}` : "Ground truth: nothing counted";
       return c ? `${c.count} pixels counted` : "nothing counted";
     },
     // what showTruth drew let go, as the model shown read-only is taken into edit mode
-    dropTruth() { w.set({ truth: null }); $("#fx-result").textContent = "Nothing counted yet."; },
+    dropTruth() { w.set({ truth: null }); },
   };
 }

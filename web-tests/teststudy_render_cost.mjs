@@ -7,6 +7,7 @@ import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { frames } from "./page_frames.mjs";
+import { panel } from "./page_panel.mjs";
 import { idle } from "./page_until.mjs";
 import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./instruments/page_counts.mjs";
 import { studyTag } from "../web/models/model_file.js";
@@ -77,23 +78,31 @@ export const regions = { layer: "#overlay", tasks: "#tasks-box", summary: "#summ
 // where a mark, or an element, is on the screen now
 const markAt = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
 const undo = (page, n = 1) => presses(page, "Control+z", n);
+// where Delete mark is on the screen, in the tasks' panel; read in the page, since a driver's handle on an element is
+// a node more until the next press, which the leak scenario would count
+const del = async (page) => {
+  const [x, y] = await page.evaluate(() => { const r = document.querySelector("#tasks-panel iframe").getBoundingClientRect(); return [r.x, r.y]; });
+  const [dx, dy] = await centre(panel(page, "tasks"), "#fx-del");
+  return [x + dx, y + dy];
+};
 const pick = async (page, id) => { await tap(page, await markAt(page, id)); await idle(page); };
 
 export const scenarios = [
   // a verdict: the mark picked deleted
-  { name: "verdict", before: async (page) => { await pick(page, "m1"); return centre(page, "#fx-del"); },
+  { name: "verdict", before: async (page) => { await pick(page, "m1"); return del(page); },
     act: (page, del) => tap(page, del), after: (page) => undo(page) },
-  { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await centre(page, "#fx-del")); await idle(page); },
+  { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await del(page)); await idle(page); },
     act: (page) => page.keyboard.press("Control+z") },
   { name: "select", before: async (page) => { await pick(page, "m1"); return markAt(page, "m2"); }, act: (page, at) => tap(page, at) },
-  { name: "drag", last: "drop", before: (page) => markAt(page, "m1"), act: (page, at, phase) => drag(page, at, [5, 4], phase), after: (page) => undo(page) },
-  { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await centre(page, "#fx-del") }),
+  // the mark picked already: a press on another picks it through the panel, which answers before the first move or after
+  { name: "drag", last: "drop", before: async (page) => { await pick(page, "m1"); return markAt(page, "m1"); }, act: (page, at, phase) => drag(page, at, [5, 4], phase), after: (page) => undo(page) },
+  { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await del(page) }),
     act: async (page, { marks, del }) => { for (const at of marks) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); } },
     after: (page) => undo(page, 5) },
   { name: "zoom", before: async (page) => [await centre(page, "#zoom-in"), await centre(page, "#zoom-out")],
     act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
   { name: "pan", before: (page) => screenOf(page, 16, 12), act: (page, at) => drag(page, at, [-60, -40]), after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", act: (page) => frames(page, 10) },
-  { name: "leak", before: async (page) => ({ at: await markAt(page, "m1"), del: await centre(page, "#fx-del") }),
+  { name: "leak", before: async (page) => ({ at: await markAt(page, "m1"), del: await del(page) }),
     act: async (page, { at, del }) => { for (let k = 0; k < 2; k++) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); await page.keyboard.press("Control+z"); await idle(page); } } },
 ];

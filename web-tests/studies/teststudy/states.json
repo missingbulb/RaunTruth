@@ -1,7 +1,7 @@
 {
   "about": "TestStudy's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow.",
   "grafts": [
-    {"under": "Analysis Tasks", "tree": [
+    {"under": "Study's tasks", "tree": [
       {"name": "Study: count", "select": "#fx-result", "req": "req/shell/study/knows-none"},
       {"name": "Study: postprocessing", "select": "#fx-counted", "req": "req/shell/annotate/choice"},
       {"name": "Study: the count is right", "select": "#fx-check", "req": "req/shell/ground-truth/tasks",
@@ -20,15 +20,9 @@
         ]
       }
     ]},
-    {"under": "Summary", "tree": [
-      {"name": "Study: count summed up", "select": "#fx-sum", "req": "req/shell/study/knows-none"}
-    ]},
-    {"under": "Main view", "after": "Model", "tree": [
-      {"name": "Study: Pins", "select": "#fx-pins", "control": true, "req": "req/shell/image/keys",
-        "rule": [
-          {"when": {"image": ["none"]}, "is": "disabled"}
-        ]
-      }
+    {"under": "Study's summary", "tree": [
+      {"name": "Study: count summed up", "select": "#fx-sum", "req": "req/shell/study/knows-none"},
+      {"name": "Study: Pins", "select": "#fx-pins", "control": true, "req": "req/shell/image/keys"}
     ]}
   ]
 }

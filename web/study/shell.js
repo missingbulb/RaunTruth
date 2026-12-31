@@ -1926,7 +1926,6 @@ const PARTS = {
   "model-edit-layer": ["capturesPointer"],
   "ground-truth-tasks": ["blank", "step"],
   "context-menu": ["menuAt"],
-  "toolbar-controls": [],
   "summary-box": [],
   "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };

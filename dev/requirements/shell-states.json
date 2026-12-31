@@ -23,6 +23,8 @@
     "route": ["none", "scratch", "local", "drive"],
     "hasDraft": [false, true],
     "maySave": [false, true],
+    "framesSummary": [false, true],
+    "framesTasks": [false, true],
     "keepsLog": [false, true],
     "edited": [false, true],
     "runs": [false, true],
@@ -405,6 +407,11 @@
                                 {"is": "hidden", "about": "no path saves while the store does not answer (approved by the owner on 2026-12-20)"}
                               ]
                             },
+                            {"name": "Study's tasks", "select": "#tasks-panel", "req": "req/shell/study/sandbox/panels",
+                              "rule": [
+                                {"when": {"framesTasks": [false]}, "is": "hidden"}
+                              ]
+                            },
                             {"name": "Update Common Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
@@ -449,6 +456,11 @@
                         {"is": "hidden"}
                       ]
                     }
+                  ]
+                },
+                {"name": "Study's summary", "select": "#summary-panel", "req": "req/shell/study/sandbox/panels",
+                  "rule": [
+                    {"when": {"framesSummary": [false]}, "is": "hidden"}
                   ]
                 },
                 {"name": "Download Summary", "select": "#summary-dl", "control": true, "req": "req/shell/summary/download",

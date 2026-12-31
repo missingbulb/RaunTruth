@@ -4,11 +4,12 @@
 // the logic has no page; and what it does wrong is said in the page's log in the approved words, its own text never.
 //   node web-tests/sandboxed_state_driver.mjs ANSWERS STUDIES ROOT_DIR IMAGE
 // How it works: MessagePort's send is wrapped before the page's scripts run, noting the kind, the length and the keys of
-// each message the page sends the study's frame; the 200 actions are ticks of the study's own checkbox, pressed from
-// inside the page, each once the one before has landed, since 200 presses of the mouse would cost the test a minute; the
+// each message the page sends the study's frame; the 200 actions are made by the act the
+// study's tasks' panel is handed, each once the one before has landed, since 200 presses of the mouse would cost the test
+// a minute; the
 // work of one page is given to the next as the draft the first one kept; and what the logic does wrong is a line added to
 // its module as served.
-import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, standIn, testStudyFile, timePasses, unsettled, until, untilModeled } from "./world.mjs";
+import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, standIn, testStudyFile, timePasses, unsettled, until, untilModeled, panel } from "./world.mjs";
 import { seedDrafts, storedDrafts } from "./device_storage.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
@@ -31,16 +32,15 @@ const sent = (page) => look(page, () => window.sentToStudy.splice(0));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
 const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
 
-let page = await open(true, { prepare: heeds });
+const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js"), acting = tasksModule.replace("const $ = shell.$", "globalThis.acts = shell.gt.act; const $ = shell.$");
+check(acting !== tasksModule, "the tasks' module, as served, gives the test its act");
+let page = await open(true, { prepare: heeds, arranging: (d) => d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", acting) });
 const opened = async (page) => { await openFromDrive(page, image, { in: DATA }); await until(page, () => !!window.shellForTests?.page.get("image")); await idle(page); };
 await opened(page);
 await fromScratch(page, "#run");
 await untilModeled(page, "teststudy");
-// the count's tick, on and off: each click an action
-await look(page, async (n) => {
-  const tick = document.querySelector("#fx-done");
-  for (let k = 0; k < n; k++) { const was = window.teststudy.model(); tick.click(); while (window.teststudy.model() === was) await new Promise(requestAnimationFrame); }
-}, N);
+// the count's tick, on and off: each an action
+await panel(page, "tasks").evaluate(async (n) => { for (let k = 0; k < n; k++) await globalThis.acts({ type: "check", on: k % 2 === 0 }); }, N);
 await idle(page);
 const made = await model(page), drafts = await storedDrafts(page);
 await deviceOf(page).close();
@@ -80,18 +80,18 @@ await deviceOf(page).close();
   await fromScratch(page, "#run");
   await untilModeled(page, "teststudy");
   const marks = () => look(page, () => window.teststudy.model().marks.length), n = await marks();
-  const ticks = () => look(page, () => document.querySelector("#fx-done").click());
-  await page.click("#fx-add"); await ticks();
+  const ticks = () => look(panel(page, "tasks"), () => document.querySelector("#fx-done").click());
+  await panel(page, "tasks").click("#fx-add"); await ticks();
   await until(page, () => window.teststudy.model().checked);
   await ticks();
   await until(page, () => !window.teststudy.model().checked);
   // the logic now loops: what is asked next is not answered
-  await unsettled(page).click("#fx-add");
+  await unsettled(panel(page, "tasks")).click("#fx-add");
   await timePasses(page, 2500, { cutting: true });
   await until(page, () => document.querySelector("#status").textContent === "This study stopped answering.");
   check(await marks() === n + 1, "a logic that stops answering loses nothing marked", { n, marks: await marks(), status: await look(page, () => document.querySelector("#status").textContent) });
   await page.click("#status-fix");
-  await page.click("#fx-add");
+  await panel(page, "tasks").click("#fx-add");
   await until(page, (n) => window.teststudy.model().marks.length === n, n + 2);
   await page.click("#gt-undo");
   check(await marks() === n + 1, "started again, it takes the model as it stands, the next edit and its undo", await marks());

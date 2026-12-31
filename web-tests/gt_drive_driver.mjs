@@ -6,7 +6,7 @@
 // a failed check, 2 when it cannot run.
 // How it works: it reaches the stand-in Drive's own state (its files, the writes made, the folders view-only) to arrange and
 // read a save, and counts what the page keeps through the store_cells instrument; the rest arranges, acts and reads through the world.
-import { fromScratch, standIn, held, unsettled, idle, expecting, NETWORK_GONE, look, act } from "./world.mjs";
+import { fromScratch, standIn, held, unsettled, idle, expecting, NETWORK_GONE, look, act, panel } from "./world.mjs";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
 import { modelName } from "../web/formats/image_names.js";
@@ -58,7 +58,7 @@ studyFile({ marks: {} });
 page = await open(true);
 await asTagger(page);
 const before = writes.length;
-await page.click("#fx-add");
+await panel(page, "tasks").click("#fx-add");
 const refused = await (async () => {
   await act(page, () => $("#gt-submit").click());
   await page.waitForFunction(() => $("#gt-dlg").open);
@@ -75,7 +75,7 @@ indexed([png, beta, twin]);
 studyFile({ marks: {} });
 page = await open(true);
 await asTagger(page);
-await page.click("#fx-add");
+await panel(page, "tasks").click("#fx-add");
 await act(page, () => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
 await page.click("#gt-send");

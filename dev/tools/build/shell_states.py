@@ -116,12 +116,13 @@ def facts(study):
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
     for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
-    toolbar's Model menu (req/shell/image/toolbar)."""
+    toolbar's Model menu (req/shell/image/toolbar); and which of its panels the page frames (req/shell/study/sandbox/panels)."""
     d, own = study['study'], study.get('settings') or {}
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
             'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (own.get('groundTruth') or {}), 'namesArticle': bool(own.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
-            'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
+            'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu')),
+            'framesTasks': 'tasks' in (d.get('panels') or {}), 'framesSummary': 'summary' in (d.get('panels') or {})}
 
 
 def walk(study, roots, paths):

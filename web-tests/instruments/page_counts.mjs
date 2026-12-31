@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { panels } from "../page_panel.mjs";
 import { idle } from "../page_until.mjs";
 import { frames } from "../page_frames.mjs";
 import { unsettled } from "../page_acts.mjs";
@@ -76,6 +77,7 @@ export async function fromRest(page) {
 }
 
 export async function resetCounts(page) {
+  for (const [, own] of await panels(page)) await own.evaluate(watchPanel);
   await page.evaluate(() => {
     const c = window.__counts;
     for (const o of c.observers ?? []) o.observer.disconnect();
@@ -98,15 +100,29 @@ export async function resetCounts(page) {
   });
 }
 
+// run in a panel's frame: its changes counted from zero
+function watchPanel() {
+  window.__panelCounts?.observer.disconnect();
+  const c = window.__panelCounts = { n: 0, observer: new MutationObserver((records) => { c.n += records.length; }) };
+  c.observer.observe(document.documentElement, { childList: true, attributes: true, characterData: true, subtree: true });
+}
+
 // what the page drew since the last reset, once it has ended its work and drawn what that set off
 export async function counts(page) {
   await idle(page);
-  return page.evaluate(() => {
+  // what changed in a study's panel, in a frame of its own, is counted with the region it is in
+  const inPanels = {};
+  for (const [which, own] of await panels(page)) inPanels[which] = await own.evaluate(() => { const c = window.__panelCounts; c.n += c.observer.takeRecords().length; return c.n; });
+  return page.evaluate((inPanels) => {
     const c = window.__counts;
     for (const { name, observer } of c.observers ?? []) c.mutations[name] += observer.takeRecords().length;
+    for (const [which, n] of Object.entries(inPanels)) {
+      const at = document.querySelector(`#${which}-panel`);
+      for (const { name } of c.observers ?? []) if (document.querySelector(c.regions[name])?.contains(at)) c.mutations[name] += n;
+    }
     const stats = window.shellForTests?.watched?.stats;
     return { canvas2d: { ...c.canvas2d }, webgl: { ...c.webgl }, mutations: { ...c.mutations }, watch: stats ? stats.read() : null };
-  });
+  }, inPanels);
 }
 
 export async function cdpOf(page) {

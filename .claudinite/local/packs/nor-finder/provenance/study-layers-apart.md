@@ -10,5 +10,6 @@
 
 ## 2026-12-31 · scope-changed · a study's web/logic.js is a layer of its own (#1879)
 - **Reason:** the logic runs in a worker with no page, so it may use the model and the log and no
-  part.
-- **Mechanism:** one more place in the check, with a rule that it names nothing of a page.
+  part. A study adds nothing to the toolbar, so the shell has no such place.
+- **Mechanism:** one more place in the check, with a rule that it names nothing of a page. One name
+  fewer in the list of parts.

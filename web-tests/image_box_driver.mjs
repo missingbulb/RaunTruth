@@ -8,7 +8,7 @@
 // How it works: it reads the image's pixels off a copy of its canvas, picks an area through the study's own areaMap(), and
 // builds the page's own channel rows a second time in the page, from its modules, to compare them with the live ones and
 // hear their changes; the rest arranges, acts and reads through the world.
-import { fromScratch, mustHold, unsettled, world, orMissed, idle, look } from "./world.mjs";
+import { fromScratch, mustHold, unsettled, world, orMissed, idle, look, panel } from "./world.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -270,12 +270,12 @@ await unsettled(page).keyboard.press("Enter");
 // what Unload sets off is the page's work from the press on, which a settled press waits for
 await mustHold(await look(page, () => window.shellForTests.work.pending > 0), "Unload's work is the page's from the press");
 await idle(page);
-await mustHold(await look(page, () => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
+await mustHold(await look(page, () => document.querySelector("#file-box").hidden && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await look(page, () => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,
   shine: document.querySelector("#load-main").classList.contains("shine"), done: document.querySelector("#load").classList.contains("done"),
-  fx: document.querySelector("#fx-result").textContent,
   overlay: document.querySelector("#overlay").children.length, status: document.querySelector("#status").textContent }));
+clear.fx = await panel(page, "tasks").textContent("#fx-result");
 await mustHold(await look(page, () => document.querySelector("#file-name").textContent === ""), "with no image, the Image box names none (req/shell/load/button)");
 await mustHold(clear.stage && clear.empty && !clear.minimap && !clear.unload && !clear.img, "Unload clears the image, the minimap and itself", clear);
 await mustHold(await look(page, () => document.activeElement?.id) === "load-main", "and the keyboard, which was on Unload, is on Load", await look(page, () => document.activeElement?.id || document.activeElement?.localName));

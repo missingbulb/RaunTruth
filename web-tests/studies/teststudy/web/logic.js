@@ -2,6 +2,7 @@
 // as GT actions (model/gt_actions.js); it adds the threshold to a count, makes the run of its answer, and says when the
 // count is done and when the walk starts again. It has no page to touch.
 import * as gtActions from "./model/gt_actions.js";
+import { document as docOf } from "./model/gt_actions.js";
 import { runOf, THRESHOLD } from "./model/count.js";
 import { byId } from "./model/marks.js";
 
@@ -22,6 +23,8 @@ export function mount(shell) {
     if (done !== null) shell.step("count", done);
   }, { same: w.shallow });
   return {
+    // the count with no mark, before any run
+    blank: () => docOf({ threshold: THRESHOLD, count: 0, marks: [], checked: false }),
     // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call
     starting() { shell.busy(true, "Counting…"); return { threshold: THRESHOLD }; },
     result(action, meta, bytes) {

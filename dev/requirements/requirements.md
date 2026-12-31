@@ -4563,7 +4563,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
   each folder named by its part (named by the owner on 2026-12-07): `model-view-layer` (the model drawn over the image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
-  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
+  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `summary-box` and
   `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
   index's list, `req/shell/drive/dialog`; set by the owner on 2026-12-09).
   The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
@@ -4573,7 +4573,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study's rule beats the shell's as it did when it loaded last (owner, 2026-12-12; `web-tests/test_study_contract.py`). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (model view
-  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
+  layer, model edit layer, ground-truth tasks, context menu, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
   holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
   the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
   folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of

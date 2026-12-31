@@ -729,7 +729,6 @@ export interface PartHooks<Thing = unknown, Doc extends object = object> {
   "model-edit-layer": { capturesPointer?(): boolean };
   "ground-truth-tasks": { blank?(): Doc | null | undefined | Promise<Doc | null>; step?(dir: number): void };
   "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | null | undefined };
-  "toolbar-controls": {};
   "summary-box": {};
   "image-browser": {
     browserOpened?(folder?: { readonly id: string; readonly name?: string }): void;

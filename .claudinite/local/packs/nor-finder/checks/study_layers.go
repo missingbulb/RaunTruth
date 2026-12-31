@@ -33,7 +33,7 @@ func init() {
 const slCrossings = ".claudinite/local/packs/nor-finder/study-layer-crossings.txt"
 
 // the part slots of the shell's PARTS, kept equal to it by TestThePartSlotsAreTheShells
-var slParts = []string{"model-view-layer", "model-edit-layer", "ground-truth-tasks", "context-menu", "toolbar-controls", "summary-box", "image-browser"}
+var slParts = []string{"model-view-layer", "model-edit-layer", "ground-truth-tasks", "context-menu", "summary-box", "image-browser"}
 
 var (
 	slScript   = regexp.MustCompile(`^((?:studies|web-tests/studies)/([^/]+)/web/)(.*\.m?js)$`)
