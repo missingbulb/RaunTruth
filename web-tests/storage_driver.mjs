@@ -51,6 +51,7 @@ const SEED = {
   "teststudy-mask-v1:other.tif": JSON.stringify([[[1, 1], [6, 1], [6, 6]]]),
   // a draft as the page kept it before the drafts were in IndexedDB
   "gt-draft|teststudy|old draft.tif|ab": JSON.stringify({ log: [], model: {} }),
+  "mv-model:ab": JSON.stringify({ edits: 2 }), // a study's own, from before
   "acme-key": "x",
 };
 // a study the repo carries running Python with numpy among its packages, every one of which the test study names too
@@ -200,7 +201,7 @@ try {
   const pics = g["study:teststudy"].filter((e) => e.kind === "thumb");
   check(pics.length === 1 && /2 images/.test(pics[0].what), `the study's thumbnails, one record for all: ${JSON.stringify(pics)}`);
   check(names("study:teststudy", "selections").sort().join() === "other.tif,slide 1.tif", `the study on show's selections, by image: ${names("study:teststudy", "selections")}`);
-  const oldDrafts = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("gt-draft|")));
+  const oldDrafts = await page.evaluate(() => Object.keys(localStorage).filter((x) => /^(gt-draft\||mv-model:)/.test(x)));
   check(!oldDrafts.length, `a draft kept in the settings' storage is deleted as the page opens: ${oldDrafts}`);
   const slide = g["study:teststudy"].find((e) => e.kind === "selections" && e.name === "slide 1.tif");
   check(slide && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);

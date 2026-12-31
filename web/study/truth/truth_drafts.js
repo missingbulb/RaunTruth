@@ -9,12 +9,14 @@ import { addTips } from "../../base/tips.js";
 /** @typedef {{study: string, sha256: string, name: string, saved: string, log?: StoredHistory, count?: number, model: ModelDoc, replay?: CheckResult["replay"], common?: string | null, shared?: number}} Draft */
 
 export const DRAFTS = "gt-drafts"; // the IndexedDB database of those records
-// what a page before 2026-11-17 kept of the drafts in the settings' storage, which nothing reads now (req/shell/ground-truth/old-stores)
-const OLD_DRAFT = "gt-draft|";
+// what a page before 2026-11-17 kept of the edits in the settings' storage, which nothing reads now
+// (req/shell/ground-truth/old-stores): the page's drafts, and a study's under a name of its own, which a study in the
+// sandbox cannot reach
+const OLD_KEPT = Object.freeze(["gt-draft|", "mv-model:"]);
 
 export function dropOldDrafts() {
   try {
-    for (const k of Object.keys(localStorage).filter((k) => k.startsWith(OLD_DRAFT))) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage).filter((k) => OLD_KEPT.some((start) => k.startsWith(start)))) localStorage.removeItem(k);
   } catch { /* nothing kept */ }
 }
 

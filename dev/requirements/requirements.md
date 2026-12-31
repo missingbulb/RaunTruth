@@ -2299,9 +2299,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-13, in place of Load earlier edits (2026-11-17), which offered such a store once as a base
   or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
-  kept in the settings' storage (`gt-draft|…`) as the page opens, and each study the keys of its own as it mounts, each
-  study's spec naming its own; Analysis Tasks shows no Load
-  earlier edits. Tests: `web-tests/test_storage_page.py`.
+  kept in the settings' storage (`gt-draft|…`) as the page opens, and with them what a study kept there under a name of
+  its own, each study's spec naming its own; Analysis Tasks shows no Load earlier edits. Tests: `web-tests/test_storage_page.py`.
   </details>
 
 - `req/shell/ground-truth/run-first` The algorithm runs only as the first action of an image's history; its model is its output alone, and nothing done before it is carried onto it.
