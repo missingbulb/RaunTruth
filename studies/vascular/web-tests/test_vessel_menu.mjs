@@ -15,7 +15,7 @@ const model = (over = {}) => Mo.parse({ format: 'vessel-model/2', source: 'acme.
   edges: EDGES, ...over });
 const TIP = { node: 1 }, BEND = { node: 7 }, JUNCTION = { node: 2 }, LINE = { segment: 2, t: .5 }, DOUBT = { segment: 4, t: .5 };
 // the whole field one area, its steps not yet done
-const on = { areas: { count: () => 1, areaAt: () => 0, box: () => [0, 0, 100, 100] }, zum: 1, pixels: null };
+const on = { areas: { count: () => 1, areaAt: () => 0, box: () => [0, 0, 100, 100] }, zum: 1, read: null };
 const nothing = () => null;
 
 // the menu at h, as the view lends it, the handles shown: each item's label to its why, or '' where it acts

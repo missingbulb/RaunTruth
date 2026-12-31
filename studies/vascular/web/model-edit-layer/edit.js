@@ -7,7 +7,7 @@
 import * as Mo from '../model/model.js';
 import { DRAWING_DASH, FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, SURE, WAITING_ALPHA, cameraOf, doubtAt, fromWorld, marker, overlayLook, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
-import { current, dragged, focusOf, taskMark } from '../model/walk.js';
+import { current, dragged, focusOf, taskMark, onOf } from '../model/walk.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */
 /** @import { AtPoint, End, Model, ModelFile, Place, Point } from "../model/model.js" */
 /** @import { Camera, Hit, ScreenPoint, View, ViewMode } from "../model/drawing.js" */
@@ -40,7 +40,7 @@ export function mount(shell) {
   // a look's colour and width as the shell gives them now
   const look = (/** @type {string} */ key) => shell.look(key).colour ?? '', lookWidth = (/** @type {string} */ key) => shell.look(key).width ?? 1;
   const signal = shell.signal, V = shell.viewer.three, w = shell.watched, viewer = shell.viewer, $ = (/** @type {string} */ id) => document.getElementById(id);
-  const on = /** @returns {On} */ () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
+  const on = /** @returns {On} */ () => onOf(shell);
   // the model view layer's canvas, which this layer paints its marks on and takes presses from
   const canvas = /** @returns {HTMLCanvasElement | null} */ () => V.stage.querySelector('canvas#mcv');
   const modeOf = (/** @type {VascularSnapshot} */ s) => viewMode(modelOf(s), s.page, viewer.can3d);

@@ -108,7 +108,7 @@ function missedCard() {
 function widthCard(k, m, v, walk, on) {
   const card = /** @type {VascularPart['el']} */ (el)('div', { className: 'task-card' });
   card.dataset.key = v.key;
-  if (!on.pixels) { card.append(/** @type {VascularPart['el']} */ (el)('p', { className: 'note' }, 'The stack is not loaded yet.')); return card; }
+  if (!on.read) { card.append(/** @type {VascularPart['el']} */ (el)('p', { className: 'note' }, 'The stack is not loaded yet.')); return card; }
   const now = v.points.map((id) => pointNow(m, v, id, walk, on)), facts = /** @type {VascularPart['el']} */ (el)('p', { className: 'facts' });
   const half = range(now.map((x) => x.measured)), algo = range(v.points.map((id) => algorithmUm(m, id, v)));
   const said = v.said.some(Mo.measured) ? ` · said ${range(v.said.map((w) => (Mo.measured(w) ? w.um : null)))}` : v.said.some((w) => w?.how === 'unclear') ? " · said can't tell" : '';

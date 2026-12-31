@@ -1,8 +1,9 @@
 // The walk through the Ground Truth Tasks, with no page (req/vascular/truth/tasks): the stack's areas in the order they are
 // worked through, each area's four tasks and their items, what the walk has open and what each answer does to it.
 //
-// on: what the walk is laid over, {areas, zum, pixels}: the shell's areas (shell.tasks.areas: count(), box(a, W, H),
-// areaAt(fx, fy)), the µm per slice the view draws, and the stack's pixels ({X, Y, Z, data}) or null before they are read.
+// on: what the walk is laid over, {areas, zum, read}: the areas (count(), box(a, W, H), areaAt(fx, fy)), the µm per slice the
+// view draws, and the width in µm the stack shows across vessel v at its point id, read(m, v, id): null where it shows no
+// clear edges, undefined where it is not read yet; read itself null before there is a stack.
 // walk: the shell's watched state's walk, as fresh() makes it; step and key: the step picked and the item asked, null for
 // the walk's, the first not answered; adjust: µm the person stepped each point's width on the card, by point; point: the
 // point chosen on the card's vessel; dir: the way the card slides in; reframe: counts each time the area is to be framed
@@ -12,11 +13,11 @@ import { asksWidth, build, judged, widthsSaid } from './model_items.js';
 import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
 import { umText, widthAt, STEP_UM } from './widths.js';
 import { modelOf } from './seen.js';
-/** @import { TaskAreas, TaskItem, MenuItem, TruthCheck } from "../../../../web/study/study_contract.js" */
+/** @import { TaskItem, MenuItem, TruthCheck } from "../../../../web/study/study_contract.js" */
 /** @import { CurvePoint, MeasuredHow, Model, Place, UmBox, Width } from "./model.js" */
 /** @import { Junction, Vessel } from "./model_items.js" */
 /** @import { BothAction, PageAction, VascularAction } from "./gt_actions.js" */
-/** @import { Pixels, Across } from "./widths.js" */
+/** @import { Pixels } from "./widths.js" */
 /** @import { Hit } from "./drawing.js" */
 /** @import { VascularPart } from "../vascular.js" */
 
@@ -26,9 +27,11 @@ import { modelOf } from './seen.js';
  * @typedef {Readonly<{ area: number | null, submit: boolean, dir: number, step: Step | null, key: string | null,
  *   adjust: { readonly [point: string]: number }, point: WidthPoint | null, reframe: number }>} Walk
  */
-/** @typedef {{ readonly areas: TaskAreas, readonly zum: number, readonly pixels: Pixels | null }} On */
+/** @typedef {{ count(): number | null, box(a: number, W: number, H: number): number[], areaAt(fx: number, fy: number): number }} Areas */
+/** @typedef {(m: Model, v: VesselItem, id: WidthPoint) => number | null | undefined} Reads */
+/** @typedef {{ readonly areas: Areas, readonly zum: number, readonly read: Reads | null }} On */
 /**
- * @typedef {{ model(): Model | null, act(action: VascularAction): Model | null, walk(): Walk, set(walk: Walk): void,
+ * @typedef {{ model(): Model | null, act(action: VascularAction): unknown, walk(): Walk, set(walk: Walk): void,
  *   offer(on: boolean): void }} Io
  */
 /** @typedef {Junction & { key: string, at: Place, done: boolean }} JunctionItem */
@@ -286,7 +289,10 @@ export const ids = (m, v) => v.segments.map((i) => /** @type {number} */ (m.segm
  * @param {Pick<VascularPart, 'tasks' | 'viewer'>} shell
  * @returns {On}
  */
-export const onOf = (shell) => ({ areas: shell.tasks.areas, zum: shell.viewer.three.S.zs, pixels: shell.viewer.three.pixels() });
+export const onOf = (shell) => ({ areas: shell.tasks.areas, zum: shell.viewer.three.S.zs, read: readsIn(shell.viewer.three.pixels()) });
+/** @type {{ pixels: Pixels, read: Reads } | null} */
+let stack = null;
+const readsIn = (/** @type {Pixels | null} */ pixels) => { if (!pixels) return null; if (stack?.pixels !== pixels) stack = { pixels, read: readsOf(pixels) }; return stack.read; };
 /**
  * @param {Pick<VascularPart, 'watched' | 'gt' | 'area'>} shell
  * @returns {Io}
@@ -320,11 +326,11 @@ export const moveOn = (io, on) => { const m = io.model(), walk = io.walk(); go(i
  * @param {On} on
  * @param {PageAction | BothAction} action
  */
-export function answered(io, on, action) {
+export async function answered(io, on, action) {
   const m = io.model(), walk = io.walk();
   if (!m || walk.area == null) return;
   // the answer the model already holds sends nothing and moves on all the same
-  if (action && !same(m, action)) io.act(action);
+  if (!same(m, action) && !await io.act(action)) return;
   // a step picked stays until nothing is left in it; then the walk's own
   const m2 = io.model();
   io.set(pin(m2, changed(walk, { dir: 1, step: walk.step && (!m2 || stepDone(m2, walk.area, walk.step, on)) ? null : walk.step }, true), on));
@@ -336,10 +342,10 @@ export function answered(io, on, action) {
  * @param {string} key
  * @param {PageAction | BothAction} action
  */
-export function answer(io, on, key, action) {
+export async function answer(io, on, key, action) {
   const m = io.model(), walk = io.walk(), open = walk.area != null && !walk.submit && current(/** @type {Model} */ (m), walk, on)?.key === key;
   if (open) return answered(io, on, action);
-  if (!same(/** @type {Model} */ (m), action)) io.act(action);
+  if (!same(/** @type {Model} */ (m), action)) await io.act(action);
 }
 // Nothing else missing in area a: its look for what was missed recorded, one answer, given at any time
 /**
@@ -348,8 +354,8 @@ export function answer(io, on, key, action) {
  * @param {Model} m
  * @param {number} a
  */
-export function missedChecked(io, on, m, a) {
-  if (!io.act({ type: 'missed-checked', area: a, box: areaBox(m, a, on), slices: [0, m.slices - 1] })) return;
+export async function missedChecked(io, on, m, a) {
+  if (!await io.act({ type: 'missed-checked', area: a, box: areaBox(m, a, on), slices: [0, m.slices - 1] })) return;
   const walk = io.walk();
   if (a !== walk.area || walk.submit) return;
   if (walk.step === 'missed') io.set(pin(io.model(), changed(walk, { step: null }), on));
@@ -360,8 +366,8 @@ export function missedChecked(io, on, m, a) {
  * @param {Model} m
  * @param {number} a
  */
-export function areaDone(io, on, m, a) {
-  if (!io.act({ type: 'area-done', area: a, box: areaBox(m, a, on), slices: [0, m.slices - 1] })) return;
+export async function areaDone(io, on, m, a) {
+  if (!await io.act({ type: 'area-done', area: a, box: areaBox(m, a, on), slices: [0, m.slices - 1] })) return;
   const walk = io.walk();
   if (a === walk.area && !walk.submit) moveOn(io, on);
 }
@@ -371,27 +377,30 @@ export function areaDone(io, on, m, a) {
  * @param {Io} io
  * @param {On} on
  */
-export function stepButton(io, on) {
+export async function stepButton(io, on) {
   const m = io.model(), walk = io.walk();
   if (!m || walk.area == null) return;
   const step = stepNow(m, walk, on);
   if (step === 'missed' && !stepDone(m, walk.area, 'missed', on)) return missedChecked(io, on, m, walk.area);
-  if (STEPS.every((k) => stepDone(m, /** @type {number} */ (walk.area), k, on))) areaDone(io, on, m, walk.area);
+  if (STEPS.every((k) => stepDone(m, /** @type {number} */ (walk.area), k, on))) return areaDone(io, on, m, walk.area);
 }
 
 // ---------- the widths of a vessel's points (req/vascular/model/point-widths, req/vascular/truth/widths) ----------
-// a point's width as read from the stack across the vessel there, kept
-/** @type {Map<string, Across>} */
-const reads = new Map();
-/**
- * @param {Model} m
- * @param {VesselItem} v
- * @param {WidthPoint} id
- * @param {On} on
- */
-function readAt(m, v, id, on) {
-  const P = on.pixels, n = id === MID ? v.at : /** @type {Mo.Point} */ (m.nodes.get(id)), key = `${v.key}:${id}:${n.x},${n.y},${n.z}`;
-  return P && (reads.get(key) ?? (reads.set(key, widthAt(P, m, v, n)), reads.get(key)));
+// where a vessel's point lies, and the name its width is read by: another once the point moves
+/** @param {Model} m @param {VesselItem} v @param {WidthPoint} id @returns {Place} */
+const pointOf = (m, v, id) => (id === MID ? v.at : /** @type {Mo.Point} */ (m.nodes.get(id)));
+/** @param {Model} m @param {VesselItem} v @param {WidthPoint} id */
+export const readKey = (m, v, id) => { const n = pointOf(m, v, id); return `${v.key}:${id}:${n.x},${n.y},${n.z}`; };
+// widths read out of a stack's own pixels, each once
+/** @param {Pixels} pixels @returns {Reads} */
+export function readsOf(pixels) {
+  /** @type {Map<string, number | null>} */
+  const kept = new Map();
+  return (m, v, id) => {
+    const key = readKey(m, v, id);
+    if (!kept.has(key)) kept.set(key, widthAt(pixels, m, v, pointOf(m, v, id)).measured);
+    return kept.get(key);
+  };
 }
 // the algorithm's width at a point, a diameter; null where it gave none
 /**
@@ -423,7 +432,7 @@ function onCard(m, v, walk, on) {
  * @returns {PointWidth}
  */
 export function pointNow(m, v, id, walk, on) {
-  const w = readAt(m, v, id, on), measured = w?.measured ?? null, base = measured ?? algorithmUm(m, id, v);
+  const read = on.read?.(m, v, id), measured = read ?? null, base = on.read && read === undefined ? null : measured ?? algorithmUm(m, id, v);
   const said = Mo.widthAt(m, /** @type {number} */ (id)), card = onCard(m, v, walk, on), adjust = card ? walk.adjust[id] ?? 0 : 0;
   if (!card && Mo.measured(said)) return { um: said.um, base, measured, how: said.how };
   return { um: base != null ? Math.max(STEP_UM, base + adjust) : null, base, measured, how: !adjust && measured != null ? 'measured' : 'nudge' };
@@ -481,11 +490,11 @@ const widthAction = (m, v, points) => (points[0]?.point === MID ? { type: 'set-w
  * @param {Model} m
  * @param {VesselItem} v
  */
-export function agreed(io, on, m, v) {
+export async function agreed(io, on, m, v) {
   const walk = io.walk();
   const points = v.points.map((id) => ({ id, now: pointNow(m, v, id, walk, on) })).filter((x) => x.now.um != null)
     .map(/** @returns {{ point: WidthPoint, width: Width }} */ ({ id, now }) => ({ point: id, width: { um: +/** @type {number} */ (now.um).toFixed(3), how: onCard(m, v, walk, on) ? now.how : now.measured != null && Math.abs(/** @type {number} */ (now.um) - now.measured) < 1e-9 ? 'measured' : 'nudge' } }));
-  if (points.length) answer(io, on, v.key, widthAction(m, v, points));
+  if (points.length) return answer(io, on, v.key, widthAction(m, v, points));
 }
 /**
  * @param {Io} io
@@ -521,7 +530,7 @@ function markOf(m, walk, tagging, drag, on) {
   const step = stepNow(/** @type {Model} */ (m), walk, on), item = current(/** @type {Model} */ (m), walk, on), box = steadyBox(/** @type {Model} */ (m), /** @type {number} */ (walk.area), on);
   if (!item) return { item: null, box };
   if (step === 'junctions') return { item: { node: /** @type {JunctionItem} */ (item).id }, box };
-  if (step === 'vessels' && on.pixels) {
+  if (step === 'vessels' && on.read) {
     const points = /** @type {VesselItem} */ (item).points.map((id) => ({ id, um: drag?.id === id ? drag.um : pointNow(/** @type {Model} */ (m), /** @type {VesselItem} */ (item), id, walk, on).um }));
     if (!points.some((p) => p.um == null)) return { item: { segments: /** @type {VesselItem} */ (item).segments, width: { points: /** @type {MarkWidth['points']} */ (points), chosen: /** @type {VesselItem} */ (item).points.includes(/** @type {WidthPoint} */ (walk.point)) ? walk.point : null } }, box };
   }
@@ -539,7 +548,7 @@ let marked = null;
  * @returns {Mark}
  */
 export function taskMark(m, walk, tagging, drag, on) {
-  const args = [m, walk, tagging, drag, !!on.pixels, on.zum, on.areas.count()];
+  const args = [m, walk, tagging, drag, on.read, on.zum, on.areas.count()];
   if (marked && args.every((v, k) => Object.is(v, /** @type {{ args: unknown[] }} */ (marked).args[k]))) return marked.mark;
   const mark = markOf(m, walk, tagging, drag, on), text = JSON.stringify(mark);
   marked = { args, mark: marked?.text === text ? marked.mark : mark, text };

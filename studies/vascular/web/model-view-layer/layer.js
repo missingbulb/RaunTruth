@@ -11,7 +11,7 @@
 import * as Mo from '../model/model.js';
 import { FLAT, HANDLES_ZOOM, cameraOf, doubtAt, pick, projection, ref, screenOf, taskDots, viewMode, visible, waiting } from '../model/drawing.js';
 import { modelOf, shownOf, truthModel } from '../model/seen.js';
-import { focusOf, taskMark } from '../model/walk.js';
+import { focusOf, taskMark, onOf } from '../model/walk.js';
 import { coverage } from './coverage.js';
 import { modelCanvas } from './model_canvas.js';
 import { widthsLook } from './widths_look.js';
@@ -51,7 +51,7 @@ const REVIEW_HELP = {
  */
 export function mount(shell) {
   const viewer = shell.viewer, V = viewer.three, w = shell.watched, signal = shell.signal, $ = (/** @type {string} */ id) => document.getElementById(id);
-  const on = () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
+  const on = () => onOf(shell);
   const cv = document.createElement('canvas'); cv.id = 'mcv';
   V.controls(cv);
   // the 2D viewer: shown for a flat image, and for a stack while the page's flat is on or where it cannot show in 3D
