@@ -25,14 +25,15 @@ const heeds = (ctx) => ctx.addInitScript(() => {
   if (window !== window.top) return;
   window.sentToStudy = [];
   const send = MessagePort.prototype.postMessage;
-  MessagePort.prototype.postMessage = function (m, ...a) { if (m?.t) window.sentToStudy.push({ t: m.t, n: m.p?.actions?.length, size: JSON.stringify(m).length, whole: !!m.p?.models?.model?.change, keys: m.t === "snapshot" ? [...Object.keys(m.p.set), ...Object.keys(m.p.models ?? {})] : [] }); return send.call(this, m, ...a); };
+  MessagePort.prototype.postMessage = function (m, ...a) { if (/^gt\./.test(m?.t ?? "")) window.logicPort = this; if (m?.t) window.sentToStudy.push({ port: this, t: m.t, n: m.p?.actions?.length, size: JSON.stringify(m).length, whole: !!m.p?.models?.model?.change, keys: m.t === "snapshot" ? [...Object.keys(m.p.set), ...Object.keys(m.p.models ?? {})] : [] }); return send.call(this, m, ...a); };
 });
 holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
 root.indexes(folderImages(w.driveFiles(), DATA));
 
 // but for the page asking, after each snapshot, whether the study has drawn
-const sent = (page) => look(page, () => window.sentToStudy.splice(0));
+// what the logic was sent, the one part asked of actions; its panels' own snapshots apart
+const sent = (page) => look(page, () => window.sentToStudy.splice(0).filter((m) => m.port === window.logicPort).map(({ port, ...m }) => m));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
 const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
 
