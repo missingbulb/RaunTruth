@@ -3,6 +3,9 @@
 // is sent. pair({study, role}): the log of GT actions, the watched state, the study's side as its code is handed it, and
 //   crossed   [{to: "study" | "page", m}], every envelope since the last forget()
 //   settles() once nothing is on its way
+// It has no frame, no worker and no policy, and its two ends share one thread, so nothing shown with it says that the
+// sandbox holds a study or that a message gets through one: each kind of crossing it tests has a case of its own in the
+// real frame and worker, in sandboxed_state_driver.mjs.
 import { watchedState } from "../web/study/watched_state.js";
 import { sandboxedState } from "../web/study/sandboxed_state.js";
 import { actionLog } from "../web/models/truth_actions.js";

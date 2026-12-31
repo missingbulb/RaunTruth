@@ -176,7 +176,7 @@ web-tests/test_requirement_tags.py: process
 web-tests/test_ruler_page.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_sandbox_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_sandboxed_state_js.py: node-unit
-web-tests/test_sandboxed_state_page.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_sandboxed_state_page.py: playwright-other, 5 devices, 5 page loads
 web-tests/test_saves_checked.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_saves_crossing.py: node-unit
 web-tests/test_saves_meeting.py: node-unit
