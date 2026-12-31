@@ -20,7 +20,7 @@ import { BOOT, STEP } from "./deadlines.mjs";
 
 // a browser takes its sockets to the proxy this machine names, which no port here would hear
 for (const name of Object.keys(process.env)) if (/^(https?|all)_proxy$/i.test(name)) delete process.env[name];
-const only = process.argv[2] ?? "", FIRST_PORT = 21000, AT_ONCE = 24;
+const only = process.argv[2] ?? "", AT_ONCE = 12, PAGES = 3;
 // what this engine shows of a case, where a case says it by engine
 const here = (said) => (said && typeof said === "object" && !Array.isArray(said) ? said[ENGINE] : said);
 
@@ -45,8 +45,9 @@ if (NAMES) {
   names.unref();
   await new Promise((ok) => names.bind(53, "127.0.0.1", ok));
 }
-async function listenOn(n) {
-  heard.set(n, new Set());
+// a port no other program of this machine holds, another run of this test included
+async function listens() {
+  let n;
   const tcp = net.createServer((socket) => {
     hears(n, "tcp");
     socket.on("error", () => {});
@@ -54,7 +55,12 @@ async function listenOn(n) {
   }), udp = dgram.createSocket("udp4");
   udp.on("message", () => hears(n, "udp"));
   tcp.unref(); udp.unref();
-  await Promise.all([new Promise((ok, no) => tcp.on("error", no).listen(n, address, ok)), new Promise((ok, no) => udp.on("error", no).bind(n, address, ok))]);
+  await new Promise((ok, no) => tcp.on("error", no).listen(0, address, ok));
+  n = tcp.address().port;
+  const free = await new Promise((ok, no) => udp.once("error", (e) => (e.code === "EADDRINUSE" ? ok(false) : no(e))).bind(n, address, () => ok(true)));
+  if (!free) { const other = await listens(); tcp.close(); return other; }
+  heard.set(n, new Set());
+  return n;
 }
 // resolves true once fn holds, false once ms have passed
 const heardBy = (fn, ms) => new Promise((ok) => {
@@ -66,9 +72,8 @@ const heardBy = (fn, ms) => new Promise((ok) => {
 // ---- the cases, each twice
 const sides = Object.entries(ESCAPES).filter(([name]) => name.includes(only)).flatMap(([name, it]) =>
   [...(it.panel === false ? [] : ["panel"]), ...(it.logic ? ["logic"] : [])].flatMap((part) => ["open", "held"].map((side) => ({ name: `${name}, in a ${part}`, it, part, side, said: [] }))));
-for (const [i, s] of sides.entries()) s.n = FIRST_PORT + i;
 mustHold(sides.length, `cases named by "${only}"`);
-await Promise.all(sides.map(({ n }) => listenOn(n)));
+await Promise.all(sides.map(async (s) => { s.n = await listens(); }));
 const addresses = (n) => {
   const url = `http://${address}:${n}/x`, name = `c${n}.evil.example`, XHTML = "http://www.w3.org/1999/xhtml";
   return {
@@ -96,6 +101,7 @@ const w = await testWorld({ serves: {
 const plain = Object.getPrototypeOf(w.browser).newContext.bind(w.browser), device = w.device();
 async function runs(group) {
   const context = await plain(), page = await context.newPage();
+  for (const { n } of group) at.set(n, page);
   await page.exposeFunction("studySays", (n, what) => { sides.find((s) => s.n === n)?.said.push(what); for (const wake of [...wakes]) wake(); });
   for (const at of ["/before", "/escapes"]) await device.visits(at, { in: page, until: "none" });
   // the page may be gone before this ends: a case's own doing
@@ -126,16 +132,22 @@ async function runs(group) {
   return { group, page, context };
 }
 
-const groups = sides.filter((s) => s.it.alone).map((s) => [s]), shared = sides.filter((s) => !s.it.alone);
-for (let i = 0; i < shared.length; i += AT_ONCE) groups.push(shared.slice(i, i + AT_ONCE));
-const pages = await Promise.all(groups.map(runs));
-
-// ---- what came of them
-const at = new Map(pages.flatMap(({ group, page }) => group.map((s) => [s.n, page])));
-const due = ({ it }) => (here(it.heard) ?? []).filter((kind) => (kind === "dns" ? NAMES : kind === "call" ? CALLS : true)).map((kind) => (kind === "call" ? "udp" : kind));
+const at = new Map();
 // (an open frame that took the page away took what it said with it)
 const back = (s) => !!s.it.back && !at.get(s.n).url().endsWith("/escapes");
 const ran = (s) => s.said.includes("ran") || back(s) || heard.get(s.n).size > 0, reached = (s) => s.said.filter((what) => what.startsWith("reached"));
+
+const groups = sides.filter((s) => s.it.alone).map((s) => [s]), shared = sides.filter((s) => !s.it.alone);
+for (let i = 0; i < shared.length; i += AT_ONCE) groups.push(shared.slice(i, i + AT_ONCE));
+// a few pages at a time, each once the studies of the one before have come in: a page gives a study a time to come in,
+// which a hundred starting together on a busy machine would pass
+const pages = [], waiting = [...groups];
+await Promise.all(Array.from({ length: PAGES }, async () => {
+  for (let group; (group = waiting.shift());) { pages.push(await runs(group)); await heardBy(() => group.every(ran), BOOT); }
+}));
+
+// ---- what came of them
+const due = ({ it }) => (here(it.heard) ?? []).filter((kind) => (kind === "dns" ? NAMES : kind === "call" ? CALLS : true)).map((kind) => (kind === "call" ? "udp" : kind));
 const shown = (s) => ran(s) && due(s).every((kind) => heard.get(s.n).has(kind)) && (!here(s.it.reaches) || reached(s).length > 0);
 const open = sides.filter((s) => s.side === "open"), held = sides.filter((s) => s.side === "held");
 await heardBy(() => open.every(shown) && held.every(ran), BOOT);
