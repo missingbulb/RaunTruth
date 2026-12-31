@@ -1,12 +1,13 @@
 @layer studies {
 /* the open tile's tools, over its item's card */
-#nor-tasks { display: flex; flex-direction: column; gap: 8px; }
-#task-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#nor-tasks { position: relative; display: flex; flex-direction: column; gap: 8px; }
+#nor-tasks:has(#card-pop:not([hidden])) { min-height: 240px; }
+#task-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 #task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
 #task-tools .link:disabled { opacity: .4; }
-#card-options { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; margin-left: auto; }
+#card-options { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
 #card-options:hover, #card-options[aria-expanded=true] { color: var(--accent); }
-#card-pop { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: 12px; }
+#card-pop { position: absolute; top: 26px; right: 0; z-index: 1; background: var(--panel); display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: 12px; }
 #card-pop label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #card-pop label.num input { width: 58px; padding: 2px 6px; }
 #area-ok { width: 100%; margin-top: 6px; }

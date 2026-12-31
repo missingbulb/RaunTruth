@@ -6,7 +6,7 @@
 import * as N from "./model/gt_actions.js";
 import * as C from "./model/nodes.js";
 import * as W from "./model/walk.js";
-import { markedDrawn, nodesDrawn } from "./model/drawn.js";
+import { markedDrawn, nodesDrawn, ringDrawn } from "./model/drawn.js";
 /** @import { NorLogic, NorSnapshot, NorView } from "./nor_shell.js" */
 /** @import { MenuLine } from "./nor_shell.js" */
 /** @import { Point, TruthDoc } from "./model/gt_actions.js" */
@@ -19,7 +19,9 @@ export const truth = N;
 /** @type {NorView} */
 export const viewState = { answer: null, back: [], dir: 1, went: 0 };
 export const watches = { runtime: ["model", "why", "action", "ui.selected", "ui.task", "ui.area", "ui.tagging", "ui.areas", "study.answer", "study.back", "study.went",
-  "page.image", "page.looks", "page.toggles"] };
+  "page.image", "page.looks", "page.toggles", "page.algorithm", "page.zoomed"] };
+// where the selection ring is drawn again, so that its gap stays about as wide on the screen
+export const zooms = Array.from({ length: 40 }, (_, k) => 0.02 * 1.25 ** k);
 
 /** @param {NorLogic} shell */
 export function mount(shell) {
@@ -39,14 +41,23 @@ export function mount(shell) {
   });
 
   // ---------- the study's steps ----------
-  // finding is done once the finder has run on the image this visit, the review once every node and area is
+  // finding is done once the finder now chosen has run on the image this visit, the review once every node and area is
   w.watch("steps", (s) => {
-    const run = runOf(s), { grid, w: steps } = W.walkOf(s, run, areas), ran = !!s.study.answer && !!run;
+    const run = runOf(s), { grid, w: steps } = W.walkOf(s, run, areas), ran = !!run && C.ranBy(s.study.answer, s.page.algorithm?.key);
     return { ran, done: ran && W.progress(s.model, run, s.ui.tagging, steps, W.areasChecked(s.model, grid), grid?.count ?? 0).state === "done" };
   }, ({ ran, done }) => { shell.step("find", ran); shell.step("review", done); }, { same: w.shallow });
   w.watch("opened", (s) => s.page.image, (image, _was, s) => { if (image) shell.status(s.ui.tagging ? "Image loaded. Press Find Nodes." : "Image loaded. Press Start."); });
 
+  w.watch("memory", (s) => { const run = runOf(s); return run?.seg ? run : null; },
+    (run) => shell.memory(run ? [{ name: "The nodes", what: `${run.meta.cands.length} nodes' outlines`, size: run.seg.byteLength }] : []));
+
   // ---------- over the image ----------
+  // the ring round the selected node: a layer made before the nodes' own, so that the page's mark goes round the ring
+  const ring = shell.layer("ring", "model");
+  w.watch("ring", (s) => {
+    const run = runOf(s), c = C.nodeOf(s.model, run, W.walkOf(s, run, areas).p.sel), zoomed = c && s.page.zoomed;
+    return { c, tagging: s.ui.tagging, looks: s.page.looks, zoom: zoomed && (zoomed.past ?? zoomed.zoom) };
+  }, ({ c, tagging, looks, zoom }) => ring.svg(c && zoom ? ringDrawn(c, tagging, looks, zoom, svg) : ""), { same: w.shallow });
   const over = shell.layer("nodes", "model"), frame = shell.layer("area", "tools"), curated = shell.layer("truth", "model"), drawn = nodesDrawn(svg, said);
   w.watch("nodes", (s) => ({ m: s.model, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks, um: s.page.image?.um ?? null, run: runOf(s) }),
     ({ m, ...shown }) => over.items(drawn(m, shown)), { same: w.shallow });
@@ -121,16 +132,18 @@ export function mount(shell) {
       ...(run && grid ? [...verdictsAt(a || C.nodeOf(m, run, id)), ...areaCheckAt(grid, x, y)] : [])];
   });
 
+  // the finder while it runs
+  let running = /** @type {string | null} */ (null);
   const image = () => { const { image } = w.get().page; return image && C.imageOf(image); };
   return {
     // the image alone, with no node, before any run
     blank() { const im = image(); return im && N.blank(im); },
     // the shell's Run algorithm (req/shell/processing/runner)
-    starting() { shell.busy(true, "Finding nodes…"); return {}; },
+    starting() { running = w.get().page.algorithm?.key ?? null; shell.busy(true, "Finding nodes…"); return {}; },
     result(/** @type {string} */ _action, /** @type {FinderAnswer} */ meta, /** @type {Uint8Array} */ bytes) {
       shell.busy(false);
       shell.status("Done.");
-      w.set({ answer: { meta, bytes } });
+      w.set({ answer: { meta, bytes, by: running } });
       const im = image();
       return im && { params: {}, output: N.identify(C.outputOf(C.detected(meta, bytes), im)) };
     },

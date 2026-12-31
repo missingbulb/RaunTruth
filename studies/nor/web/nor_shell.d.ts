@@ -36,7 +36,8 @@ export interface NorSnapshot {
   readonly action: NorAction | null;
   readonly ui: { readonly selected: string | null; readonly task: string | null; readonly area: number | null; readonly tagging: boolean; readonly areas: number | null };
   readonly study: NorView;
-  readonly page: { readonly image: NorImageShown | null; readonly looks: Looks; readonly toggles: Toggles; readonly mask: Counted };
+  readonly page: { readonly image: NorImageShown | null; readonly looks: Looks; readonly toggles: Toggles; readonly mask: Counted;
+    readonly algorithm: { readonly key: string; readonly title: string } | null; readonly zoomed: { readonly past: number | null; readonly zoom: number } | null };
 }
 
 export type NorPatch = Partial<NorView> & { selected?: string | null; task?: string | null; area?: number | null };
@@ -67,6 +68,7 @@ export interface NorLogic extends NorState {
   step(key: string, done: boolean): void;
   status(text: string): void;
   busy(on: boolean, text?: string): void;
+  memory(rows: readonly { name: string; what: string; size: number }[]): void;
 }
 
 export interface Areas {
@@ -93,13 +95,14 @@ export interface NorPanel extends NorState {
   template(name: string): DocumentFragment;
   crop(box: readonly number[], size: { w: number; h: number; smooth?: boolean }): Promise<ImageBitmap | null>;
   readonly view: { frame(box: readonly number[], fill?: number): void; focus(x: number, y: number): void; fit(): void };
+  readonly settings: { get(): Readonly<Record<string, unknown>>; set(settings: Record<string, unknown>): void };
   readonly actions: { report(states: Readonly<Record<string, boolean>>): void };
   submitTruth(checks: TruthSubmission): void;
   readonly summary: { set(summary: StudySummary | null): void };
   readonly tables: { set(tables: readonly { key: string; label: string; suffix: string; head(): readonly Cell[]; rows(): readonly (readonly Cell[])[] }[] | null): void };
   readonly tasks: {
     list(tasks: readonly TaskDef[] | null, hooks?: {
-      pick?(key: string): void; submit?(): void; tagging?(on: boolean): void; itemsOf?(id: string): readonly TaskItem[]; go?(item: TaskItem): void;
+      pick?(key: string): void; submit?(): void; tagging?(on: boolean): void; itemsOf?(id: string): readonly TaskItem[]; go?(item: TaskItem): void; swipe?(dir: number): void;
     }): void;
     count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
     open(now: TaskNow | null): void;
@@ -107,7 +110,7 @@ export interface NorPanel extends NorState {
     ready(on: boolean, state?: "done" | "part" | "todo", title?: string): void;
     readonly areas: Areas & {
       map(map: { n: number; now: number | null; state(a: number): { mark: "done" | "part" | ""; title: string }; pick(a: number): void } | null): void;
-      current(box: Box | null, fill?: number): void;
+      current(box: Box | null, fill?: number, how?: { still?: boolean }): void;
     };
   };
 }
