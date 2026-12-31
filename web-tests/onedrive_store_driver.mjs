@@ -124,6 +124,16 @@ for (const [who, email, tells] of [["the owner", OWNER, true], ["a member", EDIT
   box.pages = null;
 }
 {
+  // Study Setup asks whom a study is shared with and its parts' links, and may save a file meanwhile
+  const { system, writer } = await visit(OWNER), from = box.calls.length;
+  await system.permissions(id).orThrow();
+  const before = box.calls.slice(from).filter((c) => c.kind === "sharing").length;
+  await writer.create(data.id, "meanwhile.json", json({})).orThrow();
+  await system.permissions(id).orThrow();
+  const after = box.calls.slice(from).filter((c) => c.kind === "sharing").length;
+  check(before > 0 && after === before, "a file saved between two questions of whom the study is shared with has nothing of it asked again", { before, after });
+}
+{
   // whom the study is shared with, and its link made and taken off
   const { store, writer } = await visit(OWNER);
   const all = await store.permissions(id).orThrow(), under = await store.permissions(data.id).orThrow();

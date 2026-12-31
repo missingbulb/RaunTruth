@@ -172,9 +172,10 @@ function oneDriveOn(client) {
   }
   /** @param {string} url @param {RequestInit & { headers?: Record<string, string>, missing?: boolean }} init @returns {(token: string) => Promise<Response>} */
   const alone = (url, { missing, ...init }) => async (t) => {
-    const writes = !!init.method, end = watch(writes);
-    if (writes) just.clear();
-    try { const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } }); end(); return r; } catch (e) { end(missing ? undefined : e); throw e; } finally { if (writes) just.clear(); }
+    // a file's own bytes say nothing of who may open it
+    const writes = !!init.method, end = watch(writes), lasting = init.method === "PUT" ? /^(shares|share|writes) / : undefined;
+    if (writes) just.clear(lasting);
+    try { const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } }); end(); return r; } catch (e) { end(missing ? undefined : e); throw e; } finally { if (writes) just.clear(lasting); }
   };
 
   // questions gathered into Graph's batch: those asked before the page next draws breath go together

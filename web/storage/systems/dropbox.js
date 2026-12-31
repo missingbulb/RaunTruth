@@ -145,11 +145,11 @@ function dropboxOn(appKey) {
     for (let waited = 0; ; ) {
       const used = await token();
       const headers = { authorization: "Bearer " + used, ...(content ? { "dropbox-api-arg": said, ...(body ? { "content-type": "application/octet-stream" } : {}) } : { "content-type": "application/json" }), ...(range ? { range } : {}) };
-      if (writes) just.clear();
+      if (writes) just.clear(/^members /);
       const end = watch(writes);
       let r;
       try { r = await fetchOnline((content ? CONTENT : API) + route, { method: "POST", headers, signal, ...(body ? { body: await body.arrayBuffer() } : content ? {} : { body: JSON.stringify(arg) }) }); end(); } catch (e) { end(missing ? undefined : e); throw e; }
-      if (writes) just.clear();
+      if (writes) just.clear(/^members /);
       if (r.ok) { say(kind, id, r.status); return r; }
       const text = await r.text();
       /** @type {{ error_summary?: string, error?: { retry_after?: number, ".tag"?: string } }} */

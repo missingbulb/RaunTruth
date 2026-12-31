@@ -24,14 +24,16 @@ export function keptMap(key, most) {
 // system itself where they are asked together, no older than an answer still on its way
 export const MOMENT = 5000, TOGETHER = 100;
 
-// what was just asked, answering what asks the same within so many ms of it; clear() ends them all, as any write must
+// what was just asked, answering what asks the same within so many ms of it; clear() ends them, as any write must, but those whose key
+// lasting matches: what that write cannot change
 export function justAsked() {
   /** @type {Map<string, { asked: number, answer: Promise<unknown> }>} */
   const just = new Map();
   /** @param {string} key @param {number} within */
   const had = (key, within) => { const was = just.get(key); return was && Date.now() - was.asked < within ? was.answer : null; };
   return {
-    clear: () => just.clear(),
+    /** @param {RegExp} [lasting] */
+    clear(lasting) { for (const k of [...just.keys()]) if (!lasting?.test(k)) just.delete(k); },
     had,
     /** @template T @param {string} key @param {number} within @param {() => Promise<T>} ask @returns {Promise<T>} */
     ask(key, within, ask) {
