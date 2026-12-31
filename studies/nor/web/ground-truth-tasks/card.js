@@ -147,7 +147,7 @@ export function nodeCard(shell, { runOf, decide }) {
 
   /** @type {{ c: NodeItem | null, went: number }} */
   let on = { c: null, went: 0 };
-  // redrawn whole, only when the node or its looks change; another node's slides in over the last one's
+  // another node's slides in over the last one's
   /** @param {NodeItem | null} c @param {NorSnapshot} s */
   function draw(c, s) {
     const was = on;
@@ -155,6 +155,7 @@ export function nodeCard(shell, { runOf, decide }) {
     $("#card-options").hidden = $("#task-now").hidden = !c;
     if (!c) opened(false);
     const old = $("#task-card .card"), fresh = c ? card(c, s) : null;
+    // redrawn whole: only when the node or its looks change, and the card leaving slides out as it was
     $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
     if (old && fresh && old.dataset.node !== fresh.dataset.node) slideIn(old, fresh, on.went !== was.went ? s.study.dir : 1);
   }
@@ -167,8 +168,8 @@ export function nodeCard(shell, { runOf, decide }) {
     out.append(was); stage.append(out);
     for (const e of [out, fresh]) e.style.setProperty("--way", String(dir));
     fresh.classList.add("coming");
-    out.onanimationend = out.onanimationcancel = () => out.remove();
-    fresh.onanimationend = () => fresh.classList.remove("coming");
+    out.onanimationend = out.onanimationcancel = () => out.remove(); // ends with animations off: none starts then, as above, and one turned off on the way is canceled
+    fresh.onanimationend = fresh.onanimationcancel = () => fresh.classList.remove("coming"); // ends with animations off: as the one leaving does
   }
   // a card's look: the node, the model's own of it, and the options
   /** @param {NorSnapshot} s */
