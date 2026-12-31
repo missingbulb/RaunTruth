@@ -258,10 +258,11 @@ try {
   await b.page.click("#sign-in");
   await b.page.waitForSelector("#guide-dlg[open]");
   await check(await b.page.evaluate(() => { const g = document.querySelector("#guide-go"); return !!g.querySelector("svg")?.checkVisibility() && g.textContent.trim() === "Open Google's window"; }), "the button opening Google's window carries Google's logo");
-  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType }));
-  check(look.steps > 1 && !look.brief && look.marker === "decimal", "the sign-in's guide, several steps with their screenshots, stays wide and numbered", look);
-  const pointer = await b.page.evaluate(() => [...$("#guide-steps").querySelectorAll(".help")].map((h) => h.dataset.help).join(" "));
-  check(/Log & usage/.test(pointer) && /Drive only/.test(pointer), "its Drive step's (?) says where Log & usage lists what the site reads or changes in Drive (req/shell/report/drive-log)", pointer);
+  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType, tops: [...$("#guide-steps").children].map((l) => Math.round(l.getBoundingClientRect().top)) }));
+  check(look.steps > 1 && !look.brief && look.marker === "none" && new Set(look.tops).size === 1, "the sign-in's guide, several screens, stays wide, its screens in one row", look);
+  await b.page.click("#guide-why");
+  const why = await b.page.evaluate(() => (document.querySelector("#tip").checkVisibility() ? document.querySelector("#tip").textContent : ""));
+  check(/can't sign in/.test(why) && /Log & usage/.test(why), "asked why, it says so, and where Log & usage lists what the site does in Drive (req/shell/report/drive-log)", why);
   await unsettled(b.page).click("#guide-go");
   await details.asked;
   const reading = await b.page.evaluate(() => [...shellForTests.work.doing]);

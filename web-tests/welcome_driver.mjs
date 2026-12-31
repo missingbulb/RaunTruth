@@ -49,7 +49,7 @@ const signInTip = (page) => page.evaluate(() => {
 // how often Google was asked so far
 const guide = (page) => look(page, () => {
   const d = document.querySelector("#guide-dlg");
-  return d?.open ? { text: d.textContent, drawn: [...d.querySelectorAll("img")].map((i) => i.complete && i.naturalWidth > 0), asked: window.tokenClient?.asked?.length || 0 } : null;
+  return d?.open ? { text: d.textContent, says: [...d.querySelectorAll("img")].map((i) => i.alt), words: $("#guide-steps").innerText.trim(), arrows: d.querySelectorAll("#guide-steps svg").length, drawn: [...d.querySelectorAll("img")].map((i) => i.complete && i.naturalWidth > 0), asked: window.tokenClient?.asked?.length || 0 } : null;
 });
 // a sign-in that opens the guide: on through its Open Google's window
 const throughGuide = async (page) => { if (await guide(page)) await page.click("#guide-go"); };
@@ -123,8 +123,8 @@ try {
   const g1 = await orMissed(b.page.waitForFunction(() => [...document.querySelectorAll("#guide-dlg img")].every((i) => i.complete), null, { timeout: STEP }))
     .then(() => guide(b.page));
   check(!!g1 && g1.asked === 0 && !(await signedIn(b.page)), "no one signed in here, Sign in with Google first opens the guide to Google's screens, asking Google nothing yet");
-  check(!!g1 && /Advanced/.test(g1.text) && /unsafe/.test(g1.text) && /Continue/.test(g1.text) && g1.drawn.length >= 3 && g1.drawn.every(Boolean),
-    "it shows the unverified-app screen's Advanced and Go to (unsafe), the boxes to tick and Continue, each in a screenshot: " + JSON.stringify(g1 && { drawn: g1.drawn }));
+  check(!!g1 && g1.drawn.length === 3 && g1.drawn.every(Boolean) && [/Advanced/, /unsafe/, /Continue/].every((r, k) => r.test(g1.says[k])) && !g1.words && g1.arrows === 2,
+    "it shows Google's three screens as pictures, an arrow from each to the next and no words, each telling a screen reader what to click: " + JSON.stringify(g1));
   if (shots) await b.page.waitForFunction(() => !document.querySelector("#guide-dlg").getAnimations({ subtree: true }).some((a) => a.playState === "running"));
   await shot(b.page, "consent_guide");
   await b.page.click("#guide-cancel");

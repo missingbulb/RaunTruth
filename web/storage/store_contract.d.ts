@@ -91,11 +91,11 @@ export type StoreFacts = {
   refusesStaleWrites: Fact<boolean>;
 };
 
-/** What a store needs of the sign-in: the permissions asked for, the steps of its guide that explain them, why renewing it opens a
+/** What a store needs of the sign-in: the permissions asked for, the screens of its guide that ask for them and what they are for, why renewing it opens a
  * window, and the store's own window giving the site a permission over single files */
 export type StoreAccess = {
   read: string; write: string; why: string[]; kept: string;
-  steps: { text: Markup; shot?: string; from?: string }[];
+  steps: { shot: string; alt: string }[]; asks: string;
   pickGuide: { title: string; go: string; wait: string; steps: { text: Markup }[] };
   pick(o: { ids: string[]; token: string; key: string; client: string }): Promise<string[]>;
 };

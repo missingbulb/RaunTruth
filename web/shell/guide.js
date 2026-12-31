@@ -1,15 +1,18 @@
 // The guide to an outside window (req/shell/account/consent-guide): before the page opens a window of the identity
-// provider's or the remote store's that will ask the user something, the steps that window will show, each with a
-// screenshot and what to click framed. Its go button lets the asking go on in that click; the guide then waits until
-// told the window answered. The steps and their words are the caller's: {title, go, wait, steps: [{text (Markup), shot
-// (an image's URL), from (where the screenshot was published)}]}.
+// provider's or the remote store's that will ask the user something, the screens that window will show, one after the
+// other, what to click framed in each; or a single step in words. Its go button lets the asking go on in that click; the
+// guide then waits until told the window answered. The steps are the caller's, a screen's shot its picture's URL and alt
+// what it says to do; why: what the question at the guide's foot answers, in its hover help.
 "use strict";
 import { redrawHTML } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 
-/** @typedef {{ text: import("../base/dom.js").Markup | string, shot?: string, from?: string }} GuideStep */
-/** @typedef {{ title: string, logo?: ReturnType<typeof html>, go: string, wait: string, steps: GuideStep[] }} Guide */
+/** @typedef {{ text: import("../base/dom.js").Markup | string } | { shot: string, alt: string }} GuideStep */
+/** @typedef {{ title: string, logo?: ReturnType<typeof html>, go: string, wait: string, why?: string, steps: GuideStep[] }} Guide */
 /** @typedef {ReturnType<typeof guide>} GuideDialog */
+
+// the arrow from one screen to the next
+const NEXT = html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>`;
 
 /** @param {HTMLDialogElement} dialog */
 export function guide(dialog) {
@@ -26,12 +29,14 @@ export function guide(dialog) {
     $("#guide-title").textContent = g.title;
     redrawHTML($("#guide-go"), html`${g.logo ?? ""}<span>${g.go}</span>`);
     $("#guide-wait").textContent = g.wait;
-    redrawHTML($("#guide-steps"), html`${g.steps.map((s) => {
-      const pic = s.shot ? html`<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
-      return html`<li><p>${s.text}</p>${pic}</li>`;
-    })}`);
-    // one step with no screenshot is a plain question, asked in a small dialog with no number
-    dialog.classList.toggle("brief", g.steps.length === 1 && !g.steps[0].shot);
+    redrawHTML($("#guide-steps"), html`${g.steps.map((s, k) => ("text" in s ? html`<li><p>${s.text}</p></li>`
+      : html`<li>${k ? NEXT : ""}<img src="${s.shot}" alt="${s.alt}"></li>`))}`);
+    const why = $("#guide-why");
+    why.hidden = !g.why;
+    why.textContent = "Why do I need to do this?";
+    why.dataset.help = g.why ?? "";
+    // a step in words is a plain question, asked in a small dialog
+    dialog.classList.toggle("brief", "text" in g.steps[0]);
     dialog.classList.remove("waiting");
   };
 
