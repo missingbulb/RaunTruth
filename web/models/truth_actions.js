@@ -36,7 +36,7 @@ import { initial, isKept, lastBase, play, tried } from "./replay.js";
  * @typedef {{play(from: ReplayState<M>, actions: readonly GtAction[], first: number): Promise<Played<M>>,
  *   tried(model: M, action: NewAction): Promise<Skip | {action: NewAction, model: M}>,
  *   document(model: M): Promise<ModelDoc>, load(doc: Record<string, unknown>): Promise<M>, work?(model: M): Promise<unknown>,
- *   readonly COLUMNS?: Columns}} AskedStudy
+ *   ready(): Promise<unknown>, readonly COLUMNS?: Columns}} AskedStudy
  */
 /**
  * What a stored history came to, with its actions' replay where they were replayed, for a log to take with them
@@ -385,6 +385,8 @@ export async function check(study, history, stored, { now = () => new Date().toI
   /** @type {(work?: unknown) => GtAction} */
   const asBase = (work) => ({ type: "base", at: now(), model: { ...modelOf(stored), ...(work ? { work } : {}) }, from: { tagger: stored.tagger, created: stored.created } });
   let plain = /** @type {GtAction[]} */ ([]), error, work;
+  // its columns are not known before it is in
+  if (isAsked(study)) await study.ready();
   try { plain = Array.isArray(history) ? history.slice() : await readHistory(history, { columns: study.COLUMNS }); } catch (e) { error = String(e); }
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {

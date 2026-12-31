@@ -42,6 +42,14 @@ p.log.open({ name: "a" }, "s");
   check(plays.length === 1 && plays[0].p.actions.length === 201, "in one message", asks(p).map((m) => [m.t, m.p.actions?.length]));
   check(!JSON.stringify(p.sent("study")).includes("somebody@example.org") && !JSON.stringify(asks(p)).includes('"session"'), "who acted is not told to the study");
 }
+// ---- a stored history read before the study has said what its columns are
+{
+  const columns = { move: ["mark", "to"] }, history = await writeHistory(here.actions, { columns }), { truth } = p.state;
+  let come = false;
+  const late = { play: truth.play.bind(truth), document: truth.document, load: truth.load.bind(truth), get COLUMNS() { return come ? columns : undefined; }, ready: async () => { come = true; } };
+  const { replay: said, actions } = await checked(late, history, study.document(here.model));
+  check(said === "verified" && same(actions.at(-1).to, here.actions.at(-1).to), "a stored history opened before the study is in waits for its columns", { said, last: actions.at(-1) });
+}
 // ---- one change, one message
 for (const [what, change] of Object.entries({ undo: () => p.log.undo(), redo: () => p.log.redo(), "an action": () => p.log.act(move(7)), "a jump back": () => p.log.goto(60), "a jump forward": () => p.log.goto(190) })) {
   p.forget();
