@@ -142,6 +142,7 @@ web-tests/test_list_selection.py: node-unit
 web-tests/test_log_button_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_log_codes.py: repo-scan
 web-tests/test_log_view_page.py: playwright-other, 3 devices, 3 page loads
+web-tests/test_look_pictures_js.py: repo-scan
 web-tests/test_markup_js.py: node-unit
 web-tests/test_memory_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_model_edit_cost.py: node-unit

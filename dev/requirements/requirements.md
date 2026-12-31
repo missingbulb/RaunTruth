@@ -6150,6 +6150,8 @@ nobody has decided: what the page does there is not a requirement yet.
   mark, which keep it readable over any colour, and the page's own controls are not looks. **Tentative**: the rows
   carry no hover help; the labels and the sections' names wait for the owner's review. Test:
   `web-tests/test_setup_study_saga.py`, `web-tests/test_study_looks_page.py`, `web-tests/test_study_looks_figures.py`.
+  A picture holding more than a picture may (`req/shell/study/sandbox/drawings/svg`) is not shown. Test:
+  `web-tests/test_look_pictures_js.py`.
   </details>
 
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.

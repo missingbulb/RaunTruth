@@ -9,7 +9,7 @@ import { COUNTS, countLabel } from "../../models/area_counts.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 import { looksOf } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
-import { drawingsIn } from "../../shell/look_pictures.js";
+import { drawingsIn } from "../../sandbox/look_pictures.js";
 import { paintLooks } from "./looks.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { SettingsDoc, Truth, AreasBy } from "../../storage/study_root.js" */

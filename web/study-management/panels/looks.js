@@ -6,7 +6,7 @@
 import { work } from "../../base/pending.js";
 import { looksOf, colourIn, widthOf, isWidth, WIDTHS } from "../../formats/looks.js";
 import layout from "../../storage/study_layout.json" with { type: "json" };
-import { drawingsIn } from "../../shell/look_pictures.js";
+import { drawingsIn } from "../../sandbox/look_pictures.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { Look, LookPart, LookSet } from "../../formats/looks.js" */
