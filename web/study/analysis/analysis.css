@@ -89,6 +89,9 @@
 [data-study-panel] > iframe { display: block; width: 100%; height: 1px; border: 0; }
 #gt-tasks li.now .task-head .n, #gt-tasks li.now .tick { display: none; }
 #gt-tasks > li.now { border-top: 0; }
+.gt-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.gt-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
+.gt-tools .link:disabled { opacity: .4; }
 .gt-steps { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px; font-size: var(--fs-6); }
 .gt-steps button { padding: 2px 8px; }
 .gt-steps button[aria-pressed="true"] { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
