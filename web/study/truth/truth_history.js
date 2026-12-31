@@ -406,7 +406,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     async fileDoc({ named = true } = {}) {
       const m = /** @type {TruthModule} */ (module), l = /** @type {ActionLog} */ (log);
       if (l.going) await l.going;
-      const actions = l.actions, id = studyId(), doc = await m.document(/** @type {object} */ (l.model));
+      const actions = l.actions, id = studyId(), img = image(), doc = { ...await m.document(/** @type {object} */ (l.model)) };
+      // which file the image is, which a study in the sandbox is not told
+      if (img && doc.image && typeof doc.image === "object") doc.image = { ...doc.image, name: img.name, sha256: img.sha256 };
       return { ...doc, study: studyTag(id, doc, m.VERSION), history: await writeHistory(actions, { named, columns: m.COLUMNS }) };
     },
     // the columns the study's actions are written by, which reading a stored history as its actions needs
