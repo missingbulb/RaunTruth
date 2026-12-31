@@ -63,7 +63,8 @@ await press(page);
 await until(page, () => window.shellForTests.work.doing.some((d) => /^Python run/.test(d)) && window.st.ready);
 await unsettled(page).dispatchEvent('#study-list a[data-id="viewer"]', "click");
 await idle(page);
-check((await said(page)).frames === 0, "a study left while its run loops, its Python is gone with its own code");
+// the frame left is the logic of the study gone to
+check((await said(page)).frames === 1, "a study left while its run loops, its Python is gone with its own code");
 await page.dispatchEvent('#study-list a[data-id="teststudy"]', "click");
 await idle(page); await opened(page);
 await press(page); await counted(page); await idle(page);

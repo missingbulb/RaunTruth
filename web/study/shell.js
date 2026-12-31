@@ -1099,7 +1099,7 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, ownBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, reopenRemote, remoteDialog, ownBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, storeUser, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get loading() { return loading; },
@@ -1926,14 +1926,18 @@ async function mountNow(id, read, address = false) {
     const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal,
       tell: (kind, p) => realm?.tell("runtime", kind, p), failed: (e) => status("Error: " + e.message, true) });
     watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
+    let stopped = false;
     realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...drawn.takes, ...stack.takes, ...panels.takes }, begins: panels.begins,
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
       changed: (state) => {
         asked.turned(state); drawn.turned(state); stack.turned(state);
         if (state !== "ready") panels.gone(state === "stopped");
-        // the Open Image dialog, open as the study comes in again, is told anew
-        else { panels.ready(); if (/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) /** @type {{ browserOpened?: () => void }} */ (study).browserOpened?.(); }
-        if (state === "stopped") status(STOPPED, true, { fix: "restart" });
+        else {
+          panels.ready();
+          // the Open Image dialog, open as a study that stopped comes in again, is told anew
+          if (stopped) reopenRemote();
+        }
+        if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
       } });
     if (m.panels?.browser) Object.assign(study, panels.browserHooks);
   }

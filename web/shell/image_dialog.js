@@ -127,6 +127,8 @@ export function imageDialog(shell) {
   // the study's own image browser, or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
+  // the dialog, where it is open, listed again
+  const reopenRemote = () => { if (/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) remoteOpened(); };
   function openRemote() {
     const dlg = /** @type {HTMLDialogElement} */ ($("#remote-dlg"));
     dlg.showModal();
@@ -613,7 +615,7 @@ export function imageDialog(shell) {
     });
     holdRemote();
   }
-  return { ownBrowser, throttle, throttled, openRemote, openRecent: (/** @type {[r: Recent]} */ ...a) => openRecent(...a), openStored: (/** @type {[id: string, path?: string[], name?: string]} */ ...a) => openStored(...a), remoteLeft: (/** @type {[]} */ ...a) => remoteLeft(...a), remoteDialog };
+  return { ownBrowser, reopenRemote, throttle, throttled, openRemote, openRecent: (/** @type {[r: Recent]} */ ...a) => openRecent(...a), openStored: (/** @type {[id: string, path?: string[], name?: string]} */ ...a) => openStored(...a), remoteLeft: (/** @type {[]} */ ...a) => remoteLeft(...a), remoteDialog };
 }
 
 // its tips in the empty viewer (req/shell/image/tips)

@@ -29,8 +29,9 @@ export function panel(page, which, settling = true) {
     return async (...a) => {
       const own = await frame(), r = await own[k](...a);
       if (!settling || !ACTS.has(k)) return r;
-      // what the action said reaches the page as a message, which a frame drawn there leaves the time for
-      await own.evaluate(() => new Promise(requestAnimationFrame)).catch(() => {});
+      // what the action said reaches the page as a message, which a frame drawn there leaves the time for; the image
+      // browser's action may close its dialog, and a frame not shown draws none, so there the page's frame is waited for
+      await (which === "browser" ? page : own).evaluate(() => new Promise(requestAnimationFrame)).catch(() => {});
       await settled(page);
       return r;
     };

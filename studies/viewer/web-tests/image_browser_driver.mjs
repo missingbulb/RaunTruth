@@ -96,7 +96,7 @@ await pressDrive(page);
 await listing(page, ["/Sub", "x.png"]);
 await check(await own(page).inputValue("#viewer-link") === LINK, "the dialog opens again on the link last pasted, listed at once", await own(page).inputValue("#viewer-link"));
 // Escape with the keyboard in the browser closes the dialog, as it does elsewhere in it
-await own(page).press("#viewer-link", "Escape");
+await own(page).focus("#viewer-link"); await page.keyboard.press("Escape");
 await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: STEP }));
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "Escape in the browser closes the dialog");
 await pressDrive(page);
