@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -215,8 +216,17 @@ func TestThePartSlotsAreTheShells(t *testing.T) {
 	for _, m := range regexp.MustCompile(`(?m)^\s*"([a-z-]+)":`).FindAllSubmatch(block[1], -1) {
 		names = append(names, string(m[1]))
 	}
+	layout, err := os.ReadFile(filepath.Join(slRepoRoot(t), "web", "storage", "study_layout.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`"module":\s*"web/([a-z-]+)/`).FindAllSubmatch(layout, -1) {
+		if name := string(m[1]); !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
 	if strings.Join(names, " ") != strings.Join(slParts, " ") {
-		t.Fatalf("the shell's PARTS slots are %q, the check's slParts %q", names, slParts)
+		t.Fatalf("the shell's part and panel folders are %q, the check's slParts %q", names, slParts)
 	}
 }
 
