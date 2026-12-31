@@ -1,0 +1,104 @@
+{
+ "about": "The study's owner, signed in, on Study Setup's page, where Drive lets them write the study's folder. The study is kept in OneDrive, and they are signed in with Microsoft.",
+ "goals": {
+  "person": "the researcher who runs this study, on its management page",
+  "goals": [
+   "Check who can see your study and who can hand in work, and fix anything the page says is wrong.",
+   "Find out which stage your study is in and what would take it to the next one.",
+   "Add a note to the images of day 1 that their slides were damaged, so that everyone sees it."
+  ]
+ },
+ "page": "setup",
+ "study": "teststudy",
+ "keptIn": "oneDrive",
+ "stage": "Develop",
+ "user": {
+  "email": "owner@acme.example",
+  "name": "Acme Owner"
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example"
+  ],
+  "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "tree": [
+   {
+    "name": "Lab images",
+    "children": [
+     {
+      "name": "Cohort A",
+      "children": [
+       {
+        "name": "Day 1",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse01_slice03.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse02 slice1 (copy).png",
+          "sample": "png"
+         }
+        ]
+       },
+       {
+        "name": "Day 7",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "bench notes.jpg",
+          "sample": "photo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Empty folder",
+      "children": []
+     },
+     {
+      "name": "2026-03-14 two channels.tif",
+      "sample": "tif"
+     },
+     {
+      "name": "z-stack 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "upload cut short.png",
+      "sample": "broken"
+     },
+     {
+      "name": "Überblick ölfärbung.png",
+      "sample": "png"
+     },
+     {
+      "name": "wide scan.png",
+      "sample": "large"
+     }
+    ]
+   }
+  ]
+ },
+ "allow": [
+  "status of 404 \\(Not Found\\) \\(https://graph\\.microsoft\\.com/beta/drives/[^)]*/contentStream\\)",
+  "status of 404 \\(Not Found\\) \\(https://graph\\.microsoft\\.com/[^)]*rauntruth-settings\\.json",
+  "status of (401|429) \\([\\w ]+\\) \\(https://graph\\.microsoft\\.com/",
+  "status of 400 \\(Bad Request\\) \\(https://login\\.microsoftonline\\.com/",
+  "Microsoft renewed no sign-in",
+  "Microsoft answered 429",
+  "OneDrive is asking this site to wait"
+ ]
+}

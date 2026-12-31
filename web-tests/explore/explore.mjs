@@ -19,7 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listen, expecting, NETWORK_GONE } from "../harness.mjs";
-import { idle } from "../page_until.mjs";
+import { idle, orMissed } from "../page_until.mjs";
 import { frames, viewDrawn } from "../page_frames.mjs";
 import { read } from "../page_elements.mjs";
 import { STEP } from "../deadlines.mjs";
@@ -121,13 +121,17 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("requestfinished", (q) => { const id = readOf(q); if (id) studyRead.set(id, true); });
   page.on("requestfailed", (q) => { const id = readOf(q); if (id) studyRead.set(id, false); });
   // a tab is the step's that opened it, told as the browser opens it, before its page has come in
-  ctx.on("page", async (p) => {
-    if (p === page) return;
+  // the tabs opened, each until it is closed: a step ends once a sign-in window has answered
+  const tabs = [];
+  ctx.on("page", (p) => { if (p !== page) tabs.push(shut(p)); });
+  const shut = async (p) => {
     const into = seen, k = into.popups.push(p.url()) - 1;
     await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => into.dialogs.push("popup: " + e.message));
     into.popups[k] = p.url();
+    // a company's own sign-in window opens empty, answers the page and closes itself; a person lets it
+    if (/^about:blank$|\/authorize\?|\/connected\?/.test(p.url())) await orMissed(p.isClosed() ? Promise.resolve() : p.waitForEvent("close", { timeout: STEP / 4 }));
     await p.close();
-  });
+  };
   const rnd = seeded(seed), tried = new Map(), steps = [], findings = new Map();
   // the files steps that write have written
   const written = new Set();
@@ -206,6 +210,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
+        await Promise.all(tabs.splice(0));
         return settle(page, w.origin);
       };
       return driver ? driver.around(go) : go();

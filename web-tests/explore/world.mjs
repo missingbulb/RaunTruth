@@ -5,6 +5,8 @@
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
 // person beyond the page: the network going and coming, the token running out, Drive changed elsewhere, Google's picker
 // picked or closed.
+// world.keptIn: "oneDrive" keeps the study there in place of Google Drive, whole, the person signed in with Microsoft; what Drive
+// alone does (its files changed elsewhere, its picker, its sharing) then does not happen, and Microsoft's sign-in does as Google's would.
 // world.page: "setup" opens the study's Study Setup page, in place of the study's own.
 //   const w = await boot(world, prepared, { plants, pageError });
 //   w.page, w.ctx, w.drive, w.google, w.events[name].run(arg), w.close()
@@ -18,6 +20,8 @@ import { fileURLToPath } from "node:url";
 import { standIn } from "../stand_in_drive.mjs";
 import { cdnFile } from "../fakes/cdn.mjs";
 import { googlePicker } from "../fakes/google_picker.mjs";
+import { microsoftIn } from "../fakes/microsoft.mjs";
+import { worldOf } from "../harness.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
 import { ENGINE } from "../engine.mjs";
@@ -63,6 +67,26 @@ const SCRIPTED = () => {
     return animate.call(this, frames, ...rest);
   };
 };
+
+// the study's folder as Google Drive's fake holds it, made again in another storage system, its own files naming what is there
+function keptElsewhere(store, { drive, from, study, writers, open }) {
+  const top = store.folder(drive.get(from).name).writableBy(...writers), ids = new Map([[from, top.id]]), own = [];
+  const walk = (id, at) => {
+    for (const f of drive.files.filter((g) => g.parent === id)) {
+      if (f.folder) { const made = at.folder(f.name); ids.set(f.id, made.id); walk(f.id, made); }
+      else if (/^rauntruth-/i.test(f.name)) own.push([f, at]);
+      else ids.set(f.id, at.holds({ name: f.name, bytes: f.bytes }).id);
+    }
+  };
+  walk(from, top);
+  if (open) top.public(); else top.private();
+  // the study file last, as it names the others
+  for (const [f, at] of own.sort(([a], [b]) => Number(/-study\.json$/i.test(a.name)) - Number(/-study\.json$/i.test(b.name)))) {
+    const says = [...ids].reduce((t, [was, now]) => t.replaceAll(was, now), Buffer.from(f.bytes).toString());
+    ids.set(f.id, at.holds({ name: f.name, bytes: Buffer.from(says) }).id);
+  }
+  store.study(study, top);
+}
 
 export async function boot(world, prepared, { plants = [], pageError, scale = 1, motions = false } = {}) {
   const d = world.drive;
@@ -116,16 +140,21 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // madeBy: whose page made the study's files, where it was another manager's: the page must ask Google's picker to save
   // over them (req/shell/data/drive-access)
   if (d.madeBy) root.filesMadeBy(d.madeBy);
+  // a folder made there is in the OneDrive of whoever the window signs in: here the first of its writers
+  if (world.keptIn && d.writers?.length) microsoftIn(worldOf(w.browser)).account = { email: d.writers[0], name: d.writers[0], work: true };
+  if (world.keptIn) keptElsewhere(w[world.keptIn], { drive, from: s.ROOT, study: world.study, writers: d.writers || [], open: d.access !== "private" });
   const account = world.user || world.signIn?.account;
+  // who Microsoft's window signs in, a stranger to the site until they are asked
+  if (world.keptIn && account) microsoftIn(worldOf(w.browser)).account = { ...account, work: true };
   // with a picture, as most Google accounts have one: it is how a person sees that they are signed in
   if (account) w.user(account.email).named(account.name).pictured(portrait(account.name));
   google.answer = world.signIn?.answer || "grant";
   const seed = { ...(world.seed || {}) };
-  const page = await s.open(!!world.user, {
+  const page = await s.open(!!world.user && !world.keptIn, {
     id: world.study, setup: world.page === "setup", email: world.user?.email, name: world.user?.name, seed, scale, welcome: !!world.welcome,
     picture: world.user && portrait(world.user.name),
     // the site's service worker runs, as on the live site: without it nothing is ever kept for offline
-    arranging: (device) => device.withWorker(),
+    arranging: (device) => { device.withWorker(); if (world.keptIn) device.opensTabs(); if (world.keptIn && world.user) device.signedInWithMicrosoftAs(world.user); },
     study: { ...(world.stage ? { stage: world.stage } : {}), ...(world.studyJson || {}) },
     ...(world.viewport ? { viewport: world.viewport } : {}),
     ...(world.token?.expired ? { until: Date.now() - 60e3 } : {}),
@@ -220,6 +249,14 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
+  if (world.keptIn) {
+    const there = w[world.keptIn], nobody = { when: () => false, run: () => {} };
+    for (const name of Object.keys(events)) if (/^(drive|google|picker|accessRemoved|signedOut)/.test(name)) events[name] = nobody;
+    events.expireToken = { when: () => !!world.user, run: () => { there.tokenRunsOut(); } };
+    events.signInDayOver = { when: () => !!world.user, run: () => { there.dayRunsOut(); } };
+    events.windowAnswers = { when: () => true, run: (n) => { const a = ["grant", "deny", "approval"][n % 3]; there.answers(a); return a; } };
+    events.storeThrottles = { when: () => true, run: (n) => { there.throttles(n % 2 === 0); return n % 2 === 0 ? "on" : "off"; } };
+  }
   // what a person does with their own hands, never drawn for a walk: on their Drive (own_drive.mjs), and an address of the
   // site's typed or followed
   const own = world.user ? ownDrive({ drive, folders: w, email: world.user.email, study: s.ROOT }) : null;
