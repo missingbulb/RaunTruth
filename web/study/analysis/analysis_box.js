@@ -477,14 +477,16 @@ export function analysisBox(shell) {
   // uploaded, by this user or of this image, that is the last step
   const imageStem = () => st.fileName.replace(/\.[^.]*$/, "");
 
-  const downloadsNow = () => [
+  const allDownloads = () => [
     ...((shell.viewing || (shell.gtSession.on() && !!shell.gtSession.api.model())) && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
-    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), async () => {
+    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, linked: !!t.linked, save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), async () => {
       const stem = imageStem(), rows = t.read ? await t.read() : [t.head(), ...t.rows()];
       if (!rows) return;
       saveFile(stem + t.suffix, rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
       log.add("download.table", t.key);
     }) }))];
+  // but for a table its panel alone links to
+  const downloadsNow = () => allDownloads().filter((d) => !("linked" in d && d.linked));
   const dlMenu = $("#analysis-dl-menu");
   popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
   // the (?) beside Run algorithm: how the algorithm works and how it is scored, under the button (req/shell/processing/algorithms)
@@ -518,5 +520,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, saveTable: (/** @type {string} */ key) => downloadsNow().find((d) => d.key === key)?.save(), submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
+  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, saveTable: (/** @type {string} */ key) => allDownloads().find((d) => d.key === key)?.save(), submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

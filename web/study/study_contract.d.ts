@@ -531,7 +531,7 @@ export interface StudySummary {
 // req/shell/extractions/save
 export type TableRow = readonly (string | number | null | undefined)[];
 // one whose study keeps its panels in frames is read whole, its head first
-export type StudyTable = { readonly key: string; readonly label: string; readonly suffix: string }
+export type StudyTable = { readonly key: string; readonly label: string; readonly suffix: string; readonly linked?: boolean }
   & ({ head(): TableRow; rows(): readonly TableRow[]; read?: undefined } | { read(): Promise<readonly TableRow[] | null> });
 
 // req/shell/summary/mask, req/shell/data/damaged

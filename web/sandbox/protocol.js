@@ -252,14 +252,14 @@ export const KINDS = Object.freeze({
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
-  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID }), 20) }) },
+  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID, linked: flag }, ["linked"]), 20) }) },
   "table.save": { from: "study", p: holding({ key: ID }) },
   "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },
-  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite, still: flag }, ["fill", "still"]) },
-  view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) })]) },
+  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite, still: flag, plain: flag }, ["fill", "still", "plain"]) },
+  view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) }), holding({ plain: oneOf([true]) })]) },
   // ---- a study's own image browser in the Open Image dialog (req/shell/study/sandbox/image-browser). A folder is named to
   // the study by a ref the shell made for it, never by its id in the store
   // the dialog opened, or a folder of its rows opened; the store asking the site to wait, or done; the network back

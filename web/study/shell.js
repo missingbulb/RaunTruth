@@ -1924,7 +1924,7 @@ async function mountNow(id, read, address = false) {
   const keeps = manifest.keeps ?? {};
   forgetOld(keeps.old ?? []);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
-  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, summary: summaryCsv.api, tables: shell.tables.set, saveTable, browser: ownBrowser,
+  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, summary: summaryCsv.api, tables: shell.tables.set, saveTable, views, browser: ownBrowser,
     submitTruth: ({ fromStore, ...checks }) => submitTruth(fromStore ? { ...checks, items: [...checks.items, { level: "warn", ok: !!st.source && remote.owns(st.source), text: `Only images from ${remote.label} can be uploaded` }] } : checks),
     kept: { read: () => /** @type {object} */ (keeps.settings ? readJSON(keeps.settings.key) : {}), write: (v) => { if (keeps.settings) writeJSON(keeps.settings.key, v); } },
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });

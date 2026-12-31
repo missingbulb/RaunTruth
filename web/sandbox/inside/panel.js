@@ -91,7 +91,7 @@ export function start(port, { role, markup, sheets }, study) {
     document.addEventListener("pointerdown", () => { help(null); if (open) menu({ x: 0, y: 0 }, []); }, true);
 
     /** @typedef {string | number | null | undefined} Cell */
-    /** @type {readonly { key: string, label: string, suffix: string, head(): readonly Cell[], rows(): readonly (readonly Cell[])[] }[]} */
+    /** @type {readonly { key: string, label: string, suffix: string, linked?: boolean, head(): readonly Cell[], rows(): readonly (readonly Cell[])[] }[]} */
     let tables = [];
 
     let settings = Object.freeze(/** @type {Record<string, unknown>} */ (said.settings ?? {}));
@@ -125,8 +125,8 @@ export function start(port, { role, markup, sheets }, study) {
         algorithm: Object.freeze({ get key() { return algorithm?.key; }, get title() { return algorithm?.title; } }),
         // the numbers of the Summary's download, {over, rows}, or null for none
         summary: Object.freeze({ set: (/** @type {object | null} */ summary) => tell("summary", { summary }) }),
-        // the study's own tables beside it, [{key, label, suffix, head(), rows()}], read as one is saved; null for none
-        tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix }) => ({ key, label, suffix })) }); },
+        // the study's own tables beside it, [{key, label, suffix, head(), rows(), linked}], read as one is saved, linked: by its link here alone; null for none
+        tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix, linked = false }) => ({ key, label, suffix, linked })) }); },
           // one of them saved, on the user's press
           save(/** @type {string} */ key) { tell("table.save", { key }); } }),
         // the study's own settings, kept in this browser between visits (its study.json's keeps): as they are, and as they are to be
@@ -141,7 +141,9 @@ export function start(port, { role, markup, sheets }, study) {
         crop: async (box, { w, h, smooth = true }) => /** @type {{ picture?: ImageBitmap }} */ (await ask("crop", { box: [...box], w, h, smooth })).picture ?? null,
         // the image brought to a box, filling this much of the view, to a point, or whole again
         view: Object.freeze({ frame: (/** @type {readonly number[]} */ box, /** @type {number} */ fill) => tell("view", { box: [...box], ...(fill === undefined ? {} : { fill }) }),
-          focus: (/** @type {number} */ x, /** @type {number} */ y) => tell("view", { at: { x, y } }), fit: () => tell("view", { whole: true }) }),
+          focus: (/** @type {number} */ x, /** @type {number} */ y) => tell("view", { at: { x, y } }), fit: () => tell("view", { whole: true }),
+          // the model over the image, a stack in 3D, with none of the view's keys on
+          plain: () => tell("view", { plain: true }) }),
       },
       mounted() {
         focusReturn();

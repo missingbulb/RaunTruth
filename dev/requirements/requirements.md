@@ -5098,9 +5098,10 @@ nobody has decided: what the page does there is not a requirement yet.
   `tasks-tool-` and its key, which an action of the study may name as its control. One may be drawn as an icon of the
   page's own, and may open a menu, which the page draws.
   Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
-  asked for as one is saved, there or by a link in the panel, on the user's press alone; and is told the mask
+  asked for as one is saved, there or by a link in the panel (or by that alone, as it says), on the user's press alone; and is told the mask
   (`req/shell/summary/mask`); a panel that brings a point of the image
-  into view leaves the view alone where the point is in its middle already; and a drag inside a panel is given up by Esc
+  into view leaves the view alone where the point is in its middle already; one may have the image shown plain, the
+  model over it and a stack in 3D, for its area alone or from then on; and a drag inside a panel is given up by Esc
   as the page's are (`req/shell/drag/escape`), which the keys legend says (`req/shell/drag/hint`).
   Tentative: a panel's own settings are kept in this browser by the shell, under the key the study's `study.json` names
   (`keeps.settings`), and told to its panels as they begin. Settings lists them (`req/shell/account/settings`), and the
@@ -5128,7 +5129,8 @@ nobody has decided: what the page does there is not a requirement yet.
   picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked under the pointer as an element is, and
   while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
   Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
-  nearest of those the pointer is that near, drawn or not; it is marked only while it draws something. An element may
+  nearest of those the pointer is that near, drawn or not; it is marked only while it draws something, and so is an
+  element that says it is clear (`opacity="0"`). An element may
   ask for the pointer cursor, which shows over what of it is drawn.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be

@@ -30,9 +30,10 @@ const AROUND = [[0, 0]].concat(...[2, 4, REACH].map((r) => Array.from({ length: 
  * @param {Pick<PageState, "get" | "watch">} deps.page
  * @param {() => number} deps.zoom
  * @param {() => unknown} deps.selected   the id of the element selected
+ * @param {(id: string | null) => void} deps.hears  told the id of the element under the pointer as it changes
  * @param {AbortSignal} deps.signal
  */
-export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
+export function sandboxedDrawings({ view, page, zoom, selected, hears, signal }) {
   /** @type {Map<string, Layer>} */
   const layers = new Map();
   const overlay = () => /** @type {HTMLElement} */ (view()?.overlay);
@@ -44,7 +45,7 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
     layer.group?.remove(); layer.canvas?.remove();
     layer.group = layer.canvas = null; layer.ids = new Map(); layer.fixed = new Set(); layer.near = new Set();
   }
-  function clear() { for (const layer of layers.values()) empty(layer); layers.clear(); hovered = null; says(null); mark(); }
+  function clear() { for (const layer of layers.values()) empty(layer); layers.clear(); hovers(null); says(null); mark(); }
   // an element's title is said in the page's own box for help, so it is kept from the browser, which would say it again
   /** @param {ReturnType<typeof svgTree>} tree @returns {SVGElement[]} */
   function built(tree) {
@@ -205,8 +206,8 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
   /** @param {string} id @param {string} what @param {string} [layer] @returns {SVGElement | null} */
   function halo(id, what, layer) {
     const el = elementOf(id, layer);
-    // nothing round one met by its distance while it draws nothing
-    if (!el || (el.dataset.near && (said(el, "stroke") ?? "none") === "none" && (said(el, "fill") ?? "none") === "none")) return null;
+    // nothing round one that draws nothing: a clear one, or one met by its distance
+    if (!el || el.getAttribute("opacity") === "0" || (el.dataset.near && (said(el, "stroke") ?? "none") === "none" && (said(el, "fill") ?? "none") === "none")) return null;
     const copy = /** @type {SVGElement} */ (el.cloneNode(true)), own = within(el, "*");
     within(copy, "*").forEach((c, k) => {
       for (const { name } of [...c.attributes]) if (name.startsWith("data-") || name === "pointer-events" || name === "opacity" || name === "cursor") c.removeAttribute(name);
@@ -251,7 +252,7 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
   /** @type {PointerEvent | null} */
   let pointer = null;
   /** @param {Hit | null} now */
-  const hovers = (now) => { if (now?.id !== hovered?.id || now?.layer !== hovered?.layer) { hovered = now; mark(); } };
+  const hovers = (now) => { if (now?.id !== hovered?.id || now?.layer !== hovered?.layer) { hovered = now; mark(); hears(now?.id ?? null); } };
   /** @type {(e: PointerEvent) => Hit | null} */
   let under = (e) => hit(e);
   /** @param {PointerEvent | null} e */

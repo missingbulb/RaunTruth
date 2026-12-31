@@ -57,9 +57,9 @@ export function mount(shell) {
   w.watch("edits", (s) => s.edits, (n) => { more.dataset.edits = JSON.stringify(n); });
   w.watch("shell's", (s) => s.page, ({ toggles, choices, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.choices = JSON.stringify(choices); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
   w.watch("algorithm's", (s) => s.page.algorithm, (a) => { more.dataset.algorithm = a?.key ?? ""; });
-  shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
+  shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }, { key: "own", label: "Own", suffix: "_own.csv", linked: true, head: () => ["n"], rows: () => [[1]] }]);
   const save = document.createElement("button");
-  save.id = "save-points"; save.textContent = "Points"; save.onclick = () => shell.tables.save("points");
+  save.id = "save-points"; save.textContent = "Points"; save.onclick = () => shell.tables.save(save.dataset.of ?? "points");
   document.body.append(save);
 }`;
 const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "edits", "page.toggles", "page.choices", "page.mask", "page.algorithm"]') + COUNTS;
@@ -140,6 +140,12 @@ const settingsRows = async (page) => {
   check(saved.text === 'n,said\n1,"a, ""b"""\n2,' && saved.name.endsWith("_points.csv"), "a panel's own table is saved as a CSV", saved);
   const own = await download(page, () => summary.locator("#save-points").click());
   check(own.text === saved.text && own.name === saved.name, "and by the panel's own link to it", own);
+  await summary.locator("#save-points").evaluate((b) => { b.dataset.of = "own"; });
+  const linked = await download(page, () => summary.locator("#save-points").click());
+  await page.click("#analysis-dl");
+  const listed = await look(page, () => [...document.querySelectorAll("#analysis-dl-menu .item")].map((b) => b.dataset.key));
+  await page.keyboard.press("Escape");
+  check(linked.text === "n\n1" && listed.includes("points") && !listed.includes("own"), "one it alone links to is saved so, and not listed with the analysis", { linked, listed });
 }
 // ---- as tall as what is in it
 const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(document.body.getBoundingClientRect().height), scrolls: document.scrollingElement.scrollHeight > innerHeight }));

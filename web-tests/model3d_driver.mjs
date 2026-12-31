@@ -60,7 +60,7 @@ ${testStudyFile("web/logic.js")}`
 for (const put of ["= { order: null", '["study.order"', "const does = {"]) if (!LOGIC.includes(put)) throw new Error(`TestStudy's logic took no ${put}`);
 
 // its tasks' panel gives the test the area it is on
-const TASKS = testStudyFile("web/ground-truth-tasks/tasks.js").replace("AREAS = shell.tasks.areas;", "AREAS = globalThis.areas = shell.tasks.areas;");
+const TASKS = testStudyFile("web/ground-truth-tasks/tasks.js").replace("AREAS = shell.tasks.areas;", "AREAS = globalThis.areas = shell.tasks.areas; globalThis.sights = shell.view;");
 if (!TASKS.includes("globalThis.areas")) throw new Error("TestStudy's tasks gave no areas");
 
 const { origin, server } = await serveSite({
@@ -384,6 +384,19 @@ await shot(page, shots, "label");
   await turned(0.4, 0.2);
   await page.keyboard.press("r"); await viewDrawn(page);
   check(JSON.stringify(await seen()) === JSON.stringify({ clip: null, above: true }), "and is what the view is put back to", await seen());
+  // an area worked over the image in 3D, whichever view was on
+  const view = () => look(page, () => { const { page } = window.shellForTests; return [page.get("imageView"), page.get("flat")].join(); }), was = await view();
+  await page.click("#swap-key"); await idle(page);
+  const chosen = await view();
+  const worked = async (box, how) => { await panel(page, "tasks").evaluate(([area, how]) => globalThis.areas.current(area, 0.9, how), [box, how]); await idle(page); return view(); };
+  const kept = await worked([0, 0, W / 2, H / 2]);
+  await worked(null);
+  const plain = await worked([0, 0, W / 2, H / 2], { plain: true });
+  await worked(null);
+  check(chosen === ",true" && kept === chosen && plain === was && await view() === chosen, "a study may have its area shown over the image in 3D, the view chosen back after", { chosen, kept, plain, after: await view() });
+  await panel(page, "tasks").evaluate(() => globalThis.sights.plain()); await idle(page);
+  check(await view() === was, "and may show it so with no area", await view());
+  await viewDrawn(page);
   await turned(0, 0);
 }
 

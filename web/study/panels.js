@@ -15,6 +15,7 @@ import { moving } from "../sandbox/protocol.js";
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
 /** @import { OwnBrowser } from "../shell/image_dialog.js" */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
+/** @import { viewToggles } from "./image/image_layers.js" */
 /** @import { Tool, truthTasks } from "./analysis/truth_tasks.js" */
 /** @typedef {{ label: string, token: string } | { label: string, why: string } | { note: string }} Item */
 /** @typedef {Exclude<Role, "runtime" | "python">} Panel */
@@ -43,6 +44,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {(checks: TruthSubmission) => void} deps.submitTruth
  * @param {{ set(summary: StudySummary | null): void }} deps.summary
  * @param {(tables: StudyTable[]) => void} deps.tables  the study's own tables, those there were before gone
+ * @param {Pick<ReturnType<typeof viewToggles>, "get" | "set">} deps.views
  * @param {(key: string) => void} deps.saveTable  one of them saved
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
@@ -52,7 +54,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, picture, submitTruth, summary, tables, saveTable, algorithm, looks, kept, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, picture, submitTruth, summary, tables, saveTable, views, algorithm, looks, kept, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -182,6 +184,10 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
   }
   // the walk's area while the 3D view shows it alone, which its key back to where it began then frames again
   let alone = /** @type {(() => void) | null} */ (null), resets = false;
+  const back = () => { if (outside) views.set(outside); outside = null; };
+  // the views a study's area took the place of, null for none
+  let outside = /** @type {ReturnType<typeof views.get> | null} */ (null);
+  const PLAIN = Object.freeze({ content: null, flat: false });
 
   // ---- the image browser: told once its frame has the study mounted, and never where the study stopped
   /** @type {(to: boolean) => void} */
@@ -270,19 +276,21 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
       summary: of("summary", /** @param {{ summary: StudySummary | null }} p */ (p) => summary.set(p.summary)),
       // the user's press alone saves a file
       "table.save": of("summary", /** @param {{ key: string }} p */ ({ key }) => { if (!navigator.userActivation?.isActive) throw refused(WHY.FORBIDDEN); saveTable(key); }),
-      tables: of("summary", /** @param {{ tables: { key: string, label: string, suffix: string }[] }} p */ (p) => tables(p.tables.map(({ key, label, suffix }) => ({ key, label, suffix,
+      tables: of("summary", /** @param {{ tables: { key: string, label: string, suffix: string, linked?: boolean }[] }} p */ (p) => tables(p.tables.map(({ key, label, suffix, linked }) => ({ key, label, suffix, linked,
         // (none where the study stopped before it answered, which the page says)
         read: () => ask("summary", "table.rows", { key }).then((r) => /** @type {{ rows: TableRow[] }} */ (r).rows, () => null) })))),
       "area.map": of("tasks", /** @param {{ map: { n: number, now: number | null, areas: { mark: "done" | "part" | "", title: string }[] } | null }} p */ ({ map }) => view()?.areaMap(map && {
         n: map.n, now: map.now, state: (a) => map.areas[a] ?? { mark: "", title: "" }, pick: (a) => tell("tasks", "area.pick", { a }) })),
-      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number, still?: boolean }} p */ ({ box, fill = 0.6, still }) => {
+      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number, still?: boolean, plain?: boolean }} p */ ({ box, fill = 0.6, still, plain }) => {
         if (!box) {
           area.current(null);
-          if (alone && picture()) view()?.three.fit();
+          const within = outside;
+          back();
+          if (alone && picture()) { if (within) frame(null); else view()?.three.fit(); }
           alone = null;
           return;
         }
-        const show = (/** @type {boolean} */ on) => { alone = on ? () => frame(box, fill) : null; frame(on ? box : null, fill); };
+        const show = (/** @type {boolean} */ on) => { if (!on) back(); else if (plain) { outside ??= views.get(); views.set(PLAIN); } alone = on ? () => frame(box, fill) : null; frame(on ? box : null, fill); };
         if (!resets) { resets = true; image().three.onReset(() => { alone?.(); return !!alone; }, signal); }
         area.current(show);
         if (still) alone = null; else show(true);
@@ -290,14 +298,15 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
       "browser.link": of("browser", /** @param {{ text: string }} p */ ({ text }) => browser.link(text)),
       "browser.show": of("browser", /** @param {{ trail: string[] }} p */ ({ trail }) => handed(browser.show(trail))),
       "browser.up": of("browser", /** @param {{ ref: string }} p */ ({ ref }) => handed(browser.up(ref))),
-      view: panel(/** @param {{ box?: Box, fill?: number, at?: { x: number, y: number } }} p */ ({ box, fill = 0.6, at: point }) => {
+      view: panel(/** @param {{ box?: Box, fill?: number, at?: { x: number, y: number }, plain?: true }} p */ ({ box, fill = 0.6, at: point, plain }) => {
+        if (plain) return views.set(PLAIN);
         const v = image();
         if (box || !point) frame(box ?? null, fill); else if (!central(point)) v.focus(point.x, point.y);
       }),
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
     gone(/** @type {boolean} */ stopped) {
-      tables([]); told.clear(); controls.clear(); cancels.clear(); down.clear(); submitting = false; now = null; alone = null; unhelp(); shut(); keys.refresh();
+      tables([]); told.clear(); controls.clear(); cancels.clear(); down.clear(); submitting = false; now = null; alone = outside = null; unhelp(); shut(); keys.refresh();
       came(false); mounted = coming(); if (stopped) came(false);
     },
   };

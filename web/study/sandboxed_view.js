@@ -31,7 +31,7 @@ import { sandboxedGestures } from "./image/gestures.js";
  * @param {AbortSignal} deps.signal
  */
 export function sandboxedView({ view, stage, over3d, page, zoom, looks, watched, ask, tell, annotating, offered, act, changed, signal }) {
-  const drawings = sandboxedDrawings({ view, page, zoom, selected: () => watched.get().ui.selected, signal });
+  const drawings = sandboxedDrawings({ view, page, zoom, selected: () => watched.get().ui.selected, hears: (hover) => watched.setByShell({ hover }), signal });
   watched.watch("drawings/selected", (s) => s.ui.selected, drawings.mark);
   watched.watch("drawings/zoom", (s) => s.ui.zoom, drawings.zoomed);
   const flat = () => /** @type {NonNullable<ReturnType<typeof view>>} */ (view());
