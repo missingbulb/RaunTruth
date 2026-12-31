@@ -1,16 +1,16 @@
-// The Microglia Finder's summary (req/shell/study/parts): the cells inside the summary's mask (req/shell/summary/mask)
-// counted, those the tagger rejected aside; CD68 inside the cells' outlines against outside them (model/cd68.js); and
-// the cells' shapes as the finder measured them. In the Summary box and as the shell's Download Summary saves it.
+// The Microglia Finder's summary, in a panel of its own (req/shell/study/sandbox/panels): the cells inside the summary's
+// mask (req/shell/summary/mask) counted, those the tagger rejected aside; CD68 inside the cells' outlines against outside
+// them (model/cd68.js); and the cells' shapes as the finder measured them. In the Summary box and as the shell's Download
+// Summary saves it.
 import { decode } from "../model/masks.js";
 import { tally } from "../model/cd68.js";
-/** @import { Frozen, PartHooks } from "../../../../web/study/study_contract.js" */
 /** @import { SummaryRow } from "../../../../web/models/summary_download.js" */
+/** @import { Counted } from "../../../../web/models/masked.js" */
 /** @import { Cell } from "../model/gt_actions.js" */
 /** @import { Outline } from "../model/masks.js" */
-/** @import { MgPartShell, MgShared, MgSnapshot, CellShape, FoundShape } from "../microglia.js" */
+/** @import { MgPanel, CellShape, FoundShape, MgSnapshot } from "../microglia_shell.js" */
 
-// the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
-export const panels = "summary.html", style = "summary.css";
+export const watches = { summary: ["result", "study.found", "page.mask"] };
 
 // the mask's region as a pixel map, read on a grid of this many pixels and filled between
 const GRID = 2;
@@ -34,35 +34,34 @@ const pct = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
 /** @param {unknown} a @param {unknown} b */
 const same = (a, b) => a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 
-/** @param {MgPartShell} shell @param {Frozen<MgShared>} shared @returns {PartHooks["summary-box"]} */
-export function mount(shell, shared) {
-  const { $ } = shell, w = shell.watched;
+/** @param {MgPanel} shell */
+export function mount(shell) {
+  const w = shell.watched, box = shell.$("#mg-summary");
   // the region's pixels, 1 inside: null over the whole image with no mask
-  /** @param {number} W @param {number} H */
-  const regionOf = (W, H) => {
-    if (!shell.mask.polygons().length) return null;
+  /** @param {Counted} mask @param {number} W @param {number} H */
+  const regionOf = (mask, W, H) => {
+    if (!mask.areas.length) return null;
     const r = new Uint8Array(W * H);
     for (let y = 0; y < H; y += GRID) for (let x = 0; x < W; x += GRID) {
-      if (!shell.mask.inside(x + GRID / 2, y + GRID / 2)) continue;
+      if (!shell.isCounted(mask, x + GRID / 2, y + GRID / 2)) continue;
       for (let dy = 0; dy < GRID && y + dy < H; dy++) r.fill(1, (y + dy) * W + x, (y + dy) * W + Math.min(W, x + GRID));
     }
     return r;
   };
-  /** @param {{cells: readonly Cell[] | null}} counts */
-  const draw = ({ cells: all }) => {
-    const box = /** @type {HTMLElement} */ ($("#mg-summary"));
+  /** @param {{ cells: readonly Cell[] | null, found: MgSnapshot["study"]["found"], mask: Counted }} counts */
+  const draw = ({ cells: all, found, mask }) => {
     if (!all) { box.replaceChildren(); shell.put(box, { classes: { dim: true } }); shell.summary.set(null); return; }
-    const masked = shell.mask.polygons().length > 0, cells = all.filter((c) => c.verdict !== "no" && shell.mask.inside(c.x, c.y)), approved = cells.filter((c) => c.verdict === "yes").length;
+    const masked = mask.areas.length > 0, cells = all.filter((c) => c.verdict !== "no" && shell.isCounted(mask, c.x, c.y)), approved = cells.filter((c) => c.verdict === "yes").length;
     const outlined = cells.filter((c) => c.mask);
     /** @type {SummaryRow[]} */
     const rows = [
       { measurement: "Microglia", unit: "cells", value: cells.length },
       { measurement: "Approved by you", unit: "cells", value: approved },
       { measurement: "Outlined", unit: "cells", value: outlined.length }];
-    const { maps, shapes } = shared.found();
+    const maps = found?.maps ?? null, shapes = found?.shapes ?? {};
     let t = null;
     if (maps && outlined.length) {
-      t = tally({ cells: /** @type {Outline[]} */ (outlined.map((c) => decode(c.mask))), signal: maps.cd68, iba1: maps.iba1, W: maps.W, H: maps.H, region: regionOf(maps.W, maps.H), um: maps.um });
+      t = tally({ cells: /** @type {Outline[]} */ (outlined.map((c) => decode(c.mask))), signal: maps.cd68, iba1: maps.iba1, W: maps.W, H: maps.H, region: regionOf(mask, maps.W, maps.H), um: maps.um });
       rows.push(
         { measurement: "CD68 inside the cells", unit: "share of CD68 area", value: t.inside },
         { measurement: "CD68 inside the cells and 1 µm around", unit: "share of CD68 area", value: t.insideWithBand },
@@ -73,7 +72,7 @@ export function mount(shell, shared) {
         { measurement: "CD68 enrichment in the cells", unit: "density ratio", value: t.enrichment });
     }
     // the finder's measures hold only for an outline the tagger left as it was
-    const measured = /** @type {FoundShape[]} */ (outlined.map((c) => shapes.get(c.id)).filter((s, i) => s && same(s.of, outlined[i].mask)));
+    const measured = /** @type {FoundShape[]} */ (outlined.map((c) => shapes[c.id]).filter((s, i) => s && same(s.of, outlined[i].mask)));
     if (measured.length) {
       rows.push({ measurement: "Measured as found", unit: "cells", value: measured.length });
       for (const [k, label, unit] of SHAPES) rows.push({ measurement: label, unit, value: median(measured.map((s) => s[k]).filter((v) => v != null)) });
@@ -85,8 +84,5 @@ export function mount(shell, shared) {
     shell.redraw(box, n, cd);
     shell.summary.set({ over: masked ? "the mask" : "the whole image", rows });
   };
-  const counts = /** @param {MgSnapshot} s */ (s) => ({ cells: s.result?.cells ?? null, mask: s.ui.mask });
-  w.watch("counts", counts, draw, { same: w.shallow });
-  shared.onFound(() => draw(counts(w.get())));
-  return {};
+  w.watch("counts", (s) => ({ cells: s.result?.cells ?? null, found: s.study.found, mask: s.page.mask }), draw, { same: w.shallow });
 }

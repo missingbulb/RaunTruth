@@ -115,7 +115,7 @@ are the study's results, so the outlines must be exact and the page gives tools 
   from every cell, inside the framed area, adds a cell at that point, drawn as a thin magenta ring at its soma; a click
   outside the area adds nothing; Ctrl+Z takes it back. Right-clicking offers Add a cell here, or Remove added cell #n on
   one, Approve, Reject and Undecide on a finder's cell, and No missed microglia here in an area not yet checked, each the
-  GT action its task control makes. Test: `web-tests/test_microglia_truth_tasks_page.py` (the click; the menu is not tested).
+  GT action its task control makes. Test: `web-tests/test_microglia_truth_tasks_page.py` (the click, and a verdict taken back in the menu).
   </details>
 
 - `req/microglia/truth/keys` While tagging, F is a microglia, J is not, Space is the area's No missed microglia here, Backspace is Back and S is Skip.
