@@ -23,8 +23,8 @@ nobody has decided: what the page does there is not a requirement yet.
   they show for this site, drawn and no longer other apps' screenshots: the unverified-app warning, its Advanced
   framed; the same opened, its Go to rauntruth.com (unsafe) framed; and the permissions, the boxes ticked and Continue
   framed. The dialog shows at a glance that it only plays what comes next (the owner, the same day: "The look of this
-  popup should indicate it"): it is titled "Google will ask you this next", and the pictures are Google's own windows, one over the other down a diagonal, on a dark
-  stage, and each comes forward in its turn while a pointer clicks there what the person will, over and over. With
+  popup should indicate it"): it is titled "Google will ask you this next", and the pictures are Google's own
+  windows, one over the other down a diagonal, on a dark stage, and each comes forward in its turn while a pointer clicks there what the person will, over and over. With
   animations off they stand still, one below the other on a narrow window. Beside each rauntruth.com, which stays
   readable, a magnifying glass shows it large, lines leading to it from the words. There are no numbers and no words
   beside the pictures, whose descriptions tell a screen reader what to click. "Why do I need to do this?" at the foot
