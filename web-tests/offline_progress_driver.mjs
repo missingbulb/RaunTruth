@@ -24,7 +24,7 @@ w.driveHolds((call) => (call.kind === "download" && holds.has(call.id) ? holds.g
 const device = w.device().kept().dated();
 const page = await device.opens("teststudy", { until: "title" });
 // the store's chip in the status bar, the popup's rows by name and the line below its list
-const chip = () => look(page, () => document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent.trim() || "");
+const chip = () => look(page, () => document.querySelector('#sb-calls .net-call.on[data-server="drive"]')?.textContent.trim() || "");
 const rows = () => look(page, () => Object.fromEntries([...document.querySelectorAll("#offline-files .file-row")].map((r) => [r.querySelector(".name").textContent,
   { state: r.dataset.state || "", size: r.querySelector(".size").textContent, kept: !!r.querySelector(".size .offline-mark") }])));
 const line = () => page.textContent("#offline-msg");
@@ -40,7 +40,7 @@ try {
 
   // the first image held: Python is in, and one.png is being downloaded
   await holds.get(ids[0]).asked;
-  await orMissed(page.waitForFunction(() => /one\.png/.test(document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent || ""), null, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => /one\.png/.test(document.querySelector('#sb-calls .net-call.on[data-server="drive"]')?.textContent || ""), null, { timeout: STEP }));
   check(/^Loading from Google Drive: one\.png/.test(await chip()), "while an image downloads from Drive, the status bar names it: " + JSON.stringify(await chip()));
   let r = await rows();
   check(r["one.png"].state === "downloading" && r["two.png"].state === "waiting" && r["three.png"].state === "waiting",
@@ -62,7 +62,7 @@ try {
   await page.waitForFunction(() => /available offline/.test(document.querySelector("#offline-msg").textContent));
   r = await rows();
   check(NAMES.every((n) => r[n].kept), "once done, every image is marked kept: " + JSON.stringify(r));
-  await orMissed(page.waitForFunction(() => !document.querySelector('#sb-calls .net-call.on[data-server="store"]'), null, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => !document.querySelector('#sb-calls .net-call.on[data-server="drive"]'), null, { timeout: STEP }));
   check(!(await chip()), "and the status bar no longer shows a call to Drive: " + JSON.stringify(await chip()));
 
   // req/shell/drive/outcomes: what changes in Drive, or the network going, does to the popup's reading of the folder and to a download

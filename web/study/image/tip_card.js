@@ -33,39 +33,39 @@ function opener({ words, opens, at }) {
 /** @param {string} control */
 const offered = (control) => { const c = document.querySelector(control); return !!c && !c.closest("[hidden]") && !(/** @type {HTMLButtonElement} */ (c)).disabled; };
 
-/** @param {Tip} t */
-function words(t) {
+/** @param {Tip} t @param {{ store: string, stores: string }} at */
+function words(t, { store, stores }) {
   const out = [], link = t.link && (!("opens" in t.link) || offered(t.link.opens)) ? t.link : undefined;
-  for (const part of t.text.split(/(\[[^\]]+\])/)) {
+  for (const part of t.text.replaceAll("{store}", store).replaceAll("{stores}", stores).split(/(\[[^\]]+\])/)) {
     if (/^\[.+\]$/.test(part)) { out.push(el("kbd", { textContent: part.slice(1, -1) })); continue; }
     const i = link ? part.indexOf(link.words) : -1;
     if (!link || i < 0) { if (part) out.push(part); continue; }
-    out.push(part.slice(0, i), "opens" in link ? opener(link) : el("a", { href: link.href, target: "_blank", rel: "noopener", textContent: link.words }), part.slice(i + link.words.length));
+    out.push(part.slice(0, i), "opens" in link ? opener(link) : el("a", { href: link.href, ...(link.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" }), textContent: link.words }), part.slice(i + link.words.length));
   }
   return out.filter((x) => x !== "");
 }
 
-// the card's parts drawn with tip t; study: the study on show, which a picture may name
-/** @param {{ role: HTMLElement, n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {string} study */
-export function drawTip(card, t, study) {
+// the card's parts drawn with tip t; study and store: the study on show and its store's name, which a picture may name, and the text the store's as {store}; stores: every system's a study may be in, {stores}
+/** @param {{ role: HTMLElement, n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {{ study: string, store: string, stores: string }} at */
+export function drawTip(card, t, at) {
   const who = t.for && FOR[t.for];
   put(card.role, { hidden: !who, attrs: { "data-for": t.for ?? null } });
   if (who) redrawHTML(card.role, html`<svg viewBox="0 0 16 16" aria-hidden="true">${who.icon}</svg>${who.label}`);
   put(card.n, { textContent: `Tip #${t.n}` });
   put(card.title, { textContent: t.title || "", hidden: !t.title });
-  redraw(card.text, ...words(t));
+  redraw(card.text, ...words(t, at));
   put(card.demo, { hidden: !t.demo, attrs: { "data-demo": t.demo ?? null } });
-  if (t.demo) redrawHTML(card.demo, PICTURES[t.demo]({ study }));
+  if (t.demo) redrawHTML(card.demo, PICTURES[t.demo](at));
 }
 
-// the popup of one tip, over whatever is open, paged round every tip of the page; study(): the study on show
-/** @param {{ $: Query, study: () => string }} shell */
-export function tipPopup({ $, study }) {
+// the popup of one tip, over whatever is open, paged round every tip of the page; study(), store(): the study on show and its store's name
+/** @param {{ $: Query, study: () => string, store: () => string, stores: () => string }} shell */
+export function tipPopup({ $, study, store, stores }) {
   const dlg = /** @type {HTMLDialogElement} */ ($("#tip-dlg"));
   const card = { role: $("#tip-dlg-for"), n: $("#tip-dlg-n"), title: $("#tip-dlg-title"), demo: $("#tip-dlg-demo"), text: $("#tip-dlg-text") };
   let at = 0;
   /** @param {number} i */
-  const show = (i) => { const all = pageTips(); at = (i + all.length) % all.length; drawTip(card, all[at], study()); };
+  const show = (i) => { const all = pageTips(); at = (i + all.length) % all.length; drawTip(card, all[at], { study: study(), store: store(), stores: stores() }); };
   $("#tip-dlg-prev").onclick = () => show(at - 1);
   $("#tip-dlg-next").onclick = () => show(at + 1);
   $("#tip-dlg-close").onclick = () => dlg.close();

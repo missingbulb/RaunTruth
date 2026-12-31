@@ -1,4 +1,4 @@
-// req/shell/report/drive-log: every request the page's own Drive code (web/storage/drive.js) makes, run under Node against
+// req/shell/report/drive-log: every request the page's own Drive code (web/storage/systems/drive.js) makes, run under Node against
 // the Drive fake, told to the log as what it did and to which item, by the item's id and, where Drive's answers have named
 // it, its name; one told for each request, and none asked of Drive for the telling.
 // The settings file's requests are the page's sign-in's, tested in a browser (log_view_driver.mjs).
@@ -16,7 +16,7 @@ import { check } from "./checks.mjs";
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
 const OWNER = "owner@acme.example";
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
-const { remote } = await import(pathToFileURL(path.join(WEB, "storage", "drive.js")).href);
+const { drive: remote } = await import(pathToFileURL(path.join(WEB, "storage", "systems", "drive.js")).href);
 const { STORE_CODES } = await import(pathToFileURL(path.join(WEB, "base", "log_codes.js")).href);
 
 /** @type {{ code: string, v: any }[]} */
@@ -61,11 +61,11 @@ check(names(details.entries, "store.details", doc.id, "doc.json"), "a look at a 
 const sharing = await telling(() => remote.permissions(folder.id));
 check(names(sharing.entries, "store.sharing", folder.id), "a look at who can see an item is told by the item", sharing.entries);
 
-const batched = await telling(() => remote.batched([`files?${remote.namedQuery(folder.id, ["doc.json"])}`, `files/${doc.id}?fields=name`]));
+const batched = await telling(() => remote.namedIn([{ folder: folder.id, names: ["doc.json"] }], [doc.id]));
 check(batched.entries.length === 1 && batched.entries[0].code === "store.batch" && batched.entries[0].v.length === 2
-  && batched.entries[0].v[0].startsWith("list ") && batched.entries[0].v[0].includes(folder.id) && batched.entries[0].v[1] === `details doc.json (${doc.id})`,
+  && batched.entries[0].v[1].startsWith("list ") && batched.entries[0].v[1].includes(folder.id) && batched.entries[0].v[0] === `details doc.json (${doc.id})`,
   "a batch request is told once, with each item it asked about and what it asked", batched.entries);
-const refused = await telling(() => remote.batched([`files/${doc.id}?fields=name`, "files/nobodyHoldsThisId1234?fields=name"]));
+const refused = await telling(() => remote.readable([doc.id, "nobodyHoldsThisId1234"]));
 check(!/answered/.test(refused.entries[0].v[0]) && /nobodyHoldsThisId1234, Drive answered 404$/.test(refused.entries[0].v[1]), "an item of a batch Drive refused is told with Drive's answer", refused.entries);
 
 const created = await telling(() => writer.create(folder.id, "new.json", blob()));
@@ -78,9 +78,6 @@ check(madeFolder.entries.some((e) => e.code === "store.create" && e.v.includes("
 
 const replaced = await telling(() => writer.replace(doc.id, blob()));
 check(names(replaced.entries, "store.write", doc.id, "doc.json"), "a file's contents written anew are told by the file", replaced.entries);
-
-const marked = await telling(() => writer.mark(doc.id, { seen: "yes" }));
-check(names(marked.entries, "store.mark", doc.id, "doc.json"), "a file's properties set are told by the file", marked.entries);
 
 const shared = await telling(() => writer.share(folder.id));
 check(names(shared.entries, "store.share", folder.id), "an item shared is told by the item", shared.entries);

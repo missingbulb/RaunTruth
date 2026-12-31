@@ -3,7 +3,8 @@
 // watched state (req/shell/study/watched).
 import * as C from "../model/nodes.js";
 /** @import { NorPartShell } from "../nor.js" */
-/** @import { SomeStats } from "../model/nodes.js" */
+/** @import { Run, SomeStats } from "../model/nodes.js" */
+/** @import { NorModel } from "../model/gt_actions.js" */
 /** @import { SummaryMask } from "../../../../web/study/study_contract.js" */
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "summary.html", style = "summary.css";
@@ -28,8 +29,13 @@ export function mount(shell) {
       <text x="${L}" y="${T + H + 12}">${fmt(lo)}</text><text x="${L + W}" y="${T + H + 12}" text-anchor="end">${fmt(hi)}</text></svg></div>`;
   }
 
+  // the nodes a model shown read-only lists, as a run of the finder would
+  const /** @type {WeakMap<NorModel, Run | null>} */ runs = new WeakMap();
+  /** @param {NorModel} m */
+  const runOf = (m) => { if (!runs.has(m)) runs.set(m, C.adopted(m)); return runs.get(m) ?? null; };
+
   // what the summary counts: the finalists whose centre is inside the summary's mask (req/shell/summary/mask)
-  w.watch("summary", (s) => ({ m: s.model, passes: C.finalists(s.model, s.study.run)?.passes ?? null, mask: s.ui.mask }), ({ m, passes: all }) => {
+  w.watch("summary", (s) => ({ m: s.result, passes: C.finalists(s.result, s.read ? runOf(s.read) : s.result && s.study.run)?.passes ?? null, mask: s.ui.mask }), ({ m, passes: all }) => {
     if (!all) { shell.put($("#summary"), { textContent: "No nodes yet." }); shell.summary.set(null); return; }
     const mask = shell.mask.polygons(), passes = all.filter((c) => shell.mask.inside(c.cx, c.cy)), rows = C.summaryRows(m, passes, st.um);
     const scale = st.um ? `Pixel size: ${st.um.toFixed(4)} µm.` : "No scale in the file, so lengths are in pixels.";

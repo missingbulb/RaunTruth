@@ -997,6 +997,13 @@ export function viewer3d(shell, flat) {
 
   return {
     ...flat,
+    // the ruler as it stands, on this view or the flat one, and one put back in the view it stood in
+    rulerHeld: () => (!mode3d ? { flat: flat.rulerHeld() } : { deep: rulerBtn.getAttribute("aria-pressed") === "true" ? { ...R } : null }),
+    rulerBack: (/** @type {{ flat?: ReturnType<typeof flat.rulerHeld>, deep?: Ruler3d | null }} */ was) => {
+      if (!mode3d && was.flat) flat.rulerBack(was.flat);
+      if (!mode3d || !was.deep) return;
+      rulerSet(true); Object.assign(R, was.deep); stage.classList.toggle("measuring", R.armed); redraw();
+    },
     // whether the image open is a stack the 3D view can draw
     get can3d() { return can3d; },
     three,

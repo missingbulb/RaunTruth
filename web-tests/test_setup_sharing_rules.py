@@ -73,3 +73,7 @@ def test_a_data_folder_whose_sharing_was_not_read_is_not_counted_as_held(out):
 
 def test_each_correction_links_where_the_store_changes_its_items_sharing(out):
     assert out['links'] == ['root:r', 'file:f', 'file:i']
+
+
+def test_where_items_open_by_the_roots_link_alone_only_the_roots_sharing_is_corrected(out):
+    assert out['byRootAlone'] == []

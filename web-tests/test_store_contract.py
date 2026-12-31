@@ -1,5 +1,5 @@
 """req/shell/drive/outcomes, req/checks/store-matrix: every operation of the storage layer, asked under Node after every
-change of the store matrix made behind it on the Drive fake (store_contract_driver.mjs), answers the outcome Table 1
+change of the store matrix made behind it on the Drive fake (store_contract_driver.mjs), each storage system on a fake of its own, answers the outcome Table 1
 (store_matrix.json) names for what the operation holds; and the tests' two readings of the table agree."""
 import json
 import os
@@ -18,9 +18,13 @@ pytestmark = pytest.mark.full
 ASKED = 150
 
 
-@pytest.fixture(scope='module')
-def contract():
-    r = run_driver(os.path.join(HERE, 'store_contract_driver.mjs'), cwd=os.path.dirname(HERE))
+# every storage system the site has, each played on its own fake
+SYSTEMS = ['drive', 'dropbox']
+
+
+@pytest.fixture(scope='module', params=SYSTEMS)
+def contract(request):
+    r = run_driver(os.path.join(HERE, 'store_contract_driver.mjs'), request.param, cwd=os.path.dirname(HERE))
     line = next(l for l in r.stdout.splitlines() if l.startswith('store-contract: '))
     return json.loads(line[len('store-contract: '):])
 
@@ -40,9 +44,13 @@ def test_every_operation_answers_each_change_as_table_1_names(contract, matrix):
     assert not unmet, f'{len(unmet)} of {len(asked)} pairs:\n' + '\n'.join(unmet)
 
 
+def test_every_storage_system_of_the_site_is_played(contract):
+    assert contract['systems'] == SYSTEMS
+
+
 def test_the_driver_and_the_census_read_table_1_alike(contract, matrix):
     doors = {'read': {'door': 'read'}, 'download': {'door': 'read', 'downloads': True}, 'write': {'door': 'write'}, 'each': {'door': 'read', 'each': True},
-             'gates': {'door': 'read', 'gates': True}, 'made': {'door': 'write', 'made': True}, 'bare': {'door': 'write', 'bare': True},
+             'gates': {'door': 'read', 'gates': True}, 'made': {'door': 'write', 'made': True}, 'bare': {'door': 'write', 'bare': True}, 'past': {'door': 'read', 'past': True},
              **{p: {'door': 'write', 'policy': p} for p in store_census.POLICIES}}
     ours = {f'{h}/{c}/{d}': store_census.met(matrix, h, c, op) for h in matrix['held'] for c in matrix['changes'] for d, op in doors.items()}
     assert len(ours) >= 100, len(ours)

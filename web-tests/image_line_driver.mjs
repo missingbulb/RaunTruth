@@ -37,9 +37,10 @@ const KEPT = `#remote-list .item[data-id="${FILES[0].id}"]`;
 const entry = (f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Slides"], size: f.bytes.length, sha: null, modified: null });
 slides.indexes(FILES.map(entry));
 const HOUR = 3600000, NOW = new Date().getTime();
+const THREE = "slides from the spring imaging round, second microscope, every channel and every z-step kept.png";
 const RECENT = [
   { id: FILES[0].id, name: "kept.png", path: [], study: "teststudy", at: NOW - HOUR / 2 },
-  { id: "linethree00000000001", name: "three.png", path: ["Old", "slides from the spring imaging round, second microscope, every channel and every z-step kept"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
+  { id: "linethree00000000001", name: THREE, path: ["Old"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
   { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
   { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
   { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: ELSEWHERE, at: NOW },
@@ -64,15 +65,24 @@ const listed = () => look(page, () => [...document.querySelectorAll("#remote-lis
 try {
   // ---- req/shell/load/from: the Image Viewer opens from this computer and from Drive ----
   await mounted("Image Viewer");
-  check(await shown("#image-menu") && (await shown("#load-main")) && (await shown("#load-remote")) && !(await shown("#load-menu")),
-    "the Image Viewer offers the image selector, the computer's button and Drive's button");
-  check(await look(page, () => !!document.querySelector("#load-main svg.computer-logo")), "the computer's button bears a computer");
-  const [vPick, vLocal, vDrive] = [await box("#image-menu"), await box("#load-main"), await box("#load-remote")];
-  check(vLocal.x > vPick.x + vPick.w - 1 && vDrive.x > vLocal.x + vLocal.w - 1, "the computer's button, then Drive's, at the selector's right", { vPick, vLocal, vDrive });
+  check(await shown("#image-menu") && (await shown("#load-remote")) && (await shown("#load-more")) && !(await shown("#load-main")),
+    "the Image Viewer, with more than one place to open from, offers the image selector and one button of Drive's with a drop-down");
+  const [vPick, vDrive, vMore] = [await box("#image-menu"), await box("#load-remote"), await box("#load-more")];
+  check(vDrive.x > vPick.x + vPick.w - 1 && Math.abs(vMore.x - (vDrive.x + vDrive.w)) <= 1 && vMore.y === vDrive.y && vMore.h === vDrive.h,
+    "at the selector's right, Drive's button and the drop-down's arrow joined as one", { vPick, vDrive, vMore });
+  await page.click("#load-more");
+  const ways = await look(page, () => [...document.querySelectorAll("#load-ways button")].map((b) => [b.textContent, b.querySelector("use").getAttribute("href")]));
+  check(JSON.stringify(ways) === JSON.stringify([["Google Drive", "#remote-logo"], ["This computer", "#computer-logo"]]), "the drop-down lists each place to open from with its logo, Drive first", ways);
+  await shot(page, shots, "viewer_ways");
+  await page.click('#load-ways [data-from="drive"]');
+  await page.waitForSelector("#viewer-link");
+  check(await look(page, () => $("#remote-dlg").open && !$("#load-from").open), "Google Drive there opens the same dialog as the button, and the drop-down closes");
+  await page.click("#remote-dlg button[value=close]");
+  const fromComputer = async () => { await page.click("#load-more"); await page.click('#load-ways [data-from="local"]'); };
   if (await look(page, () => typeof window.showOpenFilePicker === "function")) {
-    await page.click("#load-main");
+    await fromComputer();
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
-    check(await look(page, () => st.fileName === "picked.png") && filePickerOf(page).shown === 1, "the computer's button opens the image the browser's own picker hands over");
+    check(await look(page, () => st.fileName === "picked.png") && filePickerOf(page).shown === 1, "This computer opens the image the browser's own picker hands over");
     await page.click("#unload");
     check(await look(page, () => !window.st.img), "Unload lets the image go");
     await page.click("#image-pick");
@@ -90,9 +100,9 @@ try {
       "its × takes the file from this computer off the list, the browser's reference to it let go");
     await page.keyboard.press("Escape");
   } else {
-    await choosesFile(page, () => page.click("#load-main"), { name: "picked.png", mimeType: "image/png", buffer: PNG });
+    await choosesFile(page, fromComputer, { name: "picked.png", mimeType: "image/png", buffer: PNG });
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && st.fileName === "picked.png");
-    check(true, `with no picker that keeps a reference to the file, as in this ${ENGINE}, the computer's button opens the file chooser`);
+    check(true, `with no picker that keeps a reference to the file, as in this ${ENGINE}, This computer opens the file chooser`);
     check(!(await rows()).some((r) => r.where === "This computer"), "and the file is not among the recent ones, which could not open it again");
   }
   await page.click("#load-remote");
@@ -108,8 +118,8 @@ try {
   for (const { id, title } of LISTED) {
     await device.visits("/web/" + id, { in: page, until: "none" });
     await mounted(title);
-    check(!(await shown("#load-main")) && !(await shown("#load-menu")) && (await shown("#image-menu")) && (await shown("#load-remote")),
-      `${title} offers the image selector and Drive's button, and no Load from the computer`);
+    check(!(await shown("#load-main")) && !(await shown("#load-more")) && (await shown("#image-menu")) && (await shown("#load-remote")),
+      `${title} offers the image selector and Drive's button, with no drop-down and no way to the computer`);
   }
   check(!(await look(page, () => [...document.querySelectorAll("#image-menu .recent .where")].some((w) => w.textContent === "This computer"))), "a file from the computer is listed in the Image Viewer alone");
 
@@ -134,19 +144,18 @@ try {
   check(driveButton.x > pick.x + pick.w - 1 && Math.abs(driveButton.y + driveButton.h / 2 - (pick.y + pick.h / 2)) < 4, "Drive's button stands at the selector's right, on its line", { pick, driveButton });
   await page.click("#image-pick");
   let r = await rows();
-  check(r.map((x) => x.name).join() === "kept.png,three.png,far.png,undated.png", "the selector lists the study's images opened lately, newest first", r);
+  check(r.map((x) => x.name).join() === `kept.png,${THREE},far.png,undated.png`, "the selector lists the study's images opened lately, newest first", r);
   check(r.map((x) => x.age).join() === "<1h,3h,6d,", "each says how long since it was opened, none for one opened before that was kept", r.map((x) => x.age));
   check(r[0].selected && r.slice(1).every((x) => !x.selected), "the last opened is selected");
   check(r.every((x) => !x.kept), "listed from another device, an image not kept here carries no offline mark", r);
-  check(r[1].where.includes("Old"), "each says where it is in Drive", r[1]);
-  check(r[1].where.startsWith("Data / ") && !r[1].where.includes("Google Drive"), "from the Data folder, Drive itself being the row's logo", r[1]);
+  check(r.every((x) => x.where === undefined), "none names its Drive folder: folders are the owner's, not the members' (req/shell/load/selector)", r);
   // the list may run wider than the selector, for long names, up to a cap; past it a long name is cut short
   const span = await look(page, () => {
-    const pop = $("#image-menu > .pop").getBoundingClientRect(), pick = $("#image-pick").getBoundingClientRect(), long = document.querySelectorAll("#recent .where")[1];
+    const pop = $("#image-menu > .pop").getBoundingClientRect(), pick = $("#image-pick").getBoundingClientRect(), long = document.querySelectorAll("#recent .name")[1];
     return { pop: pop.width, pick: pick.width, left: pop.left - pick.left, cut: long.scrollWidth > long.clientWidth, inside: pop.right <= document.documentElement.clientWidth };
   });
   check(span.pop > span.pick && span.pop <= 480 && Math.abs(span.left) < 1 && span.cut && span.inside,
-    "the list runs wider than the selector, from its left edge, for a long place, up to 480px, past which the place is cut short", span);
+    "the list runs wider than the selector, from its left edge, for a long name, up to 480px, past which the name is cut short", span);
   // the row under the mouse is marked whole, apart from the selected one, as Drive's own lists do
   const colours = () => look(page, () => [...document.querySelectorAll("#image-menu .recent")].map((b) => ({ bg: getComputedStyle(b).backgroundColor, name: getComputedStyle(b.querySelector(".name")).color })));
   const calm = await colours();

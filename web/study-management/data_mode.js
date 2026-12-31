@@ -7,6 +7,7 @@
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
+import { checkOf } from "../storage/contents_check.js";
 import { refusalKnown, refusalOf } from "../storage/outcomes.js";
 import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
@@ -21,7 +22,7 @@ import { etsPath, isVsi, isVsiAlone, storedPart } from "../formats/vsi.js";
 import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
+import { SETTINGS as SETTINGS_NAME, afterNextSave, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
 import { parseTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { withTag, withoutTag, describedAs, hid, recordOf, retagged } from "../formats/tag_edits.js";
 import { imagesList, lockState, nameFilter } from "./images_list.js";
@@ -30,6 +31,7 @@ import { detailPane } from "./detail_pane.js";
 import { tagDialog } from "./tag_dialog.js";
 import { setupBatch } from "./setup_batch.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading } from "./model_summary.js";
+import { parseModel } from "../models/model_file.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -37,7 +39,7 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
-/** @import { StoreItem, Access } from "../storage/drive.js" */
+/** @import { StoreItem, Access } from "../storage/store_contract.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**
@@ -84,6 +86,8 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
  */
 
 const MAX_FOLDERS = 200;
+// how often a file made of a folder is made again where someone else keeps saving it at the same moment
+const REMAKES = 3;
 // the tag the Hide of before gave the images selected, with a hide rule naming it, which the rules' end takes off (req/shell/data/hidden)
 const HIDDEN = "hidden";
 // what each access means beside a folder, by the store's label; why: the error that kept a "failed" one from being read
@@ -137,7 +141,17 @@ export function dataMode(ctx) {
   const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
+  // owed: the files of someone else's the page would have written as it opened, asked for with the study's own at the first save
+  const owed = /** @type {Set<string>} */ (new Set());
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash, together: (/** @type {(string | null)[]} */ ids) => sd.together([...ids, ...owed]) };
+  // for what the page writes by itself as it opens: a file of someone else's that the person would be asked about waits for their
+  // first save, which asks (req/shell/data/index)
+  const unasked = /** @type {typeof sd.replace} */ ((id, blob, o) => sd.replace(id, blob, { ...o, asks: false })), byItself = { ...writer, replace: unasked, unasked: true };
+  const notAsked = (/** @type {{ kind: string, why?: string } | null | undefined} */ r) => r?.kind === "denied" && r.why === "not-picked";
+  const onceSaved = () => afterNextSave(/** @type {string} */ (place.root()), () => {
+    const of = epoch;
+    work.during(index(of).then(() => (of === epoch ? catchUp(of) : undefined)), "the study's files written, as they now may be");
+  });
   // the study file's marks, by image SHA-256
   /** @type {Record<string, Record<string, { file: string, by: string | null }>>} */
   let marks = {};
@@ -166,7 +180,7 @@ export function dataMode(ctx) {
   /** @type {Map<string, string>} */
   let folderNames = new Map();
   // the previews files asked for as the study came in, by folder: {id, sha, read}
-  /** @type {Map<string, { id: string, sha: string, read: Promise<Previews | null> }>} */
+  /** @type {Map<string, { id: string, check: string, read: Promise<Previews | null> }>} */
   let early = new Map();
   // what the list shows: the chip, and what was said of the images selected
   let /** @type {Chip} */ chip = "all", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
@@ -185,6 +199,21 @@ export function dataMode(ctx) {
   const asStarted = asLoaded(["#data-msg", "#data-index", "#images-rows", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
+  // the SHA-256 of files whose store gives none, by id, as the study index holds it or as this page found it reading them; it holds
+  // while the file is unchanged (req/shell/dropbox/checksums)
+  /** @type {Map<string, { sha: string, modified: string | null }>} */
+  const contents = new Map();
+  let found = false, cutShort = false;
+  /** @param {FolderFile[]} files */
+  const known = (files) => { for (const f of files) { const c = f.sha ? null : contents.get(f.id); if (c && c.modified === f.modified) f.sha = c.sha; } return files; };
+  /** @param {FolderFile} f @param {unknown} sha */
+  const learnSha = (f, sha) => {
+    if (f.sha || typeof sha !== "string") return;
+    f.sha = sha; contents.set(f.id, { sha, modified: f.modified }); found = true;
+  };
+  // the index written again with what was found of the images since it was last written
+  /** @param {number} of */
+  const indexFound = async (of) => { if (!found || of !== epoch) return; found = false; await index(of, cutShort); await learnShas(of); };
   // every folder under the study's own, listed with every file in it; once per study
   function load() {
     if (loaded) return loaded;
@@ -224,6 +253,7 @@ export function dataMode(ctx) {
         return listing.get(id);
       };
       const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
+      for (const i of held.values()) if (i.sha) contents.set(i.id, { sha: i.sha, modified: i.modified });
       for (const id of roots) ask(id);
       for (const i of held.values()) if (i.folder) ask(i.folder);
       // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings, after
@@ -231,8 +261,8 @@ export function dataMode(ctx) {
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
         .map(([folder, id]) => {
-          const f = { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] };
-          return [folder, { id, sha: f.sha, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
+          const f = { id, name: PREVIEWS, check: /** @type {StudySettings} */ (s).previewShas[id] };
+          return [folder, { id, check: f.check, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
         }));
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
@@ -241,7 +271,7 @@ export function dataMode(ctx) {
         if (nodes.has(at.id)) continue;
         const { all, error } = await /** @type {Promise<{ all: FolderFile[], error?: string }>} */ (ask(at.id, true));
         if (of !== epoch) return;
-        const pairs = described(at.id, all, held);
+        const pairs = described(at.id, known(all), held);
         /** @type {FolderNode} */
         const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: error || null, files: all.filter((f) => !f.folder),
           folders: all.filter((f) => f.folder && !pairs.has(f.id)).map((f) => f.id), access: null };
@@ -249,7 +279,7 @@ export function dataMode(ctx) {
         for (const f of all) if (f.folder && !pairs.has(f.id)) { queue.push({ id: f.id, parent: at.id, name: f.name }); ask(f.id); }
       }
       // whether the walk stopped at the cap with folders still unlisted, taken before the cellSens pairs leave nodes
-      const cut = queue.some((q) => !nodes.has(q.id));
+      const cut = cutShort = queue.some((q) => !nodes.has(q.id));
       // a listing asked for a folder the walk did not reach ends before the page goes on
       await Promise.all(listing.values());
       if (of !== epoch) return;
@@ -270,6 +300,7 @@ export function dataMode(ctx) {
       ctx.setup?.imagesRead();
       await index(of, cut);
       await catchUp(of);
+      await indexFound(of);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
@@ -364,12 +395,11 @@ export function dataMode(ctx) {
     if (/** @type {(FolderNode["access"] | undefined)[]} */ (["view", "unpermitted"]).includes(nodes.get(/** @type {string} */ (place.root()))?.access)) return "Study index: not written, as this site may not add files to the study's root for you.";
     return null;
   };
-  // what the index came to: while all is well, the hover help of the image count; a failure, a line of its own
+  // what the index came to: a failure is a line of its own; while all is well the line keeps its words and is not shown
   /** @param {string} text @param {boolean} [err] */
   function indexLine(text, err) {
-    const line = $("#data-index"), count = $("#images-count");
-    msg(line, err ? text : "", !!err); line.hidden = !err || !text;
-    if (!err && text) count.dataset.help = text;
+    const line = $("#data-index");
+    msg(line, text, !!err); line.hidden = !err || !text;
   }
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
@@ -400,10 +430,11 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+      const done = await writeStudyData({ onEdited: rebuild("the folders' listings, with the tags the save finds"), reader, writer: byItself, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
         ok: ({ value }) => /** @type {Written} */ (value),
-        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
+        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); if (why === "not-picked") return null; throw error; },
         missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+      if (!done) return onceSaved();
       if (of === epoch) indexSaid(done, ix ?? indexOf());
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
@@ -437,13 +468,18 @@ export function dataMode(ctx) {
     says.set(id, text ? { text, err } : null);
     list.said(id, text ? { text, err } : null);
   };
+  // the saves of the images' tags and requests under way, for what reads the study's files afresh to wait on
+  const /** @type {Set<Promise<unknown>>} */ saves = new Set();
+  /** @template T @param {Promise<T>} save @returns {Promise<T>} */
+  const underway = (save) => { saves.add(save); const over = () => saves.delete(save); save.then(over, over); return save; };
   // the tags, as edit makes them of what the save finds, with the index built from
   // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
   // said at target too unless quiet: the caller says it where the person typed.
   // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
   // pane already shows as typed, whose leaving may be the press on another control; seen: what the person saw of the records whose
   // description edit replaces, which is saved over that alone
-  const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
+  const saveTags = work.counting("tags saved", (/** @type {Parameters<typeof tagsSaved>} */ ...of) => underway(tagsSaved(...of)));
+  const tagsSaved = async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
     /** @type {{ drawn?: boolean, quiet?: boolean, seen?: Record<string, ImageRecord> | null }} */ { drawn = true, quiet = false, seen = null } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return null;
@@ -467,11 +503,11 @@ export function dataMode(ctx) {
     }
     say(target, said || "");
     if (of !== epoch) return null;
+    if (!drawn) draw();
     if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
     return null;
-  });
-  // a tag added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a folder's left
-  // to the dialog it was typed in
+  };
+  // a tag added to an image: why it was refused or not saved, or null, said beside its facts too
   /** @param {TagTarget} target @param {string} text @returns {Promise<string | null>} */
   async function tag(target, text) {
     const why = await (async () => {
@@ -533,18 +569,17 @@ export function dataMode(ctx) {
   const previewsOf = async (n, fresh = false, run = (read) => read()) => {
     const f = await previewsFile(n, fresh), asked = fresh ? null : early.get(n.id);
     if (!f) return null;
-    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : run(() => ctx.folderPreviews(n, f));
+    return asked && asked.id === f.id && asked.check === checkOf(f) ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
   // the study's channel order, loaded once per study
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
   const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
-  /** @param {Previews | null} pv @param {FolderFile} f */
-  async function pictureOf(pv, f) {
+  /** @param {Previews | null} pv @param {FolderFile} f @returns {Promise<string | null>} */
+  function pictureOf(pv, f) {
     const e = pv?.entry(f.name, f.sha);
-    let src = previewedHere(f.name) ? null : f.preview;
-    if (e) try { src = await /** @type {Previews} */ (pv).picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
-    return src || null;
+    if (e) return /** @type {Previews} */ (pv).picture(e).catch((err) => { console.warn(`${f.name}'s preview could not be read:`, err); return null; });
+    return !previewedHere(f.name) && f.preview ? remote.picture(f.preview) : Promise.resolve(null);
   }
   // an image's model as its folder lists it, {id, modified, lock, by}, or null; lock is the owner's (req/shell/extractions/lock)
   /** @param {FolderNode} n @param {FolderFile} f @returns {RowModel | null} */
@@ -587,7 +622,7 @@ export function dataMode(ctx) {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[/** @type {string} */ (first?.key)];
     const tags = own.tags || [], hidden = own.hidden_tags || [], inherited = givenTo(n.id, false, tags), hiddenInherited = givenTo(n.id, false, hidden, HIDDEN_TAGS);
     return { id: f.id, name: f.name, sha: f.sha, folder: n.id, folderName: n.name, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
-      picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
+      picture: () => pictureOf(pv, f), pictureCalls: !s.entry && remote.picturesCall, model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
       storeLink: remote.sharing.link("file", f.id), tags, inherited, hidden, hiddenInherited,
       visible: effective(tags, inheritedOf(n.id, false, "tags").map((l) => l.tags)), hiddenAll: effective(hidden, inheritedOf(n.id, false, HIDDEN_TAGS).map((l) => l.tags)),
       description: own.description || "", locked: s.model?.lock === "locked", hiddenFromMembers: !!own.hidden, requested: requestedIds.has(f.id) };
@@ -645,13 +680,12 @@ export function dataMode(ctx) {
     const picked = batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r);
     detail.draw(picked, { editable: editable(), said: imageSays?.ids === picked.map((r) => r.id).join(",") ? imageSays : null });
   }
-  const list = imagesList({ $, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+  const list = imagesList({ $, store: remote, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
     choose(id, e) { batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
     untag, update: (id, btn) => update(id, btn),
-    folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t }) => tag({ kind: "folder", id }, t) }); },
-    rail(id) { scrollTo(id); ctx.setup?.viewChosen(); },
+    rail(id) { ctx.setup?.viewChosen(); scrollTo(id); },
     chip(name) { chip = name; draw(); },
     filter() { draw(); },
   } });
@@ -667,7 +701,7 @@ export function dataMode(ctx) {
     takeOff(kind, t, n) { dialog.open({ mode: "takeoff", tag: t, n, hidden: kind === HIDDEN_TAGS, go: () => takeOffAll(t) }); },
     kind: (t, hide) => { makeKind(t, hide); },
   } });
-  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), on: {
+  const detail = detailPane({ $, sizeText, status: ctx.status, store: remote, picture: (id) => list.picture(id), on: {
     tag: (id, text) => tag({ kind: "image", id }, text), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
     tagMany: async (ids, text) => { const got = parseTag(text); const why = got.error ?? (await tagMany(ids, /** @type {string} */ (got.tag))); if (why) say(null, why, true); return why; },
     untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids, on) => requestModels(ids, on),
@@ -680,7 +714,11 @@ export function dataMode(ctx) {
     const head = id ? list.headOf(id) : null, rows = $("#images-rows");
     if (head?.hidden) return;
     if (!head) { rows.scrollTo({ top: 0, behavior: ctx.still() ? "instant" : "smooth" }); return; }
-    rows.scrollTo({ top: rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top, behavior: ctx.still() ? "instant" : "smooth" });
+    // a heading held at the list's top by the scroll is measured where it stands in the list
+    head.style.position = "static";
+    const top = rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top;
+    head.style.position = "";
+    rows.scrollTo({ top, behavior: ctx.still() ? "instant" : "smooth" });
   }
 
   // ---------- the folder's actions ----------
@@ -699,9 +737,9 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
+      await underway(calls.saving("store", line, () => writeRequested({ onEdited: reapply("the one request, on each image picked"), reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
-        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
+        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
     requestedIds = on ? new Set([...requestedIds, ...ask]) : new Set([...requestedIds].filter((id) => !ask.includes(id)));
     draw();
@@ -747,7 +785,7 @@ export function dataMode(ctx) {
     const all = /** @type {FolderFile[]} */ (await remote.all(n.id, { pictures: true }).settle("data.relist", {
       ok: ({ value }) => value,
       missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
-    n.files = all.filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
+    n.files = known(all).filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
   }
   // Update previews: the previews of the images with none up to date, and the model summary brought up to date with the models saved since
   // (req/shell/data/update-previews, req/shell/extractions/summary)
@@ -756,7 +794,10 @@ export function dataMode(ctx) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
     // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
-    return ctx.working(btn, async () => {
+    let named = /** @type {{ id: string, check: string | null } | null} */ (null);
+    const count = { made: 0, kept: 0 };
+    // again: how often the previews were made again, from the folder as it is, someone else having saved them meanwhile (req/shell/drive/save-check)
+    const run = async (again = 0) => {
       pressing.add(id);
       /** @param {string} t @param {boolean} [err] */
       const tell = (t, err) => say(id, t, err);
@@ -771,7 +812,8 @@ export function dataMode(ctx) {
         if (!ours) return tell(`This folder's previews file, ${/** @type {{ name: string }} */ (f).name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
         const pv = f ? await ctx.folderPreviews(n, f) : null, all = (await catching.get(n.id), states(n, pv)), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
         const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
-        let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+        const since = f ? n.files.find((x) => x.id === f.id) : null;
+        let between = false;
         if (todo.length) {
           for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await /** @type {Previews} */ (pv).pages(s.entry) });
           for (const [k, s] of todo.entries()) {
@@ -784,27 +826,31 @@ export function dataMode(ctx) {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
             const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
-            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
+            const sha256 = await ctx.sha256(storedPart(got.bytes));
+            learnSha(s.f, sha256);
+            made.push({ name: s.f.name, sha256, ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
           await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
             const saved = f
-              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images") }).settle("data.previews-replace", {
+              ? await sd.replace(f.id, blob, { onEdited: rebuild("the folder's images"), since }).settle("data.previews-replace", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
-            named = { id: fid, sha };
-            place.namePreviews(n.id, fid, sha);
+            const fid = f ? f.id : saved.id, check = checkOf(saved);
+            named = { id: fid, check }; between = "between" in saved && !!saved.between;
+            place.namePreviews(n.id, fid, check);
           });
+          count.made += made.length; count.kept = kept.length;
+          if (between && again < REMAKES) return run(again + 1);
         }
         const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
         // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
-        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
+        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.check && held?.previewShas?.[named.id] !== named.check))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
           // kept away: missing: a save makes the study's settings file anew where it is gone
           await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.name-files", {
             ok: () => undefined,
@@ -817,26 +863,28 @@ export function dataMode(ctx) {
         list.forget();
         ctx.setup?.imagesRead();
         const parts = [];
-        if (todo.length || !wanted.read.length) parts.push(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept`);
+        if (named || !wanted.read.length) parts.push(`${count.made} preview${count.made === 1 ? "" : "s"} made, ${count.kept} kept`);
         if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
         pressing.delete(id);
         draw();
+        await indexFound(epoch);
         if (tried !== false) tell(parts.join(", ") + ".");
       } catch (e) {
         tell(/** @type {Error} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
-    })?.then(draw);
+    };
+    return ctx.working(btn, () => run())?.then(draw);
   }
   // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
-  // the file there is not the page's
+  // the file there is not the page's; made again from the folder as it is where someone else saved it meanwhile (req/shell/drive/save-check)
   /**
    * @param {FolderNode} n
    * @param {SummaryWork} wanted
    * @param {(t: string, err?: boolean) => void} tell
-   * @param {{ quiet?: boolean }} [o] quiet: written with nothing said once it is in, as no one asked for it
+   * @param {{ quiet?: boolean, again?: number }} [o] quiet: written with nothing said once it is in, as no one asked for it; again: how often it was made again
    * @returns {Promise<{ id: string, created: boolean, entries: Record<string, SummaryEntry | undefined> } | false>}
    */
-  async function updateSummary(n, wanted, tell, { quiet = false } = {}) {
+  async function updateSummary(n, wanted, tell, { quiet = false, again = 0 } = {}) {
     // the summary known to this visit is written over with no read first: it is made of the models alone, and an entry another device
     // wrote since for a newer model is found missing and read again as the study next opens; one not known is looked for afresh, not
     // to make a second beside it
@@ -858,24 +906,38 @@ export function dataMode(ctx) {
       const got = await remote.file(s2.model.id, modelName(s2.f.name)).settle("data.model", {
         ok: ({ value }) => value,
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-      try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, read: reading }); }
+      const text = new TextDecoder().decode(got.bytes);
+      try {
+        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read: reading });
+        // the model says which image it was made on, the one there now unless that changed since
+        if ((s2.f.modified ?? "") <= (s2.model.modified ?? "")) learnSha(s2.f, parseModel(text)?.image?.sha256);
+      }
       catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
     /** @type {<T>(run: () => Promise<T>) => Promise<T>} */
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
-    return write(async () => {
+    const listed = file && n.files.find((x) => x.id === file.id), since = listed ? { version: listed.version, head: listed.head } : null;
+    const made = await write(async () => {
       const saved = file
-        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models") }).settle("data.summary-replace", {
+        ? await sd.replace(file.id, blob, { onEdited: rebuild("the folder's models"), asks: !quiet, since }).settle("data.summary-replace", {
           ok: ({ value }) => value,
-          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
+          missing: ({ error }) => { throw error; }, denied: (r) => { if (quiet && notAsked(r)) { owed.add(/** @type {{ id: string }} */ (file).id); catching.delete(n.id); onceSaved(); return null; } throw r.error; }, unknown: ({ error }) => { throw error; } })
         : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
           ok: ({ value }) => value,
           missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-      const id = file ? file.id : saved.id;
+      const id = file ? file.id : /** @type {{ id: string }} */ (saved).id;
+      if (saved) owed.delete(id);
       place.nameSummary(n.id, id);
-      return { id, created: !s?.summaryFiles?.[n.id], entries };
+      if (listed && saved) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha, check: saved.check });
+      return { id, created: !s?.summaryFiles?.[n.id], entries, between: !!saved && "between" in saved && !!saved.between };
     });
+    if (!made.between || again >= REMAKES) return made;
+    await relist(n);
+    summaries.set(n.id, entries);
+    const more = summaryWork(n, states(n, previews.get(n.id) ?? null));
+    const next = more.read.length || more.orphans.length ? await updateSummary(n, more, tell, { quiet, again: again + 1 }) : null;
+    return next ? { ...next, created: made.created || next.created } : made;
   }
   // ---------- entering and leaving ----------
   /** @param {boolean} open */
@@ -906,7 +968,7 @@ export function dataMode(ctx) {
       asStarted();
       list.clear(); list.forget();
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = ""; delete $("#images-count").dataset.help;
+      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = "";
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     /** @param {ReadonlyMap<string, string> | null} [known] */
@@ -918,6 +980,8 @@ export function dataMode(ctx) {
     },
     // the list scrolled to a folder's heading, or to its top for none
     scrollTo,
+    // the images' saves under way, over whether they went in or not; null with none
+    saving: () => (saves.size ? Promise.allSettled([...saves]) : null),
     // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
     // (req/setup/open-reads)
     /** @param {Promise<boolean>} allowed */

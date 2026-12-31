@@ -90,3 +90,11 @@ export const STORE_CODES = /** @type {const} */ ({ list: "store.list", details: 
   create: "store.create", write: "store.write", mark: "store.mark", trash: "store.trash", delete: "store.delete", share: "store.share",
   unshare: "store.unshare", picture: "store.picture", batch: "store.batch" });
 /** @typedef {keyof typeof STORE_CODES} StoreKind */
+// the codes of each storage system's requests, by the system then their kind: the first system's as they always were, each other's its
+// own, so a line names the system that was asked; codes, their words
+/** @param {readonly { kind: string, short: string }[]} systems */
+export function storeCodes(systems) {
+  const kinds = /** @type {StoreKind[]} */ (Object.keys(STORE_CODES));
+  const of = Object.fromEntries(systems.map((s, k) => [s.kind, /** @type {Record<StoreKind, string>} */ (Object.fromEntries(kinds.map((kind) => [kind, k ? `store.${s.kind}.${kind}` : STORE_CODES[kind]])))]));
+  return { of, codes: Object.fromEntries(systems.flatMap((s) => kinds.map((kind) => [of[s.kind][kind], SHELL_CODES[STORE_CODES[kind]].replaceAll("{store}", s.short)]))) };
+}

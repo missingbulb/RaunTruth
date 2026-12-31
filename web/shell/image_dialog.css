@@ -1,8 +1,10 @@
 @layer image {
 /* The Open Image dialog (image_dialog.js), on the study page and over Study Setup (req/setup/images-models/as-members) */
 /* the study's tags as chips over its images (req/shell/load/study-images), on where pressed; a study's own browser has none */
-#remote-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
-#remote-chips:empty, #remote-dlg.own-browser #remote-chips { display: none; }
+#remote-filter { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+#remote-filter .say { flex: none; box-sizing: content-box; height: 1lh; padding: 1px 0; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 5px; color: var(--dim); font-size: var(--fs-6); }
+#remote-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#remote-filter:has(> #remote-chips:empty), #remote-dlg.own-browser #remote-filter { display: none; }
 #remote-chips .chip { cursor: pointer; font: inherit; font-size: var(--fs-6); padding: 1px 7px; color: inherit; background: none; }
 #remote-chips .chip[aria-pressed="true"] { color: var(--panel); background: var(--accent); border-color: var(--accent); }
 /* the dialog's list of image cards (req/shell/image-cards), its box */
@@ -11,8 +13,8 @@
   text-align: center; font-size: var(--fs-12); font-weight: 600; border: 2px solid var(--no); border-radius: var(--r-ctl); }
 #remote-throttle p { margin: 0; max-width: 32ch; }
 #remote-clock { font-size: var(--fs-15); line-height: 1; color: var(--no); font-variant-numeric: tabular-nums; }
-#remote-dlg.throttled #remote-list, #remote-dlg.throttled #remote-chips { display: none; }
-#remote-msg { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#remote-dlg.throttled #remote-list, #remote-dlg.throttled #remote-filter { display: none; }
+#remote-msg { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
 #remote-msg.err { color: var(--err); }
 #remote-msg { margin: 0; }
 }

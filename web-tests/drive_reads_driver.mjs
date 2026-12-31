@@ -1,10 +1,12 @@
-// Runs the page's own Drive code (web/storage/drive.js) under Node, with no browser, against the Drive fake holding a public
+// Runs the page's own Drive code (web/storage/systems/drive.js) under Node, with no browser, against the Drive fake holding a public
 // folder, which the site's API key reaches, and a private one, which only the signed-in user's token reaches. Checks
 // req/shell/drive/credentials: signed in, every Drive read carries the token and never the key, the private folder
 // lists and its image downloads; signed out, reads carry the key alone and the private folder is refused; signed in
 // with the token run out, no read falls back to the key. Then the half of req/shell/drive/throttle that is the read's
 // own: a download failing while Drive still answers for the file's details is told as throttling, a whole download or
 // a file's first bytes alike, and one failing with the details failing too is the error it is.
+// And req/shell/drive/outcomes: a read, a save or a question refused by one of Google's limits is throttling, never a no,
+// while a refusal of the account itself stays one.
 // The sign-in handed to the Drive code is the test's own, holding one token and renewing none: the page's renewal
 // (req/shell/drive/renewal) is a browser's, tested there.
 // Exits 1 on a failed check.
@@ -23,7 +25,7 @@ const KEY = "stand-in-key", TOKEN = "stand-in-token";
 const BYTES = Buffer.from("not a picture, which no read here opens");
 
 const { drive, signIn: google } = driveUnderNode({ apiKey: KEY });
-const { remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive.js")).href);
+const { drive: remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "systems", "drive.js")).href);
 
 const folders = foldersOn(drive), png = { name: "private.png", mimeType: "image/png", bytes: BYTES };
 const shared = folders.folder("Public folder").public(), own = folders.folder("Private folder").sharedWithUserAlone();
@@ -75,6 +77,41 @@ const names = (got) => got.value?.map((f) => f.name);
   const down = await outcome(remote.file(sharedImage.id, "private.png"));
   check(down.error && !down.error.throttled, "one failing with the details failing too is the error it is, not throttling", down.error?.message || "it opened");
   drive.outage = null;
+}
+// a write whose token Google refuses names it, so that a refusal coming once a new one is in leaves that one standing
+{
+  const old = google.signedIn({ email: "tester@example.com" }).token, told = [];
+  let now = old;
+  google.tokens.get(old).revoked = true;
+  const writer = remote.writer({ signedIn: () => true, token: () => now, forRead: async () => now, writes: () => true,
+    refused(token) { told.push(token); now = google.signedIn({ email: "tester@example.com" }).token; } });
+  const made = await outcome(writer.create(own.id, "late.json", new Blob([BYTES])));
+  check(!made.error && told.length === 1 && told[0] === old, "a refused write names the token refused, and goes again with the new one", { told, error: made.error?.message });
+}
+// req/shell/drive/outcomes: each of Google's reasons for a limit (its Drive API's list of errors), met by every kind of request
+{
+  session(3600e3);
+  const writer = remote.writer({ signedIn: () => true, token: () => TOKEN, forRead: async () => TOKEN, writes: () => true, refused() {} });
+  const blob = () => new Blob([BYTES]), said = async (asked) => { const o = (await asked.answer()).peek(); return o.kind + (o.why ? ` (${o.why})` : ""); };
+  const mine = (await writer.create(own.id, "mine.json", blob()).orThrow()).id;
+  const asks = {
+    "a folder's listing": () => remote.list(own.id, ".png"), "a file's checksum": () => remote.checksum(ownImage.id), "a download": () => remote.file(ownImage.id, "private.png"),
+    "who a folder is shared with": () => remote.permissions(own.id), "a new file": () => writer.create(own.id, "new.json", blob()), "a save over a file": () => writer.replace(mine, blob()),
+    "whether the page made a file": () => writer.ours(mine), "whether a folder may be written": () => writer.access(own.id),
+  };
+  for (const reason of ["rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded", "downloadQuotaExceeded", "sharingRateLimitExceeded"]) {
+    drive.limit = reason;
+    const got = {};
+    for (const [what, ask] of Object.entries(asks)) got[what] = await said(ask());
+    check(Object.values(got).every((g) => g === "unknown (throttled)"), `every kind of request refused for ${reason} is told as throttling`, got);
+    // the questions answered per item, where null is "Drive did not say" and false a no
+    const may = await remote.canWrite([own.id]).orThrow(), open = await remote.publicly(shared.id).orThrow();
+    check(may[0] === null && open === null, `and whether a folder may be written, or is public, is not known (${reason})`, { may, open });
+  }
+  drive.limit = null;
+  own.viewableOnly();
+  const refused = { made: await said(writer.create(own.id, "refused.json", blob())), access: await said(writer.access(own.id)), may: await remote.canWrite([own.id]).orThrow() };
+  check(refused.made === "denied (view)" && refused.access === "ok" && refused.may[0] === false, "a folder the account may only view is still refused as one", refused);
 }
 // req/checks/clean-console: every read of the store is counted as the page's work while it is under way, so a test's idle() waits for it
 {

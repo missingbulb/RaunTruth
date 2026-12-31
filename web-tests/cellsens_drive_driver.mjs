@@ -21,7 +21,7 @@ const { w, open, deviceOf, check, done, studyFile, dataManagement, ROOT } = awai
     const held = w.driveFile(JSON.parse(f.bytes.toString()).index_file);
     written = (held && JSON.parse(held.bytes.toString())) ?? written;
   } });
-const STUDY = { study: { files: { from: ["drive"], accept: ".vsi,.tif,.tiff" } } };
+const STUDY = { study: { files: { from: ["store"], accept: ".vsi,.tif,.tiff" } } };
 
 // the dialog's one image row, opened, shows the pair whole
 async function opensWhole(page, how) {
@@ -62,7 +62,7 @@ await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ c
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
 const setup = await open(true, STUDY);
 await dataManagement(setup);
-await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
+await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(document.querySelector("#data-index").textContent));
 const ets = w.driveFiles().find((f) => f.name === "frame_t_0.ets");
 const im = written?.images?.[0];
 check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.id && im.size === vsi.bytes.length + ets.bytes.length,
@@ -90,14 +90,14 @@ const known = await look(fromIndex, () => st.sha), vsiSha = createHash("sha256")
 check(known === vsiSha, "the image is known by its .vsi's SHA-256, as Drive and the index name it", { known, vsiSha });
 check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.includes(ROOT)), "with no lookup of the .vsi's folder or of the pair's", asked);
 
-const local = await open(false, { study: { files: { from: ["local", "drive"], accept: ".vsi" } } }), picker = filePickerOf(local);
+const local = await open(false, { study: { files: { from: ["local", "store"], accept: ".vsi" } } }), picker = filePickerOf(local);
 if (await look(local, () => typeof window.showOpenFilePicker === "function")) {
   picker.picks("scan.vsi", vsi.bytes);
-  await local.click("#load-main");
+  await local.click("#load-more"); await local.click('#load-ways [data-from="local"]');
   await local.waitForFunction(() => /^Choose _scan_\/stack1\/frame_t_0\.ets/.test(document.querySelector("#status").textContent));
   check(!(await look(local, () => !!shellForTests.page.get("image"))), "from this computer, a .vsi chosen alone waits for its .ets");
   picker.picks("frame_t_0.ets", ets.bytes);
-  await local.click("#load-main");
+  await local.click("#load-more"); await local.click('#load-ways [data-from="local"]');
   check(picker.asked?.accept.join() === ".ets" && picker.asked.startIn, "Load then offers .ets files alone, from the .vsi's folder", picker.asked);
   await local.waitForFunction(() => shellForTests.page.get("image"));
   const got = await look(local, () => { const i = shellForTests.page.get("image"); return { W: i.W, H: i.H, Z: i.Z }; });

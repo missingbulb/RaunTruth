@@ -84,12 +84,15 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   $("#gt-bar").addEventListener("click", (e) => { const p = /** @type {Closest} */ (e.target).closest("span[data-task]"); if (p) pick?.(p.dataset.task); });
   // Upload's tooltip: what the study says is left to do, else the tasks still open, by name
   let said = "";
+  const saves = $("#gt-submit").dataset.help ?? "";
   function retitle() {
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
     const open = [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
-    if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
-    if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
-    $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Save your model as the image's common model");
+    const submit = $("#gt-submit");
+    const left = said || (open.length ? `Tasks left: ${open.join(", ")}.` : "");
+    const says = locked() ? "The model is locked by the study's owner"
+      : `${saves}${left ? ` ${left}` : ""}`;
+    if (submit.dataset.help !== says) submit.dataset.help = says;
   }
   /** @param {boolean} now */
   function tagged(now) {
@@ -117,7 +120,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const t of tasks) {
         const li = document.createElement("li");
         li.dataset.task = t.key;
-        setHTML(li, html`<div class="task-head"><button class="tick" data-log="task.${t.key}.reopen" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" data-log="task.${t.key}" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
+        setHTML(li, html`<div class="task-head"><button class="tick" data-log="task.${t.key}.reopen" type="button" role="checkbox" aria-checked="true" aria-label="Task done" data-help="Done. Press to open it again"></button><button class="t" data-log="task.${t.key}" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
         const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;

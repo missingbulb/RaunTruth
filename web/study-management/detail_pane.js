@@ -7,7 +7,7 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { HIDDEN_TAGS } from "../formats/tags.js";
+import { HIDDEN_TAGS, TAG_LENGTH } from "../formats/tags.js";
 import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -25,10 +25,10 @@ const NONE = "—";
 const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : String(v));
 
 /**
- * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, short: string,
+ * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, store: import("./images_list.js").StoreNamed,
  *   picture: (id: string) => string | null | undefined, on: DetailActions }} deps
  */
-export function detailPane({ $, sizeText, status, short, picture, on }) {
+export function detailPane({ $, sizeText, status, store, picture, on }) {
   const pane = $("#detail-pane");
   // what the pane shows now, to draw it again only when that changes
   let shownAs = "";
@@ -62,7 +62,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   function field(chips, placeholder, add, typed) {
     const wrap = el("div", { className: "tag-field" });
     wrap.dataset.log = "tag";
-    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
+    const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", maxLength: TAG_LENGTH, placeholder, value: typed.text, "aria-label": placeholder });
     input.dataset.needsNetwork = ""; input.dataset.log = "tag-add";
     const go = el("button", { className: "tags-add-go link", "data-log": "tag-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {
@@ -95,7 +95,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.log = "request-model";
     request.onchange = async (e) => fail(saysIn(e), await on.request(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
     return el("div", { className: "detail-acts" }, el("label", { className: "act-row" }, box, " Hidden from members"),
-      el("label", { className: "act-row" }, request, " Request a model"));
+      el("label", { className: "act-row", help: "Marks the images as Wanted in the members' list. It runs nothing." }, request, " Request a model"));
   }
   // what is typed in the pane now, where it shows the same images
   /** @param {string} key */
@@ -130,7 +130,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const says = said(saidNow);
     const links = el("div", { className: "detail-links" });
     if (r.address) links.append(labelled(openPage(r.address), "Open on the study page"));
-    links.append(labelled(inStore(r.storeLink, short), `Show in ${short}`));
+    links.append(labelled(inStore(r.storeLink, store), `Show in ${store.short}`));
     if (r.address) links.append(copyLink(r.address, false), ...(m ? [copyLink(/** @type {string} */ (r.modelAddress), true)] : []));
     if (r.address && m) links.append(el("a", { className: "lock-link", "data-log": "lock-link", href: r.modelAddress, target: "_blank", rel: "noopener" }, "Lock on the study page ↗"));
     box.append(big(r.id), el("h3", { className: "detail-name" }, r.name),

@@ -47,13 +47,14 @@ const working = (ms) => {
 };
 const got = (u) => page.evaluate((u) => fetch(u).then((r) => r.text()), u);
 // the page's work under way, waiting on a Drive call the test holds (call) or on nothing, and done set once timer ms have
-// passed on a deadline of the page's where timer is given; then wait, saying how long it took and how it ended
+// passed on a deadline of the page's where timer is given; then wait, saying how long it took and how it ended. The work
+// ends once its call has been answered
 async function holding(call, wait, timer = null) {
   const drive = googleDrive(page.context()), kept = held();
   drive.hold = () => kept.hold();
   await page.evaluate(([call, timer]) => {
     window.shellForTests = { work: { pending: 1, started: 1, doing: [call ? "a listing" : "a save on its way"] } };
-    if (call) fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0);
+    window.called = call && fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0);
     if (timer) window.realWorldClock.real.setTimeout(() => { window.done = true; }, timer); // waits on purpose (no event): a deadline of the page's, kept as its pacing keeps one
   }, [call, timer]);
   if (call) await kept.asked;
@@ -61,7 +62,7 @@ async function holding(call, wait, timer = null) {
   try { console.log("ended: " + await wait()); } catch (e) { console.log("ended: " + String(e.message).split("\n")[0]); } finally {
     console.log("waited " + (Date.now() - t0));
     drive.hold = () => null; kept.release();
-    await expecting(/status of 401/, () => page.evaluate(() => { shellForTests.work.pending = 0; shellForTests.work.doing = []; }), { maybe: true });
+    await expecting(/status of 401/, () => page.evaluate(async () => { await window.called; shellForTests.work.pending = 0; shellForTests.work.doing = []; }), { maybe: true });
   }
 }
 // the page's work under way for 3 s on what the browser keeps for it alone, its Cache Storage read entry by entry as
@@ -150,7 +151,8 @@ const CASES = {
   // an answer that came, its header doubled, is no cut request
   doubledheader: async () => {
     const other = await serveSite({ "/twice": () => ({ type: "text/plain", body: "x", headers: { "access-control-allow-origin": ["*", "*"] } }) });
-    const told = page.waitForEvent("console", (m) => /\/twice/.test(m.text()));
+    // the browser's own error: the harness's line of what the page is doing names the address too
+    const told = page.waitForEvent("console", (m) => m.type() === "error" && /\/twice/.test(m.text()));
     try {
       console.log(await page.evaluate((u) => fetch(u).then(() => "read", () => "refused"), other.origin + "/twice"));
       await told;

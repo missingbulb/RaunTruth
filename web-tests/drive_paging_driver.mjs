@@ -1,4 +1,4 @@
-// Runs the page's own Drive code (web/storage/drive.js) under Node, with no browser, against the Drive fake answering
+// Runs the page's own Drive code (web/storage/systems/drive.js) under Node, with no browser, against the Drive fake answering
 // each listing in pages, the first of them empty, as Drive may: a folder's listing, a cellSens image's folders looked up
 // entry by entry, a look for a folder's entries by name, alone or as a call of a batch request, each finds the entries
 // past the first page. With Drive answering in one page, each listing is one request, as before Drive paged it.
@@ -15,7 +15,7 @@ import { foldersOn } from "./world.mjs";
 import { check } from "./checks.mjs";
 
 const { drive } = driveUnderNode({ apiKey: "stand-in-key" });
-const { remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive.js")).href);
+const { drive: remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "systems", "drive.js")).href);
 remote.use(null);
 
 const folders = foldersOn(drive), bytes = Buffer.from("not a picture, which no read here opens");
@@ -59,10 +59,10 @@ for (const pages of [null, 1]) {
   if (!pages) check(listings(from) === 1, `${say} it is one request`, listings(from));
 
   from = drive.calls.length;
-  const batched = await outcome(remote.batched([`files?${remote.namedQuery(shared.id, ["a.png", "c.png"])}`, `files?${remote.namedQuery(shared.id, ["b.png"])}`]));
-  const got = batched.value?.map((a) => remote.namedEntries(a?.body?.files ?? [], ["a.png", "b.png", "c.png"]).map((f) => f.name).sort());
-  check(JSON.stringify(got) === JSON.stringify([["a.png", "c.png"], ["b.png"]]) && batched.value.every((a) => a.status === 200 && !a.body.nextPageToken),
-    `${say} the same look, as calls of a batch request, finds them all, each call's answer whole`, batched.error?.message ?? got);
+  const batched = await outcome(remote.namedIn([{ folder: shared.id, names: ["a.png", "c.png"] }, { folder: shared.id, names: ["b.png"] }]));
+  const got = batched.value?.named.map((a) => Array.isArray(a) && a.map((f) => f.name).sort());
+  check(JSON.stringify(got) === JSON.stringify([["a.png", "c.png"], ["b.png"]]),
+    `${say} the same look in several folders at once finds them all, each folder's answer whole`, batched.error?.message ?? got);
   if (!pages) check((listings(from) === 2 && drive.calls.slice(from).filter((c) => c.kind === "batch").length === 1), `${say} it is the one batch request`, drive.calls.slice(from).map((c) => c.kind));
 }
 

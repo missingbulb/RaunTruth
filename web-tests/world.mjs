@@ -56,6 +56,8 @@
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what
 //     Drive holds; w.nextDriveCall((call) => bool): its next such call, answered; w.studiesOnDrive(): the studies it
 //     holds folders of
+//   w.dropbox.folder("Acme") / .file(...)   a folder or file on Dropbox, said as Drive's are; .study("acme") a study whose own
+//     folder is there; .calls(), .asked() what Dropbox and its window were asked; .tokenRunsOut(), .throttles(), .down()
 //   w.googleHolds((call) => promise) / w.googleHoldsReads((read) => promise)   Google's sign-in answers, or the app
 //     folder's reads, held back; w.googleAnswers("deny"): what its window answers next; w.googleScriptLoads(),
 //     w.googleAsked(), w.googleCalls(), w.nextGoogleCall(): its script's loads, what the page asked its sign-in and its APIs
@@ -105,7 +107,7 @@
 //     head, what is listed ...
 //   indexLine, openDetail, shownTags    ... an index line, a detail opened, the tags shown ...
 //   addInDetail, folderMenu             ... added in a detail, a folder's menu ...
-//   answerTagDialog, tagFolder          ... the tag dialog answered, a folder tagged ...
+//   answerTagDialog                     ... the tag dialog answered ...
 //   tagRow, tagTool, flipKind           ... a row and a tool tagged, a kind flipped
 //   kit                                 TestStudy annotated on the stand-in Drive (gt_history_kit.mjs)
 //   aspect, aspectOf                    Study Setup's section chosen in its rail, the one shown (setup_page.mjs)
@@ -153,6 +155,7 @@
 //   studySays(page, study, part)        another read of a study's own test surface
 //   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
 import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
+import { dropboxIn } from "./fakes/dropbox.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -181,7 +184,7 @@ export { fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, start
 // a person's acts on the Open Image dialog and the Image box (drive_open.mjs), and on Study Setup's Images & Models
 export { openFromDrive, unfoldTo, pressDrive, pickRecent, unfold } from "./drive_open.mjs";
 export { card, pickOf, head, listed, indexLine, openDetail, shownTags, addInDetail, folderMenu,
-  answerTagDialog, tagFolder, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
+  answerTagDialog, tagRow, tagTool, flipKind } from "./setup_images_page.mjs";
 // TestStudy annotated on the stand-in Drive: its image opened, counted, its marks dragged (gt_history_kit.mjs)
 export { kit } from "./gt_history_kit.mjs";
 // Study Setup's sections chosen in its rail and its stage changed (setup_page.mjs); a person's model file's name
@@ -224,6 +227,8 @@ export async function modelBytes({ tagger, created, ...doc }) {
 // Drive's folders, said as a test means them, on a Drive fake: a browser's world's, or one under Node with no browser
 // (fakes/google_drive_under_node.mjs)
 export function foldersOn(drive) {
+  // what went with each item deleted elsewhere, to bring back with it: Drive deletes what a folder holds along with it
+  const removed = new Map();
   // a folder on Drive, said as a test means it; record: the fake's own
   const folderOf = (record) => {
     const f = {
@@ -265,7 +270,7 @@ export function foldersOn(drive) {
       // what it said before; id: Drive's, when the test names it
       saysStudy(keys = {}, { id } = {}) {
         const had = f.studyFile();
-        if (had) had.bytes = Buffer.from(JSON.stringify({ ...f.study(), ...keys }));
+        if (had) on.rewriteFile(had, JSON.stringify({ ...f.study(), ...keys }));
         else f.holds({ name: STUDY_FILE, bytes: Buffer.from(JSON.stringify({ format: "rauntruth-study/3", ...keys })) }, { id, bySite: true });
         return f;
       },
@@ -276,7 +281,7 @@ export function foldersOn(drive) {
           folders: folders ?? [...new Set(images.map((i) => i.folder))].map((id) => ({ id, name: images.find((i) => i.folder === id).path?.at(-1) ?? id })),
           images: images.map((i, k) => ({ n: k + 1, ...i })), next: images.length + 1, tags: { images: {}, folders: {} } };
         const bytes = Buffer.from(JSON.stringify(doc)), had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE);
-        if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
+        if (had) on.rewriteFile(had, bytes); else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
         return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
       },
       // the index file holding this study index ({built_by, built_at, folders, images, next}) and these tags as given, each
@@ -284,7 +289,7 @@ export function foldersOn(drive) {
       holdsIndex(index, tags) {
         const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = had ? JSON.parse(had.bytes.toString()) : { tags: { images: {}, folders: {} } };
         const bytes = Buffer.from(JSON.stringify({ ...doc, format: "rauntruth-images/1", ...(index ?? {}), ...(tags ? { tags } : {}) }));
-        if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
+        if (had) on.rewriteFile(had, bytes); else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
         return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
       },
       // the index file holding these images too, beside those it holds, each by its id once (req/shell/data/index)
@@ -295,7 +300,7 @@ export function foldersOn(drive) {
         const folders = [...(doc.folders ?? []), ...[...new Set(more.map((i) => i.folder))].filter((id) => !(doc.folders ?? []).some((g) => g.id === id))
           .map((id) => ({ id, name: more.find((i) => i.folder === id).path?.at(-1) ?? id }))];
         f.indexes([...held.map(({ n, ...i }) => i), ...more], { folders });
-        if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
+        if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); on.rewriteFile(now, JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
         return f;
       },
       // an image's own record ({tags, description}) as the study page on another device saves it (req/shell/data/annotations):
@@ -305,8 +310,7 @@ export function foldersOn(drive) {
         const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
         const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
         const images = (doc.images ?? []).map((i) => (i.id !== id ? i : { ...i, ...own, tags: effective(now.tags ?? [], [(i.tags ?? []).filter((t) => !(was.tags ?? []).includes(t))]) }));
-        had.bytes = Buffer.from(JSON.stringify({ ...doc, images, tags: { images: { ...doc.tags?.images, [id]: now }, folders: doc.tags?.folders ?? {} } }));
-        had.modified = drive.tick();
+        on.rewriteFile(had, JSON.stringify({ ...doc, images, tags: { images: { ...doc.tags?.images, [id]: now }, folders: doc.tags?.folders ?? {} } }));
         return f;
       },
       // the study lets those who may save to its data folders mark an image's areas too, or, on = false, its owners alone
@@ -369,17 +373,23 @@ export function foldersOn(drive) {
     folder(name, { in: parent, id, bySite = false } = {}) { return folderOf(drive.folder({ name, parent: parent?.id ?? parent ?? null, mine: bySite, ...(id ? { id } : {}) })); },
     studyFolder: (study) => folderOf(drive.rootOf(study)),
     // a file someone removes from Drive, renames, or moves to another folder (a folder handle or an id), elsewhere than on the page
-    removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
+    removeFile(file) {
+      const taken = [file];
+      for (const g of taken) taken.push(...drive.files.filter((h) => h.parent === g.id && !taken.includes(h)));
+      for (const g of taken) drive.files.splice(drive.files.indexOf(g), 1);
+      removed.set(file, taken);
+    },
     // a file someone puts in Drive's bin elsewhere than on the page: still there by its id, left out of every listing
     trashFile(file) { file.trashed = true; file.modified = drive.tick(); },
     // a file or folder back as it was: taken out of Drive's bin, or one removed brought back under its id, as a case puts the
     // world back after its change
-    restoreFile(file) { const record = file.record ?? file; record.trashed = false; if (!drive.files.includes(record)) drive.files.push(record); },
+    restoreFile(file) { const record = file.record ?? file; record.trashed = false; for (const g of removed.get(record) ?? [record]) if (!drive.files.includes(g)) drive.files.push(g); removed.delete(record); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
     moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
     // as a revision
     rewriteFile(file, bytes) {
+      if (drive.write) return void drive.write(file, bytes);
       file.revisions.push({ id: String(file.revisions.length + 1), bytes: file.bytes, modifiedTime: file.modified, keepForever: !!file.keepsHead });
       file.bytes = Buffer.from(bytes); file.modified = drive.tick();
     },
@@ -595,6 +605,9 @@ export async function testWorld({ answers, studies, runs, opensImages, serves = 
 
 export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
+  const box = dropboxIn(shared), boxed = foldersOn(box);
+  // what a file or folder is said on: the storage system that holds it
+  const holding = (item) => (box.holds(item?.record ?? item) ? boxed : folders);
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
     github: (() => {
@@ -608,7 +621,21 @@ export function world(browser, origin) {
     })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, trashFile: folders.trashFile, restoreFile: folders.restoreFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    ...Object.fromEntries(["removeFile", "trashFile", "restoreFile", "renameFile", "moveFile", "rewriteFile"].map((verb) => [verb, (item, ...more) => holding(item)[verb](item, ...more)])),
+    dropbox: {
+      folder: boxed.folder, file: boxed.file,
+      // a study whose own folder is this one, by its link; a new one where none is given
+      study(id, folder = boxed.folder(id)) {
+        const root = box.linkOf(folder.record);
+        w.studies.edit(id, (m) => ({ ...m, root, files: { ...m.files, from: ["store"] } }));
+        w.studies.editList((list) => (Array.isArray(list) ? list.map((m) => (m.id === id ? { ...m, root } : m)) : list));
+        return folder;
+      },
+      calls: () => [...box.calls], asked: () => [...box.asked],
+      tokenRunsOut() { box.revokeAll(); return w; },
+      throttles(on = true) { box.outage = on ? "throttled" : null; return w; },
+      down(on = true) { box.outage = on ? "down" : null; return w; },
+    },
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
     // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does
@@ -673,6 +700,7 @@ export function world(browser, origin) {
       const user = {
         email,
         get name() { return name; },
+        get picture() { return picture; },
         get scopes() { return SCOPES.split(" ").filter((s) => !withheld.includes(s)).join(" "); },
         named(n) { name = n; google.answersAs({ email, name, picture }); return user; },
         // the picture Google's account details give, at that address
@@ -865,7 +893,7 @@ export function world(browser, origin) {
             seed["rauntruth-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
           }
           if (who) {
-            const record = google.signedIn({ email: who.email, name: who.name, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
+            const record = google.signedIn({ email: who.email, name: who.name, picture: who.picture, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
             const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
             seed["rauntruth-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }

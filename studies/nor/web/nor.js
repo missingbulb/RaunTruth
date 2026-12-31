@@ -16,7 +16,7 @@ import * as summaryBox from "./summary-box/summary.js";
 /** @import { NorModel, NorAction, TruthDoc } from "./model/gt_actions.js" */
 /** @import { Run, DetectedRun, NodeItem, NodeIndex, FinderAnswer, Verdict } from "./model/nodes.js" */
 /** @import { StepType } from "./model/walk.js" */
-/** @import { StoreSource } from "../../../web/storage/drive.js" */
+/** @import { StoreSource } from "../../../web/storage/store_contract.js" */
 /**
  * @typedef {{ pass: boolean, fails: boolean, nums: boolean, lines: boolean, gtPass: boolean, gtAdded: boolean, gtFrame: boolean }} ShowSettings the Show menu
  * @typedef {{ pad: number, align: boolean, borders: boolean, bars: boolean, lenImg: boolean, lenCard: boolean, adjust: boolean }} CardOptions the cards' options

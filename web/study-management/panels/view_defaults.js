@@ -4,7 +4,8 @@
 import { channelRows } from "../../formats/channel_rows.js";
 import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
-import { settle } from "../../base/pacing.js";
+import { after, settle } from "../../base/pacing.js";
+import { work } from "../../base/pending.js";
 import { HEAD, guessFrom, headFacts } from "../../formats/image_guess.js";
 import { AT_ONCE, limiter } from "../../storage/in_flight.js";
 // el is the panel's own element, as in every panel
@@ -86,6 +87,15 @@ export function panel(lent) {
     input.dataset.needsNetwork = ""; input.dataset.log = `channel-${key}`;
     // the field on the page, which a later draw may keep in place of this one
     input.oninput = (e) => typed(/** @type {HTMLInputElement} */ (e.currentTarget).value.trim());
+    // Safari gives Enter to the names a field offers and tells of no change: told here once the key has done its own
+    input.onkeydown = (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      const on = /** @type {HTMLInputElement} */ (e.currentTarget), over = work.begin("a channel's field entered");
+      after(0, () => {
+        if (on.value.trim() !== (declared[k][key] ?? "")) on.dispatchEvent(new Event("change", { bubbles: true }));
+        over();
+      });
+    };
     input.onchange = async (e) => {
       const on = /** @type {HTMLInputElement} */ (e.currentTarget), value = on.value.trim(), was = declared[k][key] ?? "";
       if (value === was) { on.value = was; typed(was); return; }
@@ -147,7 +157,7 @@ export function panel(lent) {
     zrow.hidden = !(guessed ? guessed.stacks : images.stacks()) && !spacing;
     redraw(words, ...(guessed?.words ?? []).map((w) => el_("option", { value: w })));
     const sizes = guessed?.sizes ?? [], [most, ...others] = sizes, all = sizes.reduce((n, s) => n + s.ids.length, 0), odd = all - (most?.ids.length ?? 0);
-    pixel.hidden = !sizes.some((s) => s.um);
+    pixel.hidden = !sizes.some((s) => s.um); /** @type {HTMLElement} */ (el.querySelector("#view-found")).hidden = pixel.hidden;
     if (pixel.hidden) return;
     const shown = /** @type {HTMLElement} */ (pixel.querySelector(".sizes")), are = (/** @type {number} */ n) => (n === 1 ? "is" : "are");
     const says = [most.um ? `${most.ids.length} ${most.ids.length === 1 ? "image is" : "images are"} ${most.um} µm a pixel` : `${most.ids.length} ${most.ids.length === 1 ? "image gives" : "images give"} no pixel size`,

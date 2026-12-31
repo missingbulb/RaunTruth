@@ -17,8 +17,8 @@
   "name": "Ground truth",
   "files": [
    "web-tests/test_gt_*_page.py",
-   "web-tests/test_annotate_mode_page.py",
    "web-tests/test_model_to_lock_saga.py",
+   "web-tests/test_tagger_saga.py",
    "web-tests/test_every_format_page.py",
    "web-tests/test_image_address_page.py",
    "web-tests/test_image_study_data_page.py",
@@ -51,6 +51,7 @@
   "files": [
    "web-tests/test_drive_*_page.py",
    "web-tests/test_setup*_page.py",
+   "web-tests/test_setup_*_saga.py",
    "web-tests/test_hidden_tags_page.py",
    "web-tests/test_image_cards_page.py",
    "web-tests/test_storage_page.py",

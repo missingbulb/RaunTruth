@@ -22,9 +22,9 @@ const RECORDED = 200;
 // bar: the element the calls in flight show in; servers: {key: {name, logo: SVG Markup, own}}, own for a server whose client tells
 // each of its requests itself (begin), so that what the page waits on from it shows only while a request is out
 // (req/shell/drive/storage), not while an answer comes from memory or this device; failedFor: how long a failure stays said, ms;
-// say(text, err): the page's status line
-/** @param {{ bar: HTMLElement, servers: Record<string, Server>, failedFor?: number, setup?: boolean, say?: (text: string, err?: boolean, more?: import("./status_line.js").More) => void }} options setup: the page is Study Setup */
-export function networkCalls({ bar, servers, failedFor = 6000, setup = false, say = () => {} }) {
+// say(text, err): the page's status line; a call to "store" is one to the server store() names, the storage system of the study on show
+/** @param {{ bar: HTMLElement, servers: Record<string, Server>, store?: () => string, failedFor?: number, setup?: boolean, say?: (text: string, err?: boolean, more?: import("./status_line.js").More) => void }} options setup: the page is Study Setup */
+export function networkCalls({ bar, servers, store = () => "store", failedFor = 6000, setup = false, say = () => {} }) {
   // per server: its calls in flight, oldest first, its chip in the bar, and what cancels the wait of a failure still said
   const /** @type {Map<string, { what: string, sending: boolean }[]>} */ flying = new Map(), /** @type {Map<string, HTMLSpanElement>} */ chips = new Map(),
     /** @type {Map<string, () => void>} */ fading = new Map();
@@ -46,6 +46,8 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
     const list = awaited.get(key) || []; awaited.set(key, list); list.push(what); draw(key);
     return () => { const k = list.lastIndexOf(what); if (k >= 0) list.splice(k, 1); draw(key); };
   };
+  /** @param {string} key */
+  const serverOf = (key) => (key === "store" ? store() : key);
   /** @param {Filled} r */
   const note = (r) => { record.push(r); if (record.length > RECORDED) record.shift(); };
 
@@ -92,6 +94,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
    * @returns {CallEnd}
    */
   function begin(key, what = "", { sending = false } = {}) {
+    key = serverOf(key);
     const call = { what, sending }, calls = flying.get(key) || [];
     flying.set(key, calls); calls.push(call); draw(key);
     let over = false;
@@ -114,6 +117,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
    * @returns {Promise<T>}
    */
   function during(key, what, run, opts) {
+    key = serverOf(key);
     if (servers[key]?.own) {
       const done = opts?.sending ? () => {} : waitedOn(key, what);
       return Promise.resolve().then(run).finally(done);
@@ -146,6 +150,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
    * @returns {Slot}
    */
   function fill(el, key, what, { also = [], says } = {}) {
+    key = serverOf(key);
     holder.get(el)?.superseded();
     for (const x of also) x.replaceChildren();
     const wait = waitIn(el, says || `Loading ${what} from ${servers[key].name}…`);
@@ -182,6 +187,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, setup = false, sa
    * @returns {Promise<T>}
    */
   function saving(key, said, run) {
+    key = serverOf(key);
     return during(key, "", run, { sending: true }).then((v) => { say(said); return v; },
       (e) => { const { text, ...more } = failure("Not saved", e, { label: servers[key].name, words: servers[key].words ?? { signedOut: "", notPicked: "" }, setup }); say(text, true, more); throw e; });
   }

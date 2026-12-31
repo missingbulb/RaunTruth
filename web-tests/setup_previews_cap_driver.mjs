@@ -21,7 +21,7 @@ import { folderImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, drive, open, done } = await standIn({ answers, studies, rootDir, gt: false });
-const KINDS = { files: { from: ["drive"], accept: ".png" } };
+const KINDS = { files: { from: ["store"], accept: ".png" } };
 const FOLDERS = 20, AT_ONCE = 6, PREVIEWS = "RaunTruth-previews.tiff";
 
 const data = Array.from({ length: FOLDERS }, (_, k) => root.folder(`Data ${k + 1}`).public());

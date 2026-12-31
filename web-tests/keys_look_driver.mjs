@@ -7,13 +7,13 @@
 // of keys, whose boxes are measured against each other.
 //   node web-tests/keys_look_driver.mjs
 import { SOFTWARE_3D } from "./engine.mjs";
-import { testWorld, standInWorker, openFromDrive, image, check, look, idle } from "./world.mjs";
+import { testWorld, standInWorker, openFromDrive, image, check, look, idle, stillAt } from "./world.mjs";
 
 const w = await testWorld({ serves: { "/web/worker.js": standInWorker(), "/web/vendor/wheels.json": "[]" } });
 w.site.withGoogle();
 const STACK = image.tiff("stack.tif", { width: 24, height: 24, planes: 8, bps: 1, resolution: [[1, 1], [1, 1]], value: () => 200, description: "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\nunit=micron\n" });
 const FLAT = image.tiff("two.tif", { width: 24, height: 24, planes: 2, bps: 1, value: () => 200, description: "ImageJ=1.54f\nimages=2\nchannels=2\nhyperstack=true\n" });
-w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] },
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "store"] },
   channels: [{ name: "Acme red", colour: "#ff0000", shown: true }, { name: "Acme blue", colour: "#0000ff", shown: true }] }));
 const LOOK = "rauntruth-keys-look", SIZE = "rauntruth-keys-size", CLEAR = "rauntruth-keys-clear";
 
@@ -32,6 +32,8 @@ let page = await device.opens("teststudy");
 await idle(page);
 await toTip(page, 36);
 await page.click("#idle-tip-text button");
+// grown to its size, which what is measured in it takes
+await stillAt(page, "#settings-dlg");
 const at = await look(page, () => { const g = document.querySelector('#settings-dlg [data-group="keys"]'), l = document.querySelector("#settings-list").getBoundingClientRect(), r = g.getBoundingClientRect();
   return { open: document.querySelector("#settings-dlg").open, ringed: g.classList.contains("tip-ringed"), top: r.top >= l.top - 1 && r.top < l.bottom }; });
 check(at.open && at.ringed && at.top, "tip 36's link opens Settings with the keys' part in view and rung", at);
@@ -46,6 +48,7 @@ await page.click("#settings-cancel");
 check((await look(page, (ks) => ks.map((k) => localStorage.getItem(k)), [LOOK, SIZE, CLEAR])).every((v) => v === null), "Cancel keeps none of them");
 
 await page.click("#idle-tip-text button");
+await stillAt(page, "#settings-dlg");
 check((await drawn(page, SAMPLE)).look === "keyboard", "... and Settings opens again on what is kept");
 await page.selectOption(`#settings-dlg select[name="${LOOK}"]`, "laptop");
 await slide(page, SIZE, 125);
@@ -87,13 +90,13 @@ for (const [n, words] of OPENS) {
   check(says === words && open.length === 1, `tip ${n}'s ${words} opens its dialog`, { says, open });
   await page.keyboard.press("Escape");
 }
-await toTip(page, 27);
+await toTip(page, 28);
 check(await linked(page) === "Study Setup", "a tip names Study Setup as a link to someone who may set the study up", await linked(page));
 await idle(page);
 page = await w.device().signedInAs(w.user("visitor@acme.example").named("Acme Visitor")).opens("teststudy");
 await idle(page);
-await toTip(page, 27);
+await toTip(page, 28);
 const setup = await look(page, () => ({ offered: !document.querySelector("#open-setup").hidden, words: document.querySelector("#idle-tip-text").textContent }));
-check(!setup.offered && await linked(page) === null && setup.words.startsWith("In Study Setup,"), "... and in plain words to someone the page does not offer it", setup);
+check(!setup.offered && await linked(page) === null && setup.words.includes("in Study Setup,"), "... and in plain words to someone the page does not offer it", setup);
 await w.end();
 process.exit(0);

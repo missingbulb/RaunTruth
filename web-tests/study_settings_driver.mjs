@@ -91,7 +91,7 @@ studyFile({ show_article: null });
   studyFile({ title: null });
   const quiet = w.driveWrites().length;
   const again = await open(true, { setup: true });
-  await again.waitForFunction(() => /up to date|written now/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
+  await again.waitForFunction(() => /up to date|written now/.test(document.querySelector("#data-index").textContent));
   await idle(again);
   await check(w.driveWrites().length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
     "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [w.driveWrites().slice(quiet), await indexLine(again)]);
@@ -116,7 +116,7 @@ studyFile({ show_article: null });
   const got = await look(page, () => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
   await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
   const calls = w.driveCalls().slice(n);
-  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root).filter(Boolean);
+  const rootsListed = (await served(page, "studies.json").catch(() => [])).map((m) => m.root?.split("/").pop()).filter(Boolean);
   await check(members(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && rootsListed.includes(c.id)),
     "signed in, the switcher makes one Drive request, the members' batch, and none for a study's name", calls.map((c) => [c.kind, c.id, c.batched]));
   await deviceOf(page).close();

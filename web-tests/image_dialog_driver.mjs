@@ -78,6 +78,9 @@ await check(!(await page.evaluate(() => document.querySelector("#remote-link")?.
   "the dialog has no link to paste and no folder rows");
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "with no grouping tag, one flat list by name, no group heads", await rows());
 await check(JSON.stringify(await chips()) === '["damaged-slide","group:sick","group:wild-type"]', "a chip for each tag the images carry", await chips());
+const lead = () => page.evaluate(() => { const e = document.querySelector("#remote-filter"), c = document.querySelector("#remote-chips"); return { shown: e.checkVisibility(), words: e.querySelector(".say").textContent.trim(), icon: !!e.querySelector(".say svg"),
+  before: e.querySelector(".say").getBoundingClientRect().right <= c.getBoundingClientRect().left }; });
+await check(((l) => l.shown && l.icon && l.words === "Show only" && l.before)(await lead()), "a funnel and Show only stand before the chips, saying that they filter", await lead());
 // a chip filters the listing in place (req/shell/kept-lists): the chip clicked keeps the focus, an image chosen stays chosen
 // while it passes, and goes once it does not
 await page.evaluate(() => { window.__chip = [...document.querySelectorAll("#remote-chips .chip")].find((c) => c.textContent === "group:wild-type"); });
@@ -131,15 +134,27 @@ await check(shown.desc === described && JSON.stringify(shown.tags) === JSON.stri
 await close();
 root.indexes(three);
 
-// two images of one name, in two folders: each row says its folder, what tells them apart; a name of its own says none
+// two images of one name, in two folders: no row names a folder, the owner's tags telling them apart where the owner gave any
 {
   const d1 = data.holds(image.bytes("same.tif", 104)), d7 = data.holds(image.bytes("same.tif", 105));
-  root.indexes([...three, entry(d1, [], { path: ["Data", "Day 1"] }), entry(d7, [], { path: ["Data", "Day 7"] })]);
+  root.indexes([...three, entry(d1, ["day-1"], { path: ["Data", "Day 1"] }), entry(d7, ["day-7"], { path: ["Data", "Day 7"] })]);
   await opened();
   await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].filter((e) => e.textContent === "same.tif").length === 2, null, { timeout: STEP }));
-  const said = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => [r.querySelector(".name")?.textContent, r.querySelector(".desc")?.textContent ?? ""]));
-  await check(JSON.stringify(said.filter(([n]) => n === "same.tif").map(([, d]) => d).sort()) === '["Data / Day 1","Data / Day 7"]' && said.find(([n]) => n === "a.tif")?.[1] === "",
-    "two images of one name each say their folder; an image whose name is its own says none", said);
+  const said = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => [r.querySelector(".name")?.textContent, r.querySelector(".desc")?.textContent ?? "", r.querySelector(".tags")?.textContent ?? ""]));
+  await check(JSON.stringify(said.filter(([n]) => n === "same.tif").map(([, , t]) => t).sort()) === '["day-1","day-7"]' && said.every(([, d]) => d === ""),
+    "two images of one name carry the tags the owner gave them, and none names a folder", said);
+  await close();
+  root.indexes(three);
+}
+
+// one image in two folders, asked for in one: the other, the same name and bytes, is not wanted (req/setup/batch)
+{
+  const twin = [image.bytes("twin.tif", 106), image.bytes("twin.tif", 106)].map((f) => data.holds(f));
+  root.indexes([...three, entry(twin[0], [], { path: ["Data", "Day 1"], requested: true }), entry(twin[1], [], { path: ["Data", "Day 7"] })]);
+  await opened();
+  await orMissed(page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), twin[0].id, { timeout: STEP }));
+  const wanted = await page.evaluate((ids) => ids.map((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted")), twin.map((f) => f.id));
+  await check(wanted.join() === "true,false", "a model asked for one image is not shown as wanted on its identical copy in another folder", wanted);
   await close();
   root.indexes(three);
 }

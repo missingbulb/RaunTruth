@@ -24,7 +24,7 @@ import { redraw } from "../../base/redrawn.js";
 const DASH = "—";
 const COUNTS = ["cycles", "tokens", "owner_prompts", "options", "images_tagged"];
 const COUNT_HEADS = ["Cycles", "Tokens", "Owner prompts", "Options", "Images tagged"];
-const LAB_NOTE = "judged by a model, not the owner";
+const LAB_NOTE = "judged by an AI, not the owner";
 const COUNTS_NOTE = "Counts recorded from the next version on.";
 
 /** @type {(v: unknown) => number | null} */
@@ -108,10 +108,14 @@ export function panel({ $, calls, failed }) {
     const mine = ++epoch, named = /** @type {SetupStudy} */ (manifest).algorithms;
     draw({});
     if (named) {
+      const at = document.createElement("div");
+      scores.before(at);
+      const wait = calls.fill(at, "site", "the study's algorithm");
       try {
         const [history, metrics, list] = await Promise.all([named.history ? fetched(named.history) : null, named.metrics ? fetched(named.metrics) : null, named.list ? fetched(named.list) : null]);
         if (mine === epoch) draw(/** @type {AlgorithmPages} */ ({ history, metrics, list }));
       } catch (e) { if (mine === epoch) failed("Algorithm not read", e); }
+      wait.done(); at.remove();
     }
     if (mine === epoch) el.dataset.read = "done";
   }

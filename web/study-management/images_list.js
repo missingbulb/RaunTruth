@@ -4,7 +4,7 @@
 // state and the field that filters them by name; and the rail's folders with their progress. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
 import { el, html, setHTML } from "../base/dom.js";
-import { redraw } from "../base/redrawn.js";
+import { put, redraw } from "../base/redrawn.js";
 import { imageCards } from "../shell/image_cards.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SummaryEntry } from "./model_summary.js" */
@@ -36,7 +36,7 @@ import { imageCards } from "../shell/image_cards.js";
  * store; its own tags and hidden tags, those its folders give, and all it carries of each kind; whether it is hidden from members, and
  * whether a model of it was asked for
  * @typedef {{ id: string, name: string, sha: string | null, folder: string, folderName: string, repeated: boolean, size: number | null, preview: "ok" | "stale" | "none",
- *   pictureKey: string, picture: () => Promise<string | null>, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined,
+ *   pictureKey: string, picture: () => Promise<string | null>, pictureCalls: boolean, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined,
  *   address: string | null, modelAddress: string | null, storeLink: string, tags: string[], inherited: GivenTag[], hidden: string[], hiddenInherited: GivenTag[],
  *   visible: string[], hiddenAll: string[], description: string, locked: boolean, hiddenFromMembers: boolean, requested: boolean }} ImageRow
  */
@@ -58,7 +58,7 @@ import { imageCards } from "../shell/image_cards.js";
  * What the person did in the list
  * @typedef {{ choose(id: string, e: MouseEvent): void, check(id: string, e: MouseEvent): void, folderCheck(id: string): void,
  *   untag(target: TagTarget, tag: string, o?: { hidden?: boolean }): void, update(folderId: string, button: HTMLButtonElement): void,
- *   folderTag(id: string): void, rail(id: string): void, chip(name: Chip): void, filter(): void }} ListActions
+ *   rail(id: string): void, chip(name: Chip): void, filter(): void }} ListActions
  */
 
 const NONE = "—";
@@ -79,7 +79,9 @@ export function nameFilter(typed) {
   };
 }
 const OPEN_ICON = html`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-8a.5.5 0 0 1 .5-.5H7"/></svg>`;
-const STORE_ICON = html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>`;
+/** @typedef {Pick<import("../storage/storage.js").Store, "short" | "logo">} StoreNamed */
+/** @param {StoreNamed} store */
+const storeIcon = (store) => html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#${store.logo.id}"/></svg>`;
 export const day = (/** @type {string | null} */ iso) => { const d = new Date(/** @type {string} */ (iso)); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
 
 // a tag's chip: a folder's in words beside it (req/shell/data/tags), a hidden tag marked off the study page (req/shell/data/hidden-tags)
@@ -99,10 +101,10 @@ export function ownChip(tag, untag, hidden) {
   return c;
 }
 // the icon link to an image or a folder in the store, and the one to an image on the study page
-/** @param {string} href @param {string} short */
-export const inStore = (href, short) => {
-  const a = el("a", { className: "in-store icon-link", "data-log": "in-store-link", href, target: "_blank", rel: "noopener", "aria-label": `Show in ${short}`, help: `Show in ${short}` });
-  setHTML(a, STORE_ICON);
+/** @param {string} href @param {StoreNamed} store */
+export const inStore = (href, store) => {
+  const a = el("a", { className: "in-store icon-link", "data-log": "in-store-link", href, target: "_blank", rel: "noopener", "aria-label": `Show in ${store.short}`, help: `Show in ${store.short}` });
+  setHTML(a, storeIcon(store));
   return a;
 };
 /** @param {string} href */
@@ -116,12 +118,12 @@ export const openPage = (href) => {
 /** @param {"t" | "f" | "h" | "hf"} kind @param {string} tag @param {string} [from] */
 const cardTag = (kind, tag, from = "") => `${kind}|${tag}|${from}`;
 
-// ctx: $; short: what the page calls the store; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
+// ctx: $; store: the study's store, its name and logo; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
 // on: what the person did
 /**
- * @param {Pick<Lent, "$"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
+ * @param {Pick<Lent, "$"> & { store: StoreNamed, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
  */
-export function imagesList({ $, short, menus, selected, pictured, on }) {
+export function imagesList({ $, store, menus, selected, pictured, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), filterEl = /** @type {HTMLInputElement} */ ($("#images-filter")), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
@@ -131,6 +133,33 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
   const marked = new Map();
   // what the list shows now: the images by id, the folders by id, and the ids passing, in order
   let /** @type {Map<string, ImageRow>} */ rows = new Map(), /** @type {Map<string, FolderSection>} */ folders = new Map(), /** @type {string[]} */ order = [];
+
+  // the pictures that take a call each: those of the cards in view and the AHEAD after them, more as the list scrolls (req/setup/images-models)
+  const AHEAD = 10;
+  /** @param {ImageRow} row */
+  const ask = (row) => {
+    if (pictures.has(row.pictureKey) || asked.has(row.pictureKey) || !row.picture) return;
+    asked.add(row.pictureKey);
+    /** @param {string | null} src */
+    const show = (src) => {
+      pictures.set(row.pictureKey, src);
+      const here = cards.pic(row.id);
+      // a picture drawn before, as the study's looks were then, gives way
+      const was = here?.querySelector("img");
+      if (was?.src !== src) was?.remove();
+      if (here && src && !here.querySelector("img")) here.prepend(Object.assign(new Image(), { alt: "", src }));
+      if (here && !src) { here.classList.add("none"); const line = /** @type {HTMLElement} */ (here.closest(".img-row")); if (line?.dataset.preview === "ok") line.dataset.preview = "none"; }
+      pictured(row.id);
+    };
+    row.picture().then((src) => show(src || null), () => show(null));
+  };
+  const inView = new IntersectionObserver((seen) => {
+    for (const e of seen) {
+      if (!e.isIntersecting) continue;
+      const at = order.indexOf(/** @type {string} */ (/** @type {HTMLElement} */ (e.target).dataset.id));
+      if (at >= 0) for (const id of order.slice(at, at + AHEAD + 1)) ask(/** @type {ImageRow} */ (rows.get(id)));
+    }
+  });
 
   const cards = imageCards(rowsEl, {
     folds: false, select: "many",
@@ -143,7 +172,7 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
     },
     trailing: (f) => {
       const r = /** @type {ImageRow} */ (rows.get(f.id));
-      return [...(r.address ? [openPage(r.address)] : []), inStore(r.storeLink, short)];
+      return [...(r.address ? [openPage(r.address)] : []), inStore(r.storeLink, store)];
     },
     tagChip: (t) => {
       const [kind, tag, from] = t.split("|");
@@ -159,19 +188,10 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
     const box = cards.pic(row.id);
     if (!box) return;
     box.classList.toggle("none", row.preview === "none" || pictures.get(row.pictureKey) === null);
-    const show = (/** @type {string | null} */ src) => {
-      const here = cards.pic(row.id);
-      if (!here) return;
-      if (src) { if (!here.querySelector("img")) here.prepend(Object.assign(new Image(), { alt: "", src })); return; }
-      here.classList.add("none"); const line = /** @type {HTMLElement} */ (here.closest(".img-row")); if (line?.dataset.preview === "ok") line.dataset.preview = "none";
-    };
     /** @type {Node[]} */
     const parts = [];
     if (pictures.get(row.pictureKey)) parts.push(Object.assign(new Image(), { alt: "", src: pictures.get(row.pictureKey) }));
-    else if (!pictures.has(row.pictureKey) && !asked.has(row.pictureKey) && row.picture) {
-      asked.add(row.pictureKey);
-      row.picture().then((src) => { pictures.set(row.pictureKey, src || null); show(src); pictured(row.id); }, () => { pictures.set(row.pictureKey, null); show(null); });
-    } else { const img = box.querySelector("img"); if (img) parts.push(img); }
+    else { const img = box.querySelector("img"); if (img) parts.push(img); }
     const drawing = row.entry?.drawing;
     if (drawing?.size) {
       const [W, H] = drawing.size, r = Math.max(W, H) / 70;
@@ -227,14 +247,12 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
       s.stale === 1 ? "1 preview out of date · Update" : `${s.stale} previews out of date · Update`) : null;
     if (update) { update.dataset.needsNetwork = ""; update.onclick = (e) => { e.stopPropagation(); on.update(s.id, /** @type {HTMLButtonElement} */ (e.currentTarget)); }; }
     const menu = el("details", { className: "menu folder-menu" }), sum = el("summary", { "data-log": "folder-more", "aria-label": `More for ${s.name}`, help: `More for ${s.name}` }, "⋯"), pop = el("div", { className: "pop right" });
-    const tagAll = el("button", { type: "button", className: "item folder-tag", "data-log": "folder-tag" }, "Tag every image in this folder…");
-    tagAll.dataset.needsNetwork = ""; tagAll.onclick = (e) => { /** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest("details")).open = false; on.folderTag(s.id); };
     const refresh = el("button", { type: "button", className: "item folder-update", "data-log": "folder-update", help: s.updateHelp, disabled: !s.stale || s.updating }, "Update previews");
     refresh.dataset.needsNetwork = ""; refresh.onclick = (e) => { const b = /** @type {HTMLButtonElement} */ (e.currentTarget); /** @type {HTMLDetailsElement} */ (b.closest("details")).open = false; on.update(s.id, b); };
-    const store = el("a", { className: "item", "data-log": "folder-in-store", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
-    pop.append(tagAll, refresh, store);
+    const shown = el("a", { className: "item", "data-log": "folder-in-store", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
+    pop.append(refresh, shown);
     menu.append(sum, pop);
-    redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
+    redraw(end, ...[access, update, inStore(s.storeLink, store), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
     if (s.msg) { said.textContent = s.msg.text; said.classList.toggle("err", !!s.msg.err); }
     redraw(notes, ...s.shared.map((x) => banner(s, x)), said);
@@ -262,8 +280,11 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
       folders = new Map(groups.filter((g) => g.folder).map((g) => [g.key, /** @type {FolderSection} */ (g.folder)]));
       cards.set(groups.map((g) => ({ key: g.key, label: g.label, flat: g.flat, items: g.rows.map(cardOf) })));
       order = cards.filter((f) => pass(/** @type {ImageRow} */ (rows.get(f.id)))).map((f) => f.id);
+      // nothing listed of the images there are: the list says so, with no heading (req/setup/images-models)
+      const none = rows.size > 0 && !order.length;
+      put($("#images-nomatch"), { hidden: !none });
       // a folder with no image listed keeps its heading where it is to be headed: one holding folders, or the list unfiltered
-      for (const g of groups) { const h = g.folder?.headed ? rowsEl.querySelector(`.folder-head[data-id="${CSS.escape(g.key)}"]`) : null; if (h instanceof HTMLElement) h.hidden = false; }
+      for (const g of groups) { const h = !none && g.folder?.headed ? rowsEl.querySelector(`.folder-head[data-id="${CSS.escape(g.key)}"]`) : null; if (h instanceof HTMLElement) h.hidden = false; }
       for (const g of groups) for (const r of g.rows) {
         const card = /** @type {HTMLElement} */ (cards.card(r.id));
         card.classList.add("img-row"); card.dataset.folder = r.folder;
@@ -274,6 +295,9 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
         const look = { model, help: help || undefined, wanted: !model && r.requested };
         if (JSON.stringify(marked.get(r.id)) !== JSON.stringify(look)) { marked.set(r.id, look); cards.mark(r.id, look); }
         pic(r, g.folder?.repeatHelp || "");
+        // watched afresh, so a card in view already is told of again
+        inView.unobserve(card);
+        if (!r.pictureCalls) ask(r); else if (!pictures.has(r.pictureKey)) inView.observe(card);
       }
       for (const [name] of CHIPS) {
         const b = /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`));
@@ -314,7 +338,7 @@ export function imagesList({ $, short, menus, selected, pictured, on }) {
     focus: (id) => cards.focus(id),
     // an image's thumbnail's address once read, null for none, undefined not yet read
     /** @param {string} id */
-    picture: (id) => { const r = rows.get(id); return r ? pictures.get(r.pictureKey) : undefined; },
+    picture: (id) => { const r = rows.get(id); if (r) ask(r); return r ? pictures.get(r.pictureKey) : undefined; },
     // the rail's folders under Images & Models: [{id, name, locked, images}]
     /** @param {RailFolder[]} list */
     drawRail(list) {

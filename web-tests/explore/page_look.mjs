@@ -1,8 +1,8 @@
 // What the page shows now, read in one go (explore.mjs): every control a person could reach, its text and whether it
 // is enabled, and the state around them that a step can change, the stock taken after each step.
 //   const now = await look(page);
-//   {url, title, html, classes, status, notice, help, seen, modal, dialogs, open, controls, focus, overflow, storage, vars, facts}
-// controls: every element a person could press, and every edge they could drag, known by the resizing pointer it shows.
+//   {url, title, html, classes, status, notice, help, seen, modal, dialogs, open, controls, helped, focus, overflow, storage, vars, facts}
+// helped: what is no control but has hover help, {key, text}. controls: every element a person could press, and every edge they could drag, known by the resizing pointer it shows.
 // A control's key is its own id, or a path from the nearest ancestor with one: the same control keyed the same in
 // every state, as a replay finds it again; its error: the one on show in its own box, null for none. seen: the words in
 // view, as a hash, the status bar's left out, whose figures change by themselves. facts: what the page knows that decides
@@ -72,6 +72,9 @@ export const look = (page) => page.evaluate(() => {
       w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right),
     });
   }
+  // what only says more while the pointer rests on it, no control of its own nor part of one
+  const helped = [...document.querySelectorAll("[data-help]")].filter((el) => !edges.includes(el) && !el.closest(SEL) && el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+    && (!modal || modal.contains(el)) && inSight(el, el.getBoundingClientRect())).map((el) => ({ key: keyOf(el), text: textOf(el) || el.dataset.help.slice(0, 60) }));
   const html = document.documentElement;
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const words = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -99,7 +102,10 @@ export const look = (page) => page.evaluate(() => {
   const kind = image ? { local: "local", preview: "preview", drive: "original" }[image.source?.kind] : "none";
   if (kind) vars.image = kind;
   const facts = { tagged: !!window.shellForTests?.page?.get("tags")?.tags?.length, gesture: !!document.querySelector("#image-hint-text")?.textContent,
-    memoryUnread: !!window.st && window.st.heap == null };
+    memoryUnread: !!window.st && window.st.heap == null, damaged: /[1-9]/.test(document.querySelector("#areas-damaged-count")?.textContent ?? ""),
+    tiled: window.shellForTests?.tasks?.areas.count() != null,
+    // who may manage the study, on an image with a common model
+    lockable: document.querySelector("#open-setup")?.hidden === false && document.querySelector("#annotate-load-common")?.disabled === false };
   const notice = document.querySelector("#notice");
   if (notice) vars.notice = !notice.hidden;
   const focused = document.activeElement;
@@ -112,7 +118,7 @@ export const look = (page) => page.evaluate(() => {
     help: document.querySelector("#tip")?.checkVisibility() ? document.querySelector("#tip").textContent.replace(/\s+/g, " ").trim().slice(0, 200) : null,
     seen: hash(words.join("\n")), modal: modal ? keyOf(modal) : null, dialogs: dialogs.map(keyOf).sort(),
     open: [...document.querySelectorAll("details[open]")].filter((d) => d.checkVisibility()).map(keyOf).sort(),
-    controls, focus: { key: keyOf(focused), body: !focused || focused === document.body },
+    controls, helped, focus: { key: keyOf(focused), body: !focused || focused === document.body },
     overflow: wide ? { by: html.scrollWidth - html.clientWidth, past: [...document.querySelectorAll("body *")]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.right > html.clientWidth + 1 && r.width > 0 && e.checkVisibility(); }).slice(0, 5).map(keyOf) } : null,
     width: html.clientWidth, storage, vars, facts, app, study: (location.pathname.match(/^\/web\/([\w-]*)/) || [])[1] ?? null,

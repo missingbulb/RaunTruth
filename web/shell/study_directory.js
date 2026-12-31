@@ -5,11 +5,11 @@
 "use strict";
 import { SETTINGS } from "../storage/study_root.js";
 import { STAGES } from "./stages.js";
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { Stage } from "./stages.js" */
 
-// a study the release lists (studies.json): root the store's id of its root folder, none for a study with none; stage null for
+// a study the release lists (studies.json): root the link to its root folder in its store, none for a study with none; stage null for
 // a study outside the stages
 /** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null }} ListedStudy */
 /** @typedef {{ title?: string, stage?: Stage, description?: string }} StudyValues */
@@ -53,13 +53,14 @@ export function valuesOf(doc) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 
-// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor signed out has none of them
+// the entries a visitor may use: one read signed in names what its reader alone may see, so a visitor its store does not know
+// (known, of a study's id) has none of them
 /**
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  * @returns {Directory}
  */
-export const usable = (copy, signedIn) => Object.fromEntries(Object.entries(copy).filter(([, e]) => signedIn || !e.signedIn));
+export const usable = (copy, known) => Object.fromEntries(Object.entries(copy).filter(([id, e]) => !e.signedIn || known(id)));
 
 // the listed studies with what the copy says over what the list does, by title
 /**
@@ -72,13 +73,13 @@ export function overlaid(listed, copy) {
     .sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
 }
 
-// whether the list names a study with a root that the copy has no entry for, or, for a visitor signed in, only one read signed out
+// whether the list names a study with a root that the copy has no entry for, or, for a visitor its store knows, only one read signed out
 /**
- * @param {ListedStudy[]} listed
+ * @param {Pick<ListedStudy, "id" | "root">[]} listed
  * @param {Directory} copy
- * @param {boolean} signedIn
+ * @param {(id: string) => boolean} known
  */
-export const lacking = (listed, copy, signedIn) => listed.some((s) => s.root && (!copy[s.id] || (signedIn && !copy[s.id].signedIn)));
+export const lacking = (listed, copy, known) => listed.some((s) => s.root && (!copy[s.id] || (known(s.id) && !copy[s.id].signedIn)));
 
 // whether what a settings file says of a study differs from the copy's entry for it
 /**
@@ -88,26 +89,15 @@ export const lacking = (listed, copy, signedIn) => listed.some((s) => s.root && 
  */
 export const differs = (copy, id, values) => !copy[id] || VALUES.some((k) => copy[id][k] !== values[k]);
 
-// the call that lists a root for its settings file, for a batch request
-/**
- * @param {Pick<typeof store, "namedQuery">} remote
- * @param {string} root
- */
-export const listing = (remote, root) => `files?${remote.namedQuery(root, [SETTINGS])}`;
-// the id of the settings file a batch's answer to that call holds: null where the root holds none, undefined where it could not be read
-/**
- * @param {Pick<typeof store, "namedEntries">} remote
- * @param {BatchAnswer | null | undefined} answer
- * @returns {string | null | undefined}
- */
-const fileIn = (remote, answer) => (answer?.status === 200 ? remote.namedEntries(answer.body?.files ?? [], [SETTINGS]).find((f) => !f.folder)?.id ?? null : undefined);
+// the look that finds a root's settings file, one of several asked together
+/** @param {string} root */
+export const listing = (root) => ({ folder: root, names: [SETTINGS] });
 
-// The copy after reading the settings files of the studies with a root: studies [{id, root}], answers the batch's answers to their
-// listing calls, in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
+// The copy after reading the settings files of the studies with a root: studies [{id, root}], answers what the store found in
+// each root (listing), in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
 // file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
-/** @typedef {import("../storage/drive.js").BatchAnswer | null} BatchAnswer */
-/** @typedef {{ remote: Pick<typeof store, "namedEntries" | "file">, studies: RootedStudy[], answers: (BatchAnswer | null | undefined)[], copy: Directory, signedIn: boolean }} DirectoryReading */
+/** @typedef {{ remote: Pick<Store, "file">, studies: RootedStudy[], answers: import("../storage/store_contract.js").NamedIn["named"], copy: Directory, signedIn: boolean }} DirectoryReading */
 /**
  * @param {DirectoryReading} reading
  * @returns {Promise<Directory>}
@@ -115,16 +105,16 @@ const fileIn = (remote, answer) => (answer?.status === 200 ? remote.namedEntries
 export async function refreshed({ remote, studies, answers, copy, signedIn }) {
   const out = { ...copy };
   await Promise.all(studies.map(async (s, k) => {
-    const id = fileIn(remote, answers[k]);
+    const found = answers[k];
     /** @param {unknown} e */
     const unread = (e) => console.warn(`study ${s.id}: its settings file was not read for the study list:`, e);
     /** @type {StudyValues | null} */
     let values = null;
-    if (id === undefined) {
-      if (!/** @type {(number | undefined)[]} */ ([403, 404]).includes(answers[k]?.status)) unread(new Error(`its root could not be listed (${answers[k]?.status ?? "no answer"})`));
-    } else if (id === null) values = {};
+    if (!Array.isArray(found)) {
+      if (found.kind !== "missing" && !(found.kind === "denied" && found.why === "view")) unread(found.error);
+    } else if (!found.some((f) => !f.folder)) values = {};
     else {
-      values = await remote.file(id, SETTINGS).settle("directory.settings", {
+      values = await remote.file(/** @type {{ id: string }} */ (found.find((f) => !f.folder)).id, SETTINGS).settle("directory.settings", {
         ok: (o) => { try { return valuesOf(JSON.parse(new TextDecoder().decode(o.value.bytes))); } catch (e) { unread(e); return null; } },
         missing: () => /** @type {StudyValues | null} */ (null),
         denied: () => null,

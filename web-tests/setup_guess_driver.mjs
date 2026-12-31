@@ -24,7 +24,7 @@ const panel = (page) => look(page, () => {
 });
 const opened = async (said) => {
   studyFile(said);
-  const page = await open(true, { setup: true, study: { channels: [], files: { from: ["drive"], accept: ".tif" } } });
+  const page = await open(true, { setup: true, study: { channels: [], files: { from: ["store"], accept: ".tif" } } });
   await aspect(page, "view_defaults"); await idle(page);
   return page;
 };
@@ -51,6 +51,7 @@ await check(study().kept?.other === "key" && study().spacing?.um === 1 && typeof
 await check(p.offered === "view-words" && p.words.join() === "CD31,488,IGG,555", "the words the images' series names share are offered as channel names, an animal's own left out", p);
 await check(p.zShown && p.z === "1", "with stacks, the z-distance shows", p);
 await check(p.blocks.join("|") === "1,Red,Description,1,|1,Green,Description,1,", "each channel has a block of its own: its control, the name typed in it and its colour's name offered, then its description", p.blocks);
+await check(await look(page, () => { const f = document.querySelector("#view-found"); return f.checkVisibility() && f.textContent; }) === "Found in the images just now:", "what the images said is headed as found just now, not a setting kept");
 await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2." && p.differ === "1 image differs", "the pixel size the images share, and a link saying how many differ", p);
 await shot(page, shots, "after", "#image-view");
 

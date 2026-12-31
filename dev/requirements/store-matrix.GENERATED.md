@@ -7,7 +7,7 @@ tests' claims (`req/checks/store-matrix`); never edited by hand.
 
 | Held | deleted | trashed | renamed | edited | unshared | token-expired | signed-out | offline | throttled |
 |---|---|---|---|---|---|---|---|---|---|
-| **id** | read missing; write missing; each ok | read missing; write missing silent S9: approved; download silent S8: unsupported; each ok; bare ok | read ok; write ok | ok | read missing; write denied; made silent S11: unsupported; each ok | absorbed | read ok; write denied | unknown | read ok; download unknown; write ok |
+| **id** | read missing; write missing; each ok | read missing; write missing silent S9: approved; download silent S8: unsupported; each ok; bare ok; past ok | read ok; write ok | ok | read missing; write denied; made silent S11: unsupported; each ok | absorbed | read ok; write denied; past denied | unknown | read ok; download unknown; write ok |
 | **copy** | missing | missing | changed silent S6: approved | read ok; write (refuse: changed, reapply: ok, rebuild: ok, override: ok); screen silent S4: unsupported | read denied; write denied; made silent S11: unsupported | absorbed | denied | unknown | ok |
 | **verdict** | read n/a; write missing | read n/a; write missing | n/a | n/a | read silent S1: unsupported; write denied | absorbed | read ok; write denied; gate denied | unknown | ok |
 | **listing** | read missing; write missing; each ok | read silent S10: unsupported; write missing silent S9: approved; each ok; bare ok | silent S3: unsupported | silent S2: requirement | read missing; write missing; each ok | absorbed | absorbed | unknown | ok |
@@ -109,9 +109,9 @@ Silent cases, each with the owner's decision:
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/study_directory_driver.mjs |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/study_directory_driver.mjs |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | denied |  | cannot arise |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | unknown | listing x offline, id x offline | web-tests/image_dialog_driver.mjs |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | missing |  | cannot arise |
-| `images.models` | `web/shell/image_dialog.js` | batched (read) | listing, id | denied |  | cannot arise |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | unknown | listing x offline, id x offline | web-tests/image_dialog_driver.mjs |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | missing |  | cannot arise |
+| `images.models` | `web/shell/image_dialog.js` | namedIn (read) | listing, id | denied |  | cannot arise |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | missing | id x deleted, id x unshared | web-tests/image_dialog_driver.mjs |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | unknown(offline) | id x offline | web-tests/image_dialog_driver.mjs |
 | `images.open` | `web/shell/image_dialog.js` | image (read) | id | unknown(throttled) | id x throttled | web-tests/drive_throttle_driver.mjs |
@@ -121,12 +121,12 @@ Silent cases, each with the owner's decision:
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | changed | copy x renamed | web-tests/image_study_data_driver.mjs |
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | unknown | copy x offline | web-tests/image_study_data_driver.mjs |
 | `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | ok(edited) | copy x edited | web-tests/image_study_data_driver.mjs |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | missing |  | cannot arise |
-| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | denied |  | cannot arise |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | missing |  | cannot arise |
-| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | denied |  | cannot arise |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | missing |  | cannot arise |
+| `members.readable` | `web/shell/members.js` | readable (read) | listing, id, sign-in | denied |  | cannot arise |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | missing |  | cannot arise |
+| `menu.directory` | `web/shell/study_menu.js` | namedIn (read) | listing, id, sign-in | denied |  | cannot arise |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | unknown | verdict x offline | web-tests/study_directory_driver.mjs |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | missing |  | cannot arise |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | denied |  | cannot arise |

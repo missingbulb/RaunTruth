@@ -12,11 +12,11 @@ import { modelName, repeated } from "../formats/image_names.js";
 /** @import { Columns } from "./truth_actions.js" */
 /** @import { ImageMarks, Marks } from "./lock.js" */
 /** @import { Pending } from "../storage/outcomes.js" */
-/** @import { ReadOutcome } from "../storage/drive.js" */
+/** @import { ReadOutcome } from "../storage/store_contract.js" */
 
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
-/** @typedef {{id: string, sha256Checksum?: string | null}} Written */
+/** @typedef {{id: string, sha?: string | null}} Written */
 /** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {onEdited: import("../formats/save_policy.js").SavePolicy, keepForever?: boolean}): Pending<ReadOutcome<Written>>}} ModelWriter */
 /** @typedef {{name: string, [key: string]: unknown}} NamedImage */
 /** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
@@ -127,7 +127,7 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
   }
   const onEdited = over ? override("the person was shown the other model and chose to save over it") : refuse({ history: known });
   const r = there ? await writer.replace(there.id, file, { onEdited, keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
-  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null };
+  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha ?? null };
 }
 
 // A batch run's document written as the image's model in its folder where it has none, or over the one there where over is set

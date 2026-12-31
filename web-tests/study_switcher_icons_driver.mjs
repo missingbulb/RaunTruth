@@ -17,7 +17,7 @@ try {
   w.driveHolds(() => slow.hold());
   const page = await w.device().signedInAs(ada).opens("teststudy", { until: "none" });
   await slow.asked;
-  await page.waitForFunction(() => document.querySelector(".net-call.on")?.dataset.server === "store");
+  await page.waitForFunction(() => document.querySelector(".net-call.on")?.dataset.server === "drive");
   // from here on, each row of the switcher and each icon in it as the page drew it, and every row taken away; each frame,
   // the rows whose own icon has shown and those that showed the generic one after it
   await page.evaluate(() => {

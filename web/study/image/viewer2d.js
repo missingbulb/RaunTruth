@@ -547,7 +547,11 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
       else { armed = false; sc.classList.remove("measuring"); }
       draw();
     }
-    return { draw, reset: () => set(false), get armed() { return armed; }, take(/** @type {(() => void) | null} */ fn) { set(false); takenBy = fn; } };
+    // the ruler as it stands, and one put back as it stood, for the same image opened again; none is null
+    const held = () => (btn.getAttribute("aria-pressed") === "true" && !takenBy ? { armed, from, to } : null);
+    /** @param {NonNullable<ReturnType<typeof held>>} was */
+    const back = (was) => { set(true); ({ armed, from, to } = was); sc.classList.toggle("measuring", armed); draw(); };
+    return { draw, held, back, reset: () => set(false), get armed() { return armed; }, take(/** @type {(() => void) | null} */ fn) { set(false); takenBy = fn; } };
   })();
   // the zoom buttons zoom this view, or the view that took them over (zoomWith)
   let /** @type {((factor: number) => void) | null} */ zoomer = null;
@@ -588,6 +592,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     /** @param {Node[]} els */
     rowsAfter(els) { added = els; rows(); }, rowsWith(/** @type {RowsWith | null} */ fn) { withRow = fn; rows(); }, zoomWith(/** @type {((factor: number) => void) | null} */ fn) { zoomer = fn; if (!fn && st.img) $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%"; },
     // the Ruler button taken over by another view (fn() on each press) or given back (null), this view's ruler gone
+    rulerHeld: () => ruler.held(), rulerBack: (/** @type {Parameters<typeof ruler.back>[0]} */ was) => ruler.back(was),
     rulerWith: (/** @type {(() => void) | null} */ fn) => ruler.take(fn),
     // the shapes the tagger has decided, cut out of the image while they tag; and whether they tag now, from the shell
     /** @param {boolean} on */

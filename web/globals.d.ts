@@ -9,11 +9,13 @@ import type { SetupForTests } from "./study-management/setup.js";
 // the page's settings that belong to where the site is deployed, which config.js sets and the build writes
 interface SiteConfig {
   readonly google: {
-    // reads files and folders shared as "Anyone with the link"; empty, Load from Google Drive is off
+    // reads files and folders shared by link; empty, Load from Google Drive is off
     readonly apiKey: string;
     // the Google client that signs users in; empty, there is no sign-in
     readonly clientId: string;
   };
+  // the Dropbox app a person connects their Dropbox to; empty, or in a config of before, Dropbox is off
+  readonly dropbox?: { readonly appKey: string };
 }
 
 // the File System Access pickers' options, as far as the page passes them

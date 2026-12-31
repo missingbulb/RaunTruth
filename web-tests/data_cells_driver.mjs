@@ -75,7 +75,7 @@ async function changedAt(pred, act, change) {
 // the open's first load, the study folders' names held and the network cut under them: each folder goes by no name of its own
 const names = held();
 drive.hold = (call) => (call.batched && call.fields === "name" ? (drive.hold = () => names.hold(), names.hold()) : null);
-const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["drive"], accept: ".png,.tif" } } });
+const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["store"], accept: ".png,.tif" } } });
 await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
   await page.context().setOffline(true, { cutting: true });
@@ -123,24 +123,13 @@ await expecting(NETWORK_GONE, () => covering(page, "data.access", "verdict", "of
 await online();
 // a load that writes the index, which the cells after it change
 await addNext();
-await check(/written now/.test(await page.evaluate(() => document.querySelector("#images-count").dataset.help)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
+await check(/written now/.test(await page.evaluate(() => document.querySelector("#data-index").textContent)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
 await expecting(NETWORK_GONE, () => covering(page, "data.index", "copy", "offline", async () => {
   const index = root.study().index_file;
   await cutAt((c) => c.kind === "write" && c.id === index, addHeld);
   await check(/not written/.test(await indexLine()), "offline as the index is written: the Study index line says it was not", await indexLine());
 }), { maybe: true });
 await online();
-await covering(page, "data.index", "copy", "renamed", async () => {
-  await changedAt(afterOne((c) => c.kind === "list" && c.parent === added?.id, (c) => c.kind === "list" && c.parent === ROOT), addHeld, () => w.renameFile(settings, "renamed.json"));
-  await check(/not written: .*under its name/.test(await indexLine()), "the study's file renamed in Drive as the index is written: the Study index line says it is not there under its name", await indexLine());
-});
-w.renameFile(settings, SETTINGS);
-await covering(page, "data.index", "copy", "trashed", async () => {
-  w.trashFile(indexRecord());
-  await addNext();
-  await check(/not written/.test(await indexLine()), "the index file put in Drive's bin: the Study index line says it was not written", await indexLine());
-});
-w.restoreFile(indexRecord());
 // what each image's record and entry in the index file hold now
 const pictured = (name) => w.driveFiles().find((f) => f.name === name);
 const indexed = (name) => { const doc = JSON.parse(indexRecord().bytes.toString()), id = pictured(name).id; return { own: doc.tags?.images?.[id] ?? {}, entry: doc.images.find((i) => i.id === id) }; };
@@ -148,6 +137,24 @@ await covering(page, "data.index", "copy", "edited", async () => {
   await changedAt((c) => c.kind === "list" && c.parent === added?.id, addHeld, () => root.annotatedElsewhere(pictured("t1.tif"), { tags: ["theirs-index"] }));
   return () => indexed("t1.tif").own.tags?.includes("theirs-index") && indexed("t1.tif").entry.tags.includes("theirs-index") && JSON.parse(indexRecord().bytes.toString()).folders.some((f) => f.id === added.id);
 });
+await covering(page, "data.index", "copy", "trashed", async () => {
+  w.trashFile(indexRecord());
+  await addNext();
+  await check(/not written/.test(await indexLine()), "the index file put in Drive's bin: the Study index line says it was not written", await indexLine());
+});
+w.restoreFile(indexRecord());
+// that folder taken off by two at once, the other renaming the study's file too: the save made again on theirs finds nothing to
+// change, and reads the study's folder before it says so
+await covering(page, "data.index", "copy", "renamed", async () => {
+  const index = indexRecord(), remove = `[data-panel="sources"] li[data-id="${added.id}"] button[aria-label="Remove from study"]`;
+  await changedAt((c) => c.kind === "write" && c.id === index.id, () => unsettled(page).click(remove), () => {
+    const doc = JSON.parse(index.bytes.toString());
+    w.rewriteFile(index, JSON.stringify({ ...doc, folders: doc.folders.filter((f) => f.id !== added.id) }));
+    w.renameFile(settings, "renamed.json");
+  });
+  await check(/not written: .*under its name/.test(await indexLine()), "the study's file renamed in Drive as the index is written: the Study index line says it is not there under its name", await indexLine());
+});
+w.renameFile(settings, SETTINGS);
 
 // ---------- Image View Defaults: Guess values from images ----------
 await aspect(page, "view_defaults");
@@ -253,7 +260,7 @@ await expecting(SAYS, () => covering(page, "data.relist", "listing", "deleted", 
 }), { maybe: true });
 w.restoreFile(t1);
 await expecting(SAYS, () => covering(page, "data.previews-create", "id", "deleted", async () => {
-  await changedAt((c) => c.kind === "download" && c.id === t1Image.id, pressHeld(t1), () => w.removeFile(t1.record));
+  await changedAt(upload, pressHeld(t1), () => w.removeFile(t1.record));
   await check((await folderSays(t1)).err, "the folder deleted in Drive as its previews are made: the folder says they were not saved", await folderSays(t1));
 }), { maybe: true });
 w.restoreFile(t1);

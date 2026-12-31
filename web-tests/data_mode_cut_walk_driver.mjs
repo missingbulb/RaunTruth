@@ -18,7 +18,7 @@ const first = root.folder("F001");
 for (let k = 2; k <= 197; k++) root.folder(`F${String(k).padStart(3, "0")}`);
 first.folder("deep").holds(image.png("deep.png", { width: 8, height: 8, seed: 1 }));
 
-const page = await open(true, { setup: true, study: { files: { from: ["drive"], accept: ".vsi,.png" } } });
+const page = await open(true, { setup: true, study: { files: { from: ["store"], accept: ".vsi,.png" } } });
 const said = await orMissed(until(page, () => /^Study index/.test(document.querySelector("#data-index").textContent)
   && document.querySelector("#data-index").textContent, null, { timeout: STEP * 2 }));
 const indexWrites = w.driveWrites().filter(([, name]) => /^(rauntruth-study\.json|RaunTruth-images\.json)$/i.test(name));

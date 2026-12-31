@@ -5,7 +5,7 @@
   leaking Drive back out.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
-- **Mechanism:** a declared line check over web/ and studies' web/, every file but web/storage/drive.js,
+- **Mechanism:** a declared line check over web/ and studies' web/, every file but web/storage/systems/drive.js,
   web/shell/account.js, web/shell/welcome.js and web/config.js; browser keys and cache paths named before the
   rule pass as a constant alone on its line, sign-in words and the Chrome brand pass by name.
 - **Rejected:** forbidding only Google hosts, which would let Drive's words, ids and link shapes
@@ -19,7 +19,7 @@
   web/shell/account.js may.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
-- **Mechanism:** the same line check, its exemptions narrowed to web/storage/drive.js and web/shell/account.js
+- **Mechanism:** the same line check, its exemptions narrowed to web/storage/systems/drive.js and web/shell/account.js
   (web/shell/welcome.js and the sign-in phrases no longer pass).
 - **Landed:** missingbulb/NoRFinder#804
 
@@ -69,3 +69,19 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-30 · scope-changed · Drive's and the settings' new files join the ones left out
+- **Reason:** drive.js and account.js were split, the settings and Drive's permissions getting files
+  of their own.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the path exclusion in the check's file scope.
+
+## 2026-12-30 · scope-changed · Google Drive's files are under web/storage/systems/
+- **Reason:** Drive is one of several storage systems now.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the same line check.
+
+## 2026-12-31 · scope-changed · Microsoft OneDrive is not Google's Drive
+- **Reason:** a tip the owner asked for names OneDrive, which the pattern read as Drive.
+- **Actor:** @missingbulb (owner) asked for the tip; the session narrowed the pattern.
+- **Mechanism:** the same line check.

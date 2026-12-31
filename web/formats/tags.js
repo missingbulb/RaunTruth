@@ -3,6 +3,8 @@
 // joined by hyphens or colons ("damaged-slide", "group:sick"), a colon no different from a hyphen.
 "use strict";
 
+// the most characters a tag's field takes; a longer tag of before stays as it is
+export const TAG_LENGTH = 40;
 const TAG = /^[a-z0-9]+([-:][a-z0-9]+)*$/;
 
 /** @typedef {{ name: string, tags?: string[] }} TaggedImage */

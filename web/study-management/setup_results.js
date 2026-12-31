@@ -130,7 +130,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     // the keyboard on the button waits on the section's heading while the button is held, never sent elsewhere on the page
     const had = document.activeElement === button;
     if (had) head.focus({ preventScroll: true });
-    busy = true; say(""); draw();
+    busy = true; say("Reading the locked models…"); draw();
     try {
       const got = await calls.during("store", "the locked models", read);
       if (mine !== epoch) return;

@@ -14,7 +14,7 @@ import { lookSetOf } from "../formats/looks.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
-/** @import { store } from "../storage/storage.js" */
+/** @import { Store } from "../storage/storage.js" */
 /** @import { studyPlace, Truth, AreasBy } from "../storage/study_root.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 /** @import { DeclaredLook, LookSet } from "../formats/looks.js" */
@@ -84,14 +84,14 @@ export const stageFrom = (manifest, file) => (!manifest?.root ? manifest?.stage 
 // reach, so not asked. onSettings(id, doc): told of what the file itself says as it is read, null where the root holds none. The settings the file holds are put on the manifest too, as the account last read them while the store is out
 // of reach.
 /**
- * @param {{ manifest: ShownStudy | null, remote: Pick<typeof store, "ready">, signIn: Account, place: StudyPlace, offline: () => boolean, fresh?: boolean, onSettings?: (id: string, doc: unknown) => void }} reading
+ * @param {{ manifest: ShownStudy | null, remote: Pick<Store, "ready" | "connection">, signIn: Account, reader: { signedIn(): boolean, token(): string | null }, place: StudyPlace, offline: () => boolean, fresh?: boolean, onSettings?: (id: string, doc: unknown) => void }} reading
  * @returns {Promise<Stage | null>}
  */
-export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
+export async function readStage({ manifest, remote, signIn, reader, place, offline, fresh = false, onSettings = () => {} }) {
   if (!manifest?.root) return stageFrom(manifest, null);
   const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
-  if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
+  if (remote.ready && (reader.signedIn() ? reader.token() : !remote.connection) && place.root() && !offline()) {
     try {
       file = await place.settings({ fresh, fallback: settingsOf(manifest) });
       if (file) onSettings(manifest.id, file.doc);

@@ -53,7 +53,7 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, origin), tagger = w.tagger(id);
   // the field opened from the study's Drive as a PNG, walked in 2 × 2 areas
   const page = await w.device().signedInAs(tagger).countsDrawing()
-    .withStudy(id, { files: { from: ["drive"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } }).opens(id);
+    .withStudy(id, { files: { from: ["store"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } }).opens(id);
   await openFromDrive(page, image.greyPng("field.png", { width: W, height: H, value }), { in: w.studyFolder(id).study().folders[0] });
   await page.waitForFunction(() => $("#run")?.disabled === false || !!$("#annotate-scratch")?.checkVisibility());
   await fromScratch(page, "#run");

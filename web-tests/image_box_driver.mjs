@@ -110,6 +110,8 @@ await zoomIn();
 const mm = await box("#minimap"), strip = await box("#gt-strip");
 await mustHold(mm && mm.x >= strip.x - 0.5 && mm.x + mm.w <= strip.x + strip.w + 0.5, "it takes the tasks' width, no wider", [mm, strip]);
 await shot("minimap", "#gt-strip");
+const outline = await look(page, () => { const c = getComputedStyle(document.querySelector("#minimap .mm-areas button.now")); return parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth); });
+await mustHold(outline <= 0, "the outline of the area on show stays inside its tile, whole at the map's edge", outline);
 
 // each of the walk's areas is a button on it: a click picks that area
 const c = await box("#minimap canvas");
@@ -220,6 +222,9 @@ await mustHold(roomy && roomy.value >= 0.4 * roomy.list, "a long name leaves the
 await mustHold(/^3: Ch1, Nuclei/.test(channelsLine), "the image's properties say what the file calls each channel", channelsLine);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
+// the eye that shows a channel: a mask on it would cut off its focus ring
+const eye = await look(page, () => { const b = document.querySelector("#channels input.eye-check"); return { own: getComputedStyle(b).maskImage, drawn: getComputedStyle(b, "::before").maskImage }; });
+await mustHold(eye.own === "none" && eye.drawn !== "none", "the eye of a channel is drawn on a part of its own, its focus ring whole", eye);
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
 const shared = await look(page, async () => {
   const { channelRows } = await import(new URL("formats/channel_rows.js", document.baseURI).href);
