@@ -1258,7 +1258,9 @@ nobody has decided: what the page does there is not a requirement yet.
   having opened it (the Welcome on arrival). The keyboard then goes to the control in its place (the
   redrawn one), else to the nearest one still there (the next control of its box or dialog, of the box
   around that, out to the page's first), never to the page's body. A click on nothing that takes the
-  keyboard leaves it on the body, and the page keeps it there. Tests: `web-tests/test_dialog_focus_page.py`,
+  keyboard leaves it on the body, and the page keeps it there. Log Out on the "Sign-in expired" overlay, which reloads
+  the page (`req/shell/account/sign-in-again`), leaves it on the avatar menu's button.
+  Tests: `web-tests/test_dialog_focus_page.py`,
   `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
   </details>
 
@@ -6775,13 +6777,16 @@ nobody has decided: what the page does there is not a requirement yet.
   commit, and checks nothing when none comes within 30 minutes. A run with nothing to ship checks what the site serves. Each study with a Drive root has its Drive
   dialog list its folder, opens an image drawn from it at random (set by the owner on 2026-12-31, in place of the first
   one) and runs its Run step to a result, with nothing said in the console. The image is named in the log, and a second
-  attempt opens the same one, so a broken image is not cleared by drawing another.
+  attempt opens the same one, so a broken image is not cleared by drawing another. The studies are checked in an order
+  drawn each run, so what Google refuses late in a run does not fall on the same study every night, and each attempt's
+  whole log (the page's console, its errors, every request and its answer) is kept with the run, passed or failed, less
+  any key or token (both set by the owner on 2026-12-31).
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
-  failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is
+  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is
   unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
-  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn_image.py`,
+  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn.py`,
   `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 

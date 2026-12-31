@@ -5,15 +5,17 @@
 // A study whose attempt fails is tried once more, on the same image, and fails only when both do. An attempt that met Google refusing for
 // load, or a CDN failing, is inconclusive, never a failure; one whose folder anonymous visitors cannot see, unchecked.
 // Exits 1 when a study fails or the site cannot be read.
-// The image drawn is said by name and id; STUDY=ID opens that one again.
+// The studies are checked in an order drawn each run. OUTDIR gets each attempt's whole log (page_log.mjs) and its last
+// screenshot, whatever came of it. The image drawn is said by name and id; STUDY=ID opens that one again.
 //   node dev/tools/live-site/check_site.mjs SITE OUTDIR [STUDY[=ID] ...]
 import fs from "node:fs";
 import path from "node:path";
 import { pw } from "../../../web-tests/playwright.mjs";
 import { check, mustHold } from "../../../web-tests/checks.mjs";
 import { orMissed } from "../../../web-tests/page_until.mjs";
-import { drawnImage } from "./drawn_image.mjs";
+import { drawnImage, shuffled } from "./drawn.mjs";
 import { writesToGoogle } from "./google_writes.mjs";
+import { keyless, pageLog } from "./page_log.mjs";
 
 const [site, out, ...asked] = process.argv.slice(2);
 const only = asked.map((a) => a.split("=")[0]), images = new Map(asked.map((a) => a.split("=")).filter(([, id]) => id));
@@ -23,17 +25,16 @@ const said = (line) => { if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(
 
 const served = await fetch(app + "studies.json").then((r) => r.ok ? r.json() : { status: r.status }, (e) => ({ error: e.message }));
 mustHold(Array.isArray(served), "the site's studies are read", served);
-const studies = served.filter((s) => s.root && (!only.length || only.includes(s.id)));
+const studies = shuffled(served.filter((s) => s.root && (!only.length || only.includes(s.id))));
 mustHold(studies.length, "the site lists a study with a Drive root", served.map((s) => s.id));
 
-// an address as the log says it, less the site's Google key
-const keyless = (said) => said.replace(/([?&]key=)[^&\s]+/g, "$1…");
 const LOAD = /^https:\/\/([a-z0-9-]+\.)?(googleapis\.com|cdn\.jsdelivr\.net)\//;
 const browser = await pw.chromium.launch();
 
 async function attempt(study, n) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const page = await ctx.newPage();
+  const log = pageLog(page, path.join(out, `${study.id}-${n}.log`));
   const a = { said: [], writes: 0, load: [] };
   await ctx.route(/static\.cloudflareinsights\.com/, (r) => r.abort());
   await ctx.route(/googleapis\.com/, (r) => writesToGoogle(r.request().method(), r.request().url(), r.request().postData()) ? (a.writes++, r.abort()) : r.continue());
@@ -77,8 +78,10 @@ async function attempt(study, n) {
   ];
   const started = Date.now();
   for (const [name, go] of steps) {
+    log.say(`step: ${name}`);
     try { await go(); } catch (e) { a.failed = { step: name, why: String(e.message).split("\n")[0], status: await status() }; break; }
   }
+  log.say(a.failed ? `gave up: ${JSON.stringify(a.failed)}` : "a result reached");
   a.seconds = Math.round((Date.now() - started) / 1000);
   a.hidden = /cannot see/.test(await status());
   await page.screenshot({ path: path.join(out, `${study.id}-${n}.png`) }).catch(() => {});
@@ -102,8 +105,6 @@ for (const study of studies) {
   const last = tries.at(-1);
   const what = { image: last.image, failed: last.failed, said: last.said.slice(0, 5), writes: last.writes, load: last.load.slice(0, 5) };
   check(verdict !== "fails", `${study.id} ${verdict}, on ${last.image || "no image"}, in ${tries.map((t) => t.seconds + " s").join(" then ")}`, what);
-  // a check that holds says nothing of what was seen, and an inconclusive study's reason is wanted in the log
-  if (!["passed", "fails"].includes(verdict)) console.log(`${study.id}: ${JSON.stringify(what)}`);
   said(`- ${study.id}: ${verdict}, on ${last.image || "no image"}` + (verdict === "passed" ? "" : " " + JSON.stringify(what)));
 }
 fs.writeFileSync(path.join(out, "verdicts.json"), JSON.stringify(Object.fromEntries(studies.map((s, i) => [s.id, verdicts[i]])), null, 1));
