@@ -4,9 +4,10 @@
 // command prints is what a person at the screen has: what is on it and what can be done, by number, never the page's
 // ids. A step is said before it is taken and judged after it: act refuses without --expect, and the next act refuses
 // until saw has said how the last one went.
-//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--character hurried] [--person "..."] [--goal "..."] [--steps 25] [--plant style:CSS]
+//   node web-tests/explore/session.mjs start --world annotator [--out DIR] [--persona user] [--character hurried] [--person "..."] [--goal "..."] [--steps 25] [--slips SEED] [--plant style:CSS]
 //       boots the world and prints the first look and DIR/page, the command a persona drives the session with; after
-//       --steps actions on the page it takes no more:
+//       --steps actions on the page it takes no more. --slips has the person press now and then what they took for the thing they
+//       meant (slips.mjs), said to them only as they end:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page zoom N                                 the part of the last screenshot round N, at two device pixels to a CSS pixel
 //   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]...] [--file png] [--confirm]
@@ -43,6 +44,7 @@ import { keptOn } from "../world.mjs";
 import { kindOf, leavesTheApp } from "./actions.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { screenCast } from "./screen_cast.mjs";
+import { mistakable, slips } from "./slips.mjs";
 
 const ME = fileURLToPath(import.meta.url), HERE = path.dirname(ME);
 const VERDICTS = ["yes", "partly", "no"], DONE = ["yes", "no", "unsure"];
@@ -268,6 +270,7 @@ async function serve(flags) {
     started: new Date().toISOString(), steps: [], notes: [] };
   let page, cdp, drive = null, google = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
   const numbers = new Map(), limit = flags.steps === undefined ? Infinity : Number(flags.steps);
+  const slipping = flags.slips === undefined ? null : slips(Number(flags.slips));
   let taken = 0;
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
@@ -411,14 +414,15 @@ async function serve(flags) {
   const refuse = (text) => ({ code: 2, text: "Refused: " + text });
   const control = (n) => shown?.numbered.find((x) => x.n === Number(n));
 
-  async function step(action, did, expect) {
+  // meant: what the person takes themselves to have done, where they slipped
+  async function step(action, did, expect, meant = null) {
     if (!expect || !String(expect).trim()) return refuse("say what you expect to happen first, with --expect \"...\"; then the action is taken.");
-    if (awaiting) return refuse(`first say how the last action went: saw --as-expected yes|partly|no "<what happened>" (the last action: ${awaiting.did}; you expected: ${awaiting.expectation}).`);
+    if (awaiting) return refuse(`first say how the last action went: saw --as-expected yes|partly|no "<what happened>" (the last action: ${awaiting.meant ?? awaiting.did}; you expected: ${awaiting.expectation}).`);
     const onPage = action.event !== "ownDrive";
     if (onPage && taken >= limit) return refuse(`that was the last of your ${limit} actions: say how it went if you have not, then end.`);
     await ready;
     if (onPage) taken++;
-    current = { i: log.steps.length, did, expectation: String(expect).trim(), before: shown ? { shot: shown.shot, numbered: shown.marked, listing: shown.text } : null, action, verdict: null, notes: [] };
+    current = { i: log.steps.length, did, ...(meant ? { meant } : {}), expectation: String(expect).trim(), before: shown ? { shot: shown.shot, numbered: shown.marked, listing: shown.text } : null, action, verdict: null, notes: [] };
     log.steps.push(current);
     awaiting = current;
     const finished = new Promise((ok) => { stepDone = ok; });
@@ -427,7 +431,7 @@ async function serve(flags) {
     await finished;
     const after = await see({ marks: false });
     if (sheetMade && !(await sheetMade)) current.happened.sheet = null;
-    const h = current.happened, lines = [`Done: ${did}.${onPage && limit < Infinity ? ` Action ${taken} of ${limit}.` : ""}`];
+    const h = current.happened, lines = [`${slipping ? "What you meant to do" : "Done"}: ${meant ?? did}.${onPage && limit < Infinity ? ` Action ${taken} of ${limit}.` : ""}`];
     if (h.error) lines.push("The page did not take it: what you aimed at did not answer (it may be covered, gone or not usable).");
     lines.push(`The page was still again after ${h.ms} ms.` + (h.frames > 1 ? ` The screen went on changing for about ${h.changedFor} ms: its ${h.frames} frames, in order, are in ${h.sheet || "(no picture could be made)"}`
       : " Nothing on the screen changed that a frame caught."));
@@ -509,7 +513,9 @@ async function serve(flags) {
       if (kinds[0] === "select") {
         const c = x.d.choices.find((o) => o.label === flags.choose);
         if (!c) return refuse(`that is a list: choose one of its choices with --choose "...": ${x.d.choices.map((o) => `"${o.label}"`).join(", ")}`);
-        return step({ ...base, kind: "select", value: c.value }, `chose "${c.label}" in ${called(x.d)}`, flags.expect);
+        const k = x.d.choices.indexOf(c), chose = (o) => `chose "${o.label}" in ${called(x.d)}`;
+        const slip = flags.expect && !awaiting ? slipping?.instead([x.d.choices[k - 1], x.d.choices[k + 1]].filter(Boolean)) : null;
+        return step({ ...base, kind: "select", value: (slip ?? c).value }, chose(slip ?? c), flags.expect, slip && chose(c));
       }
       if (kinds[0] === "canvas") {
         const at = point(flags.at ?? "0.5,0.5"), places = (flags.to ?? []).map(point), to = places.at(-1), through = places.slice(0, -1);
@@ -517,7 +523,12 @@ async function serve(flags) {
         return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}), ...(through.length ? { through } : {}) }, (to ? `dragged on the picture from ${at}${through.map((p) => ` through ${p}`).join("")} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
       }
       if (kinds[0] === "file") return step({ ...base, kind: "file" }, `gave ${called(x.d)} ${SAMPLES[base.file]}`, flags.expect);
-      return step({ ...base, kind: "click" }, `pressed ${called(x.d)}${holding}`, flags.expect);
+      // only a press that will be taken can slip
+      const others = shown.numbered.filter((o) => !o.c.helped && kindOf(o.c)[0] === "click"), pressed = (d) => `pressed ${called(d)}${holding}`;
+      const slip = flags.expect && !awaiting && taken < limit ? slipping?.instead(mistakable(x.d, others.map((o) => o.d))) : null;
+      if (!slip) return step({ ...base, kind: "click" }, pressed(x.d), flags.expect);
+      const at = others.find((o) => o.d === slip);
+      return step({ ...base, key: at.c.key, text: at.c.text, kind: "click" }, pressed(slip), flags.expect, pressed(x.d));
     },
     async type({ flags, words }) {
       const x = control(words[0]);
@@ -589,7 +600,7 @@ async function serve(flags) {
       const md = [`# Session: ${log.persona || "a persona"} in ${log.world}`, "", ...(log.person ? [`Who: ${log.person}`, ""] : []), ...(log.goal ? [`Goal: ${log.goal}`, ""] : []),
         `${log.steps.length} steps; ${mismatches.length} went otherwise than expected; ${log.steps.filter((s) => !s.verdict).length} left unjudged; the walk's own checks found ${run.findings.length} thing(s) ([summary.md](summary.md)).`, ""];
       for (const s of log.steps) {
-        md.push(`## ${s.i + 1}. ${s.did}`, "", `- expected: ${s.expectation}`, `- as expected: ${s.verdict ? `**${s.verdict.asExpected}**: ${s.verdict.words}` : "never said"}`,
+        md.push(`## ${s.i + 1}. ${s.did}`, "", ...(s.meant ? [`- **a slip**: they meant to have ${s.meant}, and were not told`] : []), `- expected: ${s.expectation}`, `- as expected: ${s.verdict ? `**${s.verdict.asExpected}**: ${s.verdict.words}` : "never said"}`,
           `- took ${s.happened.ms} ms; ${s.happened.frames > 1 ? `the screen changed for ${s.happened.changedFor} ms` : "no change a frame caught"}; motion: ${s.happened.motions || "none"}${s.happened.sheet ? `; [frames](${path.relative(out, s.happened.sheet)})` : ""}`,
           `- before: ${s.before ? `[screenshot](${path.relative(out, s.before.shot)})` : "not looked at"}; after: [screenshot](${path.relative(out, s.after.shot)})`);
         for (const n of s.notes) md.push(`- note: ${n.words}`);
@@ -604,7 +615,8 @@ async function serve(flags) {
         ...log.beyondTheScreen.map((l) => `- step ${l.step}: ${l.word}`), "");
       if (log.notes.length) md.push("## Notes", "", ...log.notes.map((n) => `- after step ${n.after + 1}: ${n.words}`), "");
       fs.writeFileSync(path.join(out, "session.md"), md.filter((l) => l !== null).join("\n"));
-      return { code: 0, text: `Session ended: ${log.steps.length} steps, ${mismatches.length} otherwise than expected.\n${path.join(out, "session.md")}\n${path.join(out, "session.json")}`, close: true };
+      const slipped = log.steps.filter((s) => s.meant).map((s) => `At action ${s.i + 1} your hand slipped: you ${s.did}, meaning to have ${s.meant}.\n`).join("");
+      return { code: 0, text: `Session ended: ${log.steps.length} steps, ${mismatches.length} otherwise than expected.\n${slipped}${path.join(out, "session.md")}\n${path.join(out, "session.json")}`, close: true };
     },
   };
 
@@ -662,7 +674,8 @@ async function start(flags) {
   const out = path.resolve(flags.out || path.join(os.tmpdir(), "explore", `session-${world.name}-${Date.now().toString(36)}`));
   fs.mkdirSync(out, { recursive: true });
   const logFile = fs.openSync(path.join(out, "server.log"), "a");
-  const pass = ["persona", "character", "person", "goal", "steps"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
+  if (flags.slips !== undefined && !/^\d+$/.test(flags.slips)) { console.error("--slips takes a seed, a whole number."); process.exit(2); }
+  const pass = ["persona", "character", "person", "goal", "steps", "slips"].flatMap((k) => (flags[k] ? [`--${k}`, flags[k]] : []));
   const child = spawn(process.execPath, [ME, "serve", "--world", worldFile(flags.world || "visitor"), "--out", out, ...pass, ...(flags.plant || []).flatMap((p) => ["--plant", p])],
     { detached: true, stdio: ["ignore", logFile, logFile, "ipc"] });
   const told = await new Promise((ok) => { child.once("message", ok); child.once("exit", (code) => ok({ failed: `the session's process ended (${code}); see ${path.join(out, "server.log")}` })); });

@@ -26,7 +26,7 @@ import { CONNECTION } from "../base/connection.js";
 
 /**
  * The sign-in the layer keeps its answers per (account.js)
- * @typedef {StoreSignIn & { email?(): string | null }} LayerSignIn
+ * @typedef {StoreSignIn} LayerSignIn
  */
 /**
  * What the page tells the layer of this device
@@ -59,7 +59,7 @@ export function layer(remote) {
   let signIn = null, whose = /** @type {string | true | null | undefined} */ (undefined);
   // bumped by every write: a read that began before it is not kept, as it may not have seen it
   let writes = 0;
-  const who = () => (signIn?.signedIn() ? signIn.email?.() || true : null);
+  const who = () => (signIn?.signedIn() ? signIn.whose?.() || true : null);
   const forget = () => { kept.clear(); holds.clear(); writes++; };
   const current = () => { const w = who(); if (w !== whose) { whose = w; forget(); } };
   globalThis.addEventListener?.(CONNECTION, (e) => { if (/** @type {CustomEvent<{ online: boolean }>} */ (e).detail.online) forget(); });
@@ -133,8 +133,8 @@ export function layer(remote) {
     names: (/** @type {readonly string[]} */ ids) => once(key("names", ...ids), () => remote.names(ids), { fresh, ids: () => ids }),
     checksum: (/** @type {string} */ id) => once(key("checksum", id), () => remote.checksum(id), { fresh }),
     canWrite: (/** @type {readonly string[]} */ ids) => once(key("canWrite", ...ids), () => remote.canWrite(ids), { fresh, ids: () => ids }),
-    publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id), { fresh }),
-    permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id), { fresh }),
+    publicly: (/** @type {string} */ id) => once(key("publicly", id), () => remote.publicly(id, { fresh }), { fresh }),
+    permissions: (/** @type {string} */ id) => once(key("permissions", id), () => remote.permissions(id, { fresh }), { fresh }),
     // what a file held before, which no one asks but a save checking what came between, so none of it is kept
     revisions: (/** @type {string} */ id) => remote.revisions(id),
     revision: (/** @type {string} */ id, /** @type {string} */ revision) => remote.revision(id, revision),

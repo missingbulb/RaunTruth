@@ -93,7 +93,7 @@ export const look = (page) => page.evaluate(() => {
   vars.stage = html.dataset.stage ?? null;
   vars.annotating = html.hasAttribute("data-annotating");
   vars.managing = html.dataset.mode === "data";
-  try { vars.signedIn = !!JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "null")?.user; } catch { /* unreadable record: the var unread */ }
+  try { vars.signedIn = Object.keys(localStorage).some((k) => /^rauntruth-\w+-sign-in$/.test(k) && !!JSON.parse(localStorage.getItem(k) || "null")?.user); } catch { /* unreadable record: the var unread */ }
   vars.online = !html.classList.contains("offline");
   const view = document.querySelector("#view");
   if (view?.dataset.view) vars.view = view.dataset.view;

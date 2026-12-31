@@ -1,5 +1,5 @@
 // Dropbox, as the page tests' fake of it: its servers and its sign-in window, answering as its documents say they do
-// (dev/requirements/storage-systems-design.md, sections 4 and 12), one for a browser's every context. It holds folders and
+// (docs.dropboxapi.com), one for a browser's every context. It holds folders and
 // files as the Drive fake does, so that world.mjs says both alike (foldersOn), and what it answers of them is Dropbox's own:
 // an item is reached by a path in the asker's own Dropbox, by its id, or by a path under a shared link.
 // Only the routes the site is approved to ask are answered (ROUTES); any other is turned away as one Dropbox does not have.
@@ -32,7 +32,7 @@ export const WINDOW = "https://www.dropbox.com/oauth2/authorize";
 const TOKEN = "https://api.dropboxapi.com/oauth2/token";
 // a token's life, in seconds, as the authorization guide's examples have it
 const LIVES = 14400;
-export const SCOPES = "account_info.read files.metadata.read files.content.read files.content.write sharing.read";
+export const SCOPES = "account_info.read files.metadata.read files.content.read files.content.write sharing.read sharing.write";
 // the routes the site may ask: each one's host, the permission it takes, and what kind of request it is
 const ROUTES = {
   "users/get_current_account": ["api", "account_info.read", "account"],
@@ -47,6 +47,7 @@ const ROUTES = {
   "sharing/get_shared_link_metadata": ["api", "sharing.read", "sharing"],
   "sharing/get_shared_link_file": ["content", "sharing.read", "download"],
   "sharing/list_folder_members": ["api", "sharing.read", "sharing"],
+  "sharing/modify_shared_link_settings": ["api", "sharing.write", "write"],
 };
 // the headers a page on another site may read of an answer, as Dropbox names them
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST",
@@ -187,6 +188,16 @@ export function dropboxAnswers(dropbox) {
       ...(r ? { "content-range": `bytes ${r[1]}-${+r[1] + body.length - 1}/${f.bytes.length}` } : {}) }, contentType: "application/octet-stream", body };
   };
 
+  // what a link says of the item it opens, and whom it lets in
+  function linkTold(at, url, email) {
+    const f = at.item, own = dropbox.top(f).owner === email;
+    // what it says of a file is less than files/get_metadata does: no sum of its contents
+    const { path_display, sharing_info, content_hash, is_downloadable, ...told } = meta(f, email, { link: true });
+    if (!dropbox.linkTellsId) delete told.id;
+    return json(200, { ...told, url, ...(own ? { path_lower: pathOf(f).toLowerCase() } : {}),
+      link_permissions: { can_revoke: own, effective_audience: { ".tag": at.open ? "public" : "members" }, link_access_level: { ".tag": dropbox.linkEdit.has(at.root.id) ? "editor" : "viewer" }, allow_download: true } });
+  }
+
   const HANDLERS = {
     "users/get_current_account": (_, { email }) => json(200, { account_id: accountId(email), name: { display_name: email === dropbox.account.email ? dropbox.account.name : email }, email, email_verified: true, disabled: false }),
     "files/list_folder"(arg, { email }) {
@@ -225,12 +236,16 @@ export function dropboxAnswers(dropbox) {
       const at = linked(arg.url, arg.path, email);
       if (at.why) return refused(at.why);
       if (!at.item) return refused("shared_link_not_found");
-      const f = at.item, own = dropbox.top(f).owner === email;
-      // what it says of a file is less than files/get_metadata does: no sum of its contents
-      const { path_display, sharing_info, content_hash, is_downloadable, ...told } = meta(f, email, { link: true });
-      if (!dropbox.linkTellsId) delete told.id;
-      return json(200, { ...told, url: arg.url, ...(own ? { path_lower: pathOf(f).toLowerCase() } : {}),
-        link_permissions: { can_revoke: own, effective_audience: { ".tag": at.open ? "public" : "members" }, link_access_level: { ".tag": dropbox.linkEdit.has(at.root.id) ? "editor" : "viewer" }, allow_download: true } });
+      return linkTold(at, arg.url, email);
+    },
+    // only its owner changes whom a link lets in; what the link allows is not changed once it is made
+    "sharing/modify_shared_link_settings"(arg, { email }) {
+      const at = linked(arg.url, null, email), { audience, access, ...more } = arg.settings ?? {}, to = audience?.[".tag"] ?? audience;
+      if (at.why) return refused(at.why);
+      if (access || Object.keys(more).length || !["public", "no_one"].includes(to)) return refused("settings_error/invalid_settings");
+      if (accessOf(at.root, email) !== "owner") return refused("settings_error/not_authorized");
+      at.root.access = to === "public" ? "public" : "private";
+      return linkTold(linked(arg.url, null, email), arg.url, email);
     },
     "files/get_thumbnail_v2"(arg, { email }) {
       const r = arg.resource, at = r[".tag"] === "link" ? linked(r.url, r.path, email).item : reached(r.path, email)?.item;
@@ -250,7 +265,15 @@ export function dropboxAnswers(dropbox) {
     "files/upload"(arg, { email, body }) {
       const at = reached(arg.path, email), mode = typeof arg.mode === "string" ? arg.mode : arg.mode?.[".tag"] ?? "add", f = at?.item;
       if (arg.content_hash && arg.content_hash !== contentHash(body)) return refused("content_hash_mismatch");
-      if (!at || (!f && !at.into)) return refused("path/not_found");
+      if (!at) return refused("path/not_found");
+      if (!f && !at.into && arg.path.startsWith("/")) {
+        // the folders a path names that are not there yet are made on the way, as Dropbox makes them
+        const parts = arg.path.split("/").slice(1, -1);
+        let into = dropbox.files.find((g) => !g.parent && !g.trashed && g.name.toLowerCase() === parts[0]?.toLowerCase() && mounted(g, email)) ?? (parts.length ? dropbox.folder({ name: parts[0], owner: email }) : null);
+        for (const p of parts.slice(1)) into = under(into, [p]) ?? dropbox.folder({ name: p, parent: into.id });
+        at.into = into;
+      }
+      if (!f && !at.into) return refused("path/not_found");
       if (f?.folder) return refused("path/conflict/folder", { reason: { ".tag": "conflict" } });
       if (!["owner", "editor"].includes(accessOf(f ?? at.into, email))) return refused("path/no_write_permission");
       if (!f && arg.path.startsWith("id:") && !arg.path.includes("/")) return refused("path/not_found");

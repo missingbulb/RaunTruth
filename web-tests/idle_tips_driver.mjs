@@ -74,9 +74,9 @@ check(nexts.length === 1, "‹ and › stay where they are from tip to tip, what
 // a pixel each way is the browser's rounding
 const astray = pictures.filter((p) => p.off.some((x) => Math.abs(x) > 1));
 check(!astray.length, "every tip's card stands in the viewer's middle, across and down", astray.map((p) => [p.n, ...p.off]));
-// a tip teaching an act plays it; tip 16 only names the address's parts, and tip 31 has nothing to show
+// a tip teaching an act plays it; tip 16 only names the address's parts, tip 37 the places a study is kept, and tip 31 has nothing to show
 const still = pictures.filter((p) => Number(p.n) < 101 && !p.plays).map((p) => p.n).sort();
-check(still.join() === "16,31", "every tip of the page that teaches an act plays it", still);
+check(still.join() === "16,31,37", "every tip of the page that teaches an act plays it", still);
 const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
 check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);

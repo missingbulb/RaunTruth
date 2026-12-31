@@ -2,10 +2,10 @@
 // an image (req/shell/image/idle, req/shell/load/from): from the first paint, the study's file held back, the
 // viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view, tips off, holds
 // nothing; once the study's file is read, the Image box takes the study's form with Drive
-// still held; and a menu in the toolbar is greyed out whole until an image opens, and usable once one has.
+// still held; and the Model menu is not there until an analysis is under way.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_view_driver.mjs ANSWERS IMAGE.png STUDIES
-import { testWorld, check, held, look, until, orMissed } from "./world.mjs";
+import { testWorld, check, held, look, until, orMissed, fromScratch } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies });
@@ -47,22 +47,21 @@ driveAnswers.release();
 w.driveHolds(null);
 await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
 
-// the toolbar's Model menu opens with no image, its picture showing what its toggles hide (req/shell/image/model-preview)
-const menu = async () => {
-  const sum = page.locator("#model summary"), r = await sum.boundingBox();
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-  const got = await look(page, () => { const m = document.querySelector("#model"); return { open: m.open, greyed: m.getAttribute("aria-disabled") === "true" }; });
-  // closed again as it was opened
-  if (got.open) await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-  return got;
-};
-let m = await menu();
-check(m.open && !m.greyed, "with no image, the Model menu opens", m);
+// the toolbar's Model menu comes with an analysis, not before (req/shell/image/model-preview)
+const menu = () => look(page, () => document.querySelector("#model").checkVisibility());
+check(!(await menu()), "with no image, there is no Model menu");
 await page.setInputFiles("#file", image);
 check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
-m = await menu();
-check(m.open && !m.greyed, "and with an image open", m);
+check(!(await menu()), "nor with an image open and no analysis begun");
 at = await idle();
 check(!at.tools.some(Boolean), "with an image open, the Ruler and Zoom are usable", at.tools);
+await fromScratch(page, "#run", { run: false });
+check(await menu(), "an analysis started, the Model menu is there");
+await page.click("#model summary");
+await page.click("#annotate-clear");
+await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+check(!(await menu()), "the analysis unloaded, it goes, open as it was");
+await fromScratch(page, "#run", { run: false });
+check(await menu() && !(await look(page, () => document.querySelector("#model").open)), "and comes back closed");
 
 await w.end();

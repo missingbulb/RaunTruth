@@ -59,10 +59,11 @@ function control(x) {
 // the person annotates rather than views, for a control the study shows in one of the two alone, which mode(annotating)
 // follows as the mode changes; framing(on): whether the study tags areas now, the walk's frame there while it does;
 // picture: the study's view pictures, as the site serves the file, whose first is drawn at the menu's top while viewing,
-// each of its elements a toggle governs shown as the toggle is (req/shell/image/model-preview)
+// each of its elements a toggle governs shown as the toggle is (req/shell/image/model-preview); modelled(on): whether an
+// analysis is under way on the image, or a model shown on it, without which there is no menu
 /** @param {Query} $ */
 export function imageMenus($) {
-  let annotating = false, framing = false, drawn = 0;
+  let annotating = false, framing = false, modelled = false, drawn = 0;
   const frame = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > [data-frame]"));
   const preview = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > .model-preview"));
   // each element of the picture the toggles govern, shown while all of them are on, or while one is off where it is drawn
@@ -112,7 +113,15 @@ export function imageMenus($) {
       framing = !!on;
       const f = frame();
       if (f) f.hidden = !framing;
-      $("#model").hidden = ![...$("#model-pop").children].some((c) => !(/** @type {HTMLElement} */ (c)).hidden && !c.classList.contains("model-preview"));
+      const none = !modelled || ![...$("#model-pop").children].some((c) => !(/** @type {HTMLElement} */ (c)).hidden && !c.classList.contains("model-preview"));
+      if ($("#model").hidden !== none) $("#model").hidden = none;
+    },
+    /** @param {boolean} on */
+    modelled(on) {
+      if (modelled === !!on) return;
+      modelled = !!on;
+      if (!on) /** @type {HTMLDetailsElement} */ ($("#model")).open = false;
+      api.framing(framing);
     },
     clear() { drawn++; $("#model-pop").replaceChildren(); $("#model").hidden = true; /** @type {HTMLDetailsElement} */ ($("#model")).open = false; },
   };

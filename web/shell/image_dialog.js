@@ -91,7 +91,7 @@ export function standingOf(map, marks, id, sha, saved) {
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, id: string, sha: string) => Standing | null,
  *   remote: StudyStore,
- *   connects: Pick<ReturnType<typeof import("./store_connection.js").storeConnection>, "reader" | "lacking" | "connected">,
+ *   storeUser: Pick<ReturnType<typeof import("./store_sign_in.js").storeSignIn>, "user" | "lacking" | "ready">,
  *   say: () => void,
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
@@ -107,7 +107,7 @@ export function standingOf(map, marks, id, sha, saved) {
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
   const { $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
-    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning } = shell;
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, storeUser, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
@@ -380,8 +380,8 @@ export function imageDialog(shell) {
       try { [map, marks, models] = await Promise.all([truth.status(), truth.marks(), modelsOf(items, folder)]); } catch (e) { console.warn("extractions not read:", e); return; }
       if (asked !== listing) return;
       for (const f of items) {
-        if (!cards.card(f.id) || f.folder || !f.sha) continue;
-        const g = standing(map, marks, f.id, f.sha), found = models?.get(f.id);
+        if (!cards.card(f.id) || f.folder) continue;
+        const g = f.sha ? standing(map, marks, f.id, f.sha) : null, found = models?.get(f.id);
         if (g?.needed) cards.mark(f.id, { wanted: true });
         if (!found && !g?.locked && !g?.saved) continue;
         const when = found?.modified ? agoWords(Date.parse(found.modified)) : "";
@@ -416,13 +416,13 @@ export function imageDialog(shell) {
       // the kinds of file the study opens (its files.accept)
       accept: () => shell.manifest.files.accept,
       offline: () => shell.offlineCopy.offline(),
-      signedIn: () => connects.reader().signedIn(),
-      connected: () => (connects.lacking() ? connects.connected() : Promise.resolve(true)),
+      signedIn: () => storeUser.user.signedIn(),
+      connected: () => (storeUser.lacking() ? storeUser.ready() : Promise.resolve(true)),
       lastLink: () => readJSON(REMOTE_LINK, ""),
       keepLink: (/** @type {string} */ link) => writeJSON(REMOTE_LINK, link),
     });
-    // each image's thumbnail: the one saved when it was last opened here, else the study's ready-made one,
-    // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the remote store,
+    // each image's thumbnail: the one saved when it was last opened here, else the store's small picture or the study's ready-made one,
+    // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the store's files,
     // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. Progress
     // shows beside the checkbox and in the status bar.
     const thumbs = (() => {
@@ -457,14 +457,21 @@ export function imageDialog(shell) {
         frame = 0;
         for (const want = wanted(); running < AT_ONCE && want.length; ) {
           const r = /** @type {ThumbRow} */ (want.shift()), signal = ctl.signal;
-          r.asked = true; running++; asked++;
+          // the note counts what the page fetches itself, not what the store pictures
+          const told = r.f.preview ? 0 : 1;
+          r.asked = true; running++; asked += told;
           work.during(job(r, signal), "a thumbnail").catch((e) => { if (e.throttled) throttle(); })
-            .finally(() => { if (signal.aborted) return; r.done = true; running--; done++; tell(); next(); });
+            .finally(() => { if (signal.aborted) return; r.done = true; running--; done += told; tell(); next(); });
         }
         tell();
       };
       /** @type {(r: ThumbRow, signal: AbortSignal) => Promise<void>} */
       const job = async (r, signal) => {
+        if (r.f.preview) {
+          const url = await remote.picture(r.f.preview);
+          if (url && !signal.aborted) put(/** @type {Element} */ (r.row.querySelector(".pic")), url);
+          return;
+        }
         const res = await fetch(`${dir}${r.f.id}.jpg`, { signal }), b = res.ok ? await res.blob() : null;
         if (b && !signal.aborted) { bytes += b.size; made.set(r.f.id, URL.createObjectURL(b)); put(/** @type {Element} */ (r.row.querySelector(".pic")), /** @type {string} */ (made.get(r.f.id))); }
       };
@@ -499,9 +506,9 @@ export function imageDialog(shell) {
         if (e) return fromPreviews(pic, e, /** @type {Previews} */ (pv));
         const saved = made.get(f.id) ? "" : await thumbUrl(f.id);
         if (of !== epoch) { if (saved) URL.revokeObjectURL(saved); return; }
-        const url = made.get(f.id) || saved || f.preview;
+        const url = made.get(f.id) || saved;
         if (url) put(pic, url, !!saved);
-        const thumb = !url && (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id);
+        const thumb = !url && (!!f.preview || (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id));
         if (of !== epoch || !thumb) return;
         rows.push({ at, row: /** @type {HTMLElement} */ (pic.closest(".item")), f, asked: false, done: false }); later();
       };
@@ -522,13 +529,13 @@ export function imageDialog(shell) {
           const rest = Object.entries(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
           // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
           const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
-          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: connects.reader().signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: storeUser.user.signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
         } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); refused = !!/** @type {StoreError | undefined} */ (e)?.noAccess; if (!refused) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);
       if (off) return showKept();
       clear();
-      const who = refused && connects.reader().user()?.email;
+      const who = refused && storeUser.user.user()?.email;
       msg(who ? `This study's images are not shared with ${who}. Ask a study owner for access.`
         : "This study has no image index yet: a study owner builds it in Study Setup.");
     });

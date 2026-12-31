@@ -133,7 +133,7 @@ await shot(page, "5-logged-out.png");
 await deviceOf(page).close();
 
 // ---- (d) a setting changed after Google stopped taking the token, its save waiting for the user to sign back in, then Log Out:
-// the save ends quietly, the setting kept on the device (#1713)
+// the save ends quietly, the setting kept on the device as theirs for their next sign-in (#1713)
 page = await visit("");
 await page.waitForFunction(() => $("#status").textContent.startsWith("Ready"));
 await w.device().googleRefusesTokens();
@@ -147,7 +147,7 @@ await expecting(/401/, async () => {
   await page.click("#sign-out");
   await idle(page);
 });
-await check(await look(page, () => localStorage.getItem("rauntruth-theme")) === theme, "a setting whose save Log Out cut short stays on the device, with no warning");
+await check(await look(page, (theme) => Object.values(JSON.parse(localStorage.getItem("rauntruth-settings-files")).layers).some((l) => l.who && l.values["rauntruth-theme"] === theme), theme), "a setting whose save Log Out cut short stays on the device as theirs, with no warning");
 await deviceOf(page).close();
 
 // ---- (d2) Google refusing three requests of one token, two of them only once a new one is in: a refusal of the old token

@@ -8,6 +8,7 @@
 import { members, readers, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
+import { answersAnyone } from "../storage/store_facts.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML, nodeOf } from "../base/dom.js";
 import { addTips } from "../base/tips.js";
@@ -48,13 +49,12 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     /** @type {{ key: string, done: Promise<void> } | null} */ asking = null;
   /** @typedef {ReturnType<typeof rooted>[number]} Held */
   const rooted = () => systems.byStore(listed);
-  // who a store is read as: its own connection where it has one (req/shell/dropbox/connection), else the person signed in
-  const as = (/** @type {Store} */ store) => store.connection ?? signIn;
-  const readerOf = (/** @type {Store} */ store) => (store.connection ? store.connection.user()?.email : signIn.email()) ?? null;
+  // who a store is read as: the person signed in, where their account opens its files
+  const as = (/** @type {Store} */ store) => signIn.of(store.kind);
   // whether a listed study's store knows who asks
   const known = (/** @type {string} */ id) => {
     const at = systems.ofLink(listed.find((s) => s.id === id)?.root);
-    return (at ? as(systems.store(at.system)) : signIn).signedIn();
+    return at ? as(systems.store(at.system)).signedIn() : signIn.signedIn();
   };
   async function readMembers() {
     if (storeUnasked()) return;
@@ -64,9 +64,9 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     // the ids of the studies of the stores not asked, or not answering, as last given
     const lastOf = (/** @type {Held[]} */ held) => held.flatMap(({ studies }) => studies).map((s) => s.id).filter((id) => last?.includes(id));
     const unready = signed.filter((h) => !ready.includes(h));
-    if (signIn.signedIn() && !signIn.token()) void signIn.signedBackIn("the study list");
+    for (const { store } of signed) if (!as(store).token()) void as(store).signedBackIn("the study list");
     if (!ready.length) { memberIds = last; stale = unready.map(({ store }) => store); return; }
-    const key = [...ready.flatMap(({ store }) => [readerOf(store), as(store).token()]), ...listed.map((s) => s.root)].join();
+    const key = [...ready.flatMap(({ store }) => [as(store).whose(), as(store).token()]), ...listed.map((s) => s.root)].join();
     if (asking?.key !== key) {
       /** @type {Map<Held, string[] | null>} */
       const answers = new Map();
@@ -98,8 +98,8 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
   /** @type {Promise<void> | null} */
   let reading = null;
-  // whether a store's settings files may be asked for now: one with a connection of its own answers nobody unknown
-  const mayRead = (/** @type {Store} */ store) => !storeUnasked() && (as(store).signedIn() ? !!as(store).token() : !store.connection);
+  // whether a store's settings files may be asked for now: some answer nobody unknown
+  const mayRead = (/** @type {Store} */ store) => !storeUnasked() && (as(store).signedIn() ? !!as(store).token() : answersAnyone(store));
   const wanted = () => lacking(rooted().filter(({ store }) => mayRead(store)).flatMap(({ studies }) => studies), usable(kept(), known), known);
   const open = (/** @type {Held} */ { store }) => store.ready && !store.wait.on();
   /**
@@ -178,10 +178,10 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     if (as(store).signedIn()) {
       await listedReady;
       if (!memberIds) return null;
-      return memberIds.includes(m.id) ? null : `${readerOf(store)} cannot open this study: ${system.short} does not let that account read it. ${store.connection ? `Connect a ${system.short} account that can.` : "Sign out to see what is open to everyone, or sign in with an account that can."}`;
+      return memberIds.includes(m.id) ? null : `${as(store).email()} cannot open this study: ${system.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
     }
-    // a store that answers nobody unknown is asked once the person has connected to it
-    if (store.connection) return null;
+    // a store that answers nobody unknown is asked once the person has signed in with it
+    if (!answersAnyone(store)) return null;
     return store.publicly(link.id).settle("menu.open", {
       ok: (o) => (o.value === false ? "That study is not open right now." : null),
       missing: (o) => { console.warn("whether the study is open was not asked:", o.error); return null; },

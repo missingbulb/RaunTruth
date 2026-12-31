@@ -37,6 +37,7 @@
 .claudinite/local/packs/nor-finder/tests/test_typed_glyph_control.py: process
 .claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: process
 .claudinite/local/packs/nor-finder/tests/test_world_set_up.py: process
+dev/tools/live-site/test_drawn_image.py: process
 dev/tools/live-site/test_google_writes.py: process
 dev/tools/live-site/test_released.py: process
 dev/tools/test-image/test_failures_as_they_come.py: process
@@ -94,8 +95,9 @@ web-tests/test_drive_storage_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_drive_throttle_page.py: playwright-other, 0 devices, 1 page loads
 web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_dropbox_setup_saga.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_dropbox_store.py: playwright-other, 1 devices, 0 page loads
-web-tests/test_dropbox_study_saga.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_dropbox_study_saga.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_every_study_actions.py: process
 web-tests/test_every_study_algorithm.py: process
@@ -181,7 +183,9 @@ web-tests/test_saves_checked.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_saves_crossing.py: node-unit
 web-tests/test_saves_meeting.py: node-unit
 web-tests/test_settings_apart_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_settings_carried.py: node-unit
 web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_settings_question.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_setup_algorithm_page.py: playwright-other, 5 devices, 5 page loads
@@ -214,7 +218,7 @@ web-tests/test_storage_systems.py: repo-scan
 web-tests/test_store_census.py: process
 web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process
-web-tests/test_store_traffic.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_store_traffic.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_contract.py: process
 web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads
 web-tests/test_study_files_early_page.py: playwright-aaa, 1 devices, 1 page loads
@@ -229,6 +233,7 @@ web-tests/test_study_models.py: process
 web-tests/test_study_reads_order_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_remembered_reads_page.py: playwright-other, 9 devices, 3 page loads
 web-tests/test_study_request.py: python-unit
+web-tests/test_study_request_dropbox.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_request_page.py: playwright-other, 4 devices, 3 page loads
 web-tests/test_study_root.py: node-unit
 web-tests/test_study_runs.py: playwright-other, 3 devices, 5 page loads

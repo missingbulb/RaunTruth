@@ -20,7 +20,7 @@ import { put, redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
 /** @import { ImageRecord, IndexImage, StudySettings, studyPlace } from "../../storage/study_root.js" */
 /** @import { AreasChange, AreasDoc } from "../../storage/image_areas.js" */
-/** @import { Account } from "../../shell/account.js" */
+/** @import { StoreUser } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { work as Work } from "../../base/pending.js" */
@@ -40,7 +40,7 @@ import { addTips } from "../../base/tips.js";
  *   page: Pick<PageState, "get" | "set" | "watch">,
  *   remote: Pick<RemoteStore, "writer" | "owns" | "short">,
  *   place: Pick<ReturnType<typeof studyPlace>, "reader" | "root" | "settings" | "forgetIndex">,
- *   account: Account,
+ *   account: StoreUser,
  *   owner: () => boolean,
  *   tagger: () => boolean,
  *   areasBy: () => "owner" | "taggers",

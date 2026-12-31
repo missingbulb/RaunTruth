@@ -17,7 +17,7 @@ const wholes = () => w.driveCalls().filter((c) => c.kind === "download" && !c.pi
 const calls = (kind) => w.driveCalls().filter((c) => c.kind === kind);
 const panel = (page) => look(page, () => {
   const q = (s) => document.querySelector(`[data-panel=view_defaults] ${s}`), z = q("#view-zstep"), px = q("#view-pixel");
-  return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value,
+  return { rows: document.querySelectorAll("[data-panel=view_defaults] .channel").length, zShown: !!z.getClientRects().length, z: z.value, zHint: z.placeholder,
     pixel: px.getClientRects().length ? px.querySelector(".um").textContent : null, help: px.querySelector(".sizes").dataset.help, differ: px.querySelector("button")?.checkVisibility() ? px.querySelector("button").textContent : null,
     words: [...document.querySelectorAll("#view-words option")].map((o) => o.value), offered: q(".view-channel input[type=text]")?.getAttribute("list") ?? null,
     blocks: [...document.querySelectorAll("[data-panel=view_defaults] .view-channel")].map((b) => [b.querySelectorAll(".channel").length, ...[...b.querySelectorAll("input[type=text]")].map((i) => i.value || i.placeholder), b.querySelectorAll(".view-control input[type=text]").length, b.querySelector(".ch-name .help") ? "?" : ""].join()), msg: q("#view-msg").hidden ? "" : q("#view-msg").textContent };
@@ -33,7 +33,7 @@ const opened = async (said) => {
 const facts = (file) => ({ ...headFacts(new Uint8Array(fs.readFileSync(file)).buffer), id: file });
 const stated = facts(path.join(rootDir, "..", "stated.tif")), silent = facts(path.join(rootDir, "s1.tif"));
 await check(guessFrom([silent, silent, stated]).spacing === 0.4, "a z-step a stack states is taken over the guess, however many state none", stated);
-await check(guessFrom([facts(path.join(rootDir, "flat.tif"))]).spacing === null, "with no stack, no z-distance is guessed");
+await check(guessFrom([facts(path.join(rootDir, "flat.tif"))]).spacing === null && guessFrom([silent, silent]).spacing === null, "with no stack, or none stating a z-step, no z-distance is guessed");
 
 // ---------- a study that says nothing of its channels ----------
 let page = await opened({ kept: { other: "key" } });
@@ -47,9 +47,9 @@ await check(pieces().length === 4 && pieces().every((c) => c.range === "bytes=0-
   "a press reads the first 64 KB of each image, and no image whole", pieces().map((c) => c.range));
 await check(p.rows === 2 && study().channels?.map((c) => c.colour).join() === "#ff0000,#00ff00" && study().channels.every((c) => !c.name),
   "a channel for each the images hold, in their colours, unnamed as the files name none", study().channels);
-await check(study().kept?.other === "key" && study().spacing?.um === 1 && typeof study().spacing.by === "string", "the rest of the settings kept, and 1 µm guessed between slices whose files do not say", study());
+await check(study().kept?.other === "key" && !study().spacing, "the rest of the settings kept, and no z-distance written where no file says one", study());
 await check(p.offered === "view-words" && p.words.join() === "CD31,488,IGG,555", "the words the images' series names share are offered as channel names, an animal's own left out", p);
-await check(p.zShown && p.z === "1", "with stacks, the z-distance shows", p);
+await check(p.zShown && p.z === "" && p.zHint === "1", "with stacks, the z-distance shows, empty, the 1 the 3D view takes only hinted", p);
 await check(p.blocks.join("|") === "1,Red,Description,1,|1,Green,Description,1,", "each channel has a block of its own: its control, the name typed in it and its colour's name offered, then its description", p.blocks);
 await check(await look(page, () => { const f = document.querySelector("#view-found"); return f.checkVisibility() && f.textContent; }) === "Found in the images just now:", "what the images said is headed as found just now, not a setting kept");
 await check(p.pixel === "0.55" && p.help === "3 images are 0.55 µm a pixel, 1 is 0.2." && p.differ === "1 image differs", "the pixel size the images share, and a link saying how many differ", p);

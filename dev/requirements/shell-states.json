@@ -466,7 +466,9 @@
           "children": [
             {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
               "rule": [
-                {"when": {"declaresModel": [false]}, "is": "hidden"}
+                {"when": {"declaresModel": [false]}, "is": "hidden"},
+                {"when": {"makesTruth": [true]}, "is": "shown"},
+                {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/model-preview"}
               ]
             },
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",

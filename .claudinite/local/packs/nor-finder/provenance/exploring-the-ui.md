@@ -111,3 +111,12 @@
 
 ## 2026-12-30 · reworded · the held-key example is Tile's new key, t
 - **Reason:** the view keys moved from the numbers to Q, W, E, R and T.
+
+## 2026-12-31 · strengthened · a user's hand slips now and then, untold until they end
+- **Source:** the owner: a user may decide on X, do Y and expect X's outcome.
+- **Reason:** a mis-click shows whether the page says what was done and lets it be undone, which no
+  careful walk does.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the session tool slips by a seed, not the walker, who would know of a slip they
+  made.
+- **Rejected:** a bug for each slip gone unnoticed: the owner holds it as a hope, not a requirement.

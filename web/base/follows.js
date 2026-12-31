@@ -20,3 +20,7 @@ export const REMOTE_LINK = "rauntruth-drive-link";
 export const RECENT = "rauntruth-drive-recent";
 
 export const FOLLOWS = [THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR];
+// those of them that go with one account alone, never to another it is joined to: they name what is in its storage
+export const APART = [REMOTE_LINK, RECENT];
+// those the page writes by itself, which nobody chose
+export const QUIET = [TIPS, SEEN_VERSION, REMOTE_LINK, RECENT];

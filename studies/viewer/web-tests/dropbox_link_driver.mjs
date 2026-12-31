@@ -4,7 +4,7 @@
 // store's logo and open again from it, and Dropbox not connected leaves Drive's opening as they do.
 // How it works: besides a person's acts, the folder's shared link is asked of the Dropbox fake itself, which alone makes one.
 //   node studies/viewer/web-tests/dropbox_link_driver.mjs [SHOTS]
-import { testWorld, check, idle, until, look, shot, unfoldTo, image } from "../../../web-tests/world.mjs";
+import { testWorld, check, expecting, idle, until, look, shot, unfoldTo, image } from "../../../web-tests/world.mjs";
 import { dropboxIn } from "../../../web-tests/fakes/dropbox.mjs";
 import { worldOf } from "../../../web-tests/harness.mjs";
 
@@ -36,13 +36,21 @@ await page.click("#load-more");
 check(await button() === "Open from Google Drive #remote-logo", "Google Drive leads", await button());
 
 await from("dropbox");
-await until(page, () => document.querySelector("#connect-dlg").open);
-check(w.dropbox.calls().length === 0 && !(await look(page, () => $("#remote-dlg").open)), "Dropbox chosen asks to connect it first");
-await page.click("#connect-store");
-await until(page, () => document.querySelector("#remote-dlg").open);
+await until(page, () => document.querySelector("#needs-dlg").open);
+check(w.dropbox.calls().length === 0 && !(await look(page, () => $("#remote-dlg").open)), "Dropbox chosen asks to sign in with it first");
+// their Dropbox holds no settings yet, which Dropbox says as a refusal
+await expecting(/409/, async () => {
+  await page.click("#needs-sign-in");
+  await until(page, () => document.querySelector("#remote-dlg").open);
+  await idle(page);
+});
 check(/dropbox/i.test(await look(page, () => $("#viewer-link").getAttribute("aria-label"))), "then the link box asks for a Dropbox link");
 await pastes(BOX);
+check(await button() === "Open from Dropbox #dropbox-logo", "and signed in with Dropbox, Dropbox leads", await button());
 await until(page, () => !!document.querySelector("#remote-list .item"));
+const pictured = () => w.dropbox.calls().filter((c) => c.route === "files/get_thumbnail_v2").length;
+await until(page, () => !!document.querySelector("#remote-list .item .pic img"));
+check(pictured() === 1, "each photo of the folder shows Dropbox's small picture of it", pictured());
 await shot(page, shots, "list");
 await opensRow("boxed.png");
 check(true, "an image of a Dropbox folder opens by the folder's link");

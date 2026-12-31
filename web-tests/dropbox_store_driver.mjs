@@ -2,8 +2,8 @@
 // may only follow a link, a member and an owner, what a second file of one name meets, whose SHA-256 is known, how a wait is kept, and that
 // none of it asks Dropbox the same thing twice. Exits 1 on a failed check.
 //   node web-tests/dropbox_store_driver.mjs
-// How it works: no browser. The fake takes Node's fetch, and the connection is one kept in a stand-in localStorage before the page's modules are
-// imported; each case takes a visit of its own, the modules loaded anew (device_copies.mjs), as one of several accounts.
+// How it works: no browser. The fake takes Node's fetch, and the sign-in is a stand-in behaving as the page's does: told its token was refused, it waits for
+// the person's click, which a case gives; each case takes a visit of its own, the modules loaded anew (device_copies.mjs), as one of several accounts.
 import crypto from "node:crypto";
 import { dropboxUnderNode } from "./fakes/dropbox_under_node.mjs";
 import { foldersOn } from "./world.mjs";
@@ -17,10 +17,20 @@ const [OWNER, EDITOR, READER] = ["owner", "editor", "reader"].map((n) => `${n}@a
 box.account = { email: OWNER, name: "Owner" };
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+globalThis.addEventListener = () => {};
 
-// what another tab of the device keeps, told to this one
-let elsewhere = [];
-globalThis.addEventListener = (type, fn) => { if (type === "storage") elsewhere.push(fn); };
+// someone signed in with Dropbox: asks, each time the page waits for them to sign in again; again(), their click; out(), they sign out
+function person(email) {
+  let token = box.issue({ email }).access_token, waiting = [];
+  const me = {
+    asks: 0, onAsk: () => {}, signedIn: () => !!email, email: () => email, writes: () => true, token: () => token, whose: () => `dropbox:${email}`,
+    refused(t) { if (t === token) token = null; },
+    forRead: async () => token ?? (email ? new Promise((ok) => { waiting.push(ok); me.asks++; me.onAsk(); }) : null),
+    again() { token = box.issue({ email }).access_token; for (const ok of waiting.splice(0)) ok(token); },
+    out() { email = token = null; for (const ok of waiting.splice(0)) ok(null); },
+  };
+  return me;
+}
 
 const root = on.folder("Acme").public().writableBy(EDITOR), data = root.folder("Data"), deep = data.folder("Deep");
 const scan = deep.holds({ name: "scan 1é.png", bytes: Buffer.from("scan one") }), notes = root.holds({ name: "notes.json", bytes: Buffer.from('{"a":1}') });
@@ -29,13 +39,14 @@ let visits = 0;
 // a visit of the page as email: its Dropbox, and what it asked of it, since asked() was last read
 async function visit(email, { keeps = false } = {}) {
   if (!keeps) kept.clear();
-  kept.set("rauntruth-dropbox-connection", JSON.stringify({ token: box.issue({ email }).access_token, until: Date.now() + 1e7, user: { email, name: email } }));
   const { systems } = await import(new URL(`../web/storage/systems.js?device=${++visits}`, import.meta.url).href);
   const system = systems.all.find((s) => s.kind === "dropbox"), store = systems.store(system);
+  const signIn = person(email);
+  store.use(signIn);
   store.device({ offline: () => false, keeps: () => false });
   system.study({ root: link });
   let from = box.calls.length;
-  return { system, store, writer: store.writer({ signedIn: () => true, forRead: async () => null, writes: () => true, token: () => null }),
+  return { system, store, signIn, writer: store.writer(signIn),
     asked() { const all = box.calls.slice(from); from = box.calls.length; return all.map((c) => c.route); } };
 }
 const text = (f) => new TextDecoder().decode(f.bytes);
@@ -94,6 +105,21 @@ for (const [who, email, telling] of [["the owner", OWNER, true], ["a member", ED
   check(new TextDecoder().decode(await store.revision(file.id, was).orThrow()) === '{"by":3}', "what the file held then is still read");
 }
 {
+  // whom the study's link lets in (req/shell/dropbox/sharing)
+  const member = await visit(EDITOR);
+  const no = (await member.writer.unshare(id, "").answer()).peek();
+  check(no.kind === "denied" && no.why === "view" && root.record.access === "public", "someone who is not the folder's owner is refused a change of its link, which stays as it was", no);
+  const { store, signIn, writer, asked } = await visit(OWNER);
+  await store.publicly(id).orThrow(); asked();
+  await writer.share(notes.id).orThrow();
+  check(!asked().length, "a file the study's link opens is asked no link of its own");
+  // signed in before the site asked for what changing it needs
+  box.tokens.get(signIn.token()).scopes = "account_info.read files.metadata.read files.content.read sharing.read";
+  signIn.onAsk = () => queueMicrotask(() => signIn.out());
+  await writer.unshare(id, "").answer();
+  check(signIn.asks === 1 && root.record.access === "public", "a sign-in made before the site asked to change sharing is asked for again, once", signIn.asks);
+}
+{
   const { system, store } = await visit(OWNER);
   let asked = 0;
   box.retryAfter = 0; box.outage = "throttled"; box.hold = () => { if (++asked === 2) box.outage = null; return null; };
@@ -104,22 +130,20 @@ for (const [who, email, telling] of [["the owner", OWNER, true], ["a member", ED
   box.outage = null; box.retryAfter = 1;
 }
 {
-  // the connection runs out under two requests, and Dropbox refuses the second only once the person has connected again
-  elsewhere = [];
-  const { system, store } = await visit(OWNER), late = held(), KEY = "rauntruth-dropbox-connection";
-  let sent = 0, stuck = false;
+  // the token runs out under two requests, and Dropbox refuses the second only once the person has signed in again
+  const { signIn, store } = await visit(OWNER), late = held();
+  let sent = 0;
   box.revokeAll();
   box.hold = () => (++sent === 2 ? late.hold() : null);
-  const asked = new Promise((ok) => { system.connection.wanted((on) => { if (on) ok(); }); });
+  const asked = new Promise((ok) => { signIn.onAsk = ok; });
   const names = [store.name(scan.id).orThrow(), store.name(notes.id).orThrow()];
   await Promise.all([asked, late.asked]);
-  kept.set(KEY, JSON.stringify({ ...JSON.parse(kept.get(KEY)), token: box.issue({ email: OWNER }).access_token }));
-  for (const fn of elsewhere) fn({ key: KEY });
+  signIn.again();
   await names[0];
-  const askedAgain = new Promise((ok) => { system.connection.wanted((on) => { if (on) { stuck = true; ok(); } }); });
+  const askedAgain = new Promise((ok) => { signIn.onAsk = ok; });
   late.release();
   await Promise.race([names[1], askedAgain]);
-  check(!stuck && system.connection.token(), "a request refused late, on the token run out, leaves the new connection standing");
+  check(signIn.asks === 1 && signIn.token(), "a request refused late, on the token run out, leaves the new sign-in standing", signIn.asks);
   box.hold = () => null;
 }
 process.exit(process.exitCode ?? 0);

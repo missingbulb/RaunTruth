@@ -40,7 +40,8 @@ w.site.withGoogle();
 const { drive, google } = w;
 const ada = w.user("ada@acme.example").named("Ada Lovelace").pictured(origin + "/web/logo.svg");
 const settings = () => google.settings[0] || null;
-const file = () => (settings() ? JSON.parse(settings().body) : null);
+// what the settings file says each setting is, without whose it says they are
+const file = () => { const { "rauntruth-settings": _, ...said } = JSON.parse(settings()?.body ?? "null") ?? {}; return settings() ? said : null; };
 // the tips closed in the file, among them any a click on the page retired by itself (req/shell/image/tips)
 const closedTips = () => JSON.parse(file()?.["rauntruth-tips-closed"] ?? "[]");
 const seen = () => [...google.calls, ...drive.calls.map((c) => `${c.method} ${c.url}`)];
@@ -69,10 +70,11 @@ async function device(dev) {
   return { ctx, dev, page: await dev.opens("teststudy", { until: "title" }) };
 }
 // no one signed in here, a sign-in first opens the guide to Google's screens (req/shell/account/consent-guide): on through it
-const throughGuide = async (page) => { await page.waitForSelector("#guide-dlg[open]"); await page.click("#guide-go"); };
+const throughGuide = async (page) => { await page.waitForSelector("#guide-dlg[open]"); await unsettled(page).click("#guide-go"); };
 const signInVia = async (page) => {
   await page.click("#user-menu summary");
   await page.click("#sign-in");
+  await page.click("#sign-in-google");
   await throughGuide(page);
   // a sign-in that never finishes says how far it got
   await page.waitForFunction(() => !document.querySelector("#sign-out").hidden).catch(async (e) => {
@@ -81,6 +83,7 @@ const signInVia = async (page) => {
     throw new Error(`signing in never finished: ${state}; Google saw ${JSON.stringify(seen().slice(-6))}`, { cause: e });
   });
 };
+const takesThisComputers = async (page) => { await page.waitForSelector("#whose-dlg[open]"); await page.check('#whose-list [value="here"]'); await page.click("#whose-go"); };
 const local = (page, k) => page.evaluate((k) => localStorage.getItem(k), k);
 // the sign-in the page keeps on this device
 const signedIn = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")));
@@ -103,8 +106,7 @@ try {
   for (let i = 0; i < 60 && await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24"; i++) await a.page.click("#idle-tip-next");
   check(await a.page.isVisible("#idle-tip-show"), "signed out, the tip on signing in offers Show me", await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip));
   await a.page.click("#user-menu summary");
-  await a.page.waitForFunction(() => window.tokenClient);
-  check(await a.page.isVisible("#sign-in") && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign in with Google beside Manage storage");
+  check(await a.page.textContent("#sign-in") === "Sign In…" && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign In beside Manage storage");
   // req/shell/header: the avatar before the dark/light switch, and the menu's own avatar over the header's
   const head = await a.page.evaluate(() => {
     const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
@@ -114,19 +116,24 @@ try {
   });
   check(head.bar[0] < head.theme[0], "the avatar comes before the dark/light switch, which is last", head);
   check(head.row && head.menu.join() === head.bar.join() && head.inside, "the menu's top row holds the avatar beside the name, at the header avatar's place and size", head);
+  await shot(a.page, "account_signed_out");
+  check(!(await askedGoogle(a.page)), "and loads nothing from Google");
+  await a.page.click("#sign-in");
+  await a.page.waitForFunction(() => window.tokenClient);
+  check(await a.page.textContent("#sign-in-title") === "Sign In" && await a.page.isHidden("#sign-in-who"), "its dialog is where the company is chosen");
   const asked = await a.page.evaluate(() => window.tokenClient);
   const drives = asked.scope.split(" ").filter((s) => /drive/.test(s)).sort();
   check(asked.client === CLIENT && JSON.stringify(drives) === JSON.stringify(["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/drive.readonly"])
     && ["email", "profile"].every((s) => asked.scope.split(" ").includes(s)),
     "signing in asks for the user's name, email and picture, the app's own Drive folder, to read their Drive and to add files to it, no more of it", drives);
-  await shot(a.page, "account_signed_out");
   // a first sign-in's window opens where Google's script places it (Chromium alone reports it)
   const opens = [];
   if (ENGINE === "chromium") { const cdp = await a.ctx.newCDPSession(a.page); await cdp.send("Page.enable"); cdp.on("Page.windowOpen", (e) => opens.push(e)); }
-  await a.page.click("#sign-in");
+  await a.page.click("#sign-in-google");
   await throughGuide(a.page);
   await a.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
-  check(await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24", "signed in, the tip on signing in leaves the card");
+  // the card is drawn again once the page has read what they may open
+  check(await shows(a.page, () => document.querySelector("#idle-tip").dataset.tip !== "24"), "signed in, the tip on signing in leaves the card");
   if (ENGINE === "chromium") {
     const at = Object.fromEntries((opens[0]?.windowFeatures || []).map((f) => f.split("=")).map(([k, v]) => [k, Number(v)]));
     const s = await a.page.evaluate(() => ({ width: screen.width, height: screen.height }));
@@ -135,11 +142,13 @@ try {
   }
   check(await a.page.textContent("#who-name") === "Ada Lovelace" && await a.page.textContent("#who-where") === "ada@acme.example",
     "signed in, the menu names the user");
-  check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in").hidden),
-    "the avatar is the user's picture, and Sign in is gone");
+  check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in").textContent === "Switch Account…"),
+    "the avatar is the user's picture, and Sign In is now Switch Account");
   check(await a.page.evaluate(() => document.querySelector("#who-avatar .avatar").tagName === "IMG" && document.querySelector("#who-avatar .avatar").src === document.querySelector("#user-menu summary .avatar").src),
     "and the menu's avatar is the same picture");
   await shot(a.page, "account_signed_in");
+  // this computer's settings are theirs, once they say so (req/shell/account/settings-carried)
+  await takesThisComputers(a.page);
   check(await until(() => file()?.["rauntruth-theme"] === "dark"), "a first sign-in starts the user's settings file from this device's");
   check(same(settings().parents, ["appDataFolder"]), "the file is in the app's hidden folder in the user's Drive");
   check(file()["rauntruth-tips-closed"] === JSON.stringify(["recent-files", "sign-in"]) && !("rauntruth-bars-v1" in file()),
@@ -175,7 +184,7 @@ try {
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
   check(listed.theme === "light" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
     "it lists every setting that follows the user, as this device holds it, a popup never dismissed and Show thumbnails not among them", listed);
-  check(JSON.stringify(listed.groups) === JSON.stringify([["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
+  check(JSON.stringify(listed.groups) === JSON.stringify([["Your other accounts", "whose-settings"], ["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
     ["Keys on the image", "rauntruth-keys-look,rauntruth-keys-size,rauntruth-keys-clear"],
     ["A slow computer", "rauntruth-motion,rauntruth-unload-python"], ["Little disk space", "rauntruth-drive-autosave,storage"],
     ["Privacy", "Remembered from your work,Kept on this device only"], ["Tips you missed", "Popups and tips you dismissed"]]),
@@ -256,18 +265,30 @@ try {
   google.holdAccount = () => details.hold();
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
+  await b.page.click("#sign-in-google");
   await b.page.waitForSelector("#guide-dlg[open]");
   await check(await b.page.evaluate(() => { const g = document.querySelector("#guide-go"); return !!g.querySelector("svg")?.checkVisibility() && g.textContent.trim() === "Open Google's window"; }), "the button opening Google's window carries Google's logo");
-  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType }));
-  check(look.steps > 1 && !look.brief && look.marker === "decimal", "the sign-in's guide, several steps with their screenshots, stays wide and numbered", look);
-  const pointer = await b.page.evaluate(() => [...$("#guide-steps").querySelectorAll(".help")].map((h) => h.dataset.help).join(" "));
-  check(/Log & usage/.test(pointer) && /Drive only/.test(pointer), "its Drive step's (?) says where Log & usage lists what the site reads or changes in Drive (req/shell/report/drive-log)", pointer);
+  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType, places: [...$("#guide-steps").children].map((l) => [l.offsetLeft, l.offsetTop, l.offsetWidth]) }));
+  check(look.steps > 1 && !look.brief && look.marker === "none" && look.places.slice(1).every(([x, y], k) => x > look.places[k][0] && x < look.places[k][0] + look.places[k][2] && y > look.places[k][1]), "the sign-in's guide, several screens, stays wide, each screen over the one before, down and to its right", look);
+  const still = await b.page.evaluate(() => {
+    const r = document.documentElement, was = r.dataset.motion;
+    r.dataset.motion = "off";
+    const left = $("#guide-dlg").getAnimations({ subtree: true }).filter((a) => /^guide-/.test(a.animationName)).length;
+    if (was === undefined) delete r.dataset.motion; else r.dataset.motion = was;
+    return left;
+  });
+  check(still === 0, "with animations off, the guide's screens stand still", still);
+  await b.page.click("#guide-why");
+  const why = await b.page.evaluate(() => (document.querySelector("#tip").checkVisibility() ? document.querySelector("#tip").textContent : ""));
+  check(/can't sign in/.test(why) && /Log & usage/.test(why), "asked why, it says so, and where Log & usage lists what the site does in Drive (req/shell/report/drive-log)", why);
   await unsettled(b.page).click("#guide-go");
   await details.asked;
   const reading = await b.page.evaluate(() => [...shellForTests.work.doing]);
   check(reading.some((w) => /account/.test(w)), "the account's details on their way count as the page's work", reading);
   google.holdAccount = () => null; details.release();
   await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
+  // settings of somebody not signed in are kept here too: none of them are this user's
+  await b.page.waitForSelector("#whose-dlg[open]"); await b.page.click("#whose-go");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "light"), "signing in there brings the user's theme at once");
   check(await local(b.page, "rauntruth-tips-closed") === JSON.stringify(["recent-files"]), "and the tips they closed elsewhere");
   check(await b.page.evaluate(() => document.documentElement.dataset.motion === "off" && !document.querySelector("#motion").checked),
