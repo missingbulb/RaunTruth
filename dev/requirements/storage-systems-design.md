@@ -51,8 +51,8 @@ unverified is marked there and where it is used.
     allowed answer and a missing one is not (section 2.6).
 11. **Three honest gaps on Dropbox** (section 4.9): nobody reads a Dropbox study without connecting a Dropbox
     account; Dropbox never gives the SHA-256 the page keys images by, so an image has no identity until its
-    bytes have been read once; and the page cannot fix link sharing there for the owner, it can only say what to
-    change.
+    bytes have been read once; and the page can fix only the study's own link there, not lower one that may edit
+    (question 14).
 
 ## 1. Where the code stands
 
@@ -479,8 +479,8 @@ Sources are in section 12. "SDK" is the unpacked `dropbox` package, version 10.6
 - Scopes, each from the SDK's route table (`lib/routes.js`): `account_info.read` (`users/get_current_account`:
   the account's email), `files.metadata.read` (`list_folder`, `get_metadata`), `files.content.read` (`download`,
   `get_thumbnail_v2`), `files.content.write` (`upload`, `create_folder_v2`, `delete_v2`), `sharing.read`
-  (`get_shared_link_metadata`, `get_shared_link_file`, `list_folder_members`). `sharing.write` only if the owner
-  wants the Fix button there (question 9.14).
+  (`get_shared_link_metadata`, `get_shared_link_file`, `list_folder_members`). `sharing.write` for the
+  Fix button (question 9.14).
 - Dropbox has nothing like Drive's `drive.file`: a token with `files.content.write` may change any file the
   account can. `can.grantPerFile` is false, so there is no picker, no Allow, no `unpermitted` and no
   `not-picked` on Dropbox. The page's own rule (change only what it made) cannot lean on the store there: see
@@ -619,7 +619,7 @@ the file's SHA-256, not even for a small file. What follows, by section 2.5:
 |---|---|---|
 | A signed-out visitor reads a Public or Review study | Nobody reads without a Dropbox connection | shows the study's card and "Connect Dropbox to open it" |
 | Every image has its SHA-256 from the listing | None, until its bytes were read once | lists the image without address, marks or model tag until then |
-| The page fixes link sharing on a Fix press | Possible by API (`sharing.write`), not proposed | says what to change and opens Dropbox, as its "ask" corrections do today |
+| The page fixes link sharing on a Fix press | The same, for the study's one link; a link that may edit cannot be lowered | fixes the root's link (built in #1903), and says to change an edit link in Dropbox |
 | Drive refuses a change to a file the page did not make | Dropbox does not | goes by the file's name (4.6) |
 | A replaced model is kept for good | Kept as long as the account's plan keeps versions | says so in Dropbox's words |
 | One request asks about many studies or folders | One request each | sends a few at a time |
@@ -889,7 +889,7 @@ sign-in, and one system's failure leaving the other's studies listed.
 | No reading without a connection | `study_menu.js:77`, `shell.js:467`, `study_stage.js:94`, `load_box.js:179`, `offline.js:172` | `anonymous`, and "connect to open" where `remote.ready` is asked |
 | No per-file grant | `status_line.js`, `truth_tagger.js`, `data_mode.js`, `setup.js:95`, `shell.js:344` | `can.grantPerFile` and the system's words |
 | The throttle wait is its own | `throttle.js`, `status_line.js`, `image_dialog.js`, `index.html:244` | `facts` (2.6), a clock per allowance |
-| The page cannot fix sharing | `setup_sharing.js`, `study_root.js:376`, `study_request.js:183` | `can.fixSharing`: "ask" in place of "share" |
+| Only the root's link can be fixed | `setup_sharing.js`, `study_root.js:376`, `study_request.js:183` | `can.fixSharing`: "ask" in place of "share" |
 | A second connection waiting | `sign_in_again.js`, `account.js` | the overlay takes a list |
 | "You" differ by system | `setup_sharing.js:241`, the roles kept under the sign-in | `connection.who()`, `connection.learned` |
 | Ids of any shape | anything that builds a selector, a key or a URL from an id | Dropbox's ids |
@@ -1037,8 +1037,9 @@ Each is its own question. Ordered by what blocks first.
 13. **"Ours" on Dropbox** (4.6). Decided by the owner on 2026-12-30: no such constraint. "By default, we only
     change files that we want to change." What is left is a file someone put there by hand under one of the page's
     own names, which a save would replace; Dropbox keeps its past versions.
-14. **The Fix button on Dropbox** (needs `sharing.write`): recommendation: no; the page says what to change and
-    opens Dropbox.
+14. **The Fix button on Dropbox** (needs `sharing.write`). Approved by the owner on 2026-12-31, against the
+    recommendation here, and built in #1903 with `sharing/modify_shared_link_settings`. A link that may edit is still
+    changed in Dropbox itself, which lets nobody lower it.
 15. **Saves that refuse to overwrite a newer file, by `rev`** (4.5). Decided by the owner on 2026-12-30: use the
     refusal, "but the storage system API should help consumer code to ignore the difference between the storage
     systems". The storage layer meets the refusal, so the page saves alike on both.
@@ -1100,12 +1101,7 @@ where it shows; hover help unless it reports a refusal)
 
 ## 11. How Microsoft and OneDrive fit
 
-Not designed here. The shape allows it without change: a `web/shell/identity/microsoft.js` meeting the identity
-contract; a `web/storage/systems/onedrive.js` whose `connection` is `{ via: "microsoft", scopes }` with a
-settings file beside the Microsoft identity if settings are to live there for people who sign in with it. What it will force, to be
-decided then: one person with two identities (which settings win), the welcome popup offering two sign-ins, and
-whether a storage system may ride on either of two identities. The account today holds one identity; the
-contract in 3.1 does not assume there is only one provider, only one signed in at a time.
+Designed in `microsoft-onedrive-design.md`, beside this file.
 
 ## 12. Verified, inferred, unverified
 
