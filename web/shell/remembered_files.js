@@ -4,10 +4,10 @@
 // the listing, the settings file or the model's lookup names, and the storage layer answers one asked for already from that
 // read: a file read by a kept id is used only where it is the one they name, so nothing read on a guess is ever drawn.
 "use strict";
-/** @import { Account } from "./account.js" */
+/** @import { StoreUser } from "./account.js" */
 
 /**
- * by: the account's email; root: the study's root they are under
+ * by: the account's key (account.js); root: the study's root they are under
  * @typedef {{ by: string, root: string, settings: string | null, index: string | null, models: Record<string, string> }} KeptFiles
  */
 
@@ -17,32 +17,32 @@ const MODELS = 20;
 const nameOf = (study) => "files:" + study;
 
 // the ids kept for the study under root, null where none are, or they are another account's or another root's
-/** @param {Account} signIn @param {string} study @param {string} root @returns {KeptFiles | null} */
+/** @param {StoreUser} signIn @param {string} study @param {string} root @returns {KeptFiles | null} */
 function keptFor(signIn, study, root) {
   const k = /** @type {KeptFiles | null} */ (signIn.learned(nameOf(study)));
-  return k && signIn.email() && k.by === signIn.email() && k.root === root ? k : null;
+  return k && signIn.whose() && k.by === signIn.whose() && k.root === root ? k : null;
 }
 // whether this account opened the study under root before on this device, its ids kept
-/** @param {Account} signIn @param {string} study @param {string} root */
+/** @param {StoreUser} signIn @param {string} study @param {string} root */
 export const keepsFiles = (signIn, study, root) => !!keptFor(signIn, study, root);
-/** @param {Account} signIn @param {string} study @param {KeptFiles} now */
+/** @param {StoreUser} signIn @param {string} study @param {KeptFiles} now */
 function keep(signIn, study, now) {
   if (JSON.stringify(signIn.learned(nameOf(study))) !== JSON.stringify(now)) signIn.learn(nameOf(study), now);
 }
 
 // the ids the study's settings were read from: s the settings read, {root, file, indexFile}
-/** @param {Account} signIn @param {string} study @param {{ root: string, file: string | null, indexFile: string | null }} s */
+/** @param {StoreUser} signIn @param {string} study @param {{ root: string, file: string | null, indexFile: string | null }} s */
 export function keepFiles(signIn, study, s) {
-  const by = signIn.email();
+  const by = signIn.whose();
   if (!by) return;
   keep(signIn, study, { by, root: s.root, settings: s.file, index: s.indexFile, models: keptFor(signIn, study, s.root)?.models ?? {} });
 }
 
 // the id of the common model loaded for the image of SHA-256 sha
-/** @param {Account} signIn @param {string} study @param {string} sha @param {string} id */
+/** @param {StoreUser} signIn @param {string} study @param {string} sha @param {string} id */
 export function keepModel(signIn, study, sha, id) {
   const was = /** @type {KeptFiles | null} */ (signIn.learned(nameOf(study)));
-  if (!was || !signIn.email() || was.by !== signIn.email()) return;
+  if (!was || !signIn.whose() || was.by !== signIn.whose()) return;
   const models = Object.entries(was.models).filter(([s]) => s !== sha).slice(-(MODELS - 1));
   keep(signIn, study, { ...was, models: Object.fromEntries([...models, [sha, id]]) });
 }
@@ -50,7 +50,7 @@ export function keepModel(signIn, study, sha, id) {
 // The files read by the ids kept for the study under root, each with read(id), a failure no more than a guess that missed:
 // its settings and index files, and with model, the start of the SHA-256 of an image whose model the address asks for, that
 // model
-/** @param {{ signIn: Account, study: string, root: string, model?: string | null, read: (id: string) => Promise<unknown> }} asked @returns {Promise<void>} */
+/** @param {{ signIn: StoreUser, study: string, root: string, model?: string | null, read: (id: string) => Promise<unknown> }} asked @returns {Promise<void>} */
 export async function readKept({ signIn, study, root, model = null, read }) {
   const k = keptFor(signIn, study, root);
   if (!k) return;

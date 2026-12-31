@@ -1,5 +1,5 @@
 // Dropbox, as the page tests' fake of it: its servers and its sign-in window, answering as its documents say they do
-// (dev/requirements/storage-systems-design.md, sections 4 and 12), one for a browser's every context. It holds folders and
+// (docs.dropboxapi.com), one for a browser's every context. It holds folders and
 // files as the Drive fake does, so that world.mjs says both alike (foldersOn), and what it answers of them is Dropbox's own:
 // an item is reached by a path in the asker's own Dropbox, by its id, or by a path under a shared link.
 // Only the routes the site is approved to ask are answered (ROUTES); any other is turned away as one Dropbox does not have.
@@ -265,7 +265,15 @@ export function dropboxAnswers(dropbox) {
     "files/upload"(arg, { email, body }) {
       const at = reached(arg.path, email), mode = typeof arg.mode === "string" ? arg.mode : arg.mode?.[".tag"] ?? "add", f = at?.item;
       if (arg.content_hash && arg.content_hash !== contentHash(body)) return refused("content_hash_mismatch");
-      if (!at || (!f && !at.into)) return refused("path/not_found");
+      if (!at) return refused("path/not_found");
+      if (!f && !at.into && arg.path.startsWith("/")) {
+        // the folders a path names that are not there yet are made on the way, as Dropbox makes them
+        const parts = arg.path.split("/").slice(1, -1);
+        let into = dropbox.files.find((g) => !g.parent && !g.trashed && g.name.toLowerCase() === parts[0]?.toLowerCase() && mounted(g, email)) ?? (parts.length ? dropbox.folder({ name: parts[0], owner: email }) : null);
+        for (const p of parts.slice(1)) into = under(into, [p]) ?? dropbox.folder({ name: p, parent: into.id });
+        at.into = into;
+      }
+      if (!f && !at.into) return refused("path/not_found");
       if (f?.folder) return refused("path/conflict/folder", { reason: { ".tag": "conflict" } });
       if (!["owner", "editor"].includes(accessOf(f ?? at.into, email))) return refused("path/no_write_permission");
       if (!f && arg.path.startsWith("id:") && !arg.path.includes("/")) return refused("path/not_found");

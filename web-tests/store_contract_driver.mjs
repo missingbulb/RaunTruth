@@ -24,29 +24,26 @@ const OWNER = "owner@acme.example", OTHER = "other@acme.example", HOLDER = "hold
 // how long an operation may take to answer, in ms: one that has not by then never ends
 const ANSWERS_WITHIN = 2000;
 
-// the browser's storage, where the store keeps the wait a throttled request begins, and the connection of a system that has its own; and
-// the window's events, by which a page hears what another tab keeps there
+// the browser's storage, where the store keeps the wait a throttled request begins; and the window's events
 const kept = new Map(), events = new EventTarget();
 globalThis.localStorage = /** @type {Storage} */ (/** @type {unknown} */ ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }));
 globalThis.addEventListener = (...a) => events.addEventListener(...a);
 globalThis.removeEventListener = (...a) => events.removeEventListener(...a);
 
 // each storage system's fake, which takes Node's fetch: the files (drive), what a test's sign-in of it is (signIn), the id the page holds a
-// folder by (idOf), and its own connection, where it has one, asked for anew as a person's click would (connects, disconnects)
-const CONNECTION = "rauntruth-dropbox-connection";
+// folder by (idOf)
 const FAKES = {
   drive: () => ({ ...driveUnderNode({ apiKey: "stand-in-key" }), idOf: (f) => f.id }),
   dropbox() {
     const drive = dropboxUnderNode();
     drive.account = { email: HOLDER, name: "Holder" }; drive.retryAfter = 300;
-    const connects = (value) => { if (value) kept.set(CONNECTION, value); else kept.delete(CONNECTION); events.dispatchEvent(Object.assign(new Event("storage"), { key: CONNECTION })); };
-    return { drive, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).replace("&dl=0", "")), disconnects: () => connects(null),
-      signIn: { revokeAll: () => drive.revokeAll(), signedIn({ email }) { const { access_token: token } = drive.issue({ email }); connects(JSON.stringify({ token, until: Date.now() + 1e7, user: { email, name: email } })); return { token }; } } };
+    return { drive, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).replace("&dl=0", "")),
+      signIn: { revokeAll: () => drive.revokeAll(), signedIn: ({ email }) => ({ token: drive.issue({ email }).access_token }) } };
   },
 };
 const [kind] = process.argv.slice(2);
 if (!FAKES[kind]) throw new Error(`no fake to play the storage system "${kind}" on: ${Object.keys(FAKES)} have one`);
-const { drive, signIn, idOf, disconnects = () => {} } = FAKES[kind]();
+const { drive, signIn, idOf } = FAKES[kind]();
 const { systems } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
 const store = systems.store(systems.all.find((s) => s.kind === kind));
 const on = foldersOn(drive);
@@ -64,13 +61,11 @@ const account = (() => {
       return token;
     },
     again() { out = false; stale = false; token = signIn.signedIn({ email: OWNER }).token; },
-    signedOutElsewhere() { out = true; signIn.revokeAll(); disconnects(); },
+    signedOutElsewhere() { out = true; signIn.revokeAll(); },
   };
 })();
 account.again();
 store.use(account);
-// a connection run out is asked for again, which the person's click then does
-systems.all.find((s) => s.kind === kind).connection?.wanted((wanted) => { if (wanted) queueMicrotask(() => account.again()); });
 let offline = false;
 store.device({ offline: () => offline, keeps: () => false });
 const writer = store.writer(account);

@@ -16,7 +16,7 @@ import { truthReader } from "../../shell/truth_reader.js";
 /** @import { StoreSource } from "../../storage/store_contract.js" */
 /** @import { Store } from "../../storage/storage.js" */
 /** @import { studyPlace } from "../../storage/study_root.js" */
-/** @import { Account } from "../../shell/account.js" */
+/** @import { StoreUser } from "../../shell/account.js" */
 /** @typedef {StoreSource | {kind: "local", id?: undefined, folder?: undefined}} SeenSource */
 /** @typedef {{name: string, sha256: string, source: SeenSource | null}} TaggedImage */
 /** @typedef {"write" | "view" | "unpermitted" | "unset" | "none" | "offline" | "failed" | "signedout" | "nosave" | "unanswered"} Access */
@@ -47,7 +47,7 @@ export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be s
 // waits for the user to sign back in (req/shell/account/sign-in-again), undefined where the store did not answer
 /**
  * @param {object} deps
- * @param {Account} deps.account
+ * @param {StoreUser} deps.account
  * @param {Store} deps.remote
  * @param {ReturnType<typeof studyPlace>} deps.place
  * @param {() => TaggedImage | null} deps.image

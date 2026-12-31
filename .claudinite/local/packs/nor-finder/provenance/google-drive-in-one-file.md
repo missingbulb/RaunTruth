@@ -85,3 +85,9 @@
 - **Reason:** a tip the owner asked for names OneDrive, which the pattern read as Drive.
 - **Actor:** @missingbulb (owner) asked for the tip; the session narrowed the pattern.
 - **Mechanism:** the same line check.
+
+## 2026-12-31 · scope-changed · Google's sign-in left account.js for a file of its own
+- **Reason:** account.js serves every company now, so it may no longer name Google; the settings
+  question names each account's company.
+- **Actor:** @missingbulb (owner) approved Dropbox as its own sign-in.
+- **Mechanism:** the same line check.

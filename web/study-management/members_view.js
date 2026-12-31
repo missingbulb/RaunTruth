@@ -21,17 +21,17 @@ import { truthReader } from "../shell/truth_reader.js";
  *   remote: StudyStore,
  *   readJSON: DialogShell["readJSON"],
  *   writeJSON: DialogShell["writeJSON"],
- *   connects: DialogShell["connects"],
+ *   storeUser: DialogShell["storeUser"],
  *   manifest: () => StudyManifest | null,
  *   offline: () => boolean,
  * }} setup
  */
-export function membersView({ $, remote, readJSON, writeJSON, connects, manifest, offline }) {
+export function membersView({ $, remote, readJSON, writeJSON, storeUser, manifest, offline }) {
   const place = studyPlace(remote, manifest);
   const keeping = imageKeeping({ st: { W: 0, H: 0, pictured: null }, diskBar: () => {}, view: null, get manifest() { return manifest(); } });
   // what opens an image, which a dialog that opens nothing never calls
   const opensNothing = () => { throw new Error("As members see it opens no image"); };
-  const dialog = imageDialog({ $, remote, readJSON, writeJSON, connects, place, sizeText, agoTag, agoWords, RECENT,
+  const dialog = imageDialog({ $, remote, readJSON, writeJSON, storeUser, place, sizeText, agoTag, agoWords, RECENT,
     idOf: keeping.idOf, thumbUrl: keeping.thumbUrl, keptIds: keeping.keptIds, turning: keeping.turning,
     recentHere: (list) => list.filter((r) => r.study === manifest()?.id),
     truth: truthReader(place),

@@ -40,7 +40,9 @@ your browser's storage on this device:</p>
     while you were signed in until you sign out;</li>
   <li>in Chrome and Edge, for each file you open from your computer in the Image Viewer, its name and the
     browser's reference to it, so the recent list opens it again, never a copy of the file;</li>
-  <li>your settings, such as the theme, the tips you closed and the last Google Drive or Dropbox link you pasted in the Image Viewer;</li>
+  <li>your settings, such as the theme, the tips you closed and the last Google Drive or Dropbox link you pasted in the Image Viewer; for
+    each account you signed in with here, the settings it changed, with its email address, so they are yours again when you sign back
+    in, and which of the accounts you said are the same person's. Settings, in the avatar menu, forgets any of them;</li>
   <li>your work on each image, such as your selections and corrections, and, when you press Save Draft or Save while annotating, your draft of that image: each correction in order, with the time you made it, and what the algorithm proposed, and, while the study's folder cannot be reached or your sign-in has run out, the annotation you saved, which waits here for your next click online to send it; and which images you saved an annotation of, so Load study images can mark them, and each recent image's lock and marks as last read from its study's folder, so the image selector shows them at once;</li>
   <li>a log of what you do on each page, such as the buttons you clicked and the kinds of edits you made, the errors the
     page met, in full with where in its code they happened, and a count of how often you used each thing, never what you
@@ -55,10 +57,9 @@ your browser's storage on this device:</p>
     its stage and its settings (its name, description, article, channels and ground-truth settings) as its settings file
     said them, so the page shows them while Drive cannot be reached; and the Google Drive ids of its settings and index
     files and of the common models you last loaded there, so the study opens sooner next time;</li>
-  <li>when you are signed in, your name, email address and picture, and Google's sign-in token for
-    about an hour (see below);</li>
-  <li>when you connect Dropbox, your name and email address there and Dropbox's token, until you disconnect it; the checksums
-    of the images you opened from Dropbox, and where those you opened by a Dropbox link are.</li>
+  <li>when you are signed in, your name, email address and picture, and the sign-in token Google
+    gives for about an hour, or Dropbox for about four (see below);</li>
+  <li>the checksums of the images you opened from Dropbox, and where those you opened by a Dropbox link are.</li>
 </ul>
 <p>The avatar menu's Manage storage lists all of it, with sizes, and deletes any of it. None of it is
 sent to us.</p>
@@ -122,6 +123,9 @@ permission for the site to:</p>
     that it can add files for you to a study's folders, as below, and change or remove only the files it added, and
     the files someone else in the study added through the site that you pick for it in Google's picker.</li>
 </ul>
+<p>If you tell the site that another account is yours too (Settings, or the question asked when you first sign in with it), each account's
+settings file holds the settings and the email address of the others, in whichever of Google Drive and Dropbox it is kept. Removing the
+account in Settings takes them apart again.</p>
 <p>Google has not yet verified the site for reading your Drive, so its sign-in window warns that the app is
 unverified; continuing past the warning signs you in as above.</p>
 <p>If Google Drive lets you add files to a study's Extractions folder, you may save annotations there; if it lets you
@@ -166,33 +170,35 @@ Log &amp; usage, in the avatar menu, lists every file and folder the site read o
   <li><b>Shared:</b> your email address is in the annotation files you save, which anyone with the Extractions folder's link can read, with the time of each correction, and,
     for a study's owner, in the study file their visit writes, which anyone with its link can read.
     In a study kept in Dropbox those files are in its Dropbox folder, so your email address goes there with them.
+    If you join your Google account's settings to a Dropbox account of yours, your email address and those settings go there with them.
     Otherwise Google user data goes only between your browser and Google, never to
     us or to any third party. It is not used for advertising, sold, or used to train any model.</li>
 </ul>
 <p>rauntruth.com's use and transfer of information received from Google APIs adheres to the
 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
 including the Limited Use requirements.</p>
-<p>To remove it: Sign out in the avatar menu forgets your details and the token on this device, and the Drive folders, study indexes and studies' names, stages and descriptions the page read while you were signed in.
+<p>To remove it: Sign out in the avatar menu forgets your name, picture and the token on this device, and the Drive folders, study indexes and studies' names, stages and descriptions the page read while you were signed in. The settings your account changed stay on this device, with its email address, until you forget them in Settings.
 To delete the settings file, open Google Drive's Settings, then Manage apps, find this site's app (named as on
 Google's sign-in window) and choose Delete hidden app data. To withdraw the site's access entirely, remove it at
 <a href="https://myaccount.google.com/connections">your Google Account's third-party connections</a>.</p>
 
-<h2>Connecting Dropbox</h2>
-<p>A study may be kept in Dropbox instead of Google Drive, and the Image Viewer opens Dropbox links. For either, the site asks you to
-connect your Dropbox, in Dropbox's own window. It asks to:</p>
+<h2>Signing in with Dropbox</h2>
+<p>A study may be kept in Dropbox instead of Google Drive, and the Image Viewer opens Dropbox links. You may sign in with
+Dropbox in place of Google, in Dropbox's own window, and either of these asks you to. It asks to:</p>
 <ul>
   <li>see your name and email address there, shown in the avatar menu;</li>
   <li>see and download the files in your Dropbox, so it opens the study folders and images you choose. It opens only the folder of the
     study on the page, the folders and images whose links you paste, and those it finds in them;</li>
   <li>add, change and delete files, which Dropbox grants for your whole Dropbox. The site does so only in the folders of a study
-    you save to or set up, and only to that study's own files, as above for Google Drive;</li>
+    you save to or set up, and only to that study's own files, as above for Google Drive, and for your settings, in one file,
+    Apps/RaunTruth/rauntruth-settings.json, which you can see and delete there;</li>
   <li>see who a study's folder is shared with, shown in Study Setup;</li>
   <li>change that sharing. The site does so only when the study's owner presses the Fix button of a correction Study Setup lists, or of
     the root folder in Add my Study, and then only opens the study folder's link to anyone, or closes it to the people invited.</li>
 </ul>
 <p>Dropbox's token lasts about four hours and is kept in your browser on this device; after that the site asks you again. What it reads goes
-only between your browser and Dropbox; we receive none of it. Disconnect Dropbox, in the avatar menu, forgets your details and the
-token on this device. To withdraw the site's access entirely, remove it at
+only between your browser and Dropbox; we receive none of it. Sign out, in the avatar menu, forgets your name and the
+token on this device; the settings your account changed stay, as above. To withdraw the site's access entirely, remove it at
 <a href="https://www.dropbox.com/account/connected_apps">your Dropbox account's connected apps</a>.</p>
 
 <h2>Annotations</h2>

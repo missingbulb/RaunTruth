@@ -119,7 +119,7 @@ try {
   }
   // a device that has opened the study and the second image's model before, and kept with the sign-in the ids of their files
   // and, from Study Setup, the account's roles in it
-  const kept = { "roles:teststudy": { manager: true, tagger: true }, "files:teststudy": { by: ada.email, root: root.id, settings: root.studyFile().id,
+  const kept = { "roles:teststudy": { manager: true, tagger: true }, "files:teststudy": { by: `google:${ada.email}`, root: root.id, settings: root.studyFile().id,
     index: drive.files.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").id, models: { [sha[1]]: model.id } } };
   const device = w.device().signedInAs(ada, { learned: kept }).knowsSettingsFile().keeps(seen).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
   const ctx = await device.context();

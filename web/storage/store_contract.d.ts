@@ -6,8 +6,8 @@ import type { Markup } from "../base/dom.js";
 import type { IndexImage } from "./study_root.js";
 import type { storeWait } from "./store_wait.js";
 
-/** The sign-in the store reads as (account.js) */
-export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(token?: string): void };
+/** The sign-in the store reads as (account.js), nobody where theirs opens no file of it; whose(): which person of which company it is */
+export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(token?: string): void; whose?(): string | null };
 /** The sign-in a writer writes as (account.js); refused(): told the store refused a token of its, or the one it holds where none is named */
 export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): boolean; writes(): boolean; token(): string | null; refused?(token?: string): void; permit?(ids: string[]): Promise<string[]> };
 /** What a read of the store can meet (req/shell/drive/outcomes) */
@@ -20,20 +20,6 @@ export type AskOutcome<T> = Ok<T> | Unknown;
 export type Seen = { version?: number | null; head?: string | null };
 /** What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js) */
 export type WriteOutcome<T> = Ok<T> | Missing | Denied | Unknown;
-/** A store's own connection, for one whose files the page's sign-in does not open: a sign-in of its own, asked for and ended apart from
- * who the person is on the page. offered: the site has what the store needs of it; asked for in the person's click, by connect(), which
- * settles once the store answered and fails with the words that say why not */
-export type StoreConnection = StoreSignIn & {
-  offered: boolean;
-  token(): string | null;
-  user(): { name: string; email: string } | null;
-  connect(): Promise<void>;
-  disconnect(): void;
-  /** fn runs whenever who is connected may have changed */
-  changed(fn: () => void): void;
-  /** fn told whether a request waits for the person to connect again, their connection having run out */
-  wanted(fn: (wanted: boolean) => void): void;
-};
 export type CallEnd = ((error?: unknown) => void) & { says?: (what: string) => void };
 export type StoreWatch = (sending: boolean, what?: string) => CallEnd;
 export type StoreError = Error & { status?: number; noAccess?: boolean; throttled?: boolean; offline?: boolean; binned?: boolean; unpermitted?: boolean };
@@ -72,7 +58,7 @@ export type Fact<T> = { is: T; from: string; on: string } | { unknown: string; a
 export type StoreLimit = { counts: ("site" | "account" | "link-owner" | "folder")[]; told: "status" | "silent"; wait: number | "told" | "growing"; holds: ("list" | "read" | "write")[] };
 /** The questions every system answers of itself: each was learned the hard way of one system, and none may be taken for granted of another */
 export type StoreFacts = {
-  /** what it does for someone who is not connected to it */
+  /** what it does for someone not signed in with it */
   anonymous: Fact<{ list: boolean; read: boolean; pictures: boolean; write: boolean }>;
   listing: Fact<StoreLimit>;
   downloads: Fact<StoreLimit>;
@@ -141,13 +127,11 @@ export interface StoreSystem {
   /** the system's own errors as the page's outcomes */
   classify(e: unknown): Exclude<Refusal, { kind: "changed" }>;
 
-  /** what its files are reached with; null: the page's own sign-in, handed over by use */
-  connection: StoreConnection | null;
   /** what the system keeps in this browser beside its wait, each key in the person's words */
   keeps?: Readonly<Record<string, string>>;
   use(signIn: StoreSignIn | null): void;
   signedIn(): boolean;
-  /** whether it answers someone not connected to it */
+  /** whether the site has what the store needs of it to be asked at all */
   ready: boolean;
   watched(watch: StoreWatch): void;
   tells(fn: (kind: StoreKind, v: string | string[]) => void): void;

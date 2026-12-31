@@ -29,15 +29,13 @@ const pictured = () => w.dropbox.calls().filter((c) => c.route === "files/get_th
 // each image's address on the study page, which the study index alone gives: by its SHA-256
 const addresses = (page) => look(page, () => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".label .name").textContent, r.querySelector("a.open-page")?.hash ?? null])));
 const names = (address, img) => !!address?.includes(sha(img).slice(0, 7));
-const connects = async (page) => {
-  await until(page, () => document.querySelector("#connect-dlg").open);
-  await page.click("#connect-store");
+const comesIn = async (page) => {
   await until(page, (n) => document.querySelectorAll("#images-rows .img-row").length === n, PHOTOS + 1);
   await idle(page);
 };
 
-const ada = w.device().signedInAs(ADA).opensTabs(), page = await ada.opensSetup("teststudy", { until: "none" });
-await connects(page);
+const ada = w.device().signedInWithDropboxAs(ADA).opensTabs(), page = await ada.opensSetup("teststudy", { until: "none" });
+await comesIn(page);
 const shown = () => look(page, () => document.querySelectorAll("#images-rows .img-row .pic img").length);
 const first = pictured();
 check(first.length > 10 && first.length < PHOTOS && !first.includes(stack.id), `of ${PHOTOS} photos, those in view and the next 10 are asked a small picture of, the TIFF none`, first.length);
@@ -56,8 +54,8 @@ await idle(page);
 at = await addresses(page);
 check(names(at["cells.tif"], cells), "so has one the page read to make its preview", at["cells.tif"]);
 
-const other = await w.device().signedInAs(ADA).opensTabs().opensSetup("teststudy", { until: "none" });
-await connects(other);
+const other = await w.device().signedInWithDropboxAs(ADA).opensTabs().opensSetup("teststudy", { until: "none" });
+await comesIn(other);
 at = await addresses(other);
 check(names(at["p01.png"], photos[0]) && names(at["cells.tif"], cells), "a second device, which read no image, keeps both", [at["p01.png"], at["cells.tif"]]);
 check(await look(other, () => !document.querySelector("#images-rows .update-previews")), "and finds the preview up to date");

@@ -1,4 +1,4 @@
 {
-  "home": ["web/shell/google_settings.js"],
+  "home": ["web/shell/google_settings.js", "web/shell/dropbox_settings.js"],
   "idioms": ["appDataFolder", "drive\\.appdata", "rauntruth-settings\\.json"]
 }

@@ -8,3 +8,8 @@
 
 ## 2026-12-30 · reworded · the fix names Drive's access file in its new folder
 - **Reason:** the file moved.
+
+## 2026-12-31 · scope-changed · every company's sign-in is held to it
+- **Reason:** a person signs in with Google or Dropbox now, each company in a file of its own.
+- **Actor:** @missingbulb (owner) approved Dropbox as its own sign-in.
+- **Mechanism:** the same line check, over web/shell/identity/ too.

@@ -55,7 +55,7 @@ try {
   const nobody = w.device();
   const own = await nobody.opens("teststudy", { until: "title" });
   check(await own.textContent("#who-where") === "On this device, not signed in", "a device no one signed in on is its own", await own.textContent("#who-where"));
-  check(await own.isVisible("#sign-in") || await own.evaluate(() => !document.querySelector("#sign-in").hidden), "and offers Sign in with Google");
+  check(await own.evaluate(() => !document.querySelector("#sign-in").hidden), "and offers Sign In");
   await nobody.close();
 
   const profile = w.device().kept().keepsCached("acme-cache", [{ url: origin + "/acme.bin", bytes: [1, 2, 3], headers: { "x-acme": "one" } }]);

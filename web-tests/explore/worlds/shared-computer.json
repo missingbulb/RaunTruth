@@ -1,0 +1,103 @@
+{
+ "about": "A computer two people of the lab share: the colleague who used it before signed in with their own account and left the page dark, animations off. Nobody is signed in now, Google granting a sign-in when asked, and the person's own Drive holds no settings yet.",
+ "goals": {
+  "person": "a lab member at the bench computer everyone shares, with a Google account the lab uses",
+  "goals": [
+   "Sign in as yourself and see to it that the site looks and works the way you like, without touching how your colleague left theirs.",
+   "You used this computer before with another account of yours. Sign in with the lab's one, and have your settings from before."
+  ]
+ },
+ "study": "teststudy",
+ "stage": "Develop",
+ "user": null,
+ "welcome": true,
+ "signIn": {
+  "answer": "grant",
+  "account": {
+   "email": "annotator@acme.example",
+   "name": "Acme Annotator"
+  }
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example"
+  ],
+  "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "taggers": [
+   "annotator@acme.example"
+  ],
+  "tree": [
+   {
+    "name": "Lab images",
+    "children": [
+     {
+      "name": "Cohort A",
+      "children": [
+       {
+        "name": "Day 1",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse01_slice03.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse02 slice1 (copy).png",
+          "sample": "png"
+         }
+        ]
+       },
+       {
+        "name": "Day 7",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "bench notes.jpg",
+          "sample": "photo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Empty folder",
+      "children": []
+     },
+     {
+      "name": "2026-03-14 two channels.tif",
+      "sample": "tif"
+     },
+     {
+      "name": "z-stack 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "upload cut short.png",
+      "sample": "broken"
+     },
+     {
+      "name": "Überblick ölfärbung.png",
+      "sample": "png"
+     },
+     {
+      "name": "wide scan.png",
+      "sample": "large"
+     }
+    ]
+   }
+  ]
+ },
+ "seed": {
+  "rauntruth-settings-files": "{\"layers\":{\"here\":{\"who\":null,\"values\":{},\"at\":{},\"here\":true},\"google:colleague@acme.example\":{\"who\":{\"kind\":\"google\",\"id\":null,\"email\":\"colleague@acme.example\"},\"values\":{\"rauntruth-theme\":\"dark\",\"rauntruth-motion\":\"false\"},\"at\":{\"rauntruth-theme\":1790000000000,\"rauntruth-motion\":1790000000000},\"person\":1790000000000,\"here\":true}},\"links\":{}}"
+ }
+}

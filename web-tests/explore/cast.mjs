@@ -40,7 +40,9 @@ export function cast({ seed, counts = {}, only = null }) {
     return Array.from({ length: n }, (_, i) => {
       const c = (seed * n + i) % who.length, k = seed + (who.length > where.length ? i : c * apart);
       // start: how far down what the page offers a wanderer begins, in percent, another place each time
-      return { persona, character: who[c].id, ...where[k % where.length], start: (c * 37 + seed * 11) % 100 };
+      return { persona, character: who[c].id, ...where[k % where.length], start: (c * 37 + seed * 11) % 100,
+        // a user's hand slips now and then, at other presses each week: what a wanderer or an attacker looks for is not that
+        ...(persona === "user" ? { slips: seed * who.length + c } : {}) };
     });
   });
 }
@@ -73,6 +75,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "brief.md"), brief(s, path.join(dir, "page"), steps));
     console.log(`${s.persona}, ${s.character}, in ${s.world}${s.goalId ? `, for goal ${s.goalId}` : ", wandering"}: hand a fresh subagent ${path.join(dir, "brief.md")} once this has started its page:`);
-    console.log(`node web-tests/explore/session.mjs start --world ${s.world} --persona ${s.persona} --character ${s.character} --person ${quoted(s.person)} ${s.goal ? `--goal ${quoted(s.goal)} ` : ""}--steps ${steps} --out ${dir}\n`);
+    console.log(`node web-tests/explore/session.mjs start --world ${s.world} --persona ${s.persona} --character ${s.character} --person ${quoted(s.person)} ${s.goal ? `--goal ${quoted(s.goal)} ` : ""}${s.slips === undefined ? "" : `--slips ${s.slips} `}--steps ${steps} --out ${dir}\n`);
   }
 }

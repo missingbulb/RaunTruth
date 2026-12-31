@@ -402,9 +402,36 @@ def test_a_cast_session_comes_with_its_brief_filled_in_and_the_command_that_star
         text = b.read_text(encoding='utf-8')
         assert '{{' not in text and 'undefined' not in text and f'{b.parent}/page look' in text, text
         assert f'--out {b.parent}' in r.stdout
+        assert ('your hand slips' in text) == b.parent.name.startswith('user-')
+    assert r.stdout.count('--slips ') == 1
     # a world nobody can attack from casts no security persona rather than its owner
     r = run_driver(os.path.join(HERE, 'cast.mjs'), '--seed', '3', '--worlds', 'owner', '--out', str(tmp_path / 'o'), check=False)
     assert r.returncode == 0 and not list((tmp_path / 'o').glob('security-*')), r.stdout
+
+
+def test_a_users_hand_slips_now_and_then_onto_what_could_be_taken_for_what_they_meant():
+    got = node("""
+    import { cast } from './cast.mjs';
+    import { mistakable, slips } from './slips.mjs';
+    const at = (key, text, x, y, kind = 'button', state = []) => ({ key, text, name: '', x, y, w: 80, h: 24, kind, state });
+    const meant = at('#save', 'Save settings', 0, 0);
+    const shown = [meant, at('#beside', 'Cancel', 90, 0), at('#far', 'Delete', 600, 400), at('#alike', 'Clear settings', 600, 0), at('#box', 'Help', 0, 30, 'checkbox'),
+      at('#edge', 'Edge', 140, 0, 'link'), at('#past', 'Past', 141, 0), at('#on', 'On', 0, 30, 'button', ['selected'])];
+    const walk = (seed, could) => { const s = slips(seed); return Array.from({ length: 200 }, () => s.instead(could)); };
+    const alone = slips(1);
+    console.log(JSON.stringify({ could: mistakable(meant, shown).map((d) => d.key), walks: Array.from({ length: 30 }, (_, k) => walk(k, ['a', 'b'])), again: walk(3, ['a', 'b']),
+      none: Array.from({ length: 9 }, () => alone.instead([])), then: alone.instead(['a']), cast: cast({ seed: 7 }) }));
+    """)
+    assert got['could'] == ['#beside', '#edge', '#alike']
+    for walk in got['walks']:
+        at = [k for k, s in enumerate(walk) if s]
+        assert 2 <= at[0] <= 6 and {b - a for a, b in zip(at, at[1:])} <= set(range(6, 12)), at
+        assert set(filter(None, walk)) == {'a', 'b'}
+    assert got['again'] == got['walks'][3] and len({tuple(w) for w in got['walks']}) > 20
+    # a press nothing could be taken for goes right, and the slip waits for the next
+    assert got['none'] == [None] * 9 and got['then'] == 'a'
+    slipping = {s['persona'] for s in got['cast'] if 'slips' in s}
+    assert slipping == {'user'} and all('slips' in s for s in got['cast'] if s['persona'] == 'user')
 
 
 def test_the_goals_record_says_which_goals_fail_for_everyone(tmp_path):

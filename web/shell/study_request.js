@@ -61,7 +61,7 @@ const counted = ({ files, deeper }, [one, many]) => `${files}${deeper ? "+" : ""
 export function studyRequest({ $, systems, signIn }) {
   // the store of the root the form names, which is the new study's, whatever study is on show
   const remote = studyStore(systems, () => ({ root: /** @type {HTMLInputElement} */ ($("#request-root")).value }));
-  const dlg = /** @type {HTMLDialogElement} */ ($("#request-dlg")), reader = rootReader(remote), writer = remote.writer(signIn);
+  const dlg = /** @type {HTMLDialogElement} */ ($("#request-dlg")), reader = rootReader(remote), user = signIn.of(() => remote.kind), writer = remote.writer(user);
   // found: the root as its last check found it, {id, data, literature, files,
   // open}, open whether the site's key reads it (null where the store cannot say), null until one is checked; rootFailed: what the
   // root's row says went wrong, a string or nodes; checking: a check under way; asked: which check is the latest, an older one's answer
@@ -110,7 +110,7 @@ export function studyRequest({ $, systems, signIn }) {
     /** @type {Element} */ (line(n).querySelector(".verdict")).replaceChildren(...words);
   }
   // whether the root can be read without a click of the person's first
-  const ready = () => signIn.signedIn() && (!remote.connection || remote.connection.signedIn());
+  const ready = () => user.signedIn();
   function draw() {
     for (const use of line("root").querySelectorAll("use")) if (use.getAttribute("href") !== `#${remote.logo.id}`) use.setAttribute("href", `#${remote.logo.id}`);
     /** @type {HTMLInputElement} */ ($("#request-summary")).placeholder = remote.words.placeholder;
@@ -166,9 +166,7 @@ export function studyRequest({ $, systems, signIn }) {
     found = null; rootFailed = null; checking = false;
     if (link?.kind !== "folder") { rootFailed = `That does not look like a ${remote.label} folder link.`; return draw(); }
     // a person signing in is not the page's work
-    if (!signIn.signedIn()) try { await signIn.signIn(); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : /** @type {Error} */ (e).message; return draw(); }
-    if (mine !== asked) return;
-    if (!ready()) try { await remote.connection?.connect(); } catch (e) { if (mine === asked) rootFailed = /** @type {Error} */ (e).message; return draw(); }
+    if (!ready()) try { await signIn.signIn(signIn.opens(remote.kind)?.kind); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : /** @type {Error} */ (e).message; return draw(); }
     if (mine !== asked) return;
     checking = true; draw();
     // the person checks what they changed in the store just now, so nothing is taken from what the visit read before

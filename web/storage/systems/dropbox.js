@@ -1,5 +1,5 @@
 // Everything the page knows of Dropbox, behind the interface every storage system answers (store_contract.d.ts). Each request goes
-// from the browser to Dropbox's API with the person's own connection (dropbox_connection.js): Dropbox answers no one who is not connected.
+// from the browser to Dropbox's API as the person signed in with Dropbox: it answers nobody else.
 // An item is reached in one of two ways. Where the person's own Dropbox holds it, by its id. Where they only have a link to a folder
 // around it, by that link and the path under it, for Dropbox then refuses its id; the page is handed the same ids either way, and which way
 // an item is reached is found out here. A folder or a file named by a link has the link itself as its id, since a shared folder's own id
@@ -15,7 +15,6 @@ import { readWhole } from "../read_whole.js";
 import { blocksCheck } from "../contents_check.js";
 import { AT_ONCE, limiter } from "../in_flight.js";
 import { fetchOnline, OFFLINE } from "../fetch_online.js";
-import { dropboxConnection, CONNECTED } from "./dropbox_connection.js";
 /** @import { Refusal, Changed } from "../outcomes.js" */
 /** @import { IndexImage } from "../study_root.js" */
 /** @import { StoreKind } from "../../base/log_codes.js" */
@@ -36,7 +35,13 @@ import { dropboxConnection, CONNECTED } from "./dropbox_connection.js";
 
 const KIND = "dropbox";
 const API = "https://api.dropboxapi.com/2/", CONTENT = "https://content.dropboxapi.com/2/";
-const SIGNED_OUT = "Dropbox is not connected";
+const SIGNED_OUT = "Signed out of Dropbox";
+// why renewing a sign-in flashes Dropbox's window, as "Why the flicker?" says it (req/shell/account/flicker)
+const WHY = [
+  "This site has no server: your Dropbox is reached only from your own browser, so your files and your Dropbox access never pass through anyone else.",
+  "Without a server, Dropbox gives the site only a short-lived key to your files, good for four hours.",
+  "A new key can only come from Dropbox's own window, opened by one of your clicks, so it flashes open and closes by itself.",
+];
 const THROTTLING = "Dropbox is asking this site to wait";
 // a wait Dropbox tells of is waited out where it is this short, this many times; a longer one stops the page's requests for its length
 const WAITED_OUT = 10 * 1000, WAITS = 3;
@@ -75,7 +80,7 @@ function refused(status, said, what) {
   if (status === 409 && GONE.test(said)) return failure(`Your Dropbox account cannot see this ${what}`, { status: 404, noAccess: true });
   if (status === 409 && BARRED.test(said)) return failure(`Dropbox does not let your account do this with the ${what}`, { status: 403, noAccess: true });
   if (status === 409 && /conflict/.test(said)) return failure(`The ${what} was changed in Dropbox meanwhile`, { status, movedOn: true });
-  if (status === 401 && /missing_scope/.test(said)) return failure("Dropbox was connected without everything this site needs of it", { status: 403, unpermitted: true });
+  if (status === 401 && /missing_scope/.test(said)) return failure("This sign-in with Dropbox lacks something this site needs", { status: 403, unpermitted: true });
   return failure(`Dropbox refused the ${what} (${status}${said ? `: ${said.replace(/[/.]+$/, "")}` : ""})`, { status });
 }
 /** @param {unknown} e @returns {Exclude<Refusal, { kind: "changed" }>} */
@@ -142,9 +147,10 @@ function keptMap(key, most) {
 /** @param {Entry} e */
 const isFolder = (e) => e[".tag"] === "folder";
 
-// the store on one connection
-/** @param {import("../store_contract.js").StoreConnection} connection @returns {StoreSystem} */
-function dropboxOn(connection) {
+/** @param {string} appKey @returns {StoreSystem} */
+function dropboxOn(appKey) {
+  /** @type {import("../store_contract.js").StoreSignIn | null} */
+  let signIn = null;
   let received = 0;
   /** @type {StoreWatch} */
   let watch = () => () => {};
@@ -167,9 +173,9 @@ function dropboxOn(connection) {
 
   // ---- one request ----
   const token = async () => {
-    const t = await connection.forRead();
+    const t = await signIn?.forRead();
     if (t) return t;
-    throw new Error(connection.signedIn() ? OFFLINE : SIGNED_OUT);
+    throw new Error(signIn?.signedIn() ? OFFLINE : SIGNED_OUT);
   };
   const oneWrite = limiter(1), fewReads = limiter(AT_ONCE);
   // Dropbox's answer to a call of route with arg, its refusals thrown; what: what a refusal names; kind and id: for the log
@@ -194,8 +200,8 @@ function dropboxOn(connection) {
       try { told = JSON.parse(text); } catch { /* words, not JSON */ }
       const why = told.error_summary ?? "";
       if (r.status === 401) {
-        // a token Dropbox refused, or one given before the site asked for what this needs, waits for the person to connect again, and the request goes once more
-        connection.refused(used);
+        // a token Dropbox refused, or one given before the site asked for what this needs, waits for the person to sign in again, and the request goes once more
+        signIn?.refused(used);
         if (!renewed) { renewed = true; continue; }
       }
       if (r.status === 429) {
@@ -498,7 +504,7 @@ function dropboxOn(connection) {
   /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<boolean | null>} */
   const publicly = async (id, { fresh } = {}) => { const link = linkOver(id); return link ? (await opening(link, fresh)).open : null; };
   /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
-  const canWrite = async (ids) => (connection.signedIn() ? Promise.all(ids.map((id) => told(id).then((e) => !e.linked && !e.sharing_info?.read_only,
+  const canWrite = async (ids) => (signIn?.signedIn() ? Promise.all(ids.map((id) => told(id).then((e) => !e.linked && !e.sharing_info?.read_only,
     (e) => { const o = classify(e); if (o.kind === "missing" || (o.kind === "denied" && o.why === "view")) return false; throw e; }))) : ids.map(() => null));
 
   // ---- writing ----
@@ -557,15 +563,15 @@ function dropboxOn(connection) {
     return { opens: !!m?.files?.from?.includes("store"), root, thumbs: m?.thumbs || null };
   };
   return {
-    kind: KIND, classify, wait, facts: FACTS, connection,
-    keeps: { [CONNECTED]: "Your Dropbox connection", [SUMS]: "Checksums of images opened from Dropbox", [PLACES]: "Where images opened by a Dropbox link are" },
+    kind: KIND, classify, wait, facts: FACTS,
+    keeps: { [SUMS]: "Checksums of images opened from Dropbox", [PLACES]: "Where images opened by a Dropbox link are" },
     label: "Dropbox", short: "Dropbox",
     logo: { id: "dropbox-logo", symbol: html`<symbol id="dropbox-logo" viewBox="0 0 24 21"><path fill="#0061ff" d="M6 .5l6 3.8-6 3.8-6-3.8zM18 .5l6 3.8-6 3.8-6-3.8zM0 11.9l6-3.8 6 3.8-6 3.8zM18 8.1l6 3.8-6 3.8-6-3.8zM6 17l6-3.8 6 3.8-6 3.8z"/></symbol>` },
     words: {
-      hint: (signed) => (signed ? "Paste the link of an image or a folder your Dropbox can open." : "Connect your Dropbox to open an image or a folder by its link."),
+      hint: (signed) => (signed ? "Paste the link of an image or a folder your Dropbox can open." : "Sign in with Dropbox to open an image or a folder by its link."),
       placeholder: "https://www.dropbox.com/scl/…", folderLink: "Dropbox folder link", notLink: "That does not look like a Dropbox link.",
       unready: "Needs this site's Dropbox app key", noKey: "needs this site's Dropbox app key",
-      throttling: THROTTLING, throttled: THROTTLING + ". Try again in a minute.", signedOut: "your Dropbox is not connected", notPicked: "",
+      throttling: THROTTLING, throttled: THROTTLING + ". Try again in a minute.", signedOut: "you are not signed in with Dropbox", notPicked: "",
     },
     sharing: {
       // Dropbox lets no one change what an existing link allows
@@ -576,9 +582,9 @@ function dropboxOn(connection) {
         named: { name: "Only people invited", says: "Only people invited can open the link" } },
       pictures: { link: [], named: [], editor: [] },
     },
-    // Dropbox asks nothing of the page's own sign-in
-    access: { read: "", write: "", why: [], kept: "", steps: [], asks: "", pickGuide: { title: "", go: "", wait: "", steps: [] }, pick: async () => [] },
-    use() {}, signedIn: () => connection.signedIn(), ready: connection.offered,
+    // list and read files, and see how a folder is shared; then write files and change that
+    access: { read: "files.metadata.read files.content.read sharing.read", write: "files.content.write sharing.write", why: WHY, kept: "", steps: [], asks: "", pickGuide: { title: "", go: "", wait: "", steps: [] }, pick: async () => [] },
+    use(s) { signIn = s; }, signedIn: () => !!signIn?.signedIn(), ready: !!appKey,
     watched(w) { watch = w; },
     tells(fn) { tell = fn; for (const [k, v] of early) fn(k, v); early = []; },
     told: () => Promise.resolve(), received: () => received,
@@ -602,4 +608,4 @@ function dropboxOn(connection) {
   };
 }
 
-export const dropbox = dropboxOn(dropboxConnection(window.RAUNTRUTH_CONFIG?.dropbox?.appKey ?? ""));
+export const dropbox = dropboxOn(window.RAUNTRUTH_CONFIG?.dropbox?.appKey ?? "");

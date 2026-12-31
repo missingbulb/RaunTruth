@@ -62,6 +62,8 @@ nobody has decided: what the page does there is not a requirement yet.
   open and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
+
+  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours.
   </details>
 
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
@@ -111,15 +113,41 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings-apart` The user's settings go with their sign-in and never with a study's store: whatever store a study uses, they are read and written in the same place.
   <details>
 
-  Set by the owner on 2026-12-30, before a second store. The settings file and a study's files are both reached through
+  Set by the owner on 2026-12-30, before a second store. Google's settings file and a study's files are both
+  reached through
   Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
-  own (`drive.appdata`). One file (`web/shell/google_settings.js`) finds, makes, reads and replaces that one file and can do
+  own (`drive.appdata`). Each company's settings file has one module of its own (`web/shell/google_settings.js`,
+  `web/shell/dropbox_settings.js`) that finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
-  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store
-  (`web/storage/systems/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the
+  store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
   writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
   `storage-vocabulary-in-its-home`.
   </details>
+- `req/shell/account/settings-carried` One person's settings follow them between their accounts, of any company.
+  <details>
+
+  Set by the owner on 2026-12-31. With no server, the computer is where a person's accounts meet. Signing in with an
+  account this computer has never seen, where somebody else's settings are kept, asks whether any of them are this
+  person's too: each kept person by their accounts, this computer's own settings used while signed out, or none,
+  which is chosen until they say otherwise. Emails are never compared: one person has different ones at two companies.
+  Several accounts of one company are joined the same way.
+
+  Each account keeps what it changed itself, and joined accounts read the newest change of each setting among them;
+  the recent images and the last link stay each account's own. The settings file in each account's own storage names
+  the accounts joined to it and holds what each changed, so another computer that meets the file carries on with no
+  question. A wrong answer is therefore undone at any time, on any computer: Settings lists the accounts joined, and
+  clearing one gives each account back what it changed itself, there and wherever the mistake had spread. Settings
+  also joins an account later, and one cleared stays listed there, to be put back. The question left
+  unanswered (the tab closed) changes nothing, and is asked again.
+  Signing out shows this computer's own settings again.
+
+  Not supported, each approved by the owner on 2026-12-31 and a test of how it behaves: accounts met only on
+  different computers; a computer whose clock
+  is wrong; a mistake undone where the other person never signs in again. Test: `web-tests/test_settings_carried.py`,
+  `web-tests/test_settings_question.py`.
+  </details>
+
 - `req/shell/account/sign-in` Signing in with Google keeps the user's settings in their own Google Drive; not signing in changes nothing.
   <details>
 
@@ -127,13 +155,14 @@ nobody has decided: what the page does there is not a requirement yet.
   in, in Google's own window, and the page reads and writes their settings in their own Google Drive,
   in the app's hidden folder (`drive.appdata`), as one small file it reads whole and replaces whole.
   When the site has a Google client (the repository variable `GOOGLE_CLIENT_ID`, written into
-  `config.js` by the build), the avatar's menu offers Sign in with Google, which asks Google for the
+  `config.js` by the build), the avatar's menu offers Sign In, whose dialog offers Sign in with Google, which
+  asks Google for the
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
   2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
   per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
   folder and the site's files in a study's folders. A token from before, lacking `drive.file`, is renewed on the
   next click on a Drive control, Google then asking for it.
-  Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
+  Signed in, the avatar is the user's picture, the menu names them and offers Switch Account and Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
   popup turned off, the last Drive link (in each study too),
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
@@ -149,14 +178,25 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_settings_noted_page.py`); with no
   file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
   looked up again, or made, by the next sync or save, with no warning. While it has a token,
-  each change the user makes to a setting that follows them saves the whole file. Sign out forgets the user and
-  the token on this device and leaves its settings as they are. A visitor who never signs in is asked
+  each change the user makes to a setting that follows them saves the whole file. Sign out forgets the token
+  on this device and shows this computer's own settings again (`req/shell/account/settings-carried`). A
+  visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
   other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
+
+  Set by the owner on 2026-12-31: the menu has one line, **Sign In** for nobody signed in and **Switch Account** for
+  someone who is, and the company is chosen in the dialog it opens, which says who is signed in. Switched, the new
+  account takes the old one's place with no signing out between, and a window that gives none leaves the old one
+  signed in. The company they are with, chosen again, lets them choose another of its accounts. Test:
+  `web-tests/test_settings_question.py`, `web-tests/test_account_page.py`.
+
+  Since 2026-12-31 a person may sign in with Dropbox in place of Google (`req/shell/dropbox/sign-in`), one account at a
+  time: what is said here of Google holds for whichever company they chose, its own window, token and storage in
+  place of Google's.
   </details>
 
 - `req/shell/account/sign-in-again` A Google sign-in that has run out asks for one click on a page-wide overlay, then the work that waited for it carries on as planned.
@@ -184,6 +224,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-30: the page's start asks only where the study on show has a root to read. The
   Image Viewer has none, so it opens with no overlay, and the click that opens from the store renews the sign-in.
   Test: `web-tests/test_sign_in_again_page.py`.
+
+  Since 2026-12-31 a Dropbox sign-in run out asks the same way, under Dropbox's logo. Test:
+  `web-tests/test_dropbox_study_saga.py`.
   </details>
 
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
@@ -202,7 +245,7 @@ nobody has decided: what the page does there is not a requirement yet.
   menu counts as a remembered choice; signing out there forgets it, and every open tab follows a
   sign-in or sign-out made in another. Closing the popup (Escape) changes nothing for this visit.
   Set by the owner on 2026-11-02 after a review: Sign in with Google keeps the popup up until Google
-  answers; a Google window cancelled or blocked leaves it up, saying sign-in did not finish, to try
+  answers; a Google window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
   again or continue anonymously. Google's script loads as the button is pressed, never on hover or
   focus. The popup deletes nothing and stops nothing the page is doing. Offline (`req/shell/offline/default`), a user
   signed in is not asked: the page opens signed in and the settings waiting for Google Drive keep
@@ -210,6 +253,12 @@ nobody has decided: what the page does there is not a requirement yet.
   with Google is held, as everywhere offline, and a line says signing in can wait until the network
   is back, from the avatar's menu; Continue anonymously works. The sign-in tip, like every tip,
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
+
+  Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
+  asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
+
+  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person
+  may sign in with. A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
 - `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
@@ -1580,8 +1629,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/systems` A study is on the storage system its root link belongs to; Google Drive is the first.
   <details>
 
-  Set by the owner on 2026-12-30, before Dropbox is added (`dev/requirements/storage-systems-design.md` on its
-  pull request). Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
+  Set by the owner on 2026-12-30, before Dropbox is added.
+  Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
   (`web/storage/systems/list.js`); a link says which system it belongs to, and so does an image's source. Each
   has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
   storage system's (`req/shell/account/settings-apart`).
@@ -1592,7 +1641,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study's own system about it, and only that one.
 
   The owner asked that each system "answer a few questions about those limitations and throttlings": the
-  contract holds them as `facts`: what someone not connected may do, whose allowance a listing, a download and a
+  contract holds them as `facts`: what someone not signed in may do, whose allowance a listing, a download and a
   write use up, how a refusal is told, how long to wait and what stops meanwhile, and how names, ids and writes
   behave. Each answer says where it comes from and on what day, or that it is not known, with the cautious
   answer the page goes by. A question left unanswered fails the type check. Test:
@@ -1629,8 +1678,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
-  (`req/shell/drive/systems`), and Google stays who the person is and what keeps their settings
-  (`req/shell/account/settings-apart`). What the page does for a study is the same in both: the store answers for
+  (`req/shell/drive/systems`), and is opened by the sign-in of that system's company
+  (`req/shell/dropbox/sign-in`). What the page does for a study is the same in both: the store answers for
   what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
   has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
   person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
@@ -1645,16 +1694,6 @@ nobody has decided: what the page does there is not a requirement yet.
   reads a model saved since its image last changed, which names it; it stays there while the file is unchanged,
   for a device that read none of them too. An image nobody has read has no address yet. Test:
   `web-tests/test_dropbox_setup_saga.py`.
-  </details>
-
-- `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
-  <details>
-
-  Set by the owner on 2026-12-30. Dropbox answers nobody unknown, a public link's reader included, so its reader
-  connects an account once. Connecting opens Dropbox's window in the person's click; the window comes back to
-  `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
-  alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
-  (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
   </details>
 
 - `req/shell/dropbox/pictures` A photo in Dropbox shows Dropbox's small picture of it.
@@ -1673,9 +1712,26 @@ nobody has decided: what the page does there is not a requirement yet.
   owner's press and, in Study Setup, their confirmation: anyone, or the people invited alone. What is under the
   root has no link of its own there, so before Review a Dropbox study's images are read by its named people alone,
   where a Drive study's data folders are open by link (`req/setup/sharing-check`). Dropbox lets no one change what
-  a link once made allows, so a link that may edit is changed at Dropbox, the page saying so. Someone connected
-  before the site asked to change sharing connects once more. Test: `web-tests/test_dropbox_setup_saga.py`,
+  a link once made allows, so a link that may edit is changed at Dropbox, the page saying so. Someone who signed in
+  before the site asked to change sharing signs in once more. Test: `web-tests/test_dropbox_setup_saga.py`,
   `web-tests/test_dropbox_store.py`, `web-tests/test_study_request_dropbox.py`.
+  </details>
+
+- `req/shell/dropbox/sign-in` A person may sign in with Dropbox in place of Google, for their studies and settings.
+  <details>
+
+  Set by the owner on 2026-12-31, in place of the connection beside Google's sign-in of 2026-12-30. One sign-in at a
+  time brings its own storage: signed in with Dropbox, the studies listed are Dropbox's, and a Drive study opens as
+  for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
+  so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
+  naming whose place it takes;
+  taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
+  opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,
+  and closes. The
+  sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
+  settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
+  break is met as one that says nothing. Test: `web-tests/test_dropbox_study_saga.py`,
+  `web-tests/test_settings_question.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
@@ -3312,7 +3368,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30: a study that opens from one place has one button, bearing that place's logo; one
   that opens from more has a drop-down on it, listing each place with its logo, the button itself opening from the
-  first. So the Image Viewer's button is Google Drive's, and its drop-down lists every storage system the site has
+  first. So the Image Viewer's button is that of the storage signed in with, Google Drive's for nobody signed in (the
+  owner, 2026-12-31), and its drop-down lists every storage system the site has
   and this computer; a study with a root lists its own system alone, so it has no drop-down
   (`req/shell/drive/systems`). Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_systems.py`.
   </details>

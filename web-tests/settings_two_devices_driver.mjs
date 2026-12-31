@@ -9,15 +9,15 @@ const w = await testWorld();
 w.site.withGoogle();
 const cy = w.user("cy@acme.example").named("Cy");
 const files = () => cy.settingsFiles();
-// the app folder's lookups answered in pairs, one of each device's, each pair once both are in hand: a device looks it
-// up on loading its settings and again on its first save, and both saves' lookups find no file yet
+// the app folder's lookups answered together, one of each device's, once both are in hand: neither finds a file yet, and
+// each device goes on to make one
 const waiting = new Map();
-let pairs = 0, release = () => {};
+let release = () => {};
 const both = new Promise((ok) => (release = ok));
 w.googleHoldsReads(({ find, token }) => {
   if (!find) return null;
   const answered = new Promise((ok) => waiting.set(token, ok));
-  if (waiting.size === 2) { for (const ok of waiting.values()) ok(); waiting.clear(); if (++pairs === 2) release(); }
+  if (waiting.size === 2) { for (const ok of waiting.values()) ok(); waiting.clear(); release(); }
   return answered;
 });
 const signedIn = () => w.device().keepsStudyDirectory().signedInAs(cy);

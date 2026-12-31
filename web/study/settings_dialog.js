@@ -8,6 +8,7 @@
 //   range      min, max, step, fallback, words(v): a slider, its exact figure in its hover help;
 //   remembered value(v): its words, absent when nothing is kept: a tick, cleared to forget it;
 //   set        [string], name(entry): a tick per entry, cleared to drop it; list  [object], name(entry): the same;
+//   people     entries(): [{id, name, when, on}], put(id, on): a tick each, set to join the settings of an account here to these, cleared to part them;
 //   device     entries(): [{key, label, size}], other keys the browser keeps: a tick each, cleared to forget it on Save;
 // raw: the browser keeps the value as it is, not as JSON. get(key) is what the browser keeps under a key, null for
 // nothing; set(key, value) keeps it, null forgetting it.
@@ -26,7 +27,8 @@ import { redrawHTML } from "../base/redrawn.js";
  * @typedef {FieldBase & { kind: "set", name(entry: string): string }} SetField
  * @typedef {FieldBase & { kind: "list", name(entry: { readonly [key: string]: unknown }): string }} ListField
  * @typedef {FieldBase & { kind: "device", entries(): { key: string, label: string, size: string }[] }} DeviceField
- * @typedef {ChoiceField | ToggleField | RangeField | RememberedField | SetField | ListField | DeviceField} SettingField
+ * @typedef {FieldBase & { kind: "people", entries(): { id: string, name: string, when: string, on: boolean }[], put(id: string, on: boolean): void }} PeopleField
+ * @typedef {PeopleField | ChoiceField | ToggleField | RangeField | RememberedField | SetField | ListField | DeviceField} SettingField
  * @typedef {{ id: string, title: string, action: string, clears: "all" | "device", fields: SettingField[] }} SettingFold
  * @typedef {{ id?: string, title: string, fields?: SettingField[], sample?: { node: HTMLElement, draw(value: (key: string) => unknown): void }, link?: { id: string, label: string, open(): void }, folds?: SettingFold[] }} SettingGroup
  */
@@ -51,6 +53,7 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
   // an open setting: a select with its name, or a tick
   /** @param {SettingField} f */
   function row(f) {
+    if (f.kind === "people") return html`${people(f)}`;
     const v = parse(f);
     if (f.kind === "choice") {
       const now = v === undefined ? f.fallback : v;
@@ -63,6 +66,8 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
     }
     return ticks(f);
   }
+  /** @param {PeopleField} f */
+  const people = (f) => f.entries().map((e) => html`<div class="setting" data-log="${f.key}">${box(f.key, e.id, html`${e.name} <span class="dim">${e.when}</span>`, e.on)}</div>`);
   // what the page remembers: a tick for each, cleared to forget it; an entry holds what the user named or opened, so is
   // logged by its field's name (req/shell/report/action-log)
   /** @param {SettingField} f @returns {Markup[]} */
@@ -105,13 +110,20 @@ export function settingsDialog({ dialog, groups, get, set, where, saved, cleared
 
   $("#settings-cancel").onclick = () => dialog.close();
   $("#settings-save").onclick = () => {
-    for (const f of fields()) {
+    // whose settings these are last, as it puts others in their place
+    const all = fields(), whose = all.filter((f) => f.kind === "people");
+    for (const f of all) {
+      if (f.kind === "people") continue;
       if (f.kind === "device") {
         for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(f.key)}"]`))) if (!i.checked) set(i.value, null);
         continue;
       }
       const now = value(f);
       if (now !== get(f.key)) set(f.key, now);
+    }
+    for (const f of whose) {
+      const was = new Map(f.entries().map((e) => [e.id, e.on]));
+      for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(f.key)}"]`))) if (was.has(i.value) && was.get(i.value) !== i.checked) f.put(i.value, i.checked);
     }
     dialog.close();
     saved();
