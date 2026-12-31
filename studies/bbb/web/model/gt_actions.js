@@ -228,13 +228,13 @@ export function final(m) {
   const [W, H] = m.size ?? [];
   return !!W && !!H && m.fragments.every((f) => f.verdict) && covered(m.checked, [0, 0, W, H]);
 }
-// how much of its tasks are done (req/setup/images-models/model-column): the mean of the fragments given a verdict and
-// the share of the plane checked
+// its tasks done out of all of them (req/setup/images-models/model-column): a verdict on each fragment, each vessel added,
+// and the plane checked for missed vessels, one task counted by the share of it checked
 /** @param {Model} m */
 export function progress(m) {
   const [W, H] = m.size ?? [];
-  const decided = m.fragments.length ? m.fragments.filter((f) => f.verdict).length / m.fragments.length : 1;
-  return (decided + (W && H ? checkedShare(m.checked, [0, 0, W, H]) : 0)) / 2;
+  const done = m.fragments.filter((f) => f.verdict).length + m.added.length + (W && H ? checkedShare(m.checked, [0, 0, W, H]) : 0);
+  return done / (m.fragments.length + m.added.length + 1);
 }
 
 // ---------- how an action reads, and where it is ----------

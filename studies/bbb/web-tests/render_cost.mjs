@@ -8,6 +8,9 @@ import { image } from "../../../web-tests/images.mjs";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
+import { panel } from "../../../web-tests/page_panel.mjs";
+import { studyAnswersApart } from "../../../web-tests/page_frames.mjs";
+import { atRest } from "../../../web-tests/page_motions.mjs";
 import { idleAndLeak, screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
 import { finderWorker } from "./finder_stand_in.mjs";
 
@@ -52,13 +55,15 @@ export async function open(browser, times, [studies]) {
   const { origin, server } = await serveSite({ "/web/python_worker.js": finderWorker(fragmentsOf(times), METRICS), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   // the field opened from the study's Drive as a PNG, walked in 2 × 2 areas
-  const page = await w.device().signedInAs(tagger).countsDrawing()
-    .withStudy(id, { files: { from: ["store"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } }).opens(id);
+  const device = w.device().signedInAs(tagger).countsDrawing().withStudy(id, { files: { from: ["store"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } });
+  await (await device.context()).addInitScript(studyAnswersApart);
+  const page = await device.opens(id);
   await openFromDrive(page, image.greyPng("field.png", { width: W, height: H, value }), { in: w.studyFolder(id).study().folders[0] });
   await page.waitForFunction(() => $("#run")?.disabled === false || !!$("#annotate-scratch")?.checkVisibility());
   await fromScratch(page, "#run");
-  await page.waitForFunction((n) => window.bbb.model()?.fragments.length === n && window.bbb.current().cur === "c:f1", items(times));
+  await page.waitForFunction((n) => shellForTests.watched.get().model?.fragments.length === n && shellForTests.watched.get().ui.task === "c:f1", items(times));
   await idle(page);
+  await atRest(panel(page, "tasks"));
   return { page, close: () => server.close() };
 }
 
