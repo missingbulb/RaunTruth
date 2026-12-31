@@ -177,6 +177,8 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       browserOnline: (/** @type {boolean} */ online) => { if (online) toBrowser("browser.online", () => ({})); else browser.kept(); },
       browserHeld: (/** @type {boolean} */ on) => { if (on !== held) { held = on; toBrowser("browser.held", () => ({ on })); } },
     },
+    // the image's sideways swipe, its step back or on through what the study's tasks walk
+    taskHooks: { step: (/** @type {number} */ dir) => did("swipe", { dir }) },
     // the study's frames mounted
     ready() { came(true); },
     // what a panel begins with beside its study's description
