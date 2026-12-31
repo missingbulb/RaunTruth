@@ -147,7 +147,7 @@ w.restoreFile(indexRecord());
 // change, and reads the study's folder before it says so
 await covering(page, "data.index", "copy", "renamed", async () => {
   const index = indexRecord(), remove = `[data-panel="sources"] li[data-id="${added.id}"] button[aria-label="Remove from study"]`;
-  await changedAt((c) => c.kind === "write" && c.id === index.id, () => unsettled(page).click(remove), () => {
+  await changedAt((c) => c.kind === "write" && c.id === index.id, async () => { await page.click(remove); await unsettled(page).click("#folder-dlg-go"); }, () => {
     const doc = JSON.parse(index.bytes.toString());
     w.rewriteFile(index, JSON.stringify({ ...doc, folders: doc.folders.filter((f) => f.id !== added.id) }));
     w.renameFile(settings, "renamed.json");

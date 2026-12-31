@@ -431,7 +431,7 @@ const lent = { $, systems, sizeText, still, status, failed, remote, account: use
   settingsMoved: () => settingsMoved(),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
-  images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), pick: (ids) => dm.pick(ids) },
+  images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), onlyBy: (id) => dm.onlyBy(id), pick: (ids) => dm.pick(ids) },
   // the study page's address opening the study index's image of that SHA-256, with its common model where model is set
   // (req/setup/image); null for an image the index does not hold
   imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };

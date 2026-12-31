@@ -258,7 +258,18 @@ await chapter("where the study lives, and its folders", async () => {
   check(JSON.stringify(await railFolders()) === JSON.stringify(["Alpha", "Beta", "Gamma"]), "and Images & Models lists the folder added, in the rail", await railFolders());
   const cross = await look(page, (id) => getComputedStyle(document.querySelector(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"] path`)).stroke, beta.id);
   check(cross !== "none", "Remove from study shows its cross: the icon's lines are drawn", cross);
-  await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
+  // asked first: which folder, and how many images leave the study with it
+  const remove = (id) => page.click(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"]`);
+  const asks = () => look(page, () => document.querySelector("#folder-dlg[open]")?.innerText ?? "");
+  await remove(alpha.id);
+  const removal = await asks();
+  check(/Take Alpha out of the study\?/.test(removal) && /Its 3 images leave the study/.test(removal), "Remove from study asks first, naming the folder and how many images leave with it", removal);
+  await page.click("#folder-dlg-cancel");
+  await idle(page);
+  check(saved().length === 3 && (await folderRows()).length === 3, "Cancel leaves the folder in the study", saved());
+  await remove(beta.id);
+  check(/No image leaves the study/.test(await asks()), "and says so where none does", await asks());
+  await page.click("#folder-dlg-go");
   await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
   await idle(page);
   check(JSON.stringify(saved()) === JSON.stringify([alpha.id, gamma.id]) && JSON.stringify(await unlisted()) === JSON.stringify(["Beta"]),

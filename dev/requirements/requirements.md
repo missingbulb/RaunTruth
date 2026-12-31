@@ -6272,7 +6272,9 @@ nobody has decided: what the page does there is not a requirement yet.
   section, while the stage lets the study's data change. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
-  with Remove from study, except the study's top Data folder, which has none, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
+  with Remove from study, except the study's top Data folder, which has none, and a pasted link). Set by the owner on
+  2026-12-31, Remove from study asks first, naming the folder and how many images leave the study with it: those no
+  other listed folder holds; the number is left out while the folders are still being listed. **Tentative, for the owner to approve as network calls**: when the sub-tab is
   first chosen, the names of the root, the data folders and the Literature folder are asked of Drive in one batched
   request, whatever their number, and a name is asked for once in a visit; the Data folder is listed, for its folders to
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test:
