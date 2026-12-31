@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { dropboxUnderNode } from "./fakes/dropbox_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import "./device_copies.mjs";
+import { held } from "./held.mjs";
 import { check } from "./checks.mjs";
 import { override } from "../web/formats/save_policy.js";
 
@@ -16,6 +17,10 @@ const [OWNER, EDITOR, READER] = ["owner", "editor", "reader"].map((n) => `${n}@a
 box.account = { email: OWNER, name: "Owner" };
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+
+// what another tab of the device keeps, told to this one
+let elsewhere = [];
+globalThis.addEventListener = (type, fn) => { if (type === "storage") elsewhere.push(fn); };
 
 const root = on.folder("Acme").public().writableBy(EDITOR), data = root.folder("Data"), deep = data.folder("Deep");
 const scan = deep.holds({ name: "scan 1é.png", bytes: Buffer.from("scan one") }), notes = root.holds({ name: "notes.json", bytes: Buffer.from('{"a":1}') });
@@ -97,5 +102,24 @@ for (const [who, email, telling] of [["the owner", OWNER, true], ["a member", ED
   const o = (await store.fresh.name(data.id).answer()).peek();
   check(o.kind === "unknown" && o.why === "throttled" && Math.abs(system.wait.until() - Date.now() - 120e3) < 5e3, "a long one is kept for as long as Dropbox said");
   box.outage = null; box.retryAfter = 1;
+}
+{
+  // the connection runs out under two requests, and Dropbox refuses the second only once the person has connected again
+  elsewhere = [];
+  const { system, store } = await visit(OWNER), late = held(), KEY = "rauntruth-dropbox-connection";
+  let sent = 0, stuck = false;
+  box.revokeAll();
+  box.hold = () => (++sent === 2 ? late.hold() : null);
+  const asked = new Promise((ok) => { system.connection.wanted((on) => { if (on) ok(); }); });
+  const names = [store.name(scan.id).orThrow(), store.name(notes.id).orThrow()];
+  await Promise.all([asked, late.asked]);
+  kept.set(KEY, JSON.stringify({ ...JSON.parse(kept.get(KEY)), token: box.issue({ email: OWNER }).access_token }));
+  for (const fn of elsewhere) fn({ key: KEY });
+  await names[0];
+  const askedAgain = new Promise((ok) => { system.connection.wanted((on) => { if (on) { stuck = true; ok(); } }); });
+  late.release();
+  await Promise.race([names[1], askedAgain]);
+  check(!stuck && system.connection.token(), "a request refused late, on the token run out, leaves the new connection standing");
+  box.hold = () => null;
 }
 process.exit(process.exitCode ?? 0);
