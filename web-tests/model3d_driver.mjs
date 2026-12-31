@@ -10,7 +10,7 @@
 // view is turned by its own camera's fields.
 import { check, expecting, idle, image, look, openFromDrive, shot, testStudyFile, until, viewDrawn, world } from "./world.mjs";
 import { pw, launch } from "./harness.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { SOFTWARE_3D } from "./engine.mjs";
 import { serveSite } from "./site_server.mjs";
 
@@ -51,8 +51,8 @@ ${testStudyFile("web/logic.js")}`
 `);
 
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => `${EARLY}postMessage({ type: "ready", info: {} });
-onmessage = ({ data: m }) => { if (m.type === "study") postMessage({ type: "ready", info: {} }); else if (m.type === "open") postMessage({ type: "held" }); };`,
+  "/web/python_worker.js": pythonStandIn(`postMessage({ type: "ready", info: {} });
+onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`),
   "/web/vendor/wheels.json": "[]",
 });
 const browser = await launch(pw), w = world(browser, origin);
