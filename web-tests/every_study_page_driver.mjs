@@ -220,6 +220,10 @@ const PART_OF = { tasks: "ground-truth-tasks", summary: "summary-box" };
 const CASES = {
   async parts() {
     await opened();
+    if (manifest.page === false) {
+      const ran = await page.evaluate((id) => performance.getEntriesByType("resource").filter((r) => r.initiatorType !== "fetch" && /\.js$/.test(new URL(r.name).pathname) && r.name.includes(`/${id}/web/`)).map((r) => r.name), study);
+      await check(!ran.length, "none of its code runs in the page", ran);
+    }
     // the study's own page module, the one the page loaded; one with none draws on the image and offers its menu from its logic
     const own = manifest.page === false ? ["model-view-layer", "context-menu"] : await page.evaluate(async (id) => {
       const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
