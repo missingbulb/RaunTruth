@@ -5964,16 +5964,18 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **100%** where
-  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the share of the study's tasks done on it as a
-  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
-  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
+  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the tasks done on
+  it out of all the study's tasks, as a whole percentage (set by the owner on 2026-12-30, missingbulb/RaunTruth#1879,
+  in place of a mean of each task's share), where the study's module gives it by its optional `progress(model)`, from 0
+  to 1; a study giving none shows neither. A study whose logic runs in the sandbox is asked there for this, for whether
+  the model is final and for its drawing, and none of its code runs in Study Setup's page (`req/shell/study/sandbox`).
+  Tentative: a study not yet moved to the sandbox still gives the mean, until it is moved. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
   the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
   model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
   the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
-  `saved_by`; an entry written before them is read again once. The percentage, chosen by the owner on 2026-12-16, is
-  the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
-  the share checked; of its counts, those tallied; of its regions, those done. Tests:
-  `web-tests/test_setup_images_saga.py`.
+  `saved_by`; an entry written before them is read again once. Tests:
+  `web-tests/test_setup_images_saga.py`,
+  `web-tests/test_setup_images_page.py`.
   </details>
 - `req/setup/images-models/name-filter` A field over the images lists those whose name holds what is typed.
   <details>

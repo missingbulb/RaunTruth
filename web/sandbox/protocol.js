@@ -161,6 +161,9 @@ export const KINDS = Object.freeze({
   "gt.play": { from: "shell", p: any, answer: holding({ states: listOf(STATE, 1e6), final: FINAL }), within: "long" },
   // one new action tried on a model
   "gt.tried": { from: "shell", p: any, answer: either([holding({ skip: WORDS }), holding({ action: data(), change: CHANGE, final: FINAL })]), within: "fast" },
+  // a model's document read for a page that lists the models: the dots it is drawn as, whether it is final and the share
+  // of its tasks done
+  "gt.reading": { from: "shell", p: any, answer: holding({ drawing: content(), final: content(), progress: content() }), within: "long" },
   // what a file, or a report, holds of a model; the words for actions; where one is; the ids a run's hints may name
   "gt.read": { from: "shell", p: any, answer: holding({ value: content() }), within: "long" },
   "gt.words": { from: "shell", p: any, answer: holding({ words: listOf(WORDS, 5000) }), within: "fast" },

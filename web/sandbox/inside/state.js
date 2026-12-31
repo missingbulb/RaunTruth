@@ -29,6 +29,18 @@ const only = (fields, what) => new Proxy(Object.freeze(fields), {
   get(t, k) { if (typeof k === "string" && !(k in t)) throw new Error(`${what}${k} is not among what this part watches`); return Reflect.get(t, k); },
 });
 
+// what a page that only lists a study's models asks of one's document, nothing of the study mounted: its drawing, whether
+// it is final and how many of its tasks are done, each null where the study says none of it
+/** @param {Truth | undefined} truth */
+export const readingOf = (truth) => ({
+  /** @param {{ doc: unknown }} p */
+  "gt.reading"({ doc }) {
+    if (!truth?.load) return { drawing: null, final: null, progress: null };
+    const model = truth.load(/** @type {Parameters<NonNullable<Truth["load"]>>[0]} */ (doc));
+    return { drawing: truth.summary?.(model) ?? null, final: truth.final?.(model) ?? null, progress: truth.progress?.(model) ?? null };
+  },
+});
+
 /**
  * @param {object} deps
  * @param {string} deps.role

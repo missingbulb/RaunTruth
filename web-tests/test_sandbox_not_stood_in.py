@@ -53,7 +53,7 @@ def test_a_sandbox_served_by_a_test_is_seen(line):
 @pytest.mark.parametrize('line', [
     '  "/web/python_worker.js": pythonStandIn(script),',
     'const { studyRealm } = await import("/web/sandbox/realm.js");',
-    '  "/web/study/sandboxed.js": \'export const SANDBOXED = new Set(["teststudy"]);\',',
+    '  "/web/shell/sandboxed.js": \'export const SANDBOXED = new Set(["teststudy"]);\',',
 ])
 def test_what_runs_inside_it_or_reads_it_is_let_be(line):
     assert not stood_in(line)

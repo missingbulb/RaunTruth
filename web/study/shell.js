@@ -100,7 +100,7 @@ import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
-import { SANDBOXED } from "./sandboxed.js";
+import { SANDBOXED } from "../shell/sandboxed.js";
 import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
 import { sandboxedStack } from "./sandboxed_stack.js";
 import { sandboxedState } from "./sandboxed_state.js";
