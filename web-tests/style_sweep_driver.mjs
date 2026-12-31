@@ -256,10 +256,11 @@ const verdicts = async (page, study, where) => {
     await idle(page);
   }
   for (let k = 0; v.back && k < 2; k++) { await tasks.click(v.back); await idle(page); }
-  await page.waitForFunction((all) => all.every((s) => document.querySelector(s)?.checkVisibility()), v.drawn).catch(async () => {
-    const missing = await page.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
-    throw new Error(`${where}: after the verdicts, nothing drawn at ${missing.join(", ")}`);
-  });
+  // on the image, or on the card in the tasks' panel
+  const missingIn = (at) => at.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
+  const missing = async () => { const [here, there] = [await missingIn(page), await missingIn(tasks)]; return here.filter((s) => there.includes(s)); };
+  for (let k = 0; k < 100 && (await missing()).length; k++) await frames(page);
+  if ((await missing()).length) throw new Error(`${where}: after the verdicts, nothing drawn at ${(await missing()).join(", ")}`);
 };
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
 // its verdicts; the Edit History window shown over the first
