@@ -111,9 +111,12 @@ export function studyRequest({ $, systems, signIn }) {
   }
   // whether the root can be read without a click of the person's first
   const ready = () => user.signedIn();
+  // where the person signed in keeps their files, which the form is about until it is given a link
+  const theirs = () => systems.orFirst(signIn.with()?.store);
   function draw() {
-    for (const use of line("root").querySelectorAll("use")) if (use.getAttribute("href") !== `#${remote.logo.id}`) use.setAttribute("href", `#${remote.logo.id}`);
-    /** @type {HTMLInputElement} */ ($("#request-summary")).placeholder = remote.words.placeholder;
+    const { logo, words } = /** @type {HTMLInputElement} */ ($("#request-root")).value.trim() ? remote : theirs();
+    for (const use of line("root").querySelectorAll("use")) if (use.getAttribute("href") !== `#${logo.id}`) use.setAttribute("href", `#${logo.id}`);
+    /** @type {HTMLInputElement} */ ($("#request-summary")).placeholder = words.placeholder;
     const passes = { name: !!name(), root: rootPasses(), summary: !!summary() };
     let open = true;
     for (const n of /** @type {const} */ (["name", "root", "summary"])) {
@@ -143,6 +146,7 @@ export function studyRequest({ $, systems, signIn }) {
 
   function open() {
     msg("");
+    /** @type {HTMLInputElement} */ ($("#request-root")).placeholder = theirs().words.folderLink;
     if (/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() && !found && !rootFailed) rootTyped(true); else draw();
     for (const m of document.querySelectorAll("details.menu[open]")) /** @type {HTMLDetailsElement} */ (m).open = false;
     dlg.showModal();
@@ -237,7 +241,6 @@ export function studyRequest({ $, systems, signIn }) {
     dlg.close();
   });
 
-  /** @type {HTMLInputElement} */ ($("#request-root")).placeholder = remote.words.folderLink;
   $("#request-name").oninput = draw;
   $("#request-name").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (name()) $("#request-root").focus(); } };
   let pasted = false;

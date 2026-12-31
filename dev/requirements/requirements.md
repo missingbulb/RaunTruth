@@ -3608,11 +3608,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-31. OneDrive makes a link for one audience and deletes it, and never changes it to
   another, so a new link is a new address and the study is known by the old one. The link the study is found by
-  is not taken off here, and Study Setup says why. A link made here for a study found by another is shown with an email
+  is not taken off here, and Study Setup says why, with an email that sends us the new one. A link made here for a study found by another is shown with an email
   that sends us its address; Add my Study puts it in place of the one pasted. This is not made smoother, on purpose.
 
   OneDrive tells whom a folder is shared with to its owner alone; to anyone else Study Setup says so, and offers no Fix
-  for a link they are not told of. Test: `web-tests/test_onedrive_setup_saga.py`.
+  for a link they are not told of; a row whose sharing could not be read never says OK. Test: `web-tests/test_onedrive_setup_saga.py`.
   </details>
 
 - `req/shell/onedrive/sign-in` A person may sign in with Microsoft, personal or work, for their studies and settings.
@@ -4840,7 +4840,8 @@ nobody has decided: what the page does there is not a requirement yet.
   1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Retina Layer
      Thickness"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
   2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
-     2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
+     2026-12-09: the root is on Drive, said where it is asked for; someone signed in with Dropbox or Microsoft is asked for
+     their own storage's, beside its logo): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
      owner on 2026-12-09). The check lists that folder once
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
      whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,

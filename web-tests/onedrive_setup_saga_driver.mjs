@@ -28,7 +28,7 @@ const opens = async (email) => {
 };
 const people = async (page) => { await page.click('#setup-rail a[data-section="people"]'); await idle(page); };
 const shown = (page) => look(page, () => ({ fixes: [...document.querySelectorAll("#people .sharing-fix")].map((b) => b.getAttribute("aria-label")), root: document.querySelector("#sharing-corrections .sharing-row .sharing-access").textContent,
-  refused: document.querySelector("#sharing-corrections .sharing-refused")?.textContent ?? "", moved: $("#sharing-moved").hidden ? "" : $("#sharing-moved").textContent, link: $("#sharing-moved a")?.href ?? "", all: document.querySelector("#people").innerText }));
+  refused: document.querySelector("#sharing-corrections .sharing-refused")?.textContent ?? "", send: document.querySelector("#sharing-corrections .sharing-send")?.href ?? "", vouched: [...document.querySelectorAll("#sharing-corrections .sharing-row")].filter((r) => r.querySelector(".sharing-ok")).map((r) => r.querySelector(".sharing-access").textContent), moved: $("#sharing-moved").hidden ? "" : $("#sharing-moved").textContent, link: $("#sharing-moved a")?.href ?? "", all: document.querySelector("#people").innerText }));
 
 const page = await opens(ADA);
 const asked = w.oneDrive.calls().filter((c) => !c.batched).length - pictures().length;
@@ -39,6 +39,7 @@ await people(page);
 let now = await shown(page);
 check(now.all.includes(ADA) && now.all.includes(BO), "People & sharing names who the folder is shared with in OneDrive", now.all);
 check(!now.fixes.length && /found by this very link/.test(now.refused), "the link the study is found by is not taken off here, and the page says why", now);
+check(now.send.startsWith("mailto:ariel@rauntruth.com") && /New link:/.test(decodeURIComponent(now.send)), "and gives the email that sends its new link", now.send);
 await page.click("#sharing-corrections details.sharing-how summary");
 await shot(page, shots, "address");
 
@@ -66,6 +67,7 @@ await people(managers);
 now = await shown(managers);
 check(now.all.includes(BO) && !now.all.includes("cy@acme.example") && /only the folder's owner/.test(now.all), "a manager who is not the owner is told of themselves, and that OneDrive says no more", now.all);
 check(!now.fixes.length && now.root === "Sharing not readable here", "a link they are not told of is said to be unknown, with no Fix", now);
+check(now.vouched.every((t) => t !== "Sharing not readable here"), "nothing it could not read is said to be OK", now.vouched);
 await shot(managers, shots, "manager");
 await managers.close();
 
@@ -77,6 +79,8 @@ const doc = next.holds({ name: "Summary.docx", bytes: Buffer.from("s") });
 const form = await w.device().signedInWithMicrosoftAs(ADA).opensTabs().opensSetup("teststudy", { until: "none" });
 await idle(form);
 await form.click("#study-menu > summary"); await form.click("#study-request");
+const about = await look(form, () => [document.querySelector("#request-root").placeholder, document.querySelector('#request-lines [data-line="root"] use').getAttribute("href")]);
+check(about[0] === "OneDrive folder link" && /onedrive/i.test(about[1]), "Add my Study asks someone signed in with Microsoft for a folder in OneDrive", about);
 await form.fill("#request-name", "Our study");
 await form.fill("#request-root", w.oneDrive.linkOf(next));
 await form.click("#request-check");

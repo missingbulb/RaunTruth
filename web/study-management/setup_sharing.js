@@ -212,11 +212,16 @@ export function sharingPanel(ctx) {
   };
 
   // the study's new link, asked to be sent on by whoever made it: the site learns it by hand alone
+  /** @param {string} link @param {string} [className] */
+  const sendLink = (link, className = "") => {
+    const study = manifest?.title || manifest?.id || "";
+    return el("a", { className, href: mailTo(`New link for the study ${study}`, `Study: ${study}\nNew link: ${link}\nSent by: ${account.email()}`), textContent: "Send us the new link" });
+  };
   function drawMoved() {
-    const at = $("#sharing-moved"), study = manifest?.title || manifest?.id || "";
+    const at = $("#sharing-moved");
     at.hidden = !moved;
     redraw(at, ...(moved ? [el("span", { textContent: "The study has a new link. Until we have it, only people invited can open the study here. " }),
-      el("a", { href: mailTo(`New link for the study ${study}`, `Study: ${study}\nNew link: ${moved}\nSent by: ${account.email()}`), textContent: "Send us the new link" })] : []));
+      sendLink(moved)] : []));
   }
 
   function draw() {
@@ -275,7 +280,7 @@ export function sharingPanel(ctx) {
   function row(it, fixes) {
     const next = fixes.find((c) => c.how !== "ask" && !barred(c)), name = it.label.replace(/^The /, "");
     const href = remote.sharing.link(/** @type {"file" | "folder"} */ (it.kind === "root" || it.kind === "data" ? "folder" : "file"), it.id);
-    let end = el("span", { className: "sharing-ok", textContent: `${MARK} OK` });
+    let end = it.shared && untold(it.shared) ? null : el("span", { className: "sharing-ok", textContent: `${MARK} OK` });
     if (next) {
       end = el("button", { className: "sharing-fix", "data-log": "sharing-fix", "data-key": next.key, type: "button", "data-needs-network": "", "aria-label": `Fix: ${next.change}`, textContent: "Fix" });
       end.onclick = () => confirm(next);
@@ -291,6 +296,7 @@ export function sharingPanel(ctx) {
     const body = el("div", { className: "sharing-body" });
     body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
       barred(c) && el("p", { className: "hint sharing-refused", textContent: (c.address && remote.sharing.address) || remote.sharing.refused }),
+      c.address && barred(c) && sendLink("", "sharing-send"),
       src && el("img", { src, alt, width: "280", height: "150" })].filter(Boolean)));
     return el("div", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" },
       el("summary", {}, el("span", { className: "sharing-change", textContent: c.change })), body));
