@@ -97,8 +97,8 @@ export const scenarios = [
   { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await del(page)); await idle(page); },
     act: (page) => page.keyboard.press("Control+z") },
   { name: "select", before: async (page) => { await pick(page, "m1"); return markAt(page, "m2"); }, act: (page, at) => tap(page, at) },
-  // the mark picked already: a press on another picks it through the panel, which answers before the first move or after
-  { name: "drag", last: "drop", before: async (page) => { await pick(page, "m1"); return markAt(page, "m1"); }, act: (page, at, phase) => dragMark(page, at, [5, 4], phase), after: (page) => undo(page) },
+  // the mark picked already, so the drag picks nothing, and each of the ten moves past what makes a press a drag
+  { name: "drag", last: "drop", before: async (page) => { await pick(page, "m1"); return markAt(page, "m1"); }, act: (page, at, phase) => dragMark(page, at, [50, 40], phase), after: (page) => undo(page) },
   { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await del(page) }),
     act: async (page, { marks, del }) => { for (const at of marks) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); } },
     after: (page) => undo(page, 5) },

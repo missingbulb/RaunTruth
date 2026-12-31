@@ -144,7 +144,7 @@ export function sandboxedGestures({ seer, flat, stage, annotating, offered, show
   for (const el of [flat().scroller, stage]) {
     el.addEventListener("pointermove", moves, { signal });
     el.addEventListener("pointerdown", (e) => { pointer = e; }, { signal, capture: true });
-    el.addEventListener("pointerleave", () => { ring?.remove(); ring = null; }, { signal });
+    el.addEventListener("pointerleave", () => { pointer = null; cursor(); }, { signal });
   }
   addEventListener("keydown", (e) => { if (e.key === "Escape") giveUp(); }, { signal });
   // the study's gestures changed, or whether the user annotates has
