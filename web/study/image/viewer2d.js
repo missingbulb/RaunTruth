@@ -8,7 +8,8 @@
 // drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
 // lasso, say) takes the pointer; press(event) -> what a gesture of the study's does with that press ({move, up, cancel},
 // up answering true for one let go in place, a click of the view's still), or null for a press of the view's, clicked(event)
-// whether a click is a gesture's, and follows() while one follows the pointer from click to click; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
+// whether a click is a gesture's, and follows() while one follows the pointer from click to click; zoomed() after
+// every zoom; menuAt(event) -> the items of the right-click menu at that point,
 // each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu,
 // or a promise of them (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
