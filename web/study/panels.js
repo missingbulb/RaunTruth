@@ -44,7 +44,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
  * @param {{ read(): object, write(settings: object): void }} deps.kept  the study's own settings in this browser
- * @param {(role: Role, kind: string, p: object) => void} deps.tell
+ * @param {(role: Role, kind: string, p: object) => Promise<unknown> | void} deps.tell  settled once the part is done with it
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
@@ -135,9 +135,15 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   /** @type {Map<Panel, { shown: Set<string>, on: Set<string> }>} */
   const controls = new Map();
   const shows = (/** @type {Panel} */ role) => !!frameOf(role)?.checkVisibility();
+  // what the last key pressed began in the panels, null once it is done
+  let doing = /** @type {Promise<unknown> | null} */ (null);
   keys.inFrames(has.length ? {
     shown: (id) => [...controls].some(([role, c]) => c.shown.has(id) && shows(role)), on: (id) => [...controls.values()].some((c) => c.on.has(id)),
-    act: (id, phase) => every("act", { id, phase }),
+    act: (id, phase) => {
+      const all = doing = Promise.all(has.filter((role) => told.has(role)).map((role) => tell(role, "act", { id, phase })));
+      all.finally(() => { if (doing === all) doing = null; });
+    },
+    done: () => doing,
   } : null, () => { const now = keys.acting(), says = JSON.stringify(now); if (says !== acting) { acting = says; every("acting", { keys: now }); } });
 
   // the panels with a drag under way that Esc gives up
@@ -206,7 +212,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       typed: panel(/** @param {{ type: "keydown" | "keyup", code: string, key: string, mods: (keyof typeof MODS)[], repeat: boolean }} p */ ({ type, code, key, mods, repeat }, role) => {
         const f = frameOf(role);
         // the page hears of a key only while the keyboard is there, and of one it can do something with
-        if (!f || (type === "keyup" ? !down.delete(code) : document.activeElement !== f || (key !== "Escape" && !keys.acting().some((k) => k.code === code)))) return;
+        if (!f || (type === "keyup" ? !down.delete(code) : document.activeElement !== f || (key !== "Escape" && !doing && !keys.acting().some((k) => k.code === code)))) return;
         if (type === "keydown") down.set(code, role);
         // a key made by the page does nothing of its own, so Escape closes the dialog itself
         if (key === "Escape" && type === "keydown") f.closest("dialog")?.close();

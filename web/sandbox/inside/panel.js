@@ -29,7 +29,7 @@ export function start(port, { role, markup, sheets }, study) {
   document.head.append(...sheets.map((text) => el("style", { textContent: text })), theirs);
   setHTML(document.body, trusted(markup));
   const templates = new Map([...document.querySelectorAll("template")].map((t) => { t.remove(); return [t.dataset.template, t]; }));
-  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, during, failed }) => {
+  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, during, settled, failed }) => {
     // ---- its look
     let algorithm = /** @type {PageLook["algorithm"]} */ (null);
     /** @param {PageLook} look */
@@ -95,7 +95,7 @@ export function start(port, { role, markup, sheets }, study) {
     let tables = [];
 
     let settings = Object.freeze(/** @type {Record<string, unknown>} */ (said.settings ?? {}));
-    const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell });
+    const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell, settled });
     const tasks = panelTasks({ tell });
     whenCancellable(() => tell("cancels", { on: cancellable() }));
     // the panel changed by whatever hand: how tall it is, what of it can be pressed, what helps

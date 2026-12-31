@@ -179,12 +179,12 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     /** @param {Role} role @param {string} kind @param {unknown} p @param {Transferable[]} [moved] @returns {Promise<unknown>} */
     ask: async (role, kind, p, moved) => { const to = parts[role]; if (!to) throw ended("left"); return to.ask(kind, p, moved); },
     // a part told something of protocol.js; nothing where it is not there. What it says it is done with is the page's
-    // work until then
-    /** @param {Role} role @param {string} kind @param {unknown} p @param {Transferable[]} [moved] */
+    // work until then, and settles what this returns
+    /** @param {Role} role @param {string} kind @param {unknown} p @param {Transferable[]} [moved] @returns {Promise<unknown> | void} */
     tell(role, kind, p, moved) {
       const to = parts[role];
       if (!KINDS[kind].answer) return to?.tell(kind, p, moved);
-      if (to) work.during(to.ask(kind, p, moved).catch((e) => failed(e, kind)), `the study's ${role} taking ${kind}`);
+      if (to) return work.during(to.ask(kind, p, moved).catch((e) => failed(e, kind)), `the study's ${role} taking ${kind}`);
     },
     // an answer that failed, or that the page could not take, told as the study's
     failed,
