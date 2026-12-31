@@ -22,7 +22,7 @@ import { roleMayWrite } from "./view_writers.js";
 /** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
 const READS = {
   why: (s) => s.why, action: (s) => s.action,
-  "page.image": (s) => imageOf(s.page.image), "page.modelShown": (s) => s.page.modelShown, "page.imageView": (s) => s.page.imageView, "page.flat": (s) => s.page.flat, "page.analysis": (s) => s.page.analysis,
+  "page.image": (s) => imageOf(s.page.image), "page.modelShown": (s) => s.page.modelShown, "page.imageView": (s) => s.page.imageView, "page.flat": (s) => s.page.flat, "page.framed": (s) => s.page.framed, "page.analysis": (s) => s.page.analysis,
   "page.canvas": (s) => canvasOf(s.page.image),
 };
 // the image as what is drawn lies over it: a number of its own, and its size

@@ -5170,7 +5170,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those alone, and
   nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
   Tentative: the study is told once per crossing, in either direction, with the zoom it is now at; a zoom exactly on
-  a threshold has crossed it. The 3D view's zoom, in times the whole stack, has thresholds of its own.
+  a threshold has crossed it. The 3D view's zoom, in times the whole stack, has thresholds of its own. `page.framed` says
+  whether the area being worked is alone in view (`req/shell/analysis/area-key`).
   Tentative: of the depth colouring it is told which channel, over which slices and by which colours; of the spacing,
   how wide and high a pixel is, how far apart the slices are now and whether anyone stated it. A study may also have
   a point of the stack looked at from the side, and is told of the element under the pointer. Test: `web-tests/test_model3d_page.py`,

@@ -335,8 +335,9 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
-// over it, null or "alone" (the model alone, req/shell/image/views-2d); and the viewer's own fields.
-const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, modelShown: true, imageView: null, flat: false }), { changed: () => watched?.touch() });
+// over it, null or "alone" (the model alone, req/shell/image/views-2d); framed, whether the area being worked is alone in view;
+// and the viewer's own fields.
+const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, modelShown: true, imageView: null, flat: false, framed: false }), { changed: () => watched?.touch() });
 // the study's view state and its model, watched (watched_state.js): built as a study mounts, null between studies
 /** @type {ReturnType<typeof watchedState<{}, object>> | null} */
 let watched = null;
@@ -2190,11 +2191,12 @@ page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }))
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
+  const told = () => page.set({ framed: framed && !!frame });
   keys.add({ id: "area-key", label: "Tile", title: "Hold T to see the whole image while held; click to keep it", keys: ["KeyT"], cap: { row: "views", at: 4 },
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
-    handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
+    handler: () => { if (!frame) return; framed = !framed; frame(framed); told(); } });
   return {
-    current(/** @type {((on: boolean) => void) | null} */ fn) { frame = fn || null; framed = true; keys.refresh(); },
+    current(/** @type {((on: boolean) => void) | null} */ fn) { frame = fn || null; framed = true; keys.refresh(); told(); },
     get framed() { return framed; },
   };
 })();

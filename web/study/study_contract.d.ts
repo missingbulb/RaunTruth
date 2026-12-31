@@ -227,6 +227,7 @@ export interface PageValues {
   modelShown: boolean;
   imageView: "alone" | null;
   flat: boolean;
+  framed: boolean;
   analysis?: "none" | "view" | "edit";
   tags?: { readonly of: string; readonly tags: readonly string[] };
 }

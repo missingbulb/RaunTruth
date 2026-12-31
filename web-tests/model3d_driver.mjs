@@ -30,9 +30,9 @@ const LOGIC = `let port; const send = MessagePort.prototype.postMessage;
 MessagePort.prototype.postMessage = function (...a) { port = this; return send.apply(this, a); };
 ${testStudyFile("web/logic.js")}`
   .replace("  shell.menu(({ at }) => {\n", (m) => `  shell.menu((under) => { w.set({ menus: [...w.get().study.menus, under] }); return [{ note: "here" }]; });\n  ((offer) => offer)(${m.trimStart().slice("shell.menu(".length)}`)
-  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [], zooms: [], hovers: [], menus: [],`)
+  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [], zooms: [], hovers: [], menus: [], framed: [],`)
   .replace("export const watches", "export const zooms3d = [2, 4];\nexport const watches")
-  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", "study.zooms", "study.hovers", "study.menus", "ui.hover", "page.zoomed3d", '))
+  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", "study.zooms", "study.hovers", "study.menus", "study.framed", "ui.hover", "page.zoomed3d", "page.framed", '))
   .replace("  const w = shell.watched;\n", (m) => `${m}
   const { stack } = shell, layers = {}, looks = [];
   const layer = (o) => (layers[o.layer] ??= stack.layer(o.layer, o.kind ?? "model"));
@@ -51,6 +51,7 @@ ${testStudyFile("web/logic.js")}`
   };
   stack.watch((what) => { looks.push(what === "depth" ? stack.depth : what === "spacing" ? stack.now.spacing : stack.now); w.set({ looks: [...looks] }); });
   w.watch("hover", (s) => s.ui.hover, (h) => w.set({ hovers: [...w.get().study.hovers, h] }));
+  w.watch("framed", (s) => s.page.framed, (on) => w.set({ framed: [...w.get().study.framed, on] }));
   w.watch("zoomed", (s) => s.page.zoomed3d, (z) => w.set({ zooms: [...w.get().study.zooms, z] }));
   w.watch("order", (s) => s.study.order, async (o) => { if (o) w.set({ heard: { n: o.n, said: await does[o.do](o) } }); });
 `);
@@ -294,6 +295,8 @@ await shot(page, shots, "label");
   check(JSON.stringify(await seen()) === JSON.stringify({ clip: [-1, 0, 0, 1], above: true }), "the view put back is the area's", await seen());
   await on(null);
   check((await seen()).clip === null, "with no area the whole stack shows", await seen());
+  const framed = await look(page, () => window.shellForTests.watched.get().study.framed);
+  check(JSON.stringify(framed) === "[false,true,false]", "the study is told as its area comes to be alone in view, and no longer is", framed);
   await turned(0.4, 0.2);
   await page.keyboard.press("r"); await viewDrawn(page);
   check(JSON.stringify(await seen()) === JSON.stringify({ clip: null, above: true }), "and is what the view is put back to", await seen());
