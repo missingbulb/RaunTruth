@@ -12,7 +12,7 @@ import { lutColour, MOST } from "./image_open.js";
  * @typedef {{ channels: FileChannel[], slices: number, um: number | null, spacing: number | null, series: string }} HeadFacts
  */
 /**
- * What the images say together. channels: those of most images; spacing: the z-step the stacks state most, STEP where none states one, null with no stack; words: those most images'
+ * What the images say together. channels: those of most images; spacing: the z-step the stacks state most, null where none states one; words: those most images'
  * names share; stacks: how many images are stacks; sizes: the pixel sizes, the commonest
  * first, um null for the images that give none, each with its images
  * @typedef {{
@@ -23,8 +23,6 @@ import { lutColour, MOST } from "./image_open.js";
 
 // the bytes of an image's start that hold all this in an ImageJ TIFF, whose header and labels come before its pixels
 export const HEAD = 65536;
-// the µm between slices guessed where no file says: what the 3D view takes too
-const STEP = 1;
 
 // null for a file ImageJ did not save, or whose header is not at its start
 /**
@@ -78,7 +76,7 @@ export function guessFrom(images) {
   for (const i of images) { const um = i.um && rounded(i.um); sizes.set(um, [...(sizes.get(um) || []), i.id]); }
   return {
     channels: Array.from({ length: count }, (_, k) => ({ ...agreed(k, "name"), ...agreed(k, "colour") })),
-    spacing: stacks.length ? steps[0]?.[0] ?? STEP : null,
+    spacing: steps[0]?.[0] ?? null,
     words: words.filter(([, n]) => n > images.length / 2).map(([w]) => w),
     stacks: stacks.length,
     sizes: [...sizes].map(([um, ids]) => ({ um, ids })).sort((a, b) => b.ids.length - a.ids.length),

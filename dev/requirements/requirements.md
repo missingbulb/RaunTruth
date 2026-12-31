@@ -5387,7 +5387,8 @@ nobody has decided: what the page does there is not a requirement yet.
   image is read whole, nothing is read until it is pressed, and nothing read is kept beyond the page's visit but the
   settings it fills, written in one save. It never changes a value the study has: a channel is added for each that
   most images hold, in the colour, and by the name, most of them give it, and the z-distance is the one the stacks
-  state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
+  state most; where none states one it is left as it is, an empty field hinting the 1 the 3D view takes (changed by the
+  owner on 2026-12-31: a guess no image made read as one found in them). A
   series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
   channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
   pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a link beside
