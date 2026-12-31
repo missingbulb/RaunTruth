@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "study-isolation-t15 51be30b8",
+ "recorded": "study-isolation-t15 cad8a4da",
  "scenarios": {
   "area": {
    "10x": {
@@ -27,7 +27,7 @@
      "layer": 3,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 32
     },
     "recalcs": 21,
     "webgl": {
@@ -51,15 +51,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 14,
+    "layouts": 15,
     "loops": 0,
     "mutations": {
      "layer": 3,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 32
     },
-    "recalcs": 20,
+    "recalcs": 21,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -151,13 +151,13 @@
     "listeners": 0,
     "loops": 0,
     "mutations": {
-     "layer": 31,
+     "layer": 19,
      "menu": 0,
      "summary": 0,
      "tasks": 68
     },
     "nodes": 0,
-    "recalcs": 36,
+    "recalcs": 37,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -308,15 +308,15 @@
      "stack/selected": 5
     },
     "items": {},
-    "layouts": 39,
+    "layouts": 40,
     "loops": 0,
     "mutations": {
-     "layer": 37,
+     "layer": 25,
      "menu": 0,
      "summary": 0,
      "tasks": 115
     },
-    "recalcs": 56,
+    "recalcs": 59,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -341,7 +341,7 @@
     "layouts": 37,
     "loops": 0,
     "mutations": {
-     "layer": 55,
+     "layer": 25,
      "menu": 0,
      "summary": 0,
      "tasks": 115
@@ -371,7 +371,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 3,
+    "layouts": 4,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -379,7 +379,7 @@
      "summary": 0,
      "tasks": 6
     },
-    "recalcs": 3,
+    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -437,10 +437,10 @@
     "layouts": 10,
     "loops": 0,
     "mutations": {
-     "layer": 11,
+     "layer": 5,
      "menu": 0,
      "summary": 0,
-     "tasks": 26
+     "tasks": 25
     },
     "recalcs": 15,
     "webgl": {
@@ -464,15 +464,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 10,
+    "layouts": 9,
     "loops": 0,
     "mutations": {
-     "layer": 11,
+     "layer": 5,
      "menu": 0,
      "summary": 0,
-     "tasks": 26
+     "tasks": 25
     },
-    "recalcs": 13,
+    "recalcs": 12,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -485,7 +485,6 @@
  "study": "bbb",
  "unsteady": [
   "layouts",
-  "mutations",
   "recalcs"
  ]
 }
