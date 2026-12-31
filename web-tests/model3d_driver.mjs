@@ -43,7 +43,7 @@ ${testStudyFile("web/logic.js")}`
     light(o) { stack.light(o.names); },
     async voxels(o) { const a = stack.voxels(o.c), b = stack.voxels(o.c); return { bytes: await a, one: (await a) === (await b) }; },
     show(o) { stack.show(o.bytes, o.side); },
-    says(o) { for (const m of o.messages) port.postMessage(m); },
+    says(o) { for (let k = 0; k < (o.times ?? 1); k++) for (const m of o.messages) port.postMessage(m); },
     colours(o) { return o.z.map((z) => stack.colourAt(z)); },
   };
   stack.watch((what) => { looks.push(what === "depth" ? stack.depth : stack.now); w.set({ looks: [...looks] }); });
@@ -116,13 +116,20 @@ await idle(page);
 // ---- the library
 check(!asked.length && !await page.$("#v3-model"), "with nothing drawn over the stack, three.js is not asked for", asked.map(String));
 
-// ---- a point on its voxel, whichever way the stack is turned
+// ---- an element on its voxel, whichever way the stack is turned
 await draws([{ id: "ball", colour: "#00ff00", points: [middle(BALL)] }]);
 check(asked.length > 0 && asked.every((u) => u.origin === origin), "it is asked for by the first drawing, of the site itself", asked.map(String));
-for (const how of [[0, 0, 1], [0.7, -0.5, 1], [2.4, 0.6, 1.5]]) {
-  await turned(...how);
-  const voxel = await light("#v3-gl", 0), point = await light("#v3-model", 1);
-  check(voxel.sum > 0 && point.sum > 0 && far(voxel.at, point.at) < 1, `turned ${how}, a point drawn at a voxel lies on it`, { voxel, point });
+// a surface's middle is found to a fraction of a pixel; a point is drawn from a whole pixel of the canvas on some engines,
+// so it may lie half a one off each way
+const HALF = 0.5 / SOFTWARE_3D.deviceScaleFactor, [bx, by, bz] = middle(BALL);
+const shapes = [["surface", { line: [[bx - 0.1, by, bz], [bx + 0.1, by, bz]], radius: 1.5 }, 1], ["point", { points: [[bx, by, bz]] }, Math.hypot(HALF, HALF)]];
+for (const [shape, element, within] of shapes) {
+  await draws([{ id: "ball", colour: "#00ff00", ...element }]);
+  for (const how of [[0, 0, 1], [0.7, -0.5, 1], [2.4, 0.6, 1.5]]) {
+    await turned(...how);
+    const voxel = await light("#v3-gl", 0), mark = await light("#v3-model", 1);
+    check(voxel.sum > 0 && mark.sum > 0 && far(voxel.at, mark.at) <= within, `turned ${how}, a ${shape} drawn at a voxel lies on it`, { voxel, mark });
+  }
 }
 await shot(page, shots, "point");
 
@@ -233,6 +240,16 @@ await shot(page, shots, "label");
   await unselected(); await draws(null, "tool");
 }
 
+// ---- the part of the stack shown, cut to its left half: the drawing is cut with it
+{
+  const cut = async (on) => { await look(page, (on) => { const { S, half: [hx, hy] } = window.shellForTests.viewer.three; S.clip = on ? [-hx, -hy, 0, hy] : null; }, on); await viewDrawn(page); };
+  await draws([{ id: "right", colour: "#00ff00", points: [middle(BALL)], label: "right" }, { id: "left", colour: "#0000ff", points: [middle(OTHERS)], label: "left" }]);
+  await cut(true);
+  check((await light("#v3-model", 1)).sum === 0 && (await light("#v3-model", 2)).sum > 0 && (await texts()).map((t) => t.text).join() === "left", "what is cut away with the stack is not drawn, nor its text", await texts());
+  await cut(false);
+  check((await light("#v3-model", 1)).sum > 0 && (await texts()).length === 2, "and is, with the whole stack shown");
+}
+
 // ---- the voxels
 {
   const { bytes, one } = await told({ do: "voxels", c: 1 }), all = Object.values(bytes ?? {});
@@ -299,8 +316,8 @@ check((await light("#v3-model", 1)).sum > 0, "and draws over it");
 
 // ---- the logic stopped, and started again
 {
-  const stops = Array.from({ length: 2100 }, () => ({ v: 1, t: "draw3d.lit", p: { image: 0, names: [] } }));
-  await look(page, ([messages, n]) => window.shellForTests.watched.set({ order: { do: "says", n, messages } }), [stops, ++orders]);
+  // more messages than a study may send in a second, however slowly the page takes them
+  await look(page, (n) => window.shellForTests.watched.set({ order: { do: "says", n, times: 20000, messages: [{ v: 1, t: "draw3d.lit", p: { image: 0, names: [] } }] } }), ++orders);
   await until(page, () => document.querySelector("#status").textContent === "This study stopped answering.");
   check((await light("#v3-model", 1)).sum > 0, "a study that stopped leaves what it drew");
   await page.click("#status-fix"); await idle(page); await viewDrawn(page);
