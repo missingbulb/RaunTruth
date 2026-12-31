@@ -1923,7 +1923,11 @@ async function mountNow(id, read, address = false) {
     // which file the image is, which a study in the sandbox is not told: said in what it makes of one, a run's output or its
     // document with nothing marked, where that says what the image is
     /** @template T @param {T} made @returns {T} */
-    const named = (made) => { const image = /** @type {{ image?: unknown } | null} */ (made)?.image; return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha } } : made; };
+    const named = (made) => {
+      const { image, model } = /** @type {{ image?: unknown, model?: unknown }} */ (made ?? {});
+      if (model && typeof model === "object") return { ...made, model: named(model) };
+      return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha } } : made;
+    };
     // the study's part in a run of its algorithm is its logic's
     let landed = Promise.resolve();
     Object.assign(study, { starting: asked.starting, settled: () => landed, blank: async () => named(await asked.blank()),
@@ -1953,6 +1957,7 @@ async function mountNow(id, read, address = false) {
         if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
       } });
     if (m.panels?.browser) Object.assign(study, panels.browserHooks);
+    if (m.panels?.tasks) study = { ...panels.taskHooks, ...study };
   }
   watched.flush();
   toolbarMenus();
