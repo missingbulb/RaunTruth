@@ -16,13 +16,13 @@
           {"name": "No missed vessel here", "select": "#bbb-area-ok", "control": true, "req": "req/bbb/truth/tasks"}
         ]
       },
-      {"name": "BBB task tools", "select": "#gt-tasks .gt-tools", "req": "req/bbb/truth/tasks",
+      {"name": "BBB task tools", "select": "#bbb-task-tools", "req": "req/bbb/truth/tasks",
         "rule": [
           {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
         ],
         "children": [
-          {"name": "BBB Back", "select": "#tasks-tool-back", "control": true, "req": "req/bbb/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
-          {"name": "BBB Skip", "select": "#tasks-tool-skip", "control": true, "req": "req/bbb/truth/tasks"}
+          {"name": "BBB Back", "select": "#bbb-task-back", "control": true, "req": "req/bbb/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
+          {"name": "BBB Skip", "select": "#bbb-task-skip", "control": true, "req": "req/bbb/truth/tasks"}
         ]
       },
       {"name": "The BBB task now", "select": "#bbb-task-now", "req": "req/bbb/truth/tasks",

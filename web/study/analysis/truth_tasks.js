@@ -15,7 +15,6 @@ import { html, setHTML } from "../../base/dom.js";
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
 /** @typedef {{tagging?: boolean, areas?: number | null}} Held */
 /** @typedef {TaskStep & {on: boolean}} StepShown */
-/** @typedef {{ key: string, label: string, help?: string, off?: boolean }} Tool a button at the open task's row */
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
@@ -43,23 +42,6 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   // the open task's steps, kept by key from one redraw to the next so the keyboard stays on a step (req/shell/kept-lists):
   // their group, its buttons and the pick their clicks go to
   let stepBox = /** @type {HTMLDivElement | null} */ (null), stepKids = /** @type {ReturnType<typeof keptChildren<StepShown, HTMLButtonElement>> | null} */ (null), stepPick = /** @type {((key: string) => void) | null | undefined} */ (null);
-  // the open task's tools, at its row, kept as its steps are; a button's id is its action's control
-  let toolBox = /** @type {HTMLSpanElement | null} */ (null), toolKids = /** @type {ReturnType<typeof keptChildren<Tool, HTMLButtonElement>> | null} */ (null), toolPress = /** @type {((key: string) => void) | null} */ (null);
-  /** @type {(b: HTMLButtonElement, t: Tool) => void} */
-  const drawTool = (b, t) => {
-    // its words stand before what its action puts on it
-    const words = b.firstChild;
-    if (words?.nodeType !== Node.TEXT_NODE) b.prepend(t.label); else if (words.textContent !== t.label) words.textContent = t.label;
-    if (b.disabled !== !!t.off) b.disabled = !!t.off;
-    if (b.dataset.help !== t.help) { if (t.help) b.dataset.help = t.help; else delete b.dataset.help; }
-  };
-  /** @param {Tool} t */
-  const makeTool = (t) => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "link", id: `tasks-tool-${t.key}` });
-    b.dataset.log = `tool.${t.key}`; b.onclick = () => toolPress?.(t.key);
-    drawTool(b, t);
-    return b;
-  };
   /** @type {(b: HTMLButtonElement, t: StepShown) => void} */
   const drawStep = (b, t) => {
     const text = t.said ? `${t.name} ${t.said}` : t.name;
@@ -212,25 +194,6 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
       if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
-    // the buttons at the open task's row: tools [{key, label, help, off}], press(key) heard on a click; none, or no open
-    // task, clears them
-    /**
-     * @param {string | null} key
-     * @param {readonly Tool[] | null} [tools]
-     * @param {(key: string) => void} [press]
-     */
-    tools(key, tools, press) {
-      const li = key == null ? null : row(key);
-      if (!li || !tools?.length) { toolBox?.remove(); toolBox = toolKids = null; return; }
-      if (!toolBox) {
-        toolBox = Object.assign(document.createElement("span"), { className: "gt-tools" });
-        toolKids = keptChildren(toolBox, makeTool, { refresh: drawTool });
-      }
-      toolPress = press ?? null;
-      /** @type {NonNullable<typeof toolKids>} */ (toolKids).set(tools);
-      const head = /** @type {HTMLElement} */ (li.querySelector(".task-head"));
-      if (toolBox.parentElement !== head) head.append(toolBox);
-    },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
     /**
      * @param {boolean} [now]
@@ -300,7 +263,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; api.tools(null); listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

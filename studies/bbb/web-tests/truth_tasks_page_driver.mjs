@@ -76,8 +76,6 @@ try {
   let at = await now();
   mustHold(at.cur === "c:f2" && at.area === 0, "annotating opens the walk on the first area's small fragment", at);
   check((await steps()).join() === "Fragments 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
-  const head = await look(page, () => [...document.querySelectorAll("#gt-tasks > li.now > .task-head button[id]")].map((b) => b.firstChild.textContent));
-  check(head.join() === "‹ Back,Skip ›" && !await tasks.locator("button:has-text('Skip')").count(), "Back and Skip stand in the open task's head", head);
   const first = await card();
   check(first?.item === "f2" && first.canvas && first.verdicts === 2, "the fragment shows under the area, its crop and two verdict buttons", first);
   check(JSON.stringify(await ring()) === "[90,60]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its fragment is ringed on the image, its area framed", [await ring(), await frame()]);
@@ -123,9 +121,8 @@ try {
   await press("Backspace");
   at = await now();
   check(at.cur === "c:f1" && await look(tasks, () => document.querySelector("#bbb-task-card .verdict .down").classList.contains("on")), "Backspace goes back to the fragment before, its verdict shown", at);
-  await page.click("#tasks-tool-skip");
-  await idle(page);
-  check((await now()).cur === "a:0", "Skip skips on to the walk's next step not done", await now());
+  await press("KeyS");
+  check((await now()).cur === "a:0", "S skips on to the walk's next step not done", await now());
   // a sideways swipe over the image goes back and forward through the walk
   await page.mouse.move(...(await toScreen(120, 80)));
   await page.mouse.wheel(-100, 0);

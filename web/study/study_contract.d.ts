@@ -487,7 +487,6 @@ export interface StudyTasks<Thing = unknown> {
   count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
   open(key: string | null): HTMLLIElement | null;
   steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
-  tools(key: string | null, tools?: readonly { key: string; label: string; help?: string; off?: boolean }[] | null, press?: (key: string) => void): void;
   tagging(now?: boolean): boolean;
   picked(thing: Thing | null | undefined): boolean;
   current(): TaskNow | null;
