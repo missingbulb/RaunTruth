@@ -201,6 +201,8 @@ export const KINDS = Object.freeze({
   "stack.plane": { from: "study", p: holding({ image: IMAGE, c: count(1e3), z: count(1e6) }), answer: any },
   // the voxels of that volume the study marks, 255 inside, and the side of them to show; or all of them shown
   "stack.mask": { from: "study", p: holding({ image: IMAGE, side: oneOf(["inside", "outside", null]), bytes: either([oneOf([null]), bytes(1e9)]) }) },
+  // the stack looked at from the side about a point of it
+  "stack.look": { from: "study", p: holding({ image: IMAGE, at: holding({ x: finite, y: finite, z: finite }), half: finite, along: finite }) },
   // a layer drawn whole over the stack, or none of it left; and elements of one drawn anew, and others gone
   draw3d: { from: "study", p: holding({ image: IMAGE, layer: LAYER3D, kind: oneOf(["tools", "model", "edit"]), glb: GLB }) },
   "draw3d.patch": { from: "study", p: holding({ image: IMAGE, layer: LAYER3D, glb: GLB, remove: listOf(ID, 20000) }) },

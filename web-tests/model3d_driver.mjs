@@ -29,9 +29,10 @@ const middle = ([x, y, z]) => [x + 0.5, y + 0.5, z];
 const LOGIC = `let port; const send = MessagePort.prototype.postMessage;
 MessagePort.prototype.postMessage = function (...a) { port = this; return send.apply(this, a); };
 ${testStudyFile("web/logic.js")}`
-  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [], zooms: [],`)
+  .replace("  shell.menu(({ at }) => {\n", (m) => `  shell.menu((under) => { w.set({ menus: [...w.get().study.menus, under] }); return [{ note: "here" }]; });\n  ((offer) => offer)(${m.trimStart().slice("shell.menu(".length)}`)
+  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [], zooms: [], hovers: [], menus: [],`)
   .replace("export const watches", "export const zooms3d = [2, 4];\nexport const watches")
-  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", "study.zooms", "page.zoomed3d", '))
+  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", "study.zooms", "study.hovers", "study.menus", "ui.hover", "page.zoomed3d", '))
   .replace("  const w = shell.watched;\n", (m) => `${m}
   const { stack } = shell, layers = {}, looks = [];
   const layer = (o) => (layers[o.layer] ??= stack.layer(o.layer, o.kind ?? "model"));
@@ -42,12 +43,14 @@ ${testStudyFile("web/logic.js")}`
     raw(o) { layer(o).whole(o.bytes.slice().buffer); },
     file(o) { return new Uint8Array(file(o)); },
     light(o) { stack.light(o.names); },
+    look(o) { stack.look(o.at, o); },
     async voxels(o) { const a = stack.voxels(o.c), b = stack.voxels(o.c); return { bytes: await a, one: (await a) === (await b) }; },
     show(o) { stack.show(o.bytes, o.side); },
     says(o) { for (let k = 0; k < (o.times ?? 1); k++) for (const m of o.messages) port.postMessage(m); },
     colours(o) { return o.z.map((z) => stack.colourAt(z)); },
   };
   stack.watch((what) => { looks.push(what === "depth" ? stack.depth : what === "spacing" ? stack.now.spacing : stack.now); w.set({ looks: [...looks] }); });
+  w.watch("hover", (s) => s.ui.hover, (h) => w.set({ hovers: [...w.get().study.hovers, h] }));
   w.watch("zoomed", (s) => s.page.zoomed3d, (z) => w.set({ zooms: [...w.get().study.zooms, z] }));
   w.watch("order", (s) => s.study.order, async (o) => { if (o) w.set({ heard: { n: o.n, said: await does[o.do](o) } }); });
 `);
@@ -149,6 +152,28 @@ await away();
 await unselected();
 await viewDrawn(page);
 check((await light("#v3-model", 0)).sum === 0, "and no longer once nothing is");
+
+// ---- what the pointer is on, told as it changes, and the right-click menu there
+{
+  const said = (key) => look(page, (key) => window.shellForTests.watched.get().study[key], key), before = (await said("hovers")).length;
+  for (const by of [0, 1, 40]) { await page.mouse.move(...await onPage([at[0] + by, at[1]])); await viewDrawn(page); await idle(page); }
+  check(JSON.stringify((await said("hovers")).slice(before)) === JSON.stringify(["ball", null]), "the logic is told of the element the pointer comes to, and as it leaves it", await said("hovers"));
+  for (const by of [0, 4000]) { const [x, y] = await onPage(by ? [4, 4] : at); await page.mouse.click(x, y, { button: "right" }); await idle(page); }
+  const [on, beside] = await said("menus"), [mx, my, mz] = middle(BALL);
+  check(on?.id === "ball" && Math.hypot(on.at.x - mx, on.at.y - my, on.at.z - mz) < 1, "a right-click over the stack asks the study's menu of the element there, at its place in the stack", on);
+  check(beside?.id === null && beside.at === null, "and beside the stack of nothing, at no place", beside);
+  await page.keyboard.press("Escape");
+}
+
+// ---- looked at from the side
+{
+  await told({ do: "look", at: { x: BALL[0] + 0.5, y: BALL[1] + 0.5, z: BALL[2] }, half: 6, along: 0.4 });
+  const box = await page.locator("#v3-stage").boundingBox(), mark = await light("#v3-model", 1), { up, clip, hx } = await look(page, () => { const { S, half } = window.shellForTests.viewer.three; return { up: S.rot[2][2], clip: S.clip, hx: half[0] }; });
+  check(far(mark.at, [box.width / 2, box.height / 2]) < 2 && Math.abs(up) < 0.01, "the logic has a point of the stack looked at from the side, in the middle of the view", { mark, up });
+  check(Math.abs((clip[2] - clip[0]) / (2 * hx) * W - 12) < 0.1, "the stack cut to the box about it", clip);
+  await look(page, () => window.shellForTests.viewer.three.fit());
+  await turned(0.7, -0.5);
+}
 
 // ---- elements changed, by name
 const OTHERS = [10, 30, 3];
@@ -305,7 +330,7 @@ await shot(page, shots, "label");
   check(await look(page, () => window.shellForTests.viewer.three.half[2]) > deep * 1.5, "the slices are set further apart");
   await idle(page);
   const spaced = await looks();
-  check(spaced.length === 3 && spaced[2].z === 2 && spaced[2].um === 1 && spaced[2].umY === 1, "of which it is told, with the pixel's size", spaced);
+  check(spaced.length === 3 && spaced[2].z === 2 && spaced[2].um === 1 && spaced[2].umY === 1 && spaced[2].stated, "of which it is told, with the pixel's size and that someone said so", spaced);
   const zoomed = async () => { await idle(page); return look(page, () => window.shellForTests.watched.get().study.zooms); }, before3d = await zoomed();
   for (const z of [1.5, 2, 3, 5, 3.9, 1]) { await turned(0.3, 0.2, z); await idle(page); }
   const zs3d = (await zoomed()).slice(before3d.length).map((z) => ({ past: z.past, zoom: +z.zoom.toFixed(3) }));

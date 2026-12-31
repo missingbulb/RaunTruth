@@ -2,7 +2,7 @@
 // draws them, and what each does kept here, by the word the page answers with.
 /** @typedef {{ readonly label: string, run(): unknown } | { readonly label: string, readonly why: string } | { readonly note: string }} Item why: it does not apply there; note: a plain line */
 /** @typedef {readonly Item[] | null | undefined} Items */
-/** @typedef {{ id: string | null, at: { x: number, y: number } }} Under the element under the pointer, or none, and the point of the image */
+/** @typedef {{ id: string | null, at: { x: number, y: number, z?: number } | null }} Under the element under the pointer, or none, and the point of the image, over a stack in 3D with its slice, null beside the stack */
 
 /** @param {(kind: string) => void} tell */
 export function imageMenu(tell) {

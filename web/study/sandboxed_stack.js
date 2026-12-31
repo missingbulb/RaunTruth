@@ -24,10 +24,11 @@ const PLAIN = JSON.stringify({ c: null });
  * @param {() => { depth?: unknown, on: boolean }[]} deps.levels
  * @param {(kind: string, p: object) => void} deps.tell  the study's logic told
  * @param {() => void} deps.zoomed  told as the 3D view's zoom may have changed
+ * @param {(name: string | null) => void} deps.hovered  told of the element the pointer comes to, or leaves
  * @param {(e: Error) => void} deps.failed
  * @param {AbortSignal} deps.signal
  */
-export function sandboxedStack({ view, page, levels, tell, zoomed, failed, signal }) {
+export function sandboxedStack({ view, page, levels, tell, zoomed, hovered, failed, signal }) {
   const drawing = model3d({ view, page, failed, signal });
   /** @typedef {{ n: number, image: PageImage, C: number, handed: Set<string> }} Stack handed: the slices the study has */
   let stack = /** @type {Stack | null} */ (null);
@@ -37,7 +38,7 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, failed, signa
   /** @param {PageImage} im */
   const channelsOf = ({ planes, W, H, Z }) => Math.floor(planes.length / (W * H * (Z > 1 ? 1 + Z : 1)));
   /** @param {PageImage} im */
-  const spacing = (im) => ({ um: im.um || 1, umY: im.umY || im.um || 1, z: view.S.zs });
+  const spacing = (im) => ({ um: im.um || 1, umY: im.umY || im.um || 1, z: view.S.zs, stated: !!view.S.zsFrom });
   function told() {
     const { n, image: { W, H, Z }, C } = stack ?? { C: 0, image: { W: 0, H: 0, Z: 0 }, n: 0 };
     if (there) tell("stack", stack ? { image: n, W, H, Z, C, volume: view.meta?.shape ?? null, spacing: spacing(stack.image) } : { image: null });
@@ -85,6 +86,14 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, failed, signa
       if (!side !== !bytes || (bytes && (!shape || bytes.length !== shape[0] * shape[1] * shape[2]))) throw refused(WHY.MALFORMED);
       view.setMask(bytes, side ?? undefined);
     },
+    /** @param {{ image: number, at: { x: number, y: number, z: number }, half: number, along: number }} p @param {Role} role */
+    "stack.look"({ image, at, half, along }, role) {
+      if (role !== "runtime") throw refused(WHY.FORBIDDEN);
+      const s = of(image), [hx, hy, hz] = view.half;
+      if (!s || !view.meta) return;
+      const { W, H, Z } = s.image;
+      view.focus([hx * (2 * at.x / W - 1), hy * (1 - 2 * at.y / H), hz * (1 - 2 * (at.z + 0.5) / Z)], 2 * hx * half / W, -along);
+    },
     /** @param {{ image: number, layer: string, kind: LayerKind, glb: ArrayBuffer | null }} p @param {Role} role */
     draw3d({ image, layer, kind, glb }, role) {
       if (role !== "runtime") throw refused(WHY.FORBIDDEN);
@@ -118,11 +127,11 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, failed, signa
   // what is under the pointer, looked for once a frame
   let frame = 0;
   /** @type {PointerEvent | null} */
-  let pointer = null;
+  let pointer = null, under = /** @type {string | null} */ (null);
   /** @param {PointerEvent | null} e */
   function hover(e) {
     pointer = e;
-    frame ||= requestAnimationFrame(() => { frame = 0; const name = pointer && !pointer.buttons ? drawing.at(pointer) : null; drawing.mark("hovered", name === null ? [] : [name]); });
+    frame ||= requestAnimationFrame(() => { frame = 0; const name = pointer && !pointer.buttons ? drawing.at(pointer) : null; drawing.mark("hovered", name === null ? [] : [name]); if (name !== under) hovered(under = name); });
   }
   view.stage.addEventListener("pointermove", hover, { signal });
   view.stage.addEventListener("pointerleave", () => hover(null), { signal });

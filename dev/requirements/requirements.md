@@ -5047,11 +5047,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The study is handed the `id` under the pointer and
   answers the items of `req/shell/image/menu`; choosing one does the action the study gave it.
-  Tentative: it is also handed the point of the image, since an item may add something where there is nothing; an
+  Tentative: it is also handed the point of the image, over a stack in 3D with its slice, since an item may add
+  something where there is nothing; an
   answer that comes after the user has pressed elsewhere opens no menu.
   Tentative: over the image of a study that has a menu, the browser's own menu never opens, a point the study offers
   nothing at included: the page must allow or refuse it before a study can answer.
-  Test: `web-tests/test_drawings_page.py`, `web-tests/test_image_point_page.py`.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_image_point_page.py`, `web-tests/test_model3d_page.py`.
   </details>
 
 - `req/shell/study/sandbox/messages` A message from a study does only what its kind allows; one that is malformed does
@@ -5169,7 +5170,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: the study is told once per crossing, in either direction, with the zoom it is now at; a zoom exactly on
   a threshold has crossed it. The 3D view's zoom, in times the whole stack, has thresholds of its own.
   Tentative: of the depth colouring it is told which channel, over which slices and by which colours; of the spacing,
-  how wide and high a pixel is and how far apart the slices are now. Test: `web-tests/test_model3d_page.py`,
+  how wide and high a pixel is, how far apart the slices are now and whether anyone stated it. A study may also have
+  a point of the stack looked at from the side, and is told of the element under the pointer. Test: `web-tests/test_model3d_page.py`,
   `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
   </details>
 

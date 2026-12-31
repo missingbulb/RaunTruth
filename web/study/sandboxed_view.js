@@ -69,8 +69,8 @@ export function sandboxedView({ view, stage, over3d, page, zoom, looks, watched,
       /** @param {MouseEvent} e @returns {Promise<{ label?: string, note?: string, why?: string, run?: () => void }[]> | null} */
       menuAt(e) {
         if (!offers) return null;
-        const [x, y] = /** @type {NonNullable<ReturnType<typeof view>>} */ (view()).toImage(e);
-        return asked("menu.at", { id: drawings.hit(e)?.id ?? null, at: { x, y } }, "the study's menu").then((r) => (/** @type {{ items: Offered[] } | null} */ (r)?.items ?? [])
+        const seer = stage.hidden ? over : over3d(), id = seer.hit(e)?.id ?? null;
+        return asked("menu.at", { id, at: seer.hold(id, e)(e) }, "the study's menu").then((r) => (/** @type {{ items: Offered[] } | null} */ (r)?.items ?? [])
           .map((item) => ("token" in item ? { label: item.label, run: () => { asked("menu.run", { token: item.token }, "an item of the study's menu"); } } : item)));
       },
       /** @param {ModelDoc} doc @returns {Promise<string>} */

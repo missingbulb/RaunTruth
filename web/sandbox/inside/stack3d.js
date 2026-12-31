@@ -2,7 +2,7 @@
 // colouring by depth as the page last said them; a channel's voxels, asked for a slice at a time and kept, the one copy
 // there is, until the image goes; the voxels to show; and the 3D drawing's layers.
 
-/** @typedef {{ um: number, umY: number, z: number }} Spacing how wide a pixel is, how high, and how far apart two slices, in µm; um and umY 1 where the image says no size */
+/** @typedef {{ um: number, umY: number, z: number, stated: boolean }} Spacing how wide a pixel is, how high, and how far apart two slices, in µm; um and umY 1 where the image says no size; stated: whether anyone says how far, or it is a guess */
 /** @typedef {{ image: number, W: number, H: number, Z: number, C: number, volume: [number, number, number] | null, spacing: Spacing }} Stack the image, its size, slices and channels; volume: the slices, rows and columns the 3D view draws, null where it draws none; spacing: as it is now, the slices' as the person last set it */
 /** @typedef {{ c: number, slices: [number, number], stops: number[][] }} Depth the channel coloured by depth, from the first of these slices to the last, by eight colours */
 
@@ -69,6 +69,10 @@ export function studyStack(tell, ask) {
       // the elements marked as the one selected is, by name, beside it; none said, no other
       /** @param {readonly string[]} names */
       light(names) { if (now) tell("draw3d.lit", { image: now.image, names: [...names] }); },
+      // the stack looked at from the side, cut to a box about a point of it, half as wide as half says, in pixels, level
+      // across the direction along, in radians from the image's x to its y
+      /** @param {{ x: number, y: number, z: number }} at @param {{ half: number, along: number }} how */
+      look({ x, y, z }, { half, along }) { if (now) tell("stack.look", { image: now.image, at: { x, y, z }, half, along }); },
       // a layer of the 3D drawing, "tools", "model" or "edit", under a name of its own
       /** @param {string} layer @param {"tools" | "model" | "edit"} kind */
       layer(layer, kind) {

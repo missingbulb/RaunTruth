@@ -1937,7 +1937,7 @@ async function mountNow(id, read, address = false) {
       stage: three.stage, over3d: () => stack.seer, annotating: () => makesTruth() && tasks.tagging(), offered: asked.offered, changed: keys.refreshSoon,
       act: (action) => asked.takes["gt.act"]({ action }, "runtime").then((r) => r.took, (e) => { asked.at?.failed(e, "gesture.end"); return false; }) });
     study = Object.assign({ ...drawn.hooks }, study);
-    const stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal, tell, zoomed: asked.zoomed3d, failed: (e) => status("Error: " + e.message, true) });
+    const stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal, tell, zoomed: asked.zoomed3d, hovered: (hover) => watched?.setByShell({ hover }), failed: (e) => status("Error: " + e.message, true) });
     watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
     let stopped = false;
     realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...drawn.takes, ...stack.takes, ...panels.takes }, begins: panels.begins,
