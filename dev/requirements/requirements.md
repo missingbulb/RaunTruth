@@ -6447,10 +6447,13 @@ nobody has decided: what the page does there is not a requirement yet.
   commit, and checks nothing when none comes within 30 minutes. A run with nothing to ship checks what the site serves. Each study with a Drive root has its Drive
   dialog list its folder, opens an image drawn from it at random (set by the owner on 2026-12-31, in place of the first
   one) and runs its Run step to a result, with nothing said in the console. The image is named in the log, and a second
-  attempt opens the same one, so a broken image is not cleared by drawing another.
+  attempt opens the same one, so a broken image is not cleared by drawing another. The studies are checked in an order
+  drawn each run, so what Google refuses late in a run does not fall on the same study every night, and each attempt's
+  whole log (the page's console, its errors, every request and its answer) is kept with the run, passed or failed, less
+  any key or token (both set by the owner on 2026-12-31).
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
-  failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is
+  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is
   unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
   `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn.py`,
