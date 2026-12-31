@@ -145,13 +145,15 @@ async function played(op, change) {
   // what this system answers otherwise than Table 1 says of Drive
   const system = MATRIX.systems[kind], other = system?.answers.find((a) => a.change === change && a.operations.includes(op));
   const expected = other?.now ?? met(held, change, operation), row = { op, change, held, expected };
-  if (system?.not_offered.includes(op)) return { ...row, as: "not offered" };
   if (expected === "n/a") return { ...row, as: "cannot happen" };
   if (expected === "silent") { const cell = MATRIX.cells[held][change]; return { ...row, as: `silent ${(cell.silent ?? cell[operation.door]?.silent)}` }; }
   const how = OPERATIONS[op];
   if (!how || !CHANGES[change]) return { ...row, got: `the driver does not know how to ${how ? "make this change" : "ask this operation"}`, as: "not met" };
   restored();
-  const world = drawn(), from = drive.calls.length;
+  const world = drawn();
+  // only its owner changes whom a Dropbox link lets in
+  if (kind === "dropbox" && ["share", "unshare"].includes(op)) world.folder.record.owner = OWNER;
+  const from = drive.calls.length;
   CHANGES[change](how.of(world), world, operation.door);
   let o;
   try {

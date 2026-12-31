@@ -69,7 +69,7 @@ const wait = storeWait(KIND, 60 * 1000);
 const failure = (message, more) => Object.assign(new Error(message), more);
 // Dropbox's refusals say why in tags, the outermost first
 // a link its owner closed to this account opens nothing, as an item deleted
-const GONE = /not_found|not_folder|not_file|shared_link_is_directory|shared_link_access_denied/, BARRED = /no_write_permission|no_permission|access_error|restricted_content|locked/;
+const GONE = /not_found|not_folder|not_file|shared_link_is_directory|shared_link_access_denied/, BARRED = /no_write_permission|no_permission|access_error|restricted_content|locked|not_authorized/;
 /** @param {number} status @param {string} said @param {string} what */
 function refused(status, said, what) {
   if (status === 409 && GONE.test(said)) return failure(`Your Dropbox account cannot see this ${what}`, { status: 404, noAccess: true });
@@ -105,6 +105,9 @@ const PICTURED = /\.(jpe?g|png|gif|webp|ppm|bmp)$/i, PICTURED_MOST = 20 * 1024 *
 const SUMS = "rauntruth-dropbox-sums", PLACES = "rauntruth-dropbox-places";
 /** @param {string} id */
 const isLink = (id) => id.startsWith("https://");
+/** @typedef {{ name: string, id?: string, ".tag": string, link_permissions?: { effective_audience?: { ".tag": string }, link_access_level?: { ".tag": string } } }} LinkSaid */
+/** @param {LinkSaid} said */
+const letsIn = ({ link_permissions: may }) => ({ open: may?.effective_audience?.[".tag"] === "public", edits: may?.link_access_level?.[".tag"] === "editor" });
 /** @param {string} path */
 const above = (path) => path.slice(0, path.lastIndexOf("/"));
 /** @param {string} link */
@@ -189,8 +192,8 @@ function dropboxOn(connection) {
       let told = {};
       try { told = JSON.parse(text); } catch { /* words, not JSON */ }
       const why = told.error_summary ?? "";
-      if (r.status === 401 && !/missing_scope/.test(why)) {
-        // a token Dropbox refused waits for the person to connect again, and the request goes once more
+      if (r.status === 401) {
+        // a token Dropbox refused, or one given before the site asked for what this needs, waits for the person to connect again, and the request goes once more
         connection.refused();
         if (!renewed) { renewed = true; continue; }
       }
@@ -264,11 +267,11 @@ function dropboxOn(connection) {
     const had = roots.get(link);
     if (had) return had;
     const found = (async () => {
-      const m = await asked("sharing/get_shared_link_metadata", { url: link }, { kind: "sharing", id: link, what: kindOfLink(link) }), may = m.link_permissions ?? {};
+      const m = await linkSaid(link);
       names.set(link, m.name);
       /** @type {Root} */
-      const root = { name: m.name, folder: isFolder(m), open: may.effective_audience?.[".tag"] === "public", edits: may.link_access_level?.[".tag"] === "editor", own: null, listed: null };
-      const mine = m.id && await orGone(details(m.id));
+      const root = { name: m.name, folder: m[".tag"] === "folder", ...letsIn(m), own: null, listed: null };
+      const mine = m.id ? await orGone(details(m.id)) : null;
       if (mine?.path_lower) root.own = { id: mine.id, path: mine.path_lower };
       else if (root.folder) {
         // one of the folder's items says where the person's own Dropbox holds it
@@ -282,6 +285,14 @@ function dropboxOn(connection) {
     roots.set(link, found);
     found.catch(() => roots.delete(link));
     return found;
+  }
+  /** @param {string} link @returns {Promise<LinkSaid>} */
+  const linkSaid = (link) => asked("sharing/get_shared_link_metadata", { url: link }, { kind: "sharing", id: link, what: kindOfLink(link) });
+  // whom a link lets in, asked again where the page wants it as it is now; the rest of what it says stays
+  /** @param {string} link @param {boolean} [fresh] @returns {Promise<Root>} */
+  async function opening(link, fresh = false) {
+    const root = await rootOf(link);
+    return fresh ? Object.assign(root, letsIn(await justAsked("opening " + link, TOGETHER, () => linkSaid(link)))) : root;
   }
   // the links of the studies met that the person's own Dropbox does not hold
   const outside = async () => {
@@ -473,9 +484,9 @@ function dropboxOn(connection) {
   // the link of the study an item is in, whose sharing is the item's too
   /** @param {string} id */
   const linkOver = (id) => (isLink(id) ? id : through.get(id)?.link ?? [...studies][0] ?? null);
-  /** @param {string} id @returns {Promise<Sharing>} */
-  async function permissions(id) {
-    const e = await told(id), link = linkOver(id), root = link ? await rootOf(link) : null, shared = e.sharing_info?.shared_folder_id ?? e.sharing_info?.parent_shared_folder_id;
+  /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<Sharing>} */
+  async function permissions(id, { fresh } = {}) {
+    const e = await told(id), link = linkOver(id), root = link ? await opening(link, fresh) : null, shared = e.sharing_info?.shared_folder_id ?? e.sharing_info?.parent_shared_folder_id;
     const { users = [] } = shared ? await justAsked("members " + shared, MOMENT, () => asked("sharing/list_folder_members", { shared_folder_id: shared, limit: 1000 }, { kind: "sharing", id, what: "sharing" })) : {};
     /** @type {Record<string, string>} */
     const roles = { owner: "Owner", editor: "Can edit", viewer: "Can view", viewer_no_comment: "Can view" };
@@ -483,13 +494,19 @@ function dropboxOn(connection) {
       people: users.map((/** @type {{ access_type: { ".tag": string }, user: { email?: string, display_name?: string } }} */ u) => ({ email: u.user.email ?? null, name: u.user.display_name ?? null,
         edits: ["owner", "editor"].includes(u.access_type[".tag"]), role: roles[u.access_type[".tag"]] ?? u.access_type[".tag"] })) };
   }
-  /** @param {string} id @returns {Promise<boolean | null>} */
-  const publicly = async (id) => { const link = linkOver(id); return link ? (await rootOf(link)).open : null; };
+  /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<boolean | null>} */
+  const publicly = async (id, { fresh } = {}) => { const link = linkOver(id); return link ? (await opening(link, fresh)).open : null; };
   /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
   const canWrite = async (ids) => (connection.signedIn() ? Promise.all(ids.map((id) => told(id).then((e) => !e.linked && !e.sharing_info?.read_only,
     (e) => { const o = classify(e); if (o.kind === "missing" || (o.kind === "denied" && o.why === "view")) return false; throw e; }))) : ids.map(() => null));
 
   // ---- writing ----
+  // whom a link lets in, changed only when the study's owner pressed Fix and confirmed (req/shell/dropbox/sharing)
+  /** @param {string} link @param {"public" | "no_one"} audience @param {StoreKind} kind */
+  async function letIn(link, audience, kind) {
+    const said = await oneWrite(() => asked("sharing/modify_shared_link_settings", { url: link, settings: { audience: { ".tag": audience } } }, { kind, id: link, what: "sharing" }));
+    Object.assign(await rootOf(link), letsIn(said));
+  }
   const linkOnly = () => refused(409, "path/no_write_permission/", "folder");
   /** @param {Entry} e @param {Blob} blob @returns {Promise<Written>} */
   async function wrote(e, blob) {
@@ -525,8 +542,8 @@ function dropboxOn(connection) {
       return { ...await wrote(e, blob), over: !!over };
     }),
     // the link of a study's folder opens what is in it, so a file there needs no link of its own
-    share: answering("share", async (/** @type {string} */ id) => { if (!isLink(id) && linkOver(id)) return; throw refused(409, "no_permission/", "sharing"); }),
-    unshare: answering("unshare", async () => { throw refused(409, "no_permission/", "sharing"); }),
+    share: answering("share", async (/** @type {string} */ id) => { if (isLink(id)) await letIn(id, "public", "share"); else if (!linkOver(id)) throw refused(409, "no_permission/", "sharing"); }),
+    unshare: answering("unshare", async (/** @type {string} */ id) => { if (!isLink(id)) throw refused(409, "no_permission/", "sharing"); await letIn(id, "no_one", "unshare"); }),
     trash: answering("trash", async (/** @type {string} */ id) => {
       await oneWrite(() => reached(id, (own) => asked("files/delete_v2", { path: own }, { kind: "trash", id }), async () => { throw linkOnly(); }));
     }),
@@ -550,9 +567,10 @@ function dropboxOn(connection) {
       throttling: THROTTLING, throttled: THROTTLING + ". Try again in a minute.", signedOut: "your Dropbox is not connected", notPicked: "",
     },
     sharing: {
-      fixes: false,
+      // Dropbox lets no one change what an existing link allows
+      apart: isLink, narrows: false,
       link: (_kind, id) => (isLink(id) ? id : linkOver(id) ?? "https://www.dropbox.com/home"), check: "Check its sharing in Dropbox", open: "Open its sharing in Dropbox",
-      refused: "This site does not change sharing in Dropbox: change it there, with the link above.",
+      refused: "Dropbox did not let this site change it: change it there, with the link above.",
       general: { link: { name: "Anyone with this link", view: "Anyone with this link can view", edit: "Anyone with this link can edit", viewer: "Can view", editor: "Can edit" },
         named: { name: "Only people invited", says: "Only people invited can open the link" } },
       pictures: { link: [], named: [], editor: [] },
@@ -578,6 +596,7 @@ function dropboxOn(connection) {
       return null;
     }), "dropbox picture"),
     name: answering("name", name), names: answering("names", namesOf), parent: answering("parent", parent),
+    listedAs: (id) => work.during(rootOf(id).then((r) => r.own?.id ?? null, (e) => { console.warn("a pasted link was not opened:", e); return null; }), "dropbox link"),
     permissions: answering("permissions", permissions), publicly: answering("publicly", publicly), canWrite: answering("canWrite", canWrite), writer,
   };
 }

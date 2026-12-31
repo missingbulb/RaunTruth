@@ -81,7 +81,25 @@ const people = await look(page, () => document.querySelector("#people").innerTex
 check(people.includes(ADA) && people.includes(BO), "People & sharing names who the folder is shared with in Dropbox");
 const google = w.driveCalls().filter((c) => c.kind !== "settings");
 check(!google.some((c) => JSON.stringify(c).includes(root.id) || JSON.stringify(c).includes("dropbox")), "Google is asked nothing of the study", google.map((c) => c.kind + " " + (c.id ?? "")));
-check(!(await look(page, () => document.querySelector("#people .sharing-fix"))) && people.includes("Open its sharing in Dropbox"), "what its sharing lacks is changed in Dropbox, with no Fix here", people);
+// the Fix: the study's one link closed to the people invited, once the owner confirms it, and opened again
+const settings = () => w.dropbox.calls().filter((c) => c.route === "sharing/modify_shared_link_settings");
+const fixes = () => look(page, () => [...document.querySelectorAll("#people .sharing-fix")].map((b) => b.getAttribute("aria-label")));
+const rootSays = () => look(page, () => document.querySelector("#sharing-corrections .sharing-row .sharing-access").textContent);
+check((await fixes()).join() === "Fix: Make it shared with named people only", "before Review the one Fix is the root's: what is in it opens by the root's link alone", await fixes());
+await page.click("#people .sharing-fix");
+await until(page, () => document.querySelector("#sharing-dlg").open);
+check(!settings().length, "a Fix pressed changes nothing before it is confirmed");
+await shot(page, shots, "fix-confirm");
+await page.click("#sharing-dlg-go");
+await idle(page);
+check(settings().length === 1 && settings()[0].arg.settings.audience[".tag"] === "no_one" && root.record.access === "private" && !(await fixes()).length && (await rootSays()) === "Only people invited",
+  "confirmed, the study folder's link is closed to all but the people invited, and nothing is left to fix", { asked: settings().map((c) => c.arg), fixes: await fixes(), says: await rootSays() });
+await shot(page, shots, "fixed");
+// opened at Dropbox itself meanwhile
+root.public();
+await page.click("#sharing-recheck");
+await idle(page);
+check((await fixes()).length === 1, "Check again sees a sharing changed in Dropbox", await fixes());
 await shot(page, shots, "people");
 
 // Dropbox throttling

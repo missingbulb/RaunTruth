@@ -68,12 +68,14 @@ const WHY = {
 /**
  * @param {Stage} stage
  * @param {readonly SharedItem[]} items
- * @param {Pick<StoreSharing, "link" | "check" | "general">} sharing
+ * @param {Pick<StoreSharing, "link" | "check" | "general" | "apart">} sharing
  * @returns {Correction[]}
  */
 export function corrections(stage, items, sharing) {
   const rule = RULES[stage] || RULES.Develop, /** @type {Correction[]} */ out = [];
   for (const it of items) {
+    // an item under the root with no link of its own opens as the root does, whose own correction says so
+    const apart = it.kind === "root" || sharing.apart(it.id);
     const at = { kind: it.kind, id: it.id, label: it.label, link: sharing.link(/** @type {"file" | "folder"} */ (LINK_KIND[it.kind] || it.kind), it.id) };
     /** @param {How} how @param {string} change @param {string} why @param {Correction["picture"]} picture @param {string} [permission] @param {boolean} [narrows] */
     const add = (how, change, why, picture, permission, narrows) => out.push({ key: `${it.kind}:${it.id}:${how}`, ...at, how, change, why, picture, permission, narrows });
@@ -82,8 +84,8 @@ export function corrections(stage, items, sharing) {
     if (it.kind === "root") {
       if (rule.root === "named" && link) add("unshare", "Make it shared with named people only", WHY.named, "named", link.grant);
       if (rule.root === "link" && !link) add("share", "Share the root by link", WHY.link, "link");
-    } else if (BY_LINK.includes(it.kind) && !link) add("share", "Share it by link", WHY.linked, "link");
-    if (link?.edits && !(it.kind === "root" && rule.root === "named")) { add("unshare", "Take off the link's edit access", `${sharing.general.link.name} ${WHY.linkEdit}`, "link", link.grant, true); }
+    } else if (apart && BY_LINK.includes(it.kind) && !link) add("share", "Share it by link", WHY.linked, "link");
+    if (apart && link?.edits && !(it.kind === "root" && rule.root === "named")) { add("unshare", "Take off the link's edit access", `${sharing.general.link.name} ${WHY.linkEdit}`, "link", link.grant, true); }
     if (isData(it) && rule.annotating && !people.some((p) => p.edits)) {
       add("ask", "Share it with someone who may edit it", WHY.writer, "editor");
     }
@@ -138,7 +140,7 @@ export function sharingPanel(ctx) {
     /** @type {{ stage: Stage, items: SharedItem[] } | null} */ last = null, /** @type {Correction | null} */ asked = null, /** @type {Set<string>} */ refused = new Set();
   const offline = () => root.classList.contains("offline");
   /** @param {Correction} c a change the store does not let this page make */
-  const barred = (c) => c.how !== "ask" && (!remote.sharing.fixes || refused.has(c.key));
+  const barred = (c) => c.how !== "ask" && ((c.narrows && !remote.sharing.narrows) || refused.has(c.key));
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
@@ -288,7 +290,7 @@ export function sharingPanel(ctx) {
   // the one change of sharing the page makes, once the owner confirmed it; the store refusing it takes the Fix off that correction
   /** @param {Correction} c */
   async function fix(c) {
-    const beside = linkedBeside(c, last?.items ?? []);
+    const beside = linkedBeside(c, last?.items ?? []).filter((i) => remote.sharing.apart(i.id));
     // the store refusing the change, not failing to make it: the correction then shows no Fix
     let refusedNow = false;
     /** @param {unknown} error @returns {never} */

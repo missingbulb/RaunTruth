@@ -104,9 +104,10 @@ export type StoreWords = {
   hint(signed: boolean): string; placeholder: string; folderLink: string; notLink: string; unready: string; noKey: string;
   throttling: string; throttled: string; signedOut: string; notPicked: string;
 };
-/** fixes: whether the page may change sharing there itself. Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
+/** apart: whether an item is shared by a link of its own, and not only by its study's; narrows: whether the page may make a link that
+ * edits view-only. Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
 export type StoreSharing = {
-  fixes: boolean;
+  apart(id: string): boolean; narrows: boolean;
   link(kind: "file" | "folder", id: string): string; check: string; open: string; refused: string;
   general: { link: { name: string; view: string; edit: string; viewer: string; editor: string }; named: { name: string; says: string } };
   pictures: Record<"link" | "named" | "editor", string[]>;
@@ -183,8 +184,10 @@ export interface StoreSystem {
   name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;
   parent(id: string): Pending<ReadOutcome<string | null>>;
-  permissions(id: string): Pending<ReadOutcome<Sharing>>;
-  publicly(id: string): Pending<ReadOutcome<boolean | null>>;
+  /** the id a folder's listing gives the file a pasted link names, null where the store cannot say */
+  listedAs(id: string): Promise<string | null>;
+  permissions(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<Sharing>>;
+  publicly(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<boolean | null>>;
   canWrite(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
   writer(account: StoreAccount): StoreWriter;
 }

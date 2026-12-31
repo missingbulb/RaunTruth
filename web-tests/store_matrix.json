@@ -136,7 +136,6 @@
   },
   "systems": {
     "dropbox": {
-      "not_offered": ["share", "unshare"],
       "answers": [
         { "change": "signed-out", "now": "denied",
           "says": "Dropbox answers no one who is not connected to it",
@@ -146,10 +145,10 @@
           "says": "a limit of Dropbox holds every request of the account",
           "operations": ["file", "guess", "guessed", "head", "checksum", "revisions", "revision", "name", "parent", "names", "image", "begin",
             "list", "all", "named", "namedIn", "readable", "permissions", "publicly", "canWrite", "access", "accessOf", "ours",
-            "create", "folder", "replace", "trash"] },
+            "create", "folder", "replace", "share", "unshare", "trash"] },
         { "change": "trashed", "now": "missing",
           "says": "an item in Dropbox's deleted files is found by no one",
-          "operations": ["revisions", "trash"] }
+          "operations": ["revisions", "share", "unshare", "trash"] }
       ]
     }
   },

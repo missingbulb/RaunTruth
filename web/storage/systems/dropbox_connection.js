@@ -9,7 +9,7 @@ import { work } from "../../base/pending.js";
 
 const WINDOW = "https://www.dropbox.com/oauth2/authorize", TOKEN = "https://api.dropboxapi.com/oauth2/token", ME = "https://api.dropboxapi.com/2/users/get_current_account";
 // what the site asks to do: know whose Dropbox it is, list, read and write files, and see how a folder is shared
-const SCOPES = "account_info.read files.metadata.read files.content.read files.content.write sharing.read";
+const SCOPES = "account_info.read files.metadata.read files.content.read files.content.write sharing.read sharing.write";
 // the site's page Dropbox's window comes back to, at the address registered with Dropbox, and the channel it says the answer on
 const BACK = "/connected", CHANNEL = "rauntruth-connected";
 export const CONNECTED = "rauntruth-dropbox-connection";

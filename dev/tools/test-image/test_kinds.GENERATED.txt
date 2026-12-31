@@ -220,6 +220,7 @@ web-tests/test_study_models.py: process
 web-tests/test_study_reads_order_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_remembered_reads_page.py: playwright-other, 9 devices, 3 page loads
 web-tests/test_study_request.py: python-unit
+web-tests/test_study_request_dropbox.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_request_page.py: playwright-other, 4 devices, 3 page loads
 web-tests/test_study_root.py: node-unit
 web-tests/test_study_runs.py: playwright-other, 3 devices, 5 page loads

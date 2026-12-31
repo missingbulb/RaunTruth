@@ -165,7 +165,7 @@ async function readAccess() {
 remote.use(signIn);
 // the study's store's own connection, where it has one: a study of its system comes in anew as someone connects or disconnects
 const connects = storeConnection({ $, systems, remote, signIn, changed: (system, came) => {
-  if (came && manifest && remote.kind === system.kind) return location.reload();
+  if (came && manifest && remote.kind === system.kind) return requests.closed(() => location.reload());
   if (!system.connection?.token()) return void selector.readMembers().then(selector.draw);
   void readAccess();
 } });
@@ -286,7 +286,7 @@ const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIC
 const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
-studyRequest({ $, systems, signIn });
+const requests = studyRequest({ $, systems, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();
@@ -420,7 +420,7 @@ async function sha256(bytes) {
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
 remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => remote.wait.begin() });
 /** @type {Lent} */
-const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
+const lent = { $, systems, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
   settingsMoved: () => settingsMoved(),

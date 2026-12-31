@@ -89,6 +89,22 @@ for (const [who, email, telling] of [["the owner", OWNER, true], ["a member", ED
   check(new TextDecoder().decode(await store.revision(file.id, was).orThrow()) === '{"by":3}', "what the file held then is still read");
 }
 {
+  // whom the study's link lets in (req/shell/dropbox/sharing)
+  const member = await visit(EDITOR);
+  const no = (await member.writer.unshare(id, "").answer()).peek();
+  check(no.kind === "denied" && no.why === "view" && root.record.access === "public", "someone who is not the folder's owner is refused a change of its link, which stays as it was", no);
+  const { system, store, writer, asked } = await visit(OWNER);
+  await store.publicly(id).orThrow(); asked();
+  await writer.share(notes.id).orThrow();
+  check(!asked().length, "a file the study's link opens is asked no link of its own");
+  // connected before the site asked for what changing it needs
+  box.tokens.get(JSON.parse(kept.get("rauntruth-dropbox-connection")).token).scopes = "account_info.read files.metadata.read files.content.read sharing.read";
+  let clicks = 0;
+  system.connection.wanted((on) => { if (on) { clicks++; queueMicrotask(() => system.connection.disconnect()); } });
+  await writer.unshare(id, "").answer();
+  check(clicks === 1 && root.record.access === "public", "a connection made before the site asked to change sharing is asked for again, once", clicks);
+}
+{
   const { system, store } = await visit(OWNER);
   let asked = 0;
   box.retryAfter = 0; box.outage = "throttled"; box.hold = () => { if (++asked === 2) box.outage = null; return null; };

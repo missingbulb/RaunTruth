@@ -28,7 +28,7 @@ const DASH = "—";
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel({ $, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
+export function panel({ $, systems, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
   const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
@@ -78,7 +78,10 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   async function addLink() {
     if (!editable()) return;
     const ref = remote.parse(link.value || "");
-    if (ref?.kind !== "folder") return say("Paste the link of a folder.", true);
+    if (ref?.kind !== "folder") {
+      const other = systems.ofLink(link.value)?.system;
+      return say(other && other.kind !== remote.kind ? `This study is in ${remote.label}: paste the link of a ${remote.label} folder.` : "Paste the link of a folder.", true);
+    }
     if (/** @type {StoreRows} */ (last).listed.includes(ref.id)) return say("That folder is in the study already.");
     /** @returns {boolean | null} */
     const unsaid = () => null;
