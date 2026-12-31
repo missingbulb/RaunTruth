@@ -3,7 +3,8 @@
 // means the same item after the model is saved and read again. An action is recorded in the image's own units, pixels
 // and slices to the thousandth, as its file is (`recorded`); the page hands one in µm, as the model is in the page.
 import * as Mo from './model.js';
-import { build, inBox } from './model_items.js';
+import { asksWidth, build, inBox, judged, widthsSaid } from './model_items.js';
+/** @import { Vessel } from "./model_items.js" */
 /** @import { GtActionsModule } from "../../../../web/study/study_contract.js" */
 /** @import { Graph, LegacyFile, Model, ModelFile, Place, Region, UmBox, Width, MeasuredHow, End } from "./model.js" */
 
@@ -133,22 +134,37 @@ export function final(m) {
   const all = fieldPieces(m);
   return !!all.length && all.every((p) => p.done);
 }
-// how much of the field is done, by its area (req/setup/images-models/model-column)
+// its tasks done out of all of them (req/setup/images-models/model-column): a verdict on each doubt and each junction, a
+// width at every point of each vessel kept, and the field looked over for missed vessels and done, each one task counted
+// by the share of it so; all that lies where the field is done is done with it
 /** @type {NonNullable<GtActions['progress']>} */
 export function progress(m) {
-  const all = fieldPieces(m), area = all.reduce((n, p) => n + p.area, 0);
-  return area ? all.reduce((n, p) => n + (p.done ? p.area : 0), 0) / area : 0;
+  const { vessels, junctions } = build(m, 1), W = m.size_px[0] * m.um_per_px, H = m.size_px[1] * m.um_per_px;
+  const inField = (/** @type {number} */ v, /** @type {number} */ L) => Math.min(Math.max(v, 0), hundredths(L));
+  const settled = (/** @type {Place} */ p) => isDone(m, inField(p.x, W), inField(p.y, H));
+  const middle = (/** @type {Vessel} */ v) => v.path[v.path.length >> 1];
+  const tasks = [...junctions.map((j) => judged(m, j.id) || settled(j)),
+    ...vessels.flatMap((v) => [...(Mo.doubtful(v) ? [v.verdict != null || settled(middle(v))] : []),
+      ...(asksWidth(v) ? [v.verdict === 'rejected' || widthsSaid(m, v.segments) || settled(middle(v))] : [])])];
+  const pieces = fieldPieces(m), all = pieces.reduce((n, p) => n + p.area, 0);
+  const share = (/** @type {'done' | 'looked'} */ how) => (all ? pieces.reduce((n, p) => n + (p[how] ? p.area : 0), 0) / all : 0);
+  return (tasks.filter(Boolean).length + share('looked') + share('done')) / (tasks.length + 2);
 }
-// the field's pieces, each its area and whether it is done; none while no region is kept
-/** @param {Parameters<NonNullable<GtActions['final']>>[0]} m @returns {{ area: number, done: boolean }[]} */
+// whether the point (x, y), in µm, lies where the field is done
+/** @param {Model} m @param {number} x @param {number} y */
+const isDone = (m, x, y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
+// the field's pieces, each its area, whether it is done and whether it was looked over; none while no region is kept
+/** @param {Parameters<NonNullable<GtActions['final']>>[0]} m @returns {{ area: number, done: boolean, looked: boolean }[]} */
 function fieldPieces(m) {
   const W = hundredths(m.size_px[0] * m.um_per_px), H = hundredths(m.size_px[1] * m.um_per_px), all = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2);
   if (!all.length) return [];
   const cuts = (/** @type {'x' | 'y'} */ k, /** @type {number} */ L) => [...new Set([0, L, ...all.flatMap((g) => g[k]).filter((v) => v > 0 && v < L)])].sort((p, q) => p - q);
   const xs = cuts('x', W), ys = cuts('y', H);
-  const done = (/** @type {number} */ x, /** @type {number} */ y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
   const pieces = [];
-  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) pieces.push({ area: (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]), done: done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2) });
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+    const x = (xs[i] + xs[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2, done = isDone(m, x, y);
+    pieces.push({ area: (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]), done, looked: done || within(m, 'missed', x, y) });
+  }
   return pieces;
 }
 

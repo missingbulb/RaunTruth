@@ -91,3 +91,14 @@ export function inBox(m, box, p) {
  * @param {string} on
  */
 export const region = (box, slices, on) => ({ x: [box.x0, box.x1], y: [box.y0, box.y1], z: slices, on, step: 'area' });
+
+// ---------- what a person has said of them ----------
+// a junction said to be one, or that it cannot be told
+/** @param {Model} m @param {number} id */
+export const judged = (m, id) => Mo.checkedJunction(m, id) || Mo.unclearJunction(m, id);
+// whether a vessel is asked its width: any but a doubt nobody kept
+/** @param {Vessel} v */
+export const asksWidth = (v) => !Mo.doubtful(v) || v.verdict === 'accepted';
+// every point of a vessel, by its segments, with a width said or said not to be told; one with no point of its own has none
+/** @param {Model} m @param {readonly number[]} segments */
+export const widthsSaid = (m, segments) => { const own = Mo.widthPoints(m, segments); return own.length > 0 && own.every((id) => Mo.widthAt(m, id)); };

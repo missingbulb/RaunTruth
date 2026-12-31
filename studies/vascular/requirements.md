@@ -557,7 +557,10 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
   §4), the study's rule for `req/shell/ground-truth/final`: every area of the field done, whatever the areas it was
-  walked in; a file from the earlier steps counts an area done where its three steps all are. Test:
+  walked in; a file from the earlier steps counts an area done where its three steps all are. How far a model has got (`req/setup/images-models/model-column`) is
+  its tasks done out of all of them: a verdict on each low-confidence vessel and each junction, a width at every point of
+  each vessel kept, and the field looked over for missed vessels and done, each of these two counted by the share of the
+  field it holds for; all that lies where the field is done is done with it. Test:
   `studies/vascular/web-tests/test_model_js.py`.
   </details>
 

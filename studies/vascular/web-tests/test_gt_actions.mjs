@@ -315,10 +315,9 @@ Object.assign(tests, {
     const done = (m, x0, y0, x1, y1, area = 0) => S.run(m, act({ type: 'area-done', area, box: { x0, y0, x1, y1 }, slices: [0, 3] }));
     let m = start();
     assert.equal(S.final(m), false, 'the algorithm\'s output alone is not final');
-    assert.equal(S.progress(m), 0, 'nor any of the field done (req/setup/images-models/model-column)');
+    assert.equal(S.progress(m), 0, 'nor any of its tasks done (req/setup/images-models/model-column)');
     m = done(done(done(m, 0, 0, 50, 50), 50, 0, 100, 50, 1), 50, 50, 100, 100, 2);
     assert.equal(S.final(m), false, 'three areas of four done is not final');
-    assert.equal(S.progress(m), 0.75, 'its progress: the share of the field done');
     assert.equal(S.final(done(m, 0, 50, 50, 100, 3)), true, 'every area done is final');
     assert.equal(S.progress(done(m, 0, 50, 50, 100, 3)), 1);
     // a field walked in 2 x 2 areas for a while and then as a single one is final once their boxes cover it
@@ -329,6 +328,23 @@ Object.assign(tests, {
     const older = (steps) => ({ ...start(), reviewed_regions: steps.map(region) });
     assert.equal(S.final(older(['lines', 'missed', 'junctions'])), true);
     assert.equal(S.final(older(['lines', 'missed'])), false);
+  },
+  'progress is its tasks done out of all of them: its doubts, junctions and widths, and the look over the field and its tiles, each by how much of it is done'() {
+    // a doubt, a junction, four vessels to give a width, and the field's own two
+    const m = S.start(run()), at = (x) => S.progress(x), near = (x, part, of, why) => assert.ok(Math.abs(at(x) - part / of) < 1e-9, `${why}: ${at(x)}, not ${part} of ${of}`);
+    const doubt = vesselAt(m, 5).segments.map((i) => m.segments[i].id), junction = act({ type: 'check-junction', node: build(m).junctions[0].id, on: true });
+    near(m, 0, 8, 'nothing answered');
+    near(S.run(m, junction), 1, 8, 'the junction judged');
+    near(S.run(m, act({ type: 'decide', segments: doubt, verdict: 'rejected' })), 1, 8, 'a doubt rejected asks no width');
+    const kept = S.run(m, act({ type: 'decide', segments: doubt, verdict: 'accepted' }));
+    near(kept, 1, 9, 'one kept is asked its width too');
+    const said = (points) => S.run(kept, act({ type: 'set-width', points: points.map((point) => ({ point, width: { how: 'unclear' } })) })), all = Mo.widthPoints(kept, vesselAt(kept, 5).segments);
+    near(said(all.slice(1)), 1, 9, 'a width given at some of its points is none yet');
+    near(said(all), 2, 9, 'at all of them, one');
+    const half = { x0: 0, y0: 0, x1: 100, y1: 50 };
+    near(S.run(m, act({ type: 'missed-checked', area: 0, box: half, slices: [0, 3] })), .5, 8, 'half the field looked over');
+    // the junction and the four vessels lie there, the doubt does not
+    near(S.run(m, act({ type: 'area-done', area: 0, box: half, slices: [0, 3] })), 6, 8, 'half of it done, and all that lies there with it');
   },
   'a width is measured, stepped from it, or unclear, on a point; the file holds the width that stands there'() {
     const m = start();

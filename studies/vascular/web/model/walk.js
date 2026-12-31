@@ -8,7 +8,7 @@
 // point chosen on the card's vessel; dir: the way the card slides in; reframe: counts each time the area is to be framed
 // anew.
 import * as Mo from './model.js';
-import { build } from './model_items.js';
+import { asksWidth, build, judged, widthsSaid } from './model_items.js';
 import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
 import { umText, widthAt, STEP_UM } from './widths.js';
 import { modelOf } from './seen.js';
@@ -149,7 +149,7 @@ export function itemsOf(m, on) {
   const had = itemsCache.get(m);
   if (had?.zum === on.zum) return had.items;
   const { vessels, junctions } = build(m, on.zum);
-  const js = junctions.map((j) => ({ ...j, key: `j${j.id}`, at: { x: j.x, y: j.y, z: j.z }, done: Mo.checkedJunction(m, j.id) || Mo.unclearJunction(m, j.id) }))
+  const js = junctions.map((j) => ({ ...j, key: `j${j.id}`, at: { x: j.x, y: j.y, z: j.z }, done: judged(m, j.id) }))
     .sort((p, q) => p.y - q.y || p.x - q.x);
   // a vessel from a junction to a junction with no point of its own between is asked its width at its middle, MID, a
   // point its answer adds
@@ -182,8 +182,8 @@ const vesselsIn = (m, a, on) => itemsOf(m, on).vessels.filter((v) => areaOf(m, v
 export function stepItems(m, a, step, on) {
   if (step === 'doubts') return vesselsIn(m, a, on).filter(doubtful).map((v) => ({ ...v, answered: v.verdict != null }));
   if (step === 'junctions') return junctionsIn(m, a, on).map((j) => ({ ...j, answered: j.done }));
-  if (step === 'vessels') return vesselsIn(m, a, on).filter((v) => !doubtful(v) || v.verdict === 'accepted')
-    .map((v) => ({ ...v, answered: v.verdict === 'rejected' || (v.said.length > 0 && v.said.every(Boolean)) }));
+  if (step === 'vessels') return vesselsIn(m, a, on).filter(asksWidth)
+    .map((v) => ({ ...v, answered: v.verdict === 'rejected' || widthsSaid(m, v.segments) }));
   return [];
 }
 /**
