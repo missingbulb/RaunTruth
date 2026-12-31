@@ -1916,7 +1916,8 @@ async function mountNow(id, read, address = false) {
   const keeps = manifest.keeps ?? {};
   forgetOld(keeps.old ?? []);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
-  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+    submitTruth: ({ fromStore, ...checks }) => submitTruth(fromStore ? { ...checks, items: [...checks.items, { level: "warn", ok: !!st.source && remote.owns(st.source), text: `Only images from ${remote.label} can be uploaded` }] } : checks),
     kept: { read: () => /** @type {object} */ (keeps.settings ? readJSON(keeps.settings.key) : {}), write: (v) => { if (keeps.settings) writeJSON(keeps.settings.key, v); } },
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
@@ -1937,16 +1938,17 @@ async function mountNow(id, read, address = false) {
   if (own.sandbox && asked) {
     const m = manifest, files = await own.sandbox;
     // which file the image is, which a study in the sandbox is not told: said in what it makes of one, a run's output or its
-    // document with nothing marked, where that says what the image is
+    // document with nothing marked, where that says what the image is; and where it is kept, for one that leaves room for it
+    const kept = () => ({ location: st.source && remote.owns(st.source) ? remote.locate(/** @type {StoreSource} */ (st.source)) : { source: "local" } });
     /** @template T @param {T} made @returns {T} */
     const named = (made) => {
       const { image, model } = /** @type {{ image?: unknown, model?: unknown }} */ (made ?? {});
       if (model && typeof model === "object") return { ...made, model: named(model) };
-      return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha } } : made;
+      return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha, ...("location" in image ? kept() : {}) } } : made;
     };
     // the study's part in a run of its algorithm is its logic's
     let landed = Promise.resolve();
-    Object.assign(study, { starting: asked.starting, settled: () => landed, blank: async () => named(await asked.blank()),
+    Object.assign(study, { starting: asked.starting, memory: asked.memory, settled: () => landed, blank: async () => named(await asked.blank()),
       result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
         const key = algorithms.api.key;
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: named(run.output) })), "the study's answer").then(() => {});

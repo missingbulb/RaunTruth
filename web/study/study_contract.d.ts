@@ -558,6 +558,8 @@ export interface TruthSubmission {
   readonly items: readonly TruthCheck[];
   readonly empty: string;
   readonly doc?: object;
+  // from a study's panel: the shell adds that only images from the store can be uploaded, and whether this one is
+  readonly fromStore?: boolean;
 }
 
 // what a study's own image browser is told, and asks of the shell (req/shell/study/sandbox/image-browser): a folder by

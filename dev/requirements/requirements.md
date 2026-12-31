@@ -5130,7 +5130,8 @@ nobody has decided: what the page does there is not a requirement yet.
     sent those keys alone, once an event, and of them the ones whose value changed. A model is sent once, then only as
     what changed of it, so a hover sends no model.
   - An image is told of by its name, size and scale, never where it is kept. The file a study writes of its model is
-    given the image's name and SHA-256 by the shell, where it names an image.
+    given the image's name and SHA-256 by the shell, where it names an image, and where the image is kept, where it leaves
+    room for that (a `location` of null).
   - The Model menu's toggles (`req/shell/image/toolbar`) are told to whichever part watches them. The shell keeps each as
     the user left it, for each study, on the device (set by the owner on 2026-12-31, missingbulb/RaunTruth#1879).
   - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's

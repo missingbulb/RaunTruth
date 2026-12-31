@@ -100,6 +100,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     promise.catch(() => {});
     return { promise, resolve, reject };
   };
+  let held = /** @type {readonly { name: string, what: string, size: number }[]} */ ([]);
   let there = coming(), told = false, masked = { revision: -1, of: /** @type {object} */ (NONE) };
   // what the shell holds of the page past the watched state, each the same object until it changes
   /** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
@@ -182,6 +183,8 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     step({ key, done }) { page.step(key, done); },
     /** @param {{ text: string }} p */
     status({ text }) { page.status(text); },
+    /** @param {{ rows: readonly { name: string, what: string, size: number }[] }} p */
+    memory({ rows }) { held = rows; },
     /** @param {{ on: boolean, text?: string }} p */
     busy({ on, text }) { page.busy(on, text); },
   };
@@ -210,12 +213,14 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     /** @param {"starting" | "ready" | "stopped" | "left"} state */
     turned(state) {
       if (state === "ready") return arrive();
+      held = [];
       for (const { off } of parts.values()) off?.();
       parts = new Map();
       if (state !== "starting") { told = true; return there.reject(ended("left")); }
       if (told) there = coming();
       told = false;
     },
+    memory: () => held,
     // the study's document with nothing marked, before any run, null where it makes none
     /** @returns {Promise<object | null>} */
     blank: async () => /** @type {{ doc: object | null } | null} */ (await asked("run.blank", {}))?.doc ?? null,

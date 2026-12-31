@@ -188,6 +188,8 @@ export const KINDS = Object.freeze({
   // a step of the study's walk done or not, a line of the status bar, the page busy or not
   step: { from: "study", p: holding({ key: ID, done: flag }) },
   status: { from: "study", p: holding({ text: WORDS }) },
+  // what the study holds of the image in the memory of its frames, for the status bar's own list of it
+  memory: { from: "study", p: holding({ rows: listOf(holding({ name: WORDS, what: WORDS, size: count(2 ** 40) }), 20) }) },
   busy: { from: "study", p: holding({ on: flag, text: WORDS }, ["text"]) },
 
   // ---- the stack (req/shell/study/sandbox/drawings/gltf, /voxels, /view-changes)
@@ -237,7 +239,7 @@ export const KINDS = Object.freeze({
   "tasks.ready": { from: "study", p: holding({ on: flag, state: oneOf(["done", "part", "todo"]), title: text(5000) }, ["state", "title"]) },
   "tasks.now": { from: "study", p: holding({ now: MAYBE(holding({ task: ID, step: MAYBE(ID), item: MAYBE(either([ID, finite])) }, ["step"])) }) },
   "tasks.did": { from: "shell", p: any, answer: holding({}), within: "long" },
-  submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS }) },
+  submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS, fromStore: flag }, ["fromStore"]) },
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
