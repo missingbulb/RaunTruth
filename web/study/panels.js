@@ -35,6 +35,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {StudyTasks<unknown>} deps.tasks
  * @param {{ current(fn: ((on: boolean) => void) | null): void }} deps.area
  * @param {() => StudyViewer | null} deps.view
+ * @param {{ get(key: "flat"): unknown, get(key: "image"): { um?: number | null } | null }} deps.page
  * @param {() => HTMLCanvasElement | null} deps.picture  what is drawn of the image, in its own pixels
  * @param {(checks: TruthSubmission) => void} deps.submitTruth
  * @param {{ set(summary: StudySummary | null): void }} deps.summary
@@ -46,7 +47,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, picture, submitTruth, summary, tables, algorithm, looks, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -154,6 +155,16 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     return Math.abs(across) <= shown.width * 0.35 && Math.abs(down) <= shown.height * 0.35;
   };
   const image = () => { const v = view(); if (!v || !picture()) throw refused(WHY.EARLY); return v; };
+  // a box of the image framed, or for null the whole of it, in the 2D viewer where it shows and, of a stack, in the 3D one
+  /** @param {Box | null} box @param {number} [fill] */
+  function frame(box, fill = 0.6) {
+    const v = image(), um = page.get("image")?.um || 1;
+    if (!v.can3d || page.get("flat")) { if (box) v.frame(box, fill); else v.fit(); }
+    if (!v.can3d) return;
+    if (box) v.three.frame([box[0] * um, box[1] * um, box[2] * um, box[3] * um], fill); else v.three.fit();
+  }
+  // the walk's area while the 3D view shows it alone, which its key back to where it began then frames again
+  let alone = /** @type {(() => void) | null} */ (null), resets = false;
 
   // ---- the image browser: told once its frame has the study mounted, and never where the study stopped
   /** @type {(to: boolean) => void} */
@@ -234,22 +245,28 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       "area.map": of("tasks", /** @param {{ map: { n: number, now: number | null, areas: { mark: "done" | "part" | "", title: string }[] } | null }} p */ ({ map }) => view()?.areaMap(map && {
         n: map.n, now: map.now, state: (a) => map.areas[a] ?? { mark: "", title: "" }, pick: (a) => tell("tasks", "area.pick", { a }) })),
       "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number }} p */ ({ box, fill = 0.6 }) => {
-        if (!box) return area.current(null);
-        const v = image();
-        area.current((on) => (on ? v.frame(box, fill) : v.fit()));
-        v.frame(box, fill);
+        if (!box) {
+          area.current(null);
+          if (alone && picture()) view()?.three.fit();
+          alone = null;
+          return;
+        }
+        const show = (/** @type {boolean} */ on) => { alone = on ? () => frame(box, fill) : null; frame(on ? box : null, fill); };
+        if (!resets) { resets = true; image().three.onReset(() => { alone?.(); return !!alone; }, signal); }
+        area.current(show);
+        show(true);
       }),
       "browser.link": of("browser", /** @param {{ text: string }} p */ ({ text }) => browser.link(text)),
       "browser.show": of("browser", /** @param {{ trail: string[] }} p */ ({ trail }) => handed(browser.show(trail))),
       "browser.up": of("browser", /** @param {{ ref: string }} p */ ({ ref }) => handed(browser.up(ref))),
       view: panel(/** @param {{ box?: Box, fill?: number, at?: { x: number, y: number } }} p */ ({ box, fill = 0.6, at: point }) => {
         const v = image();
-        if (box) v.frame(box, fill); else if (!point) v.fit(); else if (!central(point)) v.focus(point.x, point.y);
+        if (box || !point) frame(box ?? null, fill); else if (!central(point)) v.focus(point.x, point.y);
       }),
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
     gone(/** @type {boolean} */ stopped) {
-      tables([]); told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
+      tables([]); told.clear(); controls.clear(); down.clear(); submitting = false; now = null; alone = null; unhelp(); shut(); keys.refresh();
       came(false); mounted = coming(); if (stopped) came(false);
     },
   };

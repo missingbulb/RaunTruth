@@ -1901,7 +1901,7 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
-  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it

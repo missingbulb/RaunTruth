@@ -8,7 +8,7 @@
 // that runs where a study's does, in the worker of the sandbox's own frame; what is drawn is read off the two canvases,
 // the ray-caster's and the drawing's, copied to one that can be read, and where its light sits compared; the
 // view is turned by its own camera's fields.
-import { check, expecting, idle, image, look, openFromDrive, shot, testStudyFile, until, viewDrawn, world } from "./world.mjs";
+import { check, expecting, idle, image, look, openFromDrive, panel, shot, testStudyFile, until, viewDrawn, world } from "./world.mjs";
 import { pw, launch } from "./harness.mjs";
 import { pythonStandIn } from "./python_stand_in.mjs";
 import { SOFTWARE_3D } from "./engine.mjs";
@@ -56,6 +56,10 @@ ${testStudyFile("web/logic.js")}`
 `);
 for (const put of ["= { order: null", '["study.order"', "const does = {"]) if (!LOGIC.includes(put)) throw new Error(`TestStudy's logic took no ${put}`);
 
+// its tasks' panel gives the test the area it is on
+const TASKS = testStudyFile("web/ground-truth-tasks/tasks.js").replace("AREAS = shell.tasks.areas;", "AREAS = globalThis.areas = shell.tasks.areas;");
+if (!TASKS.includes("globalThis.areas")) throw new Error("TestStudy's tasks gave no areas");
+
 const { origin, server } = await serveSite({
   "/web/python_worker.js": pythonStandIn(`postMessage({ type: "ready", info: {} });
 onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`),
@@ -67,7 +71,7 @@ w.studies.edit("teststudy", (m) => ({ ...m,
   channels: [{ name: "Ball", colour: "#ff0000", shown: true }, { name: "Counted", colour: "#0000ff", shown: false }],
   view: { render: "brightest", upper: 1, stretch: false } }));
 w.studyFolder("teststudy").saysStudy({ spacing: { um: 1, by: "the owner" } });
-const page = await w.device().with(SOFTWARE_3D).drawsTestStudyIn3d().servesTestStudyFile("web/logic.js", LOGIC).opens("teststudy");
+const page = await w.device().with(SOFTWARE_3D).drawsTestStudyIn3d().servesTestStudyFile("web/logic.js", LOGIC).servesTestStudyFile("web/ground-truth-tasks/tasks.js", TASKS).opens("teststudy");
 const asked = [];
 page.on("request", (r) => { if (/three/.test(r.url())) asked.push(new URL(r.url())); });
 
@@ -276,6 +280,24 @@ await shot(page, shots, "label");
   check((await light("#v3-model", 1)).sum === 0 && (await light("#v3-model", 2)).sum > 0 && (await texts()).map((t) => t.text).join() === "left", "what is cut away with the stack is not drawn, nor its text", await texts());
   await cut(false);
   check((await light("#v3-model", 1)).sum > 0 && (await texts()).length === 2, "and is, with the whole stack shown");
+}
+
+// ---- the area the walk is on, framed alone from straight above (req/shell/analysis/area-key)
+{
+  const on = async (box) => { await panel(page, "tasks").evaluate((box) => globalThis.areas.current(box), box); await idle(page); await viewDrawn(page); };
+  const seen = () => look(page, () => { const { S, half: [hx, hy], facing } = window.shellForTests.viewer.three; return { clip: S.clip && [S.clip[0] / hx, S.clip[1] / hy, S.clip[2] / hx, S.clip[3] / hy].map((v) => +v.toFixed(2)), above: JSON.stringify(S.rot) === JSON.stringify(facing(0, 0)) }; });
+  await turned(0.4, 0.2);
+  await on([0, 0, W / 2, H / 2]);
+  check(JSON.stringify(await seen()) === JSON.stringify({ clip: [-1, 0, 0, 1], above: true }), "an area of the image's upper left quarter shows it alone in 3D, from straight above", await seen());
+  await turned(0.4, 0.2);
+  await page.keyboard.press("r"); await viewDrawn(page);
+  check(JSON.stringify(await seen()) === JSON.stringify({ clip: [-1, 0, 0, 1], above: true }), "the view put back is the area's", await seen());
+  await on(null);
+  check((await seen()).clip === null, "with no area the whole stack shows", await seen());
+  await turned(0.4, 0.2);
+  await page.keyboard.press("r"); await viewDrawn(page);
+  check(JSON.stringify(await seen()) === JSON.stringify({ clip: null, above: true }), "and is what the view is put back to", await seen());
+  await turned(0, 0);
 }
 
 // ---- the voxels
