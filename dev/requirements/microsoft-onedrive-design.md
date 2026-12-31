@@ -59,7 +59,7 @@ Its 500 lines hold both what is Google's and what is any sign-in's. `google_sett
 | `web/shell/identity/microsoft.js` | Microsoft's window, tokens, account details, words, logo. |
 | `web/shell/identity/list.js` | The three, in the order the page offers them; the one place an identity is added, as `systems/list.js` is for stores. |
 | `web/shell/google_settings.js`, `dropbox_settings.js`, `microsoft_settings.js` | Each identity's settings file, with the same four calls: `find`, `make`, `read`, `replace`. |
-| `web/base/sign_in_window.js` | What `dropbox_connection.js` does today for any company: open the window in the click, the one-time code and its proof (PKCE), the answer over the `rauntruth-connected` channel, the code changed for a token. |
+| `web/shell/sign_in_window.js` | What `dropbox_connection.js` does today for any company: open the window in the click, the one-time code and its proof (PKCE), the answer over the `rauntruth-connected` channel, the code changed for a token. |
 
 ```ts
 interface Provider {                       // a company whose account may be who you are
@@ -72,7 +72,7 @@ interface Provider {                       // a company whose account may be who
 }
 ```
 
-`StoreConnection` and `web/shell/store_connection.js` go, their dialog becoming the sign-in's.
+The connection beside Google's sign-in is gone, its dialog become `web/shell/store_sign_in.js`'s.
 
 `renew` is what differs. Google's and Dropbox's always answer null: a new token takes a click, as today. Microsoft's may answer
 without one for a day.
@@ -138,54 +138,16 @@ already give. `req/shell/account/settings-apart` holds: the module that writes i
 **One person, several sign-ins** (the owner, 2026-12-31): the computer is the meeting place, and the person says once
 which accounts are theirs. Emails are never compared: one person has different ones at Google and at Microsoft.
 
-*What is kept.* A settings file, on the computer and in the cloud alike, names the accounts it belongs to (company,
-id, and the email to show), and the time a person last changed it. A computer may hold several files, one for each
-person who used it, and one for whoever uses it signed out, which names no account.
+Built with Dropbox's sign-in; what it does, the question, undoing a wrong answer and what is not supported are said once,
+in `req/shell/account/settings-carried`, and how is in `web/shell/settings_files.js`. Two things changed in the
+building:
 
-*The one rule.* Two files that name the same account are one: the newer replaces the older, whole, and the result
-names the accounts of both.
+- **Each account keeps what it changed itself**, and joined accounts read the newest change of each setting, where this design
+  had the newer file replace the older whole. A wrong answer can then be undone after it has spread, and different
+  settings changed on two computers no longer lose one another.
+- **What is not supported** is therefore other cases than the four listed here before.
 
-*On signing in:*
-
-| On this computer | In the account's cloud | What happens |
-|---|---|---|
-| a file that names this account, or an account the cloud file names | any | the rule; nothing is asked |
-| no other file with a change in it | none | an empty file is started; nothing is asked |
-| no other file with a change in it | a file | it is used; nothing is asked |
-| other files | none | asked: use one of these, or start new. The one chosen is written to the cloud |
-| other files | a file | asked: join one of these, or keep the account's own. Joined, the newer wins |
-
-- **Asked once.** Either answer leaves a file naming the account, so the question does not return. Since the cloud file
-  carries the names too, two accounts joined on one computer are known as joined on the next.
-- **Two accounts of one company** are joined the same way.
-- **Within one account nothing changes**: each setting this device changed is kept over the cloud's, as today.
-- **The signed-out file** is one of those offered, as "Settings on this computer, not signed in". Signing out goes back
-  to it, where today the last person's settings stay on the screen; else the next person's changes would go into the
-  file of somebody who left.
-- **The last link and the images opened lately** belong to one storage and one person. They stay with their own account
-  and are never joined.
-- **Undoing a wrong answer:** the Settings dialog lists the accounts of the file, each with Remove.
-- **Seen by others:** the question shows the emails of others who signed in on this computer, which signing out forgets
-  today. The Storage tab lists the files, each to be deleted.
-
-*The question, its words to be approved with a picture when built:*
-
-> **Use settings from this computer?**
-> You signed in to Microsoft as dana@lab.edu.
-> ( ) Settings of dana@gmail.com (Google), changed yesterday
-> ( ) Settings on this computer, not signed in, changed in May
-> ( ) None of these: start new
-> [Continue]
-
-**Not handled, by the owner's decision.** If this is built, each is a test of that exact case, marked
-`unsupported`, and each is put to the owner for approval by itself:
-
-1. Two computers, joined accounts, a different one used on each: a change reaches the other computer only once both
-   accounts have been signed in to on one computer since.
-2. Different settings changed on two computers under different accounts: the newer set wins whole, and the other's
-   change is lost.
-3. A computer whose clock is wrong: the wrong set may win.
-4. Somebody chooses another person's settings: the two then share them until one is removed.
+Microsoft's sign-in joins it by being one more company in `web/shell/identity/list.js`.
 
 ## 3. Who is who, across companies
 

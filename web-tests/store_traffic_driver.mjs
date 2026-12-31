@@ -14,8 +14,10 @@ const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json
 w.site.withGoogle();
 const ADA = "ada@acme.example", NAME = path.basename(image);
 
+// the person's own settings file is no study's
+const ofStudies = () => w.dropbox.calls().filter((c) => !/rauntruth-settings\.json$/.test(c.arg?.path ?? ""));
 // one study, said alike in both
-const at = { "drive": { folder: w.folder, study: (id, root) => w.studies.rootedAt(id, root), calls: w.driveCalls }, dropbox: w.dropbox }[kind];
+const at = { "drive": { folder: w.folder, study: (id, root) => w.studies.rootedAt(id, root), calls: w.driveCalls }, dropbox: { ...w.dropbox, calls: ofStudies } }[kind];
 const root = at.folder("Acme study").public().writableBy(ADA), data = root.folder("Data");
 const scan = data.holds({ name: NAME, bytes: fs.readFileSync(image) });
 at.study("teststudy", root);
@@ -25,11 +27,11 @@ root.indexes([{ id: scan.id, name: NAME, folder: data.id, path: ["Data"], size: 
 const told = traffic(at.calls).named({ [root.id]: "the root", [data.id]: "Data", [scan.id]: "the image", [root.studyFile().id]: "the settings", [root.study().index_file]: "the index" });
 const steps = {}, step = async (name, act) => { await act(); await idle(page); steps[name] = told.step(); };
 
-const device = w.device().signedInAs(ADA).opensTabs();
+const device = kind === "dropbox" ? w.device().signedInWithDropboxAs(ADA) : w.device().signedInAs(ADA);
+device.opensTabs();
 let page = await device.opens("teststudy", { until: "none" });
 await step("open the study", async () => {
-  if (kind === "dropbox") { await until(page, () => document.querySelector("#connect-dlg").open); await page.click("#connect-store"); }
-  await until(page, () => !document.querySelector("#connect-dlg").open && document.documentElement.dataset.stage === "Analyze" && document.querySelector("#status").textContent.startsWith("Ready"));
+  await until(page, () => document.documentElement.dataset.stage === "Analyze" && document.querySelector("#status").textContent.startsWith("Ready"));
 });
 const row = `#remote-list .item[data-id="${scan.id}"]`;
 await step("list its images", async () => { await pressDrive(page); await unfoldTo(page, row); });

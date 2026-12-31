@@ -5,15 +5,18 @@
 // is every rule of it, with no page and no network: who is signed in and how their file is reached is the caller's (account.js).
 "use strict";
 
-/** An account, as its settings name it: its company, its id there, and the email to show */
+// an account, as its settings name it: its company, its id there, and the email to show
 /** @typedef {{ kind: string, id?: string | null, email: string }} Who */
-/** What one account changed: each setting's value, none where it was unset, and when it was changed (ms), none where that is not known; person:
- * when the person last changed one themselves; here: whether they signed in on this computer
- * @typedef {{ who: Who | null, values: Record<string, string>, at: Record<string, number>, person?: number, here?: boolean }} Layer */
-/** Two accounts said to be one person's, or no longer, and when @typedef {{ on: boolean, at: number }} Link */
+// what one account changed: each setting's value, none where it was unset, and when it was changed (ms), none where that is
+// not known; person: when the person last changed one themselves; here: whether they signed in on this computer;
+// out: taken out of an account's settings here; taken: of this computer's own settings, the copy an account took last
+/** @typedef {{ who: Who | null, values: Record<string, string>, at: Record<string, number>, person?: number, here?: boolean, out?: boolean, taken?: string }} Layer */
+// two accounts said to be one person's, or no longer, and when
+/** @typedef {{ on: boolean, at: number }} Link */
 /** @typedef {{ layers: Record<string, Layer>, links: Record<string, Link> }} Files */
-/** One person's settings, as they are offered or listed: whose, none for this computer's own; at: when they last changed them, null where
- * that is not known @typedef {{ id: string, accounts: Who[], at: number | null }} Person */
+// one person's settings, as they are offered or listed: whose, none for this computer's own; at: when they last changed
+// them, null where that is not known
+/** @typedef {{ id: string, accounts: Who[], at: number | null }} Person */
 /** @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} Keeps */
 
 export const SETTINGS_FILES = "rauntruth-settings-files";
@@ -81,16 +84,18 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
     const all = joined(files, id).map((a) => files.layers[a]).filter((l) => !!l);
     return { id, accounts: all.flatMap((l) => l.who ?? []), at: Math.max(0, ...all.map((l) => l.person ?? 0)) || null };
   }
-  // everyone with settings here an account is not joined to, once each
+  // everyone with settings here an account is not joined to, once each: whoever signed in here, and whoever was taken out here
   /** @param {Files} files @param {string} me */
   function others(files, me) {
     const with_ = joined(files, me), done = new Set(with_);
     /** @type {string[]} */
     const out = [];
     for (const [id, l] of Object.entries(files.layers)) {
-      if (done.has(id) || !l.here) continue;
+      if (done.has(id) || (!l.here && !l.out)) continue;
       const all = joined(files, id);
       for (const a of all) done.add(a);
+      // this computer's own, once taken as theirs, is not offered them again
+      if (id === HERE && l.taken && with_.includes(l.taken)) continue;
       if (all.some((a) => files.layers[a] && touched(files.layers[a]))) out.push(id);
     }
     return out.sort((a, b) => Number(a === HERE) - Number(b === HERE) || (person(files, b).at ?? 0) - (person(files, a).at ?? 0));
@@ -113,10 +118,10 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
   function link(files, as, bs, on) {
     for (const a of as) for (const b of bs) if (a !== b) { const p = pair(a, b); files.links[p] = { on, at: Math.max(now(), (files.links[p]?.at ?? 0) + 1) }; }
   }
-  // the layers of nobody who signed in here, nor joined to anybody who did, are not this computer's to keep
+  // the layers of nobody who signed in here, nor joined to anybody who did, are not this computer's to keep; one taken out here is, to be put back
   /** @param {Files} files */
   function tidy(files) {
-    for (const id of Object.keys(files.layers)) if (!joined(files, id).some((a) => files.layers[a]?.here)) delete files.layers[id];
+    for (const id of Object.keys(files.layers)) if (!joined(files, id).some((a) => files.layers[a]?.here || files.layers[a]?.out)) delete files.layers[id];
   }
 
   // a file's own say of whose settings it holds, its account's old name put right (an email changed at its company)
@@ -228,6 +233,7 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
           // whoever is next here signed out goes on changing this computer's own, so the account takes it as it is now
           const copy = COPY + now().toString(36), h = files.layers[HERE];
           files.layers[copy] = { who: null, values: { ...h.values }, at: { ...h.at }, ...(h.person ? { person: h.person } : {}) };
+          h.taken = copy;
           for (const k of apart) { const c = files.layers[copy]; if (!(k in mine.values) && k in c.values) mine.values[k] = c.values[k]; delete c.values[k]; delete c.at[k]; }
           from = [copy];
         }
@@ -245,6 +251,7 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
     part(who, id) {
       const files = read(), all = joined(files, keyOf(who));
       link(files, [id], all, false);
+      if (files.layers[id]) files.layers[id].out = true;
       tidy(files);
       keep(files);
     },
@@ -271,7 +278,7 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
     body(who) {
       const files = read(), me = keyOf(who), all = joined(files, me);
       const layers = Object.fromEntries(all.filter((a) => files.layers[a]).map((a) => {
-        const { here: _, ...l } = files.layers[a], leave = (/** @type {Record<string, *>} */ o) => Object.fromEntries(Object.entries(o).filter(([k]) => a === me || !apart.includes(k)));
+        const { here: _, out: __, ...l } = files.layers[a], leave = (/** @type {Record<string, unknown>} */ o) => Object.fromEntries(Object.entries(o).filter(([k]) => a === me || !apart.includes(k)));
         return [a, { ...l, values: leave(l.values), at: leave(l.at) }];
       }));
       const links = Object.fromEntries(Object.entries(files.links).filter(([p]) => p.split("|").some((a) => all.includes(a))));

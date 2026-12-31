@@ -3,7 +3,7 @@
 import type { StudyManifest, StudyMeasure } from "../study/study_contract.js";
 import type { StudyChannel } from "../formats/channels.js";
 import type { Query } from "../shell/page.js";
-import type { Account } from "../shell/account.js";
+import type { StoreUser } from "../shell/account.js";
 import type { NetworkCalls } from "../shell/network_calls.js";
 import type { StudyPlace } from "../shell/study_stage.js";
 import type { Action } from "../shell/stages.js";
@@ -27,7 +27,7 @@ export interface Lent {
   failed: (lead: string, e: unknown) => void;
   remote: Store;
   systems: ReturnType<typeof import("../storage/systems.js").registry>;
-  account: Account;
+  account: StoreUser;
   place: StudyPlace;
   calls: NetworkCalls;
   working: (btn: HTMLButtonElement, action: () => Promise<unknown>) => Promise<void> | undefined;

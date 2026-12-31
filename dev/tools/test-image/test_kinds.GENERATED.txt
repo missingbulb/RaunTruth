@@ -93,7 +93,7 @@ web-tests/test_drive_thumbs_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_drive_touches.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_dropbox_setup_saga.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_dropbox_store.py: playwright-other, 1 devices, 0 page loads
-web-tests/test_dropbox_study_saga.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_dropbox_study_saga.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_every_format_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_every_study_actions.py: process
 web-tests/test_every_study_algorithm.py: process
@@ -174,7 +174,9 @@ web-tests/test_saves_checked.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_saves_crossing.py: node-unit
 web-tests/test_saves_meeting.py: node-unit
 web-tests/test_settings_apart_page.py: playwright-aaa, 2 devices, 2 page loads
+web-tests/test_settings_carried.py: node-unit
 web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_settings_question.py: playwright-aaa, 4 devices, 4 page loads
 web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
 web-tests/test_setup_algorithm_page.py: playwright-other, 5 devices, 5 page loads
@@ -207,7 +209,7 @@ web-tests/test_storage_systems.py: repo-scan
 web-tests/test_store_census.py: process
 web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process
-web-tests/test_store_traffic.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_store_traffic.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_contract.py: process
 web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads
 web-tests/test_study_files_early_page.py: playwright-aaa, 1 devices, 1 page loads

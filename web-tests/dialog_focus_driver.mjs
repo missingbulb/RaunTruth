@@ -10,6 +10,7 @@
 import { testWorld, mustHold, expecting, frames, look, act, until, orMissed } from "./world.mjs";
 
 const w = await testWorld({ serves: { "/web/version_history.json": "[]" } });
+w.site.withGoogle();
 
 const page = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
 await page.waitForFunction(() => $("#sb-version").textContent);
@@ -116,11 +117,11 @@ await settle();
 // the start the owner chose for each dialog shown with nothing filled in; a list still empty starts on the cancel
 const CHOSEN = {
   "/web/index.html": { "settings-dlg": "#settings-save", "history-dlg": "button[value=close]", "flicker-dlg": "button[value=close]",
-    "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-sign-in",
+    "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-google",
     "sign-in-again-dlg": "#sign-in-again", "gt-dlg": "#gt-send", "log-dlg": "#log-close", "remote-dlg": "button[value=close]",
     "batch-run-dlg": "#batch-run-close", "request-dlg": "#request-name", "usage-dlg": "[role=tab][data-tab=storage]" },
   "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "guide-dlg": "#guide-go",
-    "welcome-dlg": "#welcome-sign-in" },
+    "welcome-dlg": "#welcome-google" },
 };
 const shown = (p, id) => look(p, (id) => { const d = document.getElementById(id), a = document.activeElement;
   const s = d.dataset.starts && d.querySelector(d.dataset.starts), c = d.dataset.cancel && d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);

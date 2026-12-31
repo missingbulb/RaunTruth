@@ -58,13 +58,13 @@ const shot = (page, name) => shotOf(page, shots, name);
 try {
   // a first visit
   const a = await device();
-  await a.page.hover("#welcome-sign-in");
-  await a.page.focus("#welcome-sign-in");
+  await a.page.hover("#welcome-google");
+  await a.page.focus("#welcome-google");
   check(w.googleScriptLoads() === 0 && !(await askedGoogle(a.page)), "the mouse passing over Sign in with Google, or focus reaching it, loads nothing from Google");
   check(await popup(a.page), "opening the page fades it behind the sign-in popup");
   check(await look(a.page, () => {
     const d = document.querySelector("#welcome-dlg");
-    return /Sign in with Google/.test(d.querySelector("#welcome-sign-in").textContent) && /anonymous/i.test(d.querySelector("#welcome-anonymous").textContent)
+    return /Sign in with Google/.test(d.querySelector("#welcome-google").textContent) && /anonymous/i.test(d.querySelector("#welcome-anonymous").textContent)
       && !d.querySelector("#welcome-remember").checked && getComputedStyle(d, "::backdrop").backgroundColor !== "rgba(0, 0, 0, 0)";
   }), "it offers Sign in with Google and Continue anonymously, Remember this choice unticked, over a faded page");
   check(w.googleScriptLoads() === 0, "the popup loads nothing from Google by itself");
@@ -116,7 +116,7 @@ try {
 
   // signed in, not remembered
   const b = await device();
-  await b.page.hover("#welcome-sign-in");
+  await b.page.hover("#welcome-google");
   await b.page.mouse.down();
   check(await orMissed(b.page.waitForFunction(() => window.google)), "pressing Sign in with Google loads Google's script");
   await b.page.mouse.up();
@@ -129,7 +129,7 @@ try {
   await shot(b.page, "consent_guide");
   await b.page.click("#guide-cancel");
   check(!(await guide(b.page)) && await look(b.page, () => !window.tokenClient?.asked?.length) && await popup(b.page) && !(await signedIn(b.page)), "the guide's Cancel asks Google nothing and leaves the popup up");
-  await b.page.click("#welcome-sign-in");
+  await b.page.click("#welcome-google");
   await b.page.click("#guide-go");
   check(await look(b.page, () => window.tokenClient?.asked?.length === 1), "its Open Google's window asks Google in that click");
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden) && !(await popup(b.page)),
@@ -143,7 +143,7 @@ try {
   // signed in, remembered
   await b.open();
   await b.page.check("#welcome-remember");
-  await b.page.click("#welcome-sign-in");
+  await b.page.click("#welcome-google");
   await throughGuide(b.page);
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden), "signed in through the guide");
   await b.open();
@@ -158,7 +158,7 @@ try {
   const f = b;
   w.googleAnswers("deny");
   await expecting(/no token/, async () => {
-    await f.page.click("#welcome-sign-in");
+    await f.page.click("#welcome-google");
     await throughGuide(f.page);
     check(await look(f.page, () => !document.querySelector("#guide-dlg").open), "Google answering closes the guide");
     check(await look(f.page, () => /did not finish/i.test(document.querySelector("#welcome-failed")?.textContent) && !document.querySelector("#welcome-failed").hidden)
@@ -166,7 +166,7 @@ try {
   });
   w.googleAnswers("blocked");
   await expecting(/sign-in window/, async () => {
-    await f.page.click("#welcome-sign-in");
+    await f.page.click("#welcome-google");
     await throughGuide(f.page);
   });
   check(await popup(f.page) && await f.page.isVisible("#welcome-failed") && !(await signedIn(f.page)), "and so does a blocked one");
@@ -179,10 +179,10 @@ try {
   await expecting(/no token/, async () => {
     await k.page.evaluate(() => {
       const said = document.querySelector("#welcome-failed");
-      const seen = new MutationObserver(() => { if (said.hidden) return; seen.disconnect(); document.querySelector("#welcome-sign-in").click(); });
+      const seen = new MutationObserver(() => { if (said.hidden) return; seen.disconnect(); document.querySelector("#welcome-google").click(); });
       seen.observe(said, { attributes: true, attributeFilter: ["hidden"] });
     });
-    await k.page.click("#welcome-sign-in");
+    await k.page.click("#welcome-google");
     await throughGuide(k.page);
     // the guide of the second try, its button not pressed yet
     await orMissed(k.page.waitForFunction((n) => window.tokenClient?.asked.length === n + 1 && document.querySelector("#guide-dlg[open]:not(.waiting)"), askedBefore));
@@ -199,7 +199,7 @@ try {
   await b.page.click("#sign-out");
   await b.page.waitForFunction(() => document.querySelector("#sign-out").hidden);
   await b.page.click("#user-menu summary");
-  await b.page.click("#sign-in");
+  await b.page.click("#sign-in-google");
   check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
   await b.page.click("#guide-go");
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
@@ -224,15 +224,15 @@ try {
   await expecting(NETWORK_GONE, async () => {
     const c = await device({ offline: true });
     check(await popup(c.page), "offline, the popup still comes");
-    const off = await look(c.page, () => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
+    const off = await look(c.page, () => ({ held: document.querySelector("#welcome-google").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
     check(off.held, "Sign in with Google is held");
     check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
     await shot(c.page, "welcome_offline");
-    await c.page.hover("#welcome-sign-in");
-    await c.page.click("#welcome-sign-in", { force: true });
+    await c.page.hover("#welcome-google");
+    await c.page.click("#welcome-google", { force: true });
     check(w.googleScriptLoads() === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
     await seemsOnline(c.page, true);
-    check(await c.page.isHidden("#welcome-offline") && await look(c.page, () => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
+    check(await c.page.isHidden("#welcome-offline") && await look(c.page, () => document.querySelector("#welcome-google").getAttribute("aria-disabled") !== "true"),
       "back online, Sign in with Google is offered again");
     await seemsOnline(c.page, false);
     await c.page.click("#welcome-anonymous");
@@ -258,7 +258,7 @@ try {
   // a remembered anonymous choice beside a signed-in record (another tab signed in): the popup asks
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
   check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
-  await h.page.click("#welcome-sign-in");
+  await h.page.click("#welcome-google");
   check(await look(h.page, () => !document.querySelector("#welcome-dlg").open) && !(await guide(h.page)) && await signedIn(h.page),
     "signed in already, Sign in with Google goes on as the user with no guide");
 } finally {

@@ -37,6 +37,7 @@
 //     { cutting: true }) under work the test holds back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
+//   w.device().signedInWithDropboxAs(ada)               signed in with Dropbox, in place of Google
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
 //   w.device().keepsPython()                              Python's heavy files served whole by jsDelivr's fake, not empty
 //   w.device().keepsItsLog()                             the page's log in the browser's IndexedDB, as the live site keeps it,
@@ -746,13 +747,15 @@ export function world(browser, origin) {
       const cached = [], served = [], databases = [], hearing = [], logs = [], testStudyFiles = [], texts = [];
       const answering = [];
       let widerFont = false, traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
+      let who = null, boxUser = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
         // them; scopes: what the token kept may do, in place of what the user's would, as one granted before the page
         // asked for more; learned: what the page last learned from Google for them, kept with the sign-in ({ members })
-        signedInAs(user, { tokenLeft = left, token, unsaved, scopes, learned } = {}) { who = user; left = tokenLeft; held = token; waiting = unsaved; granted = scopes; known = learned; return device; },
+        signedInAs(user, { tokenLeft = left, token, unsaved, scopes, learned } = {}) { who = user; left = tokenLeft; held = token; waiting = unsaved; granted = scopes; known = learned; boxUser = null; return device; },
+        // signed in with Dropbox on the device in place of Google, as a user or an email, Dropbox's token lasting left ms
+        signedInWithDropboxAs(user, { tokenLeft: lasts = 4 * 3600e3 } = {}) { boxUser = { email: user.email ?? user, name: user.name ?? user, left: lasts }; who = null; return device; },
         // the id of the signed-in user's settings file in their app folder kept from an earlier visit, as a device keeps
         // it once it has looked the file up: the page reads the file with no lookup first
         knowsSettingsFile() { knowsFile = true; return device; },
@@ -890,14 +893,23 @@ export function world(browser, origin) {
             let list = [];
             try { list = JSON.parse(fs.readFileSync(path.join(REPO, "web", "studies.json"), "utf8")); } catch { /* the build has not made the list: the edits do */ }
             for (const edit of studiesIn(shared).listEdits()) list = edit(list) ?? list;
-            seed["rauntruth-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
+            seed["rauntruth-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!(who ?? boxUser) }])));
           }
           if (who) {
             const record = google.signedIn({ email: who.email, name: who.name, picture: who.picture, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
             const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
             seed["rauntruth-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }
-          const answer = welcome === undefined ? (who ? "google" : "anonymous") : welcome;
+          if (boxUser) {
+            const { access_token: token, account_id: id, scope: scopes } = box.issue({ email: boxUser.email });
+            // someone signed in here before has their settings file there
+            if (!box.files.some((f) => f.name === "rauntruth-settings.json" && box.top(f).owner === boxUser.email)) {
+              const apps = box.folder({ name: "Apps", owner: boxUser.email }), app = box.folder({ name: "RaunTruth", parent: apps.id });
+              box.file({ name: "rauntruth-settings.json", parent: app.id, bytes: Buffer.from("{}") });
+            }
+            seed["rauntruth-dropbox-sign-in"] = JSON.stringify({ user: { id, name: boxUser.name, email: boxUser.email, picture: null }, token, until: Date.now() + boxUser.left, scopes, asked: scopes });
+          }
+          const answer = welcome === undefined ? (who ? "google" : boxUser ? "dropbox" : "anonymous") : welcome;
           if (answer) seed["rauntruth-welcome"] = JSON.stringify({ choice: answer, remember });
           // written before any script of the page's runs, so a page that changes it keeps its change: what a tab
           // keeps, once a tab; what the device keeps, which its tabs share, once a device, marked by a cookie as the

@@ -10,10 +10,11 @@ import { popup, closesOnLeave } from "../base/placement.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML } from "../base/dom.js";
 import { keepFiles } from "./remembered_files.js";
+import { answersAnyone } from "../storage/store_facts.js";
 import { lookSetOf } from "../formats/looks.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
-/** @import { Account } from "./account.js" */
+/** @import { StoreUser } from "./account.js" */
 /** @import { Store } from "../storage/storage.js" */
 /** @import { studyPlace, Truth, AreasBy } from "../storage/study_root.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
@@ -84,14 +85,14 @@ export const stageFrom = (manifest, file) => (!manifest?.root ? manifest?.stage 
 // reach, so not asked. onSettings(id, doc): told of what the file itself says as it is read, null where the root holds none. The settings the file holds are put on the manifest too, as the account last read them while the store is out
 // of reach.
 /**
- * @param {{ manifest: ShownStudy | null, remote: Pick<Store, "ready" | "connection">, signIn: Account, reader: { signedIn(): boolean, token(): string | null }, place: StudyPlace, offline: () => boolean, fresh?: boolean, onSettings?: (id: string, doc: unknown) => void }} reading
+ * @param {{ manifest: ShownStudy | null, remote: Pick<Store, "ready" | "facts">, signIn: StoreUser, place: StudyPlace, offline: () => boolean, fresh?: boolean, onSettings?: (id: string, doc: unknown) => void }} reading
  * @returns {Promise<Stage | null>}
  */
-export async function readStage({ manifest, remote, signIn, reader, place, offline, fresh = false, onSettings = () => {} }) {
+export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
   if (!manifest?.root) return stageFrom(manifest, null);
   const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
-  if (remote.ready && (reader.signedIn() ? reader.token() : !remote.connection) && place.root() && !offline()) {
+  if (remote.ready && (signIn.signedIn() ? signIn.token() : answersAnyone(remote)) && place.root() && !offline()) {
     try {
       file = await place.settings({ fresh, fallback: settingsOf(manifest) });
       if (file) onSettings(manifest.id, file.doc);

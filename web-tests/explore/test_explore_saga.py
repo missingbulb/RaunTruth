@@ -92,7 +92,7 @@ OWNER = [
     ('Google throttles no more', event('driveThrottles', 1)),
     ('to the viewer', event('visit', to='/web/viewer')), ('without an account', click('#welcome-anonymous')),
     ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > [data-from="local"]', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
-    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
+    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in-google')), ("Google's window", click('#guide-go')),
     ('to Study Setup', event('visit', to='/web/setup?study=teststudy')),
     ('People & sharing', click('#setup-rail a:has-text("People & sharing")')),
     ('fix the sharing', click('#sharing-corrections > li:nth-of-type(1) > div:nth-of-type(1) > button', text='Fix: Make it shared with named people only')),
@@ -120,7 +120,7 @@ MEMBER = [
     ('the token ends', event('expireToken')), ('the images, signed back in', click('#load-remote')),
     ('another is picked', click('#remote-list > button:last-of-type')), ('that is opened', click('#remote-open')),
     ('the account menu', click('#user-menu > summary')), ('signed out', click('#sign-out')), ('Start New signed out', click('#annotate-scratch')), ('Edit History', click('#history-btn')),
-    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
+    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in-google')), ("Google's window", click('#guide-go')),
     ('Resources again', click('#sb-res-icon')), ('offline again', event('offline')), ('keep this study', click('#storage-list > details:has-text("TestStudy") > summary .make-offline')),
     ('access taken away', event('accessRemoved')), ('online again', event('online')), ('the page anew', event('reload')), ('the images, refused', click('#load-remote')),
 ]

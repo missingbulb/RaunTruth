@@ -54,13 +54,12 @@
     <summary data-help="You, on this device" aria-label="You, on this device" data-log="open"><svg class="avatar" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><circle cx="16" cy="12.5" r="5.5"/><path d="M5.5 27a11 9 0 0 1 21 0"/></svg></summary>
     <div class="pop right">
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
-      <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
+      <div id="sign-ins" class="sign-ins"></div>
       <button class="item" id="open-batch-run" type="button" data-needs-network hidden>Batch run…</button>
       <button class="item" id="open-settings" type="button">Settings…</button>
       <button class="item" id="manage-storage" type="button">Manage storage…</button>
       <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
-      <button class="item" id="store-disconnect" type="button" hidden></button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
       <div class="legal"><a href="../privacy" data-log="privacy">Privacy policy</a> · <a href="../terms" data-log="terms">Terms</a> · <a href="../license" data-log="license">License</a></div>
     </div>
@@ -344,13 +343,13 @@
     <div class="dlg-row end"><span class="grow"></span><button type="button" id="settings-cancel">Cancel</button><button type="button" id="settings-save" class="primary">Save</button></div>
   </form>
 </dialog>
-<dialog id="welcome-dlg" aria-labelledby="welcome-title" closedby="none" data-starts="#welcome-sign-in" data-cancel="none">
+<dialog id="welcome-dlg" aria-labelledby="welcome-title" closedby="none" data-starts="#welcome-sign-ins" data-cancel="none">
   <form method="dialog">
     <h2 id="welcome-title">Welcome</h2>
     <p class="hint">Sign in to keep your settings on every device, or go on without an account.</p>
     <p id="welcome-who" hidden></p>
     <div class="welcome-choices">
-      <button id="welcome-sign-in" type="button" class="primary" data-needs-network></button>
+      <div id="welcome-sign-ins" class="sign-ins"></div>
       <button id="welcome-anonymous" type="button">Continue anonymously</button>
     </div>
     <p id="welcome-failed" class="hint" role="alert" hidden></p>
@@ -364,11 +363,18 @@
   <p class="hint" id="guide-wait" role="status"></p>
   <div class="dlg-row end"><span id="guide-why" class="asks-why" tabindex="0" hidden></span><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
 </dialog>
-<dialog id="connect-dlg" class="again-dlg" aria-labelledby="connect-title" closedby="closerequest" data-starts="#connect-store" data-cancel="#connect-aside">
-  <h2 id="connect-title"></h2>
-  <button type="button" id="connect-store" class="primary"><span class="provider-logo"></span><span class="word"></span></button>
-  <p id="connect-failed" role="alert" hidden></p>
-  <button type="button" id="connect-aside" class="link"></button>
+<dialog id="needs-dlg" class="again-dlg" aria-labelledby="needs-title" closedby="closerequest" data-starts="#needs-sign-in" data-cancel="#needs-aside">
+  <h2 id="needs-title"></h2>
+  <button type="button" id="needs-sign-in" class="primary"><span class="provider-logo"></span><span class="word"></span></button>
+  <p id="needs-instead" class="dim" hidden></p>
+  <p id="needs-failed" role="alert" hidden></p>
+  <button type="button" id="needs-aside" class="link">Not now</button>
+</dialog>
+<dialog id="whose-dlg" aria-labelledby="whose-title" closedby="closerequest" data-starts="#whose-go" data-cancel="none">
+  <h2 id="whose-title">Use settings from this computer?</h2>
+  <p class="hint" id="whose-who"></p>
+  <div id="whose-list" class="whose-list"></div>
+  <div class="dlg-row end"><span class="grow"></span><button type="button" id="whose-go" class="primary">Continue</button></div>
 </dialog>
 <dialog id="sign-in-again-dlg" class="again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
   <h2 id="sign-in-again-title">Sign-in expired</h2>

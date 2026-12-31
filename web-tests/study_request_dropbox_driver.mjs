@@ -4,7 +4,7 @@
 // Setup's Sources, a link of the other storage system is refused in words that say which one the study is in.
 // How it works: besides a person's acts, each shared link is asked of the Dropbox fake itself, which alone makes one.
 //   node web-tests/study_request_dropbox_driver.mjs ANSWERS STUDIES [SHOTS]
-import { testWorld, check, idle, until, look, shot, mailed } from "./world.mjs";
+import { testWorld, check, idle, until, look, shot, mailed, expecting } from "./world.mjs";
 import { dropboxIn } from "./fakes/dropbox.mjs";
 import { worldOf } from "./harness.mjs";
 
@@ -30,13 +30,16 @@ await page.fill("#request-name", "Our study");
 await page.fill("#request-root", link(root));
 await idle(page);
 check((await logos()) === "#dropbox-logo", "a Dropbox folder's link turns the row to Dropbox", await logos());
-check(await look(page, () => !document.querySelector("#request-check").hidden) && !w.dropbox.calls().length, "with no Dropbox connected, Check waits for a click, and Dropbox is asked nothing");
+check(await look(page, () => !document.querySelector("#request-check").hidden) && !w.dropbox.calls().length, "signed in with Google, Check waits for a click, and Dropbox is asked nothing");
 await shot(page, shots, "form-check");
-await page.click("#request-check");
-await until(page, () => document.querySelector('#request-lines [data-line="data"]').dataset.verdict === "pass");
-await idle(page);
+// their Dropbox holds no settings yet, which Dropbox says as a refusal
+await expecting(/409/, async () => {
+  await page.click("#request-check");
+  await until(page, () => document.querySelector('#request-lines [data-line="data"]').dataset.verdict === "pass");
+  await idle(page);
+});
 let v = await verdicts();
-check(v.root === "fail Not open to anyone with the link" && v.data === "pass 1 image" && v.literature === "pass 1 article", "the click connects Dropbox, and the root is checked: whole, but closed to its link", v);
+check(v.root === "fail Not open to anyone with the link" && v.data === "pass 1 image" && v.literature === "pass 1 article", "the click signs in with Dropbox, and the root is checked: whole, but closed to its link", v);
 await shot(page, shots, "form-closed");
 await page.click("#request-share");
 await until(page, () => !document.querySelector("#request-summary").disabled);
@@ -58,13 +61,13 @@ check(w.dropbox.calls().some((c) => c.route === "files/upload" && c.arg.path.end
 
 await page.close();
 
-// on Study Setup of a study itself in Dropbox, none connected yet
+// on Study Setup of a study itself in Dropbox, signed in with Google
 const old = w.dropbox.folder("Acme study").readableBy("bo@acme.example").writableBy(ADA), data = old.folder("Data");
 w.dropbox.study("teststudy", old);
 old.saysStudy({ stage: "Setup", folders: [data.id] });
 const setup = await w.device().signedInAs(ADA).opensTabs().opensSetup("teststudy", { until: "none" });
-await until(setup, () => document.querySelector("#connect-dlg").open);
-await setup.click("#connect-aside");
+await until(setup, () => document.querySelector("#needs-dlg").open);
+await setup.click("#needs-aside");
 await idle(setup);
 await opensForm(setup);
 await setup.fill("#request-name", "Another study");
@@ -72,7 +75,7 @@ await setup.fill("#request-root", link(root));
 await setup.click("#request-check");
 await until(setup, () => !document.querySelector("#request-summary").disabled);
 await idle(setup);
-check(await look(setup, () => document.querySelector("#request-dlg").open && document.querySelector("#request-name").value === "Another study"), "connecting from the form leaves it open, with what was typed");
+check(await look(setup, () => document.querySelector("#request-dlg").open && document.querySelector("#request-name").value === "Another study"), "signing in from the form leaves it open, with what was typed");
 await setup.click('#request-dlg button[value="close"]');
 await until(setup, () => document.querySelector('#setup-rail a[data-section="sources"]:not([hidden])') && !document.querySelector("#request-name").value);
 await idle(setup);

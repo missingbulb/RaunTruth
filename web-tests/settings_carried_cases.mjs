@@ -253,7 +253,7 @@ const GROUPS = {
       const fresh = w.computer().signsIn(eli.d);
       is([fresh.asked, fresh.sees(THEME), fresh.with()], [null, "eli dark", []], `${where}: as has one he never used`);
       check(!Object.keys(fileOf(w, eli.d)[WHOSE].layers).includes(keyOf(dana.g)), `${where}: and nothing of Dana's is left in his file`);
-      check(![elis, elisOther].some((c) => keyOf(dana.g) in JSON.parse(c.kept.get(SETTINGS_FILES)).layers), `${where}: nor on his computers`);
+      check(![elis, ...(where === "on another computer of his" ? [] : [elisOther])].some((c) => keyOf(dana.g) in JSON.parse(c.kept.get(SETTINGS_FILES)).layers), `${where}: nor on his computers, but the one it was undone on, which can put her back`);
       elis.signsOut().signsIn(dana.g);
       is(elis.asked, null, `${where}: and the question that was answered wrongly is not put on the next computer`);
     }

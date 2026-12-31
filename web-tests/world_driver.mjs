@@ -55,7 +55,7 @@ try {
   const nobody = w.device();
   const own = await nobody.opens("teststudy", { until: "title" });
   check(await own.textContent("#who-where") === "On this device, not signed in", "a device no one signed in on is its own", await own.textContent("#who-where"));
-  check(await own.isVisible("#sign-in") || await own.evaluate(() => !document.querySelector("#sign-in").hidden), "and offers Sign in with Google");
+  check(await own.isVisible("#sign-in-google") || await own.evaluate(() => !document.querySelector("#sign-in-google").hidden), "and offers Sign in with Google");
   await nobody.close();
 
   const profile = w.device().kept().keepsCached("acme-cache", [{ url: origin + "/acme.bin", bytes: [1, 2, 3], headers: { "x-acme": "one" } }]);
@@ -139,7 +139,7 @@ try {
 
   const keyOnly = w.device();
   const bare = await keyOnly.opens("teststudy", { until: "title" });
-  check(await bare.evaluate(() => document.querySelector("#sign-in").hidden), "a deploy with no Google client offers no sign-in");
+  check(await bare.evaluate(() => document.querySelector("#sign-in-google").hidden), "a deploy with no Google client offers no sign-in");
   await keyOnly.close();
 } finally {
   await browser.close(); server.close();

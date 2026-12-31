@@ -1,7 +1,7 @@
 // What the Analysis box (analysis_box.js) is handed of the shell: its controls' helpers, and the mode it reads and sets in place.
 
 import type { Query } from "../../shell/page.js";
-import type { Account } from "../../shell/account.js";
+import type { StoreUser } from "../../shell/account.js";
 import type { Store } from "../../storage/storage.js";
 import type { NetworkCalls } from "../../shell/network_calls.js";
 import type { Action, Stage } from "../../shell/stages.js";
@@ -58,7 +58,7 @@ export interface AnalysisShell {
   /** a failure said on the status line: what failed, and why, the store's in the page's words (req/shell/status-bar/short) */
   failed(lead: string, e: unknown): void;
   readonly REPO: string;
-  readonly signIn: Account;
+  readonly signIn: StoreUser;
   readonly remote: Store;
   readonly st: Readonly<ShellState>;
   readonly truth: ReturnType<typeof truthTagger>;

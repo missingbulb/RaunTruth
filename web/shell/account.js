@@ -1,85 +1,77 @@
-// Signing in with Google (req/shell/account/sign-in), from the avatar's menu, with no server of the site's own: Google signs the user in
-// in its own window and hands this page a token. It is who the user is, and nothing of where a study's files are: the
-// permissions a store needs of the token come from the store, as access, and the settings that follow the user are
-// read and written through google_settings.js, whichever store a study uses. The services it reaches itself: Google's
-// sign-in script and window, and Google's account details (name, email, picture).
+// Who is signed in (req/shell/account/sign-in), from the avatar's menu, with no server of the site's own: one person at a time, by an account at one
+// of the companies the page offers (identity/list.js), whose window gives this page a token. It is who the user is, and nothing
+// of where a study's files are; each storage system is handed the sign-in where its files are that company's to open, and
+// nobody where they are not (of). The settings that follow the user are read and written in their own storage, whichever store
+// a study uses, by the rules of settings_files.js.
 "use strict";
 import { CONNECTION } from "../base/connection.js";
+import { APART, QUIET } from "../base/follows.js";
 import { fetchOnline } from "../storage/fetch_online.js";
-import { googleSettings, SETTINGS_SCOPE, SETTINGS_WORDS } from "./google_settings.js";
-import { shot } from "../base/guide_shots.js";
 import { override } from "../formats/save_policy.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
-import { html } from "../base/dom.js";
+import { el } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
-/** @import { Guide, GuideDialog } from "./guide.js" */
-/** @import { StoreAccess } from "../storage/store_contract.js" */
+import { settingsFiles, keyOf } from "./settings_files.js";
+/** @import { GuideDialog } from "./guide.js" */
+/** @import { Identity, Send, SettingsFile, User } from "./identity/identity.js" */
+/** @import { Person } from "./settings_files.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 /** @import { Override } from "../formats/save_policy.js" */
 
-// what the page knows of the user from Google
-/** @typedef {{ name: string, email: string, picture: string | null }} GoogleUser */
-/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
-// the little of Google's sign-in script the page uses (accounts.google.com/gsi/client)
-/** @typedef {{ access_token: string, expires_in: number, scope?: string, error?: string }} TokenResponse */
-/** @typedef {{ requestAccessToken(options?: { prompt?: string, login_hint?: string }): void }} TokenClient */
-/** @typedef {{ client_id: string, scope: string, callback: (t: TokenResponse) => void, error_callback: (e: { type: string }) => void }} TokenClientConfig */
-/** @typedef {{ accounts: { oauth2: { initTokenClient(config: TokenClientConfig): TokenClient } } }} GoogleIdentity */
-/** @typedef {RequestInit & { headers?: Record<string, string> }} GoogleInit */
+// who is signed in on this device, kept under their company's key: what the page knows of them, the token, until (ms) and
+// scopes (what it may do, as the company listed it), fileId their settings file's, changed the keys whose settings this device changed since
+// that file last had them, noted those of them the page wrote by itself, learned {name: what the page last learned from the store for this
+// user under it}
+/** @typedef {{ user: User, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
 /** @typedef {ReturnType<typeof account>} Account */
+// what a store, and what the page does in it, holds of the sign-in: nobody where the store is not theirs
+/** @typedef {ReturnType<Account["of"]>} StoreUser */
 
-const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
-const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 // a token this close to running out is renewed rather than used
 const MARGIN_MS = 60 * 1000;
 // a token this close to running out is renewed by a click that reads the store, while still used (req/shell/drive/renewal)
 const EARLY_MS = 10 * 60 * 1000;
 const SAVE_AFTER_MS = 400;
-// Google's "G", on the button that signs back in (req/shell/account/sign-in-again)
-const LOGO = html`<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
-// Google's window giving no token, as the user is told it (req/shell/account/sign-in-again)
-/** @type {Record<string, string>} */
-const WINDOW = {
-  popup_closed: "Google's window was closed before it answered.",
-  popup_failed_to_open: "Google's window did not open: let this site open pop-ups, then click again.",
-};
-// The guide to Google's windows (req/shell/account/consent-guide): while the site is unverified Google hides the way in.
-/** @type {StoreAccess["steps"]} */
-const UNVERIFIED = [
-  { shot: shot("advanced"), alt: "If Google says it hasn't verified this app, click Advanced.", clicks: [[17, 56.5]] },
-  { shot: shot("go"), alt: "Then click Go to rauntruth.com (unsafe).", clicks: [[31, 68]] },
-];
-/** @param {StoreAccess} access @returns {Guide} */
-const signInGuide = (access) => ({
-  title: "Google will ask you this next", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
-  why: `Without this you can't sign in to RaunTruth. After getting Google's review of this site - this screen will be gone. Sorry for the hassle. ${access.asks}`,
-  steps: [...UNVERIFIED, ...access.steps],
-});
-// who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
-// as Google listed it), fileId, changed, noted, learned}, changed the keys whose settings this device changed since their file last
-// had them, noted those of them the page wrote by itself, learned {name: what the page last learned from Google for this user under it}
-export const SIGNED_IN = "rauntruth-google-sign-in";
-// what the Storage tab calls that key
-export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour";
+// what a page from before kept of a person's Dropbox beside who they were
+const BEFORE = "rauntruth-dropbox-connection";
 
-// keys: the browser keys whose settings follow the user; applied(): runs once the file's settings have replaced them;
-// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(server, sending): told as
-// each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
-// as a save of the settings is first asked for, it returns what ends it once the file has them or the save is given up; waits(server, what): told
-// as work in the background begins to wait for the user to sign back in, it returns what ends the wait; access: what the store
-// needs of the token (its access); tells(kind, v): told each request for the settings file, for the log
+// with: the companies a person may sign in with; keys: the browser keys whose settings follow the user; applied(): runs once other
+// settings have replaced those on the page; changed(): runs whenever who is signed in may have changed; guide: the guide to a company's windows
+// (guide.js); watched(server, sending): told as each call in the user's name begins, it returns what ends it, with the error it failed
+// with if it did; owed(what): told as a save of the settings is first asked for, it returns what ends it once the file has them or the save is
+// given up; waits(server, what): told as work in the background begins to wait for the user to sign back in, it returns what ends the
+// wait; whose(who, people): asks the person which of the people with settings here they are, null for none; tells(kind, v): told
+// each request for the settings file, for the log
 /**
- * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, access: StoreAccess, tells: (kind: StoreKind, v: string) => void }} deps
+ * @param {{ with: readonly Identity[], keys: string[], menu: HTMLDetailsElement, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, whose: (who: User & { company: string }, people: Person[]) => Promise<string | null>, tells: (kind: StoreKind, v: string) => void }} deps
  */
-export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, access, tells }) {
-  const scopes = `openid email profile ${SETTINGS_SCOPE} ${access.read} ${access.write}`, signIns = signInGuide(access);
+export function account({ with: all, keys, menu, applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, whose, tells }) {
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
-  // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
-  let me = read(), /** @type {TokenClient | null} */ client = null, /** @type {Promise<void> | null} */ script = null,
-    /** @type {{ ok: (value?: unknown) => void, fail: (why?: string) => void } | null} */ waiting = null;
+  const offered = all.filter((c) => c.offered);
+  // who is signed in, and with which company; the company last one where nobody is
+  let me = /** @type {SignedIn | null} */ (null), at = offered[0] ?? all[0];
+  const read = () => {
+    me = null;
+    for (const c of offered) {
+      try { const r = /** @type {SignedIn | null} */ (JSON.parse(localStorage.getItem(c.key) ?? "null")); if (r?.user) { me = r; at = c; return; } } catch { /* nothing kept that can be read */ }
+    }
+  };
+  read();
+  // a way into each company, its logo and words the company's
+  const buttons = new Map(all.map((c) => [c, el("button", { type: "button", className: "item", id: `sign-in-${c.kind}`, hidden: true, "data-needs-network": "", "data-identity": c.kind })]));
+  $("#sign-ins").append(...buttons.values());
+  try { localStorage.removeItem(BEFORE); } catch { /* no storage */ }
+  const keep = () => {
+    try { for (const c of all) if (me && c === at) localStorage.setItem(c.key, JSON.stringify(me)); else localStorage.removeItem(c.key); } catch { /* private mode: this page only */ }
+  };
+  const files = settingsFiles({ keys, apart: APART, quiet: QUIET, storage: globalThis.localStorage });
+  /** @param {SignedIn} who */
+  const named = (who) => ({ kind: at.kind, id: who.user.id ?? null, email: who.user.email });
+  const mine = () => (me ? named(me) : null);
+  files.start(mine());
   // a save waits for a quiet spell, and is the page's work from the change that asked for it until it is in the file
   /** @type {(() => void) | null} */
   let settled = null;
@@ -91,87 +83,63 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   const inTurn = (fn) => { const run = line.then(() => (me ? fn() : undefined)); line = run.catch(() => {}); return run; };
   // a save or a sync the user's signing out cut short leaves the settings on the device, and is no failure
   /** @param {string} what @returns {(e: Error) => void} */
-  const failed = (what) => (e) => { if (me) console.warn(`settings not ${what} ${SETTINGS_WORDS.place}:`, e.message); };
+  const failed = (what) => { const place = at.settings.place, who = me; return (e) => { if (me && me.user === who?.user) console.warn(`settings not ${what} ${place}:`, e.message); }; };
   // a sync that came first may have saved every change already
   const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(async () => { if (me?.changed?.length) await save(); }).catch(failed("saved to")).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
-  // renewal: the token Google's window is being asked for, {promise, done(token or null)}
-  /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
+  // renewal: the token the company's window is being asked for, null where it gave none
+  /** @type {Promise<string | null> | null} */
   let renewal = null;
-  // what went wrong the last time Google was asked for a token and gave none, as the user is told it
+  // what went wrong the last time a token was asked for and none came, as the user is told it
   let failure = "";
-  /**
-   * @param {string | null} token
-   * @param {string} [why]
-   */
-  const settle = (token, why = "") => { failure = why; const r = renewal; renewal = null; r?.done(token); };
-  /**
-   * @param {"ok" | "fail"} how
-   * @param {string} [why]
-   */
-  const answered = (how, why) => { const w = waiting; waiting = null; if (w) w[how](why); };
-
-  /** @returns {SignedIn | null} */
-  function read() { try { return JSON.parse(/** @type {string} */ (localStorage.getItem(SIGNED_IN))) || null; } catch { return null; } }
-  const keep = () => { try { if (me) localStorage.setItem(SIGNED_IN, JSON.stringify(me)); else localStorage.removeItem(SIGNED_IN); } catch { /* private mode: this page only */ } };
   const live = () => !!(me && me.token && Date.now() < me.until - MARGIN_MS);
+  // whoever the page now shows the settings of; the page draws them again only where one differs
+  const wear = () => { if (files.wear(mine())) applied(); };
 
-  const here = () => {
-    /** @type {Record<string, string>} */
-    const out = {};
-    for (const k of keys) { try { const v = localStorage.getItem(k); if (v !== null) out[k] = v; } catch { /* no storage */ } }
-    return out;
-  };
-  // the file's settings replace this device's: a key the file lacks is one the user never set; the page draws them again
-  // only where one differs from what this device held
-  /** @param {Record<string, unknown>} record */
-  const apply = (record) => {
-    const was = JSON.stringify(here());
-    for (const k of keys) {
-      try { if (typeof record[k] === "string") localStorage.setItem(k, record[k]); else localStorage.removeItem(k); } catch { /* no storage */ }
-    }
-    if (JSON.stringify(here()) !== was) applied();
-  };
-
-  // Google refused token, or with none named the one held: forgotten, to be renewed on the next click. A refusal of an earlier
+  // the token was refused, or with none named the one held: forgotten, to be renewed on the next click. A refusal of an earlier
   // token says nothing of the one given since
   /** @param {string} [token] */
   const refused = (token) => { if (me && (token === undefined || me.token === token)) { me.token = null; keep(); } };
 
-  // a call to Google with the user's token: one run out, or refused, waits for the user to sign back in, and a refused call goes
-  // once more (req/shell/drive/outcomes)
-  /**
-   * @param {string} url
-   * @param {GoogleInit} [init]
-   * @returns {Promise<Response>}
-   */
-  async function google(url, init = {}) {
-    const token = async () => {
-      const t = live() ? /** @type {SignedIn} */ (me).token : me?.user ? await wait(false, SETTINGS_WORDS.waiting) : null;
-      if (!t) throw new Error("Signed out of Google");
-      return t;
-    };
-    /** @param {string} t */
-    const send = async (t) => {
-      const end = watched(SETTINGS_WORDS.server, !!init.method && init.method !== "GET");
-      try {
-        const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
-        end();
-        return r;
-      } catch (e) { end(e); throw e; }
-    };
-    let used = await token(), r = await send(used);
-    if (r.status === 401) { refused(used); used = await token(); r = await send(used); }
-    if (r.status === 401) { refused(used); throw new Error("Google refused the token"); }
-    if (!r.ok) throw Object.assign(new Error(`Google answered ${r.status}`), { status: r.status });
+  // one request to a company with a token of the user's
+  /** @param {Identity} c @param {string} token @param {Parameters<Send>} ask */
+  async function sent(c, token, [url, init = {}, { writes = !!init.method && init.method !== "GET" } = {}]) {
+    const end = watched(c.settings.server, writes);
+    try {
+      const r = await fetchOnline(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + token } });
+      end();
+      return r;
+    } catch (e) { end(e); throw e; }
+  }
+  /** @param {Identity} c @param {Response} r */
+  async function fine(c, r) {
+    if (r.status === 401) throw new Error(`${c.name} refused the token`);
+    if (!r.ok) { const status = await c.status(r); throw Object.assign(new Error(`${c.name} answered ${status}`), { status }); }
     return r;
   }
-  const file = googleSettings({ send: google, tells });
+  // a call in the user's name: with the token run out, or refused, it waits for the user to sign back in, and a refused call goes
+  // once more (req/shell/drive/outcomes)
+  /** @type {Send} */
+  async function send(...ask) {
+    const c = at, who = me?.user;
+    const token = async () => {
+      const t = live() ? /** @type {SignedIn} */ (me).token : me ? await wait(false, c.settings.waiting) : null;
+      if (!t || me?.user !== who) throw new Error(`Signed out of ${c.name}`);
+      return t;
+    };
+    let used = await token(), r = await sent(c, used, ask);
+    if (r.status === 401) { refused(used); used = await token(); r = await sent(c, used, ask); }
+    if (r.status === 401) refused(used);
+    return fine(c, r);
+  }
+  /** @type {Map<Identity, SettingsFile>} */
+  const kept = new Map(all.map((c) => [c, c.file({ send, tells })]));
+  const file = () => /** @type {SettingsFile} */ (kept.get(at));
   /** @returns {Promise<string | null>} */
   async function fileId() {
-    if (/** @type {SignedIn} */ (me).fileId) return /** @type {SignedIn} */ (me).fileId;
-    const who = me, id = await file.find();
-    if (me === who) /** @type {SignedIn} */ (me).fileId = id;
+    if (me?.fileId) return me.fileId;
+    const who = me, id = await file().find();
+    if (me && me === who) me.fileId = id;
     return id;
   }
   // the user's file, looked up and, where there is none, made holding body: one lookup at a time, which a save begun
@@ -180,64 +148,70 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   let finding = null;
   /**
    * @param {string} body
+   * @param {boolean} none known just now to be none
    * @returns {Promise<{ id: string, made: boolean }>}
    */
-  function fileFor(body) {
+  function fileFor(body, none) {
     const who = me;
     if (finding?.who === who) return finding.answer.then(({ id }) => ({ id, made: false }));
     const answer = (async () => {
-      const found = await fileId();
+      const found = none ? null : await fileId();
       if (found) return { id: found, made: false };
-      const id = await file.make(body);
-      if (me === who) /** @type {SignedIn} */ (me).fileId = id;
+      const id = await file().make(body);
+      if (me && me === who) me.fileId = id;
       return { id, made: true };
     })();
     finding = { who, answer };
     answer.finally(() => { if (finding?.answer === answer) finding = null; }).catch(() => {});
     return answer;
   }
-  // the file deleted at Google since its id was kept (the app's hidden data cleared): the id forgotten, for the file to be
-  // looked up again, or made
+  // the file deleted in their storage since its id was kept: the id forgotten, for the file to be looked up again, or made
   /**
    * @param {unknown} e
    * @param {SignedIn | null} who
    * @param {string} id
    */
   function gone(e, who, id) {
-    if (/** @type {{ status?: number } | undefined} */ (e)?.status !== 404 || me !== who || /** @type {SignedIn} */ (me).fileId !== id) return false;
-    /** @type {SignedIn} */ (me).fileId = null; keep();
+    if (/** @type {{ status?: number } | undefined} */ (e)?.status !== 404 || !me || me !== who || me.fileId !== id) return false;
+    me.fileId = null; keep();
     return true;
   }
   /** @param {string} id @param {string} body @param {{ onEdited: Override }} _policy */
-  const replaced = (id, body, _policy) => file.replace(id, body);
-  // what Google answers for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
+  const replaced = (id, body, _policy) => file().replace(id, body);
+  // what is answered for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
   /** @returns {Promise<void>} */
-  async function save(again = true) {
-    const who = me, sent = here(), body = JSON.stringify(sent);
-    const { id, made } = /** @type {SignedIn} */ (me).fileId ? { id: /** @type {SignedIn} */ (me).fileId, made: false } : await fileFor(body);
+  async function save(again = true, none = false) {
+    const who = me;
+    if (!who) return;
+    const was = files.worn(), body = files.body(named(who));
+    const { id, made } = who.fileId ? { id: who.fileId, made: false } : await fileFor(body, none);
     if (!made) {
-      try { await replaced(/** @type {string} */ (id), body, { onEdited: override("the same person's own settings, on another device of theirs") }); }
+      try { await replaced(id, body, { onEdited: override("the same person's own settings, on another device of theirs") }); }
       catch (e) { if (again && gone(e, who, id)) return save(false); throw e; }
     }
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
-    const now = here();
-    for (const list of /** @type {const} */ (["changed", "noted"])) /** @type {SignedIn} */ (me)[list] = (/** @type {SignedIn} */ (me)[list] || []).filter((k) => now[k] !== sent[k]);
+    const now = files.worn();
+    for (const list of /** @type {const} */ (["changed", "noted"])) who[list] = (who[list] || []).filter((k) => now[k] !== was[k]);
     keep();
   }
-  // the user's file replaces this device's settings, but for those this device changed since, which are saved over it, and
-  // those the page wrote by itself, which are kept and wait for the next save; with no file, this device's start it
+  // the user's file met (settings_files.js), the person asked where only they can say whose settings are theirs, and what it lacks written
   /** @returns {Promise<void>} */
   async function sync(again = true) {
-    const who = me, id = await fileId();
-    if (!id) return save();
-    let record;
-    try { record = await file.read(id); }
-    catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
-    const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
-    for (const k of [...changed, .../** @type {SignedIn} */ (me).noted || []]) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
-    apply(record);
-    if (changed.length) return save();
+    const who = me;
+    if (!who) return;
+    const id = await fileId();
+    let doc = null;
+    if (id) try { doc = await file().read(id); } catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
+    if (me !== who) return;
+    const { ask, writes } = files.met(named(who), doc, { changed: who.changed, noted: who.noted });
+    if (ask) {
+      const answer = await work.asking(whose({ ...who.user, company: at.name }, ask));
+      if (me !== who) return;
+      files.join(named(who), answer);
+    }
+    wear();
+    if (ask || writes) return save(true, !id);
     keep();
   }
   const syncing = () => work.during(inTurn(() => sync()).catch(failed("synced with")), "settings synced");
@@ -246,10 +220,10 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   /** @type {Element | null} */
   let anonymous = null;
   const show = () => {
-    const user = me && me.user;
+    const user = me?.user;
     $("#who-name").textContent = user ? user.name : "You";
     $("#who-where").textContent = user ? user.email : "On this device, not signed in";
-    $("#sign-in").hidden = !!user || !clientId;
+    for (const [c, b] of buttons) b.hidden = !!user || !c.offered;
     $("#sign-out").hidden = !user;
     const summary = /** @type {HTMLElement} */ (menu.querySelector("summary")), was = /** @type {Element} */ (summary.querySelector(".avatar"));
     const pic = user && user.picture;
@@ -264,106 +238,81 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     changed();
   };
 
-  // Google's script, loaded only for someone signing in or signed in; its token client asks for the token
-  const ready = () => (script ||= new Promise((ok, fail) => document.head.append(Object.assign(document.createElement("script"), { src: GOOGLE_SCRIPT, async: true, onload: ok, onerror: fail })))
-    .then(() => {
-      client = /** @type {typeof window & { google: GoogleIdentity }} */ (window).google.accounts.oauth2.initTokenClient({
-        client_id: clientId, scope: scopes,
-        callback: work.counting("the account's details", async (/** @type {TokenResponse} */ t) => {
-          if (t.error) { console.warn("Google gave no token:", t.error); settle(null, `Google did not sign you back in (${t.error}).`); return answered("fail", t.error); }
-          const first = !me || !me.user;
-          me = { ...(me || {}), token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || scopes, asked: scopes };
-          if (first) {
-            try {
-              const u = await (await google(USER_INFO)).json();
-              me.user = { name: u.name || u.email, email: u.email, picture: u.picture || null };
-            } catch (e) { me = null; keep(); console.warn("Google gave no account details:", /** @type {Error} */ (e).message); settle(null); return answered("fail", /** @type {Error} */ (e).message); }
-          }
-          keep(); show(); syncing(); settle(me.token); answered("ok"); resume(me.token);
-          if (!first) renewed();
-        }),
-        // Google's window did not open, or was closed before it answered
-        error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null, WINDOW[e.type] || `Google's window: ${e.type}.`); answered("fail", e.type); },
-      });
-    })
-    .catch((e) => { script = null; console.warn("Google sign-in did not load:", e); }));
-  /** @param {string} scope */
-  const holds = (scope) => (me?.scopes || "").split(" ").includes(scope);
-  // a token can be asked for only in the user's own click or key press: Google's window opens, and closes by itself
-  // while Google still remembers their consent; the new token syncs at once. A token from before the page read
-  // the store is renewed too, Google then asking for that, and so is one from before it asked to add files there (a user
-  // who then leaves that box unticked is not asked again), and one in its last minutes. Google is asked once until
-  // it answers. Offline, it is not asked: its window could show only the browser's offline page
-  const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && holds(access.read)
-    && (holds(access.write) || (me.asked || "").split(" ").includes(access.write));
+
+  // in the user's click: the company's window asked for a token, and what follows once it gave one. A first one says who they are, and
+  // takes the place of whoever was signed in; nobody is signed out by a window that gives none
+  /** @param {Identity} c @param {{ first?: boolean, anew?: boolean }} how @returns {Promise<string>} */
+  async function asked(c, { first = false, anew = false }) {
+    const before = me, got = await c.ask({ first, anew, email: before?.user.email });
+    if (first) {
+      const user = await work.during(c.who(async (...ask) => fine(c, await sent(c, got.token, ask))), "the account's details")
+        .catch((e) => { console.warn(`${c.name} gave no account details:`, /** @type {Error} */ (e).message); throw e; });
+      saving.cancel();
+      me = { user, ...got }; at = c;
+    } else {
+      if (!me || me.user !== before?.user) throw new Error(`Signed out of ${c.name}`);
+      me = { ...me, ...got };
+    }
+    keep(); show(); void syncing(); resume(got.token);
+    if (!first) renewed();
+    return got.token;
+  }
+  const offline = () => !navigator.onLine || document.documentElement.classList.contains("offline");
+  // a token can be asked for only in the user's own click or key press: the company's window opens, and closes by itself
+  // while it still remembers their consent; the new token syncs at once. One lacking a permission the page asks for now is renewed
+  // too, and one in its last minutes. It is asked for once until the window answers, but where one closed says nothing. Offline, it is
+  // not asked: the window could show only the browser's offline page
+  const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && at.enough(me);
   const renew = () => {
-    if (renewal) return true;
-    if (!me || fresh() || !client || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
-    /** @type {((token: string | null) => void) | undefined} */
-    let done;
-    renewal = { promise: new Promise((ok) => { done = ok; }), done: /** @type {(token: string | null) => void} */ (done) };
-    client.requestAccessToken({ prompt: "", login_hint: /** @type {GoogleUser} */ (me.user).email });
+    if (renewal && !at.silent) return true;
+    if (!me || fresh() || !at.loaded() || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
+    failure = "";
+    const mine = renewal = asked(at, {}).catch((e) => { if (!e.cancelled) failure = e.message; return null; }).finally(() => { if (renewal === mine) renewal = null; });
     return true;
   };
 
   // in the user's click: the signed-in user goes on as themselves, asked nothing while their token lasts; anyone else
-  // first goes through the guide to Google's screens (req/shell/account/consent-guide), Google asked in its click;
-  // settles once Google has answered, failing when it gave no token, or with cancelled set when the guide was closed
-  const signIn = async () => {
-    if (!clientId) throw new Error("no Google client");
-    if (live()) return;
-    const first = !me?.user;
-    if (first) { ready(); await guide.open(signIns); }
-    try {
-      await new Promise((ok, fail) => {
-        answered("fail", "asked again");
-        waiting = { ok, fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
-        ready().then(() => {
-          if (!client) return answered("fail", "Google's sign-in did not load");
-          client.requestAccessToken(first ? undefined : { prompt: "", login_hint: /** @type {GoogleUser} */ (/** @type {SignedIn} */ (me).user).email });
-        });
-      });
-    } finally { if (first) guide.done(); }
+  // first goes through the guide to the company's screens, where it has one (req/shell/account/consent-guide), its window asked in its click;
+  // settles once the window has answered, failing when it gave no token, with cancelled set when the guide was closed
+  /** @param {string} [kind] the company, by default the one signed in with, or the first offered */
+  const signIn = async (kind = at?.kind) => {
+    const c = offered.find((x) => x.kind === kind);
+    if (!c) throw new Error("nobody to sign in with");
+    const first = !me || at !== c;
+    if (!first && live()) return;
+    const guided = first ? c.guide : null;
+    if (guided) { void c.ready(); await guide.open(guided); }
+    try { await asked(c, { first }); } finally { if (guided) guide.done(); }
   };
-  // in the user's click: a permission left out when they signed in asked for again, through the guide to Google's screens, whose
-  // boxes Google shows anew; settles as signIn does
+  // in the user's click: a permission left out when they signed in asked for again, through the guide to the company's screens, whose
+  // boxes it shows anew; settles as signIn does
   const allow = async () => {
-    ready();
-    await guide.open(signIns);
-    try {
-      await new Promise((ok, fail) => {
-        answered("fail", "asked again");
-        waiting = { ok: () => (holds(access.write) ? ok(undefined) : fail(new Error("the box was left unticked"))), fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
-        ready().then(() => {
-          if (!client) return answered("fail", "Google's sign-in did not load");
-          client.requestAccessToken({ prompt: "consent", login_hint: me?.user?.email });
-        });
-      });
-    } finally { guide.done(); }
+    void at.ready();
+    if (at.guide) await guide.open(at.guide);
+    try { await asked(at, { anew: true }); if (!me || !at.writes(me)) throw new Error("the box was left unticked"); } finally { if (at.guide) guide.done(); }
   };
   const signOut = () => {
     saving.cancel();
-    me = null; keep(); show(); menu.open = false;
+    me = null; wear(); keep(); show(); menu.open = false;
     resume(null);
   };
 
-  // Signing back in (req/shell/account/sign-in-again): the work waiting for a token, each told it once Google gives one, or
+  // Signing back in (req/shell/account/sign-in-again): the work waiting for a token, each told it once one comes, or
   // null once the user signed out; the overlay asks for the click while any the user waits on (shows) is there, online
   /** @type {{ ok: (token: string | null) => void, shows: boolean, end: () => void }[]} */
   let waiters = [];
-  const offline = () => !navigator.onLine || document.documentElement.classList.contains("offline");
-  const overlay = signInAgain(/** @type {HTMLDialogElement} */ (document.getElementById("sign-in-again-dlg")), { logo: LOGO,
-    // in the overlay's click: Google asked, as a click that reads the store asks it
+  const overlay = signInAgain(/** @type {HTMLDialogElement} */ (document.getElementById("sign-in-again-dlg")), {
+    logo: () => at.logo, repeats: () => at.silent,
+    // in the overlay's click: the window asked, as a click that reads the store asks it
     async again() {
       if (live()) { resume(/** @type {SignedIn} */ (me).token); return ""; }
-      if (!client) { await ready(); return client ? "Google's sign-in is ready now: click again." : "Google's sign-in did not load: check the connection, then click again."; }
+      if (!at.loaded()) { await at.ready(); return at.loaded() ? `${at.name}'s sign-in is ready now: click again.` : `${at.name}'s sign-in did not load: check the connection, then click again.`; }
       if (!renew()) return "";
-      const token = await /** @type {{ promise: Promise<string | null> }} */ (renewal).promise;
-      return token ? "" : failure;
+      return await renewal ? "" : failure;
     },
     logOut() { signOut(); location.reload(); },
   });
-  const drawOverlay = () => { if (me?.user && !offline() && waiters.some((w) => w.shows)) { ready(); overlay.show(); } else overlay.hide(); };
+  const drawOverlay = () => { if (me && !offline() && waiters.some((w) => w.shows)) { void at.ready(); overlay.show(); } else overlay.hide(); };
   // a wait for the user to sign back in, the page idle meanwhile: it is the user's to end
   /**
    * @param {boolean} shows
@@ -371,7 +320,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
    * @returns {Promise<string | null>}
    */
   const wait = (shows, what = "") => work.asking(new Promise((ok) => {
-    waiters.push({ ok, shows, end: what ? waits(SETTINGS_WORDS.server, what) : () => {} });
+    waiters.push({ ok, shows, end: what ? waits(at.settings.server, what) : () => {} });
     drawOverlay();
   }));
   /** @param {string | null} token */
@@ -381,46 +330,110 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     for (const w of all) { w.end(); w.ok(token); }
     drawOverlay();
   }
-  // the token for work the user waits on: one held, or renewed in the user's click; else, signed in and online, the one Google
-  // gives once the overlay's click has asked for it; null signed out, or offline, where Google cannot be asked
+  // the token for work the user waits on: one held, or renewed in the user's click; else, signed in and online, the one given
+  // once the overlay's click has asked for it; null signed out, or offline, where no window can be asked
   /** @returns {Promise<string | null>} */
   async function whenSignedIn() {
-    // while the overlay asks, Google is asked by its button alone
+    // while the overlay asks, the window is asked for by its button alone
     if (!waiters.some((w) => w.shows)) {
-      if (me && !fresh() && !client && !offline() && navigator.userActivation?.isActive) await ready().catch(() => {});
+      if (me && !fresh() && !at.loaded() && !offline() && navigator.userActivation?.isActive) await at.ready();
       renew();
-      if (!live() && renewal) await renewal.promise;
+      // a window that says nothing as it is closed is not waited for: the overlay is, whose button asks again
+      if (!live() && renewal && !at.silent) await renewal;
     }
     if (live()) return /** @type {SignedIn} */ (me).token;
-    if (!me?.user || offline()) return null;
+    if (!me || offline()) return null;
     return wait(true);
   }
-  // its words written once, beside the offline mark a held control may already carry
-  $("#sign-in").append("Sign in with Google…");
-  $("#sign-in").onclick = () => { signIn().catch(() => {}); };
-  menu.addEventListener("toggle", () => { if (menu.open && clientId && !me) ready(); });
+  for (const [c, b] of buttons) {
+    // its words written once, beside the offline mark a held control may already carry
+    b.append(`Sign in with ${c.name}…`);
+    b.onclick = () => { signIn(c.kind).catch(() => {}); };
+  }
+  menu.addEventListener("toggle", () => { if (menu.open && !me) for (const c of offered) void c.ready(); });
   $("#sign-out").onclick = signOut;
 
-  if (!clientId) me = null;
   show();
-  if (live()) syncing();
-  else if (me) ready(); // so a click that needs Google can ask at once
+  if (live()) void syncing();
+  else if (me) void at.ready(); // so a click that needs a token can ask at once
   // another tab signed in or out: this one follows, so its next save cannot undo that
   addEventListener("storage", (e) => {
-    if (e.key !== SIGNED_IN && e.key !== null) return;
-    me = clientId ? read() : null;
+    if (e.key !== null && !all.some((c) => c.key === e.key)) return;
+    const was = me && keyOf(named(me));
+    read();
     if (!me) saving.cancel();
     show();
-    if (!me?.user) resume(null); else if (live()) resume(me.token);
+    // the other tab has put the page's keys to whoever it is now
+    if ((me && keyOf(named(me))) !== was) applied();
+    if (!me) resume(null); else if (live()) resume(me.token);
   });
-  // a change made offline waits for the network, then syncs while the token lasts; with none, Google's script
+  // a change made offline waits for the network, then syncs while the token lasts; with none, what asking takes
   // loads so the next click can ask for one
   addEventListener(CONNECTION, (e) => {
     drawOverlay();
     if (!e.detail.online) return;
-    if (live()) syncing();
-    else if (me) ready();
+    if (live()) void syncing();
+    else if (me) void at.ready();
   });
+
+  const user = () => me?.user ?? null;
+  // what the page last learned from the store for this user under name, kept until they sign out; null for nothing
+  /** @type {(name: string) => unknown} */
+  const learned = (name) => me?.learned?.[name] ?? null;
+  /**
+   * @param {string} name
+   * @param {unknown} value
+   */
+  const learn = (name, value) => { if (me) { me.learned = { ...me.learned, [name]: value }; keep(); } };
+  // the page's start is to read the store: with the token run out, the user is asked at once to sign back in
+  const neededAtStart = () => { if (me && !live()) void wait(true); };
+  // for work in the background, what it waits on named: the token once the user signs back in, asking nothing of them; null
+  // once they sign out
+  /**
+   * @param {string} what
+   * @returns {Promise<string | null>}
+   */
+  const signedBackIn = (what) => (live() ? Promise.resolve(/** @type {SignedIn} */ (me).token) : me ? wait(false, what) : Promise.resolve(null));
+  // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
+  /** @param {string[]} ids */
+  async function permit(ids) {
+    try { await work.asking(guide.open({ ...at.access.pickGuide, logo: at.logo })); } catch { return []; }
+    try { return await work.asking(at.permit(ids, me?.token ?? "")); }
+    catch (e) { console.warn(`${at.name}'s picker:`, e); return []; } finally { guide.done(); }
+  }
+  // the settings put to what the person said of whose they are, and their file with them
+  const regrouped = () => { wear(); if (me && live()) void work.during(inTurn(() => save()).catch(failed("saved to")), "settings saved"); };
+
+  // the sign-in as a storage system, and what the page does in it, may hold it: nobody where the company's accounts do not open its files
+  /** @param {string | (() => string)} store its kind, or what says which it is now */
+  function of(store) {
+    const on = () => !!me && at.store === (typeof store === "string" ? store : store());
+    return {
+      signedIn: on,
+      user: () => (on() ? user() : null), email: () => (on() ? user()?.email ?? null : null),
+      // one person of one company, for what is kept as theirs
+      whose: () => (on() && me ? keyOf(named(me)) : null),
+      // the token while it lasts, else null; renewing it needs the user's click (renew)
+      token: () => (on() && live() ? /** @type {SignedIn} */ (me).token : null),
+      // for a read of the store: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); with none behind
+      // it, a token run out waits for the user to sign back in (req/shell/account/sign-in-again); null signed out, or offline
+      forRead: async () => (on() ? whenSignedIn() : null),
+      /** @param {string} what */
+      signedBackIn: (what) => (on() ? signedBackIn(what) : Promise.resolve(null)),
+      neededAtStart() { if (on()) neededAtStart(); },
+      /** @param {string} [token] */
+      refused(token) { if (on()) refused(token); },
+      renew: () => on() && renew(),
+      // whether the token given lets the page add files to the store, as far as the last one said
+      writes: () => on() && !!me && at.writes(me),
+      /** @param {string[]} ids */
+      permit: (ids) => (on() ? permit(ids) : Promise.resolve([])),
+      /** @type {typeof learned} */
+      learned: (name) => (on() ? learned(name) : null),
+      /** @type {typeof learn} */
+      learn(name, value) { if (on()) learn(name, value); },
+    };
+  }
 
   return {
     // a setting the shell just wrote: saved to their file now; with no token, a token is asked for when the user just
@@ -430,7 +443,9 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
      * @returns {void}
      */
     changed(key) {
-      if (!me || !keys.includes(key)) return;
+      if (!keys.includes(key)) return;
+      files.changed(mine(), key, true);
+      if (!me || !files.known(named(me))) return;
       me.changed = [...new Set([...(me.changed || []), key])]; keep();
       if (!live()) return void renew();
       saving();
@@ -439,59 +454,28 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     // a tip closed by use): kept over the file's by a sync and saved with the next save, which it never starts
     /** @param {string} key */
     noted(key) {
-      if (!me || !keys.includes(key)) return;
+      if (!keys.includes(key)) return;
+      files.changed(mine(), key, false);
+      if (!me || !files.known(named(me))) return;
       me.noted = [...new Set([...(me.noted || []), key])]; keep();
     },
-    signedIn: () => !!(me && me.user),
-    // what the welcome popup keeps as the choice of signing in
-    kind: "google",
-    // the words the page shows about signing in
-    words: {
-      signIn: "Sign in with Google",
-      tip: "Sign in with Google to keep your settings on every device and reach your data files as yourself.",
-      failed: "Google sign-in did not finish. Try again, or continue anonymously.",
-      offline: "You are offline. You can sign in with Google once you are back online, from your avatar's menu at the top right.",
-    },
+    signedIn: () => !!me, user, email: () => user()?.email ?? null, whose: () => (me ? keyOf(named(me)) : null), learned, learn,
+    // the companies the page offers, and the one signed in with, null for nobody: what the welcome popup keeps as the choice of
+    // signing in
+    offered, with: () => (me ? at : null), opens: (/** @type {string} */ store) => offered.find((c) => c.store === store) ?? null,
     // where the settings that follow the user are kept, as the Settings dialog says it
-    kept: () => (me && me.user ? SETTINGS_WORDS.kept : "Kept on this device only. Sign in with Google to keep them with you."),
-    user: () => (me && me.user) || null,
-    offered: !!clientId,
-    // the user is reaching for Sign in: Google's script, so their click can ask at once
-    preload() { if (clientId) ready(); },
-    signIn, signOut, allow,
-    // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
-    /** @param {string[]} ids */
-    async permit(ids) {
-      try { await work.asking(guide.open({ ...access.pickGuide, logo: LOGO })); } catch { return []; }
-      try { return await work.asking(access.pick({ ids, token: me?.token ?? "", key: ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).apiKey || "", client: clientId })); }
-      catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
+    kept: () => (me ? at.settings.kept : "Kept on this device only. Sign in to keep them with you."),
+    // whose settings these are: the accounts and copies joined to this one, each to be taken out; the people here it may still be joined to;
+    // and those whose settings this computer keeps, each to be forgotten
+    settings: {
+      joined: () => (me ? files.joinedTo(named(me)) : []),
+      others: () => files.offered(mine()),
+      /** @param {string} id */
+      part(id) { if (me) { files.part(named(me), id); regrouped(); } },
+      /** @param {string} id */
+      join(id) { if (me) { files.join(named(me), id); regrouped(); } },
+      forget: files.forget,
     },
-    email: () => (me && me.user && me.user.email) || null,
-    // the token while it lasts, else null; renewing it needs the user's click (renew)
-    token: () => (live() ? /** @type {SignedIn} */ (me).token : null),
-    // for a read of the store: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); with none behind
-    // it, a token run out waits for the user to sign back in (req/shell/account/sign-in-again); null signed out, or offline
-    forRead: whenSignedIn,
-    // the page's start is to read the store: with the token run out, the user is asked at once to sign back in
-    neededAtStart() { if (me?.user && !live()) void wait(true); },
-    // for work in the background, what it waits on named: the token once the user signs back in, asking nothing of them; null
-    // once they sign out
-    /**
-     * @param {string} what
-     * @returns {Promise<string | null>}
-     */
-    signedBackIn: (what) => (live() ? Promise.resolve(/** @type {SignedIn} */ (me).token) : me?.user ? wait(false, what) : Promise.resolve(null)),
-    refused,
-    renew,
-    // what the page last learned from Google for this user under name, kept until they sign out; null for nothing
-    /** @type {(name: string) => unknown} */
-    learned: (name) => me?.learned?.[name] ?? null,
-    /**
-     * @param {string} name
-     * @param {unknown} value
-     */
-    learn(name, value) { if (me) { me.learned = { ...me.learned, [name]: value }; keep(); } },
-    // whether the token Google gave lets the page add files to the store, as far as the last one said
-    writes: () => holds(access.write),
+    signIn, signOut, allow, of,
   };
 }

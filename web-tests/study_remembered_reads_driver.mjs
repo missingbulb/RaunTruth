@@ -91,7 +91,7 @@ try {
   check(await drain(first.page, modelShown), "a first visit opens the image with its model");
   await idle(first.page);
   const kept = await learnedOn(first.page, "files:teststudy");
-  check(JSON.stringify(kept) === JSON.stringify({ by: ada.email, root: root.id, settings: SETTINGS, index: INDEX, models: { [sha]: model.id } }),
+  check(JSON.stringify(kept) === JSON.stringify({ by: `google:${ada.email}`, root: root.id, settings: SETTINGS, index: INDEX, models: { [sha]: model.id } }),
     "the visit keeps, with the sign-in, the ids of the study's settings and index files and of the model it loaded", kept);
   await first.page.context().close();
 

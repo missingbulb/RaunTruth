@@ -43,7 +43,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   peek: () => PeekPush,
  *   status: (text: string, err?: boolean) => void,
  *   remote: StudyStore,
- *   connects: { connected(): Promise<boolean>, lacking(): boolean },
+ *   storeUser: { ready(): Promise<boolean>, lacking(): boolean },
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
  *   truth: TruthReader,
@@ -64,7 +64,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, remote, readJSON, page, st, peek, status, connects, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
+  const { $, remote, readJSON, page, st, peek, status, storeUser, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -201,19 +201,19 @@ export function loadBox(shell) {
   /** @param {string} kind the store to open from */
   function fromStore(kind) {
     /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; remote.pick(kind);
-    const ready = connects.connected();
-    if (!connects.lacking() || shell.offlineCopy.offline()) return shell.openRemote();
+    const ready = storeUser.ready();
+    if (!storeUser.lacking() || shell.offlineCopy.offline()) return shell.openRemote();
     ready.then((yes) => { if (yes) shell.openRemote(); });
   }
   /** @param {Recent} r */
   function openStoredRecent(r) {
     remote.pick(remote.keeping(r).kind);
-    if (!connects.lacking() || shell.offlineCopy.offline()) return shell.openRecent(r);
-    connects.connected().then((yes) => { if (yes) shell.openRecent(r); });
+    if (!storeUser.lacking() || shell.offlineCopy.offline()) return shell.openRecent(r);
+    storeUser.ready().then((yes) => { if (yes) shell.openRecent(r); });
   }
   $("#load-main").onclick = fromComputer;
   $("#load-remote").onclick = () => fromStore(remote.from()[0].kind);
-  $("#image-pick").addEventListener("click", () => { if (!connects.lacking()) connects.connected(); });
+  $("#image-pick").addEventListener("click", () => { if (!storeUser.lacking()) storeUser.ready(); });
 
   // Unload: no image open, the study starting over as one that has just come in
   $("#unload").onclick = () => {

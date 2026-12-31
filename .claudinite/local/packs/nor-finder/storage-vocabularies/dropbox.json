@@ -1,7 +1,9 @@
 {
   "home": [
     "web/storage/systems/dropbox.js",
-    "web/storage/systems/dropbox_connection.js",
+    "web/shell/dropbox_settings.js",
+    "web/shell/identity/dropbox.js",
+    "web/shell/sign_in_window.js",
     "web/www/connected.html"
   ],
   "idioms": [
