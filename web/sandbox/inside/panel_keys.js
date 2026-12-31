@@ -14,6 +14,8 @@ const MODS = /** @type {const} */ ({ Ctrl: ["ctrlKey", /^Control/], Alt: ["altKe
 const FIELD = 'input, select, textarea, [contenteditable=""], [contenteditable="true"]', BUTTON = "button, a[href], summary, [role=button]";
 // how long, in ms, the next key waits for what the last one began
 const LONGEST = 2000;
+// and how long the page has to say that the one it was sent is an action's here
+const SENT = 500;
 
 /**
  * @param {object} deps
@@ -25,7 +27,8 @@ const LONGEST = 2000;
 export function panelKeys({ manifest, said: { declared, acting: first }, tell, settled }) {
   /** @type {Readonly<Record<string, Acts>>} */
   let handlers = {};
-  let acting = first, doing = 0;
+  let acting = first, doing = 0, sent = -SENT;
+  const theirs = declared.flatMap((d) => d.keys);
   const controlOf = (/** @type {Declared} */ a) => /** @type {HTMLButtonElement | null} */ (document.querySelector(a.control));
   const usable = (/** @type {HTMLButtonElement | null} */ c) => !!c && !c.disabled && c.checkVisibility() && !c.closest("[inert]");
 
@@ -38,10 +41,11 @@ export function panelKeys({ manifest, said: { declared, acting: first }, tell, s
     const t = e.target instanceof Element ? e.target : null, field = !!t?.closest(FIELD);
     if (e.isComposing) return;
     // while a key's action is under way here the next one of the study's is the page's to keep for after it
-    const a = [...acting, ...(doing ? declared.flatMap((d) => d.keys) : [])].find((k) => k.code === e.code && Object.entries(MODS).every(([m, [on, is]]) => is.test(k.code) || e[on] === k.mods.includes(m)));
-    const theirs = a && !(field && !(a.field && t?.closest(a.field))) && !(a.own && t?.closest(BUTTON));
-    if (!theirs && e.key !== "Escape") return;
-    if (theirs) e.preventDefault();
+    const a = [...acting, ...(doing || performance.now() < sent + SENT ? theirs : [])].find((k) => k.code === e.code && Object.entries(MODS).every(([m, [on, is]]) => is.test(k.code) || e[on] === k.mods.includes(m)));
+    const goes = a && !(field && !(a.field && t?.closest(a.field))) && !(a.own && t?.closest(BUTTON));
+    if (!goes && e.key !== "Escape") return;
+    if (goes) e.preventDefault();
+    if (a && theirs.some((k) => k.code === a.code)) sent = performance.now();
     held.add(e.code);
     typed(e);
   });
@@ -85,7 +89,7 @@ export function panelKeys({ manifest, said: { declared, acting: first }, tell, s
       async act({ id, phase }) {
         const a = declared.find((d) => d.id === id), c = a ? controlOf(a) : null, fn = handlers[id];
         if (fn) fn(phase, { control: c }); else if (phase !== "up" && usable(c)) c?.click();
-        doing++;
+        doing++; sent = -SENT;
         // done once what it began is, and what can be pressed then is told: none waits for one that goes on and on
         await Promise.race([settled(), new Promise((ok) => { after(LONGEST, () => ok(undefined)); })]);
         doing--;
