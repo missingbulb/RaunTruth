@@ -39,11 +39,12 @@ export function mount(shell) {
     await ib.list(at, all.map((f) => ({ ...f, path })));
   }
   // the link in the box: an image's opens it, a folder's lists it; kept as the last pasted where it is new
-  function go() {
+  async function go() {
     const text = link().value.trim(), ref = remote.linked(text);
     if (ib.offline()) return ib.kept();
     if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.msg(remote.words.notLink, true); }
     if (text !== ib.lastLink()) ib.keepLink(text);
+    if (!await ib.connected()) return ib.msg(remote.words.hint(false), true);
     trail = [];
     if (ref.kind === "file") { drawTrail(); return ib.open(ref.id); }
     // a pasted folder's name is not asked of the store: "Folder" stands in
@@ -76,8 +77,9 @@ export function mount(shell) {
       link().dataset.help = remote.words.hint(ib.signedIn());
       if (folder) { trail = trail.length ? [...trail, { id: folder.id, name: folder.name || "Folder" }] : [{ id: folder.id, name: folder.name || "Folder" }]; return show(); }
       if (ib.offline()) { drawTrail(); return ib.kept(); }
-      link().value = ib.lastLink();
-      const ref = remote.linked(link().value);
+      // the last link where it is of the store this was opened for
+      const ref = remote.parse(ib.lastLink());
+      link().value = ref ? ib.lastLink() : "";
       if (ref?.kind === "folder") { if (trail[0]?.id !== ref.id && !trail.some((t) => t.id === ref.id)) trail = [{ id: ref.id, name: "Folder" }]; return show(); }
       trail = []; drawTrail(); ib.clear();
     },

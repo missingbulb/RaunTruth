@@ -11,27 +11,27 @@ import { imageDialog, standingOf } from "../shell/image_dialog.js";
 import { imageKeeping } from "../shell/image_keeping.js";
 import { truthReader } from "../shell/truth_reader.js";
 /** @import { Query } from "../shell/page.js" */
-/** @import { Store } from "../storage/storage.js" */
+/** @import { StudyStore } from "../storage/study_store.js" */
 /** @import { StudyManifest } from "../study/study_contract.js" */
 /** @import { DialogShell } from "../shell/image_dialog.js" */
 
 /**
  * @param {{
  *   $: Query,
- *   remote: Store,
+ *   remote: StudyStore,
  *   readJSON: DialogShell["readJSON"],
  *   writeJSON: DialogShell["writeJSON"],
- *   signIn: DialogShell["signIn"],
+ *   connects: DialogShell["connects"],
  *   manifest: () => StudyManifest | null,
  *   offline: () => boolean,
  * }} setup
  */
-export function membersView({ $, remote, readJSON, writeJSON, signIn, manifest, offline }) {
+export function membersView({ $, remote, readJSON, writeJSON, connects, manifest, offline }) {
   const place = studyPlace(remote, manifest);
   const keeping = imageKeeping({ st: { W: 0, H: 0, pictured: null }, diskBar: () => {}, view: null, get manifest() { return manifest(); } });
   // what opens an image, which a dialog that opens nothing never calls
   const opensNothing = () => { throw new Error("As members see it opens no image"); };
-  const dialog = imageDialog({ $, remote, readJSON, writeJSON, signIn, place, sizeText, agoTag, agoWords, RECENT,
+  const dialog = imageDialog({ $, remote, readJSON, writeJSON, connects, place, sizeText, agoTag, agoWords, RECENT,
     idOf: keeping.idOf, thumbUrl: keeping.thumbUrl, keptIds: keeping.keptIds, turning: keeping.turning,
     recentHere: (list) => list.filter((r) => r.study === manifest()?.id),
     truth: truthReader(place),
