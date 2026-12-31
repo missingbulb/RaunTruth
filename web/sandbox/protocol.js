@@ -244,7 +244,7 @@ export const KINDS = Object.freeze({
   "tasks.count": { from: "study", p: holding({ key: ID, did: HOW_MANY, of: HOW_MANY, done: flag, shown: WORDS }, ["done", "shown"]) },
   "tasks.open": { from: "study", p: holding({ key: MAYBE(ID) }) },
   "tasks.steps": { from: "study", p: holding({ key: MAYBE(ID), steps: listOf(holding({ key: ID, name: WORDS, said: WORDS, done: flag }, ["said", "done"]), 100), now: MAYBE(ID) }) },
-  "tasks.tools": { from: "study", p: holding({ key: MAYBE(ID), tools: listOf(holding({ key: ID, label: WORDS, help: WORDS, off: flag }, ["help", "off"]), 20) }) },
+  "tasks.tools": { from: "study", p: holding({ key: MAYBE(ID), tools: listOf(holding({ key: ID, label: WORDS, help: WORDS, off: flag, icon: oneOf(["options"]), menu: listOf(holding({ key: ID, label: WORDS }), 20) }, ["help", "off", "icon", "menu"]), 20) }) },
   "tasks.ready": { from: "study", p: holding({ on: flag, state: oneOf(["done", "part", "todo"]), title: text(5000) }, ["state", "title"]) },
   "tasks.now": { from: "study", p: holding({ now: MAYBE(holding({ task: ID, step: MAYBE(ID), item: MAYBE(either([ID, finite])) }, ["step"])) }) },
   "tasks.did": { from: "shell", p: any, answer: holding({}), within: "long" },
@@ -253,6 +253,7 @@ export const KINDS = Object.freeze({
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
   tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID }), 20) }) },
+  "table.save": { from: "study", p: holding({ key: ID }) },
   "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },

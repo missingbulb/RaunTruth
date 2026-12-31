@@ -248,7 +248,7 @@ await turned(0, 0);
 {
   // how much is drawn down the view at x, from one offset of `y` to another: a line's width by how opaque it is
   const drawnDown = ([x, y], bands) => look(page, ([x, y, bands]) => {
-    const gl = document.querySelector("#v3-model"), k = gl.width / gl.getBoundingClientRect().width, flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d");
+    const gl = document.querySelector("#v3-model"), k = gl.width / gl.getBoundingClientRect().width, flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d", { willReadFrequently: true });
     g.drawImage(gl, 0, 0);
     return bands.map(([from, to]) => {
       const a = Math.round((y + from) * k), n = Math.round((y + to) * k) - a, d = g.getImageData(Math.floor(x * k), a, 1, n).data;

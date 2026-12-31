@@ -52,9 +52,10 @@ export function panelTasks({ tell }) {
       open(now) { tell("tasks.open", { key: now?.task ?? null }); tell("tasks.now", { now: now && given({ task: now.task, step: now.step, item: now.item ?? null }) }); },
       /** @type {(key: string | null, steps?: readonly { key: string, name: string, said?: string, done?: boolean }[] | null, now?: string | null, pick?: (key: string) => void) => void} */
       steps(key, steps, now, pick) { stepped = pick; tell("tasks.steps", { key, steps: (steps ?? []).map(({ key: k, name, said, done }) => given({ key: k, name, said, done })), now: now ?? null }); },
-      // the open task's tools, at its row: each a button, press(key) told of the one pressed, or of its action's key
-      /** @type {(key: string | null, tools?: readonly { key: string, label: string, help?: string, off?: boolean }[] | null, press?: (key: string) => void) => void} */
-      tools(key, tools, press) { pressed = press; tell("tasks.tools", { key, tools: (tools ?? []).map(({ key: k, label, help, off }) => given({ key: k, label, help, off })) }); },
+      // the open task's tools, at its row: each a button, press(key) told of the one pressed, or of its action's key; with
+      // an icon, drawn as it with its label said, and with a menu, of what is chosen there
+      /** @type {(key: string | null, tools?: readonly { key: string, label: string, help?: string, off?: boolean, icon?: "options", menu?: readonly { key: string, label: string }[] }[] | null, press?: (key: string) => void) => void} */
+      tools(key, tools, press) { pressed = press; tell("tasks.tools", { key, tools: (tools ?? []).map(({ key: k, label, help, off, icon, menu }) => given({ key: k, label, help, off, icon, menu: menu?.map((m) => ({ key: m.key, label: m.label })) })) }); },
       /** @type {(on: boolean, state?: "done" | "part" | "todo", title?: string) => void} */
       ready: (on, state, title) => tell("tasks.ready", given({ on, state, title })),
       // the tiles the walk takes, n each way: where each is, and on the minimap how far each has got

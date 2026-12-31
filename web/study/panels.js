@@ -15,6 +15,7 @@ import { moving } from "../sandbox/protocol.js";
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
 /** @import { OwnBrowser } from "../shell/image_dialog.js" */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
+/** @import { Tool, truthTasks } from "./analysis/truth_tasks.js" */
 /** @typedef {{ label: string, token: string } | { label: string, why: string } | { note: string }} Item */
 /** @typedef {Exclude<Role, "runtime" | "python">} Panel */
 
@@ -34,7 +35,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {readonly Panel[]} deps.has  the panels the study has
  * @param {ReturnType<typeof actions>} deps.keys
  * @param {ReturnType<typeof imageCursor>} deps.cursor
- * @param {StudyTasks<unknown>} deps.tasks
+ * @param {StudyTasks<unknown> & Pick<ReturnType<typeof truthTasks>, "tools">} deps.tasks
  * @param {{ current(fn: ((on: boolean) => void) | null): void }} deps.area
  * @param {() => StudyViewer | null} deps.view
  * @param {{ get(key: "flat"): unknown, get(key: "image"): { um?: number | null } | null }} deps.page
@@ -42,6 +43,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {(checks: TruthSubmission) => void} deps.submitTruth
  * @param {{ set(summary: StudySummary | null): void }} deps.summary
  * @param {(tables: StudyTable[]) => void} deps.tables  the study's own tables, those there were before gone
+ * @param {(key: string) => void} deps.saveTable  one of them saved
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
  * @param {{ read(): object, write(settings: object): void }} deps.kept  the study's own settings in this browser
@@ -50,7 +52,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, picture, submitTruth, summary, tables, algorithm, looks, kept, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, picture, submitTruth, summary, tables, saveTable, algorithm, looks, kept, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -105,20 +107,23 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
   const shut = () => { if (menu.hidden) return; menu.hidden = true; menu.replaceChildren(); };
   /** @param {Panel} role @param {{ x: number, y: number }} point @param {readonly Item[]} items */
   function open(role, point, items) {
+    const { left, top } = onPage(role, { ...point, w: 0, h: 0 });
+    menuAt({ x: left, y: top }, items, (token) => { frameOf(role)?.focus(); ask(role, "menu.run", { token }).catch(() => {}); });
+  }
+  /** @param {{ x: number, y: number }} at @param {readonly Item[]} items @param {(token: string) => void} run */
+  function menuAt(at, items, run) {
     shut();
     if (!items.length) return;
     menu.append(...items.map((item) => {
       if ("note" in item) return el("div", { className: "note", textContent: item.note });
       const b = el("button", { type: "button", role: "menuitem", className: "item", textContent: item.label });
       if ("why" in item) { b.disabled = true; b.dataset.help = item.why; } else b.onclick = () => {
-        shut(); frameOf(role)?.focus();
-        ask(role, "menu.run", { token: item.token }).catch(() => {});
+        shut(); run(item.token);
       };
       return b;
     }));
     menu.hidden = false;
-    const { left, top } = onPage(role, { ...point, w: 0, h: 0 });
-    placing.at({ x: left, y: top });
+    placing.at(at);
     /** @type {HTMLElement | null} */ (menu.querySelector(".item:enabled"))?.focus();
   }
   document.addEventListener("pointerdown", (e) => { if (!menu.contains(/** @type {Node} */ (e.target))) shut(); }, { signal, capture: true });
@@ -254,12 +259,17 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
       "tasks.count": of("tasks", /** @param {{ key: string, did: number | null, of: number | null, done?: boolean, shown?: string }} p */ (p) => tasks.count(p.key, p.did, p.of, p.done, p.shown)),
       "tasks.open": of("tasks", /** @param {{ key: string | null }} p */ ({ key }) => { tasks.open(key); }),
       "tasks.steps": of("tasks", /** @param {{ key: string | null, steps: TaskStep[], now: string | null }} p */ ({ key, steps, now: on }) => tasks.steps(key, steps, on, (step) => did("step", { key: step }))),
-      "tasks.tools": of("tasks", /** @param {{ key: string | null, tools: { key: string, label: string, help?: string, off?: boolean }[] }} p */ ({ key, tools }) => tasks.tools(key, tools, (tool) => did("tool", { key: tool }))),
+      "tasks.tools": of("tasks", /** @param {{ key: string | null, tools: Tool[] }} p */ ({ key, tools }) => tasks.tools(key, tools, (tool, b) => {
+        const pressed = (/** @type {string} */ k) => did("tool", { key: k }), r = b.getBoundingClientRect();
+        if (tool.menu) menuAt({ x: r.left, y: r.bottom }, tool.menu.map((m) => ({ label: m.label, token: m.key })), pressed); else pressed(tool.key);
+      })),
       "tasks.ready": of("tasks", /** @param {{ on: boolean, state?: "done" | "part" | "todo", title?: string }} p */ ({ on, state, title }) => tasks.ready(on, state, title)),
       "tasks.now": of("tasks", /** @param {{ now: TaskNow | null }} p */ (p) => { now = p.now; }),
       // the Upload dialog is opened by the user's press alone
       submit: of("tasks", /** @param {TruthSubmission} checks */ (checks) => { if (!submitting) throw refused(WHY.FORBIDDEN); submitting = false; submitTruth(checks); }),
       summary: of("summary", /** @param {{ summary: StudySummary | null }} p */ (p) => summary.set(p.summary)),
+      // the user's press alone saves a file
+      "table.save": of("summary", /** @param {{ key: string }} p */ ({ key }) => { if (!navigator.userActivation?.isActive) throw refused(WHY.FORBIDDEN); saveTable(key); }),
       tables: of("summary", /** @param {{ tables: { key: string, label: string, suffix: string }[] }} p */ (p) => tables(p.tables.map(({ key, label, suffix }) => ({ key, label, suffix,
         // (none where the study stopped before it answered, which the page says)
         read: () => ask("summary", "table.rows", { key }).then((r) => /** @type {{ rows: TableRow[] }} */ (r).rows, () => null) })))),

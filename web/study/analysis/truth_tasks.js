@@ -15,7 +15,7 @@ import { html, setHTML } from "../../base/dom.js";
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
 /** @typedef {{tagging?: boolean, areas?: number | null}} Held */
 /** @typedef {TaskStep & {on: boolean}} StepShown */
-/** @typedef {{ key: string, label: string, help?: string, off?: boolean }} Tool a button at the open task's row */
+/** @typedef {{ key: string, label: string, help?: string, off?: boolean, icon?: "options", menu?: readonly { key: string, label: string }[] }} Tool a button at the open task's row, with an icon in place of its label, and a menu it opens */
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
@@ -44,19 +44,24 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   // their group, its buttons and the pick their clicks go to
   let stepBox = /** @type {HTMLDivElement | null} */ (null), stepKids = /** @type {ReturnType<typeof keptChildren<StepShown, HTMLButtonElement>> | null} */ (null), stepPick = /** @type {((key: string) => void) | null | undefined} */ (null);
   // the open task's tools, at its row, kept as its steps are; a button's id is its action's control
-  let toolBox = /** @type {HTMLSpanElement | null} */ (null), toolKids = /** @type {ReturnType<typeof keptChildren<Tool, HTMLButtonElement>> | null} */ (null), toolPress = /** @type {((key: string) => void) | null} */ (null);
+  let toolBox = /** @type {HTMLSpanElement | null} */ (null), toolKids = /** @type {ReturnType<typeof keptChildren<Tool, HTMLButtonElement>> | null} */ (null), toolPress = /** @type {((t: Tool, b: HTMLButtonElement) => void) | null} */ (null);
+  /** @type {WeakMap<HTMLButtonElement, Tool>} */
+  const toolOf = new WeakMap();
   /** @type {(b: HTMLButtonElement, t: Tool) => void} */
   const drawTool = (b, t) => {
     // its words stand before what its action puts on it
     const words = b.firstChild;
-    if (words?.nodeType !== Node.TEXT_NODE) b.prepend(t.label); else if (words.textContent !== t.label) words.textContent = t.label;
+    toolOf.set(b, t);
+    if (t.icon) { if (b.getAttribute("aria-label") !== t.label) b.setAttribute("aria-label", t.label); } else if (words?.nodeType !== Node.TEXT_NODE) b.prepend(t.label); else if (words.textContent !== t.label) words.textContent = t.label;
     if (b.disabled !== !!t.off) b.disabled = !!t.off;
     if (b.dataset.help !== t.help) { if (t.help) b.dataset.help = t.help; else delete b.dataset.help; }
   };
   /** @param {Tool} t */
   const makeTool = (t) => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "link", id: `tasks-tool-${t.key}` });
-    b.dataset.log = `tool.${t.key}`; b.onclick = () => toolPress?.(t.key);
+    const b = Object.assign(document.createElement("button"), { type: "button", className: t.icon ? "icon" : "link", id: `tasks-tool-${t.key}` });
+    if (t.icon) b.append(icon(t.icon));
+    if (t.menu) b.setAttribute("aria-haspopup", "menu");
+    b.dataset.log = `tool.${t.key}`; b.onclick = () => toolPress?.(/** @type {Tool} */ (toolOf.get(b)), b);
     drawTool(b, t);
     return b;
   };
@@ -212,12 +217,12 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
       if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
-    // the buttons at the open task's row: tools [{key, label, help, off}], press(key) heard on a click; none, or no open
+    // the buttons at the open task's row: tools, press(tool, button) heard on a click; none, or no open
     // task, clears them
     /**
      * @param {string | null} key
      * @param {readonly Tool[] | null} [tools]
-     * @param {(key: string) => void} [press]
+     * @param {(tool: Tool, button: HTMLButtonElement) => void} [press]
      */
     tools(key, tools, press) {
       const li = key == null ? null : row(key);

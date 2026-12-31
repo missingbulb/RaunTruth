@@ -23,7 +23,7 @@ const MORE = `
 export function mount(shell) {
   mounted(shell);
   globalThis.counted = shell.tasks.count;
-  globalThis.tooled = (key, off) => shell.tasks.tools(key, key && [{ key: "again", label: "Again ›", help: "Once more", off }], (pressed) => { shell.$("#more").dataset.tool = (shell.$("#more").dataset.tool ?? "") + pressed + ";"; });
+  globalThis.tooled = (key, off) => shell.tasks.tools(key, key && [{ key: "again", label: "Again ›", help: "Once more", off }, { key: "cog", label: "More of it", help: "What else", icon: "options", menu: [{ key: "back", label: "Take it <i>back</i>" }] }], (pressed) => { shell.$("#more").dataset.tool = (shell.$("#more").dataset.tool ?? "") + pressed + ";"; });
   document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`), shell.nodeOf(shell.html\`<p id="held">held</p>\`));
   const held = shell.$("#held");
   // as a press that would select text is stopped, which keeps the press from moving the focus into the frame too
@@ -58,6 +58,9 @@ export function mount(shell) {
   w.watch("shell's", (s) => s.page, ({ toggles, choices, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.choices = JSON.stringify(choices); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
   w.watch("algorithm's", (s) => s.page.algorithm, (a) => { more.dataset.algorithm = a?.key ?? ""; });
   shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
+  const save = document.createElement("button");
+  save.id = "save-points"; save.textContent = "Points"; save.onclick = () => shell.tables.save("points");
+  document.body.append(save);
 }`;
 const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "edits", "page.toggles", "page.choices", "page.mask", "page.algorithm"]') + COUNTS;
 const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true },
@@ -135,6 +138,8 @@ const settingsRows = async (page) => {
   await page.keyboard.press("Escape");
   const saved = await download(page, async () => { await page.click("#analysis-dl"); await page.click('#analysis-dl-menu [data-key="points"]'); });
   check(saved.text === 'n,said\n1,"a, ""b"""\n2,' && saved.name.endsWith("_points.csv"), "a panel's own table is saved as a CSV", saved);
+  const own = await download(page, () => summary.locator("#save-points").click());
+  check(own.text === saved.text && own.name === saved.name, "and by the panel's own link to it", own);
 }
 // ---- as tall as what is in it
 const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(document.body.getBoundingClientRect().height), scrolls: document.scrollingElement.scrollHeight > innerHeight }));
@@ -247,6 +252,13 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await page.keyboard.press("h");
   await idle(page);
   check(await tasks.evaluate(() => document.querySelector("#more").dataset.tool) === "again;again;again;", "pressed, or by its action's key from the page or the panel, the panel hears of it", await tasks.evaluate(() => document.querySelector("#more").dataset.tool));
+  // one with a menu, drawn as an icon
+  const cog = () => look(page, () => { const b = document.querySelector("#tasks-tool-cog"), m = document.querySelector("#panel-menu"), r = b.getBoundingClientRect(), at = m.getBoundingClientRect(); return { drawn: !!b.querySelector("svg path") && !b.textContent.trim(), named: b.getAttribute("aria-label"), open: !m.hidden, says: m.textContent, by: Math.hypot(at.left - r.left, at.top - r.bottom) < 40 }; });
+  await page.click("#tasks-tool-cog");
+  check(JSON.stringify(await cog()) === JSON.stringify({ drawn: true, named: "More of it", open: true, says: "Take it <i>back</i>", by: true }), "a tool said with an icon is drawn as it, and opens its menu under it, as words", await cog());
+  await page.click("#panel-menu .item");
+  await idle(page);
+  check((await tasks.evaluate(() => document.querySelector("#more").dataset.tool)).endsWith(";back;") && !(await cog()).open, "what is chosen there is told the panel", await tasks.evaluate(() => document.querySelector("#more").dataset.tool));
   await tasks.evaluate(() => globalThis.tooled("check", true));
   await idle(page);
   check((await tool()).off && await look(page, () => document.querySelector("#key-again").closest(".key-row").hidden), "one said off can't be pressed, its action with it", await tool());

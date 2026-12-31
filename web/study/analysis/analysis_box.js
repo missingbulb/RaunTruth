@@ -518,5 +518,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
+  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, saveTable: (/** @type {string} */ key) => downloadsNow().find((d) => d.key === key)?.save(), submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }
