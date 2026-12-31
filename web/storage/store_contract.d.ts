@@ -1,6 +1,6 @@
 // What every storage system answers the page (req/shell/drive/systems): the page and the storage layer know a system by this
 // alone, and a system that leaves a member out, or a question of its facts unanswered, does not pass the type check.
-import type { Ok, Missing, Denied, Unknown, Refusal, Pending } from "./outcomes.js";
+import type { Ok, Missing, Denied, Unknown, Changed, Refusal, Pending } from "./outcomes.js";
 import type { StoreKind } from "../base/log_codes.js";
 import type { Markup } from "../base/dom.js";
 import type { IndexImage } from "./study_root.js";
@@ -15,10 +15,25 @@ export type ReadOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 /** What a question the store answers for anyone can meet: its answer, or none now */
 export type AskOutcome<T> = Ok<T> | Unknown;
 /** How far a file had come when the store answered of it: version, a number that grows with every change of the file, and head, the id of
- * the revision holding its contents; each null where the store gave none */
+ * the revision holding its contents; each null where the store gave none, and version where it has none to give, refusing a write made from an
+ * older revision than it holds */
 export type Seen = { version?: number | null; head?: string | null };
 /** What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js) */
 export type WriteOutcome<T> = Ok<T> | Missing | Denied | Unknown;
+/** A store's own connection, for one whose files the page's sign-in does not open: a sign-in of its own, asked for and ended apart from
+ * who the person is on the page. offered: the site has what the store needs of it; asked for in the person's click, by connect(), which
+ * settles once the store answered and fails with the words that say why not */
+export type StoreConnection = StoreSignIn & {
+  offered: boolean;
+  token(): string | null;
+  user(): { name: string; email: string } | null;
+  connect(): Promise<void>;
+  disconnect(): void;
+  /** fn runs whenever who is connected may have changed */
+  changed(fn: () => void): void;
+  /** fn told whether a request waits for the person to connect again, their connection having run out */
+  wanted(fn: (wanted: boolean) => void): void;
+};
 export type CallEnd = ((error?: unknown) => void) & { says?: (what: string) => void };
 export type StoreWatch = (sending: boolean, what?: string) => CallEnd;
 export type StoreError = Error & { status?: number; noAccess?: boolean; throttled?: boolean; offline?: boolean; binned?: boolean; unpermitted?: boolean };
@@ -27,9 +42,12 @@ export type StoreFolderLink = { folder: true; id: string; name: string };
 export type OnStart = (name: string) => void;
 export type OnChunk = (buffer: ArrayBuffer, got: number, total: number | null) => void;
 export type ListedFile = { id: string; name: string; folder: boolean; size: number | null; created: Date | null; preview: string | null; sha: string | null };
-export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
-export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; by: string | null } & Seen;
-export type Written = { id: string; sha: string | null; name?: string; parents?: string[] } & Seen;
+/** check: what a store that gives no SHA-256 says of the contents instead (contents_check.js); sha is then what the page itself has worked
+ * out of them on this device, null where it has not read them */
+export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; check?: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
+export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; check?: string | null; by: string | null } & Seen;
+/** over: the store took the write as one made from the revision it was handed, no other save between */
+export type Written = { id: string; sha: string | null; check?: string | null; name?: string; parents?: string[]; over?: boolean } & Seen;
 export type Access = "write" | "view" | "unpermitted" | null;
 export type StoreSource = { kind: string; id: string; name?: string; folder?: string | null };
 export type StoreStudy = { opens: boolean; root: string | null; thumbs: string | null };
@@ -96,10 +114,12 @@ export interface StoreWriter {
   together(ids: (string | null)[]): void;
   access(id: string): Pending<ReadOutcome<Access>>;
   accessOf(ids: readonly string[], known?: ReadonlyMap<string, boolean>): Pending<ReadOutcome<Access[]>>;
-  create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>;
+  /** changed: the store holds no two of one name in a folder, and another was put there meanwhile */
+  create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written> | Changed>;
   folder(parent: string, name: string): Pending<ReadOutcome<string>>;
   ours(id: string): Pending<ReadOutcome<boolean>>;
-  replace(id: string, blob: Blob, options?: { keepForever?: boolean }): Pending<ReadOutcome<Written>>;
+  /** over: the revision the new contents were made from, which a store able to refuses the write for where the file has moved on (changed) */
+  replace(id: string, blob: Blob, options?: { keepForever?: boolean; over?: string }): Pending<ReadOutcome<Written> | Changed>;
   share(id: string): Pending<ReadOutcome<void>>;
   unshare(id: string, grant: string): Pending<ReadOutcome<void>>;
   trash(id: string): Pending<ReadOutcome<void>>;
@@ -118,6 +138,10 @@ export interface StoreSystem {
   /** the system's own errors as the page's outcomes */
   classify(e: unknown): Exclude<Refusal, { kind: "changed" }>;
 
+  /** what its files are reached with; null: the page's own sign-in, handed over by use */
+  connection: StoreConnection | null;
+  /** what the system keeps in this browser beside its wait, each key in the person's words */
+  keeps?: Readonly<Record<string, string>>;
   use(signIn: StoreSignIn | null): void;
   signedIn(): boolean;
   /** whether it answers someone not connected to it */
@@ -132,22 +156,26 @@ export interface StoreSystem {
   indexed(images?: readonly Pick<IndexImage, "id" | "name" | "folder" | "ets">[] | null): void;
   source(id: string, more?: { name?: string; folder?: string | null }): StoreSource;
   owns(src: { kind?: string } | null | undefined): boolean;
-  cite(src: { id: string }): { drive_id: string };
-  locate(src: { id: string }): { source: string; drive_id: string; url: string };
+  /** what a document records of where an image is: the id, in a field of the system's own, and with locate the system and an address */
+  cite(src: { id: string }): Record<string, string>;
+  locate(src: { id: string }): { source: string; url?: string } & Record<string, string>;
 
   file(id: string, name?: string, onStart?: OnStart | null, onChunk?: OnChunk): Pending<ReadOutcome<StoreFile | StoreFolderLink>>;
   guessed(id: string, name: string): Pending<ReadOutcome<StoreFile>>;
   head(id: string, n: number, signal?: AbortSignal): Pending<ReadOutcome<ArrayBuffer>>;
+  /** what the store says of the contents (contents_check.js) */
   checksum(id: string): Pending<ReadOutcome<string | null>>;
   /** the ids of the revisions kept of a file, oldest first, and what it held at one (req/shell/drive/save-check) */
   revisions(id: string): Pending<ReadOutcome<string[]>>;
   revision(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>>;
-  list(id: string, accept: string): Pending<ReadOutcome<ListedFile[]>>;
-  all(id: string, options?: { pictures?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
-  named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>;
+  /** fresh, on these three and on name: asked of the store itself; without it a system that answers them all by one listing of the folder may
+   * answer from the one it has just made */
+  list(id: string, accept: string, options?: { fresh?: boolean }): Pending<ReadOutcome<ListedFile[]>>;
+  all(id: string, options?: { pictures?: boolean; fresh?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
+  named(folder: string, names: readonly string[], options?: { fresh?: boolean }): Pending<ReadOutcome<NamedEntry[]>>;
   namedIn(asks: readonly NamedAsk[], ids?: readonly string[]): Pending<ReadOutcome<NamedIn>>;
   readable(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
-  name(id: string): Pending<ReadOutcome<string>>;
+  name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;
   parent(id: string): Pending<ReadOutcome<string | null>>;
   permissions(id: string): Pending<ReadOutcome<Sharing>>;

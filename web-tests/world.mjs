@@ -56,6 +56,8 @@
 //   w.driveCalls() / w.driveWrites() / w.driveFile(id) / w.driveFiles()   what Drive was asked, what the page wrote, what
 //     Drive holds; w.nextDriveCall((call) => bool): its next such call, answered; w.studiesOnDrive(): the studies it
 //     holds folders of
+//   w.dropbox.folder("Acme") / .file(...)   a folder or file on Dropbox, said as Drive's are; .study("acme") a study whose own
+//     folder is there; .calls(), .asked() what Dropbox and its window were asked; .tokenRunsOut(), .throttles(), .down()
 //   w.googleHolds((call) => promise) / w.googleHoldsReads((read) => promise)   Google's sign-in answers, or the app
 //     folder's reads, held back; w.googleAnswers("deny"): what its window answers next; w.googleScriptLoads(),
 //     w.googleAsked(), w.googleCalls(), w.nextGoogleCall(): its script's loads, what the page asked its sign-in and its APIs
@@ -153,6 +155,7 @@
 //   studySays(page, study, part)        another read of a study's own test surface
 //   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
 import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
+import { dropboxIn } from "./fakes/dropbox.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -386,6 +389,7 @@ export function foldersOn(drive) {
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
     // as a revision
     rewriteFile(file, bytes) {
+      if (drive.write) return void drive.write(file, bytes);
       file.revisions.push({ id: String(file.revisions.length + 1), bytes: file.bytes, modifiedTime: file.modified, keepForever: !!file.keepsHead });
       file.bytes = Buffer.from(bytes); file.modified = drive.tick();
     },
@@ -601,6 +605,9 @@ export async function testWorld({ answers, studies, runs, opensImages, serves = 
 
 export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
+  const box = dropboxIn(shared), boxed = foldersOn(box);
+  // what a file or folder is said on: the storage system that holds it
+  const holding = (item) => (box.holds(item?.record ?? item) ? boxed : folders);
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
     github: (() => {
@@ -614,7 +621,21 @@ export function world(browser, origin) {
     })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, trashFile: folders.trashFile, restoreFile: folders.restoreFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    ...Object.fromEntries(["removeFile", "trashFile", "restoreFile", "renameFile", "moveFile", "rewriteFile"].map((verb) => [verb, (item, ...more) => holding(item)[verb](item, ...more)])),
+    dropbox: {
+      folder: boxed.folder, file: boxed.file,
+      // a study whose own folder is this one, by its link; a new one where none is given
+      study(id, folder = boxed.folder(id)) {
+        const root = box.linkOf(folder.record);
+        w.studies.edit(id, (m) => ({ ...m, root, files: { ...m.files, from: ["store"] } }));
+        w.studies.editList((list) => (Array.isArray(list) ? list.map((m) => (m.id === id ? { ...m, root } : m)) : list));
+        return folder;
+      },
+      calls: () => [...box.calls], asked: () => [...box.asked],
+      tokenRunsOut() { box.revokeAll(); return w; },
+      throttles(on = true) { box.outage = on ? "throttled" : null; return w; },
+      down(on = true) { box.outage = on ? "down" : null; return w; },
+    },
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
     // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11230.273">
+<meta name="version" id="site-version" title="version 0.11231.274">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -61,6 +61,7 @@
       <a class="item" id="open-setup" href="./" data-needs-network hidden><span class="word">Leave Study Setup…</span></a>
       <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
+      <button class="item" id="store-disconnect" type="button" hidden></button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
       <div class="legal"><a href="../privacy" data-log="privacy">Privacy policy</a> · <a href="../terms" data-log="terms">Terms</a> · <a href="../license" data-log="license">License</a></div>
     </div>
@@ -309,7 +310,13 @@
   <p class="hint" id="guide-wait" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
 </dialog>
-<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
+<dialog id="connect-dlg" class="again-dlg" aria-labelledby="connect-title" closedby="closerequest" data-starts="#connect-store" data-cancel="#connect-aside">
+  <h2 id="connect-title"></h2>
+  <button type="button" id="connect-store" class="primary"><span class="provider-logo"></span><span class="word"></span></button>
+  <p id="connect-failed" role="alert" hidden></p>
+  <button type="button" id="connect-aside" class="link"></button>
+</dialog>
+<dialog id="sign-in-again-dlg" class="again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
   <h2 id="sign-in-again-title">Sign-in expired</h2>
   <button type="button" id="sign-in-again" class="primary"><span class="provider-logo"></span>Sign back in</button>
   <p id="sign-in-again-failed" role="alert" hidden></p>

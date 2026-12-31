@@ -7,6 +7,7 @@
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
+import { checkOf } from "../storage/contents_check.js";
 import { refusalKnown, refusalOf } from "../storage/outcomes.js";
 import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
@@ -178,7 +179,7 @@ export function dataMode(ctx) {
   /** @type {Map<string, string>} */
   let folderNames = new Map();
   // the previews files asked for as the study came in, by folder: {id, sha, read}
-  /** @type {Map<string, { id: string, sha: string, read: Promise<Previews | null> }>} */
+  /** @type {Map<string, { id: string, check: string, read: Promise<Previews | null> }>} */
   let early = new Map();
   // what the list shows: the chip, and what was said of the images selected
   let /** @type {Chip} */ chip = "all", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
@@ -243,8 +244,8 @@ export function dataMode(ctx) {
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
         .map(([folder, id]) => {
-          const f = { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] };
-          return [folder, { id, sha: f.sha, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
+          const f = { id, name: PREVIEWS, check: /** @type {StudySettings} */ (s).previewShas[id] };
+          return [folder, { id, check: f.check, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
         }));
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
@@ -550,7 +551,7 @@ export function dataMode(ctx) {
   const previewsOf = async (n, fresh = false, run = (read) => read()) => {
     const f = await previewsFile(n, fresh), asked = fresh ? null : early.get(n.id);
     if (!f) return null;
-    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : run(() => ctx.folderPreviews(n, f));
+    return asked && asked.id === f.id && asked.check === checkOf(f) ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
   // the study's channel order, loaded once per study
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
@@ -776,7 +777,7 @@ export function dataMode(ctx) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
     // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
-    let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
+    let named = /** @type {{ id: string, check: string | null } | null} */ (null);
     const count = { made: 0, kept: 0 };
     // again: how often the previews were made again, from the folder as it is, someone else having saved them meanwhile (req/shell/drive/save-check)
     const run = async (again = 0) => {
@@ -820,9 +821,9 @@ export function dataMode(ctx) {
               : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const fid = f ? f.id : saved.id, sha = saved?.sha || null;
-            named = { id: fid, sha }; between = "between" in saved && !!saved.between;
-            place.namePreviews(n.id, fid, sha);
+            const fid = f ? f.id : saved.id, check = checkOf(saved);
+            named = { id: fid, check }; between = "between" in saved && !!saved.between;
+            place.namePreviews(n.id, fid, check);
           });
           count.made += made.length; count.kept = kept.length;
           if (between && again < REMAKES) return run(again + 1);
@@ -830,7 +831,7 @@ export function dataMode(ctx) {
         const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
         // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
-        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
+        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.check && held?.previewShas?.[named.id] !== named.check))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
           // kept away: missing: a save makes the study's settings file anew where it is gone
           await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {}, onEdited: reapply("the ids of the files just made, named beside what is there") }).settle("data.name-files", {
             ok: () => undefined,
@@ -903,7 +904,7 @@ export function dataMode(ctx) {
       const id = file ? file.id : /** @type {{ id: string }} */ (saved).id;
       if (saved) owed.delete(id);
       place.nameSummary(n.id, id);
-      if (listed && saved) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha });
+      if (listed && saved) Object.assign(listed, { version: saved.version, head: saved.head, sha: saved.sha ?? listed.sha, check: saved.check });
       return { id, created: !s?.summaryFiles?.[n.id], entries, between: !!saved && "between" in saved && !!saved.between };
     });
     if (!made.between || again >= REMAKES) return made;

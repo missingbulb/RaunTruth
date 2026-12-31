@@ -16,6 +16,7 @@ import { random } from "../../base/random.js";
 import { html } from "../../base/dom.js";
 import { Answer, Pending, ok } from "../outcomes.js";
 import { storeWait } from "../store_wait.js";
+import { readWhole } from "../read_whole.js";
 import { fetchOnline, OFFLINE } from "../fetch_online.js";
 import { driveAccess } from "./drive_access.js";
 import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } from "../drive_api.js";
@@ -427,20 +428,7 @@ export const drive = (() => {
       const r = await download(id);
       if (onStart) onStart(name);
       const total = +/** @type {string} */ (r.headers.get("content-length")) || null;
-      if (!r.body) return { name, bytes: await r.arrayBuffer() };
-      let buf = new ArrayBuffer(total || 1 << 20), got = 0;
-      for (const reader = r.body.getReader(); ; ) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (got + value.length > buf.byteLength) {
-          const more = new ArrayBuffer(Math.max(2 * buf.byteLength, got + value.length));
-          new Uint8Array(more).set(new Uint8Array(buf, 0, got)); buf = more;
-        }
-        new Uint8Array(buf, got).set(value); got += value.length;
-        if (total) end.says?.(`${name} · ${Math.min(100, Math.floor((100 * got) / total))}%`);
-        onChunk?.(buf, got, total);
-      }
-      return { name, bytes: got === buf.byteLength ? buf : buf.slice(0, got) };
+      return { name, bytes: await readWhole(r, name, total, { end, onChunk }) };
     });
   }
 
@@ -821,7 +809,7 @@ export const drive = (() => {
   };
 
   return {
-    kind: KIND, classify, wait, facts: FACTS,
+    kind: KIND, classify, wait, facts: FACTS, connection: null,
     // what the page calls the store, in full and short
     label: "Google Drive", short: "Drive",
     // the store's logo, an SVG <symbol> the page's sprite takes in, of this id

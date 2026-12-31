@@ -56,6 +56,10 @@ def test_an_image_s_own_system_says_where_it_is(told):
     assert told['shown']['sources'] == {'owns': [True, True, False], 'cite': {'acme': 'i'}}
 
 
+def test_a_function_taken_before_the_study_came_in_asks_its_store(told):
+    assert told['taken'] == {'asked': [[], ['n']], 'wrote': [[], ['s']]}
+
+
 def test_a_study_with_no_root_follows_the_link_pasted(told):
     assert told['shown']['pasted'] == [{'kind': 'folder', 'id': 'x1'}, 'birch', None, 'birch', 'acme']
 
