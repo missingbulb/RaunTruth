@@ -14,7 +14,8 @@ measured, and what nobody has yet seen are told apart in section 10.
    settings. No second account is ever connected beside it.
 2. **You see the studies of your sign-in's storage.** All five of today's studies are in Drive, so somebody signed in
    with another company has none in the list yet. The owner accepts this: how studies are found will soon change.
-3. **Settings are kept with each sign-in, and this computer carries them from one to the next** (2.6). No server.
+3. **Settings are kept with each sign-in, and this computer carries them between the accounts a person says are
+   theirs** (2.6). No server.
 4. **Dropbox comes first**: a sign-in like Google's, replacing today's connection beside Google's.
 5. **The page does the sign-in itself**, as it does Dropbox's, with the same window and return page. No Microsoft
    library is added.
@@ -134,31 +135,57 @@ of token kept in the browser, nor the call to end it.
 **The settings file:** `/Apps/RaunTruth/rauntruth-settings.json` in the person's own Dropbox, with the permission they
 already give. `req/shell/account/settings-apart` holds: the module that writes it is given no study.
 
-**One person, several sign-ins** (the owner, 2026-12-31): the computer is the meeting place. The settings stay on it
-after a sign-out, as today. On signing in with another account, the time of the last change on the computer is
-compared with the time in the account's file, and the newer set replaces the older, whole. Within one account nothing
-changes: each setting this device changed is kept over the file's, as today.
+**One person, several sign-ins** (the owner, 2026-12-31): the computer is the meeting place, and the person says once
+which accounts are theirs. Emails are never compared: one person has different ones at Google and at Microsoft.
 
-Three things the rule needs:
+*What is kept.* A settings file, on the computer and in the cloud alike, names the accounts it belongs to (company,
+id, and the email to show), and the time a person last changed it. A computer may hold several files, one for each
+person who used it, and one for whoever uses it signed out, which names no account.
 
-| Case | Without care | The design |
+*The one rule.* Two files that name the same account are one: the newer replaces the older, whole, and the result
+names the accounts of both.
+
+*On signing in:*
+
+| On this computer | In the account's cloud | What happens |
 |---|---|---|
-| **Two people share a computer**, as in a lab: A signs out, B signs in | A's newer settings replace B's in B's own file | carried only between accounts of the same email. With another email the account's file wins, and one with no file starts from the computer, both as today |
-| **Changes made signed out** | anybody's change on a shared computer would win at the next sign-in | only changes made signed in have a time; others lose to a file, as today |
-| **The last link and the images opened lately** are among the settings, and belong to one storage | a Drive link and Drive images shown to somebody in Dropbox | they stay with their own sign-in; looks, keys and tips are carried |
+| a file that names this account, or an account the cloud file names | any | the rule; nothing is asked |
+| no other file with a change in it | none | an empty file is started; nothing is asked |
+| no other file with a change in it | a file | it is used; nothing is asked |
+| other files | none | asked: use one of these, or start new. The one chosen is written to the cloud |
+| other files | a file | asked: join one of these, or keep the account's own. Joined, the newer wins |
 
-The time is written only when a person changes a setting, never for what the page notes by itself. A file with no
-time, every one of today's, is older than any with one.
+- **Asked once.** Either answer leaves a file naming the account, so the question does not return. Since the cloud file
+  carries the names too, two accounts joined on one computer are known as joined on the next.
+- **Two accounts of one company** are joined the same way.
+- **Within one account nothing changes**: each setting this device changed is kept over the cloud's, as today.
+- **The signed-out file** is one of those offered, as "Settings on this computer, not signed in". Signing out goes back
+  to it, where today the last person's settings stay on the screen; else the next person's changes would go into the
+  file of somebody who left.
+- **The last link and the images opened lately** belong to one storage and one person. They stay with their own account
+  and are never joined.
+- **Undoing a wrong answer:** the Settings dialog lists the accounts of the file, each with Remove.
+- **Seen by others:** the question shows the emails of others who signed in on this computer, which signing out forgets
+  today. The Storage tab lists the files, each to be deleted.
+
+*The question, its words to be approved with a picture when built:*
+
+> **Use settings from this computer?**
+> You signed in to Microsoft as dana@lab.edu.
+> ( ) Settings of dana@gmail.com (Google), changed yesterday
+> ( ) Settings on this computer, not signed in, changed in May
+> ( ) None of these: start new
+> [Continue]
 
 **Not handled, by the owner's decision.** If this is built, each is a test of that exact case, marked
 `unsupported`, and each is put to the owner for approval by itself:
 
-1. Two computers, one company on each: a change on one never reaches the other.
-2. Two computers, and an account used on both: different settings changed on each under different companies; the
-   whole of the newer set wins, and the other's change is lost.
+1. Two computers, joined accounts, a different one used on each: a change reaches the other computer only once both
+   accounts have been signed in to on one computer since.
+2. Different settings changed on two computers under different accounts: the newer set wins whole, and the other's
+   change is lost.
 3. A computer whose clock is wrong: the wrong set may win.
-4. One person with different emails at two companies: nothing is carried but to an account with no file yet.
-5. Settings changed signed out on a computer, then signing in with an account that has a file: the file wins.
+4. Somebody chooses another person's settings: the two then share them until one is removed.
 
 ## 3. Who is who, across companies
 
@@ -295,8 +322,8 @@ department once, whatever is built.
   asked anything.
 - **One story from start to end:** a Microsoft person's OneDrive study, set up, tagged, closed and opened to
   everyone.
-- **Settings carried**: from Google to Dropbox and back on one computer; two people on one computer, neither
-  changing the other's file; and the five cases of 2.6.
+- **Settings carried**: each row of 2.6's table; joined on one computer and known on the next; two people on one
+  computer, neither changing the other's file; and the four cases of 2.6 that are not handled.
 - **Google unchanged:** the first pull request passes every one of Google's sign-in tests as it is, with the same
   requests. Those of Dropbox connected beside Google change with the decision.
 
@@ -319,7 +346,7 @@ Graph Explorer page can show all of them with no code and no app of ours.
 | | Pull request | What a person sees | Needs first |
 |---|---|---|---|
 | 1 | Dropbox as a sign-in: the split of the sign-in (2.1), its settings file, the list by the sign-in's storage; the connection beside Google goes | "Sign in with Dropbox" beside Google's; one window for all of Dropbox | the texts and calls approved |
-| 2 | Settings carried by the computer (2.6) | their looks and keys met again under another sign-in | the five cases approved |
+| 2 | Settings carried by the computer (2.6) | their looks and keys met again under another sign-in | the question's words, and the four cases approved |
 | 3 | Microsoft's sign-in and OneDrive | a third button; studies in OneDrive | the app registered; M1 to M6 |
 
 Not in these: the lab reading OneDrive studies (`lab/fetch.py`), and Box.
@@ -340,8 +367,8 @@ Each is its own question.
 2. **Personal and work accounts from the start.** Decided on 2026-12-31: both, with the message of section 5.
 3. **A Microsoft sign-in lasts what Microsoft gives, a day.** Decided on 2026-12-31. Dropbox's stays the
    short one (2.6).
-4. **Settings: a file with each sign-in, carried by the computer.** Decided on 2026-12-31. What the owner has not yet
-   seen is the rule that they are carried only between accounts of the same email (2.6).
+4. **Settings: a file with each sign-in, carried by the computer.** Decided on 2026-12-31, with the question
+   that joins two accounts (2.6). Not yet confirmed: signing out goes back to the computer's own settings.
 5. **One sign-in at a time, with its own storage.** Decided on 2026-12-31.
 6. **Fix on OneDrive although the study's address changes** (4.4). Decided on 2026-12-31: not made smooth now, the
    issue noted for the coming change of `study.json`.
