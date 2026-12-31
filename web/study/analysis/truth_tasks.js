@@ -9,7 +9,7 @@ import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { redraw } from "../../base/redrawn.js";
 import { html, setHTML } from "../../base/dom.js";
-/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
+/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep, TaskTools, TaskToolHooks } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
@@ -56,6 +56,36 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     drawStep(b, t);
     return b;
   };
+  // the open task's tools: what the study says its step offers, who hears them pressed, and their place on its row
+  let offered = /** @type {TaskTools | null} */ (null), toolHooks = /** @type {TaskToolHooks} */ ({}), toolBox = /** @type {HTMLSpanElement | null} */ (null);
+  const optionsOpen = () => !!toolBox?.isConnected && !!offered?.options?.open;
+  function makeTools() {
+    const box = /** @type {HTMLSpanElement} */ (/** @type {HTMLTemplateElement} */ ($('template[data-template="task-tools"]')).content.cloneNode(true).firstChild);
+    const on = (/** @type {string} */ id, /** @type {() => void} */ press) => { /** @type {HTMLButtonElement} */ (box.querySelector(id)).onclick = press; };
+    on("#task-back", () => toolHooks.back?.());
+    on("#task-skip", () => toolHooks.skip?.());
+    on("#task-options", () => toolHooks.options?.(!optionsOpen()));
+    return box;
+  }
+  function drawTools() {
+    const li = rows().find((x) => x.classList.contains("now"));
+    if (!li || !offered || !(offered.options || offered.back !== undefined || offered.skip !== undefined)) return void toolBox?.remove();
+    const box = toolBox ??= makeTools(), { options } = offered;
+    for (const [id, can] of /** @type {const} */ ([["#task-back", offered.back], ["#task-skip", offered.skip]])) {
+      const b = /** @type {HTMLButtonElement} */ (box.querySelector(id));
+      if (b.hidden !== (can === undefined)) b.hidden = can === undefined;
+      if (b.disabled !== !can) b.disabled = !can;
+    }
+    const cog = /** @type {HTMLButtonElement} */ (box.querySelector("#task-options"));
+    if (cog.hidden !== !options) cog.hidden = !options;
+    if (options && cog.dataset.help !== options.title) { cog.dataset.help = options.title; cog.setAttribute("aria-label", options.title); }
+    if (cog.getAttribute("aria-expanded") !== String(!!options?.open)) cog.setAttribute("aria-expanded", String(!!options?.open));
+    const head = /** @type {HTMLElement} */ (li.querySelector(".task-head"));
+    if (box.parentElement !== head) head.append(box);
+  }
+  // options open are shut by Escape and by a press anywhere but on their button or in the study's panel, which shuts its own
+  document.addEventListener("pointerdown", (e) => { if (optionsOpen() && !/** @type {Element} */ (e.target).closest("#task-options, #tasks-panel")) toolHooks.options?.(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && optionsOpen()) toolHooks.options?.(false); });
   redraw($("#gt-areas"), ...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +/** @type {HTMLSelectElement} */ (e.target).value; held({ areas: n }); for (const fn of moved) fn(n); };
   const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task && li.dataset.task !== "submit");
@@ -170,6 +200,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const el of [...rows(), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-counters").children), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)]) el.classList.toggle("now", el.dataset.task === key);
       // walked by areas, the open area's row alone is listed (req/shell/ground-truth/tasks); its part of the bar stands for each
       for (const li of rows()) li.hidden = n != null && li.dataset.task !== key;
+      drawTools();
       return key == null ? null : row(key);
     },
     // the steps of the open task, at the head of its work: steps [{key, name, said, done}], now the one on, pick(key) heard
@@ -194,6 +225,14 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
       if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
+    // the tools on the open task's row, for the step at hand: back and skip, each true where it can be pressed and false
+    // where not, options its cogwheel, {open, title}, title its help; one not named is not there, and null for none.
+    // hooks: {back(), skip(), options(open)}, options asked to open or shut, which the study answers by saying them again
+    /**
+     * @param {TaskTools | null} tools
+     * @param {TaskToolHooks} [hooks]
+     */
+    tools(tools, hooks) { offered = tools; if (hooks) toolHooks = hooks; drawTools(); },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
     /**
      * @param {boolean} [now]
@@ -263,7 +302,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = offered = null; toolHooks = {}; drawTools(); listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

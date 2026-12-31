@@ -142,6 +142,18 @@
       <slot-here data-slot-for="tasks"></slot-here>
       <div id="gt-list" hidden>
         <ol id="gt-tasks"><li id="tasks-panel"></li><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off" data-help="Saves your model as the one everyone sees. Until then it is only on this device."><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
+        <!-- the open task's tools, put on its row as the study says its step offers them; the cogwheel is Lucide's (ISC licence) -->
+        <template data-template="task-tools"><span id="task-tools"
+        ><button id="task-options" type="button" data-log="task.options" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08
+          a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74
+          l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25
+          a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25
+          a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74
+          v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08
+          a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button
+        ><button id="task-back" class="link" type="button" data-help="The one you were on before, to change your mind">‹ Back</button
+        ><button id="task-skip" class="link" type="button" data-help="The next one, leaving this one for later">Skip ›</button
+        ></span></template>
       </div>
       </div>
     </section>

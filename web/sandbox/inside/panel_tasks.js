@@ -4,6 +4,7 @@
 import { firstOpen } from "../../models/task_items.js";
 import * as Areas from "../../models/gt_areas.js";
 /** @import { TaskItem } from "../../models/task_items.js" */
+/** @import { TaskTools, TaskToolHooks } from "../../study/study_contract.js" */
 
 /** @typedef {{ task: string, step?: string | null, item: unknown }} Now the open task's item */
 /**
@@ -22,12 +23,14 @@ import * as Areas from "../../models/gt_areas.js";
 export function panelTasks({ tell }) {
   /** @type {Hooks} */
   let hooks = {};
+  let toolHooks = /** @type {TaskToolHooks} */ ({});
   let stepped = /** @type {((key: string) => void) | undefined} */ (undefined), pickArea = /** @type {((a: number) => void) | undefined} */ (undefined);
   const given = (/** @type {object} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   /** @type {{ [what: string]: (p: { key: string, on: boolean, thing: unknown, dir: number }) => void }} */
   const DID = {
     pick: ({ key }) => hooks.pick?.(key), submit: () => hooks.submit?.(), tagging: ({ on }) => hooks.tagging?.(on), untick: ({ key }) => hooks.untick?.(key), step: ({ key }) => stepped?.(key),
     swipe: ({ dir }) => hooks.swipe?.(dir),
+    back: () => toolHooks.back?.(), skip: () => toolHooks.skip?.(), options: ({ on }) => toolHooks.options?.(on),
     // a thing picked on the image opens its task at it (req/shell/ground-truth/selection)
     thing: ({ thing }) => { const e = firstOpen(hooks.itemsOf?.(thing) ?? []); if (e) hooks.go?.(e); },
   };
@@ -50,6 +53,12 @@ export function panelTasks({ tell }) {
       open(now) { tell("tasks.open", { key: now?.task ?? null }); tell("tasks.now", { now: now && given({ task: now.task, step: now.step, item: now.item ?? null }) }); },
       /** @type {(key: string | null, steps?: readonly { key: string, name: string, said?: string, done?: boolean }[] | null, now?: string | null, pick?: (key: string) => void) => void} */
       steps(key, steps, now, pick) { stepped = pick; tell("tasks.steps", { key, steps: (steps ?? []).map(({ key: k, name, said, done }) => given({ key: k, name, said, done })), now: now ?? null }); },
+      // Back, Skip and the options' cogwheel, drawn by the page on the open task's row; null for none
+      /** @type {(tools: TaskTools | null, hooks?: TaskToolHooks) => void} */
+      tools(tools, h) {
+        if (h) toolHooks = h;
+        tell("tasks.tools", { tools: tools && given({ back: tools.back, skip: tools.skip, options: tools.options && { open: tools.options.open, title: tools.options.title } }) });
+      },
       /** @type {(on: boolean, state?: "done" | "part" | "todo", title?: string) => void} */
       ready: (on, state, title) => tell("tasks.ready", given({ on, state, title })),
       // the tiles the walk takes, n each way: where each is, and on the minimap how far each has got

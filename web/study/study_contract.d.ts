@@ -473,6 +473,22 @@ export interface TaskStep {
   readonly done?: boolean;
 }
 
+// what the open task's row offers for the step at hand, drawn by the page (req/shell/ground-truth/task-tools): Back and
+// Skip, true where it can be pressed, false where not; its options' cogwheel, whether they are open and its hover help. One
+// left out is not there.
+export interface TaskTools {
+  readonly back?: boolean;
+  readonly skip?: boolean;
+  readonly options?: { readonly open: boolean; readonly title: string };
+}
+
+// options(open): asked to open or to shut, which the study does and says again
+export interface TaskToolHooks {
+  back?(): void;
+  skip?(): void;
+  options?(open: boolean): void;
+}
+
 // req/shell/ground-truth/areas
 export interface TaskAreas {
   count(): number | null;
@@ -487,6 +503,7 @@ export interface StudyTasks<Thing = unknown> {
   count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
   open(key: string | null): HTMLLIElement | null;
   steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
+  tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
   tagging(now?: boolean): boolean;
   picked(thing: Thing | null | undefined): boolean;
   current(): TaskNow | null;

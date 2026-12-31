@@ -80,6 +80,12 @@
 }
 #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
 #gt-tasks > li[data-task]:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
+/* the open task's tools, at the far end of its row (req/shell/ground-truth/task-tools) */
+#task-tools { display: inline-flex; align-items: center; gap: 6px; }
+#task-tools .link { font-size: var(--fs-6); padding: 2px 0; white-space: nowrap; }
+#task-tools .link:disabled { opacity: .4; }
+#task-options { display: inline-flex; padding: 2px 4px; border: 0; background: none; color: var(--dim); }
+#task-options:is(:hover, [aria-expanded="true"]) { color: var(--accent); }
 /* the study's own panel for its tasks, in a frame of its own (req/shell/study/sandbox/panels), stands under the open
    task's row; its place in the document never changes, since a frame moved there is loaded again */
 #gt-tasks > #tasks-panel { order: 1; border: 0; }

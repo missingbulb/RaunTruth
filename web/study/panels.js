@@ -10,7 +10,7 @@ import { refused, WHY } from "../sandbox/plain_data.js";
 import { moving } from "../sandbox/protocol.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { Query } from "../shell/page.js" */
-/** @import { Box, StudyTasks, StudySummary, StudyTable, StudyViewer, TableRow, TaskDef, TaskNow, TaskStep, TruthSubmission } from "./study_contract.js" */
+/** @import { Box, StudyTasks, StudySummary, StudyTable, StudyViewer, TableRow, TaskDef, TaskNow, TaskStep, TaskTools, TruthSubmission } from "./study_contract.js" */
 /** @import { actions } from "./actions.js" */
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
 /** @import { OwnBrowser } from "../shell/image_dialog.js" */
@@ -243,6 +243,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       "tasks.count": of("tasks", /** @param {{ key: string, did: number | null, of: number | null, done?: boolean, shown?: string }} p */ (p) => tasks.count(p.key, p.did, p.of, p.done, p.shown)),
       "tasks.open": of("tasks", /** @param {{ key: string | null }} p */ ({ key }) => { tasks.open(key); }),
       "tasks.steps": of("tasks", /** @param {{ key: string | null, steps: TaskStep[], now: string | null }} p */ ({ key, steps, now: on }) => tasks.steps(key, steps, on, (step) => did("step", { key: step }))),
+      "tasks.tools": of("tasks", /** @param {{ tools: TaskTools | null }} p */ ({ tools }) => tasks.tools(tools, { back: () => did("back"), skip: () => did("skip"), options: (on) => did("options", { on }) })),
       "tasks.ready": of("tasks", /** @param {{ on: boolean, state?: "done" | "part" | "todo", title?: string }} p */ ({ on, state, title }) => tasks.ready(on, state, title)),
       "tasks.now": of("tasks", /** @param {{ now: TaskNow | null }} p */ (p) => { now = p.now; }),
       // the Upload dialog is opened by the user's press alone
