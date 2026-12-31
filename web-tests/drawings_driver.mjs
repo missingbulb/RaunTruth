@@ -31,6 +31,7 @@ const logic = testStudyFile("web/logic.js")
   };
   w.watch("probe", (s) => s.study.probe, (p) => { if (p) does[p.do](p.with); });
   shell.answers("picked", ({ id, open }) => shell.status(JSON.stringify([id, open])));
+  shell.answers("swiped", ({ dir }) => shell.status(JSON.stringify(["swiped", dir])));
 `).replace("shell.menu(({ at }) => {", (m) => `${m} if (w.get().study.probe?.do === "waits") return new Promise((ok) => { late = () => ok([{ note: "late" }]); });`)
   .replace(/  shell\.answers\("picked", \(\{ id \}\) =>[^\n]*\n/, "");
 
@@ -178,6 +179,9 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   check(await page.textContent("#status") === "[null,false]", "and one on nothing, none", await page.textContent("#status"));
   await page.mouse.dblclick(...await screen(7, 6)); await idle(page);
   check(await page.textContent("#status") === '["a",true]', "a double click that it was one", await page.textContent("#status"));
+  await page.mouse.move(...await screen(7, 6));
+  await page.mouse.wheel(-120, 0); await idle(page);
+  check(await page.textContent("#status") === '["swiped",-1]', "a sideways scroll over the image tells the study which way", await page.textContent("#status"));
   await look(page, () => window.shellForTests.watched.set({ selected: "nobody" })); await idle(page); await over(W - 1, H - 1);
   check(!(await marked()).length, "an id nothing drawn carries marks nothing", await marked());
 }

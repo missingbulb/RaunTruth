@@ -4997,7 +4997,9 @@ nobody has decided: what the page does there is not a requirement yet.
   before one that takes the image. The page's own come first: the ruler, and in 3D the pan's press.
   Tentative: a study's gestures are taken only while the user annotates. An action that is not taken, a study that stops,
   and another image opened each leave the model as it was.
-  Test: `web-tests/test_gestures_page.py`.
+  A sideways scroll over the image, which steps to the study's previous or next item, is the shell's too: the study is
+  told which way.
+  Test: `web-tests/test_gestures_page.py`, `web-tests/test_drawings_page.py` (the sideways scroll).
   </details>
 
 - `req/shell/study/sandbox/ground-truth` The shell holds the model and its log; the study says what an action makes of

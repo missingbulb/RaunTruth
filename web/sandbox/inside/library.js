@@ -113,7 +113,7 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
     async "run.result"({ action, meta, bytes }) { const run = await (await mounted).result?.(action, meta, bytes); return run ? { run } : {}; },
     "run.blank": async () => ({ doc: (await mounted).blank?.() ?? null }),
     // what a study may say of a click, and of an Analysis File shown read-only, where it says nothing
-    picked: () => ({}), "truth.show": () => ({ says: "" }), "truth.drop": () => ({}),
+    picked: () => ({}), swiped: () => ({}), "truth.show": () => ({ says: "" }), "truth.drop": () => ({}),
     leave() { leaving.abort(); },
   };
   const offered = imageMenu((kind) => shell.tell(kind));

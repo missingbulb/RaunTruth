@@ -66,6 +66,7 @@ export function sandboxedView({ view, stage, over3d, page, zoom, looks, watched,
       pickAt: (/** @type {MouseEvent} */ e) => drawings.hit(e)?.id ?? null,
       pick: (/** @type {unknown} */ id) => { asked("picked", { id, open: false }, "the study told of a click"); },
       open: (/** @type {unknown} */ id) => { asked("picked", { id, open: true }, "the study told of a click"); },
+      step: (/** @type {number} */ dir) => { asked("swiped", { dir }, "the study told of a sideways scroll"); },
       /** @param {MouseEvent} e @returns {Promise<{ label?: string, note?: string, why?: string, run?: () => void }[]> | null} */
       menuAt(e) {
         if (!offers) return null;

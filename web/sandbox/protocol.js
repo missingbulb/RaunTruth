@@ -136,6 +136,8 @@ export const KINDS = Object.freeze({
   draw: { from: "study", p: holding({ image: IMAGE, layer: LAYER, kind: oneOf(["tools", "model", "edit"]), svg: text(5e6), mask: MASK }, ["svg", "mask"]) },
   // an element clicked, or nothing; open: clicked twice
   picked: { from: "shell", p: any, answer: holding({}), within: "fast" },
+  // the image scrolled sideways, -1 back or 1 on
+  swiped: { from: "shell", p: any, answer: holding({}), within: "fast" },
   // the study has a menu over the image, and what it offers at a point of it
   "menu.offers": { from: "study", p: holding({}) },
   "menu.at": { from: "shell", p: any, answer: holding({ items: listOf(ITEM, 100) }), within: "fast" },
