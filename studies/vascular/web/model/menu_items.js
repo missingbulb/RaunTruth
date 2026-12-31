@@ -1,15 +1,15 @@
-// The vascular study's right-click menu in its 3D view (req/vascular/truth/menu): the options that fit what was clicked,
+// The vascular study's right-click menu (req/vascular/truth/menu): the options that fit what was clicked,
 // a line, a point or a junction, in one order; one that fits but does not apply now stays, greyed, saying why. Items are the shell's
-// (req/shell/image/menu): {label, run}, {label, why} it does not apply here, or {note}; k is what the view lends it.
-import * as Mo from '../model/model.js';
+// (req/shell/image/menu): {label, run}, {label, why} it does not apply here, or {note}; k is what the view lends it; beside: whether it can look from the side.
+import * as Mo from './model.js';
 /** @import { MenuItem } from "../../../../web/study/study_contract.js" */
-/** @import { AtSegment, Model } from "../model/model.js" */
-/** @import { VascularAction, Ref, SegmentId } from "../model/gt_actions.js" */
-/** @import { Hit } from "../model/drawing.js" */
+/** @import { AtSegment, Model } from "./model.js" */
+/** @import { VascularAction, Ref, SegmentId } from "./gt_actions.js" */
+/** @import { Hit } from "./drawing.js" */
 
 /**
  * @typedef {{ readonly model: Model, readonly zScale: number, editing(): boolean, waiting(h: Hit): boolean,
- *   act(action: VascularAction): Model | null, ref(h: Hit): Ref, lookAt(id: number): void, splitAt(h: AtSegment): void,
+ *   act(action: VascularAction): unknown, ref(h: Hit): Ref, lookAt(id: number): void, beside?: boolean, splitAt(h: AtSegment): unknown,
  *   answers?(h: Hit): MenuItem[] }} MenuLend
  */
 
@@ -36,7 +36,7 @@ export function menuItems(h, k) {
   opt('Delete this segment', seg, true, '', () => act({ type: 'delete-segment', segments: [/** @type {SegmentId} */ (ref(h).segment)] }));
   opt('Split this segment here', seg, true, '', () => k.splitAt(/** @type {AtSegment} */ (h)));
   opt('Add a curve point here', seg, true, '', () => act({ type: 'split', segment: /** @type {SegmentId} */ (ref(h).segment), t: /** @type {number} */ (h.t) }));
-  opt('Look at it from the side: crossing or split?', d >= 3, true, '', () => k.lookAt(/** @type {number} */ (h.node)), false);
+  opt('Look at it from the side: crossing or split?', d >= 3 && k.beside !== false, true, '', () => k.lookAt(/** @type {number} */ (h.node)), false);
   opt('Wrong junction: these vessels cross, split them', d >= 3, true, '', () => act({ type: 'split-junction', node: /** @type {number} */ (h.node), zScale }));
   opt('Remove this point: its two lines become one', d === 2, true, '', () => act({ type: 'remove-bend', node: /** @type {number} */ (h.node) }));
   opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, true, '', () => act({ type: 'delete-node', node: /** @type {number} */ (h.node) }));

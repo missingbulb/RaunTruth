@@ -1,10 +1,10 @@
 // The vascular study's right-click menu in its 3D view (req/vascular/truth/menu), the shell's menu (req/shell/image/menu):
-// on a vessel or a point, the same options in one order (menu3d.js), the vessel lit while the menu is open; on the image
+// on a vessel or a point, the same options in one order (menu_items.js), the vessel lit while the menu is open; on the image
 // in an area of the tasks, Draw a missed vessel there.
 import { FLAT, HANDLES_ZOOM, cameraOf, fromWorld, pick, projection, ref, sideView, waiting, viewMode } from "../model/drawing.js";
 import { modelOf, shownOf } from "../model/seen.js";
 import { focusOf, ioOf, menuAnswers, onOf } from "../model/walk.js";
-import { menuItems } from "./menu3d.js";
+import { menuItems } from "../model/menu_items.js";
 /** @import { MenuItem, PartHooks } from "../../../../web/study/study_contract.js" */
 /** @import { AtSegment, ModelFile } from "../model/model.js" */
 /** @import { SegmentId, VascularAction } from "../model/gt_actions.js" */

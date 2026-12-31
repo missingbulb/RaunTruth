@@ -192,7 +192,7 @@ export function tasksBox(shell, submit) {
       walk = reframed({ ...walk, area: to ?? walk.area, submit: to == null, step: null, key: null });
       io.set(pin(m, walk, on()));
     }
-    io.offer(now && walk.area != null && !walk.submit);
+    io.offer?.(now && walk.area != null && !walk.submit);
   }
   // one of the items the view's pick made the open item: its area, its step and itself
   /** @param {TaskItem} picked */
@@ -202,7 +202,7 @@ export function tasksBox(shell, submit) {
     const moved = a !== walk.area || walk.submit;
     const next = { ...walk, area: a, submit: false, step: /** @type {Step | null} */ (s), key: /** @type {string} */ (item), adjust: fresh().adjust, point: null, dir: 0 };
     io.set(moved ? reframed(next) : Object.freeze(next));
-    if (moved) io.offer(true);
+    if (moved) io.offer?.(true);
   }
   // the open item, {task, step, item}; null on Submit or with no model
   function openItem() {

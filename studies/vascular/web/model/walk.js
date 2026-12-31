@@ -7,7 +7,7 @@
 // walk: the shell's watched state's walk, as fresh() makes it; step and key: the step picked and the item asked, null for
 // the walk's, the first not answered; adjust: µm the person stepped each point's width on the card, by point; point: the
 // point chosen on the card's vessel; dir: the way the card slides in; reframe: counts each time the area is to be framed
-// anew.
+// anew; moves: counts each time a part in the sandbox moved it.
 import * as Mo from './model.js';
 import { asksWidth, build, judged, widthsSaid } from './model_items.js';
 import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
@@ -25,14 +25,14 @@ import { modelOf } from './seen.js';
 /** @typedef {number | 'mid'} WidthPoint */
 /**
  * @typedef {Readonly<{ area: number | null, submit: boolean, dir: number, step: Step | null, key: string | null,
- *   adjust: { readonly [point: string]: number }, point: WidthPoint | null, reframe: number }>} Walk
+ *   adjust: { readonly [point: string]: number }, point: WidthPoint | null, reframe: number, moves: number }>} Walk
  */
 /** @typedef {{ count(): number | null, box(a: number, W: number, H: number): number[], areaAt(fx: number, fy: number): number }} Areas */
 /** @typedef {(m: Model, v: VesselItem, id: WidthPoint) => number | null | undefined} Reads */
 /** @typedef {{ readonly areas: Areas, readonly zum: number, readonly read: Reads | null }} On */
 /**
  * @typedef {{ model(): Model | null, act(action: VascularAction): unknown, walk(): Walk, set(walk: Walk): void,
- *   offer(on: boolean): void }} Io
+ *   offer?(on: boolean): void }} Io
  */
 /** @typedef {Junction & { key: string, at: Place, done: boolean }} JunctionItem */
 /** @typedef {Vessel & { key: string, at: CurvePoint, points: WidthPoint[], said: (Width | null)[] }} VesselItem */
@@ -57,7 +57,7 @@ const NONE = Object.freeze({});
  * @param {Walk} [was]
  * @returns {Walk}
  */
-export const fresh = (was) => Object.freeze({ area: null, submit: false, dir: 0, step: null, key: null, adjust: NONE, point: null, reframe: was?.reframe ?? 0 });
+export const fresh = (was) => Object.freeze({ area: null, submit: false, dir: 0, step: null, key: null, adjust: NONE, point: null, reframe: was?.reframe ?? 0, moves: was?.moves ?? 0 });
 // the walk with patch, the card's own choices dropped where reset
 /**
  * @param {Walk} walk
@@ -313,7 +313,7 @@ export function go(io, on, to, dir = 1) {
   const walk = io.walk();
   if (!io.model()) return;
   io.set(pin(io.model(), changed(walk, { area: to ?? walk.area, submit: to == null, dir, step: null, reframe: walk.reframe + 1 }, true), on));
-  io.offer(to != null);
+  io.offer?.(to != null);
 }
 /**
  * @param {Io} io

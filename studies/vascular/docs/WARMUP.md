@@ -53,7 +53,7 @@ Ground Truth Tasks and Summary boxes; Processing and how the model shows are the
 (`web/model-view-layer/layer.js` and `model_canvas.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows, the widths in 2D
 `widths_look.js`; `req/vascular/model/view`,
 `req/vascular/model/correct`), its edits (`web/model-edit-layer/edit.js`: the drags, connecting, drawing a missed vessel, the
-model edit layer's marks), its right-click items on the shell's menu (`web/context-menu/menu.js`, `menu3d.js`), the Ground Truth Tasks while the study makes ground
+model edit layer's marks), its right-click items on the shell's menu (`web/context-menu/menu.js`, `web/model/menu_items.js`), the Ground Truth Tasks while the study makes ground
 truth (`web/ground-truth-tasks/tasks.js`, the walk itself `web/model/walk.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`; the pictures on its cards `web/ground-truth-tasks/item_pictures.js`), Summary's eight numbers over a lassoed mask (`web/summary-box/summary_view.js`, the numbers `web/summary-box/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
 (`shell.gt`): `web/model/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
 each part draws from the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/vascular.js`, what
@@ -63,5 +63,5 @@ deleted as it mounts. Tests:
 runs the algorithm, looks at its model in every view, corrects it and answers for it tile by tile),
 both against the stand-in worker in `web-tests/stand_in.mjs`, and
 `web-tests/test_study_imports.py` (the real Python importing in Pyodide). The model's format and edits are
-`web/model/model.js` (`web/model-view-layer/coverage.js` the review's tube), pinned
+`web/model/model.js` (`web/model/coverage.js` the review's tube), pinned
 by `web-tests/test_model_js.py` (with `web-tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `algorithm-tests/test_vessel_model_curve.py`.

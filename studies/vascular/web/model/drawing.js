@@ -411,6 +411,19 @@ export function taskDots(m, view, cam, t) {
 }
 
 // ---------- looking closer ----------
+// The junction from the side: {at: where it is, in the image's pixels and slices, half: how much of the stack about it
+// shows, each way, along: the way the view is level, across the straightest pair of branches through it}.
+/** @param {Model} m @param {number} id */
+export function besideJunction(m, id) {
+  const n = /** @type {Mo.Point} */ (m.nodes.get(id)), um = m.um_per_px;
+  const ways = Mo.neighbours(m, id).map((k) => { const p = /** @type {Mo.Point} */ (m.nodes.get(k)), l = Math.hypot(p.x - n.x, p.y - n.y) || 1; return [(p.x - n.x) / l, (p.y - n.y) / l]; });
+  let straightest = 2, along = 0;
+  ways.forEach((a, i) => ways.slice(i + 1).forEach((b) => {
+    const c = a[0] * b[0] + a[1] * b[1];
+    if (c < straightest) { straightest = c; along = Math.atan2(a[1] - b[1], a[0] - b[0]); }
+  }));
+  return { at: { x: n.x / um, y: n.y / um, z: n.z }, half: Math.max(LOOK_RADII * (n.r || 0), LOOK_MIN_UM) / um, along };
+}
 // The junction from the side, cut out of the stack: two vessels that only cross sit apart in depth.
 // The view looks across the straightest pair of branches through it, the vessel running on: {at: the junction in world
 // units, across: how much of the view it fills, in world units, along: the angle the view looks at it from}.

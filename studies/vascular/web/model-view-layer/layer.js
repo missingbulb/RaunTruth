@@ -12,7 +12,7 @@ import * as Mo from '../model/model.js';
 import { FLAT, HANDLES_ZOOM, cameraOf, doubtAt, pick, projection, ref, screenOf, taskDots, viewMode, visible, waiting } from '../model/drawing.js';
 import { modelOf, shownOf, truthModel } from '../model/seen.js';
 import { focusOf, taskMark, onOf } from '../model/walk.js';
-import { coverage } from './coverage.js';
+import { coverage } from '../model/coverage.js';
 import { modelCanvas } from './model_canvas.js';
 import { widthsLook } from './widths_look.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import * as Mo from '../web/model/model.js';
 import { SAMPLES, dashesOf } from '../web/model/drawing.js';
 import { elementOf, vesselGltf } from '../web/model/vessel_gltf.js';
+import { rimPoint } from '../web/model/rims.js';
 import { glb } from '../../../web/sandbox/inside/glb.js';
 import { tube } from '../../../web/sandbox/inside/tube.js';
 import { freezing } from './frozen.mjs';
@@ -132,7 +133,25 @@ const tests = {
     const opacity = (list) => names(list).map((k) => Math.round(list.get(k).opacity * 10) / 10);
     assert.deepEqual(opacity(all), [1, .4, 1, 0, 0], 'the junction waits on the doubt; the doubt\'s tip and the tube\'s curve point are clear');
     assert.deepEqual(opacity(points({ handles: true, over: true })), [1, .4, 1, 0, 1]);
-    assert.deepEqual(names(points({ handles: true, moving: 3 })), ['p3'], 'while one is dragged, it alone');
+  },
+  'while a point is dragged a click passes through the lines it draws after it, for what lies under them to be found'() {
+    const m = two(), at = whole(m, how({ handles: true, moving: 1 }));
+    assert.deepEqual([[1, 5], [5, 2], [3, 4]].map(([a, b]) => at.get(named(m, a, b)).pick), [false, true, true]);
+    assert.ok(['p1', 'p2', 'p3'].every((p) => at.get(p).pick), 'the points stay');
+  },
+  'the vessel whose width is asked has its two rims, and a dot on each at each of its points, the one chosen filled'() {
+    const m = two(), own = m.segments.map((_, i) => i).filter((i) => !named(m, 3, 4).endsWith(`s${m.segments[i].id}`));
+    const item = (chosen) => ({ segments: own, width: { points: [{ id: 1, um: 4 }, { id: 5, um: 4 }], chosen } });
+    const nodes = read(drawing().rims.whole(m, how({ item: item(5) })));
+    assert.deepEqual(names(nodes).filter((k) => nodes.get(k).pick), ['w1:-1', 'w1:1', 'w5:-1', 'w5:1']);
+    // the vessel runs along y = 40 pixels; two µm out are four pixels
+    for (const [name, at] of [['w1:-1', [20, 36, 0]], ['w1:1', [20, 44, 0]], ['w5:1', [60, 44, 1]]]) assert.deepEqual(nodes.get(name).at, [at], name);
+    assert.deepEqual([nodes.has('w1:1-in'), nodes.has('w5:1-in')], [true, false], 'the ones not chosen are hollow');
+    const rim = nodes.get('rims').at.filter(([x]) => x < 60);
+    assert.ok(rim.length > 20 && rim.every(([, y]) => Math.abs(Math.abs(y - 40) - 4) < 1e-3), 'the rims as far apart as the width');
+    assert.equal(rimPoint('w5:-1'), 5);
+    assert.deepEqual(['p5', 's1', 'w5:1-in', null].map(rimPoint), [null, null, null, null]);
+    assert.equal(drawing().rims.whole(m, how({ item: { segments: own } })), null, 'none where no width is asked');
   },
   'what never moves is merged: the dense boxes dashed, the damaged areas outlined and hatched'() {
     const box = (x0, y0) => ({ x0, y0, x1: x0 + 5, y1: y0 + 5 }), area = [[30, 30], [40, 30], [40, 40], [30, 40]];
