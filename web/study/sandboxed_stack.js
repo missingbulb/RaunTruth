@@ -37,7 +37,7 @@ export function sandboxedStack({ view, page, levels, tell, failed, signal }) {
   /** @param {PageImage} im */
   const channelsOf = ({ planes, W, H, Z }) => Math.floor(planes.length / (W * H * (Z > 1 ? 1 + Z : 1)));
   function told() {
-    const { n, image: { W, H, Z }, C } = stack ?? { n: 0, image: { W: 0, H: 0, Z: 0 }, C: 0 };
+    const { n, image: { W, H, Z }, C } = stack ?? { C: 0, image: { W: 0, H: 0, Z: 0 }, n: 0 };
     if (there) tell("stack", stack ? { image: n, W, H, Z, C, volume: view.meta?.shape ?? null } : { image: null });
   }
   function open() {

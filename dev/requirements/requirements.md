@@ -2996,7 +2996,8 @@ nobody has decided: what the page does there is not a requirement yet.
   black point, its colour, coloured by depth) is only where that channel's row starts, every one of them the
   user's to change (`req/shell/channels/rows`). A file's display colours do not say which channel is which
   (a stack's may show DAPI red, and one study's files come in three arrangements). The channels still stay in the file's
-  order: neither a study nor the shell reorders them or guesses which holds what, and what a study says of a channel goes
+  order: neither a study nor the shell reorders them or guesses which holds what, and what a study says of a channel
+  goes
   by its place in the file (owner, 2026-12-30). A study whose `view.stretch` is false
   shows an 8-bit image as stored, a photo as the camera took it. A file the shell cannot read says why in the
   status line. Test: `web-tests/test_image_open.py`.
@@ -4677,7 +4678,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
-  each folder named by its part (named by the owner on 2026-12-07): `model-view-layer` (the model drawn over the image, and what is
+  each folder named by its part (named by the owner on 2026-12-07): `model-view-layer` (the model drawn over the
+  image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
   `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
   `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
@@ -4701,7 +4703,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
   page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
   its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
-  hooks from its part alone, never from the page module: what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  hooks from its part alone, never from the page module: what is drawn over the image and a click on it (`pickAt`,
+  `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
@@ -4955,7 +4958,8 @@ nobody has decided: what the page does there is not a requirement yet.
   progress, in Study Setup too, is its tasks done out of all its tasks (owner, 2026-12-30).
   Tentative: an action the study fails to run, or answers with what is no model, is not logged and the model stays as
   it was; a whole log is replayed in one exchange, the answer naming the actions skipped. An undo, a redo or a jump in
-  Edit History is one exchange too. Changes asked for while one is under way are made in their turn. An action is kept as
+  Edit History is one exchange too. Changes asked for while one is under way are made in their turn. An action is kept
+  as
   who acted and when, which the shell says and the study is not told. Test: `web-tests/test_sandboxed_state_js.py`,
   `web-tests/test_sandboxed_state_page.py`.
   </details>
