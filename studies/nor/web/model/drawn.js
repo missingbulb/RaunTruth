@@ -1,4 +1,4 @@
-// The NoR Finder's nodes as they are drawn over the image (req/nor/nodes/view, req/nor/truth/marks): each an element of its
+// The NoR Finder's nodes as they are drawn over the image (req/nor/show-menu, req/nor/truth/marks): each an element of its
 // own, as text, with a clear shape over it that is what a click or the pointer meets, named by the node's id. While
 // viewing, a node has its outlines, its number and its measuring lines; while the study makes ground truth, one waiting
 // for a verdict is a thin outline with the cross of its length and width, and one decided keeps only the clear shape.

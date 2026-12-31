@@ -55,6 +55,15 @@ def test_a_scenario_recorded_as_scaling_fails_on_counts_that_differ_between_size
     assert judged(now(calls), base(verdict=True))[0] == []
 
 
+def test_a_kind_found_unsteady_is_compared_between_sizes_no_more_than_with_the_record():
+    def wobbled(s):
+        s['verdict']['10x']['mutations']['tasks'] = 5
+        s['verdict']['10x']['recalcs'] = 5
+    steady = base(verdict=True)
+    assert judged(now(wobbled), steady)[0] == ['verdict recalcs: 6 at 1x but 5 at 10x, in a scenario recorded as scaling']
+    assert judged(now(wobbled), {**steady, 'unsteady': ['recalcs']})[0] == []
+
+
 def test_the_summarys_mutations_may_differ_between_sizes_held_to_each_sizes_own_record():
     """the Summary's shares round to other digits on a model ten times larger, so its text changes are held per size"""
     def summary(s):

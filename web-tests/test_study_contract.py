@@ -423,6 +423,11 @@ def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
     seen = 0
     for path in STUDIES:
         m = manifest(path)
+        # a panel in a frame of its own fills the slot it is named for
+        framed = set(m.get('panels', {}))
+        seen += len(framed)
+        # its image browser's place is in the Open Image dialog
+        assert framed <= BOX_SLOTS | {'browser'}, f"{m['id']} has panels no place of the shell's holds: {framed - BOX_SLOTS}"
         if not build.web_files(os.path.dirname(path), 'panels'):
             continue
         p = Panels(panels_html(m, os.path.dirname(path)))
