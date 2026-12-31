@@ -184,6 +184,8 @@ try {
   const cdp = ENGINE === "chromium" ? await ctx.newCDPSession(page) : null;
   const listeners = async () => {
     if (!cdp) return null;
+    // a study still coming in has added only some of its own
+    await idle(page);
     let n = 0;
     for (const expression of ["document", "window", "document.querySelector('#scroller')", "document.querySelector('#overlay')"]) {
       const { result } = await cdp.send("Runtime.evaluate", { expression });
