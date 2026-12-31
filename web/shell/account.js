@@ -256,6 +256,8 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
       if (!me || me.user !== before?.user) throw new Error(`Signed out of ${c.name}`);
       me = { ...me, ...got };
     }
+    // the settings kept here for them shown before the page says who is signed in: read again in between, it would take another's for theirs
+    if (first) wear();
     keep(); show(); void syncing(); resume(got.token);
     if (!first) renewed();
     return got.token;
