@@ -130,5 +130,6 @@ await page.click("#needs-sign-in");
 await until(page, () => !document.querySelector("#needs-dlg").open && document.documentElement.dataset.stage === "Analyze");
 await idle(page);
 check(chosen === "dark" && await theme() === chosen, "signed in again, their settings are as they left them", await theme());
+check(await look(page, () => document.activeElement?.matches("#user-menu > summary")), "and the keyboard is on their own menu, not lost with the page read afresh", await look(page, () => document.activeElement?.outerHTML.slice(0, 80)));
 
 await w.end();

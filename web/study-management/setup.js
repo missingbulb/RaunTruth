@@ -31,7 +31,7 @@ import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
-import { focusReturn } from "../base/focus_return.js";
+import { focusReturn, keyboardAfterReload } from "../base/focus_return.js";
 import { dialogStart } from "../base/dialog_start.js";
 import { studyPlace } from "../storage/study_root.js";
 import { readKept, keepsFiles } from "../shell/remembered_files.js";
@@ -161,7 +161,7 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
-    if (storeUser.turned() && manifest) return requests.closed(() => location.reload());
+    if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     data.signedIn(); await readAccess();
   }),
 });

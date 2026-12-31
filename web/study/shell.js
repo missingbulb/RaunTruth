@@ -63,7 +63,7 @@ import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
-import { focusReturn } from "../base/focus_return.js";
+import { focusReturn, keyboardAfterReload } from "../base/focus_return.js";
 import { dialogStart } from "../base/dialog_start.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
@@ -237,7 +237,7 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
     lastWho = signIn.whose();
-    if (storeUser.turned() && manifest && place.root()) return requests.closed(() => location.reload());
+    if (storeUser.turned() && manifest && place.root()) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     if (manifest) placeLoad();
     await readAccess();
     // a tip for the signed-out, or for those signed in, follows who is
