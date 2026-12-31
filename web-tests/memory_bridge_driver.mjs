@@ -3,23 +3,14 @@
 // leaves Python holding nothing more and no uploaded file behind. Prints what it measured; exits 1
 // on growth. Run by web-tests/test_memory_page.py.
 //   node web-tests/memory_bridge_driver.mjs
-// How it works: no browser. Pyodide is booted under Node from web-tests/node_modules, the page's bridge handed it and
+// How it works: no browser. Pyodide is started under Node as the page's worker starts it (pyodide_from_bytes.mjs), the page's bridge handed it and
 // a stand-in study; after 2 warm rounds and 5 more of open, run and refilter, Python's own malloc use and the objects
 // its collector tracks are read through ctypes after a collection, and its /tmp listed for uploads left behind.
-import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import path from "node:path";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-// pyodide at the version the page loads, installed beside the tests
-let entry;
-try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
-const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(here, "..", "web", "study", "bridge.js")).href);
+import { bridge } from "../web/study/bridge.js";
+import { studyIn } from "../web/python_worker.js";
+import { python } from "./pyodide_from_bytes.mjs";
 
 const STAND_IN = `
-import json
 N = 1000
 def read(path):
     with open(path, 'rb') as f:
@@ -28,10 +19,8 @@ VERSIONS = {'tl': lambda image, **overrides: {'finder': 'tl', 'cands': [], 'segm
 STAGES = {'refilter': lambda image, answer, spec: {'fails': [], 'alone': {'counts': {}, 'only': {}}}}
 `;
 
-const py = await loadPyodide();
-py.FS.mkdirTree("/py");
-py.FS.writeFile("/py/stand_in_study.py", STAND_IN);
-py.runPython("import sys; sys.path.insert(0, '/py'); import stand_in_study as study, json");
+const py = await python();
+studyIn(py, { modules: [["stand_in_study", STAND_IN]], entry: "stand_in_study" });
 // what Python holds after a collection: bytes in use by malloc, and live objects the collector tracks
 py.runPython(`
 import ctypes, gc
@@ -44,14 +33,14 @@ def memory_use():
 `);
 const memory = () => JSON.parse(py.runPython("memory_use()"));
 
-let out = [];
-const answer = bridge(py, (m) => out.push(m));
-const ask = (m) => { out = []; answer(m); return out.find((o) => o.type !== "progress"); };
+const its = bridge(py), FILE = new Uint8Array(1 << 20);
 let opened = 0;
 function round() {
-  ask({ type: "open", name: `image ${++opened}.tif`, bytes: new ArrayBuffer(1 << 20) });
-  ask({ type: "call", action: "run", args: { algorithm: "tl" } });
-  ask({ type: "call", action: "refilter", args: { spec: { values: {}, off: [] } }, echo: opened });
+  const name = `image ${++opened}.tif`;
+  its.piece({ name, size: FILE.length, at: 0, piece: FILE });
+  its.open({ name });
+  its.call({ action: "run", args: { algorithm: "tl" } });
+  its.call({ action: "refilter", args: { spec: { values: {}, off: [] } } });
   return memory();
 }
 

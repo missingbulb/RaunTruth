@@ -28,8 +28,7 @@ import { cdnHolds, cdnReach, cdnCalls } from "./fakes/cdn.mjs";
 const [heicPath, pairPath] = process.argv.slice(2);
 const HEIC = fs.readFileSync(heicPath), PAIR = fs.readFileSync(pairPath);
 const SQUARES = greyPng(40, 30, (x, y) => (x >= 10 && x < 20 && y >= 10 && y < 20 ? 220 : 0));
-// the service worker's scope allowed as the host allows it (the release's _headers)
-const { origin, server } = await serveSite({ "/web/vendor/wheels.json": "[]", "/web/sw.js": () => ({ file: new URL("../web/sw.js", import.meta.url).pathname, headers: { "Service-Worker-Allowed": "/web" } }) });
+const { origin, server } = await serveSite({ "/web/vendor/wheels.json": "[]" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 // TestStudy listed with a folder of its own on Drive, holding an image, for Prepare for Offline to download beside its Python

@@ -5,9 +5,9 @@
 // How it works: which channels show is read off the picture itself: one pixel of the drawn image, copied to a canvas of
 // its own, holds a channel's red, green or blue only while that channel shows.
 //   node web-tests/channel_keys_driver.mjs
-import { testWorld, standInWorker, openFromDrive, image, check, look, idle } from "./world.mjs";
+import { testWorld, openFromDrive, image, check, look, idle } from "./world.mjs";
 
-const w = await testWorld({ serves: { "/web/worker.js": standInWorker(), "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ serves: { "/web/vendor/wheels.json": "[]" } });
 w.site.withoutGoogleClient();
 const S = 24;
 const FLAT = image.tiff("three.tif", { width: S, height: S, planes: 3, bps: 1, value: () => 200, description: "ImageJ=1.54f\nimages=3\nchannels=3\nhyperstack=true\n" });

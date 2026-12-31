@@ -227,29 +227,6 @@ function leaves(ctx) {
   ctx.close = (...a) => { for (const page of ctx.pages()) leaving.add(page); return close(...a); };
 }
 
-// Playwright's Firefox takes its pages offline and leaves their workers online, where a person's Firefox takes both: each
-// page tells its worker, whose navigator.onLine then says so. The worker's own file goes to it with what listens before it.
-const TELLS_WORKERS = () => {
-  if (!/^https?:$/.test(location.protocol)) return;
-  const workers = new BroadcastChannel("harness: online"), tell = () => workers.postMessage(navigator.onLine);
-  for (const e of ["online", "offline"]) addEventListener(e, tell);
-  // a worker just started asks
-  workers.onmessage = (e) => { if (e.data === "?") tell(); };
-};
-const HEARS_ONLINE = `{ let on = true; const page = new BroadcastChannel("harness: online");
-  Object.defineProperty(navigator, "onLine", { get: () => on });
-  page.onmessage = (e) => { if (typeof e.data !== "boolean" || e.data === on) return; on = e.data; dispatchEvent(new Event(on ? "online" : "offline")); };
-  page.postMessage("?"); }
-`;
-async function workersGoOffline(ctx, outside) {
-  await ctx.addInitScript(TELLS_WORKERS);
-  outside.route((u) => u.pathname === "/web/worker.js", async (route) => {
-    const site = await route.fetch(), body = await site.text();
-    // a test's worker that is no code hears nothing
-    return route.fulfill({ response: !site.ok || !body ? site : { ...site, body: HEARS_ONLINE + body } });
-  });
-}
-
 // The requests the outside server cut, a fake failing one or its context offline, by address or by https host, each
 // with the failure it stands for. The browser names such a failure by how the connection ended; the harness says it
 // as what it stands for.
@@ -306,7 +283,6 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(SHORT_STATUS);
   if (CUT) await ctx.addInitScript(SAYS_LEAVING, LEAVES);
   if (ENGINE !== "chromium") await ctx.addInitScript(TELLS);
-  if (ENGINE === "firefox") await workersGoOffline(ctx, outside);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
     if (m.type() === "debug" && toldBy(m.page(), m.text())) return;

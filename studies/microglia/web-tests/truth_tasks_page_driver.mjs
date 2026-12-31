@@ -13,7 +13,7 @@ import { finderWorker } from "./finder_stand_in.mjs";
 
 const [studies, png, cellsJson, missedJson, shots] = process.argv.slice(2);
 const CELLS = JSON.parse(cellsJson), MISSED = JSON.parse(missedJson);
-const w = await testWorld({ studies, serves: { "/web/worker.js": finderWorker(CELLS), "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ studies, serves: { "/web/python_worker.js": finderWorker(CELLS), "/web/vendor/wheels.json": "[]" } });
 const tagger = w.tagger("microglia");
 let failed = false;
 

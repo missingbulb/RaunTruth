@@ -1,6 +1,6 @@
 // The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
 // none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
-// computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
+// computer or the remote store), Python (the study's own, run in the sandbox), the viewer the study asks for,
 // the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal}), or watch([keys], fn) for several), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
 // network and CPU) and the version history.
@@ -73,6 +73,7 @@ import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, SHORT, packagesOf } from "./python_files.js";
+import { studyPython } from "./study_python.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
 import { imageCursor } from "./image/cursor.js";
@@ -114,7 +115,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  * @import { GtLog, StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
  *   ShellState as ShellFields, KeptFile, ImageSource, OpenedMeta, ResultMessage, OpenedMessage, WorkerAnswer, StudyTable, StudyViewer,
  *   ViewPatch, ShellView, Frozen, Watched, GtAction, StudyPhase } from "./study_contract.js"
- * @import { BridgeMessage, ServiceReply } from "./bridge.js"
+ * @import { PythonSaid, PythonStudy, StudyPython } from "./study_python.js"
  * @import { Viewing, StoreList, Route, Listed } from "./analysis/analysis_shell.js"
  * @import { ModelDoc } from "../models/model_file.js"
  */
@@ -131,22 +132,10 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
  */
 /**
- * What the worker says beside each message: whose study, how busy Python is, what it downloaded and holds
- * @typedef {{ study?: string, busy?: { ms: number, since: number | null }, net?: number, heap?: number, files?: number }} WorkerNews
+ * What is said beside each message of Python's: how busy it is, and what it holds
+ * @typedef {{ busy?: { ms: number, since: number | null }, heap?: number | null, files?: number }} PythonNews
  */
-/**
- * What went wrong in Python: its text for the status line; pyType, trace: a Python error's class and traceback; stack: the worker's; logged: already in the log
- * @typedef {{ type: "error", text: string, short?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
- */
-/**
- * An error the worker met that nothing caught, described there
- * @typedef {{ type: "log-error", error: ReturnType<typeof import("../base/error_capture.js").describeError> }} LogErrorMessage
- */
-/**
- * @typedef {{ type: "ready", info: Json, code?: string | null, secs?: number }} ReadyMessage
- * @typedef {{ type: "busy" }} BusyMessage
- * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | LogErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
- */
+/** @typedef {(PythonSaid | (OpenedMessage & { images?: Uint8Array })) & PythonNews} WorkerMessage */
 /**
  * A step of the study's, in order (req/shell/steps)
  * @typedef {{ key: string, name: string, button?: string, done: boolean, action?: string }} Step
@@ -348,8 +337,8 @@ const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, 
 // the study's view state and its model, watched (watched_state.js): built as a study mounts, null between studies
 /** @type {ReturnType<typeof watchedState<{}, object>> | null} */
 let watched = null;
-// what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
-// what it measures, which stay
+// what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for its Python and
+// what it measures, which stay for the study mounted again
 const SHELL_STATE = new Set(/** @type {(keyof ShellFields)[]} */ (Object.keys(st))), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
 // the shell's own popups, placed as every popup is (req/shell/popups/placement): the header's (header.js), the list of recent images as
 // wide as its selector, and every other menu under its button, before the page as it loaded is taken
@@ -375,7 +364,7 @@ let studyCode = null;
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
 let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
-const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allow: () => signIn.allow(), restart: async () => realm?.restart() }, fixed: () => status("Ready.") });
+const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allow: () => signIn.allow(), restart: async () => { if (realm?.now.state === "stopped") realm.restart(); pythonStopped = false; } }, fixed: () => status("Ready.") });
 // the study's code in the sandbox, for a study that runs there; once it stopped, the line says so until it is started
 // again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
 /** @type {ReturnType<typeof studyRealm> | null} */
@@ -393,10 +382,13 @@ function sandboxState() {
     failed: (e, kind) => state.at?.failed(e, kind), page: { step, status: (text) => status(text), busy: studyBusy } }), { at: /** @type {SandboxState["at"]} */ (null) });
   return state;
 }
+const STOPPED = "This study stopped answering.";
+// the study's Python stopped answering, which the line says too until its next start
+let pythonStopped = false;
 const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
-  if (realm?.now.state === "stopped" && !said.err) return line("This study stopped answering.", true, { fix: "restart" });
+  if ((realm?.now.state === "stopped" || pythonStopped) && !said.err) return line(STOPPED, true, { fix: "restart" });
   if (loading && !said.err) line(loading, false); else line(said.text, said.err, said.more);
 };
 /**
@@ -492,7 +484,7 @@ async function diskBarNow() {
 const showDisk = (/** @type {number} */ n) => showNumber($("#sb-disk"), sizeText(n));
 $("#sb-disk").onclick = () => usage("storage");
 
-const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
+const { showNumber, tabOn, usage, cpu, showResources } = statusResources({ $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
 // ---------- animations: on unless the user turned them off in the CPU tab (motion.js) ----------
 const motion = /** @type {HTMLInputElement} */ ($("#motion"));
 const drawMotion = () => { motion.checked = motionOn(); showMotion(); };
@@ -771,15 +763,18 @@ async function keepPythonNow() {
   }
 }
 const notHere = () => { st.notHere = true; status(SHORT[NOT_HERE], false, { full: NOT_HERE }); };
-// Python's thread, on the study the address names, in place of any before it
+// the study's Python, in place of any before it
 function pythonWorker() {
-  st.worker?.terminate();
+  endPython();
+  pythonLoads(true);
+  st.heap = null; // its memory, unknown until it says
+  st.worker = studyPython(/** @type {PythonStudy} */ (manifest), onWorker);
+}
+// Python shut down, whatever it is doing, with what it held; what it was asked is over
+function endPython() {
+  st.worker?.end(); pythonLoads(false); pythonStopped = false;
   for (const asked of pyCalls.splice(0)) asked.end();
-  st.heap = null; // Python's memory, unknown until it says (Python not started holds none)
-  st.worker = new Worker("worker.js?study=" + encodeURIComponent(studyOf(location)), { type: "module" });
-  st.worker.onmessage = (e) => onWorker(e.data);
-  st.worker.onerror = (e) => { log.error({ name: "WorkerError", message: e.message || "Python stopped.", stack: e.filename ? `at ${e.filename}:${e.lineno}:${e.colno}` : "" }, { src: "worker" }); onWorker({ type: "error", text: e.message || "Python stopped.", logged: true }); };
-  st.worker.onmessageerror = () => log.error({ name: "MessageError", message: "a message from Python could not be read" }, { src: "worker" });
+  Object.assign(st, { worker: null, held: null, ready: false, failed: false, heap: 0, files: 0 });
 }
 // What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info),
 // from its study index, the one kept on this device offline, and the study's areas (req/shell/data/damaged,
@@ -829,18 +824,18 @@ let posting = Promise.resolve(), waitingToPost = 0;
  * @param {unknown} [echo]
  */
 function call(action, args, echo) {
-  if (!st.worker) { pythonLoads(true); pythonWorker(); }
+  // one still at work for a study the person left, or in a loop there, is not waited for
+  if (!st.worker || pyCalls.some((asked) => asked.left)) pythonWorker();
   pyCalls.push({ end: work.begin(`Python ${action}`), left: false });
-  const worker = /** @type {Worker} */ (st.worker);
+  const worker = /** @type {StudyPython} */ (st.worker);
   const post = () => {
     if (worker !== st.worker) return;
     if (st.kept && st.held !== st.kept) {
-      const bytes = st.kept.bytes.slice(0);
-      worker.postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
+      worker.open(st.kept.name, st.kept.bytes);
       st.held = st.kept;
     }
     // the study's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
-    worker.postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+    worker.call(action, args, echo, summaryMasks.api.damaged());
   };
   if (!reading && !waitingToPost) return post();
   // Python is handed the image's damaged areas only once they are read (req/shell/data/damaged)
@@ -853,7 +848,7 @@ function call(action, args, echo) {
 const started = [];
 function pythonReady() {
   if (st.ready) return Promise.resolve();
-  if (!st.worker) { pythonLoads(true); pythonWorker(); }
+  if (!st.worker) pythonWorker();
   return /** @type {Promise<void>} */ (new Promise((ok, bad) => started.push({ ok, bad })));
 }
 // the run a batch waits on, ended by this when Python answers it with an error
@@ -887,12 +882,9 @@ function onWorker(m) {
   if (asked?.left) { statusBar(); return ended(m); }
   if (m.heap != null) { st.heap = m.heap; st.files = m.files || 0; }
   if (m.busy) cpu.py = m.busy;
-  if (m.net != null) net.worker = m.net;
-  // a late answer for a study that has left, or a word from one still coming in
-  if (m.study && m.study !== manifest?.id) { statusBar(); return ended(m); }
   // the page opens images itself (req/shell/image/open): Python only holds the file
   if (m.type === "opened") return statusBar();
-  if (m.type === "log-error") return log.error(null, { src: "worker", s: "st", described: m.error });
+  if (m.type === "stopped") return pythonGone();
   handle(m); settle(m); statusBar(); ended(m);
 }
 const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type === "error") && unloadIfDone();
@@ -900,8 +892,17 @@ const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type
 // memory freed, and the next call starts it again and hands it the image again
 function unloadIfDone() {
   if (!unloading.checked || !st.worker || pyCalls.length) return;
-  st.worker.terminate(); pythonLoads(false);
-  Object.assign(st, { worker: null, held: null, ready: false, heap: null, files: 0 });
+  endPython(); st.heap = null;
+  statusBar();
+}
+// Python stopped answering: what it was asked is over, and the next thing asked starts it again
+function pythonGone() {
+  const e = new Error(STOPPED);
+  study.error?.();
+  for (const w of started.splice(0)) w.bad(e);
+  runFailed?.(e); settle({ type: "error", text: STOPPED });
+  endPython(); pythonStopped = true;
+  status(STOPPED, true, { fix: "restart" });
   statusBar();
 }
 /** @param {WorkerMessage} m */
@@ -915,22 +916,15 @@ function handle(m) {
     runFailed?.(new Error(m.text));
     // what being offline stops is said plainly: the online icon already says why (req/shell/offline/default)
     // what failed, whole: Python's traceback or the worker's stack, the study's part where it was the study's
-    if (!m.offline && !m.logged) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
+    if (!m.offline) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
     if (m.offline) status(SHORT[m.text] ?? m.text, false, { full: m.text }); else status(m.short ?? "Error: " + m.text, true, { logged: true, full: "Error: " + m.text });
     if (OUT_OF_MEMORY.test(m.text)) memoryTip(true);
   } else if (m.type === "ready") {
-    st.ready = true; st.readyInfo = m.info; studyCode = m.code ?? null; pythonLoads(false);
+    st.ready = true; st.readyInfo = m.info; studyCode = m.code; pythonLoads(false);
     for (const w of started.splice(0)) w.ok();
     study.ready?.(m.info); statusBar(); diskBar();
   } else if (m.type === "result") {
     study.result?.(m.action, m.meta, m.bytes, m.echo);
-  } else if (m.type === "ask") {
-    // a version asking for a service only the page has: the study answers it ({meta, bytes}), and the version goes on
-    const worker = st.worker, reply = (/** @type {ServiceReply} */ r) => worker?.postMessage(r, r.bytes ? [r.bytes.buffer] : []);
-    Promise.resolve().then(() => /** @type {NonNullable<AllHooks["serve"]>} */ (study.serve)(m.service, m.meta, m.bytes))
-      .then((r) => reply({ type: "reply", value: r?.meta ?? null, bytes: r?.bytes ?? null }),
-        (e) => reply({ type: "reply", error: String(/** @type {Error | null | undefined} */ (e)?.message || e) }));
-
   }
 }
 // the image the page has read, shown: in the page's state, the viewer, the steps and the study
@@ -1027,7 +1021,7 @@ const RETIRED_THUMBS = "rauntruth-drive-thumbs";
 try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
-  if (st.held && st.worker) st.worker.postMessage({ type: "close" });
+  if (st.held && st.worker) st.worker.close();
 
   Object.assign(st, { kept: null, held: null, fileName: "", source: null, sha: "", um: null, umY: null });
   page.set({ image: null, opening: null });
@@ -1756,7 +1750,7 @@ addEventListener(CONNECTION, (e) => {
   offlineCopy.keepSite().then(diskBar, () => {});
   if (!st.worker) keepPython();
   if (!st.failed || st.ready || !st.worker || !manifest) return;
-  st.failed = false; status("Loading Python in the background…"); pythonLoads(true);
+  status("Loading Python in the background…");
   pythonWorker();
 });
 function swap() {
@@ -1777,14 +1771,14 @@ function swap() {
     annotating = false; route = null; resume = null; editBase = null;
     dropImage();
     leaveStudy();
+    // a study's Python is its own: the one coming in may find nothing of the one leaving
+    endPython();
     try {
       await mountStudy(id, read);
     } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
-    // Python, not started, starts on this study at its first Run; its files are kept meanwhile
-    if (!st.worker) return keepPython();
-    pythonLoads(true);
-    st.worker.postMessage({ type: "study", id: /** @type {StudyManifest} */ (manifest).id });
+    // its Python starts at its first Run; its files are kept meanwhile
+    return keepPython();
   });
 }
 
@@ -1926,7 +1920,7 @@ async function mountNow(id, read, address = false) {
     watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
     realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body }, takes: { ...asked.takes, ...stack.takes },
       said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
-      changed: (state) => { asked.turned(state); stack.turned(state); if (state === "stopped") status("This study stopped answering.", true, { fix: "restart" }); } });
+      changed: (state) => { asked.turned(state); stack.turned(state); if (state === "stopped") status(STOPPED, true, { fix: "restart" }); } });
   }
   watched.flush();
   toolbarMenus();

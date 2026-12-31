@@ -10,7 +10,7 @@ import { RUN } from "../../../web-tests/deadlines.mjs";
 import { finderWorker } from "./finder_stand_in.mjs";
 
 const [studies, png, fragmentsJson, metricsJson] = process.argv.slice(2);
-const w = await testWorld({ studies, serves: { "/web/worker.js": finderWorker(JSON.parse(fragmentsJson), JSON.parse(metricsJson)), "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ studies, serves: { "/web/python_worker.js": finderWorker(JSON.parse(fragmentsJson), JSON.parse(metricsJson)), "/web/vendor/wheels.json": "[]" } });
 const tagger = w.tagger("bbb");
 let failed = false;
 

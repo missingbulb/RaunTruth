@@ -3,8 +3,8 @@
   the worker; the owner asked that no other entry point grow.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** a declared line check over page code (web/, studies/*/web/) for the Pyodide calls
-  that start or drive Python, outside web/worker.js, web/study/bridge.js and web/formats/tiff_codecs.js. Tests and
-  benchmarks drive Pyodide on purpose and are out of scope.
+  that start or drive Python, outside web/python_worker.js, web/study/bridge.js and
+  web/formats/tiff_codecs.js. Tests and benchmarks drive Pyodide on purpose and are out of scope.
 
 ## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
 - **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
@@ -30,3 +30,10 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-31 · scope-changed · Python's worker moved into the sandbox (#1879)
+- **Reason:** a study's Python runs in a worker with no network inside the study's sandbox frame; the
+  file that starts it is web/python_worker.js, and earlier entries name it too.
+- **Actor:** @missingbulb (owner), in #1879's plan.
+- **Mechanism:** unchanged, the path repointed; its message no longer names the study class and the
+  ready() call the page had before.

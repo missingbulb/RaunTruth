@@ -107,21 +107,6 @@ NOTHING = {
 }
 
 
-class Heard(dict):
-    """The services, each answer written down as it is given."""
-
-    def __init__(self, services, heard):
-        super().__init__()
-        self.services, self.heard = services, heard
-
-    def __missing__(self, name):
-        def ask(*args):
-            said = self.services[name](*args)
-            self.heard.append((name, said))
-            return said
-        return ask
-
-
 class Study:
     def __init__(self, i):
         self.id, self.dir = i, DIRS[i]
@@ -179,17 +164,15 @@ class Study:
         H, W = self.size
         return [[[[x0, -1], [x1, -1], [x1, H + 1], [x0, H + 1]]] for x0, x1 in ((-1, W / 2), (W / 2, W + 1))]
 
-    def run(self, version, image, damaged=None, heard=None):
-        """A version's answer, its services answered as the lab answers them; heard: a list each service's name and
-        answer are added to, in the order they were asked."""
+    def run(self, version, image, damaged=None):
+        """A version's answer, its services answered as the lab answers them."""
         fn = self.module.VERSIONS[version]
         args = {} if damaged is None else {'damaged': damaged}
         lab = lab_study.Study(self.id)
         if 'TEST_DOWNLOADS' in os.environ:
             # the files its services fetch once: in the test image, already there (req/checks/ci-sets/one-image)
             lab.data = os.path.join(os.environ['TEST_DOWNLOADS'], self.id)
-        services = Services(lab)
-        return lab_study.drive(fn(image, **args), services if heard is None else Heard(services, heard))
+        return lab_study.drive(fn(image, **args), Services(lab))
 
     def takes_damaged(self, version):
         ps = inspect.signature(self.module.VERSIONS[version]).parameters.values()

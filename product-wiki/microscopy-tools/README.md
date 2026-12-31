@@ -224,7 +224,7 @@ branch on that date, not from aggregators.
 | **OpenCV in Pyodide** | `opencv-python` 4.11.0.86 ships in the Pyodide 314 distribution | [pyodide-lock.json](https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide-lock.json) |
 | **Piximi** | A no-install analysis app: "Its client-only architecture preserves the security of researcher data by running all computation locally", with a classifier, annotator, measurements and segmentation models. It is not Python: "most image analysis features in Piximi are re-implementations in JavaScript", with TensorFlow.js for models and arrays | [Moser et al., bioRxiv 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11185650/) (doi 10.1101/2024.06.03.597232) |
 | **Field perspective** | Browser tools (Piximi, ImJoy, ImageJ.JS) "can perform computation locally", but are "limited by memory and compute constraints (e.g., 4 GB memory per tab in Chrome browser)" | [Ouyang et al., Front. Bioinform. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10409478/) |
-| **The page itself** | Pyodide `v314.0.7` from jsDelivr in a Web Worker, with a pinned `tifffile==2026.3.3` wheel vendored | `web/worker.js`, `web/study/python_files.js` and each study's `study.json` in this repo |
+| **The page itself** | Pyodide `v314.0.7` from jsDelivr in a Web Worker, with a pinned `tifffile==2026.3.3` wheel vendored | `web/python_worker.js`, `web/study/python_files.js` and each study's `study.json` in this repo |
 
 ## 4. What the Pyodide 314.0.7 distribution actually contains
 

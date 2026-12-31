@@ -13,7 +13,7 @@
 import { testWorld, expecting, check, frames, look, act } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-const w = await testWorld({ answers, studies, opensImages: true, serves: { "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
 let failed = false;
 
 // TestStudy as one loading from this computer, declaring two actions of the shell's own buttons

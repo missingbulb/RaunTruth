@@ -240,8 +240,8 @@ await deviceOf(page).close();
 
 page = await open(false, { study: masked, prepare: (c) => c.addInitScript(() => {
   window.posted = [];
-  const send = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (m, t) { window.posted.push(m); return send.call(this, m, t); };
+  const send = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function (m, t) { if (m?.t === "python.call") window.posted.push(m.p); return send.call(this, m, t); };
 }) });
 // the areas file's download held, so that a Run pressed before it is in waits for it
 const areasRead = held();
@@ -257,13 +257,13 @@ await unsettled(page).click("#annotate-scratch");
 await page.waitForFunction(() => $("#run").checkVisibility() && !$("#run").disabled);
 await unsettled(page).click("#run");
 await page.waitForFunction(() => window.shellForTests.work.doing.some((w) => /^Python/.test(w)));
-await check(!(await look(page, () => window.posted.some((m) => m.type === "call"))), "a Run pressed while the image's areas file is being read hands Python nothing yet");
+await check(!(await look(page, () => window.posted.length > 0)), "a Run pressed while the image's areas file is being read hands Python nothing yet");
 areasRead.release();
 w.driveHolds(null);
 await idle(page);
 const marks = await look(page, () => ({ damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] .damaged').length, interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] .interest:not(.under)').length }));
 await check(marks.damaged === 1 && marks.interest === 1, "a viewer sees the damaged area marked and the area of interest outlined", marks);
-const sent = await look(page, () => window.posted.filter((m) => m.type === "call").at(-1)?.damaged);
+const sent = await look(page, () => window.posted.at(-1)?.damaged);
 await check(sent?.length === 1 && sent[0].length >= 4, "Python is handed the image's damaged areas with each call", sent);
 const maskNow = () => look(page, () => ({ n: window.shellForTests.mask.polygons().length, warned: !$("#mask-warning").hidden, middle: window.shellForTests.mask.inside(40, 40), damaged: window.shellForTests.mask.inside(10, 10), out: window.shellForTests.mask.inside(62, 62) }));
 let m = await maskNow();

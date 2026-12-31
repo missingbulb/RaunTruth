@@ -2,8 +2,7 @@
 // directory on disk, and its subdirectories as subfolders) shared with anyone with the link, read by the site's key and
 // the signed-in user's token alike; the site approved for ROOT alone, and for the folders and files the page makes;
 // TestStudy given ROOT as its root; a stand-in worker answering ANSWERS
-// (tests/test_study_runs.py), which keeps the last file it was handed as self.lastOpen (the page reads and shows
-// images itself), and answers the calls of a study ANSWERS' live names from that study's own Python (study_calls.py),
+// (tests/test_study_runs.py), and the calls of a study ANSWERS' live names from that study's own Python (study_calls.py),
 // a run asked before of the same image answered from the folder ANSWERS' kept names, where it names one. Exits 2 when it cannot run.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -17,6 +16,7 @@ import { folderImages, moveToData } from "./folder_index.mjs";
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
 import { world, standInWorker } from "./world.mjs";
+import { livePython } from "./python_stand_in.mjs";
 import { SCOPES } from "./fakes/google_sign_in.mjs";
 import { settingsOf } from "./fakes/google_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
@@ -33,7 +33,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // python.hold = () => promise: an answer of the study's Python kept back until the promise settles (held.mjs)
   const python = { hold: () => null };
   let py = null;
-  const waiting = [], { kept } = JSON.parse(fs.readFileSync(answers, "utf8"));
+  const waiting = [], { kept, live = [] } = JSON.parse(fs.readFileSync(answers, "utf8"));
   const ask = (body) => new Promise((ok) => {
     if (!py) {
       py = spawn("python3", [path.join(repo, "web-tests", "study_calls.py")], { stdio: ["pipe", "pipe", "inherit"] });
@@ -59,17 +59,13 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   };
   const body = (q) => new Promise((ok) => { const chunks = []; q.on("data", (c) => chunks.push(c)).on("end", () => ok(Buffer.concat(chunks).toString())); });
   const { origin, server } = await serveSite({
-    "/py": async (q) => {
-      if (q.method !== "POST") return null;
+    ...livePython(live, async (q) => {
       const said = await asked(await body(q));
       await python.hold();
-      return { type: "application/json", body: said };
-    },
-    "/web/worker.js": standInWorker({ runs }),
-    // the host lets the service worker serve the app's address itself, as _headers says (dev/tools/build/build.py)
-    "/web/sw.js": () => ({ file: path.join(repo, "web", "sw.js"), headers: { "Service-Worker-Allowed": "/web" } }),
+      return said;
+    }),
+    "/web/python_worker.js": standInWorker({ answers, runs }),
     "/web/vendor/wheels.json": "[]",
-    "/web/answers.json": { file: answers },
   });
 
   const browser = await launch(pw), w = world(browser, origin), { drive, google } = w;

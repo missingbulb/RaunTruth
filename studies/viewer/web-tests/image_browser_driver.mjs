@@ -20,7 +20,7 @@ import { held } from "../../../web-tests/held.mjs";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const { origin, server } = await serveSite({ "/web/python_worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 const ada = w.user("ada@acme.example").named("Ada");

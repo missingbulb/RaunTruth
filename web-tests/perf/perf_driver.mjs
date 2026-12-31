@@ -77,7 +77,7 @@ const JOB = () => new Promise((ok) => {
 });
 
 // ---------- what the browser's processes have run ----------
-const { origin, server } = await serveSite({ "/web/worker.js": input.worker, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+const { origin, server } = await serveSite({ "/web/python_worker.js": input.worker, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
 const browser = await launch(pw), cdp = await browser.newBrowserCDPSession();
 let reader = "kernel";
 async function spent() {

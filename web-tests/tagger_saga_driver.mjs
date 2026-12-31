@@ -90,8 +90,8 @@ const holds = (ctx) => ctx.addInitScript(() => {
 });
 // each message the page sends its Python, by type, for the checks that a mode changed in place asks it nothing
 const pyMessages = (ctx) => ctx.addInitScript(() => {
-  const W = window.Worker; window.pySent = [];
-  window.Worker = class extends W { postMessage(m, t) { window.pySent.push(m?.type); return super.postMessage(m, t); } };
+  const send = MessagePort.prototype.postMessage; window.pySent = [];
+  MessagePort.prototype.postMessage = function (m, ...rest) { if (/^python\./.test(m?.t)) window.pySent.push(m.t); return send.call(this, m, ...rest); };
 });
 // how many times the store was asked to list the folder
 const listings = (id) => w.driveCalls().filter((c) => c.kind === "list" && c.parent === id).length;
@@ -632,14 +632,14 @@ await chapter("marks made with no run", async () => {
   await unloadedAnalysis(page);
   await startedNew(page);
   await look(page, () => {
-    const send = window.sendNow = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (m, ...rest) { if (m?.type !== "call") return send.call(this, m, ...rest); window.sendCall = () => send.call(this, m, ...rest); };
+    const send = window.sendNow = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (m, ...rest) { if (m?.t !== "python.call") return send.call(this, m, ...rest); window.sendCall = () => send.call(this, m, ...rest); };
   });
   await unsettled(page).click("#run");
   await page.waitForFunction(() => !!window.sendCall && !document.querySelector("#busy").hidden);
   check(await look(page, () => $("#busy").classList.contains("scan")), "while the algorithm works, the shell sweeps its light over the image, the study not asking (req/shell/waiting/visible)");
   await look(page, () => $("#fx-add").click());
-  await look(page, () => { window.sendCall(); Worker.prototype.postMessage = window.sendNow; });
+  await look(page, () => { window.sendCall(); MessagePort.prototype.postMessage = window.sendNow; });
   await page.waitForFunction(() => /^Answer not used/.test($("#status").textContent));
   check((await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent))).some((t) => /^Algorithm ran/.test(t)),
     "an answer that comes once something is marked is dropped: the mark stays alone, and no run joins the history (req/shell/ground-truth/run-first)", await model(page));
@@ -736,7 +736,7 @@ await chapter("another day, on the device that kept the work", async () => {
   check(await annotating(page) && !(await shown(page, "#run")) && await page.textContent("#status") === "Your work is back: 2 edits.",
     "continuing enters annotation mode with the draft's two moves and no runner, the status line saying the work is back, counting its edits", await page.textContent("#status"));
   const sent = await look(page, () => window.pySent.slice(window.sentBefore));
-  check(!sent.includes("call"), "and the study runs nothing again", sent);
+  check(!sent.includes("python.call"), "and the study runs nothing again", sent);
   check((await page.textContent("#fx-result")).includes("pixels") && await look(page, () => !document.querySelector("#fx-mask")), "the count is back, with no mask: no Count ran this visit");
   check(!(await update(page)).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update(page));
   // hovering a row rings its item; a click pans there when it is out of view

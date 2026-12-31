@@ -1,7 +1,7 @@
 // TestStudy's render-cost scenarios (req/checks/render-cost), for render_cost_driver.mjs and model_edit_bench.mjs: its
 // page opened on a model of 100 marks, or `times` that, in edit mode, and what a person does there, each scenario on a
 // mark of the first hundred, so the page does the same at every size.
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
@@ -37,21 +37,16 @@ export const actionsOf = (model) => [
   { type: "check", on: true },
 ];
 
-// a stand-in worker that opens the image as the study's Python would: its one grey plane
-const standIn = (W, H, plane) => `
-const plane = Uint8Array.from(atob(${JSON.stringify(Buffer.from(plane).toString("base64"))}), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: {}, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = plane.slice(); postMessage({ type: "opened", meta: { W: ${W}, H: ${H}, um: null, um_y: null, info: [] }, images }, [images.buffer]); }
-};`;
+// the study's Python as these scenarios need it: it takes the image and is asked nothing else
+const STAND_IN = `
+postMessage({ type: "ready", info: {} });
+onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`;
 
 // prepare(context): what a test sets on the device's browser context before the page opens (a route, say)
 export async function open(browser, times, [studies], { prepare } = {}) {
   const { image: png, model } = sized(times);
-  const plane = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) plane[y * W + x] = ((x >> 4) + (y >> 4)) % 2 ? 40 : 60;
   const { origin, server } = await serveSite({
-    "/web/worker.js": EARLY + standIn(W, H, plane),
+    "/web/python_worker.js": pythonStandIn(STAND_IN),
     "/web/vendor/wheels.json": "[]",
     "/web/studies.json": { file: studies },
   });

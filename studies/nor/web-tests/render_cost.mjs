@@ -2,6 +2,7 @@
 // web-tests/model_edit_bench.mjs: its page opened on an image whose common model holds 170 NoRs with their measuring
 // lines, or `times` that, taken into edit mode, and what a tagger does there, each scenario on a NoR of the first 170, so
 // the page does the same at every size.
+import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
@@ -54,12 +55,12 @@ export const actionsOf = (model) => {
 };
 
 // the study's Python as the bridge runs it: it opens the image and is asked nothing else here
-const WORKER = `
+const WORKER = pythonStandIn(`
 postMessage({ type: "ready", info: {}, secs: 0 });
-onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held", secs: 0 }); };`;
+onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held", secs: 0 }); };`);
 
 export async function open(browser, times, [studies]) {
-  const { origin, server } = await serveSite({ "/web/worker.js": WORKER, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+  const { origin, server } = await serveSite({ "/web/python_worker.js": WORKER, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   const data = w.of(w.studyFolder(id).study().folders[0]), doc = docOf(times);
   await data.holdsWithModel(png(), { ...doc, study: studyTag(id, doc, actions.VERSION) });

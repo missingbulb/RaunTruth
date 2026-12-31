@@ -86,7 +86,7 @@ def test_research_files_stay_home():
 
 def test_the_shell_ships_its_page_and_not_its_tooling():
     got = published()
-    for page in ('web/index.html', 'web/study/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
+    for page in ('web/index.html', 'web/study/shell.js', 'web/python_worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
                  'web/icon.svg', 'web/poster.jpg'):
         assert page in got, page
     assert 'web/version_history.md' not in got

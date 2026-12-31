@@ -63,7 +63,7 @@ onmessage = ({ data: m }) => {
 };`;
 
 export async function open(browser, times, [studies]) {
-  const { origin, server } = await serveSite({ "/web/worker.js": worker(booksOf(times)), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+  const { origin, server } = await serveSite({ "/web/python_worker.js": worker(booksOf(times)), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   const device = w.device().signedInAs(tagger).countsDrawing();
   // the readers a book read again asks for, the page's own Tesseract and text finder, stood in for

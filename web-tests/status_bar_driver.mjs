@@ -13,7 +13,7 @@
 // installed to move past the page's timers, the stand-in worker reports memory and work as it goes, and the page's heap,
 // storage and work are set in the page to make the bar's numbers move; the rest arranges, acts and reads through the world.
 import { fromScratch, expecting, NETWORK_GONE, mustHold, orMissed, idle, world, stillAt as atRest, hasten, look } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn, WORK_TOLD_WHEN_DONE } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -29,8 +29,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MB = 2 ** 20;
 const BIG = 6 * MB; // a download fast enough to flash the network
 
-// TestStudy's answers, each saying how much memory Python holds and how long it has worked as the real worker
-// does; memory: what Python holds in use after a collection. A count takes `working` ms, said as Python's working time
+// TestStudy's answers, each saying how much memory Python holds as the real worker does; memory: what Python holds in use after a collection. A count takes `working` ms, said as Python's working time
 // once it is done, so the CPU rises in one step, and grows Python's memory by 10 MB; the stand-in itself only waits, its
 // messages answered in turn. Where the CPU's flash is checked it works
 // FLASHED ms, longer than the page's reading looks back and a second more, so the reading before the rise holds none of
@@ -38,27 +37,25 @@ const BIG = 6 * MB; // a download fast enough to flash the network
 const WORK = 1500, FLASHED = 4000;
 let working = WORK;
 const standIn = (ms) => `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-let ms = 0, heap = ${60 * MB};
-const mem = () => ({ heap, files: ${20 * MB}, busy: { ms, since: null } });
-const work = async (n) => { postMessage({ type: "progress", text: "Counting…", ...mem() }); await new Promise((ok) => setTimeout(ok, n)); ms += n; heap += ${10 * MB}; }; // waits on purpose (no event): the time Python takes to count
-const first = new URL(location.href).searchParams.get("study");
-if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first], ...mem() });
+let heap = ${60 * MB};
+const mem = () => ({ heap, files: ${20 * MB} });
+const work = async (n) => { await new Promise((ok) => setTimeout(ok, n)); heap += ${10 * MB}; }; // waits on purpose (no event): the time Python takes to count
+if (A.ready[STUDY]) postMessage({ type: "ready", info: A.ready[STUDY], ...mem() });
 let answered = Promise.resolve();
 onmessage = ({ data: m }) => { answered = answered.then(async () => {
-  if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id], ...mem() });
-  else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images, ...mem() }, [images.buffer]); }
-  else if (m.type === "call") { await work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held", ...mem() });
+  else if (m.type === "call") { await work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, ...mem() }); }
 }); };`;
 let stage = null; // TestStudy's stage as served; null: as committed
 const bytes = (n) => ({ type: "application/octet-stream", headers: { "cache-control": "no-store" }, body: Buffer.alloc(n) });
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + standIn(working),
+  "/web/python_worker.js": () => pythonStandIn(standIn(working)),
+  ...WORK_TOLD_WHEN_DONE,
   "/some/": (q, u) => bytes(Number(u.slice(6)) * 1024),
   "/big": () => bytes(BIG),
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
 });
 
 const browser = await launch(pw), w = world(browser, origin);

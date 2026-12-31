@@ -36,7 +36,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const OWN_PACKAGE = "acmepkg";
 const { origin, server } = await serveSite({
-  "/web/worker.js": "",
+  "/web/python_worker.js": "",
   "/web/studies.json": () => LISTED,
   "/web/vendor/wheels.json": "[]",
 });

@@ -25,6 +25,8 @@ const PARTS_OF = Object.freeze({
   runtime: ["page", "model-view-layer", "model-edit-layer", "context-menu"],
   tasks: ["ground-truth-tasks"],
   summary: ["summary-box"],
+  // the algorithm, which writes nothing of it
+  python: [],
 });
 
 /** @param {string} key */

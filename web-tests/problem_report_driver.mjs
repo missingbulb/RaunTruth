@@ -61,7 +61,7 @@ for (const [key, touch, name, version, ok] of table) {
 }
 
 // ---- the page ----
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const { origin, server } = await serveSite({ "/web/python_worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
