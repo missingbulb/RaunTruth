@@ -24,7 +24,6 @@ export function welcome({ dialog, account, avatar, tip }) {
   /** @param {string} choice */
   const choose = (choice) => write({ choice, remember: /** @type {HTMLInputElement} */ ($("#welcome-remember")).checked });
 
-  $("#welcome-failed").textContent = "Sign-in did not finish. Try again, or continue anonymously.";
   $("#welcome-offline").textContent = "You are offline. You can sign in once you are back online, from your avatar's menu at the top right.";
   const offline = () => document.documentElement.classList.contains("offline");
   // the popup stays until the sign-in answers; a window cancelled or blocked says so, to try again or go on anonymously
@@ -39,7 +38,11 @@ export function welcome({ dialog, account, avatar, tip }) {
       const remember = /** @type {HTMLInputElement} */ ($("#welcome-remember")).checked, mine = ++clicks;
       $("#welcome-failed").hidden = true;
       account.signIn(c.kind).then(() => { write({ choice: c.kind, remember }); dialog.close(); },
-        (e) => { if (mine === clicks) $("#welcome-failed").hidden = !!e.cancelled; });
+        (e) => {
+          if (mine !== clicks) return;
+          $("#welcome-failed").textContent = `Sign-in with ${c.name} did not finish. Try again, or continue anonymously.`;
+          $("#welcome-failed").hidden = !!e.cancelled;
+        });
     };
     $("#welcome-sign-ins").append(b);
   }

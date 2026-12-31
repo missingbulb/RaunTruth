@@ -233,7 +233,7 @@ nobody has decided: what the page does there is not a requirement yet.
   menu counts as a remembered choice; signing out there forgets it, and every open tab follows a
   sign-in or sign-out made in another. Closing the popup (Escape) changes nothing for this visit.
   Set by the owner on 2026-11-02 after a review: Sign in with Google keeps the popup up until Google
-  answers; a Google window cancelled or blocked leaves it up, saying sign-in did not finish, to try
+  answers; a Google window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
   again or continue anonymously. Google's script loads as the button is pressed, never on hover or
   focus. The popup deletes nothing and stops nothing the page is doing. Offline (`req/shell/offline/default`), a user
   signed in is not asked: the page opens signed in and the settings waiting for Google Drive keep

@@ -161,8 +161,8 @@ try {
     await f.page.click("#welcome-google");
     await throughGuide(f.page);
     check(await look(f.page, () => !document.querySelector("#guide-dlg").open), "Google answering closes the guide");
-    check(await look(f.page, () => /did not finish/i.test(document.querySelector("#welcome-failed")?.textContent) && !document.querySelector("#welcome-failed").hidden)
-      && await popup(f.page) && !(await signedIn(f.page)), "a cancelled Google window leaves the popup up, saying sign-in did not finish");
+    check(await look(f.page, () => /Google did not finish/.test(document.querySelector("#welcome-failed")?.textContent) && !document.querySelector("#welcome-failed").hidden)
+      && await popup(f.page) && !(await signedIn(f.page)), "a cancelled Google window leaves the popup up, saying which sign-in did not finish");
   });
   w.googleAnswers("blocked");
   await expecting(/sign-in window/, async () => {
