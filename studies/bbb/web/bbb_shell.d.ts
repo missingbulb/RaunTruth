@@ -97,6 +97,7 @@ export interface BbbPanel extends BbbState {
     count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
     open(now: TaskNow | null): void;
     steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
+    tools(key: string | null, tools?: readonly { key: string; label: string; help?: string; off?: boolean }[] | null, press?: (key: string) => void): void;
     ready(on: boolean, state?: "done" | "part" | "todo", title?: string): void;
     readonly areas: Areas & {
       map(map: { n: number; now: number | null; state(a: number): { mark: "done" | "part" | ""; title: string }; pick(a: number): void } | null): void;

@@ -59,8 +59,6 @@ export function mount(shell) {
     if (!await shell.gt.act(verdict(c.id, say))) return undefined;
     return say ? put(moveOn) : undefined;
   });
-  button("#bbb-task-skip").onclick = () => go(skip);
-  button("#bbb-task-back").onclick = () => go(back);
   button("#bbb-area-ok").onclick = () => inTurn(async () => {
     const s = w.get(), f = field(s), a = s.ui.area;
     if (a == null || !f || !await shell.gt.act(checked(f, a))) return undefined;
@@ -110,14 +108,17 @@ export function mount(shell) {
       { key: "missed", name: "Missed", said: o.checked ? "done" : "to do", done: o.checked },
     ], o.t, (t) => go((m, f, ui, study) => goAreaStep(m, f, /** @type {StepKind} */ (t), ui, study)));
     else shell.tasks.steps(null);
-    $("#bbb-task-tools").hidden = !o.inArea;
+  }, { same: w.shallow });
+  // Back and Skip at the open task's head
+  w.watch("tools", (s) => ({ key: inArea(s) ? areaKey(/** @type {number} */ (s.ui.area)) : null, back: !s.study.back?.length, skip: !walking(s) || !nextOpen(steps(s), s.ui.task) }), (t) => {
+    shell.tasks.tools(t.key, [
+      { key: "back", label: "‹ Back", help: "The one you were on before, to change your mind", off: t.back },
+      { key: "skip", label: "Skip ›", help: "The next one, leaving this one for later", off: t.skip },
+    ], (tool) => go(tool === "back" ? back : skip));
   }, { same: w.shallow });
   w.watch("buttons", (s) => ({
-    skip: !walking(s) || !nextOpen(steps(s), s.ui.task), back: !s.study.back?.length, ok: s.ui.area == null,
-    check: !inArea(s) || !s.ui.task?.startsWith("a:"),
+    ok: s.ui.area == null, check: !inArea(s) || !s.ui.task?.startsWith("a:"),
   }), (b) => {
-    button("#bbb-task-skip").disabled = b.skip;
-    button("#bbb-task-back").disabled = b.back;
     button("#bbb-area-ok").disabled = b.ok;
     $("#bbb-area-check").hidden = b.check;
   }, { same: w.shallow });
