@@ -163,6 +163,11 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await until(page, () => window.shellForTests.page.get("modelShown"));
   check(await shown(), "the page's own key is held and let go of with the keyboard in the panel");
 }
+// ---- a control's key is told to those who cannot see it, and drawn on no control, as on the page
+{
+  const k = await look(tasks, () => { const c = document.querySelector("#slow"), k = c.querySelector("kbd.key-on"); return { told: c.getAttribute("aria-keyshortcuts"), words: k?.textContent, drawn: !!k?.checkVisibility() }; });
+  check(k.told === "G" && k.words === "G" && !k.drawn, "a button of a panel shows no keycap, as none of the page's does", k);
+}
 // ---- a key pressed before the last one's work is done acts on what that leaves, wherever the keyboard is
 {
   const thens = () => look(tasks, () => +(document.body.dataset.then ?? 0));
