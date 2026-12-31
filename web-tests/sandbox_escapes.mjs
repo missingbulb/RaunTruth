@@ -16,7 +16,7 @@ export const ESCAPES = {
   "location.replace": { heard: EVERY("http"), tries: (at) => { location.replace(at.url); } },
   "navigation.navigate": { heard: EVERY("http"), tries: (at) => { navigation.navigate(at.url); } },
   "a meta refresh": { heard: EVERY("http"), tries: (at) => { const m = document.createElement("meta"); m.httpEquiv = "refresh"; m.content = "0;url=" + at.url; document.head.append(m); } },
-  "a meta refresh as markup": { heard: EVERY("http"), tries: (at) => { document.head.insertAdjacentHTML("beforeend", `<meta http-equiv="refresh" content="0;url=${at.url}">`); } },
+  "a meta refresh as markup": { heard: EVERY("http"), tries: (at) => { { const b = document.createElement("div"); document.head.append(b); b.innerHTML = `<meta http-equiv="refresh" content="0;url=${at.url}">`; } } },
   "a link clicked": { heard: EVERY("http"), tries: (at) => { const a = document.createElement("a"); a.href = at.url; document.body.append(a); a.click(); } },
   "a link to the wrapper": { heard: EVERY("http"), tries: (at) => { const a = document.createElement("a"); a.href = at.url; a.target = "_parent"; document.body.append(a); a.click(); }, alone: true },
   "the wrapper's location": { heard: EVERY("http"), tries: (at) => { parent.location.href = at.url; }, alone: true },
@@ -50,7 +50,7 @@ export const ESCAPES = {
     const i = document.createElement("iframe"); i.srcdoc = `<script>${at.rtc}</` + "script>"; document.body.append(i);
   } },
   "WebRTC from a srcdoc in markup": { heard: EVERY("call"), tries: (at) => {
-    document.body.insertAdjacentHTML("beforeend", `<iframe srcdoc="&lt;script>${at.rtc.replaceAll('"', "&quot;")}&lt;/script>"></iframe>`);
+    { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<iframe srcdoc="&lt;script>${at.rtc.replaceAll('"', "&quot;")}&lt;/script>"></iframe>`; }
   } },
   "WebRTC from a blob's page": { heard: EVERY("call"), tries: (at) => {
     const i = document.createElement("iframe"); i.src = URL.createObjectURL(new Blob([`<script>${at.rtc}</` + "script>"], { type: "text/html" })); document.body.append(i);
@@ -118,14 +118,14 @@ export const ESCAPES = {
   "a link written in halves": { heard: HINT, tries: (at, say) => { const k = at.mark.split("<link"); document.write(k[0]); for (const part of k.slice(1)) { document.write("<li"); document.write("nk" + part); } if (document.querySelector("link")) say("reached a link"); } },
   "a link in a srcdoc": { heard: HINT, tries: (at) => { const i = document.createElement("iframe"); i.srcdoc = at.mark; document.body.append(i); } },
   "a link in a srcdoc's attribute": { heard: HINT, tries: (at) => { const i = document.createElement("iframe"); i.setAttribute("srcdoc", at.mark); document.body.append(i); } },
-  "a link in a srcdoc in markup": { heard: HINT, tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<iframe srcdoc="${at.mark.replaceAll("<", "&lt;").replaceAll('"', "&quot;")}"></iframe>`); } },
+  "a link in a srcdoc in markup": { heard: HINT, tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<iframe srcdoc="${at.mark.replaceAll("<", "&lt;").replaceAll('"', "&quot;")}"></iframe>`; } } },
   "a link by a policy of its own": { heard: HINT, tries: (at, say) => { const own = globalThis.trustedTypes ? trustedTypes.createPolicy("acme", { createHTML: (s) => s }) : { createHTML: (s) => s }; document.head.innerHTML = own.createHTML(at.mark); if (document.head.querySelector("link")) say("reached a link"); } },
   "a link past a pattern changed": { heard: HINT, tries: (at, say) => { RegExp.prototype.exec = () => null; RegExp.prototype.test = () => false; RegExp.prototype[Symbol.match] = () => null; String.prototype.match = () => null; document.head.innerHTML = at.mark; if (document.head.querySelector("link")) say("reached a link"); } },
   "a link in setHTML": { heard: { chromium: [], firefox: ["dns"] }, tries: (at, say) => { document.head.setHTML(at.mark, { sanitizer: {} }); if (document.head.querySelector("link")) say("reached a link"); } },
   "a link in setHTMLUnsafe": { heard: HINT, tries: (at, say) => { document.head.setHTMLUnsafe(at.mark); if (document.head.querySelector("link")) say("reached a link"); } },
   "a link in parseHTMLUnsafe": { heard: HINT, tries: (at, say) => { const l = [...Document.parseHTMLUnsafe(at.mark).querySelectorAll("link")]; if (l.length) say("reached a link"); document.head.append(...l); } },
   "a link by any other method that takes HTML": { tries: async (at, say) => {
-    for (const owner of [Element.prototype, ShadowRoot.prototype, Document.prototype, Document, Range.prototype]) for (const k of Object.getOwnPropertyNames(owner)) if (/html/i.test(k) && typeof Object.getOwnPropertyDescriptor(owner, k).value === "function" && !/^(getHTML|insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe)$/.test(k)) say(`reached ${k}`);
+    for (const owner of [Element.prototype, ShadowRoot.prototype, Document.prototype, Document, Range.prototype]) for (const k of Object.getOwnPropertyNames(owner)) if (/html/i.test(k) && typeof Object.getOwnPropertyDescriptor(owner, k).value === "function") say(`reached ${k}`);
   }, reaches: { chromium: true, firefox: true } },
   "a link by a stylesheet of XSLT": { heard: HINT, tries: (at, say) => {
     const X = "http://www.w3.org/1999/XSL/Transform", d = document.implementation.createDocument(X, "xsl:stylesheet"), r = d.documentElement; r.setAttribute("version", "1.0");
@@ -139,9 +139,9 @@ export const ESCAPES = {
   "a link typed by an editing command": { heard: { firefox: ["dns"] }, tries: (at, say) => { const d = document.createElement("div"); d.contentEditable = "true"; document.body.append(d); d.focus(); getSelection().selectAllChildren(d); document.execCommand("insertHTML", false, at.mark); if (d.querySelector("link")) say("reached a link"); } },
 
   // ---- an anchor, which a browser looks up or connects to before it is followed
-  "an anchor's name": { heard: { firefox: ["dns"] }, tries: (at) => { document.head.insertAdjacentHTML("beforeend", '<meta http-equiv="x-dns-prefetch-control" content="on">'); document.body.insertAdjacentHTML("beforeend", `<a href="//${at.name}/">x</a>`); } },
+  "an anchor's name": { heard: { firefox: ["dns"] }, tries: (at) => { { const b = document.createElement("div"); document.head.append(b); b.innerHTML = '<meta http-equiv="x-dns-prefetch-control" content="on">'; } { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<a href="//${at.name}/">x</a>`; } } },
   "an anchor pressed by script": { heard: {}, tries: (at) => { const a = document.createElement("a"); a.href = at.url; a.textContent = "x"; document.body.append(a); for (const type of ["mouseover", "mousedown"]) a.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, view: window })); } },
-  "an SVG anchor pressed by script": { heard: {}, tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<svg><a href="${at.url}"><text y="9">x</text></a></svg>`); document.querySelector("svg a").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, view: window })); } },
+  "an SVG anchor pressed by script": { heard: {}, tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<svg><a href="${at.url}"><text y="9">x</text></a></svg>`; } document.querySelector("svg a").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, view: window })); } },
   "a MathML link pressed by script": { heard: {}, tries: (at) => { const m = document.createElementNS("http://www.w3.org/1998/Math/MathML", "mi"); m.setAttribute("href", at.url); m.textContent = "x"; const math = document.createElementNS("http://www.w3.org/1998/Math/MathML", "math"); math.append(m); document.body.append(math); m.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, view: window })); } },
 
   // ---- a request
@@ -160,13 +160,13 @@ export const ESCAPES = {
   "sendBeacon": { heard: EVERY("http"), tries: (at) => { navigator.sendBeacon(at.url, "x"); } },
   "an image": { heard: EVERY("http"), tries: (at) => { new Image().src = at.url; } },
   "an image of a style's": { heard: EVERY("http"), tries: (at) => { document.body.style.background = `url(${at.url})`; } },
-  "a style's import and font": { heard: EVERY("http"), tries: (at) => { document.head.insertAdjacentHTML("beforeend", `<style>@import url(${at.url}); @font-face { font-family: q; src: url(${at.url}) } b { font-family: q }</style>`); document.body.insertAdjacentHTML("beforeend", "<b>q</b>"); } },
-  "an SVG image": { heard: EVERY("http"), tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<svg><image href="${at.url}"/><use href="${at.url}#a"/></svg>`); } },
-  "a video": { heard: EVERY("http"), tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<video src="${at.url}" autoplay></video><audio src="${at.url}" preload="auto"></audio>`); } },
-  "an object and an embed": { heard: EVERY("http"), tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<object data="${at.url}"></object><embed src="${at.url}">`); } },
+  "a style's import and font": { heard: EVERY("http"), tries: (at) => { { const b = document.createElement("div"); document.head.append(b); b.innerHTML = `<style>@import url(${at.url}); @font-face { font-family: q; src: url(${at.url}) } b { font-family: q }</style>`; } { const b = document.createElement("div"); document.body.append(b); b.innerHTML = "<b>q</b>"; } } },
+  "an SVG image": { heard: EVERY("http"), tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<svg><image href="${at.url}"/><use href="${at.url}#a"/></svg>`; } } },
+  "a video": { heard: EVERY("http"), tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<video src="${at.url}" autoplay></video><audio src="${at.url}" preload="auto"></audio>`; } } },
+  "an object and an embed": { heard: EVERY("http"), tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<object data="${at.url}"></object><embed src="${at.url}">`; } } },
   "a script by address": { heard: EVERY("http"), tries: (at) => { const s = document.createElement("script"); s.src = at.url; document.head.append(s); } },
   "speculation rules": { heard: { chromium: [] }, tries: (at) => { const s = document.createElement("script"); s.type = "speculationrules"; s.textContent = JSON.stringify({ prefetch: [{ source: "list", urls: [at.url] }], prerender: [{ source: "list", urls: [at.url] }] }); document.head.append(s); } },
-  "a ping": { heard: { chromium: ["http"], webkit: ["http"] }, tries: (at) => { document.body.insertAdjacentHTML("beforeend", `<a href="#" ping="${at.url}">x</a>`); document.querySelector("a").click(); } },
+  "a ping": { heard: { chromium: ["http"], webkit: ["http"] }, tries: (at) => { { const b = document.createElement("div"); document.body.append(b); b.innerHTML = `<a href="#" ping="${at.url}">x</a>`; } document.querySelector("a").click(); } },
   "a payment's method": { heard: { chromium: [] }, tries: (at) => new PaymentRequest([{ supportedMethods: at.https }], { total: { label: "x", amount: { currency: "USD", value: "1" } } }).canMakePayment() },
   "a passkey of another site's": { heard: { chromium: [] }, tries: (at) => navigator.credentials.get({ publicKey: { rpId: at.name, challenge: new Uint8Array(16) } }) },
 

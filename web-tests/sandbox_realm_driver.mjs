@@ -7,9 +7,12 @@
 // sandbox yet; each study is a module's text handed over in place of a file of the site's. Its deadlines pass by the
 // device's clock, which a study's worker does not follow. The study says what it finds as an error of its own, which
 // the realm tells.
+import fs from "node:fs";
 import { act, check, look, newTab, testWorld, timePasses, until } from "./world.mjs";
 
-const w = await testWorld({ serves: { "/realm": { type: "text/html", body: "<!doctype html><meta charset=utf-8><title>realm</title><body><button>press</button>" } } });
+// the page's own frame for a study, as its HTML holds it
+const FRAME = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8").match(/<template id="study-frame">[^]*?<\/template>/)[0];
+const w = await testWorld({ serves: { "/realm": { type: "text/html", body: `<!doctype html><meta charset=utf-8><title>realm</title><body><button>press</button>${FRAME}` } } });
 const page = await w.device().dated().opensTabs().visits("/realm", { until: "none" });
 await look(page, async () => {
   const { studyFiles, studyRealm } = await import("/web/sandbox/realm.js"), files = await studyFiles("/web/sandbox/inside/link.js");
@@ -117,7 +120,7 @@ check(await act(page, async () => {
 const opened = await newTab(page, () => act(page, () => { window.open("/realm"); }));
 check(await look(opened, async () => {
   const { studyRealm } = await import("/web/sandbox/realm.js"), had = !!window.opener;
-  studyRealm({ files: { written: "" }, manifest: {}, places: {} });
+  studyRealm({ files: {}, manifest: {}, places: {} });
   return had && window.opener === null;
 }), "the window that opened the page is let go of before a study starts, which could speak to it");
 await w.end();

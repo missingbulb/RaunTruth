@@ -55,11 +55,11 @@
   const REFUSED = [[Document.prototype, ["write", "writeln", "open", "execCommand"]], [CustomElementRegistry.prototype, ["define"]],
     [DOMImplementation.prototype, ["createDocument"]], [History.prototype, ["back", "forward", "go", "pushState", "replaceState"]]];
   for (const [owner, names] of REFUSED) for (const name of names) fixed(owner, name, () => { throw new TypeError(`${name} refused`); });
-  // any method taking markup but those the policy above is asked for, a new one of a browser's too
-  const ASKED = ["insertAdjacentHTML", "setHTMLUnsafe", "parseHTMLUnsafe", "getHTML"];
+  // every method that takes markup, a new one of a browser's too: a study sets it by the property alone, which the
+  // policy above is asked for
   for (const owner of [Node.prototype, Element.prototype, DocumentFragment.prototype, ShadowRoot.prototype, Document.prototype, Range.prototype, Document])
     for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(owner)))
-      if (typeof value === "function" && /html/i.test(name) && !ASKED.includes(name)) deleteProperty(owner, name);
+      if (typeof value === "function" && /html/i.test(name)) deleteProperty(owner, name);
 
   // the document's own tags have done their work, and one kept could be made to say something else
   for (const tag of document.querySelectorAll("meta, script")) tag.remove();

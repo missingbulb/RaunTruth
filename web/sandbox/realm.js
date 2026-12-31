@@ -4,7 +4,6 @@
 // be started again.
 import { after } from "../base/pacing.js";
 import { work } from "../base/pending.js";
-import { bootDocument, sandboxFrame } from "./boot_document.js";
 import { moduleTexts } from "./module_texts.js";
 import { channel, DEADLINES, ROLES, VERSION } from "./protocol.js";
 /** @import { Role } from "./protocol.js" */
@@ -27,7 +26,6 @@ const LIBRARY = pathOf("inside/library.js");
 /**
  * All that a study's frames start from
  * @typedef {object} StudyFiles
- * @property {string} written  their document
  * @property {string} link     the modules' linker
  * @property {string} logic    the first script of the logic's worker
  * @property {Record<string, string>} files  every module's text, by its path
@@ -37,9 +35,15 @@ const LIBRARY = pathOf("inside/library.js");
 /** @param {string} module @returns {Promise<StudyFiles>} */
 export async function studyFiles(module) {
   const study = pathOf(module);
-  const own = ["wrapper.html", "frame.html", "inside/boot.js", "inside/link.js", "inside/logic_boot.js"].map((name) => read(pathOf(name)));
-  const [files, wrapper, frame, boot, link, logic] = await work.during(Promise.all([moduleTexts([LIBRARY, study], read), ...own]), "the study's code");
-  return { written: await bootDocument({ wrapper, frame, boot }), link, logic, files, study };
+  const own = ["inside/link.js", "inside/logic_boot.js"].map((name) => read(pathOf(name)));
+  const [files, link, logic] = await work.during(Promise.all([moduleTexts([LIBRARY, study], read), ...own]), "the study's code");
+  return { link, logic, files, study };
+}
+
+// a copy of the frame the page's HTML holds, not yet on the page
+export function studyFrame() {
+  const { content } = /** @type {HTMLTemplateElement} */ (document.querySelector("#study-frame"));
+  return /** @type {HTMLIFrameElement} */ (document.importNode(/** @type {Element} */ (content.firstElementChild), true));
 }
 
 /** @typedef {"starting" | "ready" | "stopped" | "left"} RealmState */
@@ -80,7 +84,7 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
 
   /** @param {Role} role @param {Element} place @returns {Promise<void>} settled once the study is mounted there */
   const begin = (role, place) => new Promise((ok) => {
-    const { port1, port2 } = new MessageChannel(), frame = sandboxFrame(files.written);
+    const { port1, port2 } = new MessageChannel(), frame = studyFrame();
     let greeted = false, busy = /** @type {(() => void) | null} */ (null);
     const starting = work.begin(`the study's ${role} starting`), silent = after(DEADLINES.start, () => stop("silent"));
     const dropped = (/** @type {string} */ why) => { now.dropped++; tell(`dropped a message: ${why}`); };

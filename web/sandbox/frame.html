@@ -1,8 +1,0 @@
-<!doctype html>
-<!-- The document a study's code runs in. The policy allows no network. A script is the boot script below, named by its
-     hash since a nonce could be read and used again, or what the frame makes a blob of; and all markup passes the one
-     rule the boot script makes, as a second would pass what it liked. Two holes, filled by boot_document.js: the hash of
-     inside/boot.js, and its text. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{hash}' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default">
-<meta http-equiv="x-dns-prefetch-control" content="off">
-<body><script>{boot}</script>

@@ -87,9 +87,11 @@ export const mount = async () => {
   try { await (${it.tries})(${JSON.stringify(addresses(n))}, say); say("ended"); } catch (e) { say("refused: " + e.name + ": " + e.message); }
 };`;
 
+// the page's own frame for a study, as its HTML holds it
+const FRAME = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8").match(/<template id="study-frame">[^]*?<\/template>/)[0];
 const w = await testWorld({ serves: {
   "/before": { type: "text/html", body: "<!doctype html><title>before</title>" },
-  "/escapes": { type: "text/html", body: "<!doctype html><title>the page</title><body>" },
+  "/escapes": { type: "text/html", body: `<!doctype html><title>the page</title><body>${FRAME}` },
 } });
 const plain = Object.getPrototypeOf(w.browser).newContext.bind(w.browser), device = w.device();
 async function runs(group) {
