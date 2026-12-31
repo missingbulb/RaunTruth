@@ -3,8 +3,10 @@
 /** @import { Mesh, Point3 } from "./tube.js" */
 
 /**
- * An element: a mesh, or `lines`, points taken two by two, or `points`; its colour as "#rrggbb", and how opaque it is.
- * @typedef {{ id: string, colour: string, opacity?: number } & (Mesh | { lines: readonly Point3[] } | { points: readonly Point3[] })} Element3d
+ * An element: a mesh, or `lines`, points taken two by two, or `points`; its colour as "#rrggbb", how opaque it is, and
+ * a text the page writes beside it. `colours`, one for each point or vertex, take the place of the colour; `size` is how
+ * wide a point is drawn, in screen pixels; and `pick: false` has a click pass through it.
+ * @typedef {{ id: string, colour: string, colours?: readonly string[], opacity?: number, label?: string, size?: number, pick?: false } & (Mesh | { lines: readonly Point3[] } | { points: readonly Point3[] })} Element3d
  */
 
 const POINTS = 0, LINES = 1, TRIANGLES = 4;
@@ -54,18 +56,20 @@ export function glb(elements) {
     looks.set(key, made);
     return made;
   };
+  /** @param {readonly string[]} of */
+  const tints = (of) => vectors(new Float32Array(of.flatMap((c) => linear(c, 1).slice(0, 3))));
   const meshes = elements.map((e) => {
-    const look = material(e.colour, e.opacity ?? 1);
+    const look = material(e.colours ? "#ffffff" : e.colour, e.opacity ?? 1);
     if ("positions" in e) {
       const POSITION = vectors(e.positions, true), NORMAL = vectors(e.normals);
       const indices = kept(e.indices, INDICES, { componentType: e.indices instanceof Uint32Array ? INT : SHORT, count: e.indices.length, type: "SCALAR" });
-      return { primitives: [{ mode: TRIANGLES, attributes: { POSITION, NORMAL }, indices, material: look }] };
+      return { primitives: [{ mode: TRIANGLES, attributes: { POSITION, NORMAL, ...(e.colours && { COLOR_0: tints(e.colours) }) }, indices, material: look }] };
     }
     const [mode, places] = "lines" in e ? [LINES, e.lines] : [POINTS, e.points];
-    return { primitives: [{ mode, attributes: { POSITION: vectors(new Float32Array(places.flat()), true) }, material: look }] };
+    return { primitives: [{ mode, attributes: { POSITION: vectors(new Float32Array(places.flat()), true), ...(e.colours && { COLOR_0: tints(e.colours) }) }, material: look }] };
   });
   const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: elements.map((_, k) => k) }],
-    nodes: elements.map((e, k) => ({ name: e.id, mesh: k })), meshes, materials, accessors, bufferViews, buffers: [{ byteLength: length }] }));
+    nodes: elements.map(({ id, label, size, pick }, k) => ({ name: id, mesh: k, ...((label || size || pick === false) && { extras: { ...(label && { label }), ...(size && { size }), ...(pick === false && { pick }) } }) })), meshes, materials, accessors, bufferViews, buffers: [{ byteLength: length }] }));
   const bin = HEADER + CHUNK_HEADER + whole(json.length), file = new ArrayBuffer(bin + CHUNK_HEADER + length), bytes = new Uint8Array(file), view = new DataView(file);
   /** @param {number} at @param {readonly number[]} values */
   const words = (at, values) => values.forEach((v, k) => view.setUint32(at + 4 * k, v, true));
