@@ -4411,16 +4411,18 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/layers` A study's page code sits in three layers, model, parts and services, and an import may cross them one way only.
   <details>
 
-  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure
-  code, the actions, their `run` and what is computed from a model, importing only `model/` and touching no page,
-  timer or network; each part's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/`
-  holds what reaches an engine, a worker or the network, imports only itself and `model/`, and is started by the
-  page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
-  holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
-  logged action, never to draw. A crossing kept while a study is brought over is listed in
-  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. The
-  `adding-a-study` skill's page layers (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`)
-  picture it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure code,
+  the actions, their `run` and what is computed from a model, importing only `model/` and touching no page, timer or
+  network; each part's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/` holds what
+  reaches an engine, a worker or the network, imports only itself and `model/`, and is started by the page module
+  alone; the page module may import all three, a part only to list it in `parts`. Any other folder holds data and no
+  script. A study's logic, `web/logic.js`, runs in the sandbox (`req/shell/study/sandbox/state`): it imports
+  `model/` and `services/`, touches no page, and may listen to the log. On the page, only the page module listens to
+  the log (`gt.on`), and only to start work on a logged action, never to draw. A crossing kept while a study is
+  brought over is listed in `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only
+  shrinks. The `adding-a-study` skill's page layers
+  (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`) picture it. Test: the
+  `study-layers-apart` check (`req/checks/study-layers`).
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -4433,10 +4435,12 @@ nobody has decided: what the page does there is not a requirement yet.
   history keeps it in `web/development_history.json` (`req/setup/algorithm/history`), one more place the layout file
   fixes.
 
-  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
-  icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
-  it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
-  and its ground truth's pure actions in `web/model/gt_actions.js`. The places are one file's,
+  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name;
+  its icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`, and its logic, where
+  its `study.json` says `"logic": true`, `web/logic.js`; a study that runs Python keeps it in `algorithm/`, its list
+  of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`, and its ground truth's
+  pure actions in `web/model/gt_actions.js`.
+  The places are one file's,
   `web/storage/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
   `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>
@@ -4826,7 +4830,10 @@ nobody has decided: what the page does there is not a requirement yet.
   other way: a panel, a menu item or a gesture sends an action. A model's
   progress, in Study Setup too, is its tasks done out of all its tasks (owner, 2026-12-30).
   Tentative: an action the study fails to run, or answers with what is no model, is not logged and the model stays as
-  it was; a whole log is replayed in one exchange, the answer naming the actions skipped.
+  it was; a whole log is replayed in one exchange, the answer naming the actions skipped. An undo, a redo or a jump in
+  Edit History is one exchange too. Changes asked for while one is under way are made in their turn. An action is kept as
+  who acted and when, which the shell says and the study is not told. Test: `web-tests/test_sandboxed_state_js.py`,
+  `web-tests/test_sandboxed_state_page.py`.
   </details>
 
 - `req/shell/study/sandbox/image-browser` A study's own way to find an image is handed the list of images and answers
@@ -4903,6 +4910,27 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/ground-truth/selection`).
   </details>
 
+- `req/shell/study/sandbox/state` Each part of a study in the sandbox is sent what it watches of the page's state, only
+  what changed of it, and writes only what is its own.
+  <details>
+
+  From the owner's decisions of 2026-12-30 (missingbulb/RaunTruth#1879): the shell holds the model, its log and the view
+  state (`req/shell/study/watched`), and all that passes is messages. The study's logic runs in a worker, which has no
+  page.
+  Tentative, how it is done:
+  - A study names what each of its parts watches: the model, a key of the view state, a value of the page's. A part is
+    sent those keys alone, once an event, and of them the ones whose value changed. A model is sent once, then only as
+    what changed of it, so a hover sends no model.
+  - An image is told of by its name, size and scale, never where it is kept.
+  - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's
+    key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
+    is a model.
+  - A study's logic is `web/logic.js`, where its `study.json` says it has one (`req/shell/study/layout`); until the
+    study's panels and drawings are in the sandbox too, its page module and parts go on drawing on the page.
+
+  Test: `web-tests/test_sandboxed_state_js.py`, `web-tests/test_sandboxed_state_page.py`.
+  </details>
+
 - `req/shell/study/sandbox/unanswering` A study that fails or does not answer costs the user its own part of the page
   and nothing more.
   <details>
@@ -4910,7 +4938,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30: the status line says "This study stopped answering." beside a button "Restart
   study", shown only when it happens.
   Tentative, the rest of it (missingbulb/RaunTruth#1879 asks for the sandbox and does not say):
-  - An error in a study's code is written to the page's log as that study's, and the page goes on.
+  - An error in a study's code is written to the page's log, and so to a problem report, as "The study's code failed:"
+    and the kind of error, never its text, which could hold a file's name; a message the page took no notice of, as
+    "Ignored a message from the study:" and why (the words approved by the owner on 2026-12-31). The page goes on.
   - A study asked something has 2 seconds to answer; a run of the algorithm has no limit and can be stopped. Past the
     limit the shell stops waiting, says so on the status line and offers to start the study again; a late answer is
     dropped.

@@ -30,3 +30,7 @@
 - **Reason:** the check moved into every rest, the shell's own code held to it too.
 - **Actor:** @missingbulb (owner) asked for #1781.
 - **Landed:** #1787
+
+## 2026-12-31 · reworded · the page layers tell of a study's logic in the sandbox (#1879)
+- **Reason:** a study's logic now runs in the sandbox, where an action answers with a promise and a
+  part sees only what it watches.

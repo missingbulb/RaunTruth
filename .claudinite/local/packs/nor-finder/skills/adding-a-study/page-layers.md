@@ -29,17 +29,20 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
 ```
 
 1. **The model changes in one way only**: a part calls `gt.act(action)`; the model layer's `run` returns a new
-   model; the shell's log keeps it. Nothing ever edits a model in place.
+   model; the shell's log keeps it. Nothing ever edits a model in place. In a study with a `web/logic.js`, `run` runs in
+   the sandbox, so `gt.act` answers with a promise: await it before reading what it made.
 2. **What is on screen but not in the model** (selected, hover, task step, area, a drag's preview, and the keys a
-   study declares) lives in the shell's watched state, written with `watched.set({...})`.
+   study declares) lives in the shell's watched state, written with `watched.set({...})`. Who may write each key is one
+   table, `web/study/view_writers.js`; a write from the sandbox is seen once the page took it, never at once.
 3. **A control learns of a change by watching**: it names what it shows (`select`) and how to show it (`draw`). The
-   shell calls `draw` once, at the end of the event, and only if what was selected really changed.
+   shell calls `draw` once, at the end of the event, and only if what was selected really changed. In the sandbox a
+   part sees only the keys its module's `watches` lists; reading another throws.
 4. **Parts do not call each other and do not share variables.** A part imports only its own folder and `model/`.
    `shared` is frozen: constants only.
 5. **`model/` imports only `model/`** and touches no page, timer or network. That is what lets it be tested and
    timed without a browser.
-6. **`services/` is started by the page module only**, which is also the only study file that may listen to the
-   log directly (`gt.on`).
+6. **`services/` is started by the page module or the logic only**, the only study files that may listen to the log
+   directly (`gt.on`).
 7. **A drag shows a preview**: only the dragged item and its layer follow the pointer; the Summary and the task
    counts change on drop.
 8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
@@ -76,6 +79,7 @@ with no model does nothing.
 | it is | it goes in | it may import |
 |---|---|---|
 | the study's lifecycle: opening, running its algorithm, results; `viewState`; the only `gt.on` | `web/<id>.js` | everything below |
+| the study's logic in the sandbox: `truth`, `viewState`, `watches`, what a run of its algorithm starts with and answers; `gt.on` too | `web/logic.js`, with `"logic": true` in `study.json` | `model/`, `web/services/` |
 | a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `image-browser`) | its own folder, `model/` |
 | actions, `run`, what is computed from a model | `web/model/` (`gt_actions.js` among it) | `model/` |
 | an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
