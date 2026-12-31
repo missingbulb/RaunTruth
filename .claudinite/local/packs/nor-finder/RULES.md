@@ -148,6 +148,12 @@ every repo gets it.
   focus, several seeds, each bug fixed test-first, each owner's call asked with its screenshots.
   (exploring-the-ui)
 
+## The owner's ideas
+
+- **Reporting on work the owner opened with an idea of their own** - say for each idea whether it
+  was built, and keep one left out, for whatever reason, among the open items with that reason until
+  they drop it; work done beside it never stands in for it. (owner-idea-accounted)
+
 ## Telling of a test run
 
 - **Telling the owner how a test run went** - account for every test in one line, never only those

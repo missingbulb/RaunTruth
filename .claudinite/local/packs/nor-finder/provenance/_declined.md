@@ -47,3 +47,12 @@
   round it. Four builds started together on 2026-12-30 all passed, so it is not reproduced.
 - **Actor:** claudinite/growth-extract (#1858).
 - **Model:** claude-opus-5-6
+
+## 2026-12-31 · declined · again, a rule or guard against two page-test runs at once, now reproduced
+- **Source:** the captured sessions of 2026-12-30, by hash: 61f2db7e174dfcfe, 00c70d4af6d5c493,
+  b71c1e3e0fe17153; and four builds started together in a scratch clone, three rounds.
+- **Reason:** no longer unreproduced: in one round two of the four builds died on a file another had
+  just removed from dev/build/site. The verdict stands: a lock in dev/tools/build/build.py removes
+  the case, outside this run's write scope, and a rule would only teach going round it.
+- **Actor:** claudinite/growth-extract (#1898).
+- **Model:** claude-opus-5-6
