@@ -37,6 +37,7 @@
 .claudinite/local/packs/nor-finder/tests/test_typed_glyph_control.py: process
 .claudinite/local/packs/nor-finder/tests/test_watch_keys_in_one_call.py: process
 .claudinite/local/packs/nor-finder/tests/test_world_set_up.py: process
+dev/tools/live-site/test_drawn_image.py: process
 dev/tools/live-site/test_google_writes.py: process
 dev/tools/live-site/test_released.py: process
 dev/tools/test-image/test_failures_as_they_come.py: process
