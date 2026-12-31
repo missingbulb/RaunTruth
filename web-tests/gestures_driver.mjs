@@ -194,6 +194,9 @@ const spot = bareAt, at = async (dx = 0, dy = 0) => screen(spot[0] + dx, spot[1]
   const said = await heard(), menu = () => look(page, () => !$("#point-menu").hidden);
   await check(said.at(-1).what === "end" && said.at(-1).id === one && said.at(-1).over === two && !await menu(), "a right drag from one mark to another tells both, and opens no menu", said.at(-1));
   await takes({ on: ["marks"], shape: "drag", right: true, aims: ["marks"] });
+  await press(from); await moves(from, [from[0] + 20, from[1]]); await page.mouse.up(); await idle(page);
+  await check(!(await heard()).length, "the left button's drag of it is none of the right one's", await heard());
+  await page.keyboard.press("Control+z"); await idle(page);
   await press(from, { button: "right" }); await page.mouse.up({ button: "right" }); await idle(page);
   await check(!(await heard()).length && await until(page, () => !$("#point-menu").hidden), "let go in place it is the menu's");
   await page.keyboard.press("Escape"); await idle(page);

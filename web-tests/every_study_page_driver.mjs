@@ -14,7 +14,8 @@
 // the page from where the page loaded it, gives the file and the work a gesture leaves, and the shell's watched state
 // keeps and restores the walk's place. A part is seen drawn by a screenshot of its box with its markings on and off.
 // Undo, redo and the walk's answers are pressed inside the page, no frame waited for between them (studys, below),
-// where a gesture is a person's own click or key. A leak is read from the browser's own counts of nodes and listeners
+// where a gesture is a person's own click or key; those of a tasks' panel in a frame of its own are pressed in that frame, each let
+// come to rest, the study answering by message. A leak is read from the browser's own counts of nodes and listeners
 // over CDP (page_counts, detached_nodes). What the study's states.json names stands in for what its page reaches off
 // the site. The rest opens and acts through the world.
 import fs from "node:fs";
@@ -22,7 +23,7 @@ import path from "node:path";
 import { standIn, fromScratch, startAgain, idle, frames, unsettled } from "./world.mjs";
 import { SOFTWARE_3D } from "./engine.mjs";
 import { look } from "./explore/page_look.mjs";
-import { panels } from "./page_panel.mjs";
+import { panel, panels } from "./page_panel.mjs";
 import { cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 import { detached, grown } from "./instruments/detached_nodes.mjs";
 import { studyDir } from "./repo_file.mjs";
@@ -32,6 +33,7 @@ const { open, check, done } = await standIn({ answers, studies, rootDir });
 const dir = studyDir(path.join(import.meta.dirname, ".."), study);
 // what the study's states.json says stands in for what its page reaches off the site
 const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
 const stood = own ? await import(path.join(dir, own)) : {};
 // a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
 const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor / 2, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: 2 } } });
@@ -52,29 +54,66 @@ const edit = async () => {
       && !c.ids.includes("gt-submit") && !tried.has(c.key + c.text));
     if (!next) return null;
     tried.add(next.key + next.text);
-    await page.click(next.key);
+    await (next.in ? panel(page, next.in) : page).click(next.key);
     if (await can("undo")) return next.text;
   }
   return null;
 };
-// The page's own helpers, studys. What the page draws of its state it draws in the microtasks after an action
-// (req/shell/study/watched), so none of them waits for a frame, which a 3D view with no GPU takes a quarter of a second
-// over. turn takes every edit back, or makes it again, by the button; read is what a gesture leaves: the file the model
-// would be saved as with the work on it, the panels' words and the walk's place, which keep keeps (a study's own state
-// may hold what does not cross to the driver) and home goes back to
-const helped = () => page.evaluate(async (id) => {
-  const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/model/gt_actions.js`));
-  const G = await import(at), W = shellForTests.watched, button = (what) => document.querySelector(`#gt-${what}`);
-  const sorted = (v) => v instanceof Map ? sorted(Object.fromEntries(v)) : v instanceof Set ? [...v].map(sorted) : Array.isArray(v) ? v.map(sorted)
-    : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
-  const microtasks = async () => { for (let k = 0; k < 5; k++) await null; };
-  // a tile sliding open covers its own buttons until the motion ends, which no frame passes here to end
-  const drawn = async () => {
-    await microtasks();
-    const moving = document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
-    for (const a of moving) a.finish();
-    if (moving.length) await microtasks();
-  };
+// What is done with the task's buttons, over what finds, presses and reads them where they are (T): in the page itself for a study
+// whose tasks are there, from here for one whose panel is a frame. turn takes every edit back, or makes it again, by the button
+const composed = (T) => ({
+  async turn(what) {
+    for (let left = 500; await T.can(what); left--) {
+      if (!left) throw new Error(`${what} never comes to its end`);
+      await T.click(`#gt-${what}`);
+    }
+    return T.read();
+  },
+  // an edit just made, taken back and made again, the page then back where the run left it; none made, back there
+  async back() {
+    const once = await T.read();
+    if (!once.did) { await T.home(); return { once }; }
+    const back = await T.turn("undo"), again = await T.turn("redo");
+    await T.home();
+    return { once, back, again };
+  },
+  async undone() { const back = await T.turn("undo"); await T.home(); return back; },
+  // the walk answered to its end by the buttons of each step's task. An answer changes the file and brings the ground
+  // truth nearer to whole or moves the walk on; what changes the file and does neither is a tool, taken back. wrong:
+  // what does not hold on the way, [what, what was seen]
+  async walk() {
+    const left = new Set(), answered = [], wrong = [], STEPS = 150;
+    const press = async (key) => { await T.click(key); return T.read(); };
+    const saves = (now) => { if (now.save !== (now.final ? "done" : now.save === "part" ? "part" : "todo")) wrong.push([`Save says how finished the ground truth is, at ${now.at}`, { save: now.save, final: now.final }]); };
+    let now = await T.read();
+    saves(now);
+    for (let n = 0; !now.final; n++) {
+      if (n > STEPS) { wrong.push([`the walk ends within ${STEPS} steps`, now.at]); break; }
+      await T.keep();
+      let took = null, on = null;
+      // what answered a step before is tried first
+      for (const { key, text, pressed } of (await T.buttons()).sort((a, b) => answered.lastIndexOf(b.key) - answered.lastIndexOf(a.key))) {
+        // a verdict already given is taken back by its own button; one a try before left gone or off is not pressed
+        if (left.has(now.at + key) || pressed || !await T.at(key)) continue;
+        const then = await press(key);
+        if (then.progress < now.progress) wrong.push([`${text} at ${now.at} takes the ground truth no further from whole`, [now.progress, then.progress]]);
+        if (then.file !== now.file && (then.progress > now.progress || then.at !== now.at)) { took = then; answered.push(key); break; }
+        if (then.file === now.file && then.at !== now.at) on = key;
+        while ((await T.read()).file !== now.file && await T.can("undo")) await press("#gt-undo");
+        await T.home();
+      }
+      // no answer here: the last control that moves the walk, each once from each step
+      if (!took && on) { left.add(now.at + on); took = await press(on); }
+      if (!took) { wrong.push(["a control of each step's task answers it or leaves it", now.at]); break; }
+      now = took;
+      saves(now);
+    }
+    return { answered: answered.length, wrong };
+  },
+});
+// The buttons of the task on show a person could press, in the document they are in, but, among the page's own, its undo, redo
+// and Save; and one pressed there. finished ends the motions that end, a tile sliding open covering its own buttons until then
+const finding = () => {
   // where a control takes a person's press, its middle: null for one gone, off, or with something else over it
   const middle = (el) => {
     if (!el?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.disabled || el.getAttribute("aria-disabled") === "true") return null;
@@ -82,86 +121,94 @@ const helped = () => page.evaluate(async (id) => {
     return hit && (hit === el || el.contains(hit)) ? at : null;
   };
   // a selector that finds el again: from the nearest ancestor with an id, down by position
-  const keyOf = (el) => el.id ? `#${CSS.escape(el.id)}` : `${keyOf(el.parentElement)} > :nth-child(${[...el.parentElement.children].indexOf(el) + 1})`;
-  let place = null;
-  const T = window.studys = {
+  const keyOf = (el) => el.id ? `#${CSS.escape(el.id)}` : el === document.body ? "body" : `${keyOf(el.parentElement)} > :nth-child(${[...el.parentElement.children].indexOf(el) + 1})`;
+  return {
     at: (sel) => middle(document.querySelector(sel)),
-    // the buttons of the task on show a person could press, its undo, redo and Save aside
-    buttons: () => [...document.querySelectorAll("#tasks-box button:not(#gt-submit, #gt-undo, #gt-redo)")].filter(middle)
+    buttons: () => [...document.querySelectorAll(document.querySelector("#tasks-box") ? "#tasks-box button:not(#gt-submit, #gt-undo, #gt-redo)" : "button")].filter(middle)
       .map((el) => ({ key: keyOf(el), text: (el.getAttribute("aria-label") || el.innerText || el.title).replace(/\s+/g, " ").trim(), pressed: el.getAttribute("aria-pressed") === "true" })),
-    can: (what) => !button(what).disabled,
-    async turn(what) {
-      for (let left = 500; T.can(what); left--) {
-        if (!left) throw new Error(`${what} never comes to its end`);
-        button(what).click(); await drawn();
-      }
-      return T.read();
-    },
-    keep() { const s = W.get(); place = { task: s.ui.task, selected: s.ui.selected, area: s.ui.area, ...s.study }; },
-    async home() { W.set(place); await drawn(); },
-    read() {
-      const m = W.get().model;
-      return { file: JSON.stringify(sorted({ doc: G.document(m), work: G.work(m) })), at: JSON.stringify(shellForTests.tasks.current()), did: T.can("undo"),
-        summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m), save: button("submit").dataset.state,
-        undone: [...document.querySelectorAll('#gt-tasks > li[data-task]:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
-    },
-    // an edit just made, taken back and made again, the page then back where the run left it; none made, back there
-    async back() {
-      const once = T.read();
-      if (!once.did) { await T.home(); return { once }; }
-      const back = await T.turn("undo"), again = await T.turn("redo");
-      await T.home();
-      return { once, back, again };
-    },
-    // the walk answered to its end by the buttons of each step's task. An answer changes the file and brings the ground
-    // truth nearer to whole or moves the walk on; what changes the file and does neither is a tool, taken back. wrong:
-    // what does not hold on the way, [what, what was seen]
-    async walk() {
-      const left = new Set(), answered = [], wrong = [], STEPS = 150;
-      const press = async (key) => { document.querySelector(key).click(); await drawn(); return T.read(); };
-      const saves = (now) => { if (now.save !== (now.final ? "done" : now.save === "part" ? "part" : "todo")) wrong.push([`Save says how finished the ground truth is, at ${now.at}`, { save: now.save, final: now.final }]); };
-      let now = T.read();
-      saves(now);
-      for (let n = 0; !now.final; n++) {
-        if (n > STEPS) { wrong.push([`the walk ends within ${STEPS} steps`, now.at]); break; }
-        T.keep();
-        let took = null, on = null;
-        // what answered a step before is tried first
-        for (const { key, text, pressed } of T.buttons().sort((a, b) => answered.lastIndexOf(b.key) - answered.lastIndexOf(a.key))) {
-          // a verdict already given is taken back by its own button; one a try before left gone or off is not pressed
-          if (left.has(now.at + key) || pressed || !T.at(key)) continue;
-          const then = await press(key);
-          if (then.progress < now.progress) wrong.push([`${text} at ${now.at} takes the ground truth no further from whole`, [now.progress, then.progress]]);
-          if (then.file !== now.file && (then.progress > now.progress || then.at !== now.at)) { took = then; answered.push(key); break; }
-          if (then.file === now.file && then.at !== now.at) on = key;
-          while (T.read().file !== now.file && T.can("undo")) await press("#gt-undo");
-          await T.home();
-        }
-        // no answer here: the last control that moves the walk, each once from each step
-        if (!took && on) { left.add(now.at + on); took = await press(on); }
-        if (!took) { wrong.push(["a control of each step's task answers it or leaves it", now.at]); break; }
-        now = took;
-        saves(now);
-      }
-      return { answered: answered.length, wrong };
-    },
-    async undone() { const back = await T.turn("undo"); await T.home(); return back; },
+    // a control as an action names it: whether a person could press it, and which of these keys finds the same
+    known: (sel, keys) => { const e = document.querySelector(sel); return { on: !!e?.checkVisibility() && !e.disabled, tried: keys.find((k) => document.querySelector(k) === e) ?? null }; },
+    finished: () => { const moving = document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)); for (const a of moving) a.finish(); return moving.length; },
   };
-  T.keep();
-}, study);
-const turn = (what) => page.evaluate((what) => window.studys.turn(what), what);
-const buttons = () => page.evaluate(() => window.studys.buttons());
+};
+// The page's own helpers, studys. What the page draws of its state it draws in the microtasks after an action
+// (req/shell/study/watched), so none of them waits for a frame, which a 3D view with no GPU takes a quarter of a second
+// over. read is what a gesture leaves: the file the model would be saved as with the work on it, the panels' words and the
+// walk's place, which keep keeps (a study's own state may hold what does not cross to the driver) and home goes back to
+const helped = async () => {
+  await page.evaluate(`window.studys = (${finding})(); Object.assign(studys, (${composed})(studys)); 0`);
+  await page.evaluate(async (id) => {
+    const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/model/gt_actions.js`));
+    const G = await import(at), W = shellForTests.watched, button = (what) => document.querySelector(`#gt-${what}`);
+    const sorted = (v) => v instanceof Map ? sorted(Object.fromEntries(v)) : v instanceof Set ? [...v].map(sorted) : Array.isArray(v) ? v.map(sorted)
+      : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
+    let place = null;
+    const microtasks = async () => { for (let k = 0; k < 5; k++) await null; };
+    const T = Object.assign(window.studys, {
+      can: (what) => !button(what).disabled,
+      // (no frame passes here to end a motion)
+      async drawn() { await microtasks(); if (T.finished()) await microtasks(); },
+      async click(sel) { document.querySelector(sel).click(); await T.drawn(); },
+      keep() { const s = W.get(); place = { task: s.ui.task, selected: s.ui.selected, area: s.ui.area, ...s.study }; },
+      async home() { W.set(place); await T.drawn(); },
+      read() {
+        const m = W.get().model;
+        return { file: JSON.stringify(sorted({ doc: G.document(m), work: G.work(m) })), at: JSON.stringify(shellForTests.tasks.current()), did: T.can("undo"),
+          summary: document.querySelector("#summary-box").innerText.replace(/\s+/g, " "), progress: G.progress(m), final: G.final(m), save: button("submit").dataset.state,
+          undone: [...document.querySelectorAll('#gt-tasks > li[data-task]:not([data-task="submit"], .done)')].map((l) => l.innerText.trim()) };
+      },
+    });
+    T.keep();
+  }, study);
+};
+// the same of a study whose tasks are a frame's: a control there keyed by IN and its selector in the frame, its words the frames'
+const IN = "tasks panel ";
+const ofPage = (name, ...a) => page.evaluate(([name, a]) => window.studys[name](...a), [name, a]);
+function framed(tasks, summary) {
+  const inTasks = (name, ...a) => tasks.evaluate(`(${finding})().${name}(...${JSON.stringify(a)})`);
+  const own = (key) => (key.startsWith(IN) ? key.slice(IN.length) : null);
+  // a frame not on show, as in view mode, draws nothing and has no control to press
+  const shows = () => page.locator("#tasks-panel iframe").isVisible();
+  // what the page tells the panels, and they draw of it, reaches them after its own work is done
+  const drawn = async () => { await idle(page); if (!await shows()) return; await frames(tasks); await inTasks("finished"); await idle(page); };
+  const T = {
+    drawn, can: (what) => ofPage("can", what), keep: () => ofPage("keep"),
+    async at(key) {
+      if (own(key) === null) return ofPage("at", key);
+      if (!await shows()) return null;
+      const at = await inTasks("at", own(key)), r = await page.locator("#tasks-panel iframe").boundingBox();
+      return at && [r.x + at[0], r.y + at[1]];
+    },
+    buttons: async () => [...await ofPage("buttons"), ...(await shows() ? await inTasks("buttons") : []).map((b) => ({ ...b, key: IN + b.key }))],
+    async known(sel, keys) {
+      const its = await inTasks("known", sel, keys.map(own).filter((k) => k !== null));
+      return its.on || its.tried ? { on: its.on, tried: its.tried && IN + its.tried } : ofPage("known", sel, keys.filter((k) => own(k) === null));
+    },
+    async click(key) { if (own(key) === null) await ofPage("click", key); else await tasks.evaluate((k) => document.querySelector(k).click(), own(key)); await drawn(); },
+    async home() { await ofPage("home"); await drawn(); },
+    async read() { await drawn(); const now = await ofPage("read"); return { ...now, summary: now.summary + (summary ? (await summary.innerText("body")).replace(/\s+/g, " ") : "") }; },
+  };
+  return Object.assign(T, composed(T));
+}
+// how the study's tasks are reached: from here, or, all of it at once, in the page
+let S = null;
+const reached = async () => {
+  const { tasks, summary } = Object.fromEntries(await panels(page));
+  S = tasks ? framed(tasks, summary) : Object.fromEntries(["at", "buttons", "known", "can", "keep", "home", "read", "turn", "back", "undone", "walk"].map((name) => [name, (...a) => ofPage(name, ...a)]));
+};
+const turn = (what) => S.turn(what);
+const buttons = () => S.buttons();
 const menu = async (at) => {
   await page.mouse.click(...at, { button: "right" });
   return page.evaluate(() => { const m = document.querySelector("#point-menu"); return m.hidden ? [] : [...m.querySelectorAll(".item")].map((i) => ({ says: i.innerText.trim(), off: i.disabled || i.getAttribute("aria-disabled") === "true" })); });
 };
 // a control as a person finds it: one gone or off by then is not pressed
-const press = async (sel, by = page) => { const at = await page.evaluate((sel) => window.studys.at(sel), sel); if (at) await by.mouse.click(...at); };
-const read = () => page.evaluate(() => window.studys.read());
-const home = () => page.evaluate(() => window.studys.home());
+const press = async (sel, by = page) => { const at = await S.at(sel); if (at) await by.mouse.click(...at); };
+const read = () => S.read();
+const home = () => S.home();
 // the run's own leavings, before anything is done on it
 const begin = async () => {
-  await helped();
+  await helped(); await reached();
   const start = await read();
   await check(!start.did && !start.final, "a run alone leaves nothing to undo, and is no finished ground truth");
   return start;
@@ -173,8 +220,8 @@ const PART_OF = { tasks: "ground-truth-tasks", summary: "summary-box" };
 const CASES = {
   async parts() {
     await opened();
-    // the study's own page module, the one the page loaded
-    const own = await page.evaluate(async (id) => {
+    // the study's own page module, the one the page loaded; one with none draws on the image and offers its menu from its logic
+    const own = manifest.page === false ? ["model-view-layer", "context-menu"] : await page.evaluate(async (id) => {
       const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
       return Object.keys((await import(at)).parts);
     }, study);
@@ -240,13 +287,13 @@ const CASES = {
     const quick = unsettled(page), shut = async () => { await quick.keyboard.press("Escape"); await idle(page); };
     const taken = async (name, act) => {
       await act(); await shut();
-      const { once, back, again } = await page.evaluate(() => window.studys.back());
+      const { once, back, again } = await S.back();
       if ((once.file !== start.file) !== once.did) await check(false, `${name}: what changes the file can be undone, and nothing else`, { did: once.did, at: once.at });
       if (back && (back.file !== start.file || back.summary !== start.summary)) await check(false, `${name}: undone, the file and the summary are as they were`, [start.summary, back.summary]);
       if (again && (again.file !== once.file || again.summary !== once.summary)) await check(false, `${name}: redone, they are as it left them`, [once.summary, again.summary]);
       return once;
     };
-    const undone = () => page.evaluate(() => window.studys.undone());
+    const undone = () => S.undone();
     const gesture = async (name, act) => {
       const once = await taken(name, act);
       if (!once.did) return once;
@@ -278,11 +325,11 @@ const CASES = {
     await check(seen.size > 0, "and each item of the menu over the image", [...seen]);
 
     // a key does what its control does, at once or, where the key asks first, pressed again
-    const { actions } = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
+    const { actions } = manifest;
     let keys = 0;
     for (const a of actions.filter((a) => a.control)) {
       // the button of the task it presses, tried above, or null where it is not one
-      const { on, tried } = await page.evaluate(([s, keys]) => { const e = document.querySelector(s); return { on: !!e?.checkVisibility() && !e.disabled, tried: keys.find((k) => document.querySelector(k) === e) ?? null }; }, [a.control, [...left.keys()]]);
+      const { on, tried } = await S.known(a.control, [...left.keys()]);
       const byKeyboard = async () => { await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press(a.keys[0].replace(/^Ctrl\+/, "Control+")); };
       const pressed = async (name, act) => { await act(); await shut(); const once = await read(); if (once.did && (await undone()).file !== start.file) await check(false, `${name}: undone, the file is as it was`); else if (!once.did) await home(); return once; };
       let byKey = await pressed(`the key ${a.keys[0]}`, byKeyboard);
@@ -295,7 +342,7 @@ const CASES = {
     }
     await check(keys > 0, `and each key does what its control does, ${keys} of them`);
 
-    const { answered, wrong } = await page.evaluate(() => window.studys.walk());
+    const { answered, wrong } = await S.walk();
     await rest(); const whole = await read();
     for (const [what, saw] of wrong) await check(false, what, saw);
     await check(whole.final && whole.progress === 1 && !whole.undone.length, `the ${answered} answers of its walk make the ground truth whole, every task done`, { progress: whole.progress, undone: whole.undone });
@@ -335,7 +382,7 @@ const CASES = {
       "another study and back": async () => { await to("viewer"); await to(study); },
     };
     await opened(); await run();
-    await helped();
+    await helped(); await reached();
     if (!await edit()) throw new Error("no control of the task on show made an edit");
     const cdp = await cdpOf(page);
     // each on its own, one after another with nothing between: a scroll or a resize has the page let go of what an

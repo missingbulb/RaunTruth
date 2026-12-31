@@ -37,7 +37,12 @@ def test_every_study_ships_its_manifest_page_part_and_python():
     for sid in STUDIES:
         base = f'studies/{sid}'
         m = build.study_layout.read(os.path.join(ROOT, base))
-        assert f'{base}/study.json' in got and f'{base}/{m["page"]}' in got
+        assert f'{base}/study.json' in got and ('page' in m or 'logic' in m), sid
+        for key in ('page', 'logic'):
+            assert key not in m or f'{base}/{m[key]}' in got, f'{sid}: {key}'
+        for panel in m.get('panels', {}).values():
+            for f in panel.values():
+                assert f'{base}/{f}' in got, f
         for key in ('panels', 'style'):
             for f in build.web_files(os.path.join(ROOT, base), key):
                 assert f'{base}/{f}' in got, f
