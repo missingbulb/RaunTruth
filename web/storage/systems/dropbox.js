@@ -591,7 +591,7 @@ function dropboxOn(connection) {
     locate(src) { const link = linkOver(src.id); return { source: KIND, dropbox_id: src.id, ...(link ? { url: link } : {}) }; },
     file: answering("file", file), guessed: answering("guessed", guessed), head: answering("head", head), checksum: answering("checksum", checksum),
     revisions: answering("revisions", revisions), revision: answering("revision", revision), list: answering("list", list), all: answering("all", all),
-    named: answering("named", named), namedIn: answering("namedIn", namedIn), readable: answering("readable", readable), picture: (preview) => work.during(picture(preview).catch((e) => {
+    named: answering("named", named), namedIn: answering("namedIn", namedIn), readable: answering("readable", readable), picturesCall: true, picture: (preview) => work.during(picture(preview).catch((e) => {
       const o = classify(e);
       if (o.kind !== "unknown" || o.why === "failed") console.warn("a small picture was not read:", o.message);
       return null;

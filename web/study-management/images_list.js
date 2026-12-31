@@ -36,7 +36,7 @@ import { imageCards } from "../shell/image_cards.js";
  * store; its own tags and hidden tags, those its folders give, and all it carries of each kind; whether it is hidden from members, and
  * whether a model of it was asked for
  * @typedef {{ id: string, name: string, sha: string | null, folder: string, folderName: string, repeated: boolean, size: number | null, preview: "ok" | "stale" | "none",
- *   pictureKey: string, picture: () => Promise<string | null>, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined,
+ *   pictureKey: string, picture: () => Promise<string | null>, pictureCalls: boolean, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined,
  *   address: string | null, modelAddress: string | null, storeLink: string, tags: string[], inherited: GivenTag[], hidden: string[], hiddenInherited: GivenTag[],
  *   visible: string[], hiddenAll: string[], description: string, locked: boolean, hiddenFromMembers: boolean, requested: boolean }} ImageRow
  */
@@ -134,7 +134,7 @@ export function imagesList({ $, store, menus, selected, pictured, on }) {
   // what the list shows now: the images by id, the folders by id, and the ids passing, in order
   let /** @type {Map<string, ImageRow>} */ rows = new Map(), /** @type {Map<string, FolderSection>} */ folders = new Map(), /** @type {string[]} */ order = [];
 
-  // the pictures read: those of the cards in view and the AHEAD after them, more as the list scrolls (req/setup/images-models)
+  // the pictures that take a call each: those of the cards in view and the AHEAD after them, more as the list scrolls (req/setup/images-models)
   const AHEAD = 10;
   /** @param {ImageRow} row */
   const ask = (row) => {
@@ -296,7 +296,8 @@ export function imagesList({ $, store, menus, selected, pictured, on }) {
         if (JSON.stringify(marked.get(r.id)) !== JSON.stringify(look)) { marked.set(r.id, look); cards.mark(r.id, look); }
         pic(r, g.folder?.repeatHelp || "");
         // watched afresh, so a card in view already is told of again
-        inView.unobserve(card); if (!pictures.has(r.pictureKey)) inView.observe(card);
+        inView.unobserve(card);
+        if (!r.pictureCalls) ask(r); else if (!pictures.has(r.pictureKey)) inView.observe(card);
       }
       for (const [name] of CHIPS) {
         const b = /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`));

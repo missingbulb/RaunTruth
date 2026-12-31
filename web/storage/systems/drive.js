@@ -856,7 +856,7 @@ export const drive = (() => {
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
     named: answering("store read named", named), namedIn: answering("store read namedIn", namedIn), readable: answering("store read readable", readable),
     // a listing gives the picture's own address
-    picture: async (/** @type {string} */ preview) => preview,
+    picture: async (/** @type {string} */ preview) => preview, picturesCall: false,
     name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
     revisions: answering("store read revisions", revisions), revision: answering("store read revision", revision),
     listedAs: async (/** @type {string} */ id) => id, permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),

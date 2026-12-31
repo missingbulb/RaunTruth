@@ -180,6 +180,8 @@ export interface StoreSystem {
   /** the address of the small picture of a file whose listing gave this preview, which the page may show for as long as it is open; null where the store gives none now, which
    * only leaves the image without one */
   picture(preview: string): Promise<string | null>;
+  /** whether picture() asks the store, one call a picture, rather than knowing its address from the listing */
+  picturesCall: boolean;
   readable(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
   name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;

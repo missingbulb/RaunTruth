@@ -575,12 +575,11 @@ export function dataMode(ctx) {
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
   const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
-  /** @param {Previews | null} pv @param {FolderFile} f */
-  async function pictureOf(pv, f) {
+  /** @param {Previews | null} pv @param {FolderFile} f @returns {Promise<string | null>} */
+  function pictureOf(pv, f) {
     const e = pv?.entry(f.name, f.sha);
-    let src = !e && !previewedHere(f.name) && f.preview ? await remote.picture(f.preview) : null;
-    if (e) try { src = await /** @type {Previews} */ (pv).picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
-    return src || null;
+    if (e) return /** @type {Previews} */ (pv).picture(e).catch((err) => { console.warn(`${f.name}'s preview could not be read:`, err); return null; });
+    return !previewedHere(f.name) && f.preview ? remote.picture(f.preview) : Promise.resolve(null);
   }
   // an image's model as its folder lists it, {id, modified, lock, by}, or null; lock is the owner's (req/shell/extractions/lock)
   /** @param {FolderNode} n @param {FolderFile} f @returns {RowModel | null} */
@@ -623,7 +622,7 @@ export function dataMode(ctx) {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[/** @type {string} */ (first?.key)];
     const tags = own.tags || [], hidden = own.hidden_tags || [], inherited = givenTo(n.id, false, tags), hiddenInherited = givenTo(n.id, false, hidden, HIDDEN_TAGS);
     return { id: f.id, name: f.name, sha: f.sha, folder: n.id, folderName: n.name, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
-      picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
+      picture: () => pictureOf(pv, f), pictureCalls: !s.entry && remote.picturesCall, model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
       storeLink: remote.sharing.link("file", f.id), tags, inherited, hidden, hiddenInherited,
       visible: effective(tags, inheritedOf(n.id, false, "tags").map((l) => l.tags)), hiddenAll: effective(hidden, inheritedOf(n.id, false, HIDDEN_TAGS).map((l) => l.tags)),
       description: own.description || "", locked: s.model?.lock === "locked", hiddenFromMembers: !!own.hidden, requested: requestedIds.has(f.id) };
