@@ -4,7 +4,8 @@
 // and its summary document, each row passing or saying what is wrong, the root offered a share by its link where it is closed to it;
 // then the root's study file written where it has none, and an email asking for the study. What it needs of the page: the storage systems, the
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
-import { holds, rootReader, startStudy } from "../storage/study_root.js";
+import { holds, rootReader, startStudy, SETTINGS } from "../storage/study_root.js";
+import { answersAnyone } from "../storage/store_facts.js";
 import { writeToUs } from "./write_to_us.js";
 import { wordsOf } from "./sign_in_failure.js";
 import { studyStore } from "../storage/study_store.js";
@@ -27,7 +28,7 @@ const MISSING = {
   data: "Missing: add a folder named Data, holding the study's images",
   literature: "Missing: add a folder named Literature, holding the papers the study builds on",
 };
-const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document in this root folder";
+const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document in this root folder", NOT_FOUND = "Not found";
 
 // what a folder holds, counted two levels deep: {files, deeper}, deeper whether a folder lies below the second level, not looked into
 /**
@@ -67,7 +68,8 @@ export function studyRequest({ $, systems, signIn }) {
   // open}, open whether the site's key reads it (null where the store cannot say), null until one is checked; rootFailed: what the
   // root's row says went wrong, a string or nodes; checking: a check under way; asked: which check is the latest, an older one's answer
   // dropped
-  let /** @type {FoundRoot | null} */ found = null, /** @type {string | (string | Node)[] | null} */ rootFailed = null, checking = false, asked = 0;
+  // hidden: whether the root was not found by someone signed in with another company than its store's, who may find it as someone else
+  let hidden = false, /** @type {FoundRoot | null} */ found = null, /** @type {string | (string | Node)[] | null} */ rootFailed = null, checking = false, asked = 0;
   // the root checked once its typing has rested
   const rest = settle(REST_MS, () => check());
   /** @param {string} t */
@@ -110,8 +112,10 @@ export function studyRequest({ $, systems, signIn }) {
     // redrawn whole: one short verdict in place of another
     /** @type {Element} */ (line(n).querySelector(".verdict")).replaceChildren(...words);
   }
-  // whether the root can be read without a click of the person's first
-  const ready = () => user.signedIn();
+  // whether the root can be asked for without a click of the person's first
+  const ready = () => signIn.signedIn();
+  // signed in, and with another company than the root's store is reached by
+  const elsewhere = () => signIn.signedIn() && !user.signedIn();
   // where the person signed in keeps their files, which the form is about until it is given a link
   const theirs = () => systems.orFirst(signIn.with()?.store);
   function draw() {
@@ -137,6 +141,9 @@ export function studyRequest({ $, systems, signIn }) {
     $("#request-check").hidden = checking || passes.root || !/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || (ready() && !found && !rootFailed);
     /** @type {HTMLButtonElement} */ ($("#request-check")).disabled = line("root").dataset.state === "waiting";
     $("#request-share").hidden = !found || found.open !== false;
+    const other = $("#request-switch"), its = signIn.opens(remote.kind)?.name;
+    other.hidden = !hidden || !elsewhere() || !its;
+    if (!other.hidden) other.dataset.help = `The folder may be private. You are signed in with ${signIn.with()?.name}, and it is in ${remote.label}: switch to a ${its} account to look again.`;
     for (const k of /** @type {const} */ (["data", "literature"])) {
       if (!found) verdict(k, "pending"); else if (found[k]) verdict(k, "pass", counted(/** @type {Counted} */ (found.counts[k]), WHAT[k])); else verdict(k, "fail", MISSING[k]);
     }
@@ -159,31 +166,45 @@ export function studyRequest({ $, systems, signIn }) {
   /** @param {boolean} now */
   function rootTyped(now) {
     rested();
-    found = null; rootFailed = null; checking = false; asked++;
+    found = null; rootFailed = null; checking = false; hidden = false; asked++;
     draw();
     if (!/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || !ready()) return;
     if (now) check(); else rest();
   }
 
+  // whoever is signed in: its store's company asked for in the click that needs it
+  /** @param {number} mine */
+  async function signedIn(mine) {
+    // a person signing in is not the page's work
+    try { await signIn.signIn(signIn.opens(remote.kind)?.kind); return true; } catch (e) {
+      if (mine === asked && !/** @type {Error & { cancelled?: boolean }} */ (e).cancelled) rootFailed = wordsOf(/** @type {Error} */ (e));
+      draw();
+      return false;
+    }
+  }
   async function check() {
     rested();
     const mine = ++asked, link = remote.parse(/** @type {HTMLInputElement} */ ($("#request-root")).value);
-    found = null; rootFailed = null; checking = false;
+    found = null; rootFailed = null; checking = false; hidden = false;
     if (link?.kind !== "folder") { rootFailed = `That does not look like a ${remote.label} folder link.`; return draw(); }
-    // a person signing in is not the page's work
-    if (!ready()) try { await signIn.signIn(signIn.opens(remote.kind)?.kind); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : wordsOf(/** @type {Error} */ (e)); return draw(); }
+    if (!ready() && !await signedIn(mine)) return;
     if (mine !== asked) return;
+    const unseen = () => { hidden = true; rootFailed = NOT_FOUND; checking = false; draw(); };
+    if (elsewhere() && !answersAnyone(remote)) return unseen();
     checking = true; draw();
     // the person checks what they changed in the store just now, so nothing is taken from what the visit read before
     const now = remote.fresh ?? remote;
     try {
       // holds: listing, id, sign-in
-      const items = /** @type {RootItem[]} */ (await work.during(now.all(link.id).settle("request.root", {
-        ok: (o) => o.value,
-        missing: /** @returns {never} */ (o) => { throw o.error; },
-        denied: /** @returns {never} */ (o) => { throw o.error; },
+      const items = await work.during(now.all(link.id).settle("request.root", {
+        ok: (o) => /** @type {RootItem[] | null} */ (o.value),
+        missing: (o) => { if (elsewhere()) return null; throw o.error; },
+        denied: (o) => { if (elsewhere()) return null; throw o.error; },
         unknown: /** @returns {never} */ (o) => { throw o.error; },
-      }), "a new study's root listed")), held = holds(items);
+      }), "a new study's root listed");
+      if (mine !== asked) return;
+      if (!items) return unseen();
+      const held = holds(items);
       const [open, data, literature] = await Promise.all([work.during(now.publicly(link.id).settle("request.open", {
         ok: (o) => o.value,
         missing: /** @returns {never} */ (o) => { throw o.error; },
@@ -192,6 +213,7 @@ export function studyRequest({ $, systems, signIn }) {
       }), "whether a new study's root opens by its link"),
         held.data && work.during(count(held.data), "a new study's Data counted"), held.literature && work.during(count(held.literature), "a new study's Literature counted")]);
       if (mine !== asked) return;
+      if (open === false && elsewhere()) return unseen();
       found = { id: link.id, ...held, files: items.filter((f) => !f.folder), open, counts: { data, literature } };
     } catch (e) { if (mine !== asked) return; rootFailed = /** @type {Error} */ (e).message; }
     checking = false;
@@ -226,7 +248,9 @@ export function studyRequest({ $, systems, signIn }) {
   const send = work.counting("a new study asked for", async () => {
     const doc = summary(), by = signIn.email();
     /** @type {HTMLButtonElement} */ ($("#request-send")).disabled = true;
-    const wrote = await startStudy({ reader, writer, root: /** @type {FoundRoot} */ (found).id, data: /** @type {FoundRoot} */ (found).data, by }).settle("request.start", {
+    // the study file is written by someone the store knows alone
+    const unwritten = elsewhere(), has = /** @type {FoundRoot} */ (found).files.some((f) => f.name === SETTINGS);
+    const wrote = unwritten ? false : await startStudy({ reader, writer, root: /** @type {FoundRoot} */ (found).id, data: /** @type {FoundRoot} */ (found).data, by }).settle("request.start", {
       ok: (o) => o.value,
       missing: (o) => { msg(o.message); return null; },
       denied: (o) => { msg(o.message); return null; },
@@ -235,7 +259,7 @@ export function studyRequest({ $, systems, signIn }) {
     });
     if (wrote === null) { draw(); return; }
     const body = [`Study name: ${name()}`, `Root folder: ${folderLink(/** @type {FoundRoot} */ (found).id)}`, `Data folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).data))}`, `Literature folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).literature))}`,
-      `Study file: ${wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${opened?.file === doc ? opened.link : fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
+      `Study file: ${unwritten && !has ? `not written, signed in with ${signIn.with()?.name}` : wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${opened?.file === doc ? opened.link : fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
     writeToUs("New study request: " + name(), body);
     for (const f of ["#request-name", "#request-root", "#request-summary"]) /** @type {HTMLInputElement} */ ($(f)).value = "";
     found = null; rootFailed = null;
@@ -249,6 +273,7 @@ export function studyRequest({ $, systems, signIn }) {
   $("#request-root").oninput = () => { rootTyped(pasted); pasted = false; };
   $("#request-root").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); check(); } };
   $("#request-check").onclick = check;
+  $("#request-switch").onclick = async () => { const mine = asked; if (await signedIn(mine) && mine === asked) check(); };
   $("#request-share").onclick = share;
   $("#request-summary").oninput = summaryTyped;
   $("#request-summary").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };

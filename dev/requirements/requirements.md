@@ -4885,6 +4885,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Literature's links, whether the study file was written or already there, the summary document's name and link, and the
   requester's email. A write Drive refuses says why and sends nothing. Each Drive call here was approved by the owner on
   2026-12-09.
+  Set by the owner on 2026-12-31: a link of another company's storage than the person is signed in with is checked all the
+  same, as anyone may read it, with nothing asked of them first. Where the folder is not found so, its row says "Not
+  found", and the form offers Switch Account at its end, saying on hover that the folder may be private and which company
+  the person is signed in with. Dropbox and OneDrive show nothing to someone not signed in with them, so there it is not
+  found without asking. Send then writes no study file, and the email says so.
   Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
   (the dialog is one on both pages).
