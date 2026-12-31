@@ -385,10 +385,17 @@ function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
     ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, algorithm: chosen, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
     page: { step, status: (text) => status(text), busy: studyBusy, draws3d: logicDraws3d },
     zoom3d: () => stack3d?.zoom() ?? null }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
+}
+// the algorithm chosen, the same object until another is
+let choice = /** @type {{ key: string, title: string } | null} */ (null);
+function chosen() {
+  const { key, title } = algorithms.api;
+  if (choice?.key !== key) choice = key ? Object.freeze({ key, title: title ?? "" }) : null;
+  return choice;
 }
 const STOPPED = "This study stopped answering.";
 // the study's Python stopped answering, which the line says too until its next start
@@ -1925,6 +1932,7 @@ async function mountNow(id, read, address = false) {
   watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
   gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
+  if (asked) algorithms.api.on(watched.touch);
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);

@@ -247,11 +247,11 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
         read: () => ask("summary", "table.rows", { key }).then((r) => /** @type {{ rows: TableRow[] }} */ (r).rows, () => null) })))),
       "area.map": of("tasks", /** @param {{ map: { n: number, now: number | null, areas: { mark: "done" | "part" | "", title: string }[] } | null }} p */ ({ map }) => view()?.areaMap(map && {
         n: map.n, now: map.now, state: (a) => map.areas[a] ?? { mark: "", title: "" }, pick: (a) => tell("tasks", "area.pick", { a }) })),
-      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number }} p */ ({ box, fill = 0.6 }) => {
+      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number, still?: boolean }} p */ ({ box, fill = 0.6, still }) => {
         if (!box) return area.current(null);
         const v = image();
         area.current((on) => (on ? v.frame(box, fill) : v.fit()));
-        v.frame(box, fill);
+        if (!still) v.frame(box, fill);
       }),
       "browser.link": of("browser", /** @param {{ text: string }} p */ ({ text }) => browser.link(text)),
       "browser.show": of("browser", /** @param {{ trail: string[] }} p */ ({ trail }) => handed(browser.show(trail))),

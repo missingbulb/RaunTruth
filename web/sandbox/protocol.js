@@ -248,7 +248,7 @@ export const KINDS = Object.freeze({
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },
-  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite }, ["fill"]) },
+  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite, still: flag }, ["fill", "still"]) },
   view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) })]) },
   // ---- a study's own image browser in the Open Image dialog (req/shell/study/sandbox/image-browser). A folder is named to
   // the study by a ref the shell made for it, never by its id in the store

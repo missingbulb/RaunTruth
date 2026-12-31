@@ -57,9 +57,10 @@ export function panelTasks({ tell }) {
         place: Areas.place, areaAt: Areas.areaAt, box: Areas.box,
         /** @param {{ n: number, now: number | null, state(a: number): AreaSaid, pick(a: number): void } | null} map */
         map(map) { pickArea = map?.pick; tell("area.map", { map: map && { n: map.n, now: map.now, areas: Array.from({ length: map.n * map.n }, (_, a) => { const { mark, title } = map.state(a); return { mark, title }; }) } }); },
-        // the tile being worked in, framed, which key T leaves for the whole image; null for none
-        /** @param {readonly number[] | null} box @param {number} [fill] */
-        current: (box, fill) => tell("area.current", given({ box: box && [...box], fill })),
+        // the tile being worked in, framed, which key T leaves for the whole image; still: the view left as it is, the
+        // tile only what T frames; null for none
+        /** @param {readonly number[] | null} box @param {number} [fill] @param {{ still?: boolean }} [how] */
+        current: (box, fill, { still } = {}) => tell("area.current", given({ box: box && [...box], fill, still })),
       }),
     }),
   };
