@@ -17,6 +17,7 @@ import { standIn, asksWhereToSave, filePickerOf, openFromDrive, until, untilMode
   dateIs, orMissed, unsettled, look, act, check, kit, fromScratch, folderImages, holdImages, modelBytes, localTime, stillAt } from "./world.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
+import { helpTip } from "./help_tip.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { STEP, LOAD } from "./deadlines.mjs";
@@ -46,8 +47,9 @@ const seed = async (who, marks, bySite = false) => sub.holds({ name: await perso
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
 // the image's common model, beside the image, the one the study file marked GT and official before the owner's lock
-const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true }) }, { bySite: true });
+const storedBytes = await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true });
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: storedBytes }, { bySite: true });
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shaOf = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -181,8 +183,8 @@ await chapter("an image that has a model: read, changed, and files of this compu
     const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.dataset.help, name: b.getAttribute("aria-label") };
   }));
   const badge = await look(page, () => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").innerHTML : null);
-  check(row.length === 2 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Load" && badge === null && !/locked|GT|official/i.test(row[1].title),
-    "they are icons in one line, each with its word (New, Load) and named in its tooltip; a GT or official mark of before puts no badge on Load Common Model", { row, badge });
+  check(row.length === 2 && row.every((b) => b.top === row[0].top && b.svg) && row[0].title === "Start a new analysis. Others see it only after Update Common Model." && row[1].title.startsWith(row[1].name) && row.map((b) => b.words).join() === "New,Load" && badge === null && !/locked|GT|official/i.test(row[1].title),
+    "they are icons in one line, each with its word (New, Load), New's tooltip saying what it does and who sees it, Load's naming it; a GT or official mark of before puts no badge on Load Common Model", { row, badge });
   const loads = await loader(page);
   check(loads.face === "Load" && loads.menu.join() === "Common Model,From File..." && loads.fits,
     "with a common model, the Load button reads Load, its menu offers Common Model and From File..., and the row fits the box", loads);
@@ -221,6 +223,12 @@ await chapter("an image that has a model: read, changed, and files of this compu
     "the one loaded is in view mode: no tool, no runner, and the toolbar offers Enter Edit Mode", { annotating: await annotating(page), edit: await editMode(page), analysis: await analysisIs(page) });
   check(await shown(page, "#summary-box") && await look(page, () => !$("#summary-box").classList.contains("waits") && !$("#summary-box").classList.contains("folded")) && !(await shown(page, "#tasks-box")),
     "a model loaded read-only opens Summary");
+  // what is shown can be counted and downloaded, read-only as it is (req/shell/summary/download, req/shell/extractions/save)
+  const now = await look(page, () => ({ sum: $("#fx-sum").textContent, analysis: $("#analysis-dl").checkVisibility(), summary: $("#summary-dl").checkVisibility() }));
+  check(/^7 pixels/.test(now.sum) && now.analysis && now.summary, "Summary shows its result, and both downloads are offered", now);
+  const [file, table] = [await download(page, () => page.click("#analysis-dl")), await download(page, () => page.click("#summary-dl"))];
+  check(/_analysis\.json$/.test(file.name) && JSON.stringify(JSON.parse(file.text)) === JSON.stringify(JSON.parse(String(storedBytes))) && /,7(,|$)/m.test(table.text),
+    "Download Analysis saves the document as it was read, Download Summary its numbers", { name: file.name, saved: file.text, table: table.text });
   check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
     "a model on view, read-only, carries Unload analysis on the Analysis header");
   await page.click("#annotate-clear");
@@ -299,6 +307,7 @@ await chapter("an image that has a model: read, changed, and files of this compu
   check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
     "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
     changed);
+  check(!(await sayIs(page)), "and no line names where the model came from (req/shell/analysis/whose)", await sayIs(page));
 });
 
 await chapter("another image, which has none", async () => {
@@ -319,6 +328,9 @@ await chapter("another image, which has none", async () => {
   check(loads.face === "Load File..." && loads.menu.join() === "(Common Model),From File..." && loads.fits,
     "with no common model, the Load button reads Load File... and its menu's Common Model is disabled", loads);
   check(await chooses(page, () => page.click("#annotate-load")), "and the button opens the file selection");
+  await page.click("#annotate-load-more");
+  check((await helpTip(page, "#annotate-load-common")).text === "This image has no common model yet", "the Load menu's Common Model, greyed, says why when hovered (req/shell/annotate/choice)");
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
 });
 
 await chapter("started from nothing, then by the algorithm", async () => {
@@ -561,6 +573,9 @@ await chapter("the work left and taken up again", async () => {
     "Unload analysis asks nothing: the page is back just after loading, the device's draft holds the last edits and is offered as Resume, and Drive was not written",
     { said: asks.heard, choices: afterUnload, marks: (await draftsOf(page, second)).map((d) => d.model.marks.length), writes: w.driveWrites().length - before });
   check(askedStore(second) === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore(second) - askedAtReset, listed: listings(sub.id) - listedAtReset });
+  // a draft and no common model: the row at its widest
+  const widest = await loader(page);
+  check(widest.face === "Load File..." && widest.fits, "Resume, New and Load File... fit the box in one line too", widest);
   await page.click("#annotate-local");
   await untilModeled(page, "teststudy");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);

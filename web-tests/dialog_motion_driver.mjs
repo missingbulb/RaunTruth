@@ -28,7 +28,7 @@ const near = (a, b, by = 2) => Math.abs(a - b) <= by;
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !/Loading/.test($("#history-list").textContent));
   // its motion runs and ends with the dialog at its own size; how it looks on the way is not checked
-  for (const [btn, dlg, what] of [["#sb-version", "#history-dlg", "Version history"], ["#sb-res-icon", "#usage-dlg", "Resource Usage"]]) {
+  for (const [btn, dlg, what] of [["#sb-version", "#history-dlg", "Version history"], ["#sb-res-icon", "#usage-dlg", "Resources and Offline"]]) {
     await page.click(btn);
     const f = await opened(page, dlg);
     await mustHold(f.open && f.made >= 1, `${btn} opens ${what}, animated`, f);

@@ -81,7 +81,7 @@ const folder = w.studyFolder("teststudy"), at = { createdTime: "2026-10-01T10:00
 const DRIVE = ["acme one.png", "acme two.png"].map((name) => folder.holds(image.png(name), at));
 const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
 // its index of them (req/shell/data/index), which Open Image lists
-folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub")]);
+folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub").map((i) => ({ ...i, tags: ["later-batch"] }))]);
 
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
 // kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
@@ -188,6 +188,13 @@ try {
   const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
   const titled = (id) => titles.find((t) => t.group === "study:" + id) || {};
   check(titled("viewer").mark && !titled("teststudy").mark && /Image Viewer/.test(titled("viewer").text) && /TestStudy/.test(titled("teststudy").text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
+  // whether a study is available offline reads down one column: the mark where it is, the button that makes it so where it is not
+  const column = await page.$$eval("#storage-list .group > summary", (ss) => ss.filter((s) => /^study:/.test(s.parentElement.dataset.group)).map((s) => {
+    const m = s.querySelector(".offline-mark"), r = (m ?? s.querySelector(".make-offline"))?.getBoundingClientRect();
+    return { group: s.parentElement.dataset.group, mark: !!m, inTitle: !!s.querySelector(".title .offline-mark"), middle: r ? (r.left + r.right) / 2 : null };
+  }));
+  check(column.some((c) => c.mark) && column.some((c) => !c.mark) && column.every((c) => !c.inTitle && c.middle !== null && Math.abs(c.middle - column[0].middle) <= 1),
+    "each study's row has its mark or its button in one column at the right", column);
   check(names("study:teststudy", "python").join() === `${OWN_PACKAGE},${VIEW_PACKAGE}` && /300 KB/.test(g["study:teststudy"].find((e) => e.kind === "python").size), `a study's own Python packages, by package: ${JSON.stringify(g["study:teststudy"])}`);
   check(names("study:teststudy", "image").sort().join() === "old.tif,slide 1.tif", `the images kept in a study, by name, one kept before studies were told apart with the study on show: ${names("study:teststudy", "image")}`);
   const pics = g["study:teststudy"].filter((e) => e.kind === "thumb");
@@ -255,11 +262,15 @@ try {
   await page.click("#storage-settings");
   check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the legend's Settings opens Settings in the dialog's place");
   const before = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => i.value));
+  const theme = await page.$eval('#settings-dlg select[name="rauntruth-theme"]', (s) => [...s.options].map((o) => o.value).find((v) => v !== s.value));
+  await page.selectOption('#settings-dlg select[name="rauntruth-theme"]', theme);
   await page.click('#settings-dlg [data-fold-action="device"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
-    listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
-  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && after.listed <= 1,
-    "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
+    listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length, theme: document.querySelector('#settings-dlg select[name="rauntruth-theme"]').value,
+    says: document.querySelector('#settings-dlg details[data-id="device"] .count').textContent, offers: !!document.querySelector('#settings-dlg [data-fold-action="device"]') }), before);
+  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && !after.listed && after.says === "None" && !after.offers,
+    "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so; the row then says None and offers nothing", { before, after });
+  check(after.theme === theme, "and a choice made in the dialog but not saved yet stays as chosen", { theme, after });
   // and Settings' Manage storage… is the way back
   await page.click('#settings-dlg [data-settings-link="storage"]');
   await page.waitForFunction(() => $("#usage-dlg").open && !$("#settings-dlg").open && !/Reading/.test($("#storage-list").textContent));
@@ -350,7 +361,7 @@ try {
   // ---- req/shell/load/selector: the recent images in the image selector ----
   const recents = async () => {
     await pickRecent(page, null);
-    const r = await page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ name: b.querySelector(".name").textContent, where: b.querySelector(".where").textContent, logo: !!b.querySelector("svg.remote-logo") })));
+    const r = await page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ name: b.querySelector(".name").textContent, tags: b.querySelector(".where")?.textContent ?? null, logo: !!b.querySelector("svg.remote-logo") })));
     await page.click("#image-pick");
     return r;
   };
@@ -367,8 +378,8 @@ try {
   await openRow(TWIN);
   await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 2);
   r = await recents();
-  check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && /sub/.test(r[0].where) && r[0].where !== r[2].where,
-    `two images of one name are listed apart, by where they are in Drive: ${JSON.stringify(r)}`);
+  check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && r[0].tags === "later-batch" && r[2].tags === null,
+    `two images of one name are told apart by the tags the owner gave them, no folder named: ${JSON.stringify(r)}`);
   const pick = async (k, id) => {
     await pickRecent(page, k);
     await page.waitForFunction((i) => st.source && st.source.id === i, id);
@@ -376,7 +387,7 @@ try {
   await pick(3, DRIVE[0].id);
   check(downloads[DRIVE[0].id] === 1 && downloads[TWIN.id] === 1, "a recent image kept on this device opens with no download, the one it was chosen as");
   r = await recents();
-  check(r.map((e) => e.name).join() === `${DRIVE[0].name},${TWIN.name},${DRIVE[1].name}` && /sub/.test(r[1].where), `opening it moves it to the top: ${JSON.stringify(r)}`);
+  check(r.map((e) => e.name).join() === `${DRIVE[0].name},${TWIN.name},${DRIVE[1].name}` && r[1].tags === "later-batch", `opening it moves it to the top: ${JSON.stringify(r)}`);
   await pick(3, DRIVE[1].id);
   check(downloads[DRIVE[1].id] === 2, "a recent image not kept is downloaded again");
   // each study lists only the images opened in it

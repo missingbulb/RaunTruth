@@ -53,7 +53,7 @@ const UNVERIFIED = [
 ];
 /** @param {GuideStep[]} permissions @returns {Guide} */
 const signInGuide = (permissions) => ({
-  title: "Signing in with Google", go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
+  title: "Signing in with Google", logo: LOGO, go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   steps: [
     { text: "Choose your Google account." },
     ...UNVERIFIED,
@@ -460,7 +460,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
     /** @param {string[]} ids */
     async permit(ids) {
-      try { await work.asking(guide.open(access.pickGuide)); } catch { return []; }
+      try { await work.asking(guide.open({ ...access.pickGuide, logo: LOGO })); } catch { return []; }
       try { return await work.asking(access.pick({ ids, token: me?.token ?? "", key: ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).apiKey || "", client: clientId })); }
       catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
     },

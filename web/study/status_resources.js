@@ -1,5 +1,5 @@
 // The status bar's resources (req/shell/status-bar/resources, req/shell/status-bar/network, req/shell/status-bar/cpu, req/shell/status-bar/rolling,
-// req/shell/resources-dialog): the Resource Usage dialog with a tab each for storage, memory, network and CPU; the four folded into one icon,
+// req/shell/resources-dialog): the Resources and Offline dialog with a tab each for storage, memory, network and CPU; the four folded into one icon,
 // unfolding on hover and while one needs watching; their numbers rolling to each new value; and the meters of what this tab downloads and how
 // busy its threads are. It needs of the shell the store's count of bytes received, what the page keeps and Python's state.
 "use strict";

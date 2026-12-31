@@ -26,7 +26,7 @@ import { STEP } from "../deadlines.mjs";
 import { boot } from "./world.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
-import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
+import { possible, choose, perform, seeded, sig, familyNow, leavesTheApp } from "./actions.mjs";
 import { bookkeeping, change, ORACLES, shownByRenewal, waitsOn } from "./oracles.mjs";
 import { write } from "./report.mjs";
 import { studyDir } from "../repo_file.mjs";
@@ -149,6 +149,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // what the page says of Google's window answering otherwise than granting, while it does (the googleAnswers event)
   const DECLINED = /sign-in window|popup_failed_to_open|popup_closed|access_denied/;
   // what the page says, offline, of a script of Google's it could not fetch: the script's load event, no network error
+  // the browser's own line, offline, for a file of the site's its service worker asked the network for
+  const WORKER_CUT = /net::ERR_FAILED \(http:\/\/127\.0\.0\.1/;
   const SCRIPT_GONE = /Google('s)? (sign-in|picker) did not load/;
   // each link out of the app the page shows, whether it leads somewhere, as the site serves a page at its address with
   // or without .html
@@ -187,7 +189,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       action = choose(offered, rnd);
     }
     const control = action.key ? before.controls.find((c) => c.key === action.key) : null;
-    const fam = family(EFFECTS, action, control);
+    const fam = familyNow(EFFECTS, action, before);
     action.family = fam.family;
     tried.set(sig(action), (tried.get(sig(action)) || 0) + 1);
     seen = outside();
@@ -226,7 +228,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // signed out, a folder shared with its members alone is refused the site's key, which the page tells the person
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
-    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || notByLink(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
+    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || notByLink(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line) || WORKER_CUT.test(m.line)))
       || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line))
       || ((throttledBefore || drive.outage === "throttled") && THROTTLED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled

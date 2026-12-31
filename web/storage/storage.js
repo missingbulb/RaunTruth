@@ -245,12 +245,12 @@ export function layer(remote) {
       /**
        * @overload
        * @param {string} id @param {Blob} blob
-       * @param {{ onEdited: SavePolicy, keepForever?: boolean, since?: Seen | null }} o
+       * @param {{ onEdited: SavePolicy, keepForever?: boolean, asks?: boolean, since?: Seen | null }} o
        * @returns {Pending<WriteOutcome<Written & { between?: boolean }>>}
        */
       /**
        * @param {string} id @param {Blob} blob
-       * @param {{ onEdited: SavePolicy, keepForever?: boolean, since?: Seen | null, over?: string }} o
+       * @param {{ onEdited: SavePolicy, keepForever?: boolean, asks?: boolean, since?: Seen | null, over?: string }} o
        * @returns {Pending<WriteOutcome<Written & { between?: boolean }> | Changed>}
        */
       replace(id, blob, { since, over, ...o }) {

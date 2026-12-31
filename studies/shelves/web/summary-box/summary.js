@@ -16,7 +16,7 @@ export function mount(shell) {
   /** @type {(s: Now) => readonly ShownBook[]} */
   const books = (s) => shownBooks(s.study.truth, s.model);
 
-  w.watch("count", (s) => ({ books: books(s), found: s.study.found, truth: truth() }), ({ books: shown, found, truth: t }) => {
+  w.watch("count", (s) => ({ books: books(s), found: !!s.result && (!!s.read || s.study.found), truth: truth() }), ({ books: shown, found, truth: t }) => {
     const n = tally(shown);
     shell.put(/** @type {HTMLElement} */ ($("#bs-count")), { textContent: found ? `${n.books} book${n.books === 1 ? "" : "s"}: ${n.spines} spines, ${n.covers} covers.` : "" });
     // the matcher's file is the finder's, not the ground truth's

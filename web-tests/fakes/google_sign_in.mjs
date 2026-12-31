@@ -106,9 +106,9 @@ function makeSignIn() {
     issue: () => `fake-token-${++n}`,
     // a new file's id, never one a file had before, as Drive never gives a deleted file's id again
     fileId: () => `appdatafile${String(++files).padStart(8, "0")}`,
-    signedIn({ email = google.account.email, name = google.account.name, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
+    signedIn({ email = google.account.email, name = google.account.name, picture = null, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
       google.tokens.set(token, { email, scopes, until });
-      return { user: { name, email, picture: null }, token, until, scopes };
+      return { user: { name, email, picture }, token, until, scopes };
     },
     revokeAll() { for (const t of google.tokens.values()) t.revoked = true; },
     answersAs({ email, name = email, picture = null }) { google.account = { ...google.account, sub: `sub-${email}`, email, name, picture }; },

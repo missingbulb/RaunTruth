@@ -1,7 +1,7 @@
 // How it works: it arranges, acts and reads through the world, the email Send opens read through the mail program's
 // fake (mailed()); the summary line's hover help is read by help_tip.mjs, which the world does not hand on yet, and its
 // cases wrapped in covering() are store-matrix claims (store_cells.mjs).
-// Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
+// Drives req/shell/study/request-form in headless Chromium against the stand-in Google of stand_in_drive.mjs:
 // Study Setup's Add my Study beside the switcher and the switcher's Add my Study on the study page open the one form; its
 // lines all in sight, each opening once the lines above it pass, a passed line greyed out but still editable; the root, its Data and
 // Literature folders and its summary document drawn as a tree, each row pending, passing with a green check, or failing with the words
@@ -161,15 +161,12 @@ async function walk(page, { name, root, summary }) {
   await check(sendButton.words === "Send Request Email" && /ariel@rauntruth\.com/.test(sendButton.help || "") && !sendButton.line,
     "Send Request Email, saying on hover what it does, with no line of its own", sendButton);
 }
-// ---- Study Setup: Add my Study beside the switcher ----
+// ---- Study Setup: Add my Study at the end of the switcher, with no button of its own beside it ----
 let page = await open(true, { setup: true });
 await idle(page);
-const button = await look(page, () => {
-  const b = document.querySelector("#add-study");
-  return b && { text: b.textContent.trim(), after: b.previousElementSibling?.id, primary: b.classList.contains("primary"), shown: b.getBoundingClientRect().width > 0 };
-});
-await check(button?.text === "Add my Study" && button.after === "study-menu" && button.primary && button.shown, "Study Setup's top bar holds Add my Study, primary, beside the switcher", button);
-await page.click("#add-study");
+const addMyStudy = async () => { await page.click("#study-menu summary"); await page.click("#study-request"); };
+await check(await look(page, () => [...document.querySelectorAll("header button, header a")].filter((b) => b.checkVisibility() && /Add my Study/.test(b.textContent)).length) === 0, "Study Setup's top bar holds no Add my Study button");
+await addMyStudy();
 await check(await look(page, () => document.querySelector("#request-dlg").open), "Add my Study opens the walk");
 await page.fill("#request-name", "Widget census");
 
@@ -210,7 +207,7 @@ await idle(page);
 
 // a root closed to its link: unticked, Fix offered, the summary waiting; Drive refusing the change says so, with the root's sharing in
 // Drive; Fix shares it with anyone with the link, which then opens the summary
-await page.click("#add-study");
+await addMyStudy();
 await page.fill("#request-name", "");
 await page.fill("#request-name", "Closed");
 await expecting(/404/, async () => { await page.fill("#request-root", link(closed)); });
@@ -232,7 +229,7 @@ await page.keyboard.press("Escape");
 await idle(page);
 
 // the whole walk, to a root with no study file
-await page.click("#add-study");
+await addMyStudy();
 await walk(page, { name: "Widget census", root: ours, summary: oursSummary });
 await check(listings(ours) === 1, "Check listed the root once", listings(ours));
 await page.click("#request-send");
@@ -251,7 +248,6 @@ await deviceOf(page).close();
 // ---- the study page: the switcher's Add my Study, to a root that already has its study file ----
 page = await open(true);
 await idle(page);
-await check(!(await page.locator("#add-study").count()), "the study page has no Add my Study button");
 await page.click("#study-menu summary");
 await page.click("#study-request");
 await check(await look(page, () => document.querySelector("#request-dlg").open) && !(await look(page, () => document.querySelector("#study-menu").open)), "Add my Study opens the walk in place, the switcher closing");

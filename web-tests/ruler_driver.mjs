@@ -6,7 +6,7 @@
 // directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/ruler_driver.mjs ANSWERS IMAGE.png STUDIES [SHOTS]
 import fs from "node:fs";
-import { testWorld, mustHold, image as drawn, shot as shotOf, look, act } from "./world.mjs";
+import { testWorld, mustHold, image as drawn, shot as shotOf, look, act, idle } from "./world.mjs";
 
 const [answers, image, studies, shots] = process.argv.slice(2);
 const A = JSON.parse(fs.readFileSync(answers, "utf8")), plane = Buffer.from(A.images, "base64");
@@ -107,6 +107,18 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   await mustHold(r.pressed === "false" && r.paths === 0, "another image takes the ruler away", r);
 }
 
+// the study coming in again on the same image, by New, keeps the ruler where it lies
+{
+  const page = await open([0.2, 0.5]);
+  await page.click("#ruler-btn");
+  await measure(page, [10, 10], [40, 30]);
+  const was = await ruler(page);
+  await page.click("#annotate-scratch");
+  await page.waitForFunction(() => document.querySelector("#run").checkVisibility());
+  await idle(page);
+  const r = await ruler(page);
+  await mustHold(was.text === "11.7 µm" && r.pressed === "true" && r.text === was.text && r.ends.join() === was.ends.join(), "New keeps the ruler on the image", { was, r });
+}
 // a file without a scale: the same ruler is 36.1 px
 {
   const page = await open();

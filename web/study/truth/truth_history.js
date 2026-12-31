@@ -104,6 +104,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // what the study said of each model, or document shown read-only, whether it is final
   /** @type {WeakMap<object, boolean>} */
   let finals = new WeakMap();
+  // the study's model of each document shown read-only, null where the study cannot read it
+  let /** @type {WeakMap<ModelDoc, unknown>} */ readings = new WeakMap();
   /** @type {Set<{fn: Listener}>} */
   const listeners = new Set();
   // the page's root says whether the look for the open image's draft is under way or over, for a test to wait on
@@ -207,7 +209,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     paint,
     /** @param {TruthModule | null} m */
     mount(m) {
-      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); storeSha = null;
+      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); readings = new WeakMap(); storeSha = null;
       stored = null; lastSaved = null; savedSigs = [];
       paint();
     },
@@ -291,6 +293,17 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         finals.set(key, is);
       }
       return finals.get(key);
+    },
+    // the study's model of doc, a document shown read-only, its history aside
+    /** @param {ModelDoc} doc @returns {unknown} */
+    modelOf(doc) {
+      if (!module) return null;
+      if (!readings.has(doc)) {
+        let m = null;
+        try { const { history: _, ...plain } = doc; m = module.load(plain); } catch (e) { console.warn("the model shown read-only could not be counted:", e); }
+        readings.set(doc, m);
+      }
+      return readings.get(doc);
     },
     // the file the person saves or exports: the study's document of the model, and the log that made it; named false, as
     // a batch run's file is, names no one as the author of an action

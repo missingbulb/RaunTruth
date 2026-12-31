@@ -37,6 +37,7 @@ export type Route = "scratch" | "local" | "stored" | "file";
 export interface Viewing {
   readonly label: string;
   readonly doc: ModelDoc;
+  readonly held: ModelDoc;
   readonly id: string | null;
   readonly counts: string;
   readonly from: "stored" | "file";

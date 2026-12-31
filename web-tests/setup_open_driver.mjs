@@ -17,7 +17,7 @@ const KINDS = { files: { from: ["store"], accept: ".png,.tif,.tiff", empty: "Loa
 const opened = async (rows = 5) => {
   const page = await open(true, { setup: true, study: KINDS });
   await page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, rows);
-  await page.waitForFunction(() => /^Study index: /.test(document.querySelector("#data-index").textContent || document.querySelector("#images-count")?.dataset.help || ""));
+  await page.waitForFunction(() => /^Study index: /.test(document.querySelector("#data-index").textContent));
   await idle(page);
   return page;
 };

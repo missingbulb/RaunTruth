@@ -47,6 +47,7 @@
       <button id="study-request" type="button" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
     </div>
   </details>
+  <a id="open-setup" href="setup" target="_blank" rel="noopener" data-needs-network hidden><span class="word beside-glyph">Manage this study</span><svg class="new-page" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a>
   <a id="article-link" target="_blank" rel="noopener" data-help="The study's article, in a tab of its own" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8h4M6.5 10.5h4"/></svg>Article</a>
   <span class="grow"></span>
   <details class="menu" id="user-menu" data-log-in="account">
@@ -54,7 +55,6 @@
     <div class="pop right">
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
       <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
-      <a class="item" id="open-setup" href="setup" target="_blank" rel="noopener" data-needs-network hidden><span class="word">Study Setup…</span><svg class="new-page" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a>
       <button class="item" id="open-batch-run" type="button" data-needs-network hidden>Batch run…</button>
       <button class="item" id="open-settings" type="button">Settings…</button>
       <button class="item" id="manage-storage" type="button">Manage storage…</button>
@@ -110,7 +110,7 @@
             <path d="M3 3v5h5"/>
             <path d="M12 7v5l3 2"/>
             </g>
-            </svg><span class="label">Resume</span></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" data-help="Start New"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            </svg><span class="label">Resume</span></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" data-help="Start a new analysis. Others see it only after Update Common Model."><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
             <path d="M14 3v6h6"/>
@@ -126,7 +126,7 @@
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <path d="M12 17v-6m-3 3 3-3 3 3"/>
             </g>
-            </svg><span class="label">Load</span><span class="badge" hidden></span></button><details class="menu" id="annotate-load-menu" hidden><summary id="annotate-load-more" aria-label="Ways to load" data-help="Ways to load"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></summary><div class="pop right" role="menu"><button id="annotate-load-common" type="button" role="menuitem">Common Model</button><button id="annotate-file" type="button" role="menuitem">From File...</button></div></details><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
+            </svg><span class="label">Load</span><span class="badge" hidden></span></button><details class="menu" id="annotate-load-menu" hidden><summary id="annotate-load-more" aria-label="Ways to load" data-help="Ways to load"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></summary><div class="pop right" role="menu"><button id="annotate-load-common" type="button" role="menuitem" data-help="This image has no common model yet">Common Model</button><button id="annotate-file" type="button" role="menuitem">From File...</button></div></details><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
       </div>
@@ -142,7 +142,7 @@
       <div class="gt-access" hidden></div>
       <slot-here data-slot-for="tasks"></slot-here>
       <div id="gt-list" hidden>
-        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
+        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off" data-help="Saves your model as the one everyone sees. Until then it is only on this device."><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
       </div>
       </div>
     </section>
@@ -230,7 +230,7 @@
     </span>
     <button id="sb-res-icon" class="sb-item" type="button" data-help="Storage, memory, network and CPU. Hover to see them, click for more." aria-label="Resources"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11.5a6 6 0 0 1 12 0"/><path d="M8 11.5 10.6 7.3"/><circle cx="8" cy="11.5" r=".7"/><path d="M4.2 8 5 8.6M8 5.5v1M11.8 8l-.8.6"/></svg></button>
   </span>
-  <button id="sb-online" class="sb-item" type="button" aria-label="Online or offline"><svg class="on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.3a9.3 9.3 0 0 1 13 0M3.7 8.8a6.1 6.1 0 0 1 8.6 0M5.9 11.2a2.9 2.9 0 0 1 4.2 0"/><circle cx="8" cy="13.4" r=".6"/></svg><svg class="off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.4a4.1 4.1 0 0 1 6 2.9 2.6 2.6 0 0 1 .9 4.9M10.8 12.6H4.6a3 3 0 0 1-.6-5.9"/><path d="M2 2l12 12"/></svg></button>
+  <button id="sb-online" class="sb-item" type="button" aria-label="Online or offline"><svg class="on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.3a9.3 9.3 0 0 1 13 0M3.7 8.8a6.1 6.1 0 0 1 8.6 0M5.9 11.2a2.9 2.9 0 0 1 4.2 0"/><circle cx="8" cy="13.4" r=".6"/></svg><svg class="off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.4a4.1 4.1 0 0 1 6 2.9 2.6 2.6 0 0 1 .9 4.9M10.8 12.6H4.6a3 3 0 0 1-.6-5.9"/><path d="M2 2l12 12"/></svg><span class="word beside-glyph">Offline</span></button>
   <button id="sb-report" class="sb-item" type="button" aria-label="Report a problem" data-help="Report a problem: opens a new GitHub issue filled in with your browser, the study, where you are in it and your last actions" data-needs-network><svg class="bug" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="8.5" rx="3"/><path d="M6.3 5a1.7 1.7 0 0 1 3.4 0M8 8v5.5M2.5 7.5 5 8.3M13.5 7.5 11 8.3M2.5 11.5 5 11M13.5 11.5 11 11M3.5 3.5l2 1.7M12.5 3.5l-2 1.7"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg><svg class="warn" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 14.8 13.6H1.2Z"/><path d="M8 6v3.6"/><circle cx="8" cy="11.6" r=".4"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg></button>
   <button id="why-flicker" class="sb-item" type="button" hidden>Why the flicker?</button>
   <button id="sb-version" class="sb-item" type="button"></button>
@@ -242,7 +242,7 @@
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
-    <div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div>
+    <div id="remote-filter"><span class="say"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 3h12L9.5 8.5v4.5l-3-1.5v-3z"/></svg><span class="beside-glyph">Show only</span></span><div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div></div>
     <div id="remote-list" class="image-cards scrolls" data-log="listed-item"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>
@@ -378,7 +378,7 @@
 </dialog>
 <dialog id="usage-dlg" data-log-in="resources" aria-labelledby="usage-title" data-starts="[role=tablist]" data-cancel="button[value=close]">
   <form method="dialog">
-    <h2 id="usage-title">Resource Usage</h2>
+    <h2 id="usage-title">Resources and Offline</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="storage">Storage</button><button type="button" role="tab" data-tab="memory">Memory</button><button type="button" role="tab" data-tab="network">Network</button><button type="button" role="tab" data-tab="cpu">CPU</button></div></div>
     <section role="tabpanel" class="scrolls" data-tab="storage" hidden><div class="storage-sum"><div id="storage-bar" class="stack" role="img" aria-label="What this device keeps, by study"></div><span id="storage-total" class="total"></span><span id="storage-cache" class="help" tabindex="0" role="note" aria-label="What the total does not count">?</span><button type="button" class="link" id="offline-install">Install as an app</button></div><p class="hint" id="offline-app-text" hidden></p><div id="storage-legend" class="legend"></div><div id="storage-list" class="rows" data-log="storage-entry"></div></section>
     <section role="tabpanel" class="scrolls" data-tab="memory" hidden><p class="hint total" id="ram-total"></p><div id="ram-list" class="rows"></div></section>

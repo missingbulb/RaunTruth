@@ -8,7 +8,7 @@
 // How it works: a MutationObserver records the page's work while the Drive dialog opens, an init script wraps the worker's
 // postMessage to record what the page sends, and the mask is read through the shell's test surface (polygons, inside);
 // the rest arranges, acts and reads through the world.
-import { fromScratch, standIn, card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog, unfoldTo, unfold, expecting, NETWORK_GONE, frames, idle, orMissed, held, unsettled, look, act } from "./world.mjs";
+import { fromScratch, standIn, card, openDetail, shownTags as tagsShown, unfoldTo, unfold, expecting, NETWORK_GONE, frames, idle, orMissed, held, unsettled, look, act } from "./world.mjs";
 import { readsAfterOwnWrite, allowedIn } from "./instruments/drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -17,7 +17,7 @@ import { areasName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
-const { w, ROOT, FILES, hidden, writes, open, deviceOf, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
+const { w, root, ROOT, FILES, hidden, writes, open, deviceOf, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
   // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes, as either file is written
   uploaded: (f) => {
     if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
@@ -44,7 +44,7 @@ const shoot = async (sel, name) => {
 };
 const studyFile = () => JSON.parse(settings.bytes.toString());
 const names = (ix) => ix.images.map((i) => [i.name, i.path.join(" / ")]);
-const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), null, { timeout: STEP }));
+const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: STEP }));
 
 let page = await open(true);
 // the page asks whether the site's key reads the folder, shared with the study manager alone: Drive knows it not
@@ -105,13 +105,13 @@ await expecting(NETWORK_GONE, async () => {
 
 // tags (req/shell/data/tags): a folder's, an image's own beside it, a description, a tag refused; hiding set from the
 // tags pane (req/shell/data/hidden), and no grouping written
+root.holdsIndex(null, { images: {}, folders: { [idOf("Data")]: { tags: ["group:wild-type"] } } });
 page = await open(true);
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
-const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), n, { timeout: STEP }).then(() => frames(page)));
-const folderTag = async (folder, text) => { await folderMenu(page, idOf(folder), "Tag every image in this folder…"); await answerTagDialog(page, { text }); await idle(page); };
+const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: STEP }).then(() => frames(page)));
 const tagIt = async (text) => { await page.fill("#detail-pane .tags-add", text); await page.press("#detail-pane .tags-add", "Enter"); await idle(page); };
 // the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
 // (req/setup/open-reads)
@@ -120,13 +120,6 @@ const writesBefore = studyWrites();
 // what a save asked of Drive since from, once the page is at rest: no read of what it wrote, but what
 // own_write_reads_allowed.json says why it does
 const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite({ get: w.driveFile }, w.driveCalls().slice(from), allowedIn(name)); };
-const tagging = w.driveCalls().length;
-await folderTag("Data", "Group:Wild Type");
-await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
-await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
-await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:wild-type"]), "and onto every image under the folder in the index", imageOf(indexes.at(-1), "beta.png"));
-const tagReread = await rereads(tagging, "tag save");
-await check(!tagReread.length, "the tag's save reads nothing of what it wrote", tagReread);
 const chooseImage = async (folder, name) => {
   await page.waitForSelector(card(name, idOf(folder)));
   await openDetail(page, name, idOf(folder));
@@ -135,7 +128,13 @@ const chooseImage = async (folder, name) => {
 await chooseImage("sub", "beta.png");
 const shownTags = () => tagsShown(page);
 await check(JSON.stringify(await shownTags()) === JSON.stringify(["group:wild-type (from folder Data)"]), "an image shows the tags its folders give it, dimmed, naming the folder in words", await shownTags());
+const tagging = w.driveCalls().length;
 await tagIt("group:sick");
+await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
+const tagReread = await rereads(tagging, "tag save");
+await check(!tagReread.length, "the tag's save reads nothing of what it wrote", tagReread);
+await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag of before stays in the tags file", tagFiles.at(-1));
+await check(JSON.stringify(imageOf(indexes.at(-1), "acme.png")?.tags) === JSON.stringify(["group:wild-type"]), "and on every image under the folder in the index", imageOf(indexes.at(-1), "acme.png"));
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:sick", "group:wild-type"]), "an image's own tag joins its folder's, a colon making no family", imageOf(indexes.at(-1), "beta.png"));
 await shoot("#detail-pane", "tags-box.png");
 const before2 = tagFiles.length;

@@ -449,7 +449,12 @@ const setup = {
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 // As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
 const members = membersView({ $, remote, readJSON, writeJSON, connects, manifest: () => manifest, offline: () => net.isOffline() });
-$("#images-members").onclick = () => members.open();
+// what was typed just before is saved first, so the dialog lists the study as the person left it
+$("#images-members").onclick = async () => {
+  const saving = dm.saving(), of = manifest;
+  if (saving) await work.during(saving, "the images' saves before the members' list");
+  if (of === manifest) members.open();
+};
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
@@ -561,7 +566,7 @@ const reads = sectionReads(views.page, (name) => {
 // the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
 // every folder's images
 const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
-  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look(), onLeft: () => status(READY) });
 // an address naming a section opens the page there; one it does not know, Images & Models
 let addressed = false;
 const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });

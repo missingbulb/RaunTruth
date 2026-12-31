@@ -8,7 +8,7 @@ import { redrawHTML } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 
 /** @typedef {{ text: import("../base/dom.js").Markup | string, shot?: string, from?: string }} GuideStep */
-/** @typedef {{ title: string, go: string, wait: string, steps: GuideStep[] }} Guide */
+/** @typedef {{ title: string, logo?: ReturnType<typeof html>, go: string, wait: string, steps: GuideStep[] }} Guide */
 /** @typedef {ReturnType<typeof guide>} GuideDialog */
 
 /** @param {HTMLDialogElement} dialog */
@@ -24,7 +24,7 @@ export function guide(dialog) {
   /** @param {Guide} g */
   const draw = (g) => {
     $("#guide-title").textContent = g.title;
-    $("#guide-go").textContent = g.go;
+    redrawHTML($("#guide-go"), html`${g.logo ?? ""}<span>${g.go}</span>`);
     $("#guide-wait").textContent = g.wait;
     redrawHTML($("#guide-steps"), html`${g.steps.map((s) => {
       const pic = s.shot ? html`<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";

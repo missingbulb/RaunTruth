@@ -9,7 +9,7 @@
 // attribute and the list measured at once, a moment no wait can stop at. Gaps between words are measured on the text itself, by a
 // Range. Show in Drive's new page is kept from opening by a capture listener, and the study page's tab is answered blank by a route.
 import { standIn, idle, frames, image, unsettled, held, card, pickOf, head, listed, openDetail, addInDetail, shownTags, tagRow, tagTool, flipKind,
-  answerTagDialog, tagFolder, folderMenu, look, act, expecting, check } from "./world.mjs";
+  answerTagDialog, look, act, orMissed, expecting, check } from "./world.mjs";
 import { createHash } from "node:crypto";
 import { CLIPBOARD } from "./engine.mjs";
 
@@ -215,16 +215,31 @@ await chapter("each card says what its image has", async () => {
   await idle(page);
   const fill = await look(page, () => ({ rows: document.querySelector("#images-rows").getBoundingClientRect().bottom, pane: document.querySelector("#list-pane").getBoundingClientRect().bottom }));
   check(Math.abs(fill.pane - fill.rows) <= 8, "the list fills its pane's height", fill);
-  // the list's settings are the tags pane's now; the Study index said in the count's hover help while all is well; each folder's access and previews
+  // the list's settings are the tags pane's now; the Study index silent while all is well; each folder's access and previews
   const gone = await look(page, () => ["#study-set", "#study-group", "#study-hide-add", ".folder-tags .tags-add", "#study-set-title"].filter((s) => document.querySelector(s)));
   check(!gone.length, "no Study images box, Group Load by, Hide images tagged or a folder's tag field", gone);
-  const index = await look(page, () => ({ line: document.querySelector("#data-index").checkVisibility(), help: document.querySelector("#images-count").dataset.help }));
-  check(!index.line && /^Study index: 6 images, (up to date|written now)\.$/.test(index.help || ""), "the Study index's sentence is the image count's hover help, no line of its own while all is well", index);
+  const index = await look(page, () => { const c = document.querySelector("#images-count"); return { line: document.querySelector("#data-index").checkVisibility(), said: document.querySelector("#data-index").textContent, help: c.dataset.help ?? null, underline: getComputedStyle(c).borderBottomStyle, focus: c.tabIndex }; });
+  check(!index.line && /^Study index: 6 images, (up to date|written now)\.$/.test(index.said) && index.help === null && index.underline === "none" && index.focus === -1,
+    "while all is well nothing is said of the Study index, and the image count is plain text", index);
+  const ticks = await look(page, () => ["#batch-all", "#images-rows .pick", "#images-rows .pick-folder"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }));
+  check(ticks.every(([w, h]) => w === 18 && h === 18), "the list's checkboxes are 18 px", ticks);
   const heads = await look(page, () => Object.fromEntries([...document.querySelectorAll("#images-rows .folder-head")].map((h) => [h.dataset.id, { access: h.querySelector(".access")?.textContent ?? null, update: !!h.querySelector(".update-previews") }])));
   check(heads[A.id].access === null && heads[B.id].access === "View only", "a folder the page may write shows no access badge, one it may only view says View only", heads);
   check(!heads[A.id].update && !heads[B.id].update, "with every summary up to date and nothing to preview, no folder offers Update previews", heads);
   const menu = await look(page, (id) => [...document.querySelectorAll(`#images-rows .folder-head[data-id="${id}"] .folder-menu .pop .item`)].map((i) => i.textContent.trim() + (i.disabled ? " (off)" : "")), A.id);
-  check(menu.join("|") === "Tag every image in this folder…|Update previews (off)|Show in Drive", "a folder's ⋯ menu: Tag every image in this folder…, Update previews, off with nothing to do, and Show in Drive", menu);
+  check(menu.join("|") === "Update previews (off)|Show in Drive", "a folder's ⋯ menu: Update previews, off with nothing to do, and Show in Drive", menu);
+  // each line fits the menu
+  await page.click(`${head(A.id)} .folder-menu > summary`);
+  const lines = await look(page, (s) => {
+    const p = document.querySelector(`${s} .folder-menu .pop`), r = p.getBoundingClientRect();
+    return [...p.querySelectorAll(".item")].map((b) => {
+      const q = document.createRange(); q.selectNodeContents(b);
+      const text = q.getBoundingClientRect();
+      return { text: b.textContent, in: text.left >= r.left && text.right <= r.right, whole: b.scrollWidth <= b.clientWidth };
+    });
+  }, head(A.id));
+  check(lines.length === 2 && lines.every((l) => l.in && l.whole), "each line of the folder's menu lies whole inside the menu", lines);
+  await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 1400, height: 420 });
   await act(page, () => { const r = document.querySelector("#images-rows"); r.scrollTop = 0; });
@@ -237,6 +252,13 @@ await chapter("each card says what its image has", async () => {
   await page.click(`#rail-folders [data-folder="${B.id}"]`);
   await page.waitForFunction((sel) => Math.abs(document.querySelector(sel).getBoundingClientRect().top - document.querySelector("#images-rows").getBoundingClientRect().top) <= 2, head(B.id));
   check((await names(page)).length === 6, "choosing a folder brings its heading to the list's top, every folder's images still listed", await names(page));
+  // pressed while its heading is held at the top, its images scrolled past, it brings them back to their start
+  await act(page, () => { document.querySelector("#images-rows").scrollTop = 189; });
+  const down = await look(page, () => document.querySelector("#images-rows").scrollTop);
+  await page.click(`#rail-folders [data-folder="${A.id}"]`);
+  await orMissed(page.waitForFunction(() => document.querySelector("#images-rows").scrollTop < 60));
+  const back = await look(page, () => document.querySelector("#images-rows").scrollTop);
+  check(down > 100 && back < 60, "a folder pressed in the rail, its images scrolled past, scrolls them back to their start", { down, back });
   await page.setViewportSize({ width: 1400, height: 900 });
 });
 
@@ -433,8 +455,12 @@ await chapter("the list filtered by name", async () => {
   await page.click(`${head(A.id)} .pick-folder`);
   await is(page, ["a1.png"], "a folder's checkbox selects its images listed");
   await filter(page, "nothing-has-this");
-  check(await names(page) === "" && await heads(page) === C.id && await counts(page) === "0,0,0,0", "a name no image has lists none", [await names(page), await counts(page)]);
+  check(await names(page) === "" && await counts(page) === "0,0,0,0", "a name no image has lists none", [await names(page), await counts(page)]);
   await is(page, [], "and nothing stays selected");
+  // folders tell nothing of a name no image has: with an empty folder's heading left out, only the words
+  const none = await look(page, () => ({ heads: [...document.querySelectorAll("#images-rows .folder-head")].filter((h) => h.checkVisibility()).length,
+    says: document.querySelector("#images-nomatch").checkVisibility() && document.querySelector("#images-nomatch").textContent }));
+  check(none.heads === 0 && none.says === "No images match.", "the list reads No images match., with no folder's heading", none);
   await page.focus("#images-filter");
   await page.keyboard.press("Escape");
   check(await look(page, () => document.querySelector("#images-filter").value) === "" && await counts(page) === "6,1,2,3", "Esc in it clears it, every image listed again", await counts(page));
@@ -460,6 +486,8 @@ await chapter("models asked for, and images hidden from members", async () => {
   // Request a model: a locked image in the selection holds it back; without it, each entry flagged in one write
   const request = '#detail-pane .request-model';
   check(await look(page, (sel) => !document.querySelector(sel).disabled, request), "Request a model offered with no locked image selected");
+  check(await look(page, (sel) => document.querySelector(sel).closest("[data-help]")?.dataset.help, request) === "Marks the images as Wanted in the members' list. It runs nothing.",
+    "its help says what it does, and that it runs nothing");
   await click(page, "a2.png", ["Control"]);
   check(await look(page, (sel) => document.querySelector(sel).disabled, request), "a locked image selected holds Request a model back");
   await click(page, "a2.png", ["Control"]);
@@ -647,9 +675,38 @@ await chapter("the images tagged", async () => {
   check(replaces(k) === 1 && !JSON.stringify(t).includes("stained"), "confirming takes it off the images and the folders in one write", { w: w.driveWrites().slice(k), t });
 });
 
-await chapter("a folder tagged, the store slow and then refusing", async () => {
-  // a folder's menu: Tag every image in this folder… writes the folder's record, its heading shows the chip; a tag made hidden, the
-  // folder's record holds it under hidden_tags; a folder holding only folders is tagged from its own heading
+await chapter("a tag written while the store is slow, then refused", async () => {
+  await openDetail(page, "a3.png");
+  const field = "#detail-pane .tags-add";
+  // a tag's field takes at most 40 characters (req/shell/data/tags)
+  await page.locator(field).pressSequentially("x".repeat(45));
+  check((await page.inputValue(field)).length === 40, "the tag field takes no more than 40 characters", await page.inputValue(field));
+  const write = held();
+  w.driveHolds((call) => (call.kind === "write" ? write.hold() : null));
+  await page.fill(field, "acme-slow");
+  await unsettled(page).press(field, "Enter");
+  await write.asked;
+  const saving = await chip(page);
+  check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
+  check(!/^Saved the tag/.test(await page.textContent("#status")), "while the store still holds the write, the status line does not say the tag is saved", await page.textContent("#status"));
+  w.driveHolds(null); write.release();
+  await idle(page);
+  check(await page.textContent("#status") === "Saved the tag acme-slow to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
+  // a write the store refuses is said not to be saved
+  w.driveRefusesWrites();
+  await expecting(/./, async () => { await addInDetail(page, "acme-refused"); await idle(page); }, { maybe: true });
+  const refused = await look(page, () => ({ msg: document.querySelector("#detail-pane .tags-msg").textContent, text: document.querySelector("#detail-pane .tags-add").value }));
+  check(/^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, beside the field, the tag typed kept", refused);
+  w.driveRefusesWrites(false);
+  await page.fill(field, "");
+  await page.click('#detail-pane .tag-field .tag-chip[data-tag="acme-slow"] .untag');
+});
+
+await chapter("folders tagged before, when a folder could be", async () => {
+  // each heading shows its folder's chips, the images under it hold them, and its menu offers no tagging (req/shell/data/tags)
+  root.holdsIndex(null, { ...tagsOf(), folders: { [A.id]: { tags: ["day:1", "mouse:7"] }, [B.id]: { tags: ["mouse:7"] }, [C.id]: { tags: ["cohort-a", "cohort-b"] } } });
+  await visitedAgain(page); // visits again on purpose (a reload is the subject): a file changed elsewhere is read by the next visit
+  await listedN(page);
   // (a menu opened is out of the list's own layout from the start, before the page has placed it: WebKit may draw a frame
   // between the two, where the menu would have the list scroll; so each is measured as it opens, before the page hears)
   const opening = await look(page, () => {
@@ -657,36 +714,15 @@ await chapter("a folder tagged, the store slow and then refusing", async () => {
     return [...rows.querySelectorAll("details.folder-menu")].map((menu) => { const was = size(); menu.open = true; const now = size(); menu.open = false; return { was, now }; });
   });
   check(opening.length === 4 && opening.every((o) => o.was === o.now), "a folder's menu opening leaves the list's size and scroll as they were", opening);
-  const write = held();
-  w.driveHolds((call) => (call.kind === "write" ? write.hold() : null));
-  await folderMenu(page, A.id, "Tag every image in this folder…");
-  await page.fill("#tag-dlg-text", "day:1");
-  await unsettled(page).click("#tag-dlg-go");
-  await write.asked;
-  const saving = await chip(page);
-  check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
-  check(!/^Saved the tag/.test(await page.textContent("#status")), "while the store still holds the write, the status line does not say the tag is saved", await page.textContent("#status"));
-  w.driveHolds(null); write.release();
-  await idle(page);
-  check(await page.textContent("#status") === "Saved the tag day:1 to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
-  // a write the store refuses is said not to be saved
-  w.driveRefusesWrites();
-  await folderMenu(page, A.id, "Tag every image in this folder…");
-  await expecting(/./, async () => { await answerTagDialog(page, { text: "acme-refused" }); await idle(page); }, { maybe: true });
-  const refused = await look(page, () => ({ open: $("#tag-dlg").open, msg: $("#tag-dlg-msg").textContent, text: $("#tag-dlg-text").value }));
-  check(refused.open && /^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, in the dialog, the tag typed kept", refused);
-  await page.click('#tag-dlg button[value="close"]');
-  w.driveRefusesWrites(false);
-  await tagFolder(page, A.id, "mouse:7");
+  // a tag made hidden, every folder's record holds it under hidden_tags
   await flipKind(page, "mouse:7");
   const folder = tagsOf().folders[A.id];
-  check(same(folder?.tags, ["day:1"]) && same(folder?.hidden_tags, ["mouse:7"]), "the folder's record holds the tag and the hidden tag", folder);
+  check(same(folder?.tags, ["day:1"]) && same(folder?.hidden_tags, ["mouse:7"]) && same(tagsOf().folders[B.id]?.hidden_tags, ["mouse:7"]), "each folder's record holds the tag and the hidden tag", tagsOf().folders);
   check(await page.isVisible(`${head(A.id)} .folder-tags .tag-chip[data-tag="day:1"]`) && await page.isVisible(`${head(A.id)} .folder-tags .tag-chip.off-page[data-tag="mouse:7"]`),
     "the folder's heading shows the chip of each");
-  await tagFolder(page, C.id, "cohort-a");
-  check(same(tagsOf().folders[C.id]?.tags, ["cohort-a"]), "a folder of folders, with no image of its own, is tagged from its heading", tagsOf().folders[C.id]);
-  await tagFolder(page, B.id, "mouse:7");
-  check(same(tagsOf().folders[B.id]?.hidden_tags, ["mouse:7"]), "a held hidden tag given to a folder is a hidden tag there too", tagsOf().folders[B.id]);
+  await page.click(`${head(C.id)} .folder-tags .tag-chip[data-tag="cohort-b"] .untag`);
+  await idle(page);
+  check(same(tagsOf().folders[C.id]?.tags, ["cohort-a"]), "a folder's tag is taken off from its heading, a folder of folders' too", tagsOf().folders[C.id]);
 
   // renamed onto a hidden tag, a tag becomes hidden; the pane lists each string once
   await tagTool(page, "late", "rename");
@@ -769,6 +805,24 @@ await chapter("tags and descriptions written as another device writes too", asyn
     "pressing Open on the study page with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
   await tab.close();
   await page.context().unroute(blank);
+
+  // a description saved shows on its card, and in its field when the image is chosen again; As members see it, pressed as
+  // the field is left, lists it
+  await openDetail(page, "a2.png");
+  await page.fill("#detail-pane .desc", "acme described");
+  await page.press("#detail-pane .desc", "Tab");
+  await idle(page);
+  await openDetail(page, "a1.png"); await openDetail(page, "a2.png");
+  const redrawn = await look(page, (of) => ({ card: document.querySelector(`#images-rows .img-row[data-id="${of}"]`).textContent, field: document.querySelector("#detail-pane .desc").value }), id("a2.png"));
+  check(/acme described/.test(redrawn.card) && redrawn.field === "acme described", "a description saved shows on its card, and in its field when the image is chosen again", redrawn);
+  await openDetail(page, "a1.png");
+  await page.fill("#detail-pane .desc", "acme for members");
+  await page.click("#images-members");
+  await page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length > 0);
+  await idle(page);
+  const listing = await page.textContent(`#remote-list .item[data-id="${id("a1.png")}"]`);
+  check(/acme for members/.test(listing), "As members see it, pressed as a description is left, lists the description", listing);
+  await page.click("#remote-dlg button[value=close]");
 });
 
 await chapter("the study as its members see it", async () => {
