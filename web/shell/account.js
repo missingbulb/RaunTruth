@@ -8,6 +8,7 @@ import { CONNECTION } from "../base/connection.js";
 import { APART, QUIET } from "../base/follows.js";
 import { fetchOnline } from "../storage/fetch_online.js";
 import { override } from "../formats/save_policy.js";
+import { keyboardAfterReload } from "../base/focus_return.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -312,7 +313,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
       if (!renew()) return "";
       return await renewal ? "" : failure;
     },
-    logOut() { signOut(); location.reload(); },
+    logOut() { signOut(); keyboardAfterReload("#user-menu > summary"); location.reload(); },
   });
   const drawOverlay = () => { if (me && !offline() && waiters.some((w) => w.shows)) { void at.ready(); overlay.show(); } else overlay.hide(); };
   // a wait for the user to sign back in, the page idle meanwhile: it is the user's to end

@@ -193,7 +193,7 @@ web-tests/test_shared_page_parts.py: python-unit
 web-tests/test_shared_writes_page.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_shell_states.py: process
 web-tests/test_shell_states_page.py: playwright-other, 2 devices, 2 page loads
-web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 1 devices, 1 page loads
+web-tests/test_sign_in_again_focus_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_sign_in_again_page.py: playwright-other, 5 devices, 3 page loads
 web-tests/test_site_config.py: process
 web-tests/test_slow_computer_page.py: playwright-other, 6 devices, 6 page loads

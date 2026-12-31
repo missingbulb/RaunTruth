@@ -1,7 +1,8 @@
 // req/shell/dialogs/focus-returns: when a modal dialog or a menu closes, the keyboard goes back to the control that
 // opened it; where that control is gone or hidden by then, to the one that leads back to it.
 // req/shell/dialogs/focus-kept: when the control holding the keyboard is redrawn, hidden or disabled, the keyboard goes
-// to the one in its place, else the nearest one still there, never the page's body.
+// to the one in its place, else the nearest one still there, never the page's body; a page reloaded by a control of its
+// own starts with the keyboard where that control named.
 import { after } from "./pacing.js";
 import { work } from "./pending.js";
 import { focusQuietly } from "./help.js";
@@ -90,6 +91,17 @@ function nearby(el) {
   return null;
 }
 
+// where the keyboard starts in this tab's next page, said by a control about to reload it: a selector, read once
+const NEXT = "rauntruth-keyboard-next";
+/** @param {string} selector */
+export function keyboardAfterReload(selector) { try { sessionStorage.setItem(NEXT, selector); } catch { /* no storage: the page starts on its body */ } }
+function startHere() {
+  let selector = null;
+  try { selector = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); } catch { /* no storage */ }
+  const el = /** @type {HTMLElement | null} */ (selector && document.querySelector(selector));
+  if (el && usable(el)) focusQuietly(el);
+}
+
 export function focusReturn() {
   let pressed = /** @type {Remembered | null} */ (null), at = 0, kept = /** @type {Remembered | null} */ (null);
   /** @type {Remembered[]} */
@@ -147,6 +159,7 @@ export function focusReturn() {
     if (focused.length > FOCUS_KEPT) focused.shift();
   };
   document.addEventListener("focusin", (e) => took(/** @type {HTMLElement} */ (e.target)));
+  startHere();
   // the keyboard given before this starts (a dialog's autofocus as the page opens) is kept as one given after
   if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) took(document.activeElement);
 
