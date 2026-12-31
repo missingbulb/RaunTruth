@@ -5,7 +5,7 @@ Finder page, options to reduce it, and other solutions. A pure performance chang
 output may not change, and moving off Python is doubtful because the lab loop is Python.
 
 Measured on the reference slide (1200 x 1200, three channels) with two tools here:
-- `mem_live.mjs` drives the page's `worker.js` in headless Chromium and reads each Chromium
+- `mem_live.mjs` drives the page's worker in headless Chromium and reads each Chromium
   process's proportional set size (PSS, so shared libraries count once) after each stage.
 - `mem_breakdown.mjs` runs the same steps under Pyodide in Node (the same V8 and WebAssembly
   runtime), where each part can be read directly: WebAssembly memory, the in-memory filesystem,
@@ -52,8 +52,8 @@ about 945 MB, every Find about 13 s instead of 3.5 s after the first.
 1. **Install lazily** (measured; the page does this since 2026-09-29). Unpack only the wheels the finders import (numpy, scipy,
    scikit-image, lazy_loader, packaging, pillow, tifffile) with `pyodide.unpackArchive` instead
    of `loadPackage`, and let Python load a native module the first time it is imported. Same
-   wheel files, same binaries, same Python code. About 20 lines in `web/worker.js`, including
-   the SHA-256 check that `loadPackage` does today.
+   wheel files, same binaries, same Python code. About 20 lines in the page's worker
+   (now `web/python_worker.js`), including the SHA-256 check that `loadPackage` does today.
    - Chromium: tl 955 → 852 MB (−103 MB, −11%), rf 962 → 845 MB (−117 MB, two runs each,
      within 3 MB); Pyodide ready 20 → 15 s.
    - Node: 1221 → 797 MB for tl; V8 there keeps far more bookkeeping per module, so the

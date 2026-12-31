@@ -1,9 +1,9 @@
-// Times each finder on the deployed page in headless Chromium, the way a user runs it: the page's
-// own worker.js (Pyodide) opens the reference slide and finds its NoRs.
+// Times each finder on the deployed page in headless Chromium, the way a user runs it: the study's Python, in its
+// worker in the page's sandbox, opens the reference slide and finds its NoRs.
 //   node bench_live.mjs URL [FINDER ...]      (needs Playwright; the slide in data/raw)
 // Each finder gets a fresh browser, so the peak memory it reports is that finder's own: the largest
-// Chromium process's resident set, sampled from /proc (Linux) every 100 ms. The page's app.js is
-// blocked so only the measuring worker runs. Remote requests are fetched by curl and handed to the
+// Chromium process's resident set, sampled from /proc (Linux) every 100 ms. The page's shell.js is
+// blocked so only the measured Python runs. Remote requests are fetched by curl and handed to the
 // browser, so they go through the environment's proxy and its trusted CA (Chromium does not read it).
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
@@ -68,18 +68,18 @@ for (const finder of finders) {
   await page.route("**/__bench.tif", (r) => r.fulfill({ body: fs.readFileSync(tif), contentType: "image/tiff" }));
   await page.goto(url);
   const r = await page.evaluate(async (finder) => {
-    const w = new Worker(new URL("worker.js?study=nor", location.href), { type: "module" });
-    const next = (kind) => new Promise((ok, bad) => {
-      w.onmessage = (e) => { if (e.data.type === kind || (e.data.type === "result" && e.data.action === kind)) ok(e.data); else if (e.data.type === "error") bad(new Error(e.data.text)); };
-    });
-    const t0 = performance.now();
-    await next("ready"); const boot = (performance.now() - t0) / 1000;
+    const { studyPython } = await import(new URL("study/study_python.js", document.baseURI).href);
+    const { complete } = await import(new URL("storage/study_layout.js", document.baseURI).href);
+    const study = complete(await (await fetch(new URL("../studies/nor/study.json", document.baseURI))).json(), "nor");
+    let heard; const next = (kind) => new Promise((ok, bad) => { heard = (m) => { if (m.type === kind) ok(m); else if (m.type === "error" || m.type === "stopped") bad(new Error(m.text ?? m.type)); }; });
+    const t0 = performance.now(), ready = next("ready"), its = studyPython(study, (m) => heard(m));
+    await ready; const boot = (performance.now() - t0) / 1000;
     const bytes = await (await fetch("__bench.tif")).arrayBuffer();
-    let t = performance.now(); w.postMessage({ type: "open", name: "slide.tif", bytes }, [bytes]); await next("opened");
+    let t = performance.now(); const held = next("held"); its.open("slide.tif", bytes); await held;
     const open = (performance.now() - t) / 1000;
-    t = performance.now(); w.postMessage({ type: "call", action: "run", args: { algorithm: finder } }); const d = await next("run");
+    t = performance.now(); const found = next("result"); its.call("run", { algorithm: finder }); const d = await found;
     const detect = (performance.now() - t) / 1000;
-    const cands = (typeof d.meta === "string" ? JSON.parse(d.meta) : d.meta).cands;
+    const { cands } = d.meta;
     return { boot, open, detect, cands: cands.length, passes: cands.filter((c) => c.fail === null).length };
   }, finder);
   clearInterval(poll);
