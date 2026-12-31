@@ -1917,12 +1917,16 @@ async function mountNow(id, read, address = false) {
   await mountParts(parts);
   if (own.sandbox && asked) {
     const m = manifest, files = await own.sandbox;
+    // which file the image is, which a study in the sandbox is not told: said in what it makes of one, a run's output or its
+    // document with nothing marked, where that says what the image is
+    /** @template T @param {T} made @returns {T} */
+    const named = (made) => { const image = /** @type {{ image?: unknown } | null} */ (made)?.image; return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha } } : made; };
     // the study's part in a run of its algorithm is its logic's
     let landed = Promise.resolve();
-    Object.assign(study, { starting: asked.starting, settled: () => landed, blank: asked.blank,
+    Object.assign(study, { starting: asked.starting, settled: () => landed, blank: async () => named(await asked.blank()),
       result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
         const key = algorithms.api.key;
-        landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: run.output })), "the study's answer").then(() => {});
+        landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: named(run.output) })), "the study's answer").then(() => {});
       } });
     // what the study's own page code does not answer of the image, its logic does
     const drawn = asked.view = sandboxedView({ view: () => view, page, zoom: () => st.zoom, looks: looksOf(m.looks, m.looksSet), watched, ask: asked.asked, signal: lifetime.signal });
