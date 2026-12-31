@@ -1280,6 +1280,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
 
+  Accepted by the owner on 2026-12-31: a person may take the curved shade at the edge a list scrolls past for a smudge,
+  and it stays, a common sign that there is more.
+
   Set by the owner on 2026-12-30. Where Drive refuses the signed-in account the study's folder, the dialog says
   "This study's images are not shared with name@lab.org. Ask a study owner for access.", naming the account; only a
   study that has no index reads that it has none yet. Test: `web-tests/test_study_members_page.py`.
@@ -2857,6 +2860,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/model-preview` The Model menu is there while an analysis is under way on the image or a model is shown on it, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
   <details>
 
+  Changed by the owner on 2026-12-31: "Why does the "Model" menu show before there's a model potentially showing? It
+  shouldn't be there not just when the image isn't there, but also if not in the analysis stage yet." The menu comes
+  with Start New or a model loaded and goes, closed, with Unload analysis or the image. Until then it opened before an
+  image too, its sample picture showing what the toggles would do. Test: `web-tests/test_idle_view_page.py`.
+
   Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
   dropdown, just one that allows the user to see if they disable the width/cells how a sample image would look like
   (even before one is loaded). [...] This is just to allow show/hide of model elements, not changing the colors, etc."
@@ -2865,16 +2873,10 @@ nobody has decided: what the page does there is not a requirement yet.
   looks pictures (`req/setup/settings/looks`), drawn in the study's looks as Study Setup draws it; an element toggles
   govern carries `data-control` naming their keys, hidden while any is off, and one drawn only while it is off
   carries `data-off`. Each toggle the menu shows while viewing governs some element of the picture. While annotating
-  the menu shows no picture. The Model menu is not greyed out before an image (`req/shell/image/idle`): what is set
-  there holds once one opens. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
+  the menu shows no picture. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
-  Changed by the owner on 2026-12-31: "Why does the "Model" menu show before there's a model potentially showing? It
-  shouldn't be there not just when the image isn't there, but also if not in the analysis stage yet." The menu comes
-  with Start New or a model loaded and goes, closed, with Unload analysis or the image. Until then it opened before an
-  image too, its sample picture showing what the toggles would do. Test: `web-tests/test_idle_view_page.py`.
-
   <details>
 
   Set by the owner on 2026-11-07. The shell reads a TIFF (ImageJ hyperstacks, OME-TIFFs in one file and plain
@@ -3826,6 +3828,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-19, after the first version: the small picture Drive draws of a file, which the page
   shows from the link a listing gave, is told too, by the file's name, each time the browser fetches it; one the
   browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
+
+  Accepted by the owner on 2026-12-31: a person may take the Timeline's ids, shown where Drive gave no name, and its
+  "Drive answered 404" for a broken list, and they are what Drive was asked and answered.
   </details>
 
 - `req/shell/report/log-view` Log & usage…, in the avatar's menu and from the status bar on the Study page and Study
