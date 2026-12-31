@@ -25,7 +25,8 @@ nobody has decided: what the page does there is not a requirement yet.
   framed. An arrow leads from each to the next, downwards on a narrow window, and beside each rauntruth.com, which stays
   readable, a magnifying glass shows it large, lines leading to it from the words. There are no numbers and no words
   beside the pictures, whose descriptions tell a screen reader what to click. "Why do I need to do this?" at the foot
-  answers in its hover help, on a press too: that there is no signing in without it, that it goes once Google has reviewed the site, what
+  answers in its hover help, on a press too: that there is no signing in without it, that it goes once Google has
+  reviewed the site, what
   the boxes are for, and that Log & usage lists what the site does in Drive. The picker's guide stays one step in words.
   Tests: `web-tests/test_welcome_page.py`, `web-tests/test_account_page.py`.
 
@@ -4310,7 +4311,8 @@ nobody has decided: what the page does there is not a requirement yet.
   before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
   Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the
   study's header before the study is Published." (both approved by the owner on 2026-12-18; "Public" until
-  2026-12-31). The tick is written in one write and the header follows at once; it is closed where the article's field is. The note below that it is not
+  2026-12-31). The tick is written in one write and the header follows at once; it is closed where the article's
+  field is. The note below that it is not
   built yet no longer holds. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The owner names the article in Study Setup's Article section, last on the
