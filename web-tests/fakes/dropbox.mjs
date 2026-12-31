@@ -1,5 +1,5 @@
 // Dropbox, as the page tests' fake of it: its servers and its sign-in window, answering as its documents say they do
-// (dev/requirements/storage-systems-design.md, sections 4 and 12), one for a browser's every context. It holds folders and
+// (docs.dropboxapi.com), one for a browser's every context. It holds folders and
 // files as the Drive fake does, so that world.mjs says both alike (foldersOn), and what it answers of them is Dropbox's own:
 // an item is reached by a path in the asker's own Dropbox, by its id, or by a path under a shared link.
 // Only the routes the site is approved to ask are answered (ROUTES); any other is turned away as one Dropbox does not have.

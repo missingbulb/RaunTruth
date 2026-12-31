@@ -1629,8 +1629,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/systems` A study is on the storage system its root link belongs to; Google Drive is the first.
   <details>
 
-  Set by the owner on 2026-12-30, before Dropbox is added (`dev/requirements/storage-systems-design.md` on its
-  pull request). Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
+  Set by the owner on 2026-12-30, before Dropbox is added.
+  Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
   (`web/storage/systems/list.js`); a link says which system it belongs to, and so does an image's source. Each
   has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
   storage system's (`req/shell/account/settings-apart`).
