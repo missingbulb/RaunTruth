@@ -6,6 +6,7 @@
 "use strict";
 import { areasName, repeated } from "../formats/image_names.js";
 import { Answer, Pending, ok, refusalOf } from "./outcomes.js";
+import { checkOf } from "./contents_check.js";
 import { TRIES, beginSave, copyFrom, copyOf, countingCopy, dropCopy, keepCopy, putOver, setCopy } from "./chained_saves.js";
 
 export const AREAS_FORMAT = "rauntruth-areas/1";
@@ -15,7 +16,7 @@ const KINDS = /** @type {const} */ (["damaged", "interest"]);
 /** @typedef {number[][]} Outline */
 /** @typedef {{outline: Outline, by?: string, at?: string, [key: string]: unknown}} Area */
 /** @typedef {{format: string, image?: {name: string, sha256?: string}, damaged: Area[], interest: Area[], [key: string]: unknown}} AreasDoc */
-/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null, version?: number | null, head?: string | null}} AreasEntry */
+/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null, check?: string | null, version?: number | null, head?: string | null}} AreasEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<AreasEntry[]>, text(id: string): Promise<string>, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, fresh?: AreasReader}} AreasReader */
 /** @typedef {Pick<import("./study_root.js").RootWriter, "create" | "replace">} AreasWriter */
 /** @typedef {{file: AreasFile | null, doc: AreasDoc} | {refused: "repeated"}} AreasSaved */
@@ -85,8 +86,8 @@ function areasToChange(text, name) {
   return parseAreas(text);
 }
 
-// what this visit last read or wrote of each areas file, by its id: its SHA-256 and document
-/** @type {Map<string, {sha: string, doc: AreasDoc}>} */
+// what this visit last read or wrote of each areas file, by its id: the store's word on its contents (contents_check.js) and its document
+/** @type {Map<string, {check: string, doc: AreasDoc}>} */
 const held = new Map();
 // the id of the areas file this visit last found or wrote for each image, by its folder and the file's name
 /** @type {Map<string, string>} */
@@ -122,15 +123,15 @@ export async function readAreas({ reader, folder, image, names }) {
   reader = reader.fresh ?? reader;
   const f = await fileOf(reader, folder, image);
   if (!f) return { file: null, doc: empty() };
-  const had = held.get(f.id);
-  if (had && f.sha && had.sha === f.sha) {
+  const had = held.get(f.id), check = checkOf(f);
+  if (had && check && had.check === check) {
     const copy = await copyOf(f.id);
     if (copy) keepCopy(f, copy.text);
     return { file: fileEntry(f), doc: had.doc };
   }
   const text = await reader.text(f.id), doc = parseAreas(text);
   keepCopy(f, text);
-  if (f.sha) held.set(f.id, { sha: f.sha, doc });
+  if (check) held.set(f.id, { check, doc });
   return { file: fileEntry(f), doc };
 }
 
@@ -170,7 +171,7 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
         if (f && now != null) { was = areasToChange(now, f.name); keepCopy(f, now); }
         id = f?.id; copy = f && now != null && reader.revisions ? await copyFrom(f, now) : null;
         // answered at another moment than its listing: read again
-        if (f?.head && f.sha && reader.revisions && !copy) continue;
+        if (f?.head && checkOf(f) && reader.revisions && !copy) continue;
       }
       if (copy && !copy.sound) {
         copy = await countingCopy(/** @type {import("./chained_saves.js").PastVersions} */ (reader), copy);
@@ -180,9 +181,15 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
       if (!id && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
       const text = areasText(doc), blob = new Blob([text], { type: "application/json" });
       if (!id || !copy) {
-        const w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob)).orThrow(), sha = w.sha ?? null;
+        let w;
+        try { w = await (id ? writer.replace(id, blob, { onEdited }) : writer.create(folder, name, blob, { again: true })).orThrow(); } catch (e) {
+          // someone else's marks came first: the change is made again on them
+          if (id || refusalOf(e).kind !== "changed") throw e;
+          continue;
+        }
+        const sha = w.sha ?? null, check = checkOf(w);
         found.set(place, w.id); keepCopy(w, text);
-        if (sha) held.set(w.id, { sha, doc });
+        if (check) held.set(w.id, { check, doc });
         return { file: { id: w.id, sha, modified: null }, doc };
       }
       let put;
@@ -193,7 +200,7 @@ async function areasWrite({ reader, writer, folder, image, names, change, onEdit
       }
       if (!put || "elsewhere" in put) { dropCopy(id); held.delete(id); found.delete(place); id = undefined; copy = null; continue; }
       written = true; setCopy(id, put.copy);
-      if (put.counts) { if (put.sha) held.set(id, { sha: put.sha, doc }); else held.delete(id); return { file: { id, sha: put.sha, modified: null }, doc }; }
+      if (put.counts) { if (put.check) held.set(id, { check: put.check, doc }); else held.delete(id); return { file: { id, sha: put.sha, modified: null }, doc }; }
       copy = put.copy;
     }
     throw new Error("Others were marking the image at the same moment, again and again. Try again.");

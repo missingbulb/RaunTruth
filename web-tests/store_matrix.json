@@ -1,5 +1,6 @@
 {
   "about": [
+    "Under systems, what a storage system answers otherwise than the cells, which are Google Drive's, and the operations it does not offer: the contract plays each system by its own.",
     "The store matrix (req/checks/store-matrix, missingbulb/RaunTruth#1639): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes).",
     "A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, {past} where a save's look at what a file held before (its history, Drive's to a signed-in user alone and saying nothing of the bin), marked past, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
     "Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them.",
@@ -132,6 +133,25 @@
     "share": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "unshare": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "trash": { "door": "write", "made": true, "bare": true, "holds": ["id"] }
+  },
+  "systems": {
+    "dropbox": {
+      "not_offered": ["share", "unshare"],
+      "answers": [
+        { "change": "signed-out", "now": "denied",
+          "says": "Dropbox answers no one who is not connected to it",
+          "operations": ["file", "guess", "guessed", "head", "checksum", "revisions", "revision", "name", "parent", "names", "image", "begin",
+            "list", "all", "named", "namedIn", "readable", "permissions", "publicly"] },
+        { "change": "throttled", "now": "unknown",
+          "says": "a limit of Dropbox holds every request of the account",
+          "operations": ["file", "guess", "guessed", "head", "checksum", "revisions", "revision", "name", "parent", "names", "image", "begin",
+            "list", "all", "named", "namedIn", "readable", "permissions", "publicly", "canWrite", "access", "accessOf", "ours",
+            "create", "folder", "replace", "trash"] },
+        { "change": "trashed", "now": "missing",
+          "says": "an item in Dropbox's deleted files is found by no one",
+          "operations": ["revisions", "trash"] }
+      ]
+    }
   },
   "composed": {
     "roles": { "door": "read", "holds": ["verdict"] },

@@ -1407,8 +1407,14 @@ nobody has decided: what the page does there is not a requirement yet.
   deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
   the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
   more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
-  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
-  approved it:
+  saved between, only the file's details changed; else someone saved, and it is dealt with.
+
+  A storage system that refuses a write made from an older revision is handed that revision with each save instead,
+  and one it refuses is the clash. The storage layer hides which of the two a system does. Set by the owner on
+  2026-12-30: "Use the refusal but the storage system API should help Consumer code. To ignore the difference between
+  the storage systems. That's a goal for the abstraction."
+
+  By file, as the owner approved it:
 
   - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
     nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
@@ -1556,6 +1562,40 @@ nobody has decided: what the page does there is not a requirement yet.
   the page does not end it. An image kept on this device (`req/shell/drive/kept-images`) still opens, from the device. When
   the countdown ends, the notice goes and the dialog lists its link again. Test:
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
+  </details>
+
+- `req/shell/drive/traffic` What a visit asks of a study's storage system is counted for each system side by side,
+  and nothing is asked twice without a reason.
+  <details>
+
+  Set by the owner on 2026-12-30: "There needs to be a way to examine that our storage access patterns fit all of the
+  storage systems." One visit, from opening a study to its Study Setup, is made on a study in each system;
+  `web-tests/store_traffic.json` says the most requests each step may make there, and the reason for each read asked
+  again with nothing written between. A system where one listing answers several questions answers those of one act of
+  the person's from it, but a read that must see what is there now. The systems' fakes turn away a request the
+  site was not approved to make. Test: `web-tests/test_store_traffic.py`.
+  </details>
+
+- `req/shell/dropbox` A study, and an image opened by its link, may be in Dropbox as well as in Google Drive.
+  <details>
+
+  Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
+  (`req/shell/drive/systems`), and Google stays who the person is and what keeps their settings
+  (`req/shell/account/settings-apart`). What the page does for a study is the same in both: the store answers for
+  what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
+  has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
+  person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
+  <details>
+
+  Set by the owner on 2026-12-30. Dropbox answers nobody unknown, a public link's reader included, so its reader
+  connects an account once. Connecting opens Dropbox's window in the person's click; the window comes back to
+  `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
+  alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
+  (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.

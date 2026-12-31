@@ -44,6 +44,9 @@ export function registry(all) {
     ofKept: (entry) => (entry.kind === undefined ? all[0] : ofKind(entry.kind)),
     // a system's storage layer, the same one whoever asks
     store,
+    // the names of the systems this site has, joined, where one line is about them all
+    /** @param {"label" | "short"} as */
+    names: (as) => all.filter((s, k) => !k || s.ready).map((s) => s[as]).join(" or "),
   };
 }
 

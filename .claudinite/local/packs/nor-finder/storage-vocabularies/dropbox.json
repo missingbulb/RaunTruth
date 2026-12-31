@@ -1,0 +1,22 @@
+{
+  "home": [
+    "web/storage/systems/dropbox.js",
+    "web/storage/systems/dropbox_connection.js",
+    "web/www/connected.html"
+  ],
+  "idioms": [
+    "dropboxapi\\.com",
+    "www\\.dropbox\\.com",
+    "\\bfiles/(list_folder|get_metadata|download|upload|create_folder_v2|delete_v2|get_thumbnail_v2)\\b",
+    "\\bsharing/(get_shared_link|list_folder_members)",
+    "Dropbox-API-Arg",
+    "dropbox-api-result",
+    "\\bpath_lower\\b",
+    "\\bcontent_hash\\b",
+    "\\berror_summary\\b",
+    "\\bshared_link\\b",
+    "\\bcode_challenge\\b",
+    "rauntruth-connected",
+    "dropbox_id"
+  ]
+}

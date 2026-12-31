@@ -32,11 +32,12 @@ import { imageMenus } from "./image/image_menus.js";
 import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
+import { storeConnection } from "../shell/store_connection.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
 import { UNDER_WAY } from "../storage/chained_saves.js";
-import { STORE_CODES } from "../base/log_codes.js";
+import { STORE_CODES, storeCodes } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -76,7 +77,7 @@ import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "../shell/image_keeping.js";
-import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, IMAGE_STORE, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
@@ -184,8 +185,9 @@ let manifest = null;
 // the store of the study on show, whichever system it is in
 const remote = studyStore(systems, () => manifest);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
-remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
+const { of: SYSTEM_CODES, codes } = storeCodes(systems.all);
+const log = actionLog({ codes, page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v, system) => log.add(SYSTEM_CODES[system.kind][kind], v));
 log.watch();
 // the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
 const studyLog = log.forStudy();
@@ -228,12 +230,16 @@ const signIn = account({
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (!signIn.signedIn()) forgetReadSignedIn();
-    if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
-    showAccess(); selector.readMembers().then(selector.draw);
+    await readAccess();
     // a tip for the signed-out, or for those signed in, follows who is
     idle.redraw();
   }),
 });
+// what the store lets the person do in the study on show, and which studies they may open, read again as who they are changed
+async function readAccess() {
+  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+  showAccess(); selector.readMembers().then(selector.draw);
+}
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
 remote.use(signIn);
 remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
@@ -252,6 +258,14 @@ function pythonLoads(on, failed) {
 // the remote store's name, words and logo, where the page shows them
 for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"));
 
+// the study's store's own connection, where it has one: a study of its system comes in anew as someone connects or disconnects, and
+// one renewed reads what waited for it
+const connects = storeConnection({ $, systems, remote, signIn, changed: (system, came) => {
+  if (came && manifest && remote.kind === system.kind && place.root()) return location.reload();
+  if (!system.connection?.token()) return void selector.readMembers().then(selector.draw);
+  void readAccess();
+} });
+
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
 const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study on show (req/shell/data/roles), read as the study comes in
@@ -262,7 +276,8 @@ let storeRoles = { manager: false, tagger: false };
 /** @returns {Promise<StoreRoles>} */
 async function readRoles() {
   const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
-  if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
+  if (connects.lacking()) return { manager: false, tagger: false, stale: true };
+  if (connects.reader().signedIn() && !connects.reader().token()) return { ...last(), stale: true };
   return place.roles().settle("study.roles", {
     ok: ({ value }) => { signIn.learn(name, value); if (value.tagger) work.during(place.finishCutShort(remote.writer(signIn)), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); return { ...last(), failed: true }; },
@@ -348,7 +363,7 @@ let studyCode = null;
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
 let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
-const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
+const line = statusLine({ $, fixes: { "sign-in": () => connects.restore(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
 const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
@@ -472,9 +487,9 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
 const stageAllows = (/** @type {import("../shell/stages.js").Action} */ action) => !!manifest && allows(manifest.stage, action);
 // whether opening the study reads its root: the roles do for a sign-in that holds a token, the stage for a visitor not signed in
-const readsRoot = () => !!manifest && !!place.root() && (signIn.signedIn() ? !!signIn.token()
+const readsRoot = () => !!manifest && !!place.root() && !connects.lacking() && (connects.reader().signedIn() ? !!connects.reader().token()
   : manifest.stage != null && remote.ready && !document.documentElement.classList.contains("offline"));
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, reader: connects.reader(), place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
 /** @param {import("../shell/stages.js").Stage | null} stage */
@@ -764,7 +779,7 @@ function keepAreas(id, areas) {
   const all = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX)), was = all[root], now = { ...was?.areas };
   if (areas.damaged.length || areas.interest.length) now[id] = { damaged: areas.damaged, interest: areas.interest }; else delete now[id];
   if (!was && !Object.keys(now).length) return;
-  writeJSON(STUDY_INDEX, { ...all, [root]: { ...(was ?? { at: Date.now(), signedIn: signIn.signedIn() }), areas: now } });
+  writeJSON(STUDY_INDEX, { ...all, [root]: { ...(was ?? { at: Date.now(), signedIn: connects.reader().signedIn() }), areas: now } });
 }
 // the read of the open image's areas, which a call of Python's waits for, and whether it is under way
 let areasRead = Promise.resolve(), reading = false;
@@ -898,7 +913,7 @@ function imageOpened(m) {
     info: m.meta.info, more: m.meta.more || [], planes: m.images, channels: m.meta.channels || null, Z: m.meta.Z || 1, spacing: m.meta.spacing ?? null } });
   busy(false); statusBar();
   showImage();
-  const from = remote.owns(st.source) ? remote.label : st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer";
+  const from = systems.ofSource(st.source)?.label ?? (st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer");
   step("load", true);
   log.add("image.open", `${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
@@ -928,7 +943,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, peek, status, connects, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -1065,7 +1080,7 @@ const putTruthTag = (tag, g) => {
 };
 
 const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
-  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
+  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, connects, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; },
@@ -1077,21 +1092,21 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 // what each of the shell's own setting keys holds, in the user's words
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
-  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [AUTO_SAVE]: `Auto-save images from ${remote.label}`,
-  [RECENT]: `Recent images from ${remote.label}`,
+  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${systems.names("label")} link`,
+  [AUTO_SAVE]: `Auto-save images from ${systems.names("label")}`,
+  [RECENT]: `Recent images from ${systems.names("label")}`,
   [LOCAL_RECENT]: "Recent files from this computer",
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
-  [remote.wait.key]: `Wait after ${remote.short} downloads were throttled`,
+  ...Object.fromEntries(systems.all.flatMap((s) => [[s.wait.key, `Wait after ${s.short} downloads were throttled`], ...Object.entries(s.keeps ?? {})])),
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
   [MEMORY_TIP]: "Low-memory popup turned off",
   [UPDATE_BUBBLE]: "Popup after updates turned off",
   [SIGNED_IN]: `${SIGNED_IN_LABEL}, and ${remote.access.kept}`,
-  [UNDER_WAY]: `Saves to ${remote.label} under way, to finish one that was cut short`,
-  [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`,
+  [UNDER_WAY]: `Saves to ${systems.names("label")} under way, to finish one that was cut short`,
+  [OUTBOX]: `Annotations waiting to be saved to ${systems.names("label")}`,
   [GT_SAVED]: `The images you saved an annotation of in each study`,
   [MOTION]: "Animations turned off",
   [UNLOAD_PYTHON]: "Unload Python after each run",
@@ -1208,7 +1223,7 @@ async function inventory() {
       if (c === IMAGES) {
         const at = Number(res.headers.get(IMAGE_AT)), id = idOf(req.url);
         sectionOf(studyOf[id]).entries.push({ kind: "image", name: decodeURIComponent(res.headers.get(IMAGE_NAME) || id), size, del,
-          what: `Image from ${remote.label}` + (at ? " · saved " + new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "") });
+          what: `Image from ${(systems.ofKept({ kind: res.headers.get(IMAGE_STORE) ?? undefined }) ?? remote).label}` + (at ? " · saved " + new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "") });
         continue;
       }
       if (itself.has(req.url) || u.pathname.endsWith("/vendor/wheels.json")) { python.size += size; python.dels.push(del); continue; }
@@ -1363,8 +1378,8 @@ const settings = settingsDialog({
     ], link: { id: "storage", label: "Manage storage…", open: () => usage("storage") } },
     { title: "Privacy", folds: [
       { id: "remembered", title: "Remembered from your work", action: "Clear", clears: "all", fields: [
-        { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
-        { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+        { key: REMOTE_LINK, label: `Last ${systems.names("label")} link`, kind: "remembered", value: (v) => (v ? `Last ${(systems.ofLink(String(v))?.system ?? remote).short} link: ${v}` : null) },
+        { key: RECENT, label: `Recent images from ${systems.names("label")}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
       ] },
       { id: "device", title: "Kept on this device only", action: "Clear all", clears: "device", fields: [
         { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
@@ -1460,7 +1475,7 @@ let studyTables = [];
 // the page's state as a report quotes it: never the image's name
 /** @returns {import("../shell/problem_report.js").StateLines} */
 function pageNow() {
-  const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => (remote.owns(s) ? remote.label : "this computer");
+  const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => systems.ofSource(s)?.label ?? "this computer";
   return [
     ["Site version", VERSION],
     ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
@@ -1470,7 +1485,7 @@ function pageNow() {
     ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
   ];
 }
-logView({ $, log, page: "Study page", store: remote.short });
+logView({ $, log, page: "Study page", store: systems.names("short") });
 problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------
@@ -1752,7 +1767,7 @@ async function mountNow(id, read, address = false) {
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
   // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
-  if (!read && remote.study(manifest).root) signIn.neededAtStart();
+  if (!read && remote.study(manifest).root) connects.neededAtStart();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   // the reads below meet whatever it met themselves
@@ -1765,10 +1780,11 @@ async function mountNow(id, read, address = false) {
   }
   const no = await selector.refusal(manifest);
   if (no) {
+    const atSignIn = !remote.connection;
     manifest = null;
     history.replaceState(null, "", addressOf(DEFAULT_STUDY));
     await mountNow(DEFAULT_STUDY);
-    return notice(no, { signOut: signIn.signedIn() });
+    return notice(no, { signOut: atSignIn && signIn.signedIn() });
   }
   const own = studyFiles(manifest, base);
   const staged = readStage();
@@ -2200,7 +2216,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, sizeText, remote, throttled, calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, sizeText, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
   kept: work.counting("whether an image is kept looked up", async (/** @type {string} */ id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null))), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
