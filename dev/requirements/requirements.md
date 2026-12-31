@@ -3645,6 +3645,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, from Start New on and only while the image carries no model, the Analysis Tasks hidden while it shows; a study adds no control to it.
   <details>
 
+  Set by the owner on 2026-12-31: while a run is under way the button is disabled, and pressing it again starts no second
+  one. Test: `web-tests/test_python_sandbox_page.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/batch`): the batch run that presses the runner for each image is on the
   study's own page, from the avatar's menu, not on Study Setup.
 

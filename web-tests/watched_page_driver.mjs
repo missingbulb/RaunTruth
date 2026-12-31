@@ -109,6 +109,7 @@ check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 0, update: 0, exit: 1
   "a mark deleted draws that mark away, the tasks' counts once and no summary", s);
 await reset();
 await page.keyboard.press("Control+z");
+await idle(page);
 s = await stats();
 check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 1, update: 0, exit: 0, of: "" }), "its undo draws that mark back alone", s);
 check((await drawnNow()).circles === (await drawnNow()).model, "and in its place among the others", await drawnNow());
@@ -139,6 +140,7 @@ check(after.x !== before.x && after.drawn === `${after.x},${after.y}` && ["", "m
 check(await page.evaluate(() => window.shellForTests.watched.get().ui.preview === null), "and ends the preview");
 await reset();
 await page.keyboard.press("Control+z");
+await idle(page);
 s = await stats();
 check(marks(s).update === 1 && (await page.evaluate(() => window.teststudy.model().marks[2].x)) === before.x, "its undo draws the mark back alone", s);
 await idle(page);

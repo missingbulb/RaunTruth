@@ -163,7 +163,7 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   await look(page, () => window.shellForTests.watched.set({ selected: "a" })); await idle(page);
   check(JSON.stringify(await marked()) === '[["selected","a"],["hovered","r"]]', "the one selected is marked beside it", await marked());
   const { sent, came } = await messages();
-  check(!came.length && !sent.some((t) => t !== "snapshot") && sent.filter((t) => t === "snapshot").length <= 1, "for which the study is asked nothing, and sends nothing", { sent, came });
+  check(!came.length && !sent.some((t) => t !== "snapshot") && sent.length <= 2, "for which the study is asked nothing, its logic and its tasks told of the one selected, and sends nothing", { sent, came });
   const halo = () => look(page, () => { const m = document.querySelector('[data-layer="marked"] [data-id="selected"] circle'), c = document.querySelector('[data-layer="study:probe"] [data-id="a"]'); return m && { at: [m.getAttribute("cx"), m.getAttribute("cy")].join(), fill: getComputedStyle(m).fill, colour: getComputedStyle(m).stroke, ids: m.closest("[data-layer]").querySelectorAll("circle[data-id]").length, first: !!(m.compareDocumentPosition(c) & 4), own: c.getAttribute("fill") }; });
   let h = await halo();
   check(h?.at === "5,5" && h.fill === "none" && h.colour !== "none" && h.first && h.own === "#ff0000" && !h.ids, "its mark is a shape round it, under it, its own colours as they were", h);

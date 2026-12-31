@@ -20,7 +20,7 @@ try {
   // a wake for each request heard and each call Drive holds
   const OWN = "/studies/teststudy/web/", ownFile = (url) => { const p = new URL(url).pathname; return p.startsWith(OWN) && !/\.css$|\/icon\.svg$/.test(p) ? p : null; };
   // its page module's parts, and what its two panels, each in a frame of its own, are made of (req/shell/study/sandbox/panels)
-  const PARTS = ["model-view-layer/layer.js", "model-edit-layer/edit.js", "context-menu/menu.js", "model/count.js", "model/marks.js"];
+  const PARTS = ["model-edit-layer/edit.js", "logic.js", "model/count.js", "model/marks.js"];
   const PANELS = ["ground-truth-tasks/tasks.js", "ground-truth-tasks/tasks.html", "summary-box/summary.js", "summary-box/summary.html"];
   let wake = () => {};
   const next = () => new Promise((ok) => { wake = ok; });

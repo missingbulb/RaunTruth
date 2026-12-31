@@ -45,8 +45,13 @@ await page.close();
 // ---- one that loops, and one that never answers, left for another image and for another study
 for (const [what, run] of [["loops", "for (;;);"], ["never answers", ""]]) {
   page = await visit(doing(run, ANSWERS));
-  await press(page);
+  // pressed twice at once, and again by the mouse and by the keyboard while it runs
+  await unsettled(page).dblclick("#run");
   await until(page, () => window.shellForTests.work.doing.some((d) => /^Python run/.test(d)) && window.st.ready);
+  await unsettled(page).click("#run", { force: true });
+  await unsettled(page).focus("#run"); await unsettled(page).keyboard.press("Enter");
+  const pressed = await look(page, () => ({ disabled: document.querySelector("#run").disabled, runs: window.shellForTests.work.doing.filter((d) => /^Python run/.test(d)).length }));
+  check(pressed.disabled && pressed.runs === 1, `while a run that ${what} is under way Run is disabled, and pressing it again runs nothing more`, pressed);
   let now = await said(page);
   check(now.busy && now.frames === 2 && await themed(page), `a run that ${what} is said to be under way, the page's own controls working`, now);
   await unsettled(page).setInputFiles("#file", grey("another.png", 9));

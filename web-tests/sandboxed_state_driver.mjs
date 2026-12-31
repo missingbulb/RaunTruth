@@ -25,13 +25,12 @@ const heeds = (ctx) => ctx.addInitScript(() => {
   if (window !== window.top) return;
   window.sentToStudy = [];
   const send = MessagePort.prototype.postMessage;
-  MessagePort.prototype.postMessage = function (m, ...a) { if (m?.t) window.sentToStudy.push({ t: m.t, n: m.p?.actions?.length, size: JSON.stringify(m).length, whole: !!m.p?.models?.model?.change, keys: m.t === "snapshot" ? [...Object.keys(m.p.set), ...Object.keys(m.p.models ?? {})] : [] }); return send.call(this, m, ...a); };
+  MessagePort.prototype.postMessage = function (m, ...a) { if (m?.t) window.sentToStudy.push({ t: m.t, n: m.p?.actions?.length, size: JSON.stringify(m).length, model: (({ change, of } = {}) => (change === undefined ? "named" : of === undefined ? "whole" : "changed"))(m.p?.models?.model), keys: m.t === "snapshot" ? [...Object.keys(m.p.set), ...Object.keys(m.p.models ?? {})] : [] }); return send.call(this, m, ...a); };
 });
 holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
 root.indexes(folderImages(w.driveFiles(), DATA));
 
-// but for the page asking, after each snapshot, whether the study has drawn
 const sent = (page) => look(page, () => window.sentToStudy.splice(0));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
 const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
@@ -130,11 +129,11 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   await sent(page);
   await look(page, () => window.shellForTests.watched.set({ selected: "m1" })); await idle(page);
   let all = await sent(page);
-  check(same(all.map((m) => [m.t, m.keys]), [["snapshot", ["ui.selected"]]]), "in the real sandbox, a selection sends the selection alone", all);
+  check(same(all.map((m) => [m.t, m.keys]), Array(2).fill(["snapshot", ["ui.selected"]])), "in the real sandbox, a selection sends the selection alone, to the logic and to the tasks", all);
   await panel(page, "tasks").click("#fx-add"); await idle(page);
   all = await sent(page);
   const shots = all.filter((m) => m.keys.includes("model"));
-  check(all.filter((m) => m.t === "gt.tried").length === 1 && shots.length === 1 && !shots[0].whole && shots[0].keys.includes("why"), "an edit is asked once, and the model it made named to the study, not sent back", all);
+  check(all.filter((m) => m.t === "gt.tried").length === 1 && same(shots.map((m) => [m.model, m.keys.includes("why")]), [["named", true], ["changed", false]]), "an edit is asked once, the model it made named to the logic, not sent back, and the tasks sent what changed of it", all);
 
   const before = await state(), acts = await tried("acts");
   check(same(acts, { took: true, marks: 1, heard: [["act", "add-mark"]], by: false }) && (await state()).n === before.n + 1, "an action the study asks for is taken, and its model there by the answer, who acted never told", acts);
