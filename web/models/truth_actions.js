@@ -1,6 +1,8 @@
 // The GT action log: an image's ground truth as an ordered list of GT actions, replayed by the study's pure functions
 // (start, run, document, load), undone and redone one at a time. No page, no clock of its own.
 
+import { initial, isKept, lastBase, play, tried } from "./replay.js";
+/** @import { Played } from "./replay.js" */
 /** @import { ModelDoc } from "./model_file.js" */
 /** @import { GtActionsModule, GtRun, GtBaseFrom } from "../study/study_contract.js" */
 /** @typedef {{type: string, at: string, by?: string, session?: string, [field: string]: unknown}} GtAction */
@@ -26,7 +28,21 @@
  * @template {object} M
  * @typedef {{model: M | null, skipped: Map<number, string>, dead: number}} ReplayState
  */
-/** @typedef {{replay: "verified" | "none" | "mismatch", actions: GtAction[], error?: string}} CheckResult */
+/** @template T @typedef {T | Promise<T>} Soon at once, or a promise of it */
+/**
+ * A study whose code runs away from the log, in a sandbox: its functions answer with promises, and the log asks for a
+ * whole replay, or a new action tried, at once (play and tried, as replay.js has them)
+ * @template {object} M
+ * @typedef {{play(from: ReplayState<M>, actions: readonly GtAction[], first: number): Promise<Played<M>>,
+ *   tried(model: M, action: NewAction): Promise<Skip | {action: NewAction, model: M}>,
+ *   document(model: M): Promise<ModelDoc>, load(doc: Record<string, unknown>): Promise<M>, work?(model: M): Promise<unknown>,
+ *   readonly COLUMNS?: Columns}} AskedStudy
+ */
+/**
+ * What a stored history came to, with its actions' replay where they were replayed, for a log to take with them
+ * @template {object} [M=object]
+ * @typedef {{replay: "verified" | "none" | "mismatch", actions: GtAction[], error?: string, played?: Played<M>}} CheckResult
+ */
 
 export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base", "study", "work"];
 
@@ -310,50 +326,38 @@ export async function lastBy(h) {
   return a ? { by: a.by ?? null, at: a.at ?? null } : { by: null, at: null };
 }
 
-/**
- * @template {object} M
- * @param {M | Skip} r
- * @returns {r is Skip}
- */
-const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 /** @param {GtAction} a */
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
-/** @returns {ReplayState<never>} */
-const initial = () => ({ model: null, skipped: new Map(), dead: -1 });
+// f of v, at once where v is there, once it is where it is promised
+/**
+ * @template T, R
+ * @param {Soon<T>} v
+ * @param {(v: T) => Soon<R>} f
+ * @returns {Soon<R>}
+ */
+export const once = (v, f) => (v instanceof Promise ? v.then(f) : f(v));
 /**
  * @template {object} M
- * @param {ReplayState<M>} s
- * @returns {ReplayState<M>}
+ * @param {TruthStudy<M> | AskedStudy<M>} study
+ * @returns {study is AskedStudy<M>}
  */
-const copy = (s) => ({ ...s, skipped: new Map(s.skipped) });
-
-// `result` is study.run's answer when the caller already has it
+const isAsked = (study) => "play" in study;
+// these actions on this state, the first of them the history's action of place first
 /**
  * @template {object} M
- * @param {TruthStudy<M>} study
- * @param {ReplayState<M>} s
- * @param {GtAction} a
- * @param {number} i
- * @param {M | Skip} [result]
+ * @param {TruthStudy<M> | AskedStudy<M>} study
+ * @param {ReplayState<M>} from
+ * @param {readonly GtAction[]} actions
+ * @param {number} first
+ * @returns {Soon<Played<M>>}
  */
-function step(study, s, a, i, result) {
-  if (a.type === "open") return;
-  if (a.type === "base") {
-    s.model = study.load(/** @type {Record<string, unknown>} */ (a.model));
-    s.skipped = new Map(); s.dead = i;
-  } else if (a.type === "run") {
-    // a run's model is its output alone (req/shell/ground-truth/run-first): nothing done before it is carried onto it
-    s.model = study.start(a.output);
-  } else if (s.model === null) {
-    s.skipped.set(i, "no run yet");
-  } else {
-    const r = result ?? study.run(s.model, a);
-    if (isSkip(r)) s.skipped.set(i, r.skip); else s.model = r;
-  }
-}
-
-/** @type {(actions: GtAction[], upto: number) => number} */
-const lastBase = (actions, upto) => { for (let i = upto - 1; i >= 0; i--) if (actions[i].type === "base") return i; return 0; };
+export const played = (study, from, actions, first) => (isAsked(study) ? study.play(from, actions, first) : play(study, from, actions, first));
+/**
+ * @template {object} M
+ * @param {TruthStudy<M> | AskedStudy<M>} study
+ * @param {readonly GtAction[]} actions
+ */
+const whole = (study, actions) => { const base = lastBase(actions, actions.length); return played(study, initial(), actions.slice(base), base); };
 
 /**
  * @template {object} M
@@ -363,19 +367,18 @@ const lastBase = (actions, upto) => { for (let i = upto - 1; i >= 0; i--) if (ac
  * @returns {{model: M | null, skipped: Map<number, string>, dead: number}}
  */
 export function replay(study, actions, upto = actions.length) {
-  const s = /** @type {ReplayState<M>} */ (initial());
-  for (let i = lastBase(actions, upto); i < upto; i++) step(study, s, actions[i], i);
-  return { model: s.model, skipped: s.skipped, dead: s.dead };
+  const base = lastBase(actions, upto);
+  return play(study, initial(), actions.slice(base, upto), base).state;
 }
 
 // history: a stored history as readHistory takes it, or the actions themselves
 /**
  * @template {object} M
- * @param {TruthStudy<M>} study
+ * @param {TruthStudy<M> | AskedStudy<M>} study
  * @param {StoredHistory} history
  * @param {ModelDoc} stored
  * @param {{now?: () => string}} [options]
- * @returns {Promise<CheckResult>}
+ * @returns {Promise<CheckResult<M>>}
  */
 export async function check(study, history, stored, { now = () => new Date().toISOString() } = {}) {
   // work: what the history says was done on the model, where it replays at all: the stored model holds none of it
@@ -385,10 +388,10 @@ export async function check(study, history, stored, { now = () => new Date().toI
   try { plain = Array.isArray(history) ? history.slice() : await readHistory(history, { columns: study.COLUMNS }); } catch (e) { error = String(e); }
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {
-    const { model } = replay(study, plain);
+    const all = await whole(study, plain), { model } = all.state;
     // the stored model is the one its study reads it as
-    if (model && await sha256(study.document(model)) === await sha256(study.document(study.load(modelOf(stored))))) return { replay: "verified", actions: plain };
-    if (model && study.work) work = study.work(model);
+    if (model && await sha256(await study.document(model)) === await sha256(await study.document(await study.load(modelOf(stored))))) return { replay: "verified", actions: plain, played: all };
+    if (model && study.work) work = await study.work(model);
   } catch (e) { error = String(e); }
   return { replay: "mismatch", actions: [...plain, asBase(work)], ...(error && { error }) };
 }
@@ -398,46 +401,57 @@ export async function check(study, history, stored, { now = () => new Date().toI
 /**
  * @template {object} M
  * @template {ModelDoc | null | undefined} D
- * @param {TruthStudy<M> | null | undefined} study
+ * @param {TruthStudy<M> | AskedStudy<M> | null | undefined} study
  * @param {D} doc
  * @returns {Promise<D>}
  */
 export async function withWork(study, doc) {
   if (!study?.work || !doc || typeof doc !== "object" || doc.work) return doc;
   const r = await check(study, doc.history, doc);
-  return r.replay === "verified" ? { ...doc, work: study.work(/** @type {M} */ (replay(study, r.actions).model)) } : doc;
+  return r.played ? { ...doc, work: await study.work(/** @type {M} */ (r.played.state.model)) } : doc;
 }
 
-const EVERY = 25;
-
-// author(): the email of whoever acts now, null while nobody is signed in
+// author(): the email of whoever acts now, null while nobody is signed in. Each change lands whole, once the study has
+// made its model: at once for a study here, and for one asked for its answers once they come, the changes asked for
+// meanwhile each on the one before it.
 /**
  * @template {object} M
- * @param {TruthStudy<M>} study
+ * @param {TruthStudy<M> | AskedStudy<M>} study
  * @param {{now?: () => string, author?: () => string | null}} [options]
  */
 export function actionLog(study, { now = () => new Date().toISOString(), author = () => null } = {}) {
   let actions = /** @type {GtAction[]} */ ([]), undone = /** @type {GtAction[]} */ ([]), cur = /** @type {ReplayState<M>} */ (initial()), session = /** @type {string | null} */ (null);
   /** @type {Map<number, ReplayState<M>>} */
   const snaps = new Map();
+  // the last change under way, settled either way
+  let going = /** @type {Promise<void> | null} */ (null);
+  /**
+   * @template T
+   * @param {() => Soon<T>} change
+   * @returns {Soon<T>}
+   */
+  const inTurn = (change) => {
+    const r = going ? going.then(change) : change();
+    if (r instanceof Promise) { const mine = r.then(() => {}, () => {}).then(() => { if (going === mine) going = null; }); going = mine; }
+    return r;
+  };
 
-  // a state kept every EVERY actions, and after each run or base, which an undo starts from: what it then replays
-  // shares every item those actions did not touch
-  const snap = () => { const a = actions.at(-1); if (actions.length % EVERY === 0 || a?.type === "run" || a?.type === "base") snaps.set(actions.length, copy(cur)); };
-  const rebuild = () => {
-    const base = lastBase(actions, actions.length);
+  // the log as these actions leave it, those undone after them
+  /** @param {GtAction[]} list @param {GtAction[]} after @param {Played<M>} p */
+  const land = (list, after, { state, kept }) => { actions = list; undone = after; cur = state; for (const [n, s] of kept) snaps.set(n, s); };
+  /** @param {GtAction[]} list @param {GtAction[]} after @returns {Soon<void>} */
+  const rebuild = (list, after) => {
+    const base = lastBase(list, list.length);
     let from = 0;
-    for (const k of snaps.keys()) if (k <= actions.length && k > from && k > base) from = k;
-    cur = from ? copy(/** @type {ReplayState<M>} */ (snaps.get(from))) : initial();
-    for (let i = from || base; i < actions.length; i++) {
-      step(study, cur, actions[i], i);
-      if ((i + 1) % EVERY === 0 || actions[i].type === "run" || actions[i].type === "base") snaps.set(i + 1, copy(cur));
-    }
+    for (const k of snaps.keys()) if (k <= list.length && k > from && k > base) from = k;
+    const start = /** @type {ReplayState<M>} */ (from ? snaps.get(from) : initial());
+    return once(played(study, start, list.slice(from || base), from || base), (p) => land(list, after, p));
   };
   // a snapshot of a state still on the redo list stays valid; one a new action diverges from does not
-  const diverge = () => { undone = []; for (const k of [...snaps.keys()]) if (k > actions.length) snaps.delete(k); };
-  /** @param {GtAction[]} list */
-  const reset = (list) => { actions = list; undone = []; session = null; snaps.clear(); rebuild(); };
+  /** @param {number} n */
+  const diverge = (n) => { for (const k of [...snaps.keys()]) if (k > n) snaps.delete(k); };
+  /** @param {GtAction[]} list @param {Played<M>} p */
+  const reset = (list, p) => { session = null; snaps.clear(); land(list, [], p); };
   // a new action: by whoever acts now, in the session that began with the first action since the log was last loaded
   /** @type {(a: NewAction & {at: string}) => GtAction} */
   const stamped = (a) => { session ??= a.at; const by = author(); return { ...a, ...(by ? { by } : {}), session }; };
@@ -445,8 +459,11 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
   const firstRoot = () => actions.findIndex((a) => a.type === "run" || a.type === "base");
   const lastBaseAt = () => actions.findLastIndex((x) => x.type === "base");
   const floor = () => Math.max(firstRoot(), lastBaseAt());
-  /** @param {GtAction} a */
-  const append = (a) => { actions.push(a); step(study, cur, a, actions.length - 1); snap(); };
+  const canUndo = () => floor() >= 0 && actions.length - 1 > floor();
+  const runnable = () => {
+    const rest = actions.filter((a) => a.type !== "open");
+    return rest.length === 0 || (rest.length === 1 && rest[0].type === "base" && /** @type {GtBaseFrom | undefined} */ (rest[0].from)?.blank === true);
+  };
 
   return {
     get actions() { return actions.slice(); },
@@ -456,73 +473,77 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     get dead() { return cur.dead; },
     get floor() { return floor(); },
     get count() { return actions.filter((a, i) => isUser(a) && i > cur.dead).length; },
-    get canUndo() { return floor() >= 0 && actions.length - 1 > floor(); },
+    get canUndo() { return canUndo(); },
     get canRedo() { return undone.length > 0; },
+    // settled once no change is under way; null where none is
+    get going() { return going; },
     /**
      * @param {Record<string, unknown>} image
      * @param {string} studyId
      */
-    open(image, studyId) { reset([]); append(stamped({ type: "open", at: clock(), image, study: studyId })); },
+    open(image, studyId) { reset([], { state: initial(), kept: [] }); actions = [stamped({ type: "open", at: clock(), image, study: studyId })]; },
     // whether a run may land (req/shell/ground-truth/run-first): only as the image's first action, past its opening and the
     // study's empty model with nothing marked on it, which the run takes the place of
-    get runnable() {
-      const rest = actions.filter((a) => a.type !== "open");
-      return rest.length === 0 || (rest.length === 1 && rest[0].type === "base" && /** @type {GtBaseFrom | undefined} */ (rest[0].from)?.blank === true);
-    },
-    /** @param {GtRun} run */
+    get runnable() { return runnable(); },
+    /** @param {GtRun} run @returns {Soon<void>} */
     ran({ algorithm, output, version }) {
-      if (!this.runnable) throw new Error("a run lands only as the image's first action");
-      const entry = stamped({ type: "run", at: clock(), algorithm, output, ...(version ? { version } : {}) });
-      const last = actions[actions.length - 1];
-      if (last?.type === "base") { actions.pop(); rebuild(); }
-      diverge();
-      append(entry);
+      return inTurn(() => {
+        if (!runnable()) throw new Error("a run lands only as the image's first action");
+        const entry = stamped({ type: "run", at: clock(), algorithm, output, ...(version ? { version } : {}) });
+        const under = actions.at(-1)?.type === "base" ? actions.slice(0, -1) : actions;
+        return once(played(study, initial(), [entry], under.length), (p) => { diverge(under.length); land([...under, entry], [], p); });
+      });
     },
     /**
      * @param {NewAction} action
-     * @returns {{skip: string} | {model: M}}
+     * @returns {Soon<{skip: string} | {model: M}>}
      */
     act(action) {
-      if (cur.model === null) throw new Error("a GT action needs a run or a base first");
-      if (action.at !== undefined && typeof action.at !== "string") throw new Error("a GT action's `at` is its time: name a place otherwise");
-      // the study says the action as it is kept (`recorded`): in the file's own units, its values rounded where they are made
-      const said = study.recorded ? study.recorded(cur.model, action) : action;
-      const a = stamped({ ...said, at: action.at ?? clock() });
-      const r = study.run(cur.model, a);
-      if (isSkip(r)) return { skip: r.skip };
-      diverge();
-      actions.push(a);
-      step(study, cur, a, actions.length - 1, r);
-      snap();
-      return { model: r };
+      return inTurn(() => {
+        if (cur.model === null) throw new Error("a GT action needs a run or a base first");
+        if (action.at !== undefined && typeof action.at !== "string") throw new Error("a GT action's `at` is its time: name a place otherwise");
+        const at = action.at ?? clock();
+        return once(isAsked(study) ? study.tried(cur.model, action) : tried(study, cur.model, action), (r) => {
+          if ("skip" in r) return { skip: r.skip };
+          const a = stamped({ ...r.action, at }), n = actions.length + 1, state = { ...cur, model: r.model };
+          diverge(actions.length);
+          land([...actions, a], [], { state, kept: isKept(a, n) ? [[n, state]] : [] });
+          return { model: r.model };
+        });
+      });
     },
+    /** @returns {Soon<GtAction | null>} */
     undo() {
-      if (!this.canUndo) return null;
-      const a = /** @type {GtAction} */ (actions.pop());
-      undone.unshift(a);
-      rebuild();
-      return a;
+      return inTurn(() => {
+        if (!canUndo()) return null;
+        const a = /** @type {GtAction} */ (actions.at(-1));
+        return once(rebuild(actions.slice(0, -1), [a, ...undone]), () => a);
+      });
     },
+    /** @returns {Soon<GtAction | null>} */
     redo() {
-      const a = undone.shift();
-      if (!a) return null;
-      append(a);
-      return a;
+      return inTurn(() => {
+        const [a, ...after] = undone, n = actions.length;
+        return a ? once(played(study, cur, [a], n), (p) => { land([...actions, a], after, p); return a; }) : null;
+      });
     },
-    /** @param {number} n */
+    /** @param {number} n @returns {Soon<void>} */
     goto(n) {
-      if (floor() < 0) return;
-      const all = actions.concat(undone);
-      const k = Math.min(Math.max(n, floor() + 1), all.length);
-      actions = all.slice(0, k); undone = all.slice(k);
-      rebuild();
+      return inTurn(() => {
+        if (floor() < 0) return;
+        const all = actions.concat(undone), k = Math.min(Math.max(n, floor() + 1), all.length);
+        return rebuild(all.slice(0, k), all.slice(k));
+      });
     },
+    /** @returns {Soon<void>} */
     clear() {
-      const keep = actions.filter((a, i) => i === 0 && a.type === "open");
-      const root = actions.findLast((a) => a.type === "run" || a.type === "base");
-      reset(root ? [...keep, root] : keep);
+      return inTurn(() => {
+        const root = actions.findLast((a) => a.type === "run" || a.type === "base"), list = actions.filter((a, i) => i === 0 && a.type === "open").concat(root ?? []);
+        return once(whole(study, list), (p) => reset(list, p));
+      });
     },
-    /** @param {GtAction[]} list */
-    load(list) { reset(list.slice()); },
+    // these actions in place of the log's; had: their replay, where it is in hand
+    /** @param {GtAction[]} list @param {Played<M>} [had] @returns {Soon<void>} */
+    load(list, had) { return inTurn(() => { const own = list.slice(); return once(had ?? whole(study, own), (p) => reset(own, p)); }); },
   };
 }
