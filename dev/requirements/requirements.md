@@ -6445,12 +6445,16 @@ nobody has decided: what the page does there is not a requirement yet.
   gates none. A Release run wakes the release only when the release's own precondition says something is left to ship,
   asked before waking (`req/checks/ci-sets/release-gate`); it then waits until the site serves a release holding main's
   commit, and checks nothing when none comes within 30 minutes. A run with nothing to ship checks what the site serves. Each study with a Drive root has its Drive
-  dialog list its folder, opens an image from it and runs its Run step to a result, with nothing said in the console.
+  dialog list its folder, opens an image drawn from it at random (set by the owner on 2026-12-31, in place of the first
+  one) and runs its Run step to a result, with nothing said in the console. The image is named in the log, and a second
+  attempt opens the same one, so a broken image is not cleared by drawing another.
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
-  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
+  failing is inconclusive, its reason in the log, and a study whose folder a visitor not signed in cannot see is
+  unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
-  `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
+  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn_image.py`,
+  `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
 - `req/checks/other-engines` Every night, once Tests passed on main's newest commit, a workflow of its own runs the full set on Firefox and WebKit; a daily task sets an agent fixing it when its last run failed.
