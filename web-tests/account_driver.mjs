@@ -132,7 +132,8 @@ try {
   await a.page.click("#sign-in-google");
   await throughGuide(a.page);
   await a.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
-  check(await a.page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "24", "signed in, the tip on signing in leaves the card");
+  // the card is drawn again once the page has read what they may open
+  check(await shows(a.page, () => document.querySelector("#idle-tip").dataset.tip !== "24"), "signed in, the tip on signing in leaves the card");
   if (ENGINE === "chromium") {
     const at = Object.fromEntries((opens[0]?.windowFeatures || []).map((f) => f.split("=")).map(([k, v]) => [k, Number(v)]));
     const s = await a.page.evaluate(() => ({ width: screen.width, height: screen.height }));
