@@ -15,5 +15,6 @@ studies/vascular/web-tests/test_model_page.py: playwright-other, 1 devices, 1 pa
 studies/vascular/web-tests/test_overlay_look_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_stack_page.py: node-unit
 studies/vascular/web-tests/test_vascular_processing_box.py: python-unit
+studies/vascular/web-tests/test_vessel_gltf_js.py: node-unit
 studies/vascular/web-tests/test_vessel_hints_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_vessel_tagging_saga.py: playwright-other, 1 devices, 1 page loads

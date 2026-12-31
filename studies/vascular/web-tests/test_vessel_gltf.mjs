@@ -1,0 +1,194 @@
+// Vascular's model as the glTF the shell draws in 3D (req/vascular/model/view, web/model/vessel_gltf.js), read back from
+// the file: tubes as wide as the model says, hairlines, points and dashes, a node for each thing a click finds, and what
+// a change sends again. Run under Node, which has no page: node studies/vascular/web-tests/test_vessel_gltf.mjs
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import * as Mo from '../web/model/model.js';
+import { SAMPLES, dashesOf } from '../web/model/drawing.js';
+import { elementOf, vesselGltf } from '../web/model/vessel_gltf.js';
+import { glb } from '../../../web/sandbox/inside/glb.js';
+import { tube } from '../../../web/sandbox/inside/tube.js';
+import { freezing } from './frozen.mjs';
+import { vesselModel } from './drawn_models.mjs';
+
+const TRIANGLES = 4, LINES = 1, POINTS = 0;
+const COLOURS = { beside: '#ffffff', lines: '#00ff00', 'lines-turbo': '#ff00dd', unverified: '#ff5100', junctions: '#0000ff', dense: '#ffb020', excluded: '#b8b8b8', mark: '#ffff00', drawing: '#00ffff' };
+const Mf = freezing(Mo);
+// half a µm to a pixel, two µm to a slice: four pixels
+const UM = .5, Z_UM = 2, DEPTH = 4;
+const how = (more = {}) => ({ look: (key) => COLOURS[key], over: false, zUm: Z_UM, widths: true, editing: false, ...more });
+const drawing = () => vesselGltf({ glb, tube });
+const model = (nodes, edges, more = {}) => Mf.parse(vesselModel({ nodes, edges, um_per_px: UM, ...more }));
+
+// each node of a file by its name: how it is drawn, its places, its colour and how opaque it is
+function read(file) {
+  const view = new DataView(file), length = view.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 20, length)));
+  return new Map(json.nodes.map((n) => {
+    const { mode, attributes, material } = json.meshes[n.mesh].primitives[0], a = json.accessors[attributes.POSITION], v = json.bufferViews[a.bufferView];
+    const flat = new Float32Array(file.slice(28 + length + v.byteOffset, 28 + length + v.byteOffset + v.byteLength));
+    const [r, g, b, opacity] = json.materials[material].pbrMetallicRoughness.baseColorFactor;
+    const byte = (l) => Math.round(255 * (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055)).toString(16).padStart(2, '0');
+    return [n.name, { mode, at: Array.from({ length: a.count }, (_, k) => [...flat.slice(3 * k, 3 * k + 3)]), colour: `#${[r, g, b].map(byte).join('')}`, opacity }];
+  }));
+}
+const whole = (m, h) => read(drawing().whole(m, h));
+const names = (nodes) => [...nodes.keys()].sort();
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] - b[2]) * DEPTH);
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-3, `${what}: ${a}, not ${b}`);
+const dashesIn = ({ at }) => at.flatMap((p, k) => (k % 2 ? [] : [[p, at[k + 1]]]));
+const segment = (m, a, b) => m.segments.find((s) => (s.a === a && s.b === b) || (s.a === b && s.b === a));
+const named = (m, a, b) => `s${segment(m, a, b).id}`;
+
+// two vessels: 1 to 2 through curve point 5, widening from a radius of 1 to 3 µm, and 3 to 4 with no width known
+const two = () => model([[1, 10, 20, 0, 1], [2, 50, 20, 2, 3], [3, 10, 40, 1, null], [4, 30, 40, 1, null]],
+  [{ id: 1, a: 1, b: 2, via: [{ id: 5, x: 30, y: 20, z: 1, r: 2 }] }, { id: 2, a: 3, b: 4 }]);
+// a vessel along y = 20, 40 µm long, that waits for a verdict, its curve point at 11 µm: dashes cross it mid-dash
+const waiting = (probability) => model([[1, 10, 20], [2, 50, 20]], [{ id: 1, a: 1, b: 2, via: [{ id: 5, x: 21, y: 20, z: 0, r: 2 }], probability }]);
+
+const tests = {
+  'each segment is a node of its own, in the stack\'s pixels and slices, its tube as wide as the model says there'() {
+    const m = two(), nodes = whole(m, how()), sides = 8;
+    assert.deepEqual(names(nodes), m.segments.map((s) => `s${s.id}`).sort());
+    for (const [a, b, from, to] of [[1, 5, 1, 2], [5, 2, 2, 3]]) {
+      const { mode, at, colour, opacity } = nodes.get(named(m, a, b)), i = m.segments.indexOf(segment(m, a, b)), line = Mo.sampleSegment(m, i, SAMPLES);
+      assert.equal(mode, TRIANGLES);
+      assert.deepEqual([colour, opacity], [COLOURS.beside, .8]);
+      line.forEach((p, k) => {
+        const centre = [p.x / UM, p.y / UM, p.z], r = (from + (to - from) * k / SAMPLES) / UM;
+        for (let s = 0; s < sides; s++) near(apart(at[k * sides + s], centre), r, `segment ${a}-${b}, point ${k}, vertex ${s}`);
+      });
+    }
+  },
+  'a vessel with no width, or any while widths are hidden, is a hairline along its curve'() {
+    const m = two(), bare = whole(m, how()).get(named(m, 3, 4));
+    assert.equal(bare.mode, LINES);
+    assert.deepEqual([bare.at[0], bare.at.at(-1)], [[20, 80, 1], [60, 80, 1]]);
+    assert.equal(bare.at.length, 2 * SAMPLES, 'joined end to end');
+    assert.ok([...whole(m, how({ widths: false })).values()].every((n) => n.mode === LINES));
+  },
+  'over the stack a vessel under two screen pixels of radius is its hairline alone, in the colour its palette calls for'() {
+    // a radius of 2 µm is 4 of the image's pixels, and at 2 to a screen pixel just 2 of those
+    const m = model([[1, 10, 20], [2, 50, 20]], [{ id: 1, a: 1, b: 2 }]), name = named(m, 1, 2);
+    const at = (perScreen, more) => whole(m, how({ over: true, perScreen, ...more })).get(name);
+    assert.equal(at(2).mode, TRIANGLES);
+    assert.equal(at(2.01).mode, LINES);
+    assert.deepEqual([at(1).colour, at(1).opacity], [COLOURS.lines, .7]);
+    assert.equal(at(1, { palette: 'turbo' }).colour, COLOURS['lines-turbo']);
+    assert.equal(whole(m, how({ perScreen: 9 })).get(name).mode, TRIANGLES, 'the model alone keeps its tubes');
+  },
+  'the model alone by depth takes each segment\'s colour from its own depth'() {
+    const m = two(), byDepth = (z) => (z < 1 ? '#ff0000' : '#0000ff'), nodes = whole(m, how({ byDepth }));
+    assert.deepEqual([[1, 5], [5, 2]].map(([a, b]) => nodes.get(named(m, a, b)).colour), ['#ff0000', '#0000ff']);
+  },
+  'in edit mode a vessel waiting for a verdict is a line of its own colour, dashed by its probability in the open task alone'() {
+    let dashed = 0;
+    for (const p of [.2, .5, .9]) {
+      const m = waiting(p), task = new Set([0, 1]), nodes = whole(m, how({ editing: true, task })), [on, off] = dashesOf(p);
+      const [first, second] = [[1, 5], [5, 2]].map(([a, b]) => nodes.get(named(m, a, b)));
+      assert.deepEqual([first.mode, first.colour], [LINES, COLOURS.unverified]);
+      // the ink along the 80 pixels of the whole vessel runs on through the curve point, in and out as the page's dash
+      const inked = [first, second].flatMap(dashesIn).map((d) => d.map(([x]) => x - 20)), ink = (x) => inked.some(([a, b]) => x > a && x < b);
+      for (let x = .5; x < 80; x++) { if (Math.abs(x % (on + off) - on) > .3 && x % (on + off) > .3) { assert.equal(ink(x), x % (on + off) < on, `p ${p}, ${x} pixels along`); dashed++; } }
+      assert.equal(whole(m, how({ editing: true })).get(named(m, 1, 5)).at.length, 2 * SAMPLES, 'solid out of the task');
+      assert.equal(whole(m, how({ task })).get(named(m, 1, 5)).mode, TRIANGLES, 'and out of edit mode a vessel like any');
+    }
+    assert.ok(dashed > 200, `${dashed} places read`);
+    const sure = whole(waiting(undefined), how({ editing: true, task: new Set([0, 1]) }));
+    assert.ok([...sure.values()].every((n) => n.at.length === 2 * SAMPLES), 'no probability, no dash');
+    // twice the image's pixels to a screen pixel, twice as long
+    const m = waiting(.9), wide = dashesIn(whole(m, how({ editing: true, task: new Set([0, 1]), perScreen: 2 })).get(named(m, 5, 2)));
+    const k = wide.findIndex(([, end], i) => wide[i + 1]?.[0][0] - end[0] > 1);
+    near(wide[k][1][0], 20 + 32, 'the first dash is of 32'); near(wide[k + 1][0][0], 20 + 42, 'and the second begins after a gap of 10');
+  },
+  'a dash runs on into a segment that goes the other way, and is as long in depth as across'() {
+    const task = new Set([0, 1]), editing = { editing: true, task };
+    // the vessel runs from 2 by 5 to 1, its two segments both from 5
+    const back = model([[1, 10, 20], [2, 50, 20], [5, 21, 20]], [{ id: 1, a: 5, b: 1, vessel: 1, probability: .5 }, { id: 2, a: 5, b: 2, vessel: 1, probability: .5 }]);
+    const inked = [...whole(back, how(editing)).values()].flatMap(dashesIn).map((d) => d.map(([x]) => 100 - x).sort((a, b) => a - b));
+    for (let x = .5; x < 80; x++) assert.equal(inked.some(([a, b]) => x >= a && x < b), x % 12 < 7, `${x} pixels along`);
+    // straight down through nine slices, four pixels each
+    const down = model([[1, 10, 20, 0], [2, 10, 20, 9]], [{ id: 1, a: 1, b: 2, probability: .5 }], { slices: 10 });
+    const inks = dashesIn(whole(down, how(editing)).get('s1'));
+    near(inks.reduce((t, [a, b]) => t + apart(a, b), 0), 3 * 7, 'three dashes of seven in 36 pixels');
+  },
+  'a stretch lying whole in a dash\'s gap still shows, so a click finds it'() {
+    // the gap of a dotted line is five pixels; points two pixels apart
+    const m = model([[1, 10, 20], [2, 20, 20]], [{ id: 1, a: 1, b: 2, via: [11.25, 12.25].map((x, k) => ({ id: 5 + k, x, y: 20, z: 0, r: 2 })), probability: .1 }]);
+    const nodes = whole(m, how({ editing: true, task: new Set([0, 1, 2]) }));
+    assert.equal(nodes.size, 3);
+    assert.ok(nodes.get(named(m, 5, 6)).at.length >= 2);
+  },
+  'points are handles while asked for, each a node a click finds, the ones the page leaves undrawn clear'() {
+    // a junction at 2, tips at 1, 3 and 4, a curve point at 5; 4 is a doubt's own tip
+    const m = model([[1, 10, 20], [2, 30, 20], [3, 50, 20], [4, 30, 40]], [{ id: 1, a: 1, b: 2, via: [{ id: 5, x: 20, y: 20, z: 0, r: 2 }] }, { id: 2, a: 2, b: 3 }, { id: 3, a: 2, b: 4, doubt: true }]);
+    const points = (more) => new Map([...whole(m, how(more))].filter(([, n]) => n.mode === POINTS));
+    assert.equal(points().size, 0);
+    const all = points({ handles: true });
+    assert.deepEqual(names(all), ['p1', 'p2', 'p3', 'p4', 'p5']);
+    assert.deepEqual(all.get('p3').at, [[100, 40, 0]]);
+    assert.deepEqual([all.get('p2').colour, all.get('p1').colour], [COLOURS.junctions, COLOURS.beside]);
+    const opacity = (list) => names(list).map((k) => Math.round(list.get(k).opacity * 10) / 10);
+    assert.deepEqual(opacity(all), [1, .4, 1, 0, 0], 'the junction waits on the doubt; the doubt\'s tip and the tube\'s curve point are clear');
+    assert.deepEqual(opacity(points({ handles: true, over: true })), [1, .4, 1, 0, 1]);
+    assert.deepEqual(names(points({ handles: true, moving: 3 })), ['p3'], 'while one is dragged, it alone');
+  },
+  'what never moves is merged: the dense boxes dashed, the damaged areas outlined and hatched'() {
+    const box = (x0, y0) => ({ x0, y0, x1: x0 + 5, y1: y0 + 5 }), area = [[30, 30], [40, 30], [40, 40], [30, 40]];
+    const m = model([[1, 10, 20], [2, 50, 20], [3, 31, 35], [4, 39, 35]], [{ id: 1, a: 1, b: 2 }, { id: 2, a: 3, b: 4 }],
+      { dense_regions: [box(5, 5), box(20, 5)], excluded_regions: [{ polygon: area }] });
+    const nodes = whole(m, how()), middle = (m.slices - 1) / 2;
+    assert.deepEqual(names(nodes), ['dense', 'excluded', 'excluded-hatch', 's1', 's2']);
+    const dense = dashesIn(nodes.get('dense'));
+    assert.deepEqual([nodes.get('dense').colour, nodes.get('dense').at.every((p) => p[2] === middle)], [COLOURS.dense, true]);
+    assert.deepEqual(dense[0], [[10, 10, middle], [16, 10, middle]]);
+    // forty pixels round, six in ten of them inked
+    near(dense.reduce((t, [a, b]) => t + apart(a, b), 0), 2 * 24, 'the two boxes\' ink');
+    assert.equal(nodes.get('excluded').at.length, 2 * area.length);
+    const hatch = dashesIn(nodes.get('excluded-hatch'));
+    assert.ok(hatch.length > 3 && hatch.every((d) => d.every(([x, y]) => x >= 60 && x <= 80 && y >= 60 && y <= 80)), 'the hatching stays inside the area');
+    assert.deepEqual([nodes.get('s1').opacity, nodes.get('s2').opacity].map((v) => +v.toFixed(2)), [.8, .24], 'a vessel lying in it fades');
+    assert.equal(+whole(m, how({ widths: false })).get('s2').opacity.toFixed(2), .24, 'a hairline too');
+  },
+  'the hatching leaves out the hollow of a damaged area that is no plain shape'() {
+    // a U, its hollow open upwards, crossed by lines that enter it twice
+    const u = [[10, 10], [20, 10], [20, 30], [30, 30], [30, 10], [40, 10], [40, 40], [10, 40]];
+    const m = model([[1, 60, 60], [2, 80, 60]], [{ id: 1, a: 1, b: 2 }], { excluded_regions: [{ polygon: u }] });
+    const hatch = dashesIn(whole(m, how()).get('excluded-hatch')), inside = hatch.map(([a, b]) => Mo.excluded(m, { x: (a[0] + b[0]) / 2 * UM, y: (a[1] + b[1]) / 2 * UM }));
+    assert.ok(hatch.length > 10 && inside.every(Boolean), `${inside.filter((x) => !x).length} of ${hatch.length} lines outside it`);
+  },
+  'the area being checked and the line being drawn are dashed'() {
+    const m = two(), at = [{ x: 10, y: 20, z: 0 }, { x: 10, y: 45, z: 0 }], nodes = whole(m, how({ area: { x0: 0, y0: 0, x1: 20, y1: 20 }, band: at }));
+    assert.deepEqual([nodes.get('area').colour, nodes.get('drawing').colour], [COLOURS.mark, COLOURS.drawing]);
+    near(apart(...dashesIn(nodes.get('area'))[0]), 7, 'the area\'s dash');
+    near(apart(...dashesIn(nodes.get('drawing'))[0]), 5, 'the drawn line\'s dash');
+  },
+  'a declined vessel is not drawn, nor one with both ends out of what is shown'() {
+    const m = two(), i = m.segments.indexOf(segment(m, 3, 4));
+    assert.ok(!whole(Mf.decide(m, [i], 'rejected'), how()).has(named(m, 3, 4)));
+    assert.deepEqual(names(whole(m, how({ handles: true, seen: (n) => n.x < 25 && n.y < 30 }))), ['p1', named(m, 1, 5)].sort());
+    const none = model([], []);
+    assert.equal(drawing().whole(none, how()), null, 'nothing to draw, no file');
+  },
+  'a name says what of the model it is, and nothing of what no click takes'() {
+    assert.deepEqual(['s12', 'p5', 'dense', 'excluded-hatch', 'area'].map(elementOf), [{ segment: 12 }, { node: 5 }, null, null, null]);
+  },
+  'a change sends again only the nodes it changed, and names the ones gone'() {
+    const m = two(), d = drawing(), h = how({ handles: true });
+    d.whole(m, h);
+    assert.deepEqual(d.patch(m, h), { file: null, gone: [] });
+    const moved = Mf.moveNode(m, 1, { x: 12, y: 24, z: 0 }), p = d.patch(moved, h), now = whole(moved, h);
+    // 1's own segment, and the next, whose curve bends towards it
+    assert.deepEqual([names(read(p.file)), p.gone], [['p1', named(m, 1, 5), named(m, 5, 2)].sort(), []]);
+    for (const [name, node] of read(p.file)) assert.deepEqual(node, now.get(name), `${name} as the whole drawing has it`);
+    const rest = Mf.deleteSegment(moved, moved.segments.indexOf(segment(moved, 3, 4))), less = d.patch(rest, h);
+    assert.deepEqual([less.file, less.gone.sort()], [null, ['p3', 'p4', named(m, 3, 4)].sort()]);
+    const left = d.patch(rest, { ...h, look: () => '#123456' });
+    assert.equal(read(left.file).size, 5, 'a look set anew, every node in it');
+  },
+  'a small drawing whole, by its hash'() {
+    const file = drawing().whole(two(), how({ handles: true }));
+    assert.equal(crypto.createHash('sha256').update(new Uint8Array(file)).digest('hex').slice(0, 16), 'e8719a2d1003c037');
+  },
+};
+
+for (const [name, fn] of Object.entries(tests)) { fn(); console.log('ok', name); }
