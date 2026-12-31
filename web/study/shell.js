@@ -379,15 +379,24 @@ let stack3d = null;
 // its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
 /** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null, view: ReturnType<typeof sandboxedView> | null }} SandboxState view: what it draws over the image, once the study's parts are in */
 let sandboxed = /** @type {SandboxState | null} */ (null);
+// and its panels in frames of their own (req/shell/study/sandbox/panels)
+let framed = /** @type {ReturnType<typeof studyPanels> | null} */ (null);
 /** @returns {SandboxState} */
 function sandboxState() {
   /** @type {SandboxState} */
   const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
     ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
-    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, choices: menus.choices, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, choices: menus.choices, algorithm: chosen, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
     page: { step, status: (text) => status(text), busy: studyBusy, draws3d: logicDraws3d },
     zoom3d: () => stack3d?.zoom() ?? null }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
   return state;
+}
+// the algorithm chosen, the same object until another is
+let choice = /** @type {{ key: string, title: string } | null} */ (null);
+function chosen() {
+  const { key, title } = algorithms.api;
+  if (choice?.key !== key) choice = key ? Object.freeze({ key, title: title ?? "" }) : null;
+  return choice;
 }
 const STOPPED = "This study stopped answering.";
 // the study's Python stopped answering, which the line says too until its next start
@@ -1028,6 +1037,10 @@ const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
 const RETIRED_THUMBS = "rauntruth-drive-thumbs";
 try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+// what a study kept in this browser before, by its study.json's keeps (req/shell/ground-truth/old-stores)
+function forgetOld(/** @type {readonly string[]} */ old) {
+  try { for (const k of Object.keys(localStorage)) if (old.some((o) => (o.endsWith(":") ? k.startsWith(o) : k === o))) localStorage.removeItem(k); } catch { /* nothing kept */ }
+}
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.close();
@@ -1126,7 +1139,7 @@ const OWN_SETTINGS = {
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
   ...Object.fromEntries(systems.all.flatMap((s) => [[s.wait.key, `Wait after ${s.short} downloads were throttled`], ...Object.entries(s.keeps ?? {})])),
-  [TOGGLES]: "Show menu of the image view",
+  [TOGGLES]: "Each study's Model menu, its toggles as you left them",
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
@@ -1382,15 +1395,21 @@ const settingsHere = () => (signIn.signedIn() ? [...signIn.settings.joined().map
   .map(({ p, on }) => ({ id: p.id, ...personWords(p), on }));
 // the settings kept here of everyone but who the page shows, each to be forgotten
 const OF = "settings-of:";
+// the Model menu's toggles of the study on show, in its own words, where it has any for them (its study.json's keeps)
+const TOGGLES_OF = "toggles-of:";
+const togglesListed = () => {
+  const words = manifest?.keeps?.toggles, id = manifest?.id ?? "", on = togglesKept()[id];
+  return words && on ? [{ key: TOGGLES_OF + id, label: words, size: sizeText(2 * JSON.stringify(on).length) }] : [];
+};
 const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "" }));
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), TOGGLES, SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
-  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], othersKept())).sort((a, b) => a.label.localeCompare(b.label));
+  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], togglesListed(), othersKept())).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
@@ -1442,6 +1461,7 @@ const settings = settingsDialog({
   set: (k, v) => {
     // the log listed is the Study page's; Study Setup's goes with it
     if (k === LOG_ENTRY) { if (v === null) { log.clear(); try { indexedDB.deleteDatabase(dbName("setup")); } catch { /* none kept */ } } return; }
+    if (k.startsWith(TOGGLES_OF)) { if (v === null) { const { [k.slice(TOGGLES_OF.length)]: _, ...left } = togglesKept(); writeJSON(TOGGLES, left); } return; }
     if (k.startsWith(OF)) { if (v === null) signIn.settings.forget(k.slice(OF.length)); return; }
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode: this page only */ }
     signIn.changed(k);
@@ -1901,14 +1921,19 @@ async function mountNow(id, read, address = false) {
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
+  const keeps = manifest.keeps ?? {};
+  forgetOld(keeps.old ?? []);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
-  const panels = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, submitTruth, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, summary: summaryCsv.api, tables: shell.tables.set, browser: ownBrowser,
+    submitTruth: ({ fromStore, ...checks }) => submitTruth(fromStore ? { ...checks, items: [...checks.items, { level: "warn", ok: !!st.source && remote.owns(st.source), text: `Only images from ${remote.label} can be uploaded` }] } : checks),
+    kept: { read: () => /** @type {object} */ (keeps.settings ? readJSON(keeps.settings.key) : {}), write: (v) => { if (keeps.settings) writeJSON(keeps.settings.key, v); } },
     algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked?.at?.tell(role, kind, p), ask: async (role, kind, p) => asked?.at?.ask(role, kind, p), signal: lifetime.signal });
   gtSession.mount(asked ? (manifest.groundTruth?.actions ? asked.truth : null) : own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
   gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
+  if (asked) algorithms.api.on(watched.touch);
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);
@@ -1922,12 +1947,17 @@ async function mountNow(id, read, address = false) {
   if (own.sandbox && asked) {
     const m = manifest, files = await own.sandbox;
     // which file the image is, which a study in the sandbox is not told: said in what it makes of one, a run's output or its
-    // document with nothing marked, where that says what the image is
+    // document with nothing marked, where that says what the image is; and where it is kept, for one that leaves room for it
+    const kept = () => ({ location: st.source && remote.owns(st.source) ? remote.locate(/** @type {StoreSource} */ (st.source)) : { source: "local" } });
     /** @template T @param {T} made @returns {T} */
-    const named = (made) => { const image = /** @type {{ image?: unknown } | null} */ (made)?.image; return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha } } : made; };
+    const named = (made) => {
+      const { image, model } = /** @type {{ image?: unknown, model?: unknown }} */ (made ?? {});
+      if (model && typeof model === "object") return { ...made, model: named(model) };
+      return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha, ...("location" in image ? kept() : {}) } } : made;
+    };
     // the study's part in a run of its algorithm is its logic's
     let landed = Promise.resolve();
-    Object.assign(study, { starting: asked.starting, settled: () => landed, blank: async () => named(await asked.blank()),
+    Object.assign(study, { starting: asked.starting, memory: asked.memory, settled: () => landed, blank: async () => named(await asked.blank()),
       result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
         const key = algorithms.api.key;
         landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: named(run.output) })), "the study's answer").then(() => {});
@@ -1953,7 +1983,9 @@ async function mountNow(id, read, address = false) {
         }
         if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
       } });
+    if (keeps.settings) { const { key, label } = keeps.settings; study.stored = (k) => (k === key ? { group: "settings", what: label } : null); }
     if (m.panels?.browser) Object.assign(study, panels.browserHooks);
+    if (m.panels?.tasks) study = { ...panels.taskHooks, ...study };
   }
   watched.flush();
   toolbarMenus();
@@ -2136,7 +2168,7 @@ const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
 // is under way hears the key itself, and a click here gives a gesture up
 keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
-  active: () => !!screen.giveUp() || cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
+  active: () => !!screen.giveUp() || cancellable() || !!framed?.cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
 // the study's gesture that follows the pointer from click to click, which Esc gives up, null for none
 function following() { const g = sandboxed?.view?.gestures; return g?.following() ? g : null; }
 whenCancellable(keys.refreshSoon);
@@ -2232,7 +2264,7 @@ gtSession.api.on((_model, why, action) => {
 function leaveStudy() {
   // the study's code goes once the work in hand, which it says as a document, is written
   const going = realm;
-  realm = stack3d = null;
+  realm = stack3d = framed = null;
   if (going) gtSession.leftOver.finally(() => going.leave());
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away

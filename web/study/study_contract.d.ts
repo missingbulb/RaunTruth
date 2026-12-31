@@ -143,6 +143,10 @@ export interface StudyJson {
   readonly actions?: readonly DeclaredAction[];
   readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
+  // what the browser keeps of the study's: its panels' settings under this key, in these words in Settings; the words there
+  // for its Model menu's toggles, which Settings lists where it has them; and its keys of before, deleted as it opens, one
+  // ending in ":" with every key that begins so (req/shell/ground-truth/old-stores)
+  readonly keeps?: { readonly settings?: { readonly key: string; readonly label: string }; readonly toggles?: string; readonly old?: readonly string[] };
   // req/shell/image/tips: the study's own tips for the empty viewer, numbered from 101
   readonly tips?: readonly import("../base/tips.js").Tip[];
   // req/setup/settings/looks: each colour and width the study draws over the image, with its default
@@ -558,6 +562,8 @@ export interface TruthSubmission {
   readonly items: readonly TruthCheck[];
   readonly empty: string;
   readonly doc?: object;
+  // from a study's panel: the shell adds that only images from the store can be uploaded, and whether this one is
+  readonly fromStore?: boolean;
 }
 
 // what a study's own image browser is told, and asks of the shell (req/shell/study/sandbox/image-browser): a folder by

@@ -83,7 +83,7 @@ const dot = (id, x, y, more = "") => ({ id, svg: `<circle data-id="${id}" cx="${
 {
   const words = `<g data-id="&lt;img src=x onerror=alert(1)&gt;"><title>&lt;/title&gt;&lt;script&gt;window.ran=1&lt;/script&gt;</title><text x="3" y="9">&lt;/text&gt;&lt;image href="https://x.example/a.png"/&gt; url(#a)</text></g><g data-id="out"><g data-id="in"/></g>`;
   await does("svg", words);
-  check(await look(page, () => { const g = document.querySelector('[data-layer="study:probe"]'); return [...g.querySelectorAll("*")].map((e) => e.localName).join() === "g,title,text,g,g" && g.firstChild.dataset.id === "<img src=x onerror=alert(1)>" && g.textContent === '</title><script>window.ran=1</script></text><image href="https://x.example/a.png"/> url(#a)' && !window.ran; }), "words that read as code are words", await drawn());
+  check(await look(page, () => { const g = document.querySelector('[data-layer="study:probe"]'); return [...g.querySelectorAll("*")].map((e) => e.localName).join() === "g,text,g,g" && g.firstChild.dataset.id === "<img src=x onerror=alert(1)>" && g.firstChild.dataset.words === '</title><script>window.ran=1</script>' && g.textContent === '</text><image href="https://x.example/a.png"/> url(#a)' && !window.ran; }), "words that read as code are words", await drawn());
   const was = await drawn();
   const FORBIDDEN = ["<script>window.ran=1</script>", '<image href="https://x.example/a.png"/>', '<a href="javascript:window.ran=1"><path d="M0 0H9V9"/></a>', '<path onload="window.ran=1" d="M0 0"/>', '<foreignObject><iframe xmlns="http://www.w3.org/1999/xhtml" src="https://x.example/"/></foreignObject>', '<use href="#overlay"/>', '<g style="background:url(https://x.example/a)"/>', '<g fill="url(#a)"/>', '<g class="ring"/>', '<!DOCTYPE g [<!ENTITY e SYSTEM "https://x.example/">]><text>&e;</text>', "<g><path></g>", "<svg/>"];
   const asked = [];
@@ -180,6 +180,12 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   check(await page.textContent("#status") === '["a",true]', "a double click that it was one", await page.textContent("#status"));
   await look(page, () => window.shellForTests.watched.set({ selected: "nobody" })); await idle(page); await over(W - 1, H - 1);
   check(!(await marked()).length, "an id nothing drawn carries marks nothing", await marked());
+  const tip = () => look(page, () => { const t = document.querySelector("#tip"); return t.checkVisibility() ? t.textContent : null; });
+  await does("svg", '<g data-id="said"><title>What it is</title><circle cx="8" cy="8" r="3" fill="#ff0000"/></g>');
+  await over(8, 8);
+  check(await tip() === "What it is" && !await look(page, () => document.querySelector("#overlay title")), "an element's title is said in the page's own help, and by nothing of the browser's", await tip());
+  await over(W - 1, H - 1);
+  check(await tip() === null, "and away from it no longer", await tip());
 }
 
 // ---- a group that keeps its size about its point

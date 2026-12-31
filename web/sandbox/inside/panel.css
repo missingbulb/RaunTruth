@@ -5,3 +5,7 @@ html, body { height: auto; overflow: hidden; }
 body { display: flow-root; background: var(--panel); }
 .hint { margin: 0 0 6px; }
 }
+/* a control's key is told, not drawn, as on the page */
+@layer study {
+kbd.key-on { display: none; }
+}

@@ -172,6 +172,9 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
       status: (text) => tell("status", { text }),
       /** @param {boolean} on @param {string} [text] */
       busy: (on, text) => tell("busy", { on, ...(text === undefined ? {} : { text }) }),
+      // what it holds of the image in memory now, each a line of the page's own list of it
+      /** @param {readonly { name: string, what: string, size: number }[]} rows */
+      memory: (rows) => tell("memory", { rows }),
     }),
   };
 }

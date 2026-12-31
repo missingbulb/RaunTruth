@@ -55,6 +55,7 @@ import { tube } from "./tube.js";
  * @property {(kind: string, p?: unknown) => void} tell
  * @property {(kind: string, p: unknown) => Promise<unknown>} ask
  * @property {StudyLink["work"]["during"]} during  counts what is under way as the page's work
+ * @property {() => Promise<void>} settled  once no such work is under way
  * @property {(e: unknown) => void} failed  told an error of the study's own code
  */
 
@@ -73,7 +74,7 @@ const told = (thrown) => {
  */
 export function start(port, { role }, study, adding = () => ({ given: {}, handlers: {}, mounted() {} })) {
   const leaving = new AbortController();
-  let under = 0;
+  let under = 0, waiting = /** @type {(() => void)[]} */ ([]);
   // what the page asks of the study's run before the study is mounted waits until it is
   /** @type {(hooks: RunHooks | PromiseLike<RunHooks>) => void} */
   let mounts = () => {};
@@ -85,7 +86,7 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
     /** @param {{ manifest: Readonly<Record<string, unknown>> } & Record<string, unknown>} p */
     async start({ manifest, ...rest }) {
       /** @type {Omit<Begun, "manifest" | "said">} */
-      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p), during };
+      const by = { failed: (e) => shell.tell("fault", told(e)), tell: (kind, p) => shell.tell(kind, p), ask: (kind, p) => shell.ask(kind, p), during, settled: () => new Promise((ok) => { if (under) waiting.push(ok); else ok(); }) };
       const added = adding({ manifest, said: rest, ...by });
       // the page tells a part of what changes from its start on, the study's code still on its way
       Object.assign(handlers, added.handlers);
@@ -121,7 +122,7 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
   const shell = channel(port, { trusted: true, handlers }), stack = studyStack((kind, p, moved) => shell.tell(kind, p, moved), (kind, p) => shell.ask(kind, p));
   Object.assign(handlers, stack.handlers);
   /** @param {number} by */
-  const counted = (by) => { under += by; shell.tell("work", { n: under }); };
+  const counted = (by) => { under += by; shell.tell("work", { n: under }); if (!under) for (const ok of waiting.splice(0)) ok(); };
   // told once, by the shell
   addEventListener("error", (e) => { e.preventDefault(); shell.tell("fault", told(e.error ?? e.message)); });
   addEventListener("unhandledrejection", (e) => { e.preventDefault(); shell.tell("fault", told(e.reason)); });

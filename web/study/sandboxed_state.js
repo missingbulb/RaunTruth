@@ -82,10 +82,11 @@ function crossings(zooms, zoomOf) {
  * @param {() => object} [deps.looks]  the study's looks as drawn now, by key, the same object until one changes
  * @param {() => object} [deps.toggles]  each toggle of the Model menu, on or not, the same object until one is turned
  * @param {() => object} [deps.choices]  what each row of choices and each slider of that menu is at, so too
+ * @param {() => object | null} [deps.algorithm]  the algorithm chosen, {key, title}, the same object until another is
  * @param {(revision: number) => object} [deps.mask]  what the Summary counts, at this revision of it
  * @param {{ step(key: string, done: boolean): void, status(text: string): void, draws3d(on: boolean): void, busy(on: boolean, text?: string): void }} deps.page
  */
-export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE, toggles = () => NONE, choices = () => NONE, mask = () => NONE }) {
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE, toggles = () => NONE, choices = () => NONE, algorithm = () => null, mask = () => NONE }) {
   /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
@@ -101,10 +102,11 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     promise.catch(() => {});
     return { promise, resolve, reject };
   };
+  let held = /** @type {readonly { name: string, what: string, size: number }[]} */ ([]);
   let there = coming(), told = false, masked = { revision: -1, of: /** @type {object} */ (NONE) };
   // what the shell holds of the page past the watched state, each the same object until it changes
   /** @type {{ readonly [key: string]: (s: Snap) => unknown }} */
-  const SHELLS = { blank: () => gt.blank(), edits: () => gt.count(), "page.looks": looks, "page.toggles": toggles, "page.choices": choices,
+  const SHELLS = { blank: () => gt.blank(), edits: () => gt.count(), "page.looks": looks, "page.toggles": toggles, "page.choices": choices, "page.algorithm": algorithm,
     "page.mask": ({ ui }) => { if (masked.revision !== ui.mask) masked = { revision: ui.mask, of: mask(ui.mask) }; return masked.of; } };
   const arrive = () => { told = true; there.resolve(); };
   /** @param {string} key @param {readonly number[]} zooms @param {readonly number[]} zooms3d */
@@ -183,6 +185,8 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     step({ key, done }) { page.step(key, done); },
     /** @param {{ text: string }} p */
     status({ text }) { page.status(text); },
+    /** @param {{ rows: readonly { name: string, what: string, size: number }[] }} p */
+    memory({ rows }) { held = rows; },
     /** @param {{ on: boolean, text?: string }} p */
     busy({ on, text }) { page.busy(on, text); },
   };
@@ -211,12 +215,14 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     /** @param {"starting" | "ready" | "stopped" | "left"} state */
     turned(state) {
       if (state === "ready") return arrive();
+      held = [];
       for (const { off } of parts.values()) off?.();
       parts = new Map();
       if (state !== "starting") { told = true; return there.reject(ended("left")); }
       if (told) there = coming();
       told = false;
     },
+    memory: () => held,
     // the study's document with nothing marked, before any run, null where it makes none
     /** @returns {Promise<object | null>} */
     blank: async () => /** @type {{ doc: object | null } | null} */ (await asked("run.blank", {}))?.doc ?? null,

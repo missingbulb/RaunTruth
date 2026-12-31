@@ -1,6 +1,6 @@
 // The card of the walk's node in the tasks' panel (req/nor/nodes/decide): its crop, turned so the NoR lies level, with its outlines,
 // bars, lengths and the ends of its lines to drag (req/nor/cards/adjusters), the thumbs under it, and the options of what
-// it shows, kept for the visit. A line's drag stays on the card until it is dropped, one GT action.
+// it shows, kept in this browser. A line's drag stays on the card until it is dropped, one GT action.
 import * as C from "../model/nodes.js";
 import { dragLines, movedLines } from "../model/lines.js";
 /** @import { NorPanel, NorSnapshot } from "../nor_shell.js" */
@@ -20,7 +20,7 @@ const LINES = ["length", "red", "width"];
 /** @param {NorPanel} shell @param {{ runOf(s: NorSnapshot): Run | null, decide(id: string, way: "up" | "down" | "remove"): void }} deps */
 export function nodeCard(shell, { runOf, decide }) {
   const { $, svg: el } = shell;
-  let opt = DEFAULTS;
+  let opt = /** @type {Readonly<CardOptions>} */ (Object.freeze({ ...DEFAULTS, .../** @type {{ pass?: Partial<CardOptions> }} */ (shell.settings.get()).pass }));
 
   // ---------- what is drawn of the image round a node, asked for once ----------
   /** @type {Map<string, ImageBitmap | null>} */
@@ -183,8 +183,15 @@ export function nodeCard(shell, { runOf, decide }) {
   /** @param {boolean} is */
   function opened(is) { $("#card-pop").hidden = !is; /** @type {SetsAnyAttribute} */ ($("#card-options")).setAttribute("aria-expanded", is); }
   $("#card-options").onclick = () => opened($("#card-pop").hidden);
+  document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest("#card-pop, #card-options")) opened(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") opened(false); });
   /** @param {Partial<CardOptions>} o */
-  const changed = (o) => { opt = Object.freeze({ ...opt, ...o }); const s = shell.watched.get(); draw(looks(s).c, s); };
+  const changed = (o) => {
+    opt = Object.freeze({ ...opt, ...o });
+    // only what the user changed is kept
+    shell.settings.set({ pass: Object.fromEntries(/** @type {[keyof CardOptions, number | boolean][]} */ (Object.entries(opt)).filter(([k, v]) => v !== DEFAULTS[k])) });
+    const s = shell.watched.get(); draw(looks(s).c, s);
+  };
   /** @type {[id: string, key: Exclude<keyof CardOptions, "pad">][]} */
   const boxes = [["opt-align", "align"], ["opt-borders", "borders"], ["opt-bars", "bars"], ["opt-len-img", "lenImg"], ["opt-len-card", "lenCard"], ["opt-adjust", "adjust"]];
   for (const [id, k] of boxes) { const inp = /** @type {HTMLInputElement} */ ($("#" + id)); inp.checked = opt[k]; inp.onchange = () => changed({ [k]: inp.checked }); }
