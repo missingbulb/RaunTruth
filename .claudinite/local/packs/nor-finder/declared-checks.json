@@ -154,7 +154,7 @@
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/(drive_api|systems\\/(drive(_access)?|list))|shell\\/(account|google_settings)|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
-        "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
+        "match": "/google|(?<!\\/|one)drive(?!\\/|\\s+(it|them)\\b)/i",
         "what": "names Google or Drive outside the store's, the sign-in's and the settings' own files: {match}",
         "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-|rauntruth-)?(drive|google)[\\w:/-]*\";$/"
       }

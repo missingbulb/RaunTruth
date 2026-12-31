@@ -1620,6 +1620,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
   </details>
 
+- `req/shell/dropbox/checksums` The study index keeps the SHA-256 of each image the page has read.
+  <details>
+
+  Set by the owner on 2026-12-30. An image's address, its marks and its model go by its SHA-256, which Dropbox
+  does not say. Study Setup writes it in the study index when it reads an image to make its preview, and when it
+  reads a model saved since its image last changed, which names it; it stays there while the file is unchanged,
+  for a device that read none of them too. An image nobody has read has no address yet. Test:
+  `web-tests/test_dropbox_setup_saga.py`.
+  </details>
+
 - `req/shell/dropbox/connection` Dropbox is read as the person's own Dropbox account, connected beside their sign-in.
   <details>
 
@@ -1628,6 +1638,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth.com/connected`, which hands its answer to the page and closes. The connection is kept on this device
   alone. It lasts about four hours, and the page then asks for a click to go on, as it does when Google's runs out
   (`req/shell/account/sign-in-again`). Test: `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/pictures` A photo in Dropbox shows Dropbox's small picture of it.
+  <details>
+
+  Set by the owner on 2026-12-30: asked for the images in view and the next 10, more as the list scrolls, in a
+  folder's list and in Study Setup's Images & Models, each once a visit. A TIFF's comes from its folder's
+  previews file, as in Drive (`req/shell/drive/previews`). Test: `web-tests/test_dropbox_setup_saga.py`,
+  `studies/viewer/web-tests/test_dropbox_link.py`.
+  </details>
+
+- `req/shell/dropbox/sharing` A Fix closes or opens a Dropbox study folder's link.
+  <details>
+
+  Set by the owner on 2026-12-31. Study Setup's Fix and Add my Study's change whom the link lets in, on the
+  owner's press and, in Study Setup, their confirmation: anyone, or the people invited alone. What is under the
+  root has no link of its own there, so before Review a Dropbox study's images are read by its named people alone,
+  where a Drive study's data folders are open by link (`req/setup/sharing-check`). Dropbox lets no one change what
+  a link once made allows, so a link that may edit is changed at Dropbox, the page saying so. Someone connected
+  before the site asked to change sharing connects once more. Test: `web-tests/test_dropbox_setup_saga.py`,
+  `web-tests/test_dropbox_store.py`, `web-tests/test_study_request_dropbox.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
@@ -2982,7 +3013,7 @@ nobody has decided: what the page does there is not a requirement yet.
   The owner, 2026-12-29, of tip 6 (the stack turned, slid and seen from the top, each key lit as it is pressed): "The
   animation is fantastic and helpful. If this helps you consider how other tips should be, use this." So every tip that
   teaches an act plays it: the pointer comes and clicks, or the key goes down, and what it does shows. One that only
-  names a thing stands still (tip 16), and one with nothing to show has no picture (tip 31).
+  names a thing stands still (tips 16 and 37), and one with nothing to show has no picture (tip 31).
   A tip for one role alone says which, by an icon, a colour and a word before its title: Taggers or Owners, the tip's
   `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The

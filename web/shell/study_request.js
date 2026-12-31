@@ -77,8 +77,22 @@ export function studyRequest({ $, systems, signIn }) {
   const fileLink = (id) => remote.sharing.link("file", id);
   /** @param {string} n */
   const line = (n) => $(`#request-lines [data-line="${n}"]`);
+  // the pasted link of a summary whose store names a file by its link, and the root's file it opens, or null
+  /** @type {{ link: string, root: string, file: RootItem | null } | null} */
+  let opened = null;
+  const summaryLink = () => { const l = remote.parse(/** @type {HTMLInputElement} */ ($("#request-summary")).value); return l?.kind === "file" ? l.id : null; };
   // the summary the link names, one of the root's files as the check listed them, or null
-  const summary = () => { const l = remote.parse(/** @type {HTMLInputElement} */ ($("#request-summary")).value); return (l?.kind === "file" && found?.files.find((f) => f.id === l.id)) || null; };
+  const summary = () => { const l = summaryLink(); return (l && (found?.files.find((f) => f.id === l) ?? (opened?.link === l && opened.root === found?.id ? opened.file : null))) || null; };
+  // where the store names a file by its link, the store asked which file that is
+  const summaryTyped = work.counting("a new study's summary looked for", async () => {
+    draw();
+    const link = summaryLink(), root = found;
+    if (!root || !link || root.files.some((f) => f.id === link) || opened?.link === link && opened.root === root.id) return;
+    const id = await remote.listedAs(link);
+    if (summaryLink() !== link || found !== root) return;
+    opened = { link, root: root.id, file: root.files.find((f) => f.id === id) ?? null };
+    draw();
+  });
   const name = () => /** @type {HTMLInputElement} */ ($("#request-name")).value.trim();
   /** @param {string} id */
   const count = (id) => counting(remote.fresh ?? remote, id);
@@ -95,7 +109,11 @@ export function studyRequest({ $, systems, signIn }) {
     // redrawn whole: one short verdict in place of another
     /** @type {Element} */ (line(n).querySelector(".verdict")).replaceChildren(...words);
   }
+  // whether the root can be read without a click of the person's first
+  const ready = () => signIn.signedIn() && (!remote.connection || remote.connection.signedIn());
   function draw() {
+    for (const use of line("root").querySelectorAll("use")) if (use.getAttribute("href") !== `#${remote.logo.id}`) use.setAttribute("href", `#${remote.logo.id}`);
+    /** @type {HTMLInputElement} */ ($("#request-summary")).placeholder = remote.words.placeholder;
     const passes = { name: !!name(), root: rootPasses(), summary: !!summary() };
     let open = true;
     for (const n of /** @type {const} */ (["name", "root", "summary"])) {
@@ -112,7 +130,7 @@ export function studyRequest({ $, systems, signIn }) {
     else if (found.open === false) verdict("root", "fail", CLOSED);
     else verdict("root", found.open ? "pass" : "pending");
     /** @type {Element} */ (line("root").querySelector(".checking")).toggleAttribute("hidden", !checking);
-    $("#request-check").hidden = checking || passes.root || !/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || (signIn.signedIn() && !found && !rootFailed);
+    $("#request-check").hidden = checking || passes.root || !/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || (ready() && !found && !rootFailed);
     /** @type {HTMLButtonElement} */ ($("#request-check")).disabled = line("root").dataset.state === "waiting";
     $("#request-share").hidden = !found || found.open !== false;
     for (const k of /** @type {const} */ (["data", "literature"])) {
@@ -138,7 +156,7 @@ export function studyRequest({ $, systems, signIn }) {
     rested();
     found = null; rootFailed = null; checking = false; asked++;
     draw();
-    if (!/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || !signIn.signedIn()) return;
+    if (!/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || !ready()) return;
     if (now) check(); else rest();
   }
 
@@ -149,6 +167,8 @@ export function studyRequest({ $, systems, signIn }) {
     if (link?.kind !== "folder") { rootFailed = `That does not look like a ${remote.label} folder link.`; return draw(); }
     // a person signing in is not the page's work
     if (!signIn.signedIn()) try { await signIn.signIn(); } catch (e) { if (mine === asked) rootFailed = /** @type {Error & { cancelled?: boolean }} */ (e).cancelled ? null : /** @type {Error} */ (e).message; return draw(); }
+    if (mine !== asked) return;
+    if (!ready()) try { await remote.connection?.connect(); } catch (e) { if (mine === asked) rootFailed = /** @type {Error} */ (e).message; return draw(); }
     if (mine !== asked) return;
     checking = true; draw();
     // the person checks what they changed in the store just now, so nothing is taken from what the visit read before
@@ -174,6 +194,7 @@ export function studyRequest({ $, systems, signIn }) {
     checking = false;
     draw();
     if (rootPasses()) $("#request-summary").focus();
+    void summaryTyped();
   }
 
   // the root shared with anyone with its link to view, as Study Setup's Fix does; a refusal says so on the root's row, with the root's
@@ -207,7 +228,7 @@ export function studyRequest({ $, systems, signIn }) {
     });
     if (wrote === null) { draw(); return; }
     const body = [`Study name: ${name()}`, `Root folder: ${folderLink(/** @type {FoundRoot} */ (found).id)}`, `Data folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).data))}`, `Literature folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).literature))}`,
-      `Study file: ${wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
+      `Study file: ${wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${opened?.file === doc ? opened.link : fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
     const mail = document.createElement("a");
     mail.href = `mailto:${TO}?subject=${encodeURIComponent("New study request: " + name())}&body=${encodeURIComponent(body)}`;
     mail.click();
@@ -217,7 +238,6 @@ export function studyRequest({ $, systems, signIn }) {
   });
 
   /** @type {HTMLInputElement} */ ($("#request-root")).placeholder = remote.words.folderLink;
-  /** @type {HTMLInputElement} */ ($("#request-summary")).placeholder = remote.words.placeholder;
   $("#request-name").oninput = draw;
   $("#request-name").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (name()) $("#request-root").focus(); } };
   let pasted = false;
@@ -226,10 +246,11 @@ export function studyRequest({ $, systems, signIn }) {
   $("#request-root").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); check(); } };
   $("#request-check").onclick = check;
   $("#request-share").onclick = share;
-  $("#request-summary").oninput = draw;
+  $("#request-summary").oninput = summaryTyped;
   $("#request-summary").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
   $("#request-send").onclick = send;
   dlg.addEventListener("close", () => { rested(); asked++; checking = false; });
   $("#study-request").onclick = open;
-  return { open };
+  // then once the form is closed, at once where it is: what is typed in it is not taken away
+  return { open, closed: (/** @type {() => void} */ then) => { if (dlg.open) dlg.addEventListener("close", then, { once: true }); else then(); } };
 }

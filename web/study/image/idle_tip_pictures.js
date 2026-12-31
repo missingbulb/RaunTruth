@@ -220,6 +220,9 @@ ${thumb(190, 10, 1.25)}<g class="tp-before">${marks(190, 10, 1.25)}</g><g class=
 <rect class="tp-primary" x="112" y="16" width="40" height="20" rx="5"/>${say(132, 30, "Share", "tp-primary-text")}<g class="tp-sent">${arrow(172, 55, 206, 55)}</g>
 ${panel(220, 8, 179, 94)}${say(232, 30, "People & sharing", "tp-title")}<circle class="tp-blue" cx="242" cy="54" r="8"/>${line(258, 52, 70)}<path class="tp-check" transform="translate(372 51)" d="${CHECK}"/><g class="tp-r2"><circle class="tp-orange" cx="242" cy="82" r="8"/>${line(258, 80, 84)}<path class="tp-check" transform="translate(372 79)" d="${CHECK}"/></g><g transform="translate(138 28)"><g class="tp-once"><circle class="tp-click" r="7"/><path class="tp-pointer" d="${POINTER}"/></g></g>`),
 
+  // the storage systems a study's images may be in, and the images from them
+  stores: () => wide(html`${panel(60, 6, 96, 44)}<use href="#remote-logo" x="93" y="15" width="30" height="26"/>${panel(60, 58, 96, 44)}<use href="#dropbox-logo" x="93" y="67" width="30" height="26"/>${arrow(164, 28, 214, 46, -6)}${arrow(164, 80, 214, 62, 6)}${panel(222, 8, 130, 94)}${cells(232, 16, 0.92)}`),
+
   // GitHub's Star clicked, and the star filled
   star: () => wide(html`${panel(110, 30, 180, 50)}${line(124, 53, 60)}<rect class="tp-field" x="206" y="42" width="72" height="26" rx="6"/><g class="tp-before"><path class="tp-star" transform="translate(222 55)" d="${STAR}"/>${say(236, 59, "Star")}</g><g class="tp-after"><path class="tp-star tp-star-on" transform="translate(222 55)" d="${STAR}"/>${say(236, 59, "Starred")}</g>${pointer(226, 58)}`),
 };

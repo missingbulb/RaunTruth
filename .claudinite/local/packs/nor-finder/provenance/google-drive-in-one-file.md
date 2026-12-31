@@ -80,3 +80,8 @@
 - **Reason:** Drive is one of several storage systems now.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the same line check.
+
+## 2026-12-31 · scope-changed · Microsoft OneDrive is not Google's Drive
+- **Reason:** a tip the owner asked for names OneDrive, which the pattern read as Drive.
+- **Actor:** @missingbulb (owner) asked for the tip; the session narrowed the pattern.
+- **Mechanism:** the same line check.

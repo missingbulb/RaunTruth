@@ -261,7 +261,7 @@ for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"))
 // the study's store's own connection, where it has one: a study of its system comes in anew as someone connects or disconnects, and
 // one renewed reads what waited for it
 const connects = storeConnection({ $, systems, remote, signIn, changed: (system, came) => {
-  if (came && manifest && remote.kind === system.kind && place.root()) return location.reload();
+  if (came && manifest && remote.kind === system.kind && place.root()) return requests.closed(() => location.reload());
   if (!system.connection?.token()) return void selector.readMembers().then(selector.draw);
   void readAccess();
 } });
@@ -1622,6 +1622,7 @@ function foldable() {
 addTips([
   { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, updates its images' common models or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
+  { n: 37, title: "Where a study is kept", text: "Study data can be on {stores} (Microsoft OneDrive and Box: soon). If you need a different hosting service, talk to us.", link: { words: "talk to us", href: "mailto:ariel@rauntruth.com" }, demo: "stores" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
@@ -1675,7 +1676,7 @@ header({ $, signIn });
 // ---------- the version (site_version.js) ----------
 // asked before the version seen is noted: a device that has seen none is on its first visit
 const newcomer = readJSON(SEEN_VERSION, null) === null;
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "", store: () => remote.label }) });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "", store: () => remote.label, stores: () => systems.names("label") }) });
 
 const inView = pauseOffscreen();
 
@@ -1694,7 +1695,7 @@ const addressOf = studyAddress;
 
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
   showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf });
-studyRequest({ $, systems, signIn });
+const requests = studyRequest({ $, systems, signIn });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
@@ -2063,7 +2064,7 @@ keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", lege
   active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
 whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
-const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, store: () => remote.label, has: {
+const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, store: () => remote.label, stores: () => systems.names("label"), has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,

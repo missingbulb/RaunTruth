@@ -42,7 +42,7 @@ await step("hand the model in", async () => {
   await page.waitForFunction(() => /Updated|not updated/.test($("#gt-msg").textContent));
 });
 page = await device.opensSetup("teststudy", { until: "none" });
-await step("open its Study Setup", () => until(page, () => !!document.querySelector("#images-rows .img-row")));
+await step("open its Study Setup", () => until(page, () => !!document.querySelector("#images-rows .img-row .pic img")));
 
 console.log("store-traffic: " + JSON.stringify(steps));
 await w.end();
