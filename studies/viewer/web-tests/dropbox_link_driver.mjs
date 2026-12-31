@@ -9,7 +9,7 @@ import { dropboxIn } from "../../../web-tests/fakes/dropbox.mjs";
 import { worldOf } from "../../../web-tests/harness.mjs";
 
 const [shots] = process.argv.slice(2);
-const w = await testWorld({ serves: { "/web/worker.js": "" } });
+const w = await testWorld({ serves: { "/web/python_worker.js": "" } });
 w.site.withGoogle();
 const ADA = "ada@acme.example";
 const boxed = w.dropbox.folder("Scans").public(), there = boxed.holds(image.png("boxed.png"));

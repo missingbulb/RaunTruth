@@ -49,7 +49,7 @@ export const actionsOf = (model) => [
 ];
 
 export async function open(browser, times, [studies]) {
-  const { origin, server } = await serveSite({ "/web/worker.js": finderWorker(fragmentsOf(times), METRICS), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+  const { origin, server } = await serveSite({ "/web/python_worker.js": finderWorker(fragmentsOf(times), METRICS), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   // the field opened from the study's Drive as a PNG, walked in 2 × 2 areas
   const page = await w.device().signedInAs(tagger).countsDrawing()

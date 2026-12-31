@@ -70,7 +70,7 @@
 //   world(browser, origin)              the world of a browser already launched
 //   foldersOn(drive)                    Drive's folders said as a test means them, on a Drive fake of its own
 //   standIn({ answers, rootDir })       the stand-in kit: TestStudy on a stand-in Drive, its open() (stand_in_drive.mjs)
-//   standInWorker({ runs })             the stand-in worker's script, in place of the study's Python
+//   standInWorker({ answers, runs })    the stand-in worker's script, in place of the study's Python
 //   modelBytes(doc)                     a model's file as the page writes it
 //   DRIVE_FILE                          Google's drive.file scope
 //   TAGGER                              the address of someone who may save a study's ground truth
@@ -165,7 +165,7 @@ import { logKeptInTheBrowser } from "./fakes/log_storage.mjs";
 export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, launch, keptContext, worldOf, atRest } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
@@ -552,43 +552,28 @@ export async function focusedNow(page) {
     active: document.activeElement?.outerHTML.slice(0, 80) })) };
 }
 
-// The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
-// (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
-// study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
-// ANSWERS' count and mask; an image handed it is kept as self.lastOpen. opensImages: it answers an image handed it as
-// opened, with ANSWERS' opened and its planes, rather than holding it for a call of the study's Python
-export const standInWorker = ({ runs = {}, opensImages = false } = {}) => EARLY + `
-const A = await (await fetch("answers.json")).json();
-const RUNS = ${JSON.stringify(runs)};
+// The stand-in the page runs in place of a study's Python: with answers, a file (web-tests/test_study_runs.py's
+// write_answers), it says the study ready as they have it, answers a run from runs by the study's id where given, a call
+// of a study they name live with what the study's own Python said (livePython, which standIn serves), and any other
+// call with their count and mask; with none, it never answers
+export const standInWorker = ({ answers, runs = {} } = {}) => pythonStandIn(answers && `
+const A = ${fs.readFileSync(answers, "utf8")}, RUNS = ${JSON.stringify(runs)};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-let id = new URL(self.location.href).searchParams.get("study");
-postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
-onmessage = async ({ data: m }) => {
-  if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
-  else if (m.type === "open") {
-    self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
-    if (${opensImages}) { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-    else postMessage({ type: "held" });
-  }
-  else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
-  else if (m.type === "call" && A.live?.includes(id)) try {
-    let s = ""; for (let k = 0; k < self.lastOpen.bytes.length; k += 32768) s += String.fromCharCode(...self.lastOpen.bytes.subarray(k, k + 32768));
-    const r = await (await fetch("/py", { method: "POST", body: JSON.stringify({ id, name: self.lastOpen.name, bytes: btoa(s), action: m.action, args: m.args, damaged: m.damaged }) })).json();
-    if (r.error) throw new Error(r.error);
-    const b = r.bytes == null ? null : bytes(r.bytes);
-    postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
-  } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
-};`;
+postMessage({ type: "ready", info: A.ready[STUDY] });
+onmessage = ({ data: m }) => {
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.action === "run" && RUNS[STUDY]) postMessage({ type: "result", meta: RUNS[STUDY] });
+  else if (m.args?.live) { const { error, meta, bytes: b } = m.args.live; postMessage(error ? { type: "error", text: error } : { type: "result", meta, bytes: b == null ? null : bytes(b) }); }
+  else postMessage({ type: "result", meta: A.count, bytes: bytes(A.mask) });
+};`);
 
 // The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
 // a worker that never answers; studies: the list of studies the site serves, a file of the test's; runs: the stand-in's
-// answers to a run, by study; opensImages: the stand-in's, as standInWorker takes it; serves: more addresses the test answers
+// answers to a run, by study; serves: more addresses the test answers
 // itself, as serveSite takes them
-export async function testWorld({ answers, studies, runs, opensImages, serves = {} } = {}) {
+export async function testWorld({ answers, studies, runs, serves = {} } = {}) {
   const asked = [], served = {
-    "/web/worker.js": answers ? standInWorker({ runs, opensImages }) : "",
-    ...(answers ? { "/web/answers.json": { file: answers } } : {}),
+    "/web/python_worker.js": standInWorker({ answers, runs }),
     ...(studies ? { "/web/studies.json": { file: studies } } : {}),
     ...serves,
   };

@@ -14,7 +14,7 @@ import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { pressDrive } from "./drive_open.mjs";
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const { origin, server } = await serveSite({ "/web/python_worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 try {
   w.site.withGoogle();

@@ -308,9 +308,9 @@
   {
     "id": "python-started-in-one-place",
     "on_fail": "block",
-    "failureMessage": "the page reaches a study's Python only through the worker's ready() and Session.call(action, args); page code that starts or drives Pyodide itself is a second way in",
-    "fix": "add the action to the study's Session.call and ask for it through the worker",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
+    "failureMessage": "a study's Python runs only in its worker in the sandbox; page code that starts or drives Pyodide itself is a second way in",
+    "fix": "add the stage to the study's STAGES and ask for it through shell.call",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(python_worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bloadPyodide\\(|\\.runPython(Async)?\\(|\\.pyimport\\(|\\.globals\\.(set|get)\\(/",

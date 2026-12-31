@@ -56,7 +56,7 @@ func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 		"web/models/lock.js":            "import { t } from \"../formats/tiff_file.js\";\n",
 		"web/formats/tiff_file.js":      "import { c } from \"./tiff_codecs.js\";\n",
 		"web/base/pending.js":           "// import { d } from \"../storage/files.js\";\n",
-		"web/worker.js":                 "import { t } from \"./formats/tiff_file.js\";\nimport { b } from \"./study/bridge.js\";\n",
+		"web/python_worker.js":                 "import { t } from \"./formats/tiff_file.js\";\nimport { b } from \"./study/bridge.js\";\n",
 	})
 	want(t, got)
 }

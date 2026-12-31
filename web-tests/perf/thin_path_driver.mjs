@@ -19,7 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, expecting, frames, image, look, openFromDrive, testWorld, until } from "../world.mjs";
 import { ENGINE } from "../engine.mjs";
-import { EARLY } from "../early_messages.mjs";
+import { pythonStandIn } from "../python_stand_in.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, "../..");
 const [parts = "all", rounds = "1", shots = "", study = path.join(HERE, "thin_path_study.js")] = process.argv.slice(2);
@@ -46,7 +46,7 @@ const FRAME = text("web/index.html").match(/<template id="study-frame">[^]*?<\/t
 const w = await testWorld({ serves: {
   "/thin-path": { type: "text/html", body: `<!doctype html><title>thin path</title>${FRAME}` },
   "/pyodide/": { dir: PYODIDE },
-  "/web/worker.js": EARLY + `postMessage({ type: "ready", info: {} }); onmessage = ({ data: m }) => postMessage({ type: m.type === "open" ? "held" : "ready", info: {} });`,
+  "/web/python_worker.js": pythonStandIn(`postMessage({ type: "ready", info: {} }); onmessage = ({ data: m }) => postMessage({ type: m.type === "open" ? "held" : "result", info: {} });`),
   "/web/vendor/wheels.json": "[]",
 } });
 w.site.withoutGoogleClient();

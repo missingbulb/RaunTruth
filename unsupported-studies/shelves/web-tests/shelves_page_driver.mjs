@@ -84,7 +84,7 @@ onmessage = ({ data: m }) => {
 };
 let turn = Promise.resolve();`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": WORKER,
+  "/web/python_worker.js": WORKER,
   "/web/vendor/wheels.json": "[]",
   "/web/studies.json": { file: studies },
 });

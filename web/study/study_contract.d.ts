@@ -22,6 +22,7 @@ import type { Query } from "../shell/page.js";
 
 export type { Json } from "./json.js";
 import type { Json } from "./json.js";
+import type { StudyPython } from "./study_python.js";
 
 // a box of the image, in its pixels
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -128,7 +129,6 @@ export interface StudyJson {
   readonly results?: { readonly measures: StudyMeasure[] };
   readonly phases?: StudyPhase[];
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels?: string[] };
-  readonly services?: { readonly [name: string]: string | string[] };
   readonly offline?: string[];
   readonly root?: string;
   readonly files: { readonly from?: ("store" | "local")[]; readonly accept: string };
@@ -231,7 +231,7 @@ export type PartPageState = Pick<PageState, "get" | "watch">;
 
 // the shell's own fields, shell.state, read alone (req/shell/study/watched)
 export interface ShellState {
-  worker: Worker | null;
+  worker: StudyPython | null;
   H: number;
   W: number;
   um: number | null;
@@ -679,8 +679,6 @@ export interface MemoryHolding {
   readonly size: number;
 }
 
-export type ServeAnswer = { readonly meta?: Json; readonly bytes?: Uint8Array | null } | null | undefined;
-
 // the page module's hooks, returned from its mount
 export interface StudyHooks<Shared extends object = {}> {
   readonly shared?: Shared;
@@ -694,7 +692,6 @@ export interface StudyHooks<Shared extends object = {}> {
   settled?(): Promise<void> | void;
   holds?(message: WorkerAnswer): boolean;
   idle?(): void;
-  serve?(service: string, meta: Json, bytes: Uint8Array | null): ServeAnswer | Promise<ServeAnswer>;
   // req/shell/resources-dialog
   stored?(key: string): StoredSetting | StoredImage | null;
   memory?(): readonly MemoryHolding[];

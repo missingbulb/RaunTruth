@@ -1,8 +1,8 @@
-"""req/shell/python/on-run: Python's importer asks the site only for a module the study's folders hold on the
-release, as its offline list names them (studyModules, web/study/python_files.js), run under Node.
+"""req/shell/python/on-run: the page fetches, of a study's Python, the modules its folders hold on the release, as its
+offline list names them (web/study/python_files.js), run under Node.
 
-How it works: a Node script (an inline script run through run_driver(None, node_args=...)) runs the page's importer
-against a drawn offline list and reads what it asks the site for.
+How it works: a Node script (an inline script run through run_driver(None, node_args=...)) runs the page's own
+functions against a drawn offline list.
 """
 import json
 import os
@@ -24,11 +24,7 @@ def run(call):
 
 
 def modules(listing, bases, app):
-    code = (f'import {{ studyModules }} from {json.dumps("file://" + os.path.abspath(MODULE))};'
-            f'console.log(JSON.stringify(studyModules({json.dumps(listing)}, {json.dumps(bases)}, {json.dumps(app)})))')
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], check=False)
-    assert r.returncode == 0, r.stderr
-    return json.loads(r.stdout)
+    return run(f'(m) => m.studyModules({json.dumps(listing)}, {json.dumps(bases)}, {json.dumps(app)})')
 
 
 APP = 'https://acme.example/app/'
@@ -47,8 +43,12 @@ def test_a_name_two_folders_hold_is_the_first_folders():
     assert modules(listing, BASES, APP) == {'x': BASES[0] + 'x.py'}
 
 
-def test_no_listing_leaves_every_name_to_ask_for():
-    assert modules(None, BASES, APP) is None
+def test_a_study_is_handed_the_modules_its_folders_hold_by_name_and_nothing_else():
+    """req/shell/study/sandbox/algorithm: a module not among them is missing, never fetched."""
+    listing = {'files': [{'path': '../studies/acme/py/two.py', 'sha256': 'b'}, {'path': '../studies/acme/analysis/one.py', 'sha256': 'a'},
+                         {'path': '../studies/other/py/theirs.py', 'sha256': 'c'}, {'path': 'shell.js', 'sha256': 'd'}]}
+    got = run(f'(m) => m.studyPythonFiles({json.dumps(listing)}, {json.dumps(BASES)}, {json.dumps(APP)}, async (url) => "text of " + url)')
+    assert got == {'modules': [['one', f'text of {BASES[1]}one.py'], ['two', f'text of {BASES[0]}two.py']], 'code': code_hash(listing)}
 
 
 def code_hash(listing, bases=BASES, app=APP):
@@ -66,6 +66,5 @@ def test_the_code_hash_moves_with_a_study_python_file_and_with_nothing_else():
     assert code_hash(listing(other='zz', note='zz')) == base
 
 
-def test_no_listing_or_no_module_gives_no_code_hash_never_a_guess():
-    assert code_hash(None) is None
+def test_no_module_gives_no_code_hash_never_a_guess():
     assert code_hash({'files': [{'path': 'shell.js', 'sha256': 'aa'}]}) is None

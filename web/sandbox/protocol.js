@@ -8,9 +8,9 @@
 // Both sides read this file, so it touches nothing but the port it is given: a page's or a worker's.
 
 export const VERSION = 1;
-/** @typedef {"runtime" | "tasks" | "summary"} Role which part of a study: its logic, in a worker, or a panel, in a frame */
+/** @typedef {"runtime" | "tasks" | "summary" | "python"} Role which part of a study: its logic or its Python, each in a worker, or a panel, in a frame */
 /** @type {readonly Role[]} */
-export const ROLES = ["runtime", "tasks", "summary"];
+export const ROLES = ["runtime", "tasks", "summary", "python"];
 
 // ---- the forms a value may have: each says whether one is of it
 /** @typedef {(v: unknown) => boolean} Form */
@@ -49,6 +49,25 @@ const either = (forms) => (v) => forms.some((form) => form(v));
 const PATCH = holding({ layer: ID, replace: listOf(holding({ id: ID, svg: text(1e6) }), 5000), remove: listOf(ID, 5000) });
 const ITEM = either([holding({ label: WORDS, token: ID }), holding({ label: WORDS, why: WORDS }), holding({ note: WORDS })]);
 
+// ---- a study's Python: each thing it is asked is answered with what it now holds and what came of it, or how it failed;
+// an algorithm's answer is JSON text, its arrays the bytes beside it. What is asked takes as long as it takes
+const HOLDS = { heap: count(2 ** 40), files: count(2 ** 40) };
+const FAILED = holding({ text: text(20000), type: text(200), stack: text(20000) });
+/** @param {Readonly<Record<string, Form>>} [came] @returns {Kind} */
+const python = (came = {}) => ({ from: "shell", p: any, answer: either([holding({ ...HOLDS, failed: FAILED }), holding({ ...HOLDS, ...came })]) });
+/** @type {Readonly<Record<string, Kind>>} */
+const PYTHON = {
+  // Python itself started, from its own files; packages added to it; the study's modules, and what its entry says as ready
+  "python.start": python(),
+  "python.packages": python(),
+  "python.study": python({ info: text(1e7) }),
+  // an image's file, a piece at a time, then opened; an action run on it; the image let go of
+  "python.piece": python(),
+  "python.open": python(),
+  "python.call": python({ meta: text(2 ** 28), bytes: either([oneOf([null]), bytes(2 ** 32)]) }),
+  "python.close": python(),
+};
+
 /**
  * A kind of message
  * @typedef {object} Kind
@@ -77,6 +96,7 @@ export const KINDS = Object.freeze({
   menu: { from: "study", p: holding({ at: POINT, items: listOf(ITEM, 100) }) },
   // one of its items chosen
   "menu.run": { from: "shell", p: any, answer: holding({}), within: "fast" },
+  ...PYTHON,
   // the study leaves
   leave: { from: "shell", p: any },
 });

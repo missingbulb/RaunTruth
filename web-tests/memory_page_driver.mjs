@@ -9,7 +9,7 @@
 // are read. Heap, buffers and listeners are judged by the median growth between readings, nodes first to last; only
 // when nodes grew are two heap snapshots diffed (instruments/detached_nodes.mjs) to name what holds them. A stand-in
 // worker answers, so Python's memory is not in it; the repeats are the time.
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import fs from "node:fs";
 import { ENGINE } from "./engine.mjs";
 import { openFromDrive } from "./drive_open.mjs";
@@ -21,23 +21,20 @@ import { detached, grown } from "./instruments/detached_nodes.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
-// answers every request the way web/worker.js does with TestStudy's Python, from answers.json
+// answers every request the way web/python_worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const first = new URL(location.href).searchParams.get("study");
-if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first] });
+if (A.ready[STUDY]) postMessage({ type: "ready", info: A.ready[STUDY] });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id] });
-  else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
 
 const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
+  "/web/python_worker.js": pythonStandIn(STAND_IN),
   // the build's list of vendored wheels, which TestStudy needs none of
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
 });
 

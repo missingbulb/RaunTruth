@@ -167,7 +167,9 @@ web-tests/test_previews_writer.py: node-unit
 web-tests/test_problem_report_page.py: playwright-other, 8 devices, 8 page loads
 web-tests/test_protocol_js.py: node-unit
 web-tests/test_published_site.py: process
+web-tests/test_pyodide_shim.py: node-pyodide
 web-tests/test_python_files.py: node-unit
+web-tests/test_python_sandbox_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_real_world_clock.py: node-unit
 web-tests/test_redrawn_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_reload_page.py: playwright-other, 1 devices, 2 page loads

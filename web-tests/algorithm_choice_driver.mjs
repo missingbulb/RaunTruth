@@ -7,20 +7,21 @@
 // neither shows (req/shell/processing/runner); a list marking no default runs nothing and says so; and a study with no
 // algorithms shows no (?). Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/algorithm_choice_driver.mjs ANSWERS IMAGE.png STUDIES
+import fs from "node:fs";
 import { testWorld, fromScratch, defaultIs, algorithmsServed, metricsServed, ownFile, mustHold, look } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: { ...A.count, count: A.count.count + (m.args.algorithm === "from" ? 1 : 0) }, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: { ...A.count, count: A.count.count + (m.args.algorithm === "from" ? 1 : 0) }, bytes: b }); }
 };`;
-const w = await testWorld({ answers, studies, serves: { "/web/worker.js": () => EARLY + STAND_IN, "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ answers, studies, serves: { "/web/python_worker.js": () => pythonStandIn(STAND_IN), "/web/vendor/wheels.json": "[]" } });
 const done = async (code) => { await w.end(); process.exit(code); };
 
 w.studies.fromThisComputer("teststudy");

@@ -11,7 +11,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 
 const { origin, server } = await serveSite({
-  "/web/worker.js": "",
+  "/web/python_worker.js": "",
   "/web/version_history.json": "[]",
 });
 

@@ -14,7 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import { testWorld, fromScratch, annotateIfAsked, openFromDrive, defaultIs, download, acceptsDialogs, check, mustHold, frames, idle,
   scripted, animated, look, act } from "../../../web-tests/world.mjs";
-import { EARLY } from "../../../web-tests/early_messages.mjs";
+import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { keepStudyKeyListeners, studyTakes } from "../../../web-tests/keys_legend.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { record } from "../../../web-tests/page_motions.mjs";
@@ -27,23 +27,24 @@ const [answers, image] = process.argv.slice(2);
 const chapter = (said) => console.log(`-- ${said}`);
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const { detected: DETECTED } = JSON.parse(fs.readFileSync(path.join(answers, "answers.json"), "utf8"));
+const MASKS = Object.fromEntries(Object.keys(DETECTED).map((finder) => [finder, fs.readFileSync(path.join(answers, `seg_${finder}.bin`)).toString("base64")]));
 const STAND_IN = `
-const A = await (await fetch("answers/answers.json")).json();
-const bin = async (n) => new Uint8Array(await (await fetch("answers/" + n)).arrayBuffer());
+const DETECTED = ${JSON.stringify(DETECTED)}, MASKS = ${JSON.stringify(MASKS)};
 postMessage({ type: "ready", info: {}, secs: 0 });
-onmessage = async ({ data: m }) => {
+onmessage = ({ data: m }) => {
   if (m.type === "open") {
     postMessage({ type: "held", secs: 0 });
   } else if (m.type === "call" && m.action === "run") {
-    const finder = m.args.algorithm, seg = await bin("seg_" + finder + ".bin");
-    postMessage({ type: "result", action: "run", meta: A.detected[finder], bytes: seg, secs: 0 }, [seg.buffer]);
+    const finder = m.args.algorithm, bytes = Uint8Array.from(atob(MASKS[finder]), (c) => c.charCodeAt(0));
+    postMessage({ type: "result", action: "run", meta: DETECTED[finder], bytes });
   } else if (m.type === "call") {
     // the page asks Python for nothing but a run (req/nor/find/nors-only)
     postMessage({ type: "error", text: "the page asked Python for " + m.action + ", not a run" });
   }
 };`;
 
-const w = await testWorld({ serves: { "/web/worker.js": EARLY + STAND_IN, "/web/answers/": { dir: answers } } });
+const w = await testWorld({ serves: { "/web/python_worker.js": pythonStandIn(STAND_IN) } });
 const tagger = w.tagger("nor");
 const FROM_HERE = { from: ["local"], accept: ".tif" };
 // a device of the tagger's; study: what its study.json says otherwise

@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
+import { studyDir } from "./repo_file.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
@@ -159,7 +160,9 @@ let doc = savedModel(), last = await lastBy(doc.history);
 check(last.by === EMAIL && !Number.isNaN(Date.parse(last.at)) && !("tagger" in doc) && !("created" in doc) && doc.image.sha256 === sha && doc.labels.length === 1,
   "the file's history says who made it and when, the file the image's SHA-256 and the study's marks", { last, doc });
 const run = (await readHistory(doc.history)).find((a) => a.type === "run");
-check(run?.version?.code === "standin0" && run.version.site === await look(owner, () => $("#site-version").title.replace(/^version /, "")), "its run records the site's version and the worker's code version", run?.version);
+const sha256 = (what) => createHash("sha256").update(what).digest("hex");
+const code = sha256(`teststudy.py ${sha256(fs.readFileSync(path.join(studyDir(path.resolve(import.meta.dirname, ".."), "teststudy"), "algorithm", "teststudy.py")))}\n`);
+check(run?.version?.code === code && run.version.site === await look(owner, () => $("#site-version").title.replace(/^version /, "")), "its run records the site's version and the hash of the study's Python", run?.version);
 check((await update(owner)).disabled, "just uploaded, Update Common Model is off: the store has the model in hand");
 let l = await lock(owner);
 check(same(l, { shown: true, pressed: "false", disabled: false, label: "Lock the model", icon: true, help: true }), "to the owner the lock now shows beside it, open, with its (?): the GT and official marks of before lock nothing", l);

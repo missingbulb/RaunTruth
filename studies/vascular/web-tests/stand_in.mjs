@@ -7,7 +7,7 @@
 // testWorld, and read the page's model, tasks and summary through its inspectors.
 import { writeTiff } from "../../../web/formats/tiff_file.js";
 import { testWorld } from "../../../web-tests/world.mjs";
-import { EARLY } from "../../../web-tests/early_messages.mjs";
+import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
 
@@ -36,8 +36,7 @@ const standIn = (model) => `
 const MODEL = ${JSON.stringify(model)}, info = {}, ALGORITHMS = ${JSON.stringify(ALGORITHMS)};
 postMessage({ type: "ready", info });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info });
-  else if (m.type === "open") postMessage({ type: "held" });
+  if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call" && m.action === "run")
     postMessage({ type: "result", action: "run", meta: { ...MODEL, algorithm: ALGORITHMS.find((a) => a.key === m.args.algorithm).name, asked: m.args }, bytes: null });
 };`;
@@ -46,13 +45,13 @@ onmessage = ({ data: m }) => {
 // opened after it
 export async function serve(studies, model) {
   const answers = {
-    "/web/worker.js": EARLY + standIn(model),
+    "/web/python_worker.js": pythonStandIn(standIn(model)),
     "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
     "/web/vendor/wheels.json": "[]",
     "/web/studies.json": { file: studies },
   };
   const { origin, server } = await serveSite(answers);
-  return { origin, close: () => server.close(), answering: (next) => { answers["/web/worker.js"] = EARLY + standIn(next); } };
+  return { origin, close: () => server.close(), answering: (next) => { answers["/web/python_worker.js"] = pythonStandIn(standIn(next)); } };
 }
 // the study as these tests serve it, at stage, and its drawn stack's levels shown as drawn
 export function atStage(browser, stage) {
@@ -66,7 +65,7 @@ export function atStage(browser, stage) {
 export async function vascularWorld({ studies, model, stage }) {
   let answer = model;
   const w = await testWorld({ studies, serves: {
-    "/web/worker.js": () => EARLY + standIn(answer),
+    "/web/python_worker.js": () => pythonStandIn(standIn(answer)),
     "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
     "/web/vendor/wheels.json": "[]",
   } });

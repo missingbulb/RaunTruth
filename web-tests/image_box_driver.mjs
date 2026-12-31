@@ -9,7 +9,7 @@
 // builds the page's own channel rows a second time in the page, from its modules, to compare them with the live ones and
 // hear their changes; the rest arranges, acts and reads through the world.
 import { fromScratch, mustHold, unsettled, world, orMissed, idle, look } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -29,16 +29,15 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // the page reads each image itself; THREE is a file of three channels: the first the study names, the second the file
 // names and colours, the third named by nothing
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") postMessage({ type: "held" });
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
-  "/web/answers.json": { file: answers },
+  "/web/python_worker.js": () => pythonStandIn(STAND_IN),
   "/web/studies.json": { file: studies },
 });
 

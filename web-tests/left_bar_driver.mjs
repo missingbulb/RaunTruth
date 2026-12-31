@@ -8,8 +8,9 @@
 // How it works: it resolves the page's colour variables by painting a probe element with each, asks the engine whether it
 // supports view transitions, and reads the bar's parts through a query helper of its own in the page; the rest arranges,
 // acts and reads through the world.
+import fs from "node:fs";
 import { fromScratch, begun, moved, played, ran, stillAt as atRest, mustHold, world, look, act } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -22,17 +23,16 @@ const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
+  "/web/python_worker.js": () => pythonStandIn(STAND_IN),
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
 });
 

@@ -10,10 +10,7 @@ import { testWorld, mustHold, image as drawn, shot as shotOf, look, act, idle } 
 
 const [answers, image, studies, shots] = process.argv.slice(2);
 const A = JSON.parse(fs.readFileSync(answers, "utf8")), plane = Buffer.from(A.images, "base64");
-let scale = [null, null]; // the pixel's width and height in µm the image opens with, null for a file without a scale
-const w = await testWorld({ answers, studies, opensImages: true, serves: {
-  "/web/answers.json": () => JSON.stringify({ ...A, opened: { ...A.opened, um: scale[0], um_y: scale[1] } }),
-} });
+const w = await testWorld({ answers, studies });
 w.studies.fromThisComputer("teststudy");
 const shot = (page, name) => shotOf(page, shots, name, "#view");
 // TestStudy's image as an ImageJ TIFF recording a pixel um[0] µm wide and um[1] µm tall
@@ -25,7 +22,6 @@ const scaledImage = (um) => {
 
 // the page on TestStudy with an image open; um: [width, height] of a pixel in µm, or nothing for a file without a scale
 async function open(um) {
-  scale = um || [null, null];
   const page = await w.device().opens("teststudy");
   await page.setInputFiles("#file", um ? scaledImage(um) : image);
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
@@ -101,7 +97,7 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   await mustHold(r.pressed === "true" && r.paths === 0, "a click with no drag measures nothing and keeps the ruler armed", r);
 
   await measure(page, [10, 10], [40, 30]);
-  await page.setInputFiles("#file", scale[0] ? scaledImage(scale) : image);
+  await page.setInputFiles("#file", scaledImage([0.2, 0.5]));
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   r = await ruler(page);
   await mustHold(r.pressed === "false" && r.paths === 0, "another image takes the ruler away", r);

@@ -13,6 +13,10 @@ const FLOOD = 2000;
 // how many of a study's errors and malformed messages are told; the rest are only counted
 const TOLD = 20;
 
+// the parts that run in a worker, in a frame never shown
+/** @type {readonly Role[]} */
+const WORKERS = ["runtime", "python"];
+
 /** @param {string} address */
 const pathOf = (address) => new URL(address, import.meta.url).pathname.slice(1);
 /** @param {string} path */
@@ -53,7 +57,7 @@ export function studyFrame() {
  * @param {object} study
  * @param {StudyFiles} study.files
  * @param {unknown} study.manifest
- * @param {Partial<Record<Role, Element>>} study.places  where each of its frames goes, the logic's, never shown, too
+ * @param {Partial<Record<Role, Element>>} study.places  where each of its frames goes, one never shown too
  * @param {(state: RealmState, why?: string) => void} [study.changed]  told of each state and, of a stop, why
  * @param {(what: string) => void} [study.said]  told what the study did wrong
  * @param {Readonly<Record<string, (p: never) => void>>} [study.takes]  what each kind of its messages does, but those
@@ -114,9 +118,9 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
     frame.addEventListener("load", () => {
       const handed = { link: files.link, files: files.files, entry: LIBRARY, study: files.study, start: { role } };
       const within = /** @type {Window} */ (frame.contentWindow)[0];
-      within.postMessage(role === "runtime" ? { ...handed, logic: files.logic } : handed, "*", [port2]);
+      within.postMessage(WORKERS.includes(role) ? { ...handed, logic: files.logic } : handed, "*", [port2]);
     }, { once: true });
-    frame.hidden = role === "runtime";
+    frame.hidden = WORKERS.includes(role);
     place.append(frame);
   });
 
@@ -136,9 +140,9 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
   return {
     get now() { return { ...now }; },
     // a part of the study asked something of protocol.js; fails where it says so, is not there or does not answer in
-    // time
-    /** @param {Role} role @param {string} kind @param {unknown} p @returns {Promise<unknown>} */
-    ask: async (role, kind, p) => { const to = parts[role]; if (!to) throw new Error("left"); return to.ask(kind, p); },
+    // time; moved: what of p goes over rather than being copied
+    /** @param {Role} role @param {string} kind @param {unknown} p @param {Transferable[]} [moved] @returns {Promise<unknown>} */
+    ask: async (role, kind, p, moved) => { const to = parts[role]; if (!to) throw new Error("left"); return to.ask(kind, p, moved); },
     // the study started again, from the files it had
     restart: start,
     leave() { takeDown(); turn("left"); },

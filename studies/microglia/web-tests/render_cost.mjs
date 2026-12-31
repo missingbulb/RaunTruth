@@ -2,6 +2,7 @@
 // web-tests/model_edit_bench.mjs: its page opened on a section of 2 × 2 areas whose finder proposes 200 cells, or `times`
 // that, the walk under way, and what a tagger does there, each scenario on a cell of the first 200, so the page does the
 // same at every size.
+import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
@@ -45,18 +46,17 @@ export const actionsOf = (model) => [
 ];
 
 // the study's Python as the bridge runs it: its run answers the cells
-const worker = (cells) => `
+const worker = (cells) => pythonStandIn(`
 const CELLS = ${JSON.stringify(cells)};
 postMessage({ type: "ready", info: {} });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: {} });
-  else if (m.type === "open") postMessage({ type: "held" });
+  if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call" && m.action === "run")
-    postMessage({ type: "result", action: "run", meta: { format: "microglia-model/1", cells: CELLS, um: 0.34, level: 6, seconds: 0 }, bytes: null, echo: m.echo });
-};`;
+    postMessage({ type: "result", action: "run", meta: { format: "microglia-model/1", cells: CELLS, um: 0.34, level: 6, seconds: 0 }, bytes: null });
+};`);
 
 export async function open(browser, times, [studies]) {
-  const { origin, server } = await serveSite({ "/web/worker.js": worker(cellsOf(times)), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+  const { origin, server } = await serveSite({ "/web/python_worker.js": worker(cellsOf(times)), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   // the section opened from the study's Drive as a PNG, walked in 2 × 2 areas
   const page = await w.device().signedInAs(tagger).countsDrawing()

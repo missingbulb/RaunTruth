@@ -1,5 +1,7 @@
 // What a study's Python downloads: Python itself, from Pyodide's CDN, and the packages its study.json names, from
-// Pyodide's own set and the wheels the build vendors. The worker downloads them; making a study available offline keeps them.
+// Pyodide's own set and the wheels the build vendors. The page downloads them for its worker; making a study available
+// offline keeps them.
+import layout from "../storage/study_layout.json" with { type: "json" };
 export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
 // what the page says when a study's Python is needed and not all on this device with no network to fetch it
 // (req/shell/offline/default)
@@ -9,6 +11,9 @@ export const NOT_ANSWERED = "This study's Python is not on this device, and the 
 // each as the status line says it (req/shell/status-bar/short)
 /** @type {Record<string, string>} */
 export const SHORT = { [NOT_HERE]: "The algorithm is not on this device: go online once", [NOT_ANSWERED]: "The algorithm did not load: its server did not answer" };
+// whether the files of the folder at this address are a study's Python: Python itself, its packages or its own modules
+/** @param {string} folder */
+export const ofPython = (folder) => folder === PYODIDE || /\/vendor\/$/.test(folder) || layout.python.paths.some((p) => folder.endsWith("/" + p));
 // Python itself: what loadPyodide fetches before any package
 /** @type {string[]} */
 export const CORE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"].map((f) => PYODIDE + f);
@@ -38,33 +43,31 @@ export function packagesOf(python, lock, vendored, vendorBase) {
 }
 
 // The SHA-256 of a study's Python as the release's list names it: each module of its folders (studyModules) with the SHA-256
-// the list gives it, in name order; null without a list or a module, never a guess. A run records it as the code that made it.
+// the list gives it, in name order; null without a module, never a guess. A run records it as the code that made it.
 /**
- * @param {OfflineListing | null} listing
+ * @param {OfflineListing} listing
  * @param {readonly string[]} bases
  * @param {string} app
  * @returns {Promise<string | null>}
  */
 export async function codeHash(listing, bases, app) {
-  const found = studyModules(listing, bases, app), names = found ? Object.keys(found).sort() : [];
+  const found = studyModules(listing, bases, app), names = Object.keys(found).sort();
   if (!names.length) return null;
-  const sums = new Map(/** @type {OfflineListing} */ (listing).files.map((f) => [new URL(f.path, app).href, f.sha256]));
-  const text = names.map((n) => `${n}.py ${sums.get(/** @type {{ [name: string]: string }} */ (found)[n])}\n`).join("");
+  const sums = new Map(listing.files.map((f) => [new URL(f.path, app).href, f.sha256]));
+  const text = names.map((n) => `${n}.py ${sums.get(found[n])}\n`).join("");
   const bytes = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // {name: address} the modules directly in a study's folders, its Python's bases in the order the importer tries them,
-// as the release's offline list names them (listing: its offline.json; app: the address its paths are from); null
-// without a listing, when every name is asked of the site
+// as the release's offline list names them (listing: its offline.json; app: the address its paths are from)
 /**
- * @param {OfflineListing | null} listing
+ * @param {OfflineListing} listing
  * @param {readonly string[]} bases
  * @param {string} app
- * @returns {{ [name: string]: string } | null}
+ * @returns {{ [name: string]: string }}
  */
 export function studyModules(listing, bases, app) {
-  if (!listing) return null;
   const found = /** @type {{ [name: string]: string }} */ ({}), urls = new Set(listing.files.map((f) => new URL(f.path, app).href));
   for (const base of bases) {
     for (const url of urls) {
@@ -74,4 +77,18 @@ export function studyModules(listing, bases, app) {
     }
   }
   return found;
+}
+
+// a study's own Python as its worker is handed it: each module's name and text, in name order, and their hash
+/**
+ * @param {OfflineListing} listing
+ * @param {readonly string[]} bases
+ * @param {string} app
+ * @param {(url: string) => Promise<string>} read
+ * @returns {Promise<{ modules: [name: string, text: string][], code: string | null }>}
+ */
+export async function studyPythonFiles(listing, bases, app, read) {
+  const found = studyModules(listing, bases, app), names = Object.keys(found).sort();
+  const [code, ...modules] = await Promise.all([codeHash(listing, bases, app), ...names.map(async (n) => /** @type {[string, string]} */ ([n, await read(found[n])]))]);
+  return { modules, code };
 }
