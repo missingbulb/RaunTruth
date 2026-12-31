@@ -19,8 +19,8 @@ try {
   // the study's own files the visit asks for, by their path under the study's folder, heard from the device's first request;
   // a wake for each request heard and each call Drive holds
   const OWN = "/studies/teststudy/web/", ownFile = (url) => { const p = new URL(url).pathname; return p.startsWith(OWN) && !/\.css$|\/icon\.svg$/.test(p) ? p : null; };
-  // its page module's parts, and what its two panels, each in a frame of its own, are made of (req/shell/study/sandbox/panels)
-  const PARTS = ["model-edit-layer/edit.js", "logic.js", "model/count.js", "model/marks.js"];
+  // what its logic imports, and what its two panels, each in a frame of its own, are made of (req/shell/study/sandbox/panels)
+  const PARTS = ["logic.js", "model/count.js", "model/marks.js"];
   const PANELS = ["ground-truth-tasks/tasks.js", "ground-truth-tasks/tasks.html", "summary-box/summary.js", "summary-box/summary.html"];
   let wake = () => {};
   const next = () => new Promise((ok) => { wake = ok; });
@@ -45,7 +45,7 @@ try {
   members.release();
   // the page module, its parts and the rest each come once the one naming it has: each wave asked while Drive is held
   check(await heard(() => asked.some((p) => p.endsWith("/teststudy.js")) && [...PARTS, ...PANELS].every((f) => asked.includes(OWN + f))
-    && asked.some((p) => p.endsWith("/algorithms.json")) && asked.some((p) => p.endsWith("/gt_actions.js"))), "the study's page module, parts, panels, actions and algorithms are asked for while the rest of Drive is held", asked);
+    && asked.some((p) => p.endsWith("/algorithms.json")) && asked.some((p) => p.endsWith("/gt_actions.js"))), "the study's page module, logic, panels, actions and algorithms are asked for while the rest of Drive is held", asked);
   const before = asked.slice().sort();
   check(w.driveCalls().filter((c) => !c.batched && c.answered != null).length === 1 && held.length > 0, "Drive has answered the members batch alone, with reads of the study's storage still held", held.map((h) => h.call.kind));
   // Drive's answers let go, those held and each to come: the study opens, asking for nothing more of its own

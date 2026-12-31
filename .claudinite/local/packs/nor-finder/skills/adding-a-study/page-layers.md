@@ -43,7 +43,7 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
    timed without a browser.
 6. **`services/` is started by the page module or the logic only**, the only study files that may listen to the log
    directly (`gt.on`).
-7. **A drag shows a preview**: only the dragged item and its layer follow the pointer; the Summary and the task
+7. **A drag shows a preview** of the model it would make: only the dragged item and its layer follow the pointer; the Summary and the task
    counts change on drop.
 8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
    scripts. A check refuses anything else, and refuses an import that crosses these lines.
@@ -75,8 +75,17 @@ draws it (`req/shell/study/sandbox/drawings`). In its `mount(shell)`:
   nothing; the mark round what is hovered and what is `ui.selected` is the shell's.
 - `shell.menu(({ id, at }) => items)` the right-click menu, `{ label, run }`, `{ label, why }` or `{ note }` each.
 - `shell.answers("truth.show", ({ doc }) => ({ says }))` and `"truth.drop"`: an Analysis File shown read-only, and no more.
+- `const g = shell.gesture(name, begin, { cancelled })`, made once, is a gesture over the image, in 2D and in 3D
+  (`req/shell/study/sandbox/gestures`; the types are in `web/sandbox/inside/gestures.js`). `g.takes({ on, shape, … })`
+  says which presses are it from now on, `null` for none: `on` a list of layers whose elements are its handles,
+  `"image"` or `"bare"`; `shape` `"drag"`, `"stroke"` or `"click"`. `begin({ id, at, from, over, path })` answers
+  `{ move(now), end(now) }`: `move` answers the model it would make, built from the model `begin` saw, and `end` the GT
+  action, or `null`. Never listen for a pointer, and never write `ui.preview`, in a logic.
+- `export const on3d = false` where the logic draws over no stack in 3D, whose stacks then open in 2D; and
+  `shell.stack.watch((what) => …)` tells of `"image"`, `"depth"` and `"spacing"` (`shell.stack.now.spacing`).
 - Watch `page.looks` for the colours and widths to draw in, `{ [key]: { colour, width } }`, and, with
-  `export const zooms = [4, 8]`, `page.zoomed`, `{ past, zoom }`, which changes only as the zoom crosses one of them.
+  `export const zooms = [4, 8]`, `page.zoomed`, `{ past, zoom }`, which changes only as the zoom crosses one of them;
+  `zooms3d` and `page.zoomed3d` are the same of the 3D view, in times the whole stack, `null` while it is not on show.
 
 ## The watched state in brief
 

@@ -23,7 +23,7 @@ await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: 
 // the open task's item, the row open and the ring TestStudy draws round the selected mark
 const now = async (page) => ({ current: await openTask(page), ...await look(page, () => ({
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task ?? null,
-  rings: [...document.querySelectorAll("#overlay [data-selected]")].map((c) => c.dataset.selected) })) });
+  rings: [...document.querySelectorAll('#overlay [data-layer="study:selected"] [data-id]')].map((c) => c.dataset.id) })) });
 
 const page = await open(true);
 await tagger(page);

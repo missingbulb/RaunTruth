@@ -479,10 +479,12 @@ export function analysisBox(shell) {
 
   const downloadsNow = () => [
     ...((shell.viewing || (shell.gtSession.on() && !!shell.gtSession.api.model())) && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
-    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save() {
-      saveFile(imageStem() + t.suffix, [t.head(), ...t.rows()].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), async () => {
+      const stem = imageStem(), rows = t.read ? await t.read() : [t.head(), ...t.rows()];
+      if (!rows) return;
+      saveFile(stem + t.suffix, rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
       log.add("download.table", t.key);
-    } }))];
+    }) }))];
   const dlMenu = $("#analysis-dl-menu");
   popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
   // the (?) beside Run algorithm: how the algorithm works and how it is scored, under the button (req/shell/processing/algorithms)

@@ -149,13 +149,15 @@ export interface StudyJson {
   // req/shell/study/sandbox/state: whether the study has a logic module, which runs in the sandbox, its page module and
   // parts still drawing on the page; left out, all its page code runs in the one place or the other
   readonly logic?: true;
+  // false where it has no page module: all its page code runs in the sandbox
+  readonly page?: false;
   // req/shell/study/sandbox/panels: the panels of the left bar the study has in frames of their own, and its image browser
   // in the Open Image dialog, style where one has a style sheet
   readonly panels?: { readonly tasks?: { readonly style?: true }; readonly summary?: { readonly style?: true }; readonly browser?: { readonly style?: true } };
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
-export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "logic" | "panels" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
+export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "page" | "logic" | "panels" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
   readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
@@ -163,7 +165,7 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly id: string;
   readonly icon: string;
   readonly poster: string;
-  readonly page: string;
+  readonly page?: string;
   readonly logic?: string;
   readonly panels?: PanelPlaces;
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[]; readonly paths: string[] };
@@ -519,13 +521,10 @@ export interface StudySummary {
 }
 
 // req/shell/extractions/save
-export interface StudyTable {
-  readonly key: string;
-  readonly label: string;
-  readonly suffix: string;
-  head(): readonly (string | number | null | undefined)[];
-  rows(): readonly (readonly (string | number | null | undefined)[])[];
-}
+export type TableRow = readonly (string | number | null | undefined)[];
+// one whose study keeps its panels in frames is read whole, its head first
+export type StudyTable = { readonly key: string; readonly label: string; readonly suffix: string }
+  & ({ head(): TableRow; rows(): readonly TableRow[]; read?: undefined } | { read(): Promise<readonly TableRow[] | null> });
 
 // req/shell/summary/mask, req/shell/data/damaged
 

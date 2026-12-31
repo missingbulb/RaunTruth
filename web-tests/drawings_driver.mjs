@@ -36,9 +36,9 @@ const logic = testStudyFile("web/logic.js")
 
 const noted = (ctx) => ctx.addInitScript(() => {
   if (window !== window.top) return;
-  window.sent = []; window.came = [];
+  window.sent = []; window.came = []; window.toldOf = new Map();
   const send = MessagePort.prototype.postMessage, on = Object.getOwnPropertyDescriptor(MessagePort.prototype, "onmessage");
-  MessagePort.prototype.postMessage = function (m, ...a) { if (m?.t) window.sent.push(m.t); return send.call(this, m, ...a); };
+  MessagePort.prototype.postMessage = function (m, ...a) { if (m?.t) window.sent.push(m.t); if (m?.t === "snapshot") window.toldOf.set(this, (window.toldOf.get(this) ?? 0) + 1); return send.call(this, m, ...a); };
   Object.defineProperty(MessagePort.prototype, "onmessage", { ...on, set(fn) { on.set.call(this, fn && function (e) { if (e.data?.t) window.came.push(e.data.t); return fn.call(this, e); }); } });
 });
 const device = w.device().with({ viewport: { width: 900, height: 640 } }).servesTestStudyFile("web/logic.js", logic);
@@ -51,7 +51,7 @@ await idle(page);
 const does = async (what, arg) => { await look(page, (probe) => window.shellForTests.watched.set({ probe }), { do: what, with: arg, k: Math.random() }); await idle(page); };
 const says = async (what) => { await does(what); return JSON.parse(await page.textContent('[data-layer="study:answer"]')); };
 const zoom = async (z) => { await look(page, (z) => { shellForTests.viewer.setZoom(z); $("#scroller").scrollTo({ left: 0, top: 0, behavior: "instant" }); }, z); await idle(page); };
-const messages = () => look(page, () => ({ sent: window.sent.splice(0), came: window.came.splice(0) }));
+const messages = () => look(page, () => ({ sent: window.sent.splice(0), came: window.came.splice(0), most: (() => { const n = Math.max(0, ...window.toldOf.values()); window.toldOf.clear(); return n; })() }));
 const drawn = (layer = "probe") => look(page, (l) => document.querySelector(`#overlay g[data-layer="study:${l}"]`)?.innerHTML ?? null, layer);
 const kindOf = (layer) => look(page, (l) => document.querySelector(`#overlay g[data-layer="study:${l}"]`)?.parentElement.dataset.kind, layer);
 const screen = (x, y) => look(page, ([x, y]) => { const b = $("#base").getBoundingClientRect(); return [b.left + x * st.zoom, b.top + y * st.zoom]; }, [x, y]);
@@ -162,8 +162,9 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   check((await marked()).join() === "hovered,r", "a group is, by a shape in it", await marked());
   await look(page, () => window.shellForTests.watched.set({ selected: "a" })); await idle(page);
   check(JSON.stringify(await marked()) === '[["selected","a"],["hovered","r"]]', "the one selected is marked beside it", await marked());
-  const { sent, came } = await messages();
-  check(!came.length && !sent.some((t) => t !== "snapshot") && sent.length <= 2, "for which the study is asked nothing, its logic and its tasks told of the one selected, and sends nothing", { sent, came });
+  // the logic and the tasks' panel both watch what is selected, each told of it once
+  const { sent, came, most } = await messages();
+  check(!came.length && !sent.some((t) => t !== "snapshot") && most <= 1, "for which the study is asked nothing, and sends nothing", { sent, came, most });
   const halo = () => look(page, () => { const m = document.querySelector('[data-layer="marked"] [data-id="selected"] circle'), c = document.querySelector('[data-layer="study:probe"] [data-id="a"]'); return m && { at: [m.getAttribute("cx"), m.getAttribute("cy")].join(), fill: getComputedStyle(m).fill, colour: getComputedStyle(m).stroke, ids: m.closest("[data-layer]").querySelectorAll("circle[data-id]").length, first: !!(m.compareDocumentPosition(c) & 4), own: c.getAttribute("fill") }; });
   let h = await halo();
   check(h?.at === "5,5" && h.fill === "none" && h.colour !== "none" && h.first && h.own === "#ff0000" && !h.ids, "its mark is a shape round it, under it, its own colours as they were", h);

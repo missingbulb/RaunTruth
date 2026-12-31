@@ -24,7 +24,7 @@ await Promise.all(Object.entries(STUDIES).filter(([, study]) => !study.warns).ma
 async function tried(what, { text, passes = 0 }) {
   const w = await testWorld({ serves: {
     "/web/shell/sandboxed.js": 'export const SANDBOXED = new Set(["teststudy"]);',
-    "/studies/teststudy/web/teststudy.js": text,
+    "/studies/teststudy/web/logic.js": text,
   } });
   // (a study that stops may do so before the page is ready, which its line then does not say)
   const page = await w.device().dated().opens("teststudy", { until: "title" });

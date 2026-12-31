@@ -40,6 +40,8 @@ const AWAY = 1e9;
  * @typedef {{ kind: LayerKind, nodes: Map<string | symbol, Node3d>, moved: Set<string | symbol>, whole: Merged | null, apart: Merged | null, group: Group | null, texts: Map<string | symbol, HTMLElement>, changed: boolean }} Layer
  */
 
+/** @typedef {{ x: number, y: number, z: number }} Place a point of the stack, in its pixels and slices */
+
 /** @param {number} v a share of light, as a colour of the page says it */
 const light = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 /** @param {Node3d} n @returns {Group3d | null} null for one wholly clear, there only to be picked */
@@ -286,6 +288,31 @@ export function model3d({ view, page, failed, signal }) {
   }
   signal.addEventListener("abort", () => { clear(); if (on) { frame(); on.canvas.remove(); } words.remove(); });
 
+  // ---- what is under the pointer
+  /** @param {{ clientX: number, clientY: number }} e */
+  const across = ({ clientX, clientY }) => { const box = view.stage.getBoundingClientRect(); return [clientX - box.left, clientY - box.top]; };
+  /** @param {{ clientX: number, clientY: number }} e @param {ReadonlySet<string> | null} [among] @param {string | null} [but] */
+  function under(e, among = null, but = null) {
+    const s = layers.size && !view.stage.hidden ? seen() : null, shown = kindsShown(page), [x, y] = across(e);
+    if (!s) return null;
+    return pickedAt([...KINDS].reverse().filter((k) => shown[k]).map((kind) => [...layers].filter(([name, l]) => l.kind === kind && (!among || among.has(name)))
+      .flatMap(([, l]) => [...l.nodes.values()].filter((n) => but === null || n.name !== but))), s, x, y);
+  }
+  // how deep on the screen the point of an element nearest the pointer is, null for one that has none in view
+  /** @param {string} id @param {{ clientX: number, clientY: number }} e */
+  function depthOf(id, e) {
+    const s = seen(), [px, py] = across(e);
+    let near = Infinity, deep = /** @type {number | null} */ (null);
+    if (s) for (const { nodes } of layers.values()) {
+      const at = nodes.get(id)?.positions ?? [];
+      for (let k = 0; k < at.length; k += 3) {
+        const [a, b, c, w] = view.M.xf(s.matrix, [at[k], at[k + 1], at[k + 2]]), far = Math.hypot((a / w + 1) / 2 * s.W - px, (1 - b / w) / 2 * s.H - py);
+        if (w > 0 && far < near) { near = far; deep = c / w; }
+      }
+    }
+    return deep;
+  }
+
   return {
     // the elements of a layer now, none for one that is not there, and what each layer is
     /** @param {string} name */
@@ -317,11 +344,30 @@ export function model3d({ view, page, failed, signal }) {
     clear,
     // the name of the element at a pointer's place on the page, of the layers that show
     /** @param {{ clientX: number, clientY: number }} e @returns {string | null} */
-    at({ clientX, clientY }) {
-      const s = layers.size && !view.stage.hidden ? seen() : null, shown = kindsShown(page);
-      if (!s) return null;
-      const box = view.stage.getBoundingClientRect(), over = [...KINDS].reverse().filter((k) => shown[k]);
-      return pickedAt(over.map((kind) => [...layers.values()].filter((l) => l.kind === kind).flatMap((l) => [...l.nodes.values()])), s, clientX - box.left, clientY - box.top);
+    at: (e) => under(e),
+    // the element of these layers at a pointer's place, with its layer, or of any where none are said; but: one seen through
+    /** @param {{ clientX: number, clientY: number }} e @param {ReadonlySet<string> | null} [among] @param {string | null} [but] @returns {{ id: string, layer: string } | null} */
+    hit(e, among = null, but = null) {
+      const id = under(e, among, but);
+      if (id === null) return null;
+      for (const kind of [...KINDS].reverse()) for (const [layer, l] of layers) if (l.kind === kind && (!among || among.has(layer)) && l.nodes.has(id)) return { id, layer };
+      return null;
+    },
+    // a pointer's place in the stack, in its pixels and slices, from now on: at the depth of the element held, from the
+    // point of it nearest the pointer, or, with none, of the brightest voxel shown under it, null beside the stack
+    /** @param {string | null} id @param {{ clientX: number, clientY: number }} e @returns {(e: { clientX: number, clientY: number }) => Place | null} */
+    hold(id, e) {
+      const deep = id === null ? null : depthOf(id, e);
+      return (now) => {
+        const s = seen(), [x, y] = across(now);
+        if (!s) return null;
+        if (deep === null) {
+          const p = view.brightestOnRay(x / s.W * 2 - 1, 1 - y / s.H * 2, s.W / s.H), { place: m } = s;
+          return p && { x: (p[0] - m[12]) / m[0], y: (p[1] - m[13]) / m[5], z: (p[2] - m[14]) / m[10] };
+        }
+        const [a, b, c, w] = view.M.xf(s.inverse, [x / s.W * 2 - 1, 1 - y / s.H * 2, deep]);
+        return { x: a / w, y: b / w, z: c / w };
+      };
     },
     // the mark round the elements "hovered", "selected" or "lit", moved to these
     /** @param {keyof typeof marked} what @param {readonly string[]} names */

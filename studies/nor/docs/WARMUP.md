@@ -122,7 +122,9 @@ This study is one of the page's studies; the repo's own map, and what the shell 
 [`../../../REPO_STRUCTURE.md`](../../../REPO_STRUCTURE.md). Paths below are under `studies/nor/`.
 
 ```
-web/         the study's page: panels, script, style, algorithm_metrics.json (the lab's numbers)
+web/         the study's page: its logic, its panels, algorithm_metrics.json (the lab's numbers); all its code runs in the sandbox (req/shell/study/sandbox)
+web/logic.js the study with no page, in a worker: its state, the algorithm's steps, what is drawn over the image and picked on it, the right-click menu
+web/ground-truth-tasks/, web/summary-box/  the two panels, each in a frame of the left bar: the walk with the current node's card, and the summary
 web/model/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a node has an id
              (c1, c2, … the finder's, kept by place across runs; u1, u2, … the tagger's added NoRs); the file is the study's model (`nor/2`, model.schema.json: `nodes`, each a number, a line and a red rectangle; the ids c… and u… are the page's own, numbers in the file and the history)
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
@@ -143,8 +145,8 @@ docs/
 ```
 
 **Ground truth.** The tagger's work (approve, reject = delete, lengths moved, NoRs added, areas checked) is GT actions in the shell's log
-(`shell.gt`, `gt_actions.js`); the page derives `st.forced`, `st.edits`, `st.added` and `st.areas` from the log's model (`sync` in `nor.js`), so
-the readers are the old ones. Each Find Nodes is a new `run`, its output the NoRs the finder passes; it holds
+(`shell.gt`, `gt_actions.js`); the verdicts, the lines moved, the added NoRs and the checked areas are read from the log's model where they are
+used (`web/model/nodes.js`, `web/model/walk.js`). Each Find Nodes is a new `run`, its output the NoRs the finder passes; it holds
 no pixel masks, so a draft loaded with no Find Nodes draws each node from its box with no outline. The lab reads the file
 through `truth.labels_of` (`algorithm/truth.py`): `/2` as it always was, `/3` as its approved nodes and added NoRs, and a label 0 for each node of the
 history's last run that a `delete` in the history names and the file no longer lists (one absent with no delete is not known, and no label).

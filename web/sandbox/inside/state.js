@@ -18,6 +18,8 @@ import { changeOf } from "../model_change.js";
  * @property {Fields} [viewState]  its own view state, each key at its first value; its logic's alone
  * @property {{ readonly [role: string]: readonly string[] }} [watches]  the keys each of its parts watches
  * @property {readonly number[]} [zooms]  the zooms from which it draws otherwise, told by page.zoomed as each is crossed
+ * @property {readonly number[]} [zooms3d]  those of the 3D view, in times the whole stack, told by page.zoomed3d
+ * @property {boolean} [on3d]  whether its logic draws over a stack in 3D: false opens a stack in 2D
  */
 
 // what the page asks of the GT actions a study may not have
@@ -82,6 +84,16 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
     flush();
   }
 
+  // a model made from the one shown, as the page is told of it; null for none
+  /** @param {object | null} model */
+  const offer = (model) => (model === null ? null : models.offer(model, /** @type {object} */ (values.get("model"))));
+  // what a gesture comes to so far, seen here at once, ahead of the page's own word of it
+  /** @param {object | null} model */
+  function preview(model) {
+    for (const [key, v] of /** @type {const} */ ([["ui.preview", model], ["shown", model ?? values.get("model") ?? null]])) if (values.has(key) && values.get(key) !== v) { values.set(key, v); touch(); }
+    flush();
+  }
+
   /** @param {object | null} model */
   const finalOf = (model) => (model && truth?.final ? !!truth.final(model) : null);
   /** @type {{ [kind: string]: (p: never) => unknown }} */
@@ -123,13 +135,13 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
   });
 
   return {
-    handlers,
+    handlers, offer, preview, model: () => /** @type {object | null} */ (values.get("model") ?? null),
     // the page told what this part watches and says of its model, and the state it watches come; nothing is asked where
     // the study's module says nothing of either
     async begin() {
       const watches = study.watches?.[role] ?? [], view = logic ? study.viewState : undefined;
-      if (!watches.length && !view && !truth) return;
-      changed(/** @type {Changed} */ (await ask("declare", { watches, ...(view ? { view } : {}), ...(study.zooms ? { zooms: [...study.zooms] } : {}), ...(truth ? { truth: {
+      if (!watches.length && !view && !truth && study.on3d === undefined) return;
+      changed(/** @type {Changed} */ (await ask("declare", { watches, ...(view ? { view } : {}), ...(study.zooms ? { zooms: [...study.zooms] } : {}), ...(study.zooms3d ? { zooms3d: [...study.zooms3d] } : {}), ...(study.on3d === undefined ? {} : { on3d: study.on3d }), ...(truth ? { truth: {
         has: MAY.filter((name) => name in truth), ...(truth.COLUMNS ? { columns: truth.COLUMNS } : {}), ...(truth.VERSION === undefined ? {} : { version: truth.VERSION }),
         ...(truth.MODEL_ONLY_VIEW ? { modelOnly: true } : {}) } } : {}) })));
     },
@@ -139,8 +151,7 @@ export function studyState({ role, study, tell, ask, failed, signal }) {
         // written once the page has taken it, and seen here when it comes back; a preview is a model made from the one shown
         /** @param {Fields} patch */
         set({ preview, ...patch }) {
-          const from = /** @type {object | undefined} */ (values.get("model"));
-          tell("view.set", { patch, ...(preview === undefined ? {} : { preview: preview === null ? null : models.offer(/** @type {object} */ (preview), /** @type {object} */ (from)) }) });
+          tell("view.set", { patch, ...(preview === undefined ? {} : { preview: offer(/** @type {object | null} */ (preview)) }) });
         },
       }),
       gt: Object.freeze({

@@ -6,7 +6,9 @@
 //
 // The study's hooks it calls: pickAt(event) -> what was clicked, or null; pick(it) when a click, not a
 // drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
-// lasso, say) takes the pointer; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
+// lasso, say) takes the pointer; press(event) -> what a gesture of the study's does with that press ({move, up, cancel},
+// up answering true for one let go in place, a click of the view's still), or null for a press of the view's, clicked(event)
+// whether a click is a gesture's, and follows() while one follows the pointer from click to click; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
 // each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu,
 // or a promise of them (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
@@ -35,6 +37,7 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
 /** @import { Box, MenuItem, PageImage, PageState, PartHooks, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
+/** @import { Held } from "./gestures.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 
 // what the viewers need of the shell: its lookup, its own fields, the page's state and the study on show
@@ -42,8 +45,9 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 // the study's hooks the viewers call
 /**
  * @typedef {PartHooks["model-view-layer"] & PartHooks["model-edit-layer"] & PartHooks["context-menu"]
- *   & Pick<PartHooks["ground-truth-tasks"], "step">} ViewerHooks
+ *   & Pick<PartHooks["ground-truth-tasks"], "step"> & GestureHooks} ViewerHooks
  */
+/** @typedef {{ press(e: PointerEvent): Held | null, clicked(e: PointerEvent): boolean, follows(): boolean }} GestureHooks a study's gestures in the sandbox (gestures.js) */
 // a channel's row as the viewers draw from it, in plane order
 /** @typedef {RowChannel} ViewChannel */
 // where the view looks: the image point at its middle, and its zoom
@@ -434,11 +438,24 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     return g;
   }
 
+  let menuHeld = false;
   // drag to move, scroll up and down to zoom, sideways to step
   {
     // a press, until it moves far enough to be a pan or is let go as a click
     const sc = $("#scroller"); let /** @type {Press | null} */ press = null;
+    // a press let go where it was, on it
+    const click = (/** @type {PointerEvent} */ e, /** @type {unknown} */ it) => { if (!hooks.clicked?.(e)) hooks.pick?.(it); };
     sc.addEventListener("pointerdown", (e) => {
+      menuHeld = false;
+      const g = st.img && (!ruler.armed || hooks.capturesPointer?.()) ? hooks.press?.(e) : null;
+      if (g) {
+        const it = hooks.pickAt?.(e) ?? null;
+        // the menu of a right press a gesture may be comes where it is let go, as over a stack in 3D
+        menuHeld = e.button === 2; press = null;
+        e.preventDefault();
+        drag(sc, e, { move: g.move, cancel: g.cancel, drop: (ev) => { if (g.up(ev)) { if (e.button === 2) openMenu(ev); else click(ev, it); } } });
+        return;
+      }
       if (e.button !== 0 || !st.img || hooks.capturesPointer?.() || ruler.armed) return;
       press = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, c: hooks.pickAt?.(e) ?? null, down: e };
     });
@@ -454,10 +471,10 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
       drag(sc, p.down, { move: to, drop: over, cancel: () => { over(); sc.scrollTo(p.l, p.t); }, view: true });
       to(e);
     });
-    sc.addEventListener("pointerup", () => { if (!taken()) hooks.pick?.(/** @type {Press} */ (press).c); press = null; });
+    sc.addEventListener("pointerup", (e) => { if (!taken()) click(e, /** @type {Press} */ (press).c); press = null; });
     sc.addEventListener("pointercancel", () => { press = null; });
     sc.addEventListener("dblclick", (e) => {
-      if (!st.img || hooks.capturesPointer?.() || ruler.armed) return;
+      if (!st.img || hooks.capturesPointer?.() || hooks.follows?.() || ruler.armed) return;
       const it = hooks.pickAt?.(e);
       if (it != null) hooks.open?.(it);
     });
@@ -512,6 +529,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   {
     const sc = $("#scroller");
     sc.addEventListener("contextmenu", (e) => {
+      if (menuHeld && e.button === 2) return e.preventDefault();
       if (st.img ? openMenu(e) : (closeMenu(), false)) e.preventDefault();
     });
     document.addEventListener("pointerdown", (e) => { if (menuDue() && !menu.contains(/** @type {Node | null} */ (e.target))) closeMenu(); }, true);

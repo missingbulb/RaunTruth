@@ -62,7 +62,6 @@ const ID = text(200), WORDS = text(500), POINT = holding({ x: finite, y: finite 
 const either = (forms) => (v) => forms.some((form) => form(v));
 // a drawing's changed elements, by the id each carries; what an element holds is for the drawing's own list to refuse
 const CHANGES = { layer: ID, replace: listOf(holding({ id: ID, svg: text(1e6), before: ID }, ["before"]), 5000), remove: listOf(ID, 5000) };
-const PATCH = holding(CHANGES);
 // the image a drawing is of, by the number the page gave it; one of another is of no use by now
 const IMAGE = count(Number.MAX_SAFE_INTEGER);
 // a layer by its name, which the page writes into its own markup
@@ -75,6 +74,8 @@ const ITEM = either([holding({ label: WORDS, token: ID }), holding({ label: WORD
 // is looked through as it is applied (model_change.js)
 const NUMBER = (/** @type {unknown} */ v) => Number.isSafeInteger(v), CHANGE = (/** @type {unknown} */ v) => v === null || plain(v);
 const PLACE = count(1e7), FINAL = either([flag, oneOf([null])]);
+// a model made from the one shown, for as long as a gesture lasts
+const PREVIEW = (/** @type {unknown} */ v) => v === null || holding({ n: NUMBER, of: NUMBER, change: CHANGE })(v);
 const STATE = holding({ n: PLACE, change: CHANGE, dead: NUMBER, skipped: listOf((v) => Array.isArray(v) && v.length === 2 && PLACE(v[0]) && WORDS(v[1]), 1e6) });
 const NAMES = listOf(ID, 200);
 // a 3D drawing's file, looked through by the list of what one may hold (gltf_allowed.js); the image a message is of, by
@@ -103,6 +104,12 @@ const MAYBE = (/** @type {Form} */ form) => either([oneOf([null]), form]), HOW_M
 const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unknown[]} */ (v).length === 4;
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
+
+// a gesture by the study's name for it: what a press of it is on, elements of these layers, the image where no element is,
+// or anywhere on it; whether it is a drag, a stroke from the press on, or a click; with the right button; the layers
+// whose element under the pointer it is told of; followed from one click to the next; and what the pointer shows
+const CURSOR = either([oneOf(["cross"]), holding({ radius: (v) => finite(v) && /** @type {number} */ (v) > 0, colour: (v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v), dashed: flag }, ["dashed"])]);
+const GESTURE = holding({ name: LAYER, on: either([oneOf(["image", "bare"]), listOf(LAYER, 40)]), shape: oneOf(["drag", "stroke", "click"]), right: flag, aims: listOf(LAYER, 40), follow: flag, cursor: CURSOR }, ["right", "aims", "follow", "cursor"]);
 
 /**
  * A kind of message
@@ -135,8 +142,13 @@ export const KINDS = Object.freeze({
   // an Analysis File shown read-only, answered by what it holds in a few words; and shown no more
   "truth.show": { from: "shell", p: any, answer: holding({ says: WORDS }), within: "long" },
   "truth.drop": { from: "shell", p: any, answer: holding({}), within: "fast" },
-  // an element dragged to here so far, answered by what of the drawing it changes
-  "gesture.move": { from: "shell", p: any, answer: PATCH, within: "fast" },
+  // the gestures the study takes over the image (req/shell/study/sandbox/gestures), all of them at each telling
+  gestures: { from: "study", p: holding({ takes: listOf(GESTURE, 20) }) },
+  // one of them come this far, answered once what it changes of the drawing has been sent, as any change of it is, with
+  // the model it would make where it makes one; let go, answered by the GT action it comes to, or none; and given up
+  "gesture.move": { from: "shell", p: any, answer: holding({ preview: PREVIEW }, ["preview"]), within: "fast" },
+  "gesture.end": { from: "shell", p: any, answer: holding({ action: MAYBE(data()) }), within: "long" },
+  "gesture.cancel": { from: "shell", p: any },
   // a panel's hover help and its menu, as words the page draws beside a box of the panel's; no text, or no items: gone.
   // now: asked for by the keyboard or a tap, with no rest to wait for
   help: { from: "study", p: holding({ by: holding({ x: finite, y: finite, w: finite, h: finite }), text: text(2000), now: flag }) },
@@ -149,12 +161,13 @@ export const KINDS = Object.freeze({
 
   // ---- the study's state (req/shell/study/sandbox/state)
   // what a part watches of the page's state, by key, with the view state the study adds to it, its first values, the
-  // zooms it draws otherwise from, and what it answers of its model; answered by those keys as they are now
-  declare: { from: "study", p: holding({ watches: NAMES, view: data({ bytes: true }), truth: holding({ has: NAMES, columns: data(), version: finite, modelOnly: flag }, ["columns", "version", "modelOnly"]), zooms: listOf(finite, 50) }, ["view", "truth", "zooms"]), answer: any },
+  // zooms it draws otherwise from, over the image and over the stack, whether it draws over a stack in 3D, and what it
+  // answers of its model; answered by those keys as they are now
+  declare: { from: "study", p: holding({ watches: NAMES, view: data({ bytes: true }), truth: holding({ has: NAMES, columns: data(), version: finite, modelOnly: flag }, ["columns", "version", "modelOnly"]), zooms: listOf(finite, 50), zooms3d: listOf(finite, 50), on3d: flag }, ["view", "truth", "zooms", "zooms3d", "on3d"]), answer: any },
   // the keys it watches that changed, answered once it has drawn them
   snapshot: { from: "shell", p: any, answer: holding({}), within: "long" },
   // view state a part writes; a preview, a model of its own, comes apart
-  "view.set": { from: "study", p: holding({ patch: data({ bytes: true }), preview: either([oneOf([null]), holding({ n: NUMBER, of: NUMBER, change: CHANGE })]) }, ["preview"]) },
+  "view.set": { from: "study", p: holding({ patch: data({ bytes: true }), preview: PREVIEW }, ["preview"]) },
   // a GT action the study asks for, answered by whether it was taken, the state it made already sent
   "gt.act": { from: "study", p: holding({ action: data() }), answer: any },
   // actions replayed on a model, answered by the state after them and those kept on the way, each as what changed of the one before
@@ -180,6 +193,8 @@ export const KINDS = Object.freeze({
   // ---- the stack (req/shell/study/sandbox/drawings/gltf, /voxels, /view-changes)
   // the image open, its channels and slices, and the size of the volume the 3D view draws; or none
   stack: { from: "shell", p: any },
+  // how far apart its slices are now, the person having set it
+  "stack.spacing": { from: "shell", p: any },
   // the channel the 3D view colours by depth, its palette, and the slices that spans; or none coloured so
   "stack.depth": { from: "shell", p: any },
   // one slice of one channel asked for, answered by its pixels; each is handed over once
@@ -221,6 +236,9 @@ export const KINDS = Object.freeze({
   submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS }) },
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
+  // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
+  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID }), 20) }) },
+  "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },

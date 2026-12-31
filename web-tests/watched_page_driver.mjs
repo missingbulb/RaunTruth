@@ -6,9 +6,9 @@
 // shell.template in its frame, the frame gone once the study leaves. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
 // How it works: what each action draws is read from the shell's own watch statistics (shellForTests.watched.stats),
-// reset before the action, each panel's own in its frame, and of the marks, which the study's logic draws from the
-// sandbox, from the changes a MutationObserver sees of their elements; the model edit layer and the panels are served
-// through a route, a line added at the start of their mount() recording what they were handed.
+// reset before the action, each panel's own in its frame, and of the marks and the selected one's ring, which the study's
+// logic draws from the sandbox, from the changes a MutationObserver sees of their elements; the study's page module is served
+// with a part of its own added, which records what it was handed, and the panels with a line added at the start of their mount() that does.
 import fs from "node:fs";
 import path from "node:path";
 import { launch, pw } from "./harness.mjs";
@@ -23,20 +23,23 @@ if (!studies) { console.error("usage: node web-tests/watched_page_driver.mjs STU
 let failed = 0;
 const check = (ok, what, seen) => { if (ok) console.log(`ok   ${what}`); else { failed++; console.log(`FAIL ${what}: ${JSON.stringify(seen)}`); } };
 
-// what the model edit layer's part was handed, as it mounts: read through a copy of the part served with a line ahead of its own
-const LAYER = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "model-edit-layer", "edit.js");
-const saw = (ctx) => ctx.route("**/teststudy/web/model-edit-layer/edit.js", async (route) => {
-  const body = fs.readFileSync(LAYER, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
+// what a part on the page is handed, as it mounts: TestStudy has none, so its page module is served with one
+const WEB = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web");
+const saw = (ctx) => ctx.route("**/teststudy/web/teststudy.js", async (route) => {
+  const body = `${fs.readFileSync(path.join(WEB, "teststudy.js"), "utf8")}
+export const parts = { "context-menu": { mount() {
     window.partSaw = { on: typeof arguments[0].gt.on, frozen: Object.isFrozen(arguments[1]),
       state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })(),
       lent: (() => { try { const { el, html, timing } = arguments[0], t = timing("slide"); return { el: el("b", { className: "x", help: "h" }, "t").outerHTML, html: html\`<i title="\${"<'"}">\${"&"}</i>\`.text,
-        timing: [t.duration, t.easing.replace(/\\s/g, "")] }; } catch (e) { return e.message; } })() };`);
+        timing: [t.duration, t.easing.replace(/\\s/g, "")] }; } catch (e) { return e.message; } })() };
+    return {};
+} } };`;
   await route.fulfill({ contentType: "text/javascript", body });
 });
 // each panel's shell, kept in its own frame as it mounts, so that its watches are counted and its templates asked for there
 const PANELS = { tasks: "ground-truth-tasks", summary: "summary-box" };
 const keepsShell = (ctx) => Promise.all(Object.entries(PANELS).map(([role, dir]) => ctx.route(`**/teststudy/web/${dir}/${role}.js`, async (route) => {
-  const body = fs.readFileSync(path.join(path.dirname(path.dirname(LAYER)), dir, `${role}.js`), "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
+  const body = fs.readFileSync(path.join(WEB, dir, `${role}.js`), "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
     globalThis.panelShell = arguments[0];`);
   await route.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body });
 })));
@@ -46,18 +49,23 @@ const { page, close } = await teststudy.open(browser, 1, [studies], { prepare: (
 
 // the marks' elements added, taken and changed since the last reset, the ids of those changed among them
 await page.evaluate(() => {
+  const drawnRound = new Set(), rounds = (all) => { for (const m of all) for (const n of m.addedNodes) if (n.dataset?.id) drawnRound.add(n.dataset.id); };
+  const ringSeen = new MutationObserver(rounds);
+  ringSeen.observe(document.querySelector('[data-kind="edit"]'), { subtree: true, childList: true, attributes: true });
+  // the marks the ring was drawn round since the last reset
+  window.readRing = () => { rounds(ringSeen.takeRecords()); return [...drawnRound].join(); };
   const none = () => ({ enter: 0, exit: 0, changed: new Set() }), sees = (all) => { for (const m of all) { window.marksDrawn.enter += m.addedNodes.length; window.marksDrawn.exit += m.removedNodes.length; if (m.type === "attributes") window.marksDrawn.changed.add(m.target.dataset.id); } };
   const seen = new MutationObserver(sees);
   window.marksDrawn = none();
   seen.observe(document.querySelector('[data-layer="study:marks"]'), { subtree: true, childList: true, attributes: true });
   window.readMarks = () => { sees(seen.takeRecords()); const { enter, exit, changed } = window.marksDrawn; return { enter, update: changed.size, exit, of: [...changed].join() }; };
-  window.resetMarks = () => { seen.takeRecords(); window.marksDrawn = none(); };
+  window.resetMarks = () => { ringSeen.takeRecords(); drawnRound.clear(); seen.takeRecords(); window.marksDrawn = none(); };
 });
 const summary = panel(page, "summary"), tasks = panel(page, "tasks");
 const reset = async () => { await page.evaluate(() => { window.resetMarks(); window.shellForTests.watched.stats.reset(); }); for (const p of [tasks, summary]) await p.evaluate(() => window.panelShell.watched.stats.reset()); };
 // the page's watches, and each panel's under its part's name
 const stats = async () => {
-  const all = await page.evaluate(() => ({ ...window.shellForTests.watched.stats.read(), marks: window.readMarks() }));
+  const all = await page.evaluate(() => ({ ...window.shellForTests.watched.stats.read(), marks: window.readMarks(), ring: window.readRing() }));
   for (const [role, dir] of Object.entries(PANELS)) {
     const own = await panel(page, role).evaluate(() => window.panelShell.watched.stats.read());
     for (const [name, n] of Object.entries(own.draws)) all.draws[`${dir}/${name}`] = n;
@@ -95,8 +103,9 @@ await tap(page, await markAt("m1"));
 await idle(page);
 await reset();
 await tap(page, await markAt("m2"));
+await idle(page);
 let s = await stats();
-check(s.draws["model-edit-layer/ring"] === 1 && marks(s).enter + marks(s).update + marks(s).exit === 0 && !s.draws["summary-box/counts"],
+check(s.ring === "m2" && marks(s).enter + marks(s).update + marks(s).exit === 0 && !s.draws["summary-box/counts"],
   "a mark picked draws the ring alone, no mark and no summary", s);
 
 // a verdict, the mark picked deleted: one mark drawn away, the page drawn once the action's work has ended
@@ -107,6 +116,7 @@ s = await stats();
 check(now.circles === now.model, "the page is drawn as the action ends", now);
 check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 0, update: 0, exit: 1, of: "" }) && s.draws["ground-truth-tasks/counts"] === 1 && !s.draws["summary-box/counts"],
   "a mark deleted draws that mark away, the tasks' counts once and no summary", s);
+await idle(page);
 await reset();
 await page.keyboard.press("Control+z");
 await idle(page);
@@ -128,7 +138,7 @@ check(!s.draws["summary-box/counts"] && !s.draws["ground-truth-tasks/counts"], "
 check(await page.evaluate((b) => window.teststudy.model().marks[2] === window.teststudy.model().marks[2] && window.teststudy.model().marks[2].x === b.x, before),
   "the model is untouched while it moves", before);
 await idle(page);
-const ringMoved = await page.evaluate(() => { const r = document.querySelector("#overlay circle[data-selected]"), c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
+const ringMoved = await page.evaluate(() => { const r = document.querySelector('#overlay [data-layer="study:selected"] circle'), c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
 check(ringMoved, "the ring follows the dragged mark", ringMoved);
 await reset();
 await page.mouse.up();
@@ -138,6 +148,7 @@ const after = await page.evaluate(() => { const c = document.querySelector('[dat
 // already drawn where it is dropped, so no mark need change
 check(after.x !== before.x && after.drawn === `${after.x},${after.y}` && ["", "m3"].includes(marks(s).of) && marks(s).enter + marks(s).exit === 0, "the drop moves the mark in the model, drawn there, and no other drawn", { s, after });
 check(await page.evaluate(() => window.shellForTests.watched.get().ui.preview === null), "and ends the preview");
+await idle(page);
 await reset();
 await page.keyboard.press("Control+z");
 await idle(page);

@@ -8,8 +8,11 @@ import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
+import { panel } from "../../../web-tests/page_panel.mjs";
+import { studyAnswersApart } from "../../../web-tests/page_frames.mjs";
 import { atRest } from "../../../web-tests/page_motions.mjs";
 import { idleAndLeak, centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
+import { stand } from "./walk_on_page.mjs";
 import { studyTag } from "../../../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -64,13 +67,15 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, origin), tagger = w.tagger(id);
   const data = w.of(w.studyFolder(id).study().folders[0]), doc = docOf(times);
   await data.holdsWithModel(png(), { ...doc, study: studyTag(id, doc, actions.VERSION) });
-  const page = await w.device().signedInAs(tagger).countsDrawing().withStudy(id, { groundTruth: { areas: 10 } }).opens(id);
+  const device = w.device().signedInAs(tagger).countsDrawing().withStudy(id, { groundTruth: { areas: 10 } });
+  await (await device.context()).addInitScript(studyAnswersApart);
+  const page = await device.opens(id);
   await openFromDrive(page, png(), { in: data });
   await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility() && $("#annotate-load").dataset.loads === "common");
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");
-  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.nor.model()?.nodes.length === n, items(times));
+  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && shellForTests.watched.get().model?.nodes.length === n, items(times));
   await idle(page);
   return { page, close: () => server.close() };
 }
@@ -79,11 +84,15 @@ export const regions = { layer: "#overlay", tasks: "#tasks-box", summary: "#summ
 
 const nodeAt = (page, n) => { const [, x1, y1, x2] = nodesOf(1)[n - 1]; return screenOf(page, (x1 + x2) / 2, y1); };
 const undo = (page, n = 1) => presses(page, "Control+z", n);
-// the walk on its first step, through the study's own hook as its page drivers go to a step: where every scenario
-// starts, as the view follows the walk and the first NoR may be out of it
-const home = async (page) => { await page.evaluate(() => window.nor.goTo("c:0", { remember: false })); await idle(page); };
-// a handle of the open card's measuring lines: the whole length's far end
-const handle = (page) => centreOf(page, '#task-card .marks circle.handle:not(.r):not(.w)[data-j="1"]');
+const at = async (page, key) => { await stand(page, key, { remember: false }); await idle(page); };
+// the walk on its first step, where every scenario starts, as the view follows the walk and the first NoR may be out of it
+const home = (page) => at(page, "c:c1");
+// a handle of the open card's measuring lines: the whole length's far end, in the frame of the tasks' panel
+const handle = async (page) => {
+  const [x, y] = await page.evaluate(() => { const r = document.querySelector("#tasks-panel iframe").getBoundingClientRect(); return [r.x, r.y]; });
+  const [dx, dy] = await centreOf(panel(page, "tasks"), '#task-card .handle[data-k="length"][data-j="1"]');
+  return [x + dx, y + dy];
+};
 
 const played = [
   // the walk's NoR approved with its key, the walk moving on
@@ -101,14 +110,14 @@ const played = [
     act: async (page, at) => { await page.mouse.click(...at, { button: "right" }); await page.click('#point-menu .item:text-is("Add a NoR Here")'); },
     after: (page) => undo(page) },
   // the first area's check: no missed NoRs here
-  { name: "area", before: async (page) => { await page.evaluate(() => window.nor.goTo("a:0", { remember: false })); await idle(page); },
+  { name: "area", before: (page) => at(page, "a:0"),
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
   ...idleAndLeak({ home, undo }),
 ];
 
 // the page at rest on both sides of what is counted: its work done and nothing moving that ends (the card's slide out
 // of the walk's last step), so that the counts hold no motion begun before them and leave none running after
-const rest = async (page) => { await page.mouse.move(...REST); await idle(page); await atRest(page); await idle(page); };
+const rest = async (page) => { await page.mouse.move(...REST); await idle(page); await atRest(page); await atRest(panel(page, "tasks")); await idle(page); };
 export const scenarios = played.map((s) => ({
   ...s,
   before: async (page) => { const at = await s.before?.(page); await rest(page); return at; },

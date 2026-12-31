@@ -10,7 +10,7 @@ import { refused, WHY } from "../sandbox/plain_data.js";
 import { moving } from "../sandbox/protocol.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { Query } from "../shell/page.js" */
-/** @import { Box, StudyTasks, StudySummary, StudyViewer, TaskDef, TaskNow, TaskStep, TruthSubmission } from "./study_contract.js" */
+/** @import { Box, StudyTasks, StudySummary, StudyTable, StudyViewer, TableRow, TaskDef, TaskNow, TaskStep, TruthSubmission } from "./study_contract.js" */
 /** @import { actions } from "./actions.js" */
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
 /** @import { OwnBrowser } from "../shell/image_dialog.js" */
@@ -38,6 +38,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {() => HTMLCanvasElement | null} deps.picture  what is drawn of the image, in its own pixels
  * @param {(checks: TruthSubmission) => void} deps.submitTruth
  * @param {{ set(summary: StudySummary | null): void }} deps.summary
+ * @param {(tables: StudyTable[]) => void} deps.tables  the study's own tables, those there were before gone
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
@@ -45,7 +46,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, algorithm, looks, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -146,6 +147,12 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   const panel = (take) => (p, from) => { if (from === "runtime" || from === "python") throw refused(WHY.FORBIDDEN); return take(p, from); };
   // the dialog answers null for a folder it never handed the study
   const handed = async (/** @type {Promise<object | null>} */ answer) => { const a = await answer; if (!a) throw refused(WHY.FORBIDDEN); return a; };
+  // whether a point of the image is on show in the middle of the view already
+  const central = (/** @type {{ x: number, y: number }} */ { x, y }) => {
+    const shown = $("#scroller").getBoundingClientRect(), of = $("#stage").getBoundingClientRect(), { width, height } = /** @type {HTMLCanvasElement} */ (picture());
+    const across = of.left + x / width * of.width - (shown.left + shown.width / 2), down = of.top + y / height * of.height - (shown.top + shown.height / 2);
+    return Math.abs(across) <= shown.width * 0.35 && Math.abs(down) <= shown.height * 0.35;
+  };
   const image = () => { const v = view(); if (!v || !picture()) throw refused(WHY.EARLY); return v; };
 
   // ---- the image browser: told once its frame has the study mounted, and never where the study stopped
@@ -221,6 +228,9 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       // the Upload dialog is opened by the user's press alone
       submit: of("tasks", /** @param {TruthSubmission} checks */ (checks) => { if (!submitting) throw refused(WHY.FORBIDDEN); submitting = false; submitTruth(checks); }),
       summary: of("summary", /** @param {{ summary: StudySummary | null }} p */ (p) => summary.set(p.summary)),
+      tables: of("summary", /** @param {{ tables: { key: string, label: string, suffix: string }[] }} p */ (p) => tables(p.tables.map(({ key, label, suffix }) => ({ key, label, suffix,
+        // (none where the study stopped before it answered, which the page says)
+        read: () => ask("summary", "table.rows", { key }).then((r) => /** @type {{ rows: TableRow[] }} */ (r).rows, () => null) })))),
       "area.map": of("tasks", /** @param {{ map: { n: number, now: number | null, areas: { mark: "done" | "part" | "", title: string }[] } | null }} p */ ({ map }) => view()?.areaMap(map && {
         n: map.n, now: map.now, state: (a) => map.areas[a] ?? { mark: "", title: "" }, pick: (a) => tell("tasks", "area.pick", { a }) })),
       "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number }} p */ ({ box, fill = 0.6 }) => {
@@ -234,12 +244,12 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       "browser.up": of("browser", /** @param {{ ref: string }} p */ ({ ref }) => handed(browser.up(ref))),
       view: panel(/** @param {{ box?: Box, fill?: number, at?: { x: number, y: number } }} p */ ({ box, fill = 0.6, at: point }) => {
         const v = image();
-        if (box) v.frame(box, fill); else if (point) v.focus(point.x, point.y); else v.fit();
+        if (box) v.frame(box, fill); else if (!point) v.fit(); else if (!central(point)) v.focus(point.x, point.y);
       }),
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
     gone(/** @type {boolean} */ stopped) {
-      told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
+      tables([]); told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
       came(false); mounted = coming(); if (stopped) came(false);
     },
   };

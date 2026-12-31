@@ -52,12 +52,27 @@ const tests = {
     m = at(m, { type: 'add', cand: N.nextAdded(m), to: [100, 100], lines: linesAt(100, 100) });
     const [u1] = C.addedNodes(m);
     assert.deepEqual([u1.id, u1.cx, u1.cy, u1.verdict, C.numOf(run, u1), C.nameOf(run, u1)], ['u1', 100, 100, null, 3, '#3']);
-    assert.equal(C.nodeOf(m, run, 'u1'), u1); assert.equal(C.nodeOf(m, run, 0), run.spots[0]); assert.equal(C.nodeOf(m, run, null), null);
+    assert.equal(C.nodeOf(m, run, 'u1'), u1); assert.equal(C.nodeOf(m, run, 'c1'), run.spots[0]); assert.equal(C.nodeOf(m, run, 'c9'), null); assert.equal(C.nodeOf(m, run, null), null);
     const m2 = at(m, { type: 'approve', cand: 'c1' });
     assert.equal(C.addedNodes(m2)[0], u1, 'an added NoR untouched keeps its object');
     const m3 = at(m2, { type: 'approve', cand: 'u1' });
     assert.notEqual(C.addedNodes(m3)[0], u1); assert.equal(C.addedNodes(m3)[0].verdict, 'in');
     assert.equal(C.modelNode(m3, 0), m3.nodes.find((c) => c.i === 0));
+  },
+  'the nodes on show follow the model: the finder\'s answer while the model holds its nodes, else the model\'s own'() {
+    const nodes = C.onShow(), answer = frozen({ meta: META, bytes: null }), whole = { ...answer, bytes: seg };
+    assert.equal(nodes(null, null), null);
+    const empty = frozen(N.load(N.blank(IMAGE)));
+    assert.equal(nodes(empty, null), null, 'a model of no node, before any run');
+    assert.equal(nodes(empty, whole), null, 'and as the answer comes, before the log has it');
+    const m = frozen(N.start(N.identify(C.outputOf(C.detected(META, seg), IMAGE)))), run = nodes(m, whole);
+    assert.equal(run.meta, META);
+    const rejected = frozen(N.run(m, { type: 'delete', cand: 'c1', at: '2026-12-11T00:00:00.000Z' }));
+    assert.equal(nodes(rejected, whole), run, 'an action on it: the same nodes');
+    const other = frozen(N.load({ image: IMAGE, nodes: [[1, 10, 50, 20, 50, 13, 49, 17, 51]] })), took = nodes(other, whole);
+    assert.ok(took.meta.drafted && C.aligned(other, took), 'another model\'s own nodes');
+    assert.equal(nodes(m, whole).meta, META, 'and the answer\'s again where the model is its own again');
+    assert.ok(nodes(m, null) && C.onShow()(m, null).meta.drafted, 'with no answer, the model\'s own');
   },
   'typical lines: the finalists\' medians, else the lab\'s NoR'() {
     assert.equal(C.dist(C.typicalLines([], 50, 50).length), 25);

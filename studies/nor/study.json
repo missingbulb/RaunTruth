@@ -1,6 +1,9 @@
 {
   "title": "NoR Finder",
   "description": "Nodes of Ranvier, found, counted and measured in fluorescence images, then reviewed one by one.",
+  "page": false,
+  "logic": true,
+  "panels": {"tasks": {"style": true}, "summary": {"style": true}},
   "summary": {"mask": true},
   "results": {"measures": [{"key": "nors", "title": "NoRs"}]},
   "looks": [

@@ -75,3 +75,21 @@ check(same(snapshots(), [{ set: { "page.image": { name: "a.png", W: 4, H: 3, um:
   check(/ui\.zoom is not among/.test(threw), "reading a key it does not watch is an error in its code", threw);
 }
 check(!p.refused.length && !p.faults.length && !p.failed.length, "nothing was refused", [p.refused, p.faults, p.failed]);
+// ---- what the shell holds past the watched state: its Model menu's toggles, and what the Summary counts
+{
+  let toggles = Object.freeze({ lines: true, names: true });
+  const areas = [[[0, 0], [4, 0], [4, 4]]];
+  const p = await pair({ role: "summary", study: { watches: { summary: ["page.toggles", "page.mask"] } }, shell: { toggles: () => toggles, mask: () => ({ areas: [...areas], damaged: [] }) } });
+  const seen = () => { const { toggles, mask } = p.given.watched.get().page; return { toggles, mask }; };
+  check(same(seen(), { toggles: { lines: true, names: true }, mask: { areas, damaged: [] } }), "a part begins with both as they stand", seen());
+  p.forget();
+  p.watched.touch(); await p.settles();
+  check(!p.crossed.length, "neither is sent again while it is the same", p.crossed);
+  toggles = Object.freeze({ lines: false, names: true });
+  p.watched.touch(); await p.settles();
+  check(same(p.sent("study").map((m) => m.p.set), [{ "page.toggles": { lines: false, names: true } }]), "a toggle turned is told alone", p.crossed);
+  p.forget();
+  areas.push([[5, 5], [6, 5], [6, 6]]);
+  p.watched.setByShell({ mask: 1 }); await p.settles();
+  check(seen().mask.areas.length === 2 && p.sent("study").length === 1, "and the mask at its next revision", p.crossed);
+}

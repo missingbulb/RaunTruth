@@ -474,7 +474,7 @@ export function viewer3d(shell, flat) {
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
   // on any canvas that shows the stack's camera; an armed ruler takes each press first, then grab(e), when given, may take
-  // it for that canvas's own drag by returning {move(e), up(e), cancel()}, then the study's own press listener may take it
+  // it for that canvas's own drag by returning {move(e), up(e), cancel()}, then a gesture of the study's (press), then its own press listener
   // by calling preventDefault(), as may its tool while capturesPointer(); a left press let go where it
   // began picks what pickAt found at the press (pick, and open on a double click), and a right one opens the study's menu
   // there (menuAt, req/shell/image/menu), as the 2D viewer's hooks are called (viewer2d.js)
@@ -491,6 +491,13 @@ export function viewer3d(shell, flat) {
       right = e.button === 2 ? { id: e.pointerId, at: [e.clientX, e.clientY] } : null;
       const g = pts.size ? null : rulerGrab(e, el) || grab?.(e);
       if (g) return drag(el, e, { move: g.move, drop: g.up, cancel: () => g.cancel?.() });
+      const mine = pts.size ? null : hooks.press?.(e);
+      if (mine) {
+        // a right one let go in place is the menu's, as any other
+        const it = hooks.pickAt?.(e) ?? null, at = right;
+        right = null;
+        return drag(el, e, { move: mine.move, cancel: mine.cancel, drop: (ev) => { if (mine.up(ev)) { if (at) flat.openMenu(ev); else click(ev, it); } } });
+      }
       if (e.defaultPrevented || hooks.capturesPointer?.()) return;
       if (e.button === 0 && !pts.size) down.set(e.pointerId, { at: [e.clientX, e.clientY], it: hooks.pickAt?.(e) ?? null }); else down.clear();
       if (!pts.size) was = { rot: S.rot, pivot: S.pivot, dist: S.dist };
@@ -502,7 +509,7 @@ export function viewer3d(shell, flat) {
       if (r?.id === e.pointerId && e.button === 2 && Math.hypot(e.clientX - r.at[0], e.clientY - r.at[1]) < CLICK_PX) flat.openMenu(e);
     });
     el.addEventListener("dblclick", (e) => {
-      if (R.armed || hooks.capturesPointer?.()) return;
+      if (R.armed || hooks.capturesPointer?.() || hooks.follows?.()) return;
       const it = hooks.pickAt?.(e);
       if (it != null) hooks.open?.(it);
     });
@@ -510,8 +517,11 @@ export function viewer3d(shell, flat) {
     function end(e) {
       const d = down.get(e.pointerId); down.delete(e.pointerId);
       pts.delete(e.pointerId); if (!pts.size) { S.dragging = false; redraw(); } last = null;
-      if (d && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < CLICK_PX) hooks.pick?.(d.it);
+      if (d && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < CLICK_PX) click(e, d.it);
     }
+    // a press let go where it was, on it
+    /** @param {PointerEvent} e @param {unknown} it */
+    function click(e, it) { if (!hooks.clicked?.(e)) hooks.pick?.(it); }
     function cancel() {
       if (!pts.size) return;
       pts.clear(); down.clear(); last = null;

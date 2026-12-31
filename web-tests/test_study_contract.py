@@ -111,14 +111,15 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
     """req/shell/study/parts: the page module lists the study's parts, each a module in its part's own folder, and every
     panel and stylesheet under its web/ is one a module names, in its own folder."""
     m, base = manifest(path), os.path.dirname(path)
-    page = open(os.path.join(base, m['page']), encoding='utf8').read()
+    # all its page code in the sandbox, it has no page module
+    page = open(os.path.join(base, m['page']), encoding='utf8').read() if 'page' in m else ''
     listed = re.search(r'export const parts = \{([^}]*)\}', page)
     imports = dict(re.findall(r'import \* as (\w+) from "\./([^"]+)"', page))
     parts = re.findall(r'"([\w-]+)": (\w+)', listed.group(1) if listed else '')
     for part, var in parts:
         assert imports.get(var, '').startswith(part + '/'), (part, imports.get(var))
     named = set()
-    for js in [m['page']] + ['web/' + imports[var] for _, var in parts]:
+    for js in ([m['page']] if 'page' in m else []) + ['web/' + imports[var] for _, var in parts]:
         for name in re.findall(r'(?:panels|style) = "([^"]+)"', open(os.path.join(base, js), encoding='utf8').read()):
             named.add(os.path.normpath(os.path.join(os.path.dirname(js), name)).replace(os.sep, '/'))
     # a panel in a frame of its own: its files are the study.json's to name (req/shell/study/sandbox/panels)
@@ -131,11 +132,12 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_studys_page_module_declares_its_view_state(path):
-    """req/shell/study/watched: every study's page module declares its view state, `{}` where it keeps none; the shell
-    refuses one that declares none."""
+    """req/shell/study/watched: every study's page module, or its logic where it has no page module, declares its view state,
+    `{}` where it keeps none; the shell refuses one that declares none."""
     m, base = manifest(path), os.path.dirname(path)
-    page = open(os.path.join(base, m['page']), encoding='utf8').read()
-    assert re.search(r'^export const viewState = ', page, re.M), m['page']
+    module = m.get('page') or m['logic']
+    text = open(os.path.join(base, module), encoding='utf8').read()
+    assert re.search(r'^export const viewState = ', text, re.M), module
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -160,7 +162,10 @@ def test_a_study_names_files_that_exist(path):
     assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
-    assert os.path.isfile(os.path.join(base, m['page'])), m['page']
+    module = m.get('page') or m['logic']
+    assert os.path.isfile(os.path.join(base, module)), module
+    # a page module left beside "page": false would be read by nothing
+    assert 'page' in m or not os.path.exists(os.path.join(base, 'web', m['id'] + '.js')), f"{m['id']} says it has no page module, and has one"
     # req/shell/offline/per-study: what its page fetches beyond Python, kept offline with it, each file on jsDelivr,
     # whose files the site's service worker keeps, pinned: a package at an exact version, or a GitHub repository's
     # file at a whole commit hash
@@ -299,7 +304,7 @@ def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
     """req/shell/summary/mask: a study filling the Summary box may say it can count inside the shell's mask, the shell's
     default being that it cannot; one not filling it offers no mask."""
     m = manifest(path)
-    fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path))
+    fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path)) or 'summary' in m.get('panels', {})
     mask = (m.get('summary') or {}).get('mask')
     if fills:
         assert mask in (True, False), 'summary.mask: true when the study counts inside the shell\'s mask, false when it cannot'

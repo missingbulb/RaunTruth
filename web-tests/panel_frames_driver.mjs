@@ -5,7 +5,8 @@
 //   node web-tests/panel_frames_driver.mjs ANSWERS STUDIES ROOT_DIR IMAGE
 // How it works: TestStudy's study.json is served with an action on a control of its tasks' panel, and its tasks' module
 // with a few lines more, which use what the page gives a panel; the sandbox and the page are the site's own.
-import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
+import path from "node:path";
+import { check, download, expecting, folderImages, keptOn, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
 import { look as seenBy } from "./explore/page_look.mjs";
 import { perform } from "./explore/actions.mjs";
 
@@ -21,7 +22,10 @@ const MORE = `
 export function mount(shell) {
   mounted(shell);
   globalThis.counted = shell.tasks.count;
-  document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`));
+  document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`), shell.nodeOf(shell.html\`<p id="held">held</p>\`));
+  const held = shell.$("#held");
+  // as a press that would select text is stopped, which keeps the press from moving the focus into the frame too
+  held.onpointerdown = (e) => { e.preventDefault(); held.dataset.said = "held"; shell.drag(held, e, { move() {}, drop() { held.dataset.said = "dropped"; }, cancel() { held.dataset.said = "canceled"; } }); };
   shell.$("#more").oncontextmenu = (e) => {
     e.preventDefault();
     shell.menu({ x: e.clientX, y: e.clientY }, e.altKey ? [{ note: "only a note" }] : [{ label: ${JSON.stringify(SAID)}, run() { shell.$("#more").dataset.chosen = "yes"; } }, { label: "Never", why: "not here" }, { note: "a note" }]);
@@ -33,8 +37,18 @@ export function mount(shell) {
   };
 }`;
 const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js").replace("export function mount(shell)", "function mounted(shell)") + MORE;
+const COUNTS = `
+export function mount(shell) {
+  mounted(shell);
+  const w = shell.watched, more = document.createElement("p");
+  more.id = "counts";
+  document.body.append(more);
+  w.watch("shell's", (s) => s.page, ({ toggles, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
+  shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
+}`;
+const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "page.toggles", "page.mask"]') + COUNTS;
 const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true }];
-const served = (module) => (d) => { d.withStudy("teststudy", { actions }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); };
+const served = (module) => (d) => { d.withStudy("teststudy", { actions }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); d.servesTestStudyFile("web/summary-box/summary.js", summaryModule); };
 
 const page = await open(true, { arranging: served(tasksModule) }), tasks = panel(page, "tasks"), summary = panel(page, "summary");
 await openFromDrive(page, image, { in: DATA });
@@ -53,6 +67,33 @@ const frameOf = (which) => look(page, (which) => { const r = document.querySelec
   await until(summary, () => /pixels/.test(document.querySelector("#fx-sum").textContent));
   check(await summary.isVisible("#fx-sum"), "the summary's shows in its own");
   check(await look(page, () => !document.querySelector("#summary-dl, #summary-download")?.hidden), "and its numbers can be downloaded");
+}
+// ---- a drag in a panel is let go by Escape, whatever of the page had the keyboard
+{
+  await page.focus("#edit-mode");
+  const { x, y, width, height } = await (await tasks.$("#held")).boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 5, y + height / 2);
+  await until(tasks, () => document.querySelector("#held").dataset.said === "held");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await until(tasks, () => document.querySelector("#held").dataset.said !== "held");
+  const said = await look(tasks, () => document.querySelector("#held").dataset.said);
+  check(said === "canceled", "Escape in the middle of a panel's drag cancels it", said);
+}
+// ---- the Model menu's toggles and the summary's mask reach a panel, and its table is read as it is saved
+{
+  const said = (key) => look(summary, (key) => JSON.parse(document.querySelector("#counts").dataset[key]), key);
+  check(await said("toggles").then((t) => t["fx-show-marks"]) === true, "a panel is told the Model menu's toggles");
+  check(JSON.stringify(await said("counted")) === "[true,true,true]", "and with no mask it counts everywhere", await said("counted"));
+  await page.click("#model summary");
+  await page.click("#fx-show-marks");
+  await until(summary, () => JSON.parse(document.querySelector("#counts").dataset.toggles)["fx-show-marks"] === false);
+  check(JSON.stringify(JSON.parse((await keptOn(page)).local["rauntruth-model-toggles"])) === '{"teststudy":{"fx-show-marks":false}}', "one turned off is told, and kept for the study");
+  await page.keyboard.press("Escape");
+  const saved = await download(page, async () => { await page.click("#analysis-dl"); await page.click('#analysis-dl-menu [data-key="points"]'); });
+  check(saved.text === 'n,said\n1,"a, ""b"""\n2,' && saved.name.endsWith("_points.csv"), "a panel's own table is saved as a CSV", saved);
 }
 // ---- as tall as what is in it
 const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(document.body.getBoundingClientRect().height), scrolls: document.scrollingElement.scrollHeight > innerHeight }));
@@ -169,5 +210,17 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
     check(!await look(sly, () => document.querySelector("#gt-send").checkVisibility()), "a panel that asks for an upload unasked is refused, nothing opened");
     await deviceOf(sly).close();
   });
+}
+// ---- another day: the toggle as it was left, and a mask of the viewer's own
+{
+  const again = await open(true, { arranging: (d) => { served(tasksModule)(d); d.withStudy("teststudy", { actions, summary: { mask: true } });
+    d.keeps({ "rauntruth-model-toggles": '{"teststudy":{"fx-show-marks":false}}', [`teststudy-mask-v1:${path.basename(image)}`]: "[[[0,0],[12,0],[12,12],[0,12]]]" }); } });
+  await openFromDrive(again, image, { in: DATA });
+  await fromScratch(again, "#run");
+  await untilModeled(again, "teststudy");
+  await idle(again);
+  const told = await look(panel(again, "summary"), () => ({ ...document.querySelector("#counts").dataset }));
+  check(JSON.parse(told.toggles)["fx-show-marks"] === false && !await look(again, () => document.querySelector("#fx-show-marks").checked), "a toggle is as it was left", told);
+  check(told.counted === "[true,true,false]", "and a panel counts inside the mask alone", told);
 }
 await done();

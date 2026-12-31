@@ -1,5 +1,6 @@
 // The page's motions as they happen, for a test asking whether one is on, started and finished, never how it looks on
-// the way. record(ctx) before the page loads. View transitions: begun(page) counts them; moved(page, since, group)
+// the way. record(ctx) before the page loads; a study's panel, whose frame is not the site's, by recordIn(panel(page, …))
+// once it is there. View transitions: begun(page) counts them; moved(page, since, group)
 // waits for one begun since then that moved the group named (a name, or a pattern) and finished. CSS transitions and
 // animations: played(page) counts them; ran(page, since, wants) waits for each want, a { name, left } with either
 // left out, to be matched by one begun since then and ended. Each gives what it found, missing: true when it did not.
@@ -21,7 +22,7 @@ export const motion = (page) => page.evaluate(() => new Promise((done) => {
   setTimeout(() => done(state(false)), 1000); // bounds a hang: a page drawing no frame for a second has stalled
 })).then((x) => JSON.stringify(x), (e) => "the page does not answer: " + e.message);
 
-export const record = (ctx) => ctx.addInitScript(() => {
+const recording = () => {
   window.viewTransitions = [];
   const start = Document.prototype.startViewTransition;
   if (start) Document.prototype.startViewTransition = function (...a) {
@@ -51,7 +52,9 @@ export const record = (ctx) => ctx.addInitScript(() => {
     a.addEventListener("cancel", () => { m.cancelled = true; });
     return a;
   };
-});
+};
+export const record = (ctx) => ctx.addInitScript(recording);
+export const recordIn = (part) => part.evaluate(recording);
 
 // a stall is a failure, a slow machine is not
 const WAIT = 15000;
