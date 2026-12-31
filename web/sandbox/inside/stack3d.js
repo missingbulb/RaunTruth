@@ -2,7 +2,8 @@
 // colouring by depth as the page last said them; a channel's voxels, asked for a slice at a time and kept, the one copy
 // there is, until the image goes; the voxels to show; and the 3D drawing's layers.
 
-/** @typedef {{ image: number, W: number, H: number, Z: number, C: number, volume: [number, number, number] | null }} Stack the image, its size, slices and channels; volume: the slices, rows and columns the 3D view draws, null where it draws none */
+/** @typedef {{ um: number, umY: number, z: number }} Spacing how wide a pixel is, how high, and how far apart two slices, in µm; um and umY 1 where the image says no size */
+/** @typedef {{ image: number, W: number, H: number, Z: number, C: number, volume: [number, number, number] | null, spacing: Spacing }} Stack the image, its size, slices and channels; volume: the slices, rows and columns the 3D view draws, null where it draws none; spacing: as it is now, the slices' as the person last set it */
 /** @typedef {{ c: number, slices: [number, number], stops: number[][] }} Depth the channel coloured by depth, from the first of these slices to the last, by eight colours */
 
 /** @param {(kind: string, p: object, moved?: Transferable[]) => void} tell @param {(kind: string, p: object) => Promise<unknown>} ask */
@@ -13,17 +14,17 @@ export function studyStack(tell, ask) {
   let depth = null;
   /** @type {Map<number, Promise<Uint8Array | null>>} */
   const kept = new Map();
-  /** @type {((what: "image" | "depth") => void)[]} */
+  /** @type {((what: "image" | "depth" | "spacing") => void)[]} */
   const heard = [];
   const names = new Set();
-  const say = (/** @type {"image" | "depth"} */ what) => { for (const fn of heard) fn(what); };
+  const say = (/** @type {"image" | "depth" | "spacing"} */ what) => { for (const fn of heard) fn(what); };
   /** @param {number} c @param {Stack} of */
   async function read(c, of) {
     const { image, W, H, Z } = of, all = new Uint8Array(W * H * Z);
     for (let z = 0; z < Z; z++) {
       const { bytes } = /** @type {{ bytes: Uint8Array | null }} */ (await ask("stack.plane", { image, c, z }));
       // the image went meanwhile: what was read of it is of no use
-      if (!bytes || now !== of) return null;
+      if (!bytes || now?.image !== image) return null;
       all.set(bytes, z * W * H);
     }
     return all;
@@ -32,14 +33,16 @@ export function studyStack(tell, ask) {
     handlers: {
       /** @param {Stack | { image: null }} p */
       stack(p) { now = p.image === null ? null : p; kept.clear(); say("image"); },
+      /** @param {{ image: number, spacing: Spacing }} p */
+      "stack.spacing"({ image, spacing }) { if (now?.image === image) { now = { ...now, spacing }; say("spacing"); } },
       /** @param {Depth | { c: null }} p */
       "stack.depth"(p) { depth = p.c === null ? null : p; say("depth"); },
     },
     given: Object.freeze({
       get now() { return now; },
       get depth() { return depth; },
-      // told as the image changes, and as the colouring by depth does
-      /** @param {(what: "image" | "depth") => void} fn */
+      // told as the image changes, as the colouring by depth does, and as the person sets how far apart the slices are
+      /** @param {(what: "image" | "depth" | "spacing") => void} fn */
       watch(fn) { heard.push(fn); if (now) fn("image"); },
       // the colour a slice is shown in where the stack is coloured by depth, "#rrggbb", else null
       /** @param {number} z */

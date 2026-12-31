@@ -3,6 +3,7 @@
 // nothing of a document, so the study's logic may run in a page or in a worker.
 import { channel, VERSION } from "../protocol.js";
 import { said, studyDrawings, svg } from "./drawings.js";
+import { studyGestures } from "./gestures.js";
 import { glb } from "./glb.js";
 import { imageMenu } from "./image_menu.js";
 import { studyStack } from "./stack3d.js";
@@ -34,6 +35,7 @@ import { tube } from "./tube.js";
  * @property {ReturnType<typeof studyDrawings>["layer"]} layer  a layer over the image to draw into, for a logic that says what it watches
  * @property {typeof svg} svg         an element of a drawing as text, and words of one
  * @property {typeof said} said
+ * @property {ReturnType<typeof studyGestures>["gesture"]} gesture  a gesture over the image the study answers
  * @property {ReturnType<typeof imageMenu>["menu"]} menu  what the study offers on a right-click over the image
  * @property {{ during<T>(promise: T): Promise<Awaited<T>> }} work  counts what is under way as the page's work
  */
@@ -89,11 +91,12 @@ export function start(port, { role }, study, adding = () => ({ given: {}, handle
       const module = logic ? { ...own, watches: { ...own.watches, runtime: [...new Set([...own.watches?.runtime ?? [], "page.canvas"])] } } : own;
       const state = studyState({ role, study: module ?? {}, signal: leaving.signal, ...by });
       const drawings = studyDrawings({ tell: (kind, p, moved) => shell.tell(kind, p, moved), canvas: () => (logic ? /** @type {{ page: { canvas: Canvas | null } }} */ (state.given.watched.get()).page.canvas : null) });
-      Object.assign(handlers, state.handlers, { snapshot(/** @type {never} */ p) { state.handlers.snapshot(p); drawings.follow(); } });
+      const gestures = studyGestures({ tell: by.tell, state });
+      Object.assign(handlers, gestures.handlers, state.handlers, { snapshot(/** @type {never} */ p) { state.handlers.snapshot(p); drawings.follow(); } });
       await state.begin();
       /** @type {StudySide} */
       const given = Object.freeze({ ...state.given, role, manifest, signal: leaving.signal,
-        layer: logic ? drawings.layer : () => { throw new Error("only a logic that says what it watches draws"); }, svg, said, menu: offered.menu, stack: stack.given, glb, tube,
+        layer: logic ? drawings.layer : () => { throw new Error("only a logic that says what it watches draws"); }, svg, said, menu: offered.menu, gesture: gestures.gesture, stack: stack.given, glb, tube,
         tell: (kind, p, moved) => shell.tell(kind, p, moved), answers: (kind, answer) => { handlers[kind] = answer; }, work: Object.freeze({ during }), ...added.given });
       mounts(Promise.resolve(module?.mount?.(given)).then((hooks) => /** @type {RunHooks} */ (hooks ?? {})));
       await mounted;

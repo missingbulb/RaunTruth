@@ -14,6 +14,7 @@ import { kindsShown } from "./image_layers.js";
 /** @import { LayerKind } from "./image_layers.js" */
 
 /** @typedef {{ kind: LayerKind, image: number, group: SVGGElement | null, canvas: HTMLCanvasElement | null, ids: Map<string, SVGElement>, fixed: Set<SVGElement> }} Layer */
+/** @typedef {{ id: string, layer: string }} Hit an element under the pointer, and the layer it is in */
 /** @typedef {{ id: string, svg: string, before?: string }} Changed before: the element a new one stands under, by its id; the last where none is named */
 
 // the most layers a study has, and elements a layer has by its changes
@@ -142,25 +143,26 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
     mark();
   }
 
-  // ---- what is under the pointer
-  /** @param {string} id */
-  const elementOf = (id) => { for (const { ids, kind } of layers.values()) if (kind !== "edit" && ids.has(id)) return ids.get(id); return undefined; };
-  /** @param {{ clientX: number, clientY: number }} e @returns {string | null} */
-  function at({ clientX, clientY }) {
+  // ---- what is under the pointer: an element of these layers, or, none said, of any but the handles'
+  /** @param {string} id @param {string} [layer] */
+  const elementOf = (id, layer) => { for (const [name, { ids, kind }] of layers) if ((layer === undefined ? kind !== "edit" : name === layer) && ids.has(id)) return ids.get(id); return undefined; };
+  /** @param {{ clientX: number, clientY: number }} e @param {ReadonlySet<string> | null} [among] @param {string | null} [but] an element seen through @returns {Hit | null} */
+  function hit({ clientX, clientY }, among = null, but = null) {
     if (!layers.size) return null;
     const over = overlay();
     for (const [dx, dy] of AROUND) {
       for (const under of document.elementsFromPoint(clientX + dx, clientY + dy)) {
         if (!over.contains(under)) continue;
         const el = /** @type {SVGElement | null} */ (under.closest("[data-id]")), id = el?.dataset.id;
-        if (id !== undefined && elementOf(id) === el) return id;
+        if (id === undefined || id === but) continue;
+        for (const [layer, { ids, kind }] of layers) if ((among ? among.has(layer) : kind !== "edit") && ids.get(id) === el) return { id, layer };
       }
     }
     return null;
   }
 
   // ---- the marks round it and round the one selected: under the study's own drawing, so its colours stay as they are
-  /** @type {string | null} */
+  /** @type {Hit | null} */
   let hovered = null;
   // what an element is drawn with, by what it and those round it say: read off the drawing itself, since asking the browser
   // for it would have the page laid out at every move of a drag
@@ -174,9 +176,9 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
   const said = (el, name) => upFrom(el).find((e) => e.hasAttribute(name))?.getAttribute(name) ?? null;
   /** @param {SVGElement} el how many screen pixels one of its units is */
   const scaleOf = (el) => upFrom(el).reduce((by, e) => { for (const { matrix: m } of /** @type {SVGGraphicsElement} */ (e).transform?.baseVal ?? []) by *= Math.hypot(m.a, m.b); return by; }, zoom());
-  /** @param {string} id @param {string} what @returns {SVGElement | null} */
-  function halo(id, what) {
-    const el = elementOf(id);
+  /** @param {string} id @param {string} what @param {string} [layer] @returns {SVGElement | null} */
+  function halo(id, what, layer) {
+    const el = elementOf(id, layer);
     if (!el) return null;
     const copy = /** @type {SVGElement} */ (el.cloneNode(true)), own = within(el, "*");
     within(copy, "*").forEach((c, k) => {
@@ -198,7 +200,7 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
     return g;
   }
   function mark() {
-    const now = selected(), on = [typeof now === "string" ? halo(now, "selected") : null, hovered !== null && hovered !== now ? halo(hovered, "hovered") : null].filter((g) => g !== null);
+    const now = selected(), on = [typeof now === "string" ? halo(now, "selected") : null, hovered && hovered.id !== now ? halo(hovered.id, "hovered", hovered.layer) : null].filter((g) => g !== null);
     /** @type {SVGGElement | null} */
     let g = view()?.overlay.querySelector('g[data-layer="marked"]') ?? null;
     if (!on.length && !g?.firstChild) return;
@@ -209,23 +211,26 @@ export function sandboxedDrawings({ view, page, zoom, selected, signal }) {
   let frame = 0;
   /** @type {PointerEvent | null} */
   let pointer = null;
-  /** @param {string | null} id */
-  const hovers = (id) => { if (id !== hovered) { hovered = id; mark(); } };
+  /** @param {Hit | null} now */
+  const hovers = (now) => { if (now?.id !== hovered?.id || now?.layer !== hovered?.layer) { hovered = now; mark(); } };
+  /** @type {(e: PointerEvent) => Hit | null} */
+  let under = (e) => hit(e);
   /** @param {PointerEvent | null} e */
   function hover(e) {
     pointer = e;
     // nothing to look for, so nothing to wait for the frame for
     if (!e || e.buttons) { cancelAnimationFrame(frame); frame = 0; hovers(null); return; }
-    frame ||= requestAnimationFrame(() => { frame = 0; hovers(pointer && at(pointer)); });
+    frame ||= requestAnimationFrame(() => { frame = 0; hovers(pointer && under(pointer)); });
   }
   page.watch(["modelShown", "analysis"], show, { signal });
   page.watch("image", clear, { signal });
   signal.addEventListener("abort", () => { cancelAnimationFrame(frame); clear(); });
 
   return {
-    takes, at, clear, mark,
-    /** @param {HTMLElement} over  what the image is seen in */
-    follows(over) {
+    takes, hit, clear, mark,
+    /** @param {HTMLElement} over  what the image is seen in @param {(e: PointerEvent) => Hit | null} looks  what is marked as under the pointer */
+    follows(over, looks) {
+      under = looks;
       over.addEventListener("pointermove", hover, { signal });
       over.addEventListener("pointerleave", () => hover(null), { signal });
     },

@@ -55,13 +55,16 @@ function reader(key) {
   return (s) => /** @type {Fields} */ (s[group])[name] ?? null;
 }
 
-// the highest of these zooms the view is at or past, null below them all, and the zoom at which it came there
-/** @param {readonly number[]} zooms @returns {(s: Snap) => unknown} */
-function crossings(zooms) {
+// the highest of these zooms the view is at or past, null below them all, and the zoom at which it came there; null
+// itself where the view there is has no zoom
+/** @param {readonly number[]} zooms @param {(s: Snap) => number | null} zoomOf @returns {(s: Snap) => unknown} */
+function crossings(zooms, zoomOf) {
   /** @type {{ readonly past: number | null, readonly zoom: number } | null} */
   let last = null;
   return (s) => {
-    const { zoom } = s.ui, under = zooms.filter((z) => z <= zoom), past = under.length ? Math.max(...under) : null;
+    const zoom = zoomOf(s);
+    if (zoom === null) return last = null;
+    const under = zooms.filter((z) => z <= zoom), past = under.length ? Math.max(...under) : null;
     if (!last || last.past !== past) last = Object.freeze({ past, zoom });
     return last;
   };
@@ -75,10 +78,11 @@ function crossings(zooms) {
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {(role: Role, kind: string, p: object) => void} deps.tell
  * @param {(e: Error & Partial<Refusal>, kind: string) => void} deps.failed  told what the study could not answer
+ * @param {() => number | null} [deps.zoom3d]  how many times the whole stack's the 3D view's zoom is, null while it is not on show
  * @param {() => object} [deps.looks]  the study's looks as drawn now, by key, the same object until one changes
- * @param {{ step(key: string, done: boolean): void, status(text: string): void, busy(on: boolean, text?: string): void }} deps.page
+ * @param {{ step(key: string, done: boolean): void, status(text: string): void, draws3d(on: boolean): void, busy(on: boolean, text?: string): void }} deps.page
  */
-export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, looks = () => NONE }) {
+export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE }) {
   /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
@@ -97,8 +101,11 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   let there = coming(), told = false;
   const arrive = () => { told = true; there.resolve(); };
   // whether the model stands on the study's empty one, as Start makes it, is the log's to say
-  /** @param {string} key @param {readonly number[]} zooms */
-  const readerOf = (key, zooms) => (key === "blank" ? () => gt.blank() : key === "page.looks" ? looks : key === "page.zoomed" ? crossings(zooms) : reader(key));
+  /** @param {string} key @param {readonly number[]} zooms @param {readonly number[]} zooms3d */
+  const readerOf = (key, zooms, zooms3d) => (key === "blank" ? () => gt.blank() : key === "page.looks" ? looks : key === "page.zoomed" ? crossings(zooms, (s) => s.ui.zoom)
+    : key === "page.zoomed3d" ? crossed3d = crossings(zooms3d, zoom3d) : reader(key));
+  // the crossing of the 3D view's zooms, where a part watches it, and the last it was told of
+  let crossed3d = /** @type {((s: Snap) => unknown) | null} */ (null), at3d = /** @type {unknown} */ (undefined);
   /** @param {Role} role */
   const partOf = (role) => { if (!parts.has(role)) parts.set(role, { models: heldModels() }); return /** @type {Part} */ (parts.get(role)); };
 
@@ -116,14 +123,23 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     return { set, ...(Object.keys(named).length ? { models: named } : {}) };
   }
 
+  // a model of the part's own making, made from one it was given
+  /** @param {Role} role @param {Offered | null} preview */
+  function offered(role, preview) {
+    if (!preview) return null;
+    const { models } = partOf(role), model = models.offered(preview), drop = models.overdue;
+    if (drop) tell(role, "snapshot", { set: {}, ...drop });
+    return model;
+  }
+
   const takes = {
-    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth, zooms?: number[] }} p @param {Role} role */
-    declare({ watches, view, truth, zooms = [] }, role) {
+    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth, zooms?: number[], zooms3d?: number[], on3d?: boolean }} p @param {Role} role */
+    declare({ watches, view, truth, zooms = [], zooms3d = [], on3d }, role) {
       const part = partOf(role), w = watched();
       if (part.off || (role !== "runtime" && (view || truth))) throw refused(WHY.FORBIDDEN);
-      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key, zooms)]));
+      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key, zooms, zooms3d)]));
       if (view) { try { w.declare(view); } catch { throw refused(WHY.FORBIDDEN); } }
-      if (role === "runtime") { said = truth ?? null; arrive(); }
+      if (role === "runtime") { said = truth ?? null; if (on3d !== undefined) page.draws3d(on3d); arrive(); }
       const events = watches.includes("why");
       const pick = (/** @type {Snap} */ s) => /** @type {Fields} */ ({ ...Object.fromEntries(reads.map(([key, read]) => [key, read(s)])), ...(events ? { [EVENT]: s.why ? s : null } : {}) });
       const first = pick(w.get());
@@ -139,14 +155,12 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     },
     /** @param {{ patch: Fields, preview?: Offered | null }} p @param {Role} role */
     "view.set"({ patch, preview }, role) {
-      const { models } = partOf(role), keys = [...Object.keys(patch), ...(preview === undefined ? [] : ["preview"])];
+      const keys = [...Object.keys(patch), ...(preview === undefined ? [] : ["preview"])];
       if ("preview" in patch) throw refused(WHY.MALFORMED);
       if (!keys.every((key) => roleMayWrite(role, key))) throw refused(WHY.FORBIDDEN);
       const w = watched(), s = w.get();
       if (!Object.keys(patch).every((key) => Object.hasOwn(s.ui, key) || Object.hasOwn(s.study, key))) throw refused(WHY.UNKNOWN);
-      w.forStudies.set({ ...patch, ...(preview === undefined ? {} : { preview: preview && models.offered(preview) }) });
-      const drop = models.overdue;
-      if (drop) tell(role, "snapshot", { set: {}, ...drop });
+      w.forStudies.set({ ...patch, ...(preview === undefined ? {} : { preview: offered(role, preview) }) });
     },
     /** @param {{ action: Record<string, unknown> }} p @param {Role} role */
     async "gt.act"({ action }, role) {
@@ -177,6 +191,14 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     takes,
     // the study's logic asked something once it is in; null where it could not answer
     asked,
+    // what a gesture of the logic's would make of the model, null for nothing
+    /** @param {Offered | null} preview */
+    offered: (preview) => offered("runtime", preview),
+    // the 3D view's zoom may have changed: what is told of it is told where it crossed one the logic named
+    zoomed3d() {
+      const now = crossed3d?.(watched().get());
+      if (now !== at3d) { at3d = now; watched().touch(); }
+    },
     truth: askedTruth({ ask: asks, models: () => partOf("runtime").models, ready: () => there.promise, told: () => said, failed }),
     // the study's frames as they come and go: new ones hold nothing yet, a study that is in without a word of its state
     // has none, and once they are gone whatever waited for them ends

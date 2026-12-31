@@ -2,7 +2,7 @@
 // /picking, /voxels, /view-changes, in web/study/sandboxed_stack.js and web/study/image/model3d.js), on the study page: a point
 // drawn at a voxel lies on it at every turn; a click gives the element's name; a file with anything of its own is
 // refused whole, and so is each message its library would not send; a text beside an element is only text; the logic has every voxel, marks some, and hears of the
-// colouring by depth and not of the spacing; and three.js is asked for only once there is something to draw.
+// colouring by depth, of the spacing the person sets and of a zoom of the 3D view crossed; and three.js is asked for only once there is something to draw.
 //   node web-tests/model3d_driver.mjs [SHOT_DIR]
 // How it works: TestStudy's logic is served with lines added that do what the test says in a key of its view state, and
 // that runs where a study's does, in the worker of the sandbox's own frame; what is drawn is read off the two canvases,
@@ -29,8 +29,9 @@ const middle = ([x, y, z]) => [x + 0.5, y + 0.5, z];
 const LOGIC = `let port; const send = MessagePort.prototype.postMessage;
 MessagePort.prototype.postMessage = function (...a) { port = this; return send.apply(this, a); };
 ${testStudyFile("web/logic.js")}`
-  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [],`)
-  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", '))
+  .replace("export const viewState = {", (m) => `${m} order: null, heard: null, looks: [], zooms: [],`)
+  .replace("export const watches", "export const zooms3d = [2, 4];\nexport const watches")
+  .replace('runtime: ["model"', (m) => m.replace("[", '["study.order", "study.zooms", "page.zoomed3d", '))
   .replace("  const w = shell.watched;\n", (m) => `${m}
   const { stack } = shell, layers = {}, looks = [];
   const layer = (o) => (layers[o.layer] ??= stack.layer(o.layer, o.kind ?? "model"));
@@ -46,7 +47,8 @@ ${testStudyFile("web/logic.js")}`
     says(o) { for (let k = 0; k < (o.times ?? 1); k++) for (const m of o.messages) port.postMessage(m); },
     colours(o) { return o.z.map((z) => stack.colourAt(z)); },
   };
-  stack.watch((what) => { looks.push(what === "depth" ? stack.depth : stack.now); w.set({ looks: [...looks] }); });
+  stack.watch((what) => { looks.push(what === "depth" ? stack.depth : what === "spacing" ? stack.now.spacing : stack.now); w.set({ looks: [...looks] }); });
+  w.watch("zoomed", (s) => s.page.zoomed3d, (z) => w.set({ zooms: [...w.get().study.zooms, z] }));
   w.watch("order", (s) => s.study.order, async (o) => { if (o) w.set({ heard: { n: o.n, said: await does[o.do](o) } }); });
 `);
 for (const put of ["= { order: null", '["study.order"', "const does = {"]) if (!LOGIC.includes(put)) throw new Error(`TestStudy's logic took no ${put}`);
@@ -301,10 +303,16 @@ await shot(page, shots, "label");
   const deep = await look(page, () => window.shellForTests.viewer.three.half[2]);
   await look(page, () => { const field = document.querySelector("#v3-zs"); field.value = "2"; field.dispatchEvent(new Event("change", { bubbles: true })); });
   check(await look(page, () => window.shellForTests.viewer.three.half[2]) > deep * 1.5, "the slices are set further apart");
-  await turned(0.3, 0.2, 3); await idle(page);
-  check((await looks()).length === 2, "a turn, a zoom or another spacing asks nothing of it", await looks());
+  await idle(page);
+  const spaced = await looks();
+  check(spaced.length === 3 && spaced[2].z === 2 && spaced[2].um === 1 && spaced[2].umY === 1, "of which it is told, with the pixel's size", spaced);
+  const zoomed = async () => { await idle(page); return look(page, () => window.shellForTests.watched.get().study.zooms); }, before3d = await zoomed();
+  for (const z of [1.5, 2, 3, 5, 3.9, 1]) { await turned(0.3, 0.2, z); await idle(page); }
+  const zs3d = (await zoomed()).slice(before3d.length).map((z) => ({ past: z.past, zoom: +z.zoom.toFixed(3) }));
+  check(JSON.stringify(zs3d) === JSON.stringify([{ past: 2, zoom: 2 }, { past: 4, zoom: 5 }, { past: 2, zoom: 3.9 }, { past: null, zoom: 1 }]), "a zoom it named is told of once a crossing, exactly on one counting as past it", zs3d);
+  check((await looks()).length === 3, "a turn or a zoom asks nothing else of it", await looks());
   await depth(false);
-  check(JSON.stringify(await told({ do: "colours", z: [0] })) === "[null]" && (await looks()).length === 3, "and it is told as the colouring ends", await looks());
+  check(JSON.stringify(await told({ do: "colours", z: [0] })) === "[null]" && (await looks()).length === 4, "and it is told as the colouring ends", await looks());
 }
 
 // ---- another image

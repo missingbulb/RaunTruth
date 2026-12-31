@@ -35,6 +35,16 @@ const BAD = {
   "a list too long": mask({ mask: new Uint8Array(1), looks: [1, 2, 3] }), "a list with a gap": mask({ mask: new Uint8Array(1), looks: [1, , ] }), "a list of another type": mask({ mask: new Uint8Array(1), looks: ["1"] }),
   "an answer to nothing asked": { v: VERSION, re: 1, ok: true, p: {} }, "an answer to a name": { v: VERSION, re: "__proto__", ok: true, p: {} },
 };
+// a study's gestures as the page takes them
+{
+  const g = { name: "move", on: ["marks"], shape: "drag" }, ok = (over) => KINDS.gestures.p({ takes: [{ ...g, ...over }] });
+  check(ok({}) && ok({ on: "image", shape: "stroke", right: true, aims: ["a"], follow: true, cursor: { radius: 2.5, colour: "#00ff00", dashed: true } }) && ok({ on: "bare", shape: "click", cursor: "cross" }) && KINDS.gestures.p({ takes: [] }), "a gesture is taken with all it may say, and none");
+  for (const [what, over] of Object.entries({ "a shape there is none of": { shape: "hover" }, "a place there is none of": { on: "page" }, "a layer's name no layer has": { on: ["a b"] }, "an unknown field": { x: 1 }, "a ring of no width": { cursor: { radius: 0, colour: "#00ff00" } }, "a ring with no end": { cursor: { radius: Infinity, colour: "#00ff00" } }, "a colour that is an address": { cursor: { radius: 1, colour: "url(#a)" } }, "a cursor there is none of": { cursor: "wait" } }))
+    check(!ok(over), `a gesture with ${what} is refused`);
+  check(!KINDS.gestures.p({ takes: Array(21).fill(g) }), "more than twenty are refused");
+  const { answer } = KINDS["gesture.move"];
+  check(answer({}) && answer({ preview: null }) && answer({ preview: { n: -1, of: 0, change: [] } }) === !!KINDS["view.set"].p({ patch: {}, preview: { n: -1, of: 0, change: [] } }) && !answer({ preview: 1 }) && !answer({ replace: [] }), "a move is answered by a preview, or by nothing");
+}
 for (const [name, m] of Object.entries(BAD)) {
   const c = made();
   let threw = null;
@@ -112,7 +122,7 @@ for (const [name, kind] of Object.entries(KINDS)) {
   check(!kind.within || (kind.answer && DEADLINES[kind.within]), `${name}: a time is for an ask`);
 }
 const patch = { image: 1, layer: "model", replace: [{ id: "a", svg: "<g/>" }], remove: ["b"] };
-check(KINDS["draw.patch"].p(patch) && KINDS["gesture.move"].answer({ layer: "model", replace: [], remove: [] }) && !KINDS["draw.patch"].p({ ...patch, remove: [1] }), "a drawing's change names elements by their ids");
+check(KINDS["draw.patch"].p(patch) && !KINDS["draw.patch"].p({ ...patch, remove: [1] }), "a drawing's change names elements by their ids");
 const at = { x: 1, y: 2 };
 check(KINDS.menu.p({ at, items: [{ label: "Delete", token: "d" }, { label: "Merge", why: "one only" }, { note: "n" }] }) && !KINDS.menu.p({ at, items: [{ label: "Delete" }] }), "a menu's item is a choice, one refused or a note");
 // what a panel says (req/shell/study/sandbox/panels): one of each taken, and what is not of its form refused
