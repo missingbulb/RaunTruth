@@ -14,6 +14,8 @@ import { canvasOf } from "./sandboxed_state.js";
 
 // the most layers a study's 3D drawing may be of
 const LAYERS = 20;
+// what a study keeps clear about a place is no less than this across on the screen, from the middle out, in pixels
+const CLEAR_PX = 60;
 // the colouring by depth there is none of, as a study first takes it
 const PLAIN = JSON.stringify({ c: null });
 
@@ -65,6 +67,13 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, hovered, fail
 
   /** @param {number} image @returns {Stack | null} the stack this is said of, null where it is gone */
   const of = (image) => (stack?.n === image ? stack : null);
+  /** @param {{ x: number, y: number, z: number } | null} at @param {number} [reach] */
+  function near(at, reach = 0) {
+    const { clientWidth: W, clientHeight: H } = view.stage, on = at && stack && W && H ? drawing.onScreen(at, reach) : null;
+    if (!on && !view.S.spot) return;
+    view.S.spot = on && { x: on.x / W, y: on.y / H, r: Math.max(CLEAR_PX, on.reach) / H };
+    view.redraw();
+  }
   const takes = {
     /** @param {{ image: number, c: number, z: number }} p @param {Role} role */
     "stack.plane"({ image, c, z }, role) {
@@ -93,6 +102,18 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, hovered, fail
       if (!s || !view.meta) return;
       const { W, H, Z } = s.image;
       view.focus([hx * (2 * at.x / W - 1), hy * (1 - 2 * at.y / H), hz * (1 - 2 * (at.z + 0.5) / Z)], 2 * hx * half / W, -along);
+    },
+    // the picture dimmed but about a point of the stack, or no more
+    /** @param {{ image: number, at: { x: number, y: number, z: number } | null, reach: number }} p @param {Role} role */
+    "stack.near"({ image, at, reach }, role) {
+      if (role !== "runtime") throw refused(WHY.FORBIDDEN);
+      if (of(image)) near(at, reach);
+    },
+    // a line at the view's corner, or none
+    /** @param {{ image: number, text: string | null, colour: string }} p @param {Role} role */
+    "stack.note"({ image, text, colour }, role) {
+      if (role !== "runtime") throw refused(WHY.FORBIDDEN);
+      if (of(image)) drawing.note(text, colour);
     },
     /** @param {{ image: number, layer: string, kind: LayerKind, glb: ArrayBuffer | null }} p @param {Role} role */
     draw3d({ image, layer, kind, glb }, role) {
@@ -130,7 +151,7 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, hovered, fail
   let pointer = null, under = /** @type {string | null} */ (null);
   /** @param {PointerEvent | null} e */
   function hover(e) {
-    pointer = e;
+    pointer = e; drawing.points(e);
     frame ||= requestAnimationFrame(() => { frame = 0; const name = pointer && !pointer.buttons ? drawing.at(pointer) : null; drawing.mark("hovered", name === null ? [] : [name]); if (name !== under) hovered(under = name); });
   }
   view.stage.addEventListener("pointermove", hover, { signal });
@@ -151,7 +172,7 @@ export function sandboxedStack({ view, page, levels, tell, zoomed, hovered, fail
     /** @param {string} state */
     turned(state) {
       there = state === "ready";
-      if (state === "starting" || state === "left") { drawing.clear(); view.setMask(null); stack?.handed.clear(); coloured = PLAIN; }
+      if (state === "starting" || state === "left") { drawing.clear(); near(null); view.setMask(null); stack?.handed.clear(); coloured = PLAIN; }
       if (there) { if (stack) told(); depth(); }
     },
   };

@@ -105,10 +105,13 @@ const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unk
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
+// a colour as "#rrggbb"
+const COLOUR = (/** @type {unknown} */ v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
+
 // a gesture by the study's name for it: what a press of it is on, elements of these layers, the image where no element is,
 // or anywhere on it; whether it is a drag, a stroke from the press on, or a click; with the right button; the layers
 // whose element under the pointer it is told of; followed from one click to the next; and what the pointer shows
-const CURSOR = either([oneOf(["cross"]), holding({ radius: (v) => finite(v) && /** @type {number} */ (v) > 0, colour: (v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v), dashed: flag }, ["dashed"])]);
+const CURSOR = either([oneOf(["cross"]), holding({ radius: (v) => finite(v) && /** @type {number} */ (v) > 0, colour: COLOUR, dashed: flag }, ["dashed"])]);
 const GESTURE = holding({ name: LAYER, on: either([oneOf(["image", "bare"]), listOf(LAYER, 40)]), shape: oneOf(["drag", "stroke", "click"]), right: flag, aims: listOf(LAYER, 40), follow: flag, cursor: CURSOR }, ["right", "aims", "follow", "cursor"]);
 
 /**
@@ -205,6 +208,9 @@ export const KINDS = Object.freeze({
   "stack.mask": { from: "study", p: holding({ image: IMAGE, side: oneOf(["inside", "outside", null]), bytes: either([oneOf([null]), bytes(1e9)]) }) },
   // the stack looked at from the side about a point of it
   "stack.look": { from: "study", p: holding({ image: IMAGE, at: holding({ x: finite, y: finite, z: finite }), half: finite, along: finite }) },
+  // what is about a point of it kept clear as the rest is dimmed, so far out, in its pixels; and a line at the view's corner
+  "stack.near": { from: "study", p: holding({ image: IMAGE, at: MAYBE(holding({ x: finite, y: finite, z: finite })), reach: finite }) },
+  "stack.note": { from: "study", p: holding({ image: IMAGE, text: MAYBE(text(200)), colour: COLOUR }) },
   // a layer drawn whole over the stack, or none of it left; and elements of one drawn anew, and others gone
   draw3d: { from: "study", p: holding({ image: IMAGE, layer: LAYER3D, kind: oneOf(["tools", "model", "edit"]), glb: GLB }) },
   "draw3d.patch": { from: "study", p: holding({ image: IMAGE, layer: LAYER3D, glb: GLB, remove: listOf(ID, 20000) }) },

@@ -44,6 +44,8 @@ ${testStudyFile("web/logic.js")}`
     file(o) { return new Uint8Array(file(o)); },
     light(o) { stack.light(o.names); },
     look(o) { stack.look(o.at, o); },
+    near(o) { stack.near(o.at, o.reach); },
+    note(o) { stack.note(o.text, o.colour); },
     async voxels(o) { const a = stack.voxels(o.c), b = stack.voxels(o.c); return { bytes: await a, one: (await a) === (await b) }; },
     show(o) { stack.show(o.bytes, o.side); },
     says(o) { for (let k = 0; k < (o.times ?? 1); k++) for (const m of o.messages) port.postMessage(m); },
@@ -240,6 +242,88 @@ await turned(0, 0);
   const alphas = await Promise.all([[15, 24, 2], [32, 24, 2], [50, 24, 2]].map(async (_, k) => (await colourAt([mid[0] + (k - 1) * 60, mid[1]]))[3]));
   check(alphas.every((v) => Math.abs(v - 128) <= 3), "a clear surface is as clear as it says, its far side not showing through it, and no darker where two meet", alphas);
   await shot(page, shots, "joint");
+}
+
+// ---- lines as wide as they say, and by how far what they stand for reaches (web/study/image/strokes3d.js)
+{
+  // how much is drawn down the view at x, from one offset of `y` to another: a line's width by how opaque it is
+  const drawnDown = ([x, y], bands) => look(page, ([x, y, bands]) => {
+    const gl = document.querySelector("#v3-model"), k = gl.width / gl.getBoundingClientRect().width, flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d");
+    g.drawImage(gl, 0, 0);
+    return bands.map(([from, to]) => {
+      const a = Math.round((y + from) * k), n = Math.round((y + to) * k) - a, d = g.getImageData(Math.floor(x * k), a, 1, n).data;
+      let sum = 0; for (let i = 0; i < n; i++) sum += d[4 * i + 3] / 255;
+      return +(sum / k).toFixed(2);
+    });
+  }, [x, y, bands]);
+  const line = (id, more, y = 24) => ({ id, colour: "#00ff00", lines: [[5, y, 2], [32, y, 2], [32, y, 2], [59, y, 2]], ...more });
+  await draws(null);
+  // seen from straight above, a place of the slice is as far along each way as these two say
+  const [low, high] = [await placeOf([10, 10, 2]), await placeOf([50, 40, 2])], placed = (x, y) => [low[0] + (high[0] - low[0]) * (x - 10) / 40, low[1] + (high[1] - low[1]) * (y - 10) / 30];
+  const mid = placed(20, 24), R = mid[1] - placed(20, 20)[1], close = (v, to) => Math.abs(v - to) < 0.25 * to + 0.1;
+  for (const [width, zoom] of [[3, 1], [8, 1], [8, 2]]) {
+    await turned(0, 0, zoom);
+    await draws([line("wide", { width })]);
+    const { at } = await light("#v3-model", 1), [got] = await drawnDown(at, [[-20, 20]]);
+    check(close(got, width), `a line said to be ${width} px wide is, on the screen, the stack ${zoom} times as near`, got);
+  }
+  await turned(0, 0);
+  // one that reaches 4 of the stack's pixels: a wall each side, the line faint between
+  const reaching = (id, y, more) => line(id, { radii: [4, 4, 4, 4], width: 1.1, opacity: 0.8, ...more }, y), parts = [[-R - 6, -R + 6], [-R + 6, -6], [-6, 6], [6, R - 6], [R - 6, R + 6]];
+  await draws([reaching("one", 24)]);
+  const [above, , inner, , below] = await drawnDown(mid, parts), between = (await drawnDown(mid, parts)).filter((_, k) => k % 2);
+  check(R > 20 && close(above, 0.8) && close(below, 0.8) && close(inner, 0.36), "a line that says how far it reaches is drawn as an outline there, the line faint in it", { R, above, inner, below });
+  await shot(page, shots, "outline");
+  // and rings along it, one behind another
+  check(between.every((v) => v < 0.4 * R), "what is under it is seen through", between);
+  // a second one over half of it: neither's wall is inside the other, whose own line is where the first one's was
+  await draws([reaching("one", 24), reaching("two", 28)]);
+  const both = await drawnDown(mid, [[-R - 6, -R + 6], [R - 6, R + 6], [2 * R - 6, 2 * R + 6]]);
+  check(close(both[0], 0.8) && close(both[1], 0.36) && close(both[2], 0.8), "where two meet their walls are one outline", both);
+  await shot(page, shots, "outlines");
+  // far enough away to be thin
+  await draws([reaching("one", 20, { width: 4, radii: [1, 1, 1, 1] }), reaching("two", 28, { width: 4, radii: [1, 1, 1, 1] })]);
+  await turned(0, 0, 0.12);
+  const { at: small } = await light("#v3-model", 1), [thin] = await drawnDown(small, [[-16, 16]]);
+  check(close(thin, 2 * 4 * 0.8), "and too thin on the screen for one, each is its line alone, as strong as it says", thin);
+  await turned(0, 0);
+  await draws([reaching("one", 24)]);
+  check(await clicks(mid) === "one", "it is picked at its line");
+  await unselected(); await away();
+  // a ring, hollow, and no smaller than what it stands for
+  const ring = (more) => draws([{ id: "ring", colour: "#00ff00", points: [[20, 24, 2]], size: 17, ring: 2, ...more }]);
+  await ring();
+  const hollow = await drawnDown(mid, [[-12, -4], [-4, 4], [4, 12]]);
+  check(hollow[1] < 0.1 && close(hollow[0], 2) && close(hollow[2], 2), "a point said to be a ring is one, hollow", hollow);
+  await ring({ radii: [4] });
+  const wider = await drawnDown(mid, [[-R - 6, -R + 6], [-R + 6, R - 6], [R - 6, R + 6]]);
+  check(wider[1] < 0.1 && close(wider[0], 2) && close(wider[2], 2), "and one that says how far it reaches is as wide as that", { R, wider });
+
+  // ---- the rest dimmed about a place of the stack
+  await draws([line("far", { width: 4 }, 44), line("near", { width: 4 }, 24)]);
+  await draws([line("handle", { width: 4, colour: "#0000ff" }, 40)], "handles", "tools");
+  const strong = () => Promise.all([mid, placed(20, 44), placed(20, 40)].map(async (p) => (await drawnDown(p, [[-6, 6]]))[0]));
+  const plain = await strong();
+  await told({ do: "near", at: { x: 20, y: 24, z: 2 }, reach: 2 });
+  const dimmed = await strong();
+  check(plain.every((v) => close(v, 4)) && close(dimmed[0], 4) && dimmed[1] < 1.2 && close(dimmed[2], 4), "what is far from the place the study keeps clear is dimmed, its tools never", { plain, dimmed });
+  await shot(page, shots, "dimmed");
+  await told({ do: "near", at: null, reach: 0 });
+  check((await strong()).every((v) => close(v, 4)), "and no more once it lets go");
+  await draws(null, "handles");
+
+  // ---- a line at the corner
+  await told({ do: "note", text: "wrong <b>stack</b>?", colour: "#e8b04a" });
+  check(JSON.stringify(await texts()) === JSON.stringify([{ text: "wrong <b>stack</b>?", inside: 0 }]), "the study's line at the view's corner is written as it is", await texts());
+  await told({ do: "note", text: null });
+  check(!(await texts()).length, "and goes");
+
+  // ---- several texts along an element
+  await draws([line("many", { width: 3, labels: [{ at: [5, 24, 2], text: "a" }, { at: [32, 24, 2], text: "b" }, { at: [59, 24, 2], text: "c" }] })]);
+  const says = async ([x, y]) => { await page.mouse.move(...await onPage([x, y])); await viewDrawn(page); return look(page, () => { const t = document.querySelector(".v3-words > :not(.v3-note)"), b = document.querySelector("#v3-stage").getBoundingClientRect(); return { text: t.textContent, left: t.getBoundingClientRect().left - b.left }; }); };
+  const first = await says(placed(9, 24)), last = await says(placed(50, 24));
+  check(first.text === "a" && last.text === "c" && Math.abs(last.left - first.left - (placed(50, 24)[0] - placed(9, 24)[0])) < 3, "of an element's several texts the one nearest the pointer is written, beside the place of it nearest", { first, last });
+  await away();
 }
 
 // ---- a text beside an element

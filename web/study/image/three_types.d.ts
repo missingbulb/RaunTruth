@@ -5,6 +5,9 @@ export const NoBlending: number;
 export const NormalBlending: number;
 export const DoubleSide: number;
 export const EqualStencilFunc: number;
+export const AlwaysStencilFunc: number;
+export const ReplaceStencilOp: number;
+export const InvertStencilOp: number;
 export const IncrementStencilOp: number;
 export class Vector3 { constructor(x?: number, y?: number, z?: number); x: number; y: number; z: number; set(x: number, y: number, z: number): this }
 export class Matrix4 {
@@ -46,7 +49,7 @@ export class BufferGeometry {
 }
 export interface Look {
   vertexColors?: boolean; transparent?: boolean; depthTest?: boolean; depthWrite?: boolean; colorWrite?: boolean;
-  side?: number; blending?: number; premultipliedAlpha?: boolean; stencilWrite?: boolean; stencilFunc?: number; stencilZPass?: number; size?: number; sizeAttenuation?: boolean;
+  side?: number; blending?: number; premultipliedAlpha?: boolean; stencilWrite?: boolean; stencilFunc?: number; stencilRef?: number; stencilFuncMask?: number; stencilWriteMask?: number; stencilZPass?: number; size?: number; sizeAttenuation?: boolean;
 }
 export class Material { constructor(look?: Look); onBeforeCompile: (shader: Shader) => void; customProgramCacheKey: () => string; dispose(): void }
 export class MeshLambertMaterial extends Material {}
@@ -61,6 +64,7 @@ export class WebGLRenderer {
   autoClear: boolean;
   clippingPlanes: Plane[];
   setPixelRatio(ratio: number): void;
+  getPixelRatio(): number;
   setSize(width: number, height: number, style?: boolean): void;
   setViewport(x: number, y: number, width: number, height: number): void;
   clear(colour?: boolean, depth?: boolean, stencil?: boolean): void;

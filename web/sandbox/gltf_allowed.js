@@ -8,17 +8,21 @@ import { WHY, refused } from "./plain_data.js";
 /**
  * An element of a drawing, checked: its name, the element's id, or null; its points three numbers each, in the stack's
  * pixels and slices, taken two by two as lines, or three by three, by indices, as triangles; its colour in linear light,
- * and how opaque, or as each of its points has it times that; the text beside it; how wide a point is drawn, in screen
- * pixels, null where not said; and whether a click may take it. Its lists are the file's own memory and are never written to.
+ * and how opaque, or as each of its points has it times that; the text beside it, or several, each at a place of its own;
+ * how wide a point or a line is drawn, in screen pixels, and how wide the ring a point is drawn as, null where not said;
+ * how far what it stands for reaches from each of its points, in the stack's pixels; and whether a click may take it. Its
+ * lists are the file's own memory and are never written to.
  * @typedef {{ name: string | null, mode: "triangles" | "lines" | "points", positions: Float32Array, normals: Float32Array | null, colours: Float32Array | null,
- *   indices: Uint16Array | Uint32Array | null, colour: [number, number, number], opacity: number, label: string | null, size: number | null, pick: boolean }} Node3d
+ *   indices: Uint16Array | Uint32Array | null, colour: [number, number, number], opacity: number, label: string | null, labels: readonly Label3d[] | null, size: number | null, width: number | null, ring: number | null,
+ *   radii: Float32Array | null, pick: boolean }} Node3d
  */
+/** @typedef {{ readonly at: readonly [x: number, y: number, z: number], readonly text: string }} Label3d */
 /** @typedef {{ [key: string]: unknown }} Json */
 
 // The most a drawing may be, all its files together: bytes of a file and of its JSON, elements, entries of any other list,
-// labels, vertices and indices counted as often as they are drawn, characters of a name and of a label, how far from the
-// stack's corner a number may lie, and how wide a point is
-export const MOST = Object.freeze({ file: 64 * 2 ** 20, json: 16 * 2 ** 20, nodes: 20000, entries: 60000, labels: 500, vertices: 1.5e6, indices: 6e6, name: 200, label: 200, reach: 1e6, size: 64 });
+// labels, texts of one element, vertices and indices counted as often as they are drawn, characters of a name and of a label,
+// how far from the stack's corner a number may lie, how wide a point is, and how wide a line or a ring
+export const MOST = Object.freeze({ file: 64 * 2 ** 20, json: 16 * 2 ** 20, nodes: 20000, entries: 60000, labels: 500, texts: 100, vertices: 1.5e6, indices: 6e6, name: 200, label: 200, reach: 1e6, size: 64, width: 16 });
 
 const GLTF = 0x46546c67, JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942, HEADER = 12, CHUNK = 8;
 const MODES = /** @type {const} */ (["points", "lines", null, null, "triangles"]);
@@ -49,12 +53,20 @@ function list(v, what, most = MOST.entries) {
 /** @param {unknown} v @param {number} from @param {number} to @returns {v is number} */
 const whole = (v, from, to) => Number.isSafeInteger(v) && /** @type {number} */ (v) >= from && /** @type {number} */ (v) <= to;
 /** @param {unknown} v @returns {v is number} */
+const stroke = (v) => typeof v === "number" && v >= 0.5 && v <= MOST.width;
+/** @param {unknown} v @returns {v is number} */
 const share = (v) => typeof v === "number" && v >= 0 && v <= 1;
 // the entry of a list that v names
 /** @template T @param {readonly T[]} of @param {unknown} v @param {string} what @returns {T} */
 function named(of, v, what) { must(whole(v, 0, of.length - 1), what); return of[v]; }
 /** @param {unknown} v @param {number} most @param {string} what @returns {string} */
 function text(v, most, what) { must(typeof v === "string" && v.length > 0 && v.length <= most, what); return v; }
+/** @param {unknown} v @returns {Label3d} */
+function placed(v) {
+  const { at, text: said } = object(v, "labels", ["at", "text"]);
+  must(Array.isArray(at) && at.length === 3 && at.every((n) => typeof n === "number" && Math.abs(n) <= MOST.reach), "labels");
+  return { at: /** @type {[number, number, number]} */ ([...at]), text: text(said, MOST.label, "labels") };
+}
 
 const lengthOf = /** @type {() => number} */ (/** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")).get);
 // the file, a buffer of this very kind, which no one else can write to or grow
@@ -90,13 +102,15 @@ export function fits(nodes) {
     atMost(++count, MOST.nodes, "nodes");
     atMost(vertices += n.positions.length / 3, MOST.vertices, "vertices");
     atMost(indices += n.indices?.length ?? 0, MOST.indices, "indices");
-    if (n.label !== null) atMost(++labels, MOST.labels, "labels");
+    if (n.label !== null || n.labels) atMost(++labels, MOST.labels, "labels");
   }
 }
 
 // the numbers of a list each within reach, which one that is none is not
 /** @param {Float32Array} values */
 function within(values) { for (let k = 0; k < values.length; k++) if (!(Math.abs(values[k]) <= MOST.reach)) throw over(WHY.MALFORMED, "numbers"); }
+/** @param {Float32Array} values */
+function reaching(values) { for (let k = 0; k < values.length; k++) if (!(values[k] >= 0 && values[k] <= MOST.reach)) throw over(WHY.MALFORMED, "numbers"); }
 /** @param {Float32Array} values */
 function coloured(values) { for (let k = 0; k < values.length; k++) if (!(values[k] >= 0 && values[k] <= 1)) throw over(WHY.MALFORMED, "colours"); }
 /** @param {Uint16Array | Uint32Array} values @param {number} vertices */
@@ -121,13 +135,13 @@ export function allowedGltf(given) {
   });
   const accessors = list(top.accessors, "accessors").map((v) => {
     const a = object(v, "accessors", ["bufferView", "componentType", "count", "type"], ["min", "max"]);
-    const view = named(views, a.bufferView, "accessors"), places = a.componentType === FLOAT && a.type === "VEC3";
-    must(places || ((a.componentType === SHORT || a.componentType === INT) && a.type === "SCALAR"), "accessors");
+    const view = named(views, a.bufferView, "accessors"), places = a.componentType === FLOAT && a.type === "VEC3", radii = a.componentType === FLOAT && a.type === "SCALAR";
+    must(places || radii || ((a.componentType === SHORT || a.componentType === INT) && a.type === "SCALAR"), "accessors");
     for (const k of ["min", "max"]) must(!(k in a) || (Array.isArray(a[k]) && a[k].length === (places ? 3 : 1) && a[k].every(Number.isFinite)), "accessors");
-    const each = places ? 12 : a.componentType === INT ? 4 : 2, { count } = a;
+    const each = places ? 12 : a.componentType === SHORT ? 2 : 4, { count } = a;
     must(whole(count, 1, bytes) && count * each === view.length, "accessors");
     const at = from + view.at;
-    return { count, places: places ? new Float32Array(file, at, count * 3) : null, indices: places ? null : new (a.componentType === INT ? Uint32Array : Uint16Array)(file, at, count) };
+    return { count, places: places ? new Float32Array(file, at, count * 3) : null, radii: radii ? new Float32Array(file, at, count) : null, indices: places || radii ? null : new (a.componentType === INT ? Uint32Array : Uint16Array)(file, at, count) };
   });
   const materials = list(top.materials, "materials").map((v) => {
     const m = object(v, "materials", ["pbrMetallicRoughness"], ["alphaMode"]), blends = m.alphaMode === "BLEND";
@@ -142,13 +156,13 @@ export function allowedGltf(given) {
     const said = /** @type {Json | null} */ (parts[0])?.mode, mode = whole(said, 0, 4) ? MODES[said] : null, solid = mode === "triangles";
     must(mode, "meshes");
     const p = object(parts[0], "meshes", ["mode", "attributes", "material", ...(solid ? ["indices"] : [])]);
-    const attributes = object(p.attributes, "attributes", ["POSITION", ...(solid ? ["NORMAL"] : [])], ["COLOR_0"]), { POSITION, NORMAL, COLOR_0 } = attributes;
+    const attributes = object(p.attributes, "attributes", ["POSITION", ...(solid ? ["NORMAL"] : [])], ["COLOR_0", ...(solid ? [] : ["_RADIUS"])]), { POSITION, NORMAL, COLOR_0, _RADIUS } = attributes;
     const at = named(accessors, POSITION, "attributes"), normals = solid ? named(accessors, NORMAL, "attributes").places : null, indices = solid ? named(accessors, p.indices, "indices").indices : null;
-    const colours = "COLOR_0" in attributes ? named(accessors, COLOR_0, "attributes").places : null;
-    must(at.places && (!solid || normals) && (colours || !("COLOR_0" in attributes)), "attributes");
+    const colours = "COLOR_0" in attributes ? named(accessors, COLOR_0, "attributes").places : null, radii = "_RADIUS" in attributes ? named(accessors, _RADIUS, "attributes").radii : null;
+    must(at.places && (!solid || normals) && (colours || !("COLOR_0" in attributes)) && (radii || !("_RADIUS" in attributes)), "attributes");
     must(!solid || indices, "indices");
-    must((!normals || normals.length === at.places.length) && (!colours || colours.length === at.places.length) && (!indices || indices.length % 3 === 0) && (mode !== "lines" || at.count % 2 === 0), "counts");
-    return { mode, positions: at.places, normals, colours, indices, ...named(materials, p.material, "meshes") };
+    must((!normals || normals.length === at.places.length) && (!colours || colours.length === at.places.length) && (!radii || radii.length === at.count) && (!indices || indices.length % 3 === 0) && (mode !== "lines" || at.count % 2 === 0), "counts");
+    return { mode, positions: at.places, normals, colours, radii, indices, ...named(materials, p.material, "meshes") };
   });
 
   const names = new Set(), drawn = new Set();
@@ -157,10 +171,14 @@ export function allowedGltf(given) {
     const name = "name" in n ? text(n.name, MOST.name, "names") : null;
     must(name === null || !names.has(name), "names");
     names.add(name); drawn.add(mesh);
-    const extras = "extras" in n ? object(n.extras, "extras", [], ["label", "size", "pick"]) : {}, { size = null } = extras;
+    const extras = "extras" in n ? object(n.extras, "extras", [], ["label", "labels", "size", "width", "ring", "pick"]) : {}, { size = null, width = null, ring = null } = extras;
     must(!("size" in extras) || (mesh.mode === "points" && typeof size === "number" && size >= 1 && size <= MOST.size), "sizes");
+    must(!("width" in extras) || (mesh.mode === "lines" && stroke(width)), "sizes");
+    must(!("ring" in extras) || (mesh.mode === "points" && stroke(ring)), "sizes");
+    const labels = "labels" in extras ? list(extras.labels, "labels", MOST.texts).map(placed) : null;
+    must(labels?.length !== 0 && !(labels && "label" in extras), "labels");
     must(!("pick" in extras) || extras.pick === false, "picks");
-    return { name, ...mesh, label: "label" in extras ? text(extras.label, MOST.label, "labels") : null, size: /** @type {number | null} */ (size), pick: !("pick" in extras) };
+    return { name, ...mesh, label: "label" in extras ? text(extras.label, MOST.label, "labels") : null, labels, size: /** @type {number | null} */ (size), width: /** @type {number | null} */ (width), ring: /** @type {number | null} */ (ring), pick: !("pick" in extras) };
   });
   must(drawn.size === meshes.length, "nodes");
   const scenes = list(top.scenes, "scenes");
@@ -171,9 +189,10 @@ export function allowedGltf(given) {
   fits(nodes);
   // each list is looked through once, however many draw it
   const seen = new Set();
-  for (const { positions, normals, colours, indices } of meshes) {
+  for (const { positions, normals, colours, radii, indices } of meshes) {
     for (const values of [positions, normals]) if (values && !seen.has(values)) { seen.add(values); within(values); }
     if (colours) coloured(colours);
+    if (radii) reaching(radii);
     if (indices) pointing(indices, positions.length / 3);
   }
   return nodes;

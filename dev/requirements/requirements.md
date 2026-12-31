@@ -4932,8 +4932,15 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: all its data is in the one file. A file naming any address, or holding an image, a texture, a camera, a
   skin, an animation or an extension, is refused, as is one over the size and counts the shell allows.
   Tentative: what glTF does not have goes in a node's `extras`, and nothing else does: a text the page writes beside the
-  element, `label`; how wide a point is drawn, in screen pixels, `size`; and `pick`, false for an element no click
-  takes.
+  element, `label`, or several, each at a place of its own, `labels`, of which the one nearest the pointer is written; how
+  wide a point is drawn, `size`, a line, `width`, and the ring a point is drawn as, `ring`, in screen pixels; and `pick`,
+  false for an element no click takes.
+  Tentative: a point or a line may say how far what it stands for reaches at each of its points, `_RADIUS`, in the image's
+  pixels. A point is drawn no smaller. A line is drawn by how wide that is on the screen: under 2 pixels out, the line
+  alone; from there, the outline of all such lines together, so that their walls merge where they meet, with the line
+  fainter in it and the stack read through it; from 6, rings along it too. A click finds it at its line.
+  Tentative: a study may have what is far from a place of the stack dimmed while something there is dragged, and write one
+  line at the view's corner.
   Tentative: an element's points may each have a colour of its own, `COLOR_0`. Points are drawn over the surfaces of
   their layer. A clear surface shows through to what is opaque, never to another clear one, so it is no darker where two
   meet. A patch names the elements it changes and those gone; the rest stay.

@@ -61,6 +61,27 @@ const tests = {
     for (const k of [0, 1]) refusedAs("sizes", extras(k, { size: 7 }), "a size of no point");
     for (const pick of [true, 0, null, "false"]) refusedAs("picks", extras(1, { pick }), `pick ${pick}`);
   },
+  "a line may say how wide it is drawn, a point how wide its ring, and both the radius of what they stand for at each point"() {
+    const WIDE = { id: "wide", colour: "#ffffff", lines: [[1, 2, 3], [4, 5, 6]], width: 1.5, radii: [2, 3] }, RING = { id: "ring", colour: "#ffffff", points: [[7, 8, 9]], size: 9, ring: 1.2, radii: [4] };
+    const file = () => glb([WIDE, RING]), [wide, ring] = allowedGltf(file());
+    assert.deepEqual([wide.width, [...wide.radii], wide.ring, ring.width, [...ring.radii], ring.ring, ring.size], [1.5, [2, 3], null, null, [4], 1.2, 9]);
+    assert.deepEqual(allowedGltf(good()).map((n) => [n.width, n.ring, n.radii]), Array(3).fill([null, null, null]));
+    const with_ = (change) => { const { json, bin } = halves(file()); change(json); return filed(json, bin); };
+    for (const v of [0, 0.4, 17, "1", null]) { refusedAs("sizes", with_((j) => { j.nodes[0].extras.width = v; }), `width ${v}`); refusedAs("sizes", with_((j) => { j.nodes[1].extras.ring = v; }), `ring ${v}`); }
+    refusedAs("sizes", with_((j) => { j.nodes[1].extras.width = 1; }), "a point's width"); refusedAs("sizes", with_((j) => { j.nodes[0].extras.ring = 1; }), "a line's ring");
+    const radius = (v) => { const { json, bin } = halves(file()), b = bin.slice(); new DataView(b.buffer).setFloat32(json.bufferViews[json.accessors[json.meshes[0].primitives[0].attributes._RADIUS].bufferView].byteOffset, v, true); return filed(json, b); };
+    for (const v of [-1, NaN, Infinity, 1e7]) refusedAs("numbers", radius(v), `a radius of ${v}`);
+    refusedAs("counts", with_((j) => { j.meshes[0].primitives[0].attributes._RADIUS = j.meshes[1].primitives[0].attributes._RADIUS; }), "fewer radii than points");
+    for (const v of [0, 99, null]) refusedAs("attributes", with_((j) => { j.meshes[0].primitives[0].attributes._RADIUS = v; }), `radii ${v}`);
+    refusedAs("attributes", changed((j) => { j.meshes[0].primitives[0].attributes._RADIUS = 0; }), "radii of a surface");
+  },
+  "an element's texts may be several, each at a place of its own"() {
+    const labels = [{ at: [1, 2, 3], text: "3 µm" }, { at: [4, 5, 6], text: "4 µm" }], extras = (v) => changed((j) => { j.nodes[1].extras = { labels: v }; });
+    assert.deepEqual(allowedGltf(glb([{ ...LINE, labels }]))[0].labels, labels);
+    assert.equal(allowedGltf(good())[0].labels, null);
+    for (const v of [null, {}, [], [{ at: [1, 2], text: "a" }], [{ at: [1, 2, NaN], text: "a" }], [{ at: [1, 2, 1e7], text: "a" }], [{ at: [1, 2, 3], text: "" }], [{ at: [1, 2, 3], text: 1 }], [{ at: [1, 2, 3], text: "a", href: "" }]]) refusedAs("labels", extras(v), JSON.stringify(v));
+    longAs("labels", extras(Array(101).fill(labels[0])), "too many");
+  },
   "an empty drawing is one, and so is an element with no name"() {
     assert.deepEqual(allowedGltf(glb([])), []);
     assert.equal(allowedGltf(changed((j) => { delete j.nodes[0].name; }))[0].name, null);

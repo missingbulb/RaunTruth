@@ -73,6 +73,13 @@ export function studyStack(tell, ask) {
       // across the direction along, in radians from the image's x to its y
       /** @param {{ x: number, y: number, z: number }} at @param {{ half: number, along: number }} how */
       look({ x, y, z }, { half, along }) { if (now) tell("stack.look", { image: now.image, at: { x, y, z }, half, along }); },
+      // the picture dimmed but about a place of the stack, so many of its pixels out, as something there is dragged; null for
+      // no more of that
+      /** @param {{ x: number, y: number, z: number } | null} at @param {number} [reach] */
+      near(at, reach = 0) { if (now) tell("stack.near", { image: now.image, at: at && { x: at.x, y: at.y, z: at.z }, reach }); },
+      // a line at the view's corner in this colour, "#rrggbb", till said otherwise; null for none
+      /** @param {string | null} text @param {string} [colour] */
+      note(text, colour = "#ffffff") { if (now) tell("stack.note", { image: now.image, text, colour }); },
       // a layer of the 3D drawing, "tools", "model" or "edit", under a name of its own
       /** @param {string} layer @param {"tools" | "model" | "edit"} kind */
       layer(layer, kind) {

@@ -8,6 +8,7 @@ import { work } from "../../base/pending.js";
 import { rgb } from "../../formats/depth_palettes.js";
 import { KINDS, kindsShown } from "./image_layers.js";
 import { boxOf, pickedAt } from "./picking3d.js";
+import { RING_LOOK, isStroke, middleReach, ringsAlong, round, seeing, seenBy, strokeLooks, strokeSize, writeStroke } from "./strokes3d.js";
 import { threeLibrary } from "./three_library.js";
 /** @import { Node3d } from "../../sandbox/gltf_allowed.js" */
 /** @import { PageState } from "../study_contract.js" */
@@ -31,9 +32,9 @@ const BESIDE = [12, -22];
 // out of every view, where the points of an element taken out of the whole go
 const AWAY = 1e9;
 
-/** @typedef {"solid" | "clear" | "lines" | "points"} Group3d what is drawn alike: opaque surfaces, clear ones, lines and points */
+/** @typedef {"solid" | "clear" | "lines" | "strokes" | "strong" | "points"} Group3d what is drawn alike: opaque surfaces, clear ones, hairlines, lines as wide as they say, the opaque ones of them, and points */
 /** @typedef {{ start: number, count: number }} Span */
-/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, { group: Group3d } & Span>, points: number }} Merged elements drawn as one shape of each group, and where in it each is */
+/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, ({ group: Group3d } & Span)[]>, points: number }} Merged elements drawn as one shape of each group, and where in it each is */
 /**
  * A layer: every element it holds, by its name or a mark of its own; those changed since the whole was made; the whole,
  * those drawn beside it, and what of three.js holds both; and its elements' texts on the page
@@ -45,41 +46,67 @@ const AWAY = 1e9;
 /** @param {number} v a share of light, as a colour of the page says it */
 const light = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 /** @param {Node3d} n @returns {Group3d | null} null for one wholly clear, there only to be picked */
-const groupOf = (n) => (n.opacity === 0 ? null : n.mode === "triangles" ? (n.opacity < 1 ? "clear" : "solid") : n.mode);
+const groupOf = (n) => (n.opacity === 0 ? null : n.mode === "triangles" ? (n.opacity < 1 ? "clear" : "solid") : isStroke(n) ? (n.opacity < 1 || n.radii ? "strokes" : "strong") : n.mode);
+// the numbers each group has of a corner, beside its place and its colour, and whether triangles join its corners
+/** @type {Record<Group3d, { more: { readonly [name: string]: number }, joined: boolean }>} */
+const LAID = { solid: { more: { normal: 3 }, joined: true }, clear: { more: { normal: 3 }, joined: true }, lines: { more: {}, joined: false }, points: { more: { disc: 4 }, joined: false },
+  strokes: { more: { other: 3, turn: 2, wide: 3 }, joined: true }, strong: { more: { other: 3, turn: 2, wide: 3 }, joined: true } };
 
-/** @param {Library} T @param {Iterable<[string | symbol, Node3d]>} nodes @param {{ colour: readonly number[], opacity: number }} [as] every one of them drawn so @returns {Merged} */
-function merged(T, nodes, as) {
-  /** @type {Map<Group3d, { points: number, corners: number, of: [string | symbol, Node3d][] }>} */
+/** @param {Library} T @param {Iterable<[string | symbol, Node3d]>} nodes @param {number} depth how many pixels lie between two slices @param {{ colour: readonly number[], opacity: number }} [as] every one of them drawn so @returns {Merged} */
+function merged(T, nodes, depth, as) {
+  /** @typedef {{ key: string | symbol, n: Node3d, rings: number[] | null }} Part rings: the points of a line that rings stand at, drawn as points */
+  /** @type {Map<Group3d, { corners: number, entries: number, of: Part[] }>} */
   const groups = new Map();
   let points = 0;
-  for (const [key, n] of nodes) {
-    const group = as ? (n.mode === "triangles" ? "solid" : n.mode) : groupOf(n);
-    if (!group) continue;
-    const g = groups.get(group) ?? { points: 0, corners: 0, of: [] };
+  /** @param {Group3d} group @param {Part} part @param {number} corners @param {number} entries */
+  const put = (group, part, corners, entries) => {
+    const g = groups.get(group) ?? { corners: 0, entries: 0, of: [] };
     groups.set(group, g);
-    g.points += n.positions.length / 3; g.corners += n.indices?.length ?? 0; g.of.push([key, n]);
-    points += n.positions.length / 3;
+    g.corners += corners; g.entries += entries; g.of.push(part);
+  };
+  for (const [key, n] of nodes) {
+    const group = as ? (n.mode === "triangles" ? "solid" : isStroke(n) ? "strokes" : n.mode) : groupOf(n), count = n.positions.length / 3;
+    if (!group) continue;
+    points += count;
+    if (!isStroke(n)) { put(group, { key, n, rings: null }, count, n.indices?.length ?? 0); continue; }
+    put(group, { key, n, rings: null }, ...strokeSize(n));
+    const rings = as ? [] : ringsAlong(n, depth);
+    if (rings.length) put("points", { key, n, rings }, rings.length, 0);
   }
   /** @type {Merged} */
   const all = { geometries: new Map(), spans: new Map(), points };
   for (const [group, g] of groups) {
-    const at = new Float32Array(3 * g.points), colours = new Uint16Array(4 * g.points), facing = g.corners ? new Float32Array(3 * g.points) : null, across = group === "points" ? new Float32Array(g.points) : null, by = g.corners ? new Uint32Array(g.corners) : null;
+    const { more, joined } = LAID[group], at = new Float32Array(3 * g.corners), colours = new Uint16Array(4 * g.corners), by = joined ? new Uint32Array(g.entries) : null;
+    const own = Object.fromEntries(Object.entries(more).map(([name, each]) => [name, new Float32Array(each * g.corners)]));
     let start = 0, corner = 0;
-    for (const [key, n] of g.of) {
-      const count = n.positions.length / 3, { colour, opacity } = as ?? n, rgba = [...colour, opacity].map((v) => Math.round(v * 65535));
-      at.set(n.positions, 3 * start);
-      for (let k = 4 * start; k < 4 * (start + count); k += 4) colours.set(rgba, k);
-      if (!as && n.colours) for (let k = 0; k < 3 * count; k++) colours[4 * (start + Math.floor(k / 3)) + k % 3] = Math.round(n.colours[k] * colour[k % 3] * 65535);
-      across?.fill(n.size ?? POINT_PX, start, start + count);
-      if (facing && n.normals) facing.set(n.normals, 3 * start);
-      if (by && n.indices) for (const i of n.indices) by[corner++] = i + start;
-      all.spans.set(key, { group, start, count });
+    for (const { key, n, rings } of g.of) {
+      const { colour, opacity } = as ?? n, rgba = [...colour, opacity * (rings ? RING_LOOK.strength : 1)].map((v) => Math.round(v * 65535)), each = as ? null : n.colours;
+      const inked = (/** @type {number} */ to, /** @type {number} */ point) => {
+        colours.set(rgba, 4 * to);
+        if (each) for (let k = 0; k < 3; k++) colours[4 * to + k] = Math.round(each[3 * point + k] * colour[k] * 65535);
+      };
+      let count = n.positions.length / 3;
+      if (rings) {
+        count = rings.length;
+        const middle = middleReach(n), radii = /** @type {Float32Array} */ (n.radii);
+        rings.forEach((p, k) => { at.set(n.positions.subarray(3 * p, 3 * p + 3), 3 * (start + k)); own.disc.set([0, RING_LOOK.width, radii[p], middle], 4 * (start + k)); inked(start + k, p); });
+      } else if (joined && isStroke(n)) {
+        const [corners, entries] = strokeSize(n);
+        writeStroke(n, { position: at, other: own.other, turn: own.turn, wide: own.wide, index: /** @type {Uint32Array} */ (by) }, start, corner, inked);
+        count = corners; corner += entries;
+      } else {
+        at.set(n.positions, 3 * start);
+        for (let k = 0; k < count; k++) inked(start + k, k);
+        if (n.normals) own.normal?.set(n.normals, 3 * start);
+        if (own.disc) for (let k = 0; k < count; k++) own.disc.set([n.size ?? POINT_PX, n.ring ?? 0, n.radii?.[k] ?? 0, 0], 4 * (start + k));
+        if (by && n.indices) for (const i of n.indices) by[corner++] = i + start;
+      }
+      all.spans.set(key, [...(all.spans.get(key) ?? []), { group, start, count }]);
       start += count;
     }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.BufferAttribute(at, 3)).setAttribute("color", new T.BufferAttribute(colours, 4, true));
-    if (facing) geometry.setAttribute("normal", new T.BufferAttribute(facing, 3));
-    if (across) geometry.setAttribute("across", new T.BufferAttribute(across, 1));
+    for (const [name, each] of Object.entries(more)) geometry.setAttribute(name, new T.BufferAttribute(own[name], each));
     if (by) geometry.setIndex(new T.BufferAttribute(by, 1));
     all.geometries.set(group, geometry);
   }
@@ -93,35 +120,26 @@ function painter(T) {
   const canvas = Object.assign(document.createElement("canvas"), { id: "v3-model" });
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true, preserveDrawingBuffer: true });
   renderer.autoClear = false;
-  const look = { vertexColors: true, side: T.DoubleSide };
-  // a point drawn round and as wide as it is said to be, its edge soft over a pixel, or sharp
-  /** @param {Material} m @param {boolean} soft */
-  const round = (m, soft) => {
-    m.customProgramCacheKey = () => `round ${soft}`;
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = `attribute float across; varying float wide;\n${s.vertexShader}`.replace("gl_PointSize = size;", "gl_PointSize = wide = size * across;");
-      s.fragmentShader = `varying float wide;\n${s.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>
-        float within = (0.5 - length(gl_PointCoord - 0.5)) * wide;
-        ${soft ? "diffuseColor.a *= clamp(within + 0.5, 0.0, 1.0);" : "if (within < 0.0) discard;"}`);
-    };
-    return m;
-  };
+  const look = { vertexColors: true, side: T.DoubleSide }, seen = seeing(), strokes = strokeLooks(T, seen, 3);
   const dots = { size: 1, vertexColors: true, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false };
   // how each group is drawn, one after another: of clear surfaces only the nearest, once where two meet, over what is solid
-  /** @type {Record<Group3d, { order: number, material: Material }[]>} */
+  /** @typedef {Record<Group3d, { order: number, material: Material }[]>} Looks */
+  /** @type {Looks} */
   const looks = {
-    solid: [{ order: 0, material: new T.MeshLambertMaterial(look) }],
-    clear: [{ order: 1, material: new T.MeshBasicMaterial({ ...look, transparent: true, colorWrite: false }) }, { order: 2, material: new T.MeshLambertMaterial({ ...look, transparent: true, depthWrite: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp }) }],
-    lines: [{ order: 3, material: new T.LineBasicMaterial({ vertexColors: true, transparent: true }) }],
-    points: [{ order: 4, material: round(new T.PointsMaterial(dots), true) }],
+    solid: [{ order: 0, material: seenBy(new T.MeshLambertMaterial(look), seen, "lit", undefined, true) }],
+    clear: [{ order: 1, material: new T.MeshBasicMaterial({ ...look, transparent: true, colorWrite: false }) }, { order: 2, material: seenBy(new T.MeshLambertMaterial({ ...look, transparent: true, depthWrite: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp }), seen, "lit") }],
+    lines: [{ order: 3, material: seenBy(new T.LineBasicMaterial({ vertexColors: true, transparent: true }), seen, "hair") }],
+    strokes: strokes.clear, strong: strokes.solid,
+    points: [{ order: 4, material: seenBy(new T.PointsMaterial(dots), seen, "soft", round(true)) }],
   };
   // the mark round an element takes the place of what was drawn there, and the element is drawn again on it as it was
   const over = { transparent: true, blending: T.NoBlending, premultipliedAlpha: true };
-  /** @type {Record<Group3d, { order: number, material: Material }[]>} */
+  /** @type {Looks} */
   const rims = {
     solid: [{ order: 0, material: new T.MeshBasicMaterial({ ...look, ...over, depthTest: false, depthWrite: false }) }], clear: [],
     lines: [{ order: 0, material: new T.LineBasicMaterial({ vertexColors: true, ...over, depthTest: false, depthWrite: false }) }],
-    points: [{ order: 0, material: round(new T.PointsMaterial({ ...dots, ...over }), false) }],
+    strokes: strokes.mark, strong: strokes.mark,
+    points: [{ order: 0, material: seenBy(new T.PointsMaterial({ ...dots, ...over }), seen, "sharp", round(false)) }],
   };
   const again = { ...looks, clear: [{ order: 1, material: new T.MeshLambertMaterial({ ...look, ...over }) }] };
   // a scene in the stack's own coordinates, its light from the eye
@@ -136,7 +154,7 @@ function painter(T) {
     const Shape = group === "lines" ? T.LineSegments : group === "points" ? T.Points : T.Mesh;
     return Object.assign(new Shape(geometry, material), { renderOrder: order, frustumCulled: false });
   }));
-  return { T, canvas, renderer, looks, rims, again, drawn, camera: new T.Camera(), kinds: /** @type {Record<LayerKind, ReturnType<typeof scene>>} */ (Object.fromEntries(KINDS.map((k) => [k, scene()]))), rim: scene(), own: scene() };
+  return { T, canvas, renderer, seen, looks, rims, again, drawn, camera: new T.Camera(), kinds: /** @type {Record<LayerKind, ReturnType<typeof scene>>} */ (Object.fromEntries(KINDS.map((k) => [k, scene()]))), rim: scene(), own: scene() };
 }
 // the page's one drawing surface, kept from one study to the next: a browser gives a page few of them
 /** @type {Promise<ReturnType<typeof painter>> | null} */
@@ -158,6 +176,8 @@ export function model3d({ view, page, failed, signal }) {
   const marked = { hovered: [], selected: [], lit: [] };
   /** @type {{ kind: LayerKind, rim: Merged, own: Merged }[] | null} null until made for what is marked now */
   let marks = null;
+  // where the pointer is over the view, by which one of an element's several texts is written; null away from it
+  let pointer = /** @type {{ clientX: number, clientY: number } | null} */ (null);
   const words = Object.assign(document.createElement("div"), { className: "v3-words" });
 
   // three.js asked for by the first drawing there is, and the canvas put between the stack and what is drawn over it
@@ -172,6 +192,9 @@ export function model3d({ view, page, failed, signal }) {
     }, (e) => { if (surface === coming) surface = null; if (!signal.aborted) failed(e); }), "the 3D drawing");
   }
 
+  // how many of the stack's pixels lie between two of its slices
+  const depth = () => { const { meta, half } = view; return meta ? (half[2] / meta.shape[0]) / (half[0] / (meta.shape[2] * meta.bin)) : 1; };
+
   // ---- what is drawn, brought to what the layers hold
   /** @param {NonNullable<typeof on>} p @param {Layer} layer */
   function build(p, layer) {
@@ -181,19 +204,19 @@ export function model3d({ view, page, failed, signal }) {
     if (!layer.whole || moved.size > APART || apart.reduce((t, [, n]) => t + n.positions.length / 3, 0) > layer.whole.points * APART_SHARE) {
       letGo(layer.whole); letGo(layer.apart);
       moved.clear();
-      layer.whole = merged(T, nodes); layer.apart = null;
+      layer.whole = merged(T, nodes, depth()); layer.apart = null;
     } else {
       const { spans, geometries } = layer.whole;
       for (const key of moved) {
-        const span = spans.get(key);
-        if (!span) continue;
+        for (const span of spans.get(key) ?? []) {
+          const at = /** @type {BufferGeometry} */ (geometries.get(span.group)).getAttribute("position");
+          at.array.fill(AWAY, 3 * span.start, 3 * (span.start + span.count));
+          at.addUpdateRange(3 * span.start, 3 * span.count); at.needsUpdate = true;
+        }
         spans.delete(key);
-        const at = /** @type {BufferGeometry} */ (geometries.get(span.group)).getAttribute("position");
-        at.array.fill(AWAY, 3 * span.start, 3 * (span.start + span.count));
-        at.addUpdateRange(3 * span.start, 3 * span.count); at.needsUpdate = true;
       }
       letGo(layer.apart);
-      layer.apart = apart.length ? merged(T, apart) : null;
+      layer.apart = apart.length ? merged(T, apart, depth()) : null;
     }
     group.clear();
     for (const m of [layer.whole, layer.apart]) if (m) for (const one of p.drawn(m, p.looks)) group.add(one);
@@ -206,7 +229,7 @@ export function model3d({ view, page, failed, signal }) {
     const chosen = new Set([...marked.selected, ...marked.lit]);
     for (const [names, opacity] of /** @type {const} */ ([[[...chosen], SELECTED], [marked.hovered.filter((n) => !chosen.has(n)), HOVERED]])) for (const { kind, nodes } of layers.values()) {
       const those = names.flatMap((name) => { const n = nodes.get(name); return n ? [/** @type {[string, Node3d]} */ ([name, n])] : []; });
-      if (those.length) marks.push({ kind, rim: merged(p.T, those, { colour: ring, opacity }), own: merged(p.T, those) });
+      if (those.length) marks.push({ kind, rim: merged(p.T, those, depth(), { colour: ring, opacity }), own: merged(p.T, those, depth()) });
     }
   }
   const unmark = () => { for (const { rim, own } of marks ?? []) { letGo(rim); letGo(own); } marks = null; };
@@ -240,6 +263,9 @@ export function model3d({ view, page, failed, signal }) {
     for (const { stack, eye } of [...Object.values(on.kinds), on.rim, on.own]) { stack.matrix.fromArray(place); eye.position.set(rot[2][0], rot[2][1], rot[2][2]); }
     /** @type {(n: [number, number, number], c: number) => Plane} */
     const plane = (n, c) => new T.Plane(new T.Vector3(...n), c);
+    // how many of the screen's pixels one of the stack's covers, across the view, a unit from the eye and at the middle
+    const { screen, reaching, reachingMiddle } = on.seen, [dx, dy] = [0, 1].map((k) => (vp[k] * rot[0][0] + vp[4 + k] * rot[0][1] + vp[8 + k] * rot[0][2]) * place[0]);
+    screen.value = [W, H]; reaching.value = Math.hypot(dx * W, dy * H) / 2; reachingMiddle.value = reaching.value / vp[15];
     renderer.clippingPlanes = clip ? [plane([1, 0, 0], -clip[0]), plane([0, 1, 0], -clip[1]), plane([-1, 0, 0], clip[2]), plane([0, -1, 0], clip[3])] : [];
     renderer.clear();
   }
@@ -247,11 +273,13 @@ export function model3d({ view, page, failed, signal }) {
   /** @param {LayerKind} kind */
   function pass(kind) {
     if (!on || !now) return;
-    const { renderer, camera, rim, own } = on, { W, H } = now;
+    const { renderer, camera, rim, own, seen: { clear } } = on, { W, H } = now, { spot } = view.S, px = renderer.getPixelRatio();
+    clear.value = kind === "model" && spot ? [spot.x * W * px, (1 - spot.y) * H * px, spot.r * H * px] : [0, 0, 0];
     for (const layer of layers.values()) if (layer.kind === kind && layer.changed) build(on, layer);
     renderer.clear(false, true, true);
     renderer.render(on.kinds[kind].top, camera);
     if (!marks) mark(on);
+    clear.value = [0, 0, 0];
     for (const m of marks ?? []) if (m.kind === kind) {
       for (const one of on.drawn(m.rim, on.rims)) rim.stack.add(one);
       for (const one of on.drawn(m.own, on.again)) own.stack.add(one);
@@ -259,21 +287,36 @@ export function model3d({ view, page, failed, signal }) {
       renderer.setViewport(0, 0, W, H); renderer.clear(false, true, true); renderer.render(own.top, camera);
       rim.stack.clear(); own.stack.clear();
     }
-    for (const layer of layers.values()) if (layer.kind === kind) for (const [key, n] of layer.nodes) if (n.label !== null) write(layer, key, n, now);
+    for (const layer of layers.values()) if (layer.kind === kind) for (const [key, n] of layer.nodes) if (n.label !== null || n.labels) write(layer, key, n, now);
   }
-  // an element's text beside the middle of it
+  // where an element's text stands and what it says: its one beside the middle of it, and of several the one nearest the
+  // pointer, at the place on the line through them nearest it, or the middle one with the pointer away
+  /** @param {Node3d} n @param {NonNullable<typeof now>} s @returns {{ at: readonly number[], text: string }} */
+  function told({ label, labels, positions }, s) {
+    if (!labels) { const box = boxOf(positions); return { at: [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2], text: label ?? "" }; }
+    if (!pointer) return labels[labels.length >> 1];
+    const [px, py] = across(pointer), on = labels.map(({ at: [x, y, z] }) => { const [a, b, , w] = view.M.xf(s.matrix, [x, y, z]); return [(a / w + 1) / 2 * s.W, (1 - b / w) / 2 * s.H]; });
+    let best = /** @type {readonly number[]} */ (labels[0].at), text = labels[0].text, near = Infinity;
+    labels.forEach(({ at: b, text: end }, k) => {
+      const a = labels[Math.max(k - 1, 0)].at, [ax, ay] = on[Math.max(k - 1, 0)], [lx, ly] = [on[k][0] - ax, on[k][1] - ay], long = lx * lx + ly * ly;
+      const t = long ? Math.min(Math.max(((px - ax) * lx + (py - ay) * ly) / long, 0), 1) : 1, far = Math.hypot(ax + t * lx - px, ay + t * ly - py);
+      if (far < near) { near = far; best = [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t); text = t < 0.5 ? labels[Math.max(k - 1, 0)].text : end; }
+    });
+    return { at: best, text };
+  }
+  // an element's text beside its place
   /** @param {Layer} layer @param {string | symbol} key @param {Node3d} n @param {NonNullable<typeof now>} s */
   function write({ texts }, key, n, s) {
-    const box = boxOf(n.positions), x = (box[0] + box[3]) / 2, y = (box[1] + box[4]) / 2, [a, b, , w] = view.M.xf(s.matrix, [x, y, (box[2] + box[5]) / 2]);
+    const { at: [x, y, z], text: said } = told(n, s), [a, b, , w] = view.M.xf(s.matrix, [x, y, z]);
     let text = texts.get(key);
     if (!text) { text = document.createElement("span"); texts.set(key, text); words.append(text); }
-    if (text.textContent !== n.label) text.textContent = n.label;
+    if (text.textContent !== said) text.textContent = said;
     text.hidden = w <= 0 || (!!s.clip && !(x >= s.clip[0] && x <= s.clip[2] && y >= s.clip[1] && y <= s.clip[3]));
     text.style.transform = `translate(${((a / w + 1) / 2 * s.W + BESIDE[0]).toFixed(1)}px, ${((1 - b / w) / 2 * s.H + BESIDE[1]).toFixed(1)}px)`;
   }
   // the texts of elements no longer there, or with none now
   /** @param {Layer} layer */
-  function unwritten({ nodes, texts }) { for (const [key, text] of texts) if ((nodes.get(key)?.label ?? null) === null) { text.remove(); texts.delete(key); } }
+  function unwritten({ nodes, texts }) { for (const [key, text] of texts) if (!nodes.get(key)?.label && !nodes.get(key)?.labels) { text.remove(); texts.delete(key); } }
   view.onDraw(frame, signal);
   for (const kind of KINDS) view.paint(kind, () => pass(kind), signal);
 
@@ -283,7 +326,7 @@ export function model3d({ view, page, failed, signal }) {
   function drop(layer) { letGo(layer.whole); letGo(layer.apart); layer.group?.parent?.remove(layer.group); }
   function clear() {
     for (const layer of layers.values()) { drop(layer); layer.nodes.clear(); unwritten(layer); }
-    layers.clear(); marked.hovered = marked.lit = []; unmark();
+    layers.clear(); corner.hidden = true; marked.hovered = marked.lit = []; unmark();
     if (on) view.redraw();
   }
   signal.addEventListener("abort", () => { clear(); if (on) { frame(); on.canvas.remove(); } words.remove(); });
@@ -313,7 +356,22 @@ export function model3d({ view, page, failed, signal }) {
     return deep;
   }
 
+  const corner = Object.assign(document.createElement("span"), { className: "v3-note", hidden: true });
+  words.append(corner);
   return {
+    // where a point of the stack is on the view, in pixels from its top left, and how many of them so many of the stack's
+    // cover there; null out of sight
+    /** @param {Place} at @param {number} reach */
+    onScreen({ x, y, z }, reach) {
+      const s = seen();
+      if (!s) return null;
+      const to = (/** @type {number} */ x, /** @type {number} */ y) => { const [a, b, , w] = view.M.xf(s.matrix, [x, y, z]); return [(a / w + 1) / 2 * s.W, (1 - b / w) / 2 * s.H, w]; };
+      const [px, py, w] = to(x, y), [ax, ay] = to(x + reach, y), [bx, by] = to(x, y + reach);
+      return w > 0 ? { x: px, y: py, reach: Math.max(Math.hypot(ax - px, ay - py), Math.hypot(bx - px, by - py)) } : null;
+    },
+    // a line at the view's top left, over the stack; null for none
+    /** @param {string | null} text @param {string} colour */
+    note(text, colour) { corner.hidden = text === null; corner.textContent = text ?? ""; corner.style.color = colour; if (text !== null) begin(); },
     // the elements of a layer now, none for one that is not there, and what each layer is
     /** @param {string} name */
     layer: (name) => layers.get(name) ?? null,
@@ -345,6 +403,13 @@ export function model3d({ view, page, failed, signal }) {
     // the name of the element at a pointer's place on the page, of the layers that show
     /** @param {{ clientX: number, clientY: number }} e @returns {string | null} */
     at: (e) => under(e),
+    // the pointer moved to a place on the page, or away: the text of several nearest it written, with nothing drawn anew
+    /** @param {{ clientX: number, clientY: number } | null} e */
+    points(e) {
+      pointer = e;
+      const s = seen(), shown = kindsShown(page);
+      if (s && on && !view.stage.hidden) for (const layer of layers.values()) if (shown[layer.kind]) for (const [key, n] of layer.nodes) if (n.labels) write(layer, key, n, s);
+    },
     // the element of these layers at a pointer's place, with its layer, or of any where none are said; but: one seen through
     /** @param {{ clientX: number, clientY: number }} e @param {ReadonlySet<string> | null} [among] @param {string | null} [but] @returns {{ id: string, layer: string } | null} */
     hit(e, among = null, but = null) {

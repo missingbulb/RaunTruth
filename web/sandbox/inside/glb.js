@@ -4,9 +4,13 @@
 
 /**
  * An element: a mesh, or `lines`, points taken two by two, or `points`; its colour as "#rrggbb", how opaque it is, and
- * a text the page writes beside it. `colours`, one for each point or vertex, take the place of the colour; `size` is how
- * wide a point is drawn, in screen pixels; and `pick: false` has a click pass through it.
- * @typedef {{ id: string, colour: string, colours?: readonly string[], opacity?: number, label?: string, size?: number, pick?: false } & (Mesh | { lines: readonly Point3[] } | { points: readonly Point3[] })} Element3d
+ * a text the page writes beside it, or `labels`, several, the one nearest the pointer written. `colours`, one for each
+ * point or vertex, take the place of the colour; `size` is how wide a point is drawn and `width` how wide a line, in screen
+ * pixels, and `ring` has a point drawn as a ring so wide; `radii`, one for each point of lines or points, are how far
+ * what is drawn reaches there, in the stack's pixels: a point is no smaller, and a line is drawn by how wide that is on the
+ * screen, the line alone, then the outline of all such lines together; and `pick: false` has a click pass through it.
+ * @typedef {{ id: string, colour: string, colours?: readonly string[], opacity?: number, label?: string,
+ *   labels?: readonly { readonly at: Point3, readonly text: string }[], size?: number, width?: number, ring?: number, radii?: readonly number[], pick?: false } & (Mesh | { lines: readonly Point3[] } | { points: readonly Point3[] })} Element3d
  */
 
 const POINTS = 0, LINES = 1, TRIANGLES = 4;
@@ -21,6 +25,13 @@ const linear = (colour, opacity) => [...[1, 3, 5].map((k) => {
   const v = parseInt(colour.slice(k, k + 2), 16) / 255;
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 }), opacity];
+
+// what glTF has no word for, of what an element says
+/** @param {Element3d} e */
+function extrasOf({ label, labels, size, width, ring, pick }) {
+  if (!label && !labels && !size && !width && !ring && pick !== false) return null;
+  return { extras: { ...(label && { label }), ...(labels && { labels }), ...(size && { size }), ...(width && { width }), ...(ring && { ring }), ...(pick === false && { pick }) } };
+}
 
 /** @param {readonly Element3d[]} elements @returns {ArrayBuffer} */
 export function glb(elements) {
@@ -56,6 +67,8 @@ export function glb(elements) {
     looks.set(key, made);
     return made;
   };
+  /** @param {readonly number[]} of */
+  const reach = (of) => kept(new Float32Array(of), VERTICES, { componentType: FLOAT, count: of.length, type: "SCALAR" });
   /** @param {readonly string[]} of */
   const tints = (of) => vectors(new Float32Array(of.flatMap((c) => linear(c, 1).slice(0, 3))));
   const meshes = elements.map((e) => {
@@ -66,10 +79,10 @@ export function glb(elements) {
       return { primitives: [{ mode: TRIANGLES, attributes: { POSITION, NORMAL, ...(e.colours && { COLOR_0: tints(e.colours) }) }, indices, material: look }] };
     }
     const [mode, places] = "lines" in e ? [LINES, e.lines] : [POINTS, e.points];
-    return { primitives: [{ mode, attributes: { POSITION: vectors(new Float32Array(places.flat()), true), ...(e.colours && { COLOR_0: tints(e.colours) }) }, material: look }] };
+    return { primitives: [{ mode, attributes: { POSITION: vectors(new Float32Array(places.flat()), true), ...(e.colours && { COLOR_0: tints(e.colours) }), ...(e.radii && { _RADIUS: reach(e.radii) }) }, material: look }] };
   });
   const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: elements.map((_, k) => k) }],
-    nodes: elements.map(({ id, label, size, pick }, k) => ({ name: id, mesh: k, ...((label || size || pick === false) && { extras: { ...(label && { label }), ...(size && { size }), ...(pick === false && { pick }) } }) })), meshes, materials, accessors, bufferViews, buffers: [{ byteLength: length }] }));
+    nodes: elements.map((e, k) => ({ name: e.id, mesh: k, ...extrasOf(e) })), meshes, materials, accessors, bufferViews, buffers: [{ byteLength: length }] }));
   const bin = HEADER + CHUNK_HEADER + whole(json.length), file = new ArrayBuffer(bin + CHUNK_HEADER + length), bytes = new Uint8Array(file), view = new DataView(file);
   /** @param {number} at @param {readonly number[]} values */
   const words = (at, values) => values.forEach((v, k) => view.setUint32(at + 4 * k, v, true));
