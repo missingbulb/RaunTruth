@@ -20,8 +20,7 @@
     {"key": "waiting", "label": "Nodes to decide", "colour": "#ffffff"},
     {"key": "current", "label": "Current node", "colour": "#ffd400"},
     {"key": "card-lines", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"},
-    {"key": "card-added", "label": "Added NoR", "colour": "#d4a800"}
+    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"}
   ],
   "modelMenu": [
     {

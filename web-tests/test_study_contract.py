@@ -300,6 +300,18 @@ def test_a_rooted_study_leaves_what_its_owner_sets_to_its_settings_file(path):
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_what_a_study_keeps_in_the_browser_is_under_its_own_name(path):
+    """req/shell/study/sandbox/panels, req/shell/ground-truth/old-stores: the browser's storage is every study's and the shell's,
+    so a key a study has the shell keep, or delete as it opens, begins with the study's id; what it keeps has words for Settings."""
+    keeps, sid = own(path).get('keeps', {}), os.path.basename(os.path.dirname(path))
+    settings = keeps.get('settings')
+    keys = [*([settings['key']] if settings else []), *keeps.get('old', [])]
+    assert not [k for k in keys if not k.startswith(sid + '-')], 'not the study\'s own keys'
+    assert not settings or settings['key'] not in keeps.get('old', []), 'a key both kept and deleted'
+    assert not settings or settings.get('label'), 'settings kept, with no words for them'
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
     """req/shell/summary/mask: a study filling the Summary box may say it can count inside the shell's mask, the shell's
     default being that it cannot; one not filling it offers no mask."""
