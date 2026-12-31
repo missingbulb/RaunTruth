@@ -91,7 +91,8 @@ export function dropboxConnection(appKey) {
       asks(true);
       return work.asking(new Promise((ok) => { waiting.push(ok); }));
     },
-    refused() { if (me) { me = { ...me, token: null }; keep(); } },
+    // a refusal of an earlier token says nothing of the one connected since
+    refused(token) { if (me && (token === undefined || me.token === token)) { me = { ...me, token: null }; keep(); } },
     changed(fn) { hears.push(fn); }, wanted(fn) { asks = fn; if (waiting.length) fn(true); },
   };
 }
