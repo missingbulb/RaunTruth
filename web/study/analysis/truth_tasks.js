@@ -3,7 +3,8 @@
 // got; how a task is worked through stays the study's, which puts what it needs on the open task's row. A task is open
 // only while the user annotates, from the choice that enters annotation mode to its end (req/shell/annotate/choice).
 "use strict";
-import * as Areas from "./gt_areas.js";
+import * as Areas from "../../models/gt_areas.js";
+import { firstOpen } from "../../models/task_items.js";
 import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { redraw } from "../../base/redrawn.js";
@@ -14,11 +15,6 @@ import { html, setHTML } from "../../base/dom.js";
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
 /** @typedef {{tagging?: boolean, areas?: number | null}} Held */
 /** @typedef {TaskStep & {on: boolean}} StepShown */
-
-// of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
-// else the first (req/shell/ground-truth/selection)
-/** @type {(items: readonly TaskItem[]) => TaskItem | null} */
-export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? null;
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study

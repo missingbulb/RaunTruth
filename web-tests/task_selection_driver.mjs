@@ -6,7 +6,7 @@
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/task_selection_driver.mjs ANSWERS STUDIES ROOT
 import { standIn, kit, expecting, look, openTask, testStudyFile } from "./world.mjs";
-import { firstOpen } from "../web/study/analysis/truth_tasks.js";
+import { firstOpen } from "../web/models/task_items.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });

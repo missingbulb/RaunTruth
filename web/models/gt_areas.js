@@ -3,7 +3,7 @@
 // Places and boxes are in the field's own units, a point given as a fraction of it.
 "use strict";
 
-export { COUNTS } from "../../models/area_counts.js";
+export { COUNTS } from "./area_counts.js";
 
 // area a's row and column
 /**

@@ -21,7 +21,7 @@ import { serveSite } from "./site_server.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
-import { areaAt } from "../web/study/analysis/gt_areas.js";
+import { areaAt } from "../web/models/gt_areas.js";
 
 const [answers, image, studies, three, shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
