@@ -21,6 +21,7 @@ import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { studyFinder } from "../shell/study_at.js";
 import { notOpened } from "../shell/study_refused.js";
+import { refusedAddress } from "../shell/refused_address.js";
 import { studyAt, addressOf as addressAt, setupAddressOf } from "../shell/study_key.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
@@ -169,6 +170,8 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     data.signedIn(); await readAccess();
+    // an address refused before, let in once its store knows who asks
+    requests.closed(() => { if (refused.back()) swap(); });
   }),
 });
 // what the store lets the person do in the study, and which studies they may open, read again as who they are changed
@@ -306,6 +309,7 @@ const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ man
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
 const requests = studyRequest({ $, systems, signIn });
+const refused = refusedAddress({ systems, signIn });
 const studiesAt = studyFinder({ systems, listed: () => selector.shipped(), signIn, calls });
 // the study an address gives, the address naming it by its key from here on
 /** @param {string} given @returns {Promise<FoundStudy>} */
@@ -378,10 +382,13 @@ const mountStudy = (next, how) => work.during((async () => mountNow(typeof next 
 async function mountNow(found, { asks = true } = {}) {
   const { id } = found;
   coming = found; recoded = false;
+  // whether a sign-in may open it where it is refused: not where its root holds no study to run
+  const stranger = refused.unknownTo(found.root);
+  let mayLater = !!stranger;
   // the study opened, or why it was not
   const opens = async () => {
     const o = await studiesAt.open(found);
-    if (o.kind !== "ok") return notOpened(o);
+    if (o.kind !== "ok") { mayLater &&= o.kind !== "unrunnable"; return notOpened(o); }
     manifest = /** @type {SetupStudy} */ (o.value);
     return null;
   };
@@ -397,13 +404,17 @@ async function mountNow(found, { asks = true } = {}) {
   if (known) {
     work.during(readKept({ signIn: user, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
-  const refused = selector.refusal(found);
-  if (known && keepsFiles(user, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
-  const no = await refused ?? (found.shipped ? null : await opens());
+  const refusal = selector.refusal(found);
+  if (known && keepsFiles(user, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refusal.then((no) => !no)), "the study's open read ahead");
+  const no = await refusal ?? (found.shipped ? null : await opens());
   if (no || !manifest) {
     const atSignIn = user.signedIn();
     manifest = null;
-    history.replaceState(null, "", addressOf(DEFAULT_STUDY));
+    if (stranger && mayLater) {
+      // signed in while it was asked
+      if (refused.signedIn(stranger)) return mountNow(found, { asks: false });
+      refused.keep(stranger, addressOf(DEFAULT_STUDY));
+    } else history.replaceState(null, "", addressOf(DEFAULT_STUDY));
     await mountNow(await find(DEFAULT_STUDY));
     return notice(no ?? "", { signOut: atSignIn });
   }
@@ -631,6 +642,7 @@ $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsEle
 // for the page's tests, which drive it from outside
 window.$ = $; window.shellForTests = { work, calls };
 
+refused.back();
 selector.load();
 // with no study in the address, the switcher's list is open and nothing more (req/setup/page)
 function chooseStudy() { $("#title").textContent = "Select Study"; /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }

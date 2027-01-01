@@ -4645,10 +4645,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth.com/app/setup?study=` with the same key. An address reads the same with its `:` and `/` escaped or not; a
   folder's link pasted in the key's place is taken too, and the address rewritten to the key.
 
-  **Tentative**, the owner not yet asked: an address refused to someone signed out is kept for the tab and tried again
-  once they sign in.
+  Decided by the owner on 2027-01-01: an address refused to someone signed out is kept for the tab and opened, its
+  image with it, once they sign in. It is tried once: an account that cannot open it is refused as any is, and going on
+  to another study or image drops it.
 
-  Not built yet: keeping a refused address for the sign-in. Tests:
+  Tests: `web-tests/test_refused_address_page.py`, an address kept for the sign-in;
   `web-tests/test_study_key_js.py`, the key and the address alone; `web-tests/test_study_at_root_page.py`, both pages
   opening a study by it.
   </details>
@@ -5202,7 +5203,8 @@ nobody has decided: what the page does there is not a requirement yet.
   run on a study of their own, `web-tests/studies/teststudy/`, which the tests' server serves beside the real ones and
   the site never publishes (set by the owner on 2026-12-02). A study's address opened by someone who may not see it, signed in with an account
   Drive does not let read its root, says that account cannot open it, naming the account, and offers Sign out; signed
-  out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
+  out, it says the study is "not open right now", and opens it once they sign in (`req/shell/study/key-and-address`).
+  Either way the study's own code is not fetched, and the Image Viewer
   opens instead. Where Drive cannot be asked (offline, the token run out with nothing learned), the study opens.
   Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_contract.py`.
   </details>
