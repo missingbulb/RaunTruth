@@ -43,7 +43,7 @@ export function membersView({ $, remote, readJSON, writeJSON, storeUser, manifes
     say: () => {}, loading: "",
     offlineCopy: { offline },
     get manifest() { return /** @type {StudyManifest} */ (manifest()); },
-    get base() { return `../studies/${manifest()?.id}/`; },
+    get base() { return `../studies/${manifest()?.code}/`; },
     study: null, studyIn: Promise.resolve() });
   dialog.remoteDialog();
   return {

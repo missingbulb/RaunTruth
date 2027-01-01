@@ -7,7 +7,7 @@ import { standIn, openFromDrive, idle, look } from "./world.mjs";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { w, tester, ROOT, studyFile, root, open, visitedAgain, check, done } = await standIn({ answers, studies, rootDir });
+const { w, tester, ROOT, studyFile, root, open, visitedAgain, deviceOf, check, done } = await standIn({ answers, studies, rootDir });
 const DATA = w.of(ROOT).folder("Data").public().id;
 holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
@@ -18,9 +18,17 @@ const here = (page, key) => look(page, (k) => localStorage.getItem(k), key);
 // the images the recents name (a visit reopening the image its address names refreshes when)
 const ids = (json) => JSON.parse(json ?? "[]").map((r) => r.id).join();
 
-// the user's settings file already in Drive, from another device, naming neither
+// the user's settings file already in Drive, naming neither: as another device left it that opened the study, whose first opening saves the
+// list it joins (req/shell/study/own-list), before it kept the version last seen there
 tester.savedSettings({ "rauntruth-theme": "dark" });
-const page = await open(true, { keepSettings: true });
+const elsewhere = await open(true, { keepSettings: true });
+await idle(elsewhere);
+await deviceOf(elsewhere).close();
+const file = saved();
+delete file[SEEN];
+for (const { values, at } of Object.values(file["rauntruth-settings"].layers)) { delete values[SEEN]; delete at[SEEN]; }
+tester.savedSettings(file);
+const page = await open(true, { keepSettings: true, arranging: (d) => d.keeps({ "rauntruth-studies": file["rauntruth-studies"] }) });
 await idle(page);
 check(!!(await here(page, SEEN)) && !(SEEN in saved()), "the version last seen, written as the page opens, is kept on the device and saves nothing",
   { here: await here(page, SEEN), saved: saved() });

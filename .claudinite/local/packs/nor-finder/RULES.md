@@ -84,6 +84,11 @@ every repo gets it.
   intent there or on its fake once approved, never by reaching into a fake's state or writing the
   page's records by hand. (world-set-up)
 
+- **Adding a terse world creator** (an intent of `web-tests/world.mjs` setting up in one call what
+  takes a person several steps) - test that it leaves the world the more primitive tools leave, and
+  that those leave what the page itself does; keep a few tests that walk the steps.
+  (world-creators-verified)
+
 - **A test case that makes the page warn or err** - declare it around that case with the harness's
   `expecting()`, by a loose pattern of a word or two, never the whole message; any other one fails
   the run, and is a bug to fix now. (expected-warnings-per-case)

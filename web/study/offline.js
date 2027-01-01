@@ -4,11 +4,17 @@
 // connection's (connection.js).
 // Making a study available offline (req/shell/offline/per-study), from the Storage tab: a popup of what the study's Python and the images
 // in its remote folder take, then the download; and Install as an app, at the top of the tab.
-// deps: $, sizeText; storeOf(manifest), the store a study is in; kept(id), whether an image is kept on this device;
+// A study is asked for by its key: one the site ships, or one at any other root, which runs the Python of the study whose code it
+// runs and has images of its own (req/shell/study/key-and-address).
+// deps: $, sizeText; systems, signIn; storeOf(manifest), the store a study is in; kept(id), whether an image is kept on this device;
 // keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
+import { isListed, rootOf } from "../shell/study_key.js";
+import { listed } from "../shell/study_list.js";
+import { kept as directoryKept, usable } from "../shell/study_directory.js";
+import { STUDIES } from "../base/follows.js";
 import { keptByPage } from "../formats/accepts.js";
 import { work } from "../base/pending.js";
 import { every, within } from "../base/pacing.js";
@@ -26,13 +32,16 @@ import { addTips } from "../base/tips.js";
 /** @import { StudyManifest, StudyJson } from "./study_contract.js" */
 /** @import { Store } from "../storage/storage.js" */
 /** @import { ListedStudy } from "../shell/study_directory.js" */
+/** @import { Account } from "../shell/account.js" */
+/** @import { registry } from "../storage/systems.js" */
 /**
  * @typedef {ListedStudy & { manifest: StudyManifest, python: string[] }} StudyFiles
+ * @typedef {{ id: string, title: string, root: string | null, files: StudyFiles | null }} NamedStudy
  * @typedef {ListedFile & { path: string[], study: string, kept: boolean }} FolderImage
  * @typedef {{ type: "site", cache: string | null, files?: number, unreached?: boolean, error?: string }} SiteAnswer
  * @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }} InstallEvent
  * @typedef {{ s: StudyFiles, python: string[], pythonBytes: number, images: FolderImage[], bytes: number }} DownloadPlan
- * @typedef {{ $: Query, sizeText: (n: number) => string, storeOf: (manifest: StudyManifest) => Store,
+ * @typedef {{ $: Query, sizeText: (n: number) => string, systems: ReturnType<typeof registry>, signIn: Pick<Account, "of">, storeOf: (manifest: StudyManifest) => Store,
  *   kept: (id: string) => Promise<boolean>, keptIn: () => Promise<Set<string>>,
  *   keep: (id: string, name: string, bytes: ArrayBuffer, where: KeptWhere) => Promise<unknown>,
  *   stored: () => void, calls?: NetworkCalls }} OfflineDeps
@@ -45,7 +54,7 @@ export const APP_ASKED = "rauntruth-app-asked";
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
 /** @param {OfflineDeps} deps */
-export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, calls }) {
+export function offline({ $, sizeText, systems, signIn, storeOf, kept, keptIn, keep, stored, calls }) {
   // ---------- offline by default ----------
   const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
   const { isOffline, unreached } = connection({ online: $("#sb-online"), net: $("#sb-net"),
@@ -123,29 +132,53 @@ export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, call
   const sizeOf = (url) => sizes.has(url) ? /** @type {number | null} */ (sizes.get(url)) : fetch(url, { method: "HEAD" })
     .then((r) => +(/** @type {string} */ (r.headers.get("content-length"))) || null, () => null).then((n) => (sizes.set(url, n), n));
   const here = work.counting("whether a file is kept looked up", async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null)));
-  // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
+  // every study the site ships, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   /** @type {Promise<StudyFiles[]> | null} */
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
-  const studyFiles = () => (listing ||= work.during((async () => {
+  const shipped = () => (listing ||= work.during((async () => {
     // each counted by itself: one that fails ends the listing with the others still being read
     const json = work.counting("one of the studies' lists read", async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
-    const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
+    const [all, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
       json(new URL("../vendor/wheels.json", import.meta.url))]);
-    return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
+    return Promise.all(/** @type {ListedStudy[]} */ (all).map(async (s) => {
       const m = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json()), s.id));
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
   })(), "the studies' files listed").catch((e) => { listing = null; throw e; }));
-  // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
+  // The keys of the studies on the person's list, and a study by its key, all being those the site ships: its name as this device's copy of
+  // its settings file last said it, else that of the study the site ships it as or whose code it runs, else its storage
+  // system's, since a key can be a sharing link that opens its folder; root the link to its root; files null where its code is not
+  // known here; null for what is no study's key.
+  const ownList = () => { try { return listed(localStorage.getItem(STUDIES)); } catch { return []; } };
+  /**
+   * @param {string} key
+   * @param {readonly StudyFiles[]} all
+   * @returns {NamedStudy | null}
+   */
+  function named(key, all) {
+    const own = all.find((s) => s.id === key), at = isListed(key) ? null : rootOf(key, systems), root = own?.manifest.root ?? at?.link ?? null;
+    if (!isListed(key) && !at) return null;
+    const system = systems.ofLink(root)?.system, said = usable(directoryKept(), () => !!system && signIn.of(system.kind).signedIn())[key];
+    const code = own ?? all.find((s) => s.id === said?.code), title = said?.title ?? code?.title ?? at?.system.label ?? key;
+    const files = own ? { ...own, title } : code && root ? { ...code, id: key, title, manifest: { ...code.manifest, id: key, root } } : null;
+    return { id: key, title, root, files };
+  }
+  // the files of every study the site ships and of every one on the person's list
+  async function studyFiles() {
+    const all = await shipped();
+    return [...all.map((s) => s.id), ...ownList().filter((key) => !isListed(key))].flatMap((key) => named(key, all)?.files ?? []);
+  }
+  // the ids of those of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
-  async function available() {
+  /** @param {readonly StudyFiles[]} [studies] */
+  async function available(studies) {
     /** @type {Set<string>} */
     const out = new Set();
     const images = await keptIn().catch(() => new Set());
-    for (const s of await studyFiles()) {
+    for (const s of studies ?? await studyFiles()) {
       if (storeOf(s.manifest).study(s.manifest).root && !images.has(s.id)) continue;
       if ((await Promise.all(s.python.map(here))).every(Boolean)) out.add(s.id);
     }
@@ -211,7 +244,7 @@ export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, call
   async function makeAvailable(id, done) {
     showing = { id, done };
     const dlg = /** @type {HTMLDialogElement} */ ($("#offline-dlg")), msg = (/** @type {string} */ t) => { $("#offline-msg").textContent = t; };
-    const s = (await studyFiles()).find((x) => x.id === id);
+    const s = named(id, await shipped())?.files;
     if (!s) return;
     const remote = storeOf(s.manifest);
     for (const el of ["#offline-python", "#offline-warn"]) $(el).textContent = "";
@@ -396,7 +429,7 @@ export function offline({ $, sizeText, storeOf, kept, keptIn, keep, stored, call
   $("#offline-stop").onclick = () => ctl?.abort();
 
   showApp();
-  return { keepSite, siteCache: () => siteCache, offline: isOffline, studyFiles, available, makeAvailable, core: CORE };
+  return { keepSite, siteCache: () => siteCache, offline: isOffline, shipped, ownList, named, studyFiles, available, makeAvailable, core: CORE };
 }
 
 // its tips in the empty viewer (req/shell/image/tips)

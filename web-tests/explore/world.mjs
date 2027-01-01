@@ -8,6 +8,7 @@
 // world.keptIn: "oneDrive" keeps the study there in place of Google Drive, whole, the person signed in with Microsoft; what Drive
 // alone does (its files changed elsewhere, its picker, its sharing) then does not happen, and Microsoft's sign-in does as Google's would.
 // world.page: "setup" opens the study's Study Setup page, in place of the study's own.
+// world.lists: how many of the site's other studies are on the person's own list, as ones opened here before; none: they are new to the site.
 //   const w = await boot(world, prepared, { plants, pageError });
 //   w.page, w.ctx, w.drive, w.google, w.events[name].run(arg), w.close()
 // plants: faults planted on purpose, for the explorer's own test: "throw:<selector>", a control that throws when
@@ -154,7 +155,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     id: world.study, setup: world.page === "setup", email: world.user?.email, name: world.user?.name, seed, scale, welcome: !!world.welcome,
     picture: world.user && portrait(world.user.name),
     // the site's service worker runs, as on the live site: without it nothing is ever kept for offline
-    arranging: (device) => { device.withWorker(); if (world.keptIn) device.opensTabs(); if (world.keptIn && world.user) device.signedInWithMicrosoftAs(world.user); },
+    arranging: (device) => { device.withWorker().listsStudies(...drive.studies.filter((id) => id !== world.study).slice(0, world.lists ?? 0)); if (world.keptIn) device.opensTabs(); if (world.keptIn && world.user) device.signedInWithMicrosoftAs(world.user); },
     study: { ...(world.stage ? { stage: world.stage } : {}), ...(world.studyJson || {}) },
     ...(world.viewport ? { viewport: world.viewport } : {}),
     ...(world.token?.expired ? { until: Date.now() - 60e3 } : {}),

@@ -244,7 +244,7 @@
   },
   "later": {
    "title": 0,
-   "studyMenu": 0,
+   "studyMenu": 1,
    "userMenu": 0,
    "imageBox": 1,
    "analysisBox": 1,
@@ -269,7 +269,7 @@
   "usable": 0,
   "draws": {
    "title": 1,
-   "studyMenu": 5,
+   "studyMenu": 4,
    "userMenu": 1,
    "imageBox": 5,
    "analysisBox": 3,
@@ -291,7 +291,7 @@
   },
   "later": {
    "title": 0,
-   "studyMenu": 1,
+   "studyMenu": 2,
    "userMenu": 0,
    "imageBox": 0,
    "analysisBox": 0,

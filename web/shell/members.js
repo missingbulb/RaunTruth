@@ -1,13 +1,13 @@
 // Who may open which study (shell/study/members, req/shell/study/visibility, shell/study/review-link): the store's sharing
 // decides. A study's root is members-only until the owner shares it by link, so whoever can read the root is a member;
-// the stage only says whether the study is also listed for everyone.
+// of the person's own list the switcher offers those whose root they can read (req/shell/study/own-list).
 "use strict";
 /** @import { Store } from "../storage/storage.js" */
 /** @import { ListedStudy } from "./study_directory.js" */
 /** @import { Stage } from "./stages.js" */
-/** @typedef {{ id: string, root: string }} RootedStudy a study listed with its root */
+/** @typedef {{ id: string, root: string }} RootedStudy a study with its root */
 
-// the stages that list a study for everyone, signed in or not
+// the stages that open a study to everyone, unasked
 /** @type {Stage[]} */
 const RELEASED = ["Public"];
 /** @param {string | null | undefined} stage */
@@ -35,12 +35,15 @@ export async function members(held) {
  */
 export const readers = (asked, answers) => asked.filter((s, k) => answers[k]).map((s) => s.id);
 
-// Whether a study listed in the switcher is offered to a visitor: one with no root to read, a released one, and, signed
-// in, one whose root they can read (ids: the studies members() gave). To manage (manages), only one with a root, where its
-// settings file is kept.
+// Whether the switcher offers a study it has: one with no root, which everyone is offered, and one of the person's list. For
+// someone signed in with its store (signedIn), not one whose root said says they cannot read, nor any before the store has
+// answered (said null); of one not asked about, opening it asks. To manage (manages), only one known to be theirs to read.
 /**
- * @param {Pick<ListedStudy, "id" | "root" | "stage">} study
- * @param {{ signedIn: boolean, ids: string[] | null, manages?: boolean }} who
+ * @param {Pick<ListedStudy, "id" | "root">} study
+ * @param {{ signedIn: boolean, said: ReadonlyMap<string, boolean> | null, manages?: boolean }} who
  */
-export const offers = (study, { signedIn, ids, manages = false }) => (!manages || !!study.root)
-  && (!study.root || released(study.stage) || (signedIn && !!ids?.includes(study.id)));
+export const offers = ({ id, root }, { signedIn, said, manages = false }) => {
+  if (!root) return !manages;
+  if (manages) return signedIn && !!said?.get(id);
+  return !signedIn || (!!said && said.get(id) !== false);
+};

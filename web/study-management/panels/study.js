@@ -60,7 +60,7 @@ export function fieldsPanel(lent, name, FIELDS) {
     /** @type {SetupStudy} */ (manifest)[key] = value;
     if (key === "title") {
       $("#title").textContent = value; document.title = `Study Setup · ${value}`;
-      const name = $(`#study-list a[data-id="${/** @type {SetupStudy} */ (manifest).id}"] .name`);
+      const name = $(`#study-list a[data-id="${CSS.escape(/** @type {SetupStudy} */ (manifest).id)}"] .name`);
       if (name) name.textContent = value;
     }
     if (key === "article") showArticle($, /** @type {SetupStudy} */ (manifest));

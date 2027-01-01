@@ -5,7 +5,7 @@
 // a study uses, by the rules of settings_files.js.
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { APART, QUIET } from "../base/follows.js";
+import { APART, QUIET, STUDIES } from "../base/follows.js";
 import { fetchOnline } from "../storage/fetch_online.js";
 import { override } from "../formats/save_policy.js";
 import { keyboardAfterReload } from "../base/focus_return.js";
@@ -14,6 +14,7 @@ import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { signInAgain } from "./sign_in_again.js";
 import { settingsFiles, keyOf } from "./settings_files.js";
+import { COPIES } from "./study_list.js";
 /** @import { GuideDialog } from "./guide.js" */
 /** @import { Identity, Renews, Send, SettingsFile, User } from "./identity/identity.js" */
 /** @import { Person } from "./settings_files.js" */
@@ -64,7 +65,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   const keep = () => {
     try { for (const c of all) if (me && c === at) localStorage.setItem(c.key, JSON.stringify(me)); else localStorage.removeItem(c.key); } catch { /* private mode: this page only */ }
   };
-  const files = settingsFiles({ keys, apart: APART, quiet: QUIET, storage: globalThis.localStorage });
+  const files = settingsFiles({ keys, apart: APART, quiet: QUIET, merged: { [STUDIES]: COPIES }, storage: globalThis.localStorage });
   /** @param {SignedIn} who */
   const named = (who) => ({ kind: at.kind, id: who.user.id ?? null, email: who.user.email });
   const mine = () => (me ? named(me) : null);
@@ -463,6 +464,16 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     };
   }
 
+  // a setting just written put to whoever the page shows the settings of; whether it is the signed-in user's file's to have
+  /** @param {string} key @param {"changed" | "noted"} list @param {boolean} byHand */
+  const wrote = (key, list, byHand) => {
+    if (!keys.includes(key)) return false;
+    files.changed(mine(), key, byHand);
+    if (!me || !files.known(named(me))) return false;
+    me[list] = [...new Set([...(me[list] || []), key])]; keep();
+    return true;
+  };
+
   return {
     // a setting the shell just wrote: saved to their file now; with no token, a token is asked for when the user just
     // made the change, else it waits for the next sync
@@ -471,22 +482,18 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
      * @returns {void}
      */
     changed(key) {
-      if (!keys.includes(key)) return;
-      files.changed(mine(), key, true);
-      if (!me || !files.known(named(me))) return;
-      me.changed = [...new Set([...(me.changed || []), key])]; keep();
+      if (!wrote(key, "changed", true)) return;
       if (!live()) return void renew();
       saving();
     },
+    // a setting the page wrote by itself that is not to wait for another's save (the studies opened): saved as the user's own are,
+    // but with no token it waits for the next sync
+    /** @param {string} key */
+    recorded(key) { if (wrote(key, "changed", false) && live()) saving(); },
     // a setting the page wrote by itself, not one the user changed (the version last seen, the images opened lately,
     // a tip closed by use): kept over the file's by a sync and saved with the next save, which it never starts
     /** @param {string} key */
-    noted(key) {
-      if (!keys.includes(key)) return;
-      files.changed(mine(), key, false);
-      if (!me || !files.known(named(me))) return;
-      me.noted = [...new Set([...(me.noted || []), key])]; keep();
-    },
+    noted(key) { wrote(key, "noted", false); },
     signedIn: () => !!me, user, email: () => user()?.email ?? null, whose: () => (me ? keyOf(named(me)) : null), learned, learn,
     // the companies the page offers, and the one signed in with, null for nobody: what the welcome popup keeps as the choice of
     // signing in

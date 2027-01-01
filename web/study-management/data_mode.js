@@ -586,7 +586,7 @@ export function dataMode(ctx) {
   };
   // the study's channel order, loaded once per study
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
-  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
+  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).code}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
   /** @param {Previews | null} pv @param {FolderFile} f @returns {Promise<string | null>} */
   function pictureOf(pv, f) {

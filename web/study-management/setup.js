@@ -7,7 +7,6 @@
 "use strict";
 import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
-import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
 import { account } from "../shell/account.js";
 import { storeSignIn } from "../shell/store_sign_in.js";
@@ -20,13 +19,17 @@ import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
+import { studyFinder } from "../shell/study_at.js";
+import { notOpened } from "../shell/study_refused.js";
+import { refusedAddress } from "../shell/refused_address.js";
+import { studyAt, addressOf as addressAt, setupAddressOf } from "../shell/study_key.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
 import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
-import { problemReport } from "../shell/problem_report.js";
+import { problemReport, studyLine } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
@@ -65,7 +68,8 @@ import { panel as imagesPanel } from "./panels/images.js";
 import { imageAddress } from "../shell/image_address.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { Stage, Action } from "../shell/stages.js" */
-/** @import { StudyJson, Json } from "../study/study_contract.js" */
+/** @import { Json } from "../study/study_contract.js" */
+/** @import { FoundStudy } from "../shell/study_at.js" */
 /** @import { SetupStudy, Lent, Part, Panel } from "./setup_parts.js" */
 /** @import { DataContext } from "./data_mode.js" */
 /**
@@ -79,8 +83,11 @@ const DEFAULT_STUDY = "viewer";
 const READY = "Ready.";
 /** @type {SetupStudy | null} */
 let manifest = null;
+// the study found at the address, until it comes in: of one the site does not ship, no more than its root is known before it may be opened
+/** @type {FoundStudy | null} */
+let coming = null;
 // the store of the study on show, whichever system it is in
-const remote = studyStore(systems, () => manifest);
+const remote = studyStore(systems, () => manifest ?? coming);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const { of: SYSTEM_CODES, codes } = storeCodes(systems.all);
 const log = actionLog({ codes, page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
@@ -158,16 +165,18 @@ const signIn = account({
   waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
-  applied: () => reapply(),
+  applied: () => { reapply(); selector.relisted(); },
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     data.signedIn(); await readAccess();
+    // an address refused before, let in once its store knows who asks
+    requests.closed(() => { if (refused.back()) swap(); });
   }),
 });
 // what the store lets the person do in the study, and which studies they may open, read again as who they are changed
 async function readAccess() {
-  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); if (recoded) swap(true); }
   showAccess(); selector.readMembers().then(selector.draw);
 }
 remote.useAs((store) => signIn.of(store));
@@ -233,7 +242,15 @@ async function readRoles() {
   });
 }
 const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn: user, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
+// whether the settings file of the study on show names other code than it came in with (req/shell/study/code-entry): it is to come in
+// again, on that code
+let recoded = false;
+/** @param {string} id @param {unknown} doc */
+function settingsRead(id, doc) {
+  selector.settingsRead(id, doc);
+  if (manifest?.id === id && studiesAt.moved(manifest, doc)) recoded = true;
+}
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn: user, place, fresh, offline: () => net.isOffline(), onSettings: settingsRead });
 // the study's stage changed, by a promotion here or a read: what follows from it is drawn again
 /** @param {Stage | null} stage */
 function setStage(stage) {
@@ -277,21 +294,32 @@ $("#open-setup").onclick = (e) => {
 logView({ $, log, page: "Study Setup", store: systems.names("short") });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
-  ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
+  ["Study", studyLine(manifest, systems)],
 ] });
 
 // ---------- the study's address, and the switcher ----------
-// the site's own folder: the study page's address is a study's id there, the default study's the folder itself
+// the site's own folder, which is the default study's address on the study page (req/shell/study/key-and-address)
 const HOME = new URL("../", import.meta.url).pathname;
 // the study the address names, null where it names none (req/setup/page)
-const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study");
-const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
+const studyOf = (/** @type {Location} */ loc) => studyAt(loc, HOME);
+const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : addressAt(HOME, id));
 // where the switcher takes this page: the other study's setup
-const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
+const addressOf = (/** @type {string} */ id) => setupAddressOf(HOME, id);
 const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
 const requests = studyRequest({ $, systems, signIn });
+const refused = refusedAddress({ systems, signIn });
+const studiesAt = studyFinder({ systems, listed: () => selector.shipped(), signIn, calls });
+// the study an address gives, the address naming it by its key from here on
+/** @param {string} given @returns {Promise<FoundStudy>} */
+async function find(given) {
+  const found = await studiesAt.find(given);
+  if (found.kind === "none") throw new Error(`no study "${given}"`);
+  if (found.kind !== "ok") throw found.error;
+  if (found.value.id !== given) history.replaceState(null, "", addressOf(found.value.id) + location.hash);
+  return found.value;
+}
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();
@@ -303,23 +331,26 @@ function goTo(id) {
   swap();
 }
 addEventListener("popstate", () => swap());
-function swap() {
+// again: the study on show too, come in anew
+function swap(again = false) {
   swapping = swapping.then(async () => {
-    const id = studyOf(location), was = manifest?.id;
-    if (!id) return chooseStudy();
-    if (id === was) return;
-    // a study whose file cannot be read does not come in, and the one on show stays, at its own address
-    let read;
+    const given = studyOf(location), was = manifest?.id;
+    if (!given) return chooseStudy();
+    if (given === was && !again) return;
+    // a study that cannot be found does not come in, and the one on show stays, at its own address
+    /** @type {string | FoundStudy} */
+    let next = given;
     if (was) {
-      try { if (!/^[\w-]+$/.test(id) || !(read = await calls.during("site", "the study", () => fetch(`../studies/${id}/study.json`))).ok) throw new Error(`no study "${id}"`); } catch (e) {
+      try { next = await work.during(find(given), "the study found"); } catch (e) {
         history.replaceState(null, "", addressOf(was));
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
+      if (next.id === was && !again) return;
       // a page serves the studies of one storage system: one of another comes in on a page of its own (req/shell/drive/systems)
-      if (!remote.opens(await work.during(read.clone().json().catch(() => null), "the study's own description read"))) return location.reload();
+      if (!remote.opens(next)) return location.reload();
     }
     manifest = null; members.left(); $("#notice").hidden = true; $("#tip").hidden = true;
-    try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
+    try { await mountStudy(next, { asks: !was }); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
   });
 }
@@ -339,46 +370,64 @@ async function readAhead(id, allowed) {
     allowed.then((yes) => (yes ? place.roles().settle("setup.roles-ahead", { ok: () => null, unknown: () => null }) : null)),
     ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
 }
-/** @type {(id: string, read?: Response) => Promise<void>} */
-const mountStudy = (id, read) => work.during(mountNow(id, read), `study ${id} coming in`);
+// next: the study, or what an address gives for one; asks: whether the sign-in its store needs is asked for
+/** @typedef {{ asks?: boolean }} Mounting */
+/** @param {string | FoundStudy} next @param {Mounting} [how] */
+const mountStudy = (next, how) => work.during((async () => mountNow(typeof next === "string" ? await find(next) : next, how))(), `study ${typeof next === "string" ? next : next.id} coming in`);
 /**
- * @param {string} id
- * @param {Response} [read]
+ * @param {FoundStudy} found
+ * @param {Mounting} [how]
+ * @returns {Promise<void>}
  */
-async function mountNow(id, read) {
-  if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
-  const base = `../studies/${id}/`;
-  const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
-  if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
+async function mountNow(found, { asks = true } = {}) {
+  const { id } = found;
+  coming = found; recoded = false;
+  // whether a sign-in may open it where it is refused: not where its root holds no study to run
+  const stranger = refused.unknownTo(found.root);
+  let mayLater = !!stranger;
+  // the study opened, or why it was not
+  const opens = async () => {
+    const o = await studiesAt.open(found);
+    if (o.kind !== "ok") { mayLater &&= o.kind !== "unrunnable"; return notOpened(o); }
+    manifest = /** @type {SetupStudy} */ (o.value);
+    return null;
+  };
+  // one the site ships is whole without its root, so what its opening reads starts beside the question whether it may be opened
+  if (found.shipped) await opens();
   storeRoles = null;
   // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
-  if (!read && remote.study(manifest).root) storeUser.neededAtStart();
+  if (asks && found.root) storeUser.neededAtStart();
   // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
   // study; the reads below take them only where the root's listing and the settings file name the same
   // (req/shell/study/remembered-reads)
-  const known = !!place.root() && user.signedIn() && !!user.token() && !offlineNow();
+  const known = !!manifest && !!place.root() && user.signedIn() && !!user.token() && !offlineNow();
   if (known) {
     work.during(readKept({ signIn: user, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
-  const refused = selector.refusal(manifest);
-  if (known && keepsFiles(user, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
-  const no = await refused;
-  if (no) {
+  const refusal = selector.refusal(found);
+  if (known && keepsFiles(user, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refusal.then((no) => !no)), "the study's open read ahead");
+  const no = await refusal ?? (found.shipped ? null : await opens());
+  if (no || !manifest) {
     const atSignIn = user.signedIn();
     manifest = null;
-    history.replaceState(null, "", addressOf(DEFAULT_STUDY));
-    await mountNow(DEFAULT_STUDY);
-    return notice(no, { signOut: atSignIn });
+    if (stranger && mayLater) {
+      // signed in while it was asked
+      if (refused.signedIn(stranger)) return mountNow(found, { asks: false });
+      refused.keep(stranger, addressOf(DEFAULT_STUDY));
+    } else history.replaceState(null, "", addressOf(DEFAULT_STUDY));
+    await mountNow(await find(DEFAULT_STUDY));
+    return notice(no ?? "", { signOut: atSignIn });
   }
   data.mount(manifest);
-  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); data.stageChanged();
-  selector.draw();
-  document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]);
+  if (recoded) { manifest = null; return mountNow(found, { asks: false }); }
+  data.stageChanged();
+  selector.opened();
+  document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), manifest.code, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   showArticle($, manifest);
-  log.add("study.open", manifest.id);
-  /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
+  log.add("study.open", manifest.code);
+  /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? `../studies/${manifest.code}/${manifest.icon}` : new URL("../icon.svg", import.meta.url).href;
   showStage($, manifest);
   showAccess();
 }
@@ -485,7 +534,7 @@ attach(setupResults({ $, reader, place, saveFile, calls }));
 attach({ stageChanged() { sharing.recheck(); } });
 
 // the study's papers (req/setup/literature), listed when their section is first seen
-const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.id ?? null,
+const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.code ?? null,
   summariesAt: new URL("../literature.json", import.meta.url), linkOf: (id) => remote.sharing.link("file", id) });
 
 // the settings page's sections, by their data-panel, each drawn by its part
@@ -503,6 +552,7 @@ async function settingsMoved() {
   if (!m) return;
   const now = await readStage({ fresh: true });
   if (manifest !== m) return;
+  if (recoded) return swap(true);
   const { study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards } = panels;
   for (const p of [study, view_defaults, tagging, article, looks_view, looks_view2d, looks_edit, looks_areas, looks_cards]) p.mount(m);
   document.title = `Study Setup · ${m.title}`; $("#title").textContent = m.title;
@@ -592,6 +642,7 @@ $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsEle
 // for the page's tests, which drive it from outside
 window.$ = $; window.shellForTests = { work, calls };
 
+refused.back();
 selector.load();
 // with no study in the address, the switcher's list is open and nothing more (req/setup/page)
 function chooseStudy() { $("#title").textContent = "Select Study"; /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }

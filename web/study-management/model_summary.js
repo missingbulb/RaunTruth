@@ -72,14 +72,14 @@ export function capped(drawing) {
 // the study's own module for its ground truth, where it names one, loaded once per study: its load(doc), and its summary, final and
 // progress of the model where it has them
 /**
- * @param {Pick<SetupStudy, "id" | "groundTruth"> | null | undefined} manifest
+ * @param {Pick<SetupStudy, "code" | "groundTruth"> | null | undefined} manifest
  * @returns {Promise<StudyRead | null>}
  */
 export async function studyReading(manifest) {
   const actions = manifest?.groundTruth?.actions;
   if (!actions) return null;
   try {
-    const module = await import(new URL(`../studies/${manifest.id}/${actions}`, location.href).href);
+    const module = await import(new URL(`../studies/${manifest.code}/${actions}`, location.href).href);
     if (typeof module.load !== "function") return null;
     /** @type {(name: string, model: unknown) => unknown} */
     const of = (name, model) => (typeof module[name] === "function" ? module[name](model) : undefined);

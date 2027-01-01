@@ -263,6 +263,6 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     redraw: () => { controls(); draw(); },
     // a stored key that is a summary mask: the study it is kept for and the image's name, else null
     /** @param {string} k */
-    keyOf(k) { const m = /^([a-z0-9-]+)-mask-v1:(.*)$/.exec(k); return m && { study: m[1], image: m[2] }; },
+    keyOf(k) { const m = /^(.+?)-mask-v1:(.*)$/.exec(k); return m && { study: m[1], image: m[2] }; },
   };
 }

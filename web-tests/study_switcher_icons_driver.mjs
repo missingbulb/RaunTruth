@@ -15,7 +15,7 @@ try {
   // Drive slower than the user: every answer waits until the switcher is open
   const slow = held();
   w.driveHolds(() => slow.hold());
-  const page = await w.device().signedInAs(ada).opens("teststudy", { until: "none" });
+  const page = await w.device().signedInAs(ada).listsStudies("teststudy", ...w.studiesOnDrive()).opens("teststudy", { until: "none" });
   await slow.asked;
   await page.waitForFunction(() => document.querySelector(".net-call.on")?.dataset.server === "drive");
   // from here on, each row of the switcher and each icon in it as the page drew it, and every row taken away; each frame,
@@ -25,12 +25,12 @@ try {
     new MutationObserver((records) => {
       for (const r of records) for (const n of r.removedNodes) {
         if (n.nodeType !== 1) continue;
-        if (r.target.id === "study-list" && n.localName === "a") seen.gone.push(n.dataset.id);
+        if (r.target.id === "study-list") seen.gone.push(n.querySelector("a")?.dataset.id);
         for (const img of n.matches("img.study-icon") ? [n] : n.querySelectorAll("img.study-icon")) seen.iconsGone.push(img.src);
       }
     }).observe(document.querySelector("#study-list"), { childList: true, subtree: true });
     const frame = () => {
-      for (const a of document.querySelectorAll("#study-list > a")) {
+      for (const a of document.querySelectorAll("#study-list a")) {
         const own = !!a.querySelector("img.study-icon:not([hidden])");
         if (own) seen.shown.add(a.dataset.id); else if (seen.shown.has(a.dataset.id)) seen.back.add(a.dataset.id);
       }
@@ -43,11 +43,11 @@ try {
   w.driveHolds(() => Promise.resolve());
   slow.release();
   await idle(page);
-  await page.waitForFunction(() => document.querySelectorAll("#study-list > a").length > 0 && [...document.querySelectorAll("#study-list > a")].every((a) => a.querySelector("img.study-icon:not([hidden])")));
+  await page.waitForFunction(() => document.querySelectorAll("#study-list a").length > 0 && [...document.querySelectorAll("#study-list a")].every((a) => a.querySelector("img.study-icon:not([hidden])")));
   // a frame more, so the last one is sampled
   await frames(page);
   const seen = await look(page, () => ({ ...window.switcher, back: [...window.switcher.back], shown: [...window.switcher.shown],
-    listed: [...document.querySelectorAll("#study-list > a")].map((a) => a.dataset.id) }));
+    listed: [...document.querySelectorAll("#study-list a")].map((a) => a.dataset.id) }));
   check(seen.listed.length > 1 && seen.shown.length === seen.listed.length, "once Drive answers, the switcher lists the studies, each with its own icon", seen);
   const kept = seen.gone.filter((id) => seen.listed.includes(id));
   check(!kept.length, "as Drive answers, no row of a study still listed is taken away and drawn again", kept);

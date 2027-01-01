@@ -8,6 +8,7 @@
   ]
  },
  "study": "teststudy",
+ "lists": 2,
  "stage": "Develop",
  "user": {
   "email": "member@acme.example",

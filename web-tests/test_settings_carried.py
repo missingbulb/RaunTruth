@@ -1,5 +1,6 @@
 """req/shell/account/settings-carried: a person's settings carried between their computers and the clouds of their accounts, in
-every order of signing in there is, wrong answers undone, under Node with no page (settings_carried_cases.mjs)."""
+every order of signing in there is, wrong answers undone, under Node with no page (settings_carried_cases.mjs); and
+req/shell/study/own-list: their list of studies carried with them, its copies merged."""
 import os
 
 import pytest
@@ -11,6 +12,10 @@ CASES = os.path.join(HERE, 'settings_carried_cases.mjs')
 
 def test_settings_carried_in_every_order():
     run_driver(CASES)
+
+
+def test_the_list_of_studies_carried_and_merged_in_every_order():
+    run_driver(CASES, 'the list of studies')
 
 
 @pytest.mark.unsupported(issue=1884, why='accounts joined, and a different one of them used on each computer')

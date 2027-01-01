@@ -150,7 +150,7 @@ web-tests/test_model_lock_page.py: playwright-other, 3 devices, 2 page loads
 web-tests/test_model_to_lock_saga.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_module_preloads.py: process
 web-tests/test_motion_pace.py: node-unit
-web-tests/test_offline_page.py: playwright-other, 2 devices, 7 page loads
+web-tests/test_offline_page.py: playwright-other, 2 devices, 10 page loads
 web-tests/test_offline_progress_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_old_worker_page.py: playwright-other, 1 devices, 4 page loads
 web-tests/test_onedrive_setup_saga.py: playwright-aaa, 2 devices, 2 page loads
@@ -158,7 +158,7 @@ web-tests/test_onedrive_store.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_onedrive_study_saga.py: playwright-aaa, 4 devices, 4 page loads
 web-tests/test_opening_read.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_other_engines.py: process
-web-tests/test_page_loads_page.py: playwright-other, 2 devices, 2 page loads
+web-tests/test_page_loads_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_page_sheets.py: repo-scan
 web-tests/test_page_state_js.py: node-unit
 web-tests/test_page_templates.py: python-unit
@@ -171,6 +171,7 @@ web-tests/test_published_site.py: process
 web-tests/test_python_files.py: node-unit
 web-tests/test_real_world_clock.py: node-unit
 web-tests/test_redrawn_page.py: playwright-other, 1 devices, 1 page loads
+web-tests/test_refused_address_page.py: playwright-other, 3 devices, 4 page loads
 web-tests/test_reload_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_render_cost.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_requirement_tags.py: process
@@ -180,7 +181,7 @@ web-tests/test_saves_crossing.py: node-unit
 web-tests/test_saves_meeting.py: node-unit
 web-tests/test_settings_apart_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_settings_carried.py: node-unit
-web-tests/test_settings_noted_page.py: playwright-aaa, 1 devices, 2 page loads
+web-tests/test_settings_noted_page.py: playwright-aaa, 2 devices, 3 page loads
 web-tests/test_settings_question.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_settings_sync_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_settings_two_devices_page.py: playwright-aaa, 1 devices, 2 page loads
@@ -208,25 +209,31 @@ web-tests/test_stage_table_page.py: playwright-aaa, 2 devices, 2 page loads
 web-tests/test_stand_in_error_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_status_bar_page.py: playwright-other, 9 devices, 9 page loads
 web-tests/test_status_words.py: repo-scan
-web-tests/test_storage_page.py: playwright-other, 0 devices, 2 page loads
+web-tests/test_storage_page.py: playwright-other, 1 devices, 3 page loads
 web-tests/test_storage_read_cost.py: node-unit
 web-tests/test_storage_systems.py: repo-scan
 web-tests/test_store_census.py: process
 web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process
 web-tests/test_store_traffic.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_study_at_js.py: playwright-other, 0 devices, 0 page loads
+web-tests/test_study_at_root_page.py: playwright-other, 1 devices, 9 page loads
 web-tests/test_study_contract.py: process
+web-tests/test_study_directory_js.py: node-unit
 web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads
 web-tests/test_study_files_early_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_study_imports.py: node-pyodide
 web-tests/test_study_index_page.py: playwright-other, 7 devices, 7 page loads
+web-tests/test_study_key_js.py: node-unit
 web-tests/test_study_layout_page.py: process
+web-tests/test_study_list_js.py: node-unit
 web-tests/test_study_looks_figures.py: process
 web-tests/test_study_looks_page.py: playwright-aaa, 3 devices, 3 page loads
-web-tests/test_study_members_page.py: playwright-aaa, 13 devices, 13 page loads
+web-tests/test_study_members_page.py: playwright-other, 23 devices, 23 page loads
 web-tests/test_study_models.py: process
 web-tests/test_study_reads_order_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_remembered_reads_page.py: playwright-other, 9 devices, 3 page loads
+web-tests/test_study_removal_page.py: playwright-other, 3 devices, 7 page loads
 web-tests/test_study_request.py: python-unit
 web-tests/test_study_request_dropbox.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_study_request_page.py: playwright-other, 4 devices, 3 page loads
@@ -254,4 +261,4 @@ web-tests/test_wait_ledger.py: repo-scan
 web-tests/test_watched_page.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_watched_state_js.py: node-unit
 web-tests/test_welcome_page.py: playwright-other, 3 devices, 3 page loads
-web-tests/test_world_page.py: playwright-other, 12 devices, 13 page loads
+web-tests/test_world_page.py: playwright-other, 21 devices, 21 page loads

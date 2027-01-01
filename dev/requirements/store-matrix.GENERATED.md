@@ -194,6 +194,12 @@ Silent cases, each with the owner's decision:
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/setup_sources_driver.mjs |
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/setup_sources_driver.mjs |
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | denied |  | cannot arise |
+| `study-at.root` | `web/shell/study_at.js` | all (read) | id | missing | id x deleted, id x trashed, id x unshared | web-tests/test_study_at.mjs |
+| `study-at.root` | `web/shell/study_at.js` | all (read) | id | unknown | id x offline | web-tests/test_study_at.mjs |
+| `study-at.root` | `web/shell/study_at.js` | all (read) | id | denied |  | cannot arise |
+| `study-at.settings` | `web/shell/study_at.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/test_study_at.mjs |
+| `study-at.settings` | `web/shell/study_at.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/test_study_at.mjs |
+| `study-at.settings` | `web/shell/study_at.js` | file (read) | id | denied |  | cannot arise |
 | `study.addressImage` | `web/study/shell.js` | begin (read) | id | missing | id x deleted, id x unshared | web-tests/image_address_driver.mjs |
 | `study.addressImage` | `web/study/shell.js` | begin (read) | id | unknown | id x offline, id x throttled | web-tests/image_address_driver.mjs |
 | `study.addressImage` | `web/study/shell.js` | begin (read) | id | denied |  | cannot arise |

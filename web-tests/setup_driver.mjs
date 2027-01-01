@@ -16,7 +16,7 @@ await check(await look(page, () => !document.querySelector('[id^="data-"], #open
 // its switcher lists the Image Viewer, which Study Setup's list leaves out (below)
 await check(await look(page, () => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
 const item = await look(page, () => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href"), $("#open-setup").previousElementSibling.id]);
-await check(item[2] === "study-menu" && item[0] === "Manage this study" && item[1] === "setup?study=teststudy", "beside the study switcher stands Manage this study, pointing at the setup page of this study", item);
+await check(item[2] === "study-menu" && item[0] === "Manage this study" && item[1] === "/web/setup?study=teststudy", "beside the study switcher stands Manage this study, pointing at the setup page of this study", item);
 const here = page.url();
 const study = page, setup = await newTab(page, () => page.click("#open-setup"));
 await check(page.url() === here, "it opens in a new page, the study's own staying where it was", page.url());
@@ -116,7 +116,7 @@ await deviceOf(page).close();
 const was = w.driveCalls().length;
 // (the signed-in user's settings are not synced, and the page says so)
 await expecting(/settings not synced/, async () => {
-  page = await open(true, { setup: true, arranging: (d) => d.seemingOffline() });
+  page = await open(true, { setup: true, arranging: (d) => d.listsStudies("teststudy").seemingOffline() });
   await idle(page);
 });
 const off = await look(page, () => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
@@ -145,7 +145,7 @@ await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and
 // there comes in
 {
   const was = w.driveCalls().length;
-  page = await open(true, { at: `${origin}/web/setup` });
+  page = await open(true, { at: `${origin}/web/setup`, arranging: (d) => d.listsStudies(...w.studiesOnDrive()) });
   await idle(page);
   const bare = await look(page, () => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent,
     note: $("#setup-note").hidden ? null : $("#setup-note").textContent, folders: $("#data-col").hidden, address: location.pathname + location.search }));
@@ -161,7 +161,7 @@ await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and
   await check(chosen.address === `?study=${pick}` && !chosen.menu && chosen.title && chosen.title !== "Select Study", "a study chosen there comes in, at its own address", chosen);
   await deviceOf(page).close();
   // signed out, no study is one to manage: the list holds none, and says to sign in; a search finding nothing says that instead
-  page = await open(false, { at: `${origin}/web/setup` });
+  page = await open(false, { at: `${origin}/web/setup`, arranging: (d) => d.listsStudies(...w.studiesOnDrive()) });
   await idle(page);
   const out = await look(page, () => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent }));
   await check(out.menu && !out.rows.length && out.title === "Select Study", "signed out, Study Setup's list holds no study", out);

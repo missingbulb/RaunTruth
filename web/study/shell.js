@@ -25,7 +25,6 @@ import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
-import { complete } from "../storage/study_layout.js";
 import { popup, menusIn } from "../base/placement.js";
 import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image/image_menus.js";
@@ -45,6 +44,10 @@ import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
+import { studyFinder } from "../shell/study_at.js";
+import { notOpened } from "../shell/study_refused.js";
+import { refusedAddress } from "../shell/refused_address.js";
+import { studyAt, addressOf as addressAt, setupAddressOf } from "../shell/study_key.js";
 import { STAGES, stageAllows as allows } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
@@ -58,7 +61,7 @@ import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
-import { problemReport } from "../shell/problem_report.js";
+import { problemReport, studyLine } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
@@ -107,8 +110,9 @@ import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { CallEnd } from "../shell/network_calls.js" */
 /** @import { StoreError, StoreSource, StoreFile } from "../storage/store_contract.js" */
 /** @import { StudyIndex } from "../storage/study_root.js" */
+/** @import { FoundStudy } from "../shell/study_at.js" */
 /**
- * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
+ * @import { StudyShell, PartShell, StudyManifest, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
  *   ShellState as ShellFields, KeptFile, ImageSource, OpenedMeta, ResultMessage, OpenedMessage, WorkerAnswer, StudyTable, StudyViewer,
  *   ViewPatch, ShellView, Frozen, Watched, GtAction, StudyPhase } from "./study_contract.js"
  * @import { BridgeMessage, ServiceReply } from "./bridge.js"
@@ -169,7 +173,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  * What the site keeps on this device, an entry of the Storage tab
  * @typedef {{ kind: string, name: string, what?: string, size: number, del?: (() => unknown) | null, held?: boolean, ask?: boolean }} StoredEntry
  */
-/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, folders?: boolean, kind?: "site" | "study" }} StoredSection */
+/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, root?: string | null, files?: import("./offline.js").StudyFiles | null }} StoredSection */
 /**
  * A button whose action takes a while
  * @typedef {HTMLButtonElement & { onclick: (((e: MouseEvent) => unknown) & { slow?: boolean }) | null }} SlowButton
@@ -188,8 +192,11 @@ const READY = "Ready. Load an image.";
 let batch = null;
 /** @type {StudyManifest | null} */
 let manifest = null;
+// the study found at the address, until it comes in: of one the site does not ship, no more than its root is known before it may be opened
+/** @type {FoundStudy | null} */
+let coming = null;
 // the store of the study on show, whichever system it is in
-const remote = studyStore(systems, () => manifest);
+const remote = studyStore(systems, () => manifest ?? coming);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const { of: SYSTEM_CODES, codes } = storeCodes(systems.all);
 const log = actionLog({ codes, page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
@@ -234,7 +241,7 @@ const signIn = account({
   waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
-  applied: () => reapply(),
+  applied: () => { reapply(); selector.relisted(); },
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
@@ -242,6 +249,7 @@ const signIn = account({
     if (storeUser.turned() && manifest && place.root()) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     if (manifest) placeLoad();
     await readAccess();
+    requests.closed(opensRefused);
     // a tip for the signed-out, or for those signed in, follows who is
     idle.redraw();
   }),
@@ -249,7 +257,7 @@ const signIn = account({
 let lastWho = signIn.whose();
 // what the store lets the person do in the study on show, and which studies they may open, read again as who they are changed
 async function readAccess() {
-  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); if (recoded) comesAgain(); }
   showAccess(); selector.readMembers().then(selector.draw);
 }
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
@@ -498,7 +506,15 @@ const stageAllows = (/** @type {import("../shell/stages.js").Action} */ action) 
 // whether opening the study reads its root: the roles do for a sign-in that holds a token, the stage for a visitor not signed in
 const readsRoot = () => !!manifest && !!place.root() && !storeUser.lacking() && (user.signedIn() ? !!user.token()
   : manifest.stage != null && remote.ready && !document.documentElement.classList.contains("offline"));
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn: user, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
+// whether the settings file of the study on show names other code than it came in with (req/shell/study/code-entry): it is to come in
+// again, on that code
+let recoded = false;
+/** @param {string} id @param {unknown} doc */
+function settingsRead(id, doc) {
+  selector.settingsRead(id, doc);
+  if (manifest?.id === id && studiesAt.moved(manifest, doc)) recoded = true;
+}
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn: user, place, fresh, onSettings: settingsRead,
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
 /** @param {import("../shell/stages.js").Stage | null} stage */
@@ -566,7 +582,7 @@ function showAccess() {
   // is renewed: a click may open one window
   const link = $("#open-setup");
   link.hidden = !(mayManage() && !storeRoles.stale);
-  link.setAttribute("href", `setup?study=${encodeURIComponent(manifest.id)}`);
+  link.setAttribute("href", setupAddressOf(HOME, manifest.id));
   $("#gt-submit").hidden = !maySave();
   imageData?.draw();
   truth.draw();
@@ -751,12 +767,12 @@ async function keepPythonNow() {
   }
 }
 const notHere = () => { st.notHere = true; status(SHORT[NOT_HERE], false, { full: NOT_HERE }); };
-// Python's thread, on the study the address names, in place of any before it
+// Python's thread, on the study on show, in place of any before it
 function pythonWorker() {
   st.worker?.terminate();
   for (const asked of pyCalls.splice(0)) asked.end();
   st.heap = null; // Python's memory, unknown until it says (Python not started holds none)
-  st.worker = new Worker("worker.js?study=" + encodeURIComponent(studyOf(location)), { type: "module" });
+  st.worker = new Worker("worker.js?study=" + encodeURIComponent(/** @type {StudyManifest} */ (manifest).code), { type: "module" });
   st.worker.onmessage = (e) => onWorker(e.data);
   st.worker.onerror = (e) => { log.error({ name: "WorkerError", message: e.message || "Python stopped.", stack: e.filename ? `at ${e.filename}:${e.lineno}:${e.colno}` : "" }, { src: "worker" }); onWorker({ type: "error", text: e.message || "Python stopped.", logged: true }); };
   st.worker.onmessageerror = () => log.error({ name: "MessageError", message: "a message from Python could not be read" }, { src: "worker" });
@@ -869,7 +885,7 @@ function onWorker(m) {
   if (m.busy) cpu.py = m.busy;
   if (m.net != null) net.worker = m.net;
   // a late answer for a study that has left, or a word from one still coming in
-  if (m.study && m.study !== manifest?.id) { statusBar(); return ended(m); }
+  if (m.study && m.study !== manifest?.code) { statusBar(); return ended(m); }
   // the page opens images itself (req/shell/image/open): Python only holds the file
   if (m.type === "opened") return statusBar();
   if (m.type === "log-error") return log.error(null, { src: "worker", s: "st", described: m.error });
@@ -1130,27 +1146,35 @@ const OWN_SETTINGS = {
   [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
-// What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
-// apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
-// absent for what cannot go alone. Kinds in a section's order:
-const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
+// What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study of the person's list and per
+// other one something is kept of, then what they share, each thing in one section alone; settings apart, which Settings keeps
+// (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del absent for
+// what cannot go alone. Kinds in a section's order:
+const KINDS = ["site", "python", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
 // which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
 /** @type {(s: import("./offline.js").StudyFiles | undefined) => "site" | "study"} */
-const markOf = (s) => (s && !s.manifest.python && !s.manifest.offline?.length ? "site" : "study");
+const markOf = (s) => (s && !s.manifest.root && !s.python.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (/** @type {string} */ url) => decodeURIComponent(/** @type {string} */ (url.split("/").pop())).split("-")[0].replace(/_/g, "-");
-// [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
+// [{id, title, about, mark, entries, study, root, files}], what the settings take apart from them, and the rest
 /** @returns {Promise<{ sections: StoredSection[], settings: number, overhead: number }>} */
 async function inventory() {
   const drop = (/** @type {string[]} */ ...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
-  const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return /** @type {import("./offline.js").StudyFiles[]} */ ([]); });
-  const live = await offlineCopy.available().catch(() => /** @type {Set<string>} */ (new Set()));
-  const sections = studies.map((s) => /** @type {StoredSection} */ ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
+  const ships = await offlineCopy.shipped().catch((e) => { console.warn("the studies could not be read:", e); return /** @type {import("./offline.js").StudyFiles[]} */ ([]); });
+  /** @type {Map<string, StoredSection>} */
+  const sections = new Map();
   /** @type {StoredSection} */
   const shared = { id: "shared", title: "Shared", about: SHARED_ABOUT, entries: [] };
+  // the section of a study, made as something of it is met; null for what names none
+  const ofStudy = (/** @type {string | null | undefined} */ key) => {
+    const s = !key || sections.has(key) ? null : offlineCopy.named(key, ships);
+    if (s) sections.set(s.id, { id: "study:" + s.id, study: s.id, title: s.title, root: s.root, files: s.files, entries: [] });
+    return (key && sections.get(key)) || null;
+  };
+  for (const key of offlineCopy.ownList()) if (offlineCopy.named(key, ships)?.root) ofStudy(key);
   // a study's own, else the study on show's: kept before images were told apart by study
-  const sectionOf = (/** @type {string | null | undefined} */ id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
+  const sectionOf = (/** @type {string | null | undefined} */ id) => ofStudy(id) ?? ofStudy(manifest?.id) ?? shared;
   // each section's thumbnails and its folders' previews, one record
   /** @typedef {{ pics: number, previews: number, size: number, dels: (() => unknown)[] }} Thumbs */
   const /** @type {Map<StoredSection, Thumbs>} */ thumbsOf = new Map(), /** @type {(x: StoredSection, size: number, del: () => unknown, preview?: boolean) => void} */ thumb = (x, size, del, preview) => {
@@ -1173,7 +1197,7 @@ async function inventory() {
   /** @type {Map<string, { name: string, whats: Set<string>, keys: string[], size: number, dels?: (() => unknown)[] }>} */
   const selections = new Map();
   for (const k of keys) {
-    if (OWN_SETTINGS[k]) { settings += bytesOf(k); continue; }
+    if (OWN_SETTINGS[k] || FOLLOWS.includes(k)) { settings += bytesOf(k); continue; }
     const masked = summaryMasks.keyOf(k);
     if (masked) {
       if (masked.study === manifest?.id) {
@@ -1203,13 +1227,11 @@ async function inventory() {
   for (const im of selections.values()) sectionOf(manifest?.id).entries.push({ kind: "selections", name: im.name, what: "Your selections: " + [...im.whats].join(", "), size: im.size,
     del: () => { drop(...im.keys); return Promise.all((im.dels || []).map((f) => f())); }, held: true, ask: true });
 
-  // the packages: whose they are; Python itself, the lock naming its packages and the build's vendored list, shared
-  /** @type {Map<string, import("./offline.js").StudyFiles[]>} */
-  const users = new Map();
-  for (const s of studies) for (const u of s.python) users.set(u, [...(users.get(u) || []), s]);
+  // Python itself, the lock naming its packages and the build's vendored list, shared; the packages, by address
+  const /** @type {{ url: string, size: number, del: () => unknown }[]} */ packages = [];
   const itself = new Set(offlineCopy.core), python = { size: 0, dels: /** @type {(() => unknown)[]} */ ([]) };
 
-  const /** @type {{ [study: string]: number }} */ code = {}, site = { size: 0, files: 0, del: /** @type {(() => Promise<boolean>) | null} */ (null) };
+  const site = { size: 0, files: 0, del: /** @type {(() => Promise<boolean>) | null} */ (null) };
 
   for (const { name: c, cache } of stores) {
     for (const req of await cache.keys()) {
@@ -1218,9 +1240,8 @@ async function inventory() {
       if (!res) continue;
       const u = new URL(req.url), size = await keptSize(res), del = () => cache.delete(req);
       if (c === offlineCopy.siteCache()) {
-        const id = u.pathname.match(/\/studies\/([\w-]+)\//)?.[1];
-        if (id && sections.some((x) => x.study === id)) code[id] = (code[id] || 0) + size;
-        else { site.size += size; site.files++; }
+        // every study's pages and code among them, kept whoever opens it
+        site.size += size; site.files++;
         site.del = () => caches.delete(c);
         continue;
       }
@@ -1239,22 +1260,29 @@ async function inventory() {
         continue;
       }
       if (itself.has(req.url) || u.pathname.endsWith("/vendor/wheels.json")) { python.size += size; python.dels.push(del); continue; }
-      const who = users.get(req.url) || [];
-      const entry = { kind: "python", name: packageOf(req.url), size, del };
-      if (who.length === 1) sectionOf(who[0].id).entries.push({ ...entry, what: "Python package" });
-      else if (who.length) shared.entries.push({ ...entry, what: "Python package, used by " + who.map((x) => x.title).join(", ") });
-      else { unused.size += size; unused.dels.push(del); }
+      packages.push({ url: req.url, size, del });
     }
   }
-  for (const x of sections) if (code[/** @type {string} */ (x.study)]) x.entries.push({ kind: "code", name: "Its pages and code", what: "Part of the site's copy, kept whole with it", size: code[/** @type {string} */ (x.study)] });
+  // A package is a study's own where no other study here uses it, a second root of its code among them, and that is known of each: one
+  // whose code this device does not know may use it too.
+  const here = [...sections.values()], known = here.every((x) => x.files || !x.root);
+  for (const { url, size, del } of packages) {
+    const uses = (/** @type {import("./offline.js").StudyFiles} */ s) => s.python.includes(url), by = here.filter((x) => x.files && uses(x.files));
+    const entry = { kind: "python", name: packageOf(url), size, del }, who = by.length ? by : ships.filter(uses);
+    if (known && by.length === 1) by[0].entries.push({ ...entry, what: "Python package" });
+    else if (who.length) shared.entries.push({ ...entry, what: "Python package, used by " + who.map((x) => x.title).join(", ") });
+    else { unused.size += size; unused.dels.push(del); }
+  }
   for (const [x, t] of thumbsOf) {
     const what = [t.pics && `${t.pics} ${t.pics === 1 ? "image" : "images"}`, t.previews && `${t.previews} ${t.previews === 1 ? "folder's" : "folders'"} previews`].filter(Boolean).join(", ");
     x.entries.push({ kind: "thumb", name: "Thumbnails", what: `Small pictures for the ${remote.label} dialog: ${what}`, size: t.size, del: () => Promise.all(t.dels.map((d) => d())) });
   }
   if (unused.dels.length) shared.entries.push({ kind: "other", name: "Older code", what: `${unused.dels.length} files no study uses now`, size: unused.size, del: () => Promise.all(unused.dels.map((d) => d())) });
   if (python.dels.length) shared.entries.push({ kind: "python", name: "Python itself", what: "Every study runs on it", size: python.size, del: () => Promise.all(python.dels.map((d) => d())) });
-  if (site.files) shared.entries.push({ kind: "site", name: "The site itself", what: `${site.files} files, so it opens offline; deleting it deletes every study's pages too`, size: site.size + Object.values(code).reduce((a, b) => a + b, 0), del: site.del, held: true });
-  const all = [...sections, shared];
+  if (site.files) shared.entries.push({ kind: "site", name: "The site itself", what: `${site.files} files, so it opens offline; deleting it deletes every study's pages too`, size: site.size, del: site.del, held: true });
+  const live = await offlineCopy.available(here.flatMap((x) => x.files ?? [])).catch(() => /** @type {Set<string>} */ (new Set()));
+  for (const x of here) x.mark = live.has(/** @type {string} */ (x.study));
+  const all = [...here.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase())), shared];
   for (const x of all) x.entries.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.name.localeCompare(b.name));
   return { sections: all, settings, overhead };
 }
@@ -1282,21 +1310,21 @@ async function listStorage(fresh) {
   const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
   const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
-  const moreToKeep = ordered.some((x) => x.study && x.mark && x.folders);
+  const moreToKeep = ordered.some((x) => x.mark && x.root);
   redraw(list, ...ordered.map((x) => {
     const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
     box.classList.toggle("empty", !items.length);
-    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    const needs = x.root ? "its Python and at least one of its images" : "its Python", marked = markOf(x.files ?? undefined);
+    const about = x.about || (!x.files?.python.length ? (x.mark && marked === "site" ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.root ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
     const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
     setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
     const row = /** @type {HTMLElement} */ (box.firstChild), slot = () => { const s = document.createElement("span"); s.className = "slot"; row.append(s); return s; };
     // the row's right-hand columns, each kept where it is empty: more to keep, offline or not, and clearing
     const more = moreToKeep ? slot() : null, offline = slot(), bin = slot();
-    if (x.mark) markOffline(offline, x.kind || "study", true);
-    // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
-    if (x.study && (!x.mark || x.folders)) {
+    if (x.mark) markOffline(offline, marked, true);
+    // a study not available offline offers to make it so, where its code is known; one with a remote folder, to keep more of its images
+    if (x.files && (!x.mark || x.root)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
       make.dataset.log = "make-offline";
       setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
@@ -1357,7 +1385,7 @@ const TIP_WORDS = { "recent-files": "recent files", "sign-in": "signing in", "re
 function tipTitle(id) {
   const m = /^tip-(?:([\w-]+)-)?(\d+)$/.exec(id);
   if (!m) return null;
-  const list = m[1] ? (m[1] === manifest?.id ? manifest.tips ?? [] : []) : pageTips();
+  const list = m[1] ? (m[1] === manifest?.code ? manifest.tips ?? [] : []) : pageTips();
   return list.find((t) => t.n === Number(m[2]))?.title ?? null;
 }
 // whose settings these may be too: those joined to the account signed in with, and the others kept here
@@ -1504,7 +1532,7 @@ function pageNow() {
   const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => systems.ofSource(s)?.label ?? "this computer";
   return [
     ["Site version", VERSION],
-    ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
+    ["Study", studyLine(manifest, systems)],
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
@@ -1699,26 +1727,30 @@ header({ $, signIn });
 // ---------- the version (site_version.js) ----------
 // asked before the version seen is noted: a device that has seen none is on its first visit
 const newcomer = readJSON(SEEN_VERSION, null) === null;
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "", store: () => remote.label, stores: () => systems.names("label") }) });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.code ?? "", store: () => remote.label, stores: () => systems.names("label") }) });
 
 const inView = pauseOffscreen();
 
 // ---------- the study ----------
-// The page's own folder: a study's address is its id there, the default study's the folder itself. An
-// address from before paths, ?study=<id>, names the same study.
+// The page's own folder, which is the default study's address (req/shell/study/key-and-address)
 const HOME = new URL("../", import.meta.url).pathname;
-/** @param {Location} loc */
-function studyOf(loc) {
-  const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
-  return (rest && rest !== "index" ? rest : new URLSearchParams(loc.search).get("study")) || DEFAULT_STUDY;
-}
-const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
-// where a study is switched to
-const addressOf = studyAddress;
+const studyOf = (/** @type {Location} */ loc) => studyAt(loc, HOME) ?? DEFAULT_STUDY;
+const addressOf = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : addressAt(HOME, id));
 
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
   showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf });
 const requests = studyRequest({ $, systems, signIn });
+const refused = refusedAddress({ systems, signIn });
+const studiesAt = studyFinder({ systems, listed: () => selector.shipped(), signIn, calls });
+// the study an address gives, the address naming it by its key from here on
+/** @param {string} given @returns {Promise<FoundStudy>} */
+async function find(given) {
+  const found = await studiesAt.find(given);
+  if (found.kind === "none") throw new Error(`no study "${given}"`);
+  if (found.kind !== "ok") throw found.error;
+  if (found.value.id !== given) history.replaceState(null, "", addressOf(found.value.id) + location.hash);
+  return found.value;
+}
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
@@ -1748,33 +1780,47 @@ addEventListener(CONNECTION, (e) => {
   st.failed = false; status("Loading Python in the background…"); pythonLoads(true);
   pythonWorker();
 });
-function swap() {
+// again: the study on show too, come in anew
+function swap(again = false) {
   swapping = swapping.then(async () => {
-    const id = studyOf(location), was = manifest?.id;
-    if (id === was) return;
-    // a study whose file cannot be read does not come in, and the one on show stays, at its own address
-    /** @type {Response | undefined} */
-    let read;
+    const given = studyOf(location), was = manifest?.id;
+    if (given === was && !again) return;
+    // a study that cannot be found does not come in, and the one on show stays, at its own address
+    /** @type {string | FoundStudy} */
+    let next = given;
     if (was) {
-      try { if (!/^[\w-]+$/.test(id) || !(read = await calls.during("site", "the study", () => fetch(`../studies/${id}/study.json`))).ok) throw new Error(`no study "${id}"`); } catch (e) {
+      try { next = await work.during(find(given), "the study found"); } catch (e) {
         history.replaceState(null, "", addressOf(was) + location.hash);
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
+      if (next.id === was && !again) return;
       // a page serves the studies of one storage system: one of another comes in on a page of its own (req/shell/drive/systems)
-      if (!remote.opens(await work.during(read.clone().json().catch(() => null), "the study's own description read"))) return location.reload();
+      if (!remote.opens(next)) return location.reload();
     }
     annotating = false; route = null; resume = null; editBase = null;
     dropImage();
     leaveStudy();
     try {
-      await mountStudy(id, read);
+      await mountStudy(next, { asks: !was });
     } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
     // Python, not started, starts on this study at its first Run; its files are kept meanwhile
     if (!st.worker) return keepPython();
     pythonLoads(true);
-    st.worker.postMessage({ type: "study", id: /** @type {StudyManifest} */ (manifest).id });
+    st.worker.postMessage({ type: "study", id: /** @type {StudyManifest} */ (manifest).code });
   });
+}
+
+// the study on show come in again, on the code its settings file now names, its image opened again
+function comesAgain() {
+  swap(true);
+  work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+}
+
+// an address refused before, its study let in once the page has settled and its store knows who asks
+let arrived = Promise.resolve();
+function opensRefused() {
+  work.during(arrived.then(() => (refused.back() ? comesAgain() : undefined)), "an address refused before opened").catch((e) => console.warn("the address refused before was not opened:", e));
 }
 
 // the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
@@ -1783,29 +1829,35 @@ let lifetime = new AbortController(), /** @type {ChildNode[]} */ mounted = [], /
 // its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
-// read: its study.json's answer, where the caller has it already; address: whether the address's image is opened once it is in
+// next: the study, or what an address gives for one; asks: whether the sign-in its store needs is asked for; address: whether the
+// address's image is opened once it is in
+/** @typedef {{ asks?: boolean, address?: boolean }} Mounting */
+/** @param {string | FoundStudy} next @param {Mounting} [how] */
+const mountStudy = (next, how) => (studyIn = work.during((async () => mountNow(typeof next === "string" ? await find(next) : next, how))(), `study ${typeof next === "string" ? next : next.id} coming in`));
 /**
- * @param {string} id
- * @param {Response} [read]
- * @param {boolean} [address]
- */
-const mountStudy = (id, read, address = false) => (studyIn = work.during(mountNow(id, read, address), `study ${id} coming in`));
-/**
- * @param {string} id
- * @param {Response} [read]
- * @param {boolean} [address]
+ * @param {FoundStudy} found
+ * @param {Mounting} [how]
  * @returns {Promise<void>}
  */
-async function mountNow(id, read, address = false) {
-  if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
-  base = `../studies/${id}/`;
-  const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
-  if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
-  // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
-  /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+async function mountNow(found, { asks = true, address = false } = {}) {
+  coming = found; recoded = false;
+  // whether a sign-in may open it where it is refused: not where its root holds no study to run
+  const stranger = refused.unknownTo(found.root);
+  let mayLater = !!stranger;
+  // the study opened, or why it was not
+  const opens = async () => {
+    const o = await studiesAt.open(found);
+    if (o.kind !== "ok") { mayLater &&= o.kind !== "unrunnable"; return notOpened(o); }
+    manifest = /** @type {StudyManifest} */ (o.value);
+    base = `../studies/${manifest.code}/`;
+    // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
+    /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+    return null;
+  };
+  // one the site ships is whole without its root, so what its opening reads starts beside the question whether it may be opened
+  if (found.shipped) await opens();
   // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
-  if (!read && remote.study(manifest).root) storeUser.neededAtStart();
+  if (asks && found.root) storeUser.neededAtStart();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   // the reads below meet whatever it met themselves
@@ -1814,25 +1866,31 @@ async function mountNow(id, read, address = false) {
   // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
   if (readsRoot() && user.signedIn()) {
     const at = address ? imageAddress.parse(location.hash) : null;
-    work.during(readKept({ signIn: user, study: id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+    work.during(readKept({ signIn: user, study: found.id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
-  const no = await selector.refusal(manifest);
-  if (no) {
+  const no = await selector.refusal(found) ?? (found.shipped ? null : await opens());
+  if (no || !manifest) {
     const atSignIn = user.signedIn();
     manifest = null;
-    history.replaceState(null, "", addressOf(DEFAULT_STUDY));
-    await mountNow(DEFAULT_STUDY);
-    return notice(no, { signOut: atSignIn });
+    if (stranger && mayLater) {
+      // signed in while it was asked
+      if (refused.signedIn(stranger)) return mountNow(found, { asks: false, address });
+      refused.keep(stranger, addressOf(DEFAULT_STUDY));
+    } else history.replaceState(null, "", addressOf(DEFAULT_STUDY));
+    await mountNow(await find(DEFAULT_STUDY));
+    return notice(no ?? "", { signOut: atSignIn });
   }
   const own = studyFiles(manifest, base);
   const staged = readStage();
   if (address) work.during(staged.then(addressEarly, () => {}), "the address's image begun");
-  [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]); imageData?.draw();
-  selector.draw();
-  document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]);
+  if (recoded) { manifest = null; return mountNow(found, { asks: false, address }); }
+  imageData?.draw();
+  selector.opened();
+  document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), manifest.code, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   showArticle($, manifest);
-  log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
+  log.study(manifest.code, manifest.logCodes); log.add("study.open", manifest.code);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
   // files beside it: the page module's first, then each part's, in the parts' order
@@ -2161,7 +2219,7 @@ for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawView
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, readJSON, writeJSON,
-  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
+  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id), codeId: () => /** @type {string} */ (manifest?.code),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
@@ -2256,7 +2314,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, sizeText, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, sizeText, systems, signIn, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
   kept: work.counting("whether an image is kept looked up", async (/** @type {string} */ id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null))), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
@@ -2433,11 +2491,12 @@ function putBackAddress(sha) {
   const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.replaceState(null, "", hashAt(want));
 }
-// an old address, ?study=<id> or index.html, becomes the study's own
+// an address giving the study another way becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
+refused.back();
 selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
-const first = mountStudy(studyOf(location), undefined, true);
+const first = mountStudy(studyOf(location), { address: true });
 swapping = first.catch(() => {});
-first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));
+arrived = first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));

@@ -1,7 +1,7 @@
-// Drives req/shell/study/directory in headless Chromium against the Drive fake: the switcher lists the studies as the
-// release's studies.json names them, overlaid with a copy this device keeps of what each study's own settings file said
-// when the device last read it; the page reads those files, and only then, on a first visit or when something no longer
-// matches. Exits 1 on a failed check.
+// Drives req/shell/study/directory in headless Chromium against the Drive fake: the switcher shows the studies of this computer's
+// list (req/shell/study/own-list) as the release's studies.json names them, overlaid with a copy this device keeps of what each study's own settings file said
+// when the device last read it; the page reads those files, and only then, where the device has no copy of a listed study or when
+// something no longer matches. Exits 1 on a failed check.
 //   node web-tests/study_directory_driver.mjs
 import { testWorld, check, expecting, idle, orMissed, unsettled, held, look } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
@@ -42,8 +42,8 @@ try {
   const parts = (calls) => calls.map((c, k) => (c.kind === "batch" ? calls.slice(k + 1).filter((p, j, rest) => rest.slice(0, j).every((q) => q.batched) && p.batched) : null)).filter(Boolean);
   const asksWho = (part) => part.kind === "details" && part.fields === "id";
 
-  async function visit({ signedIn = true, keeps, study = A } = {}) {
-    const device = w.device();
+  async function visit({ signedIn = true, keeps, study = A, lists = Object.keys(SAYS) } = {}) {
+    const device = w.device().listsStudies(...lists);
     if (signedIn) device.signedInAs(ada);
     if (keeps) device.keeps({ [KEPT]: JSON.stringify(keeps) });
     const n = w.driveCalls().length;
@@ -56,7 +56,20 @@ try {
     await idle(page);
   };
 
-  // (a) a first visit, nothing kept: the page reads each study's root for its settings file, the root listings in the one batch
+  // (0) a first visit with nothing listed: the one settings file read is the opened study's, which the page reads itself, and the
+  // device keeps what it says; with that copy, a later visit to it reads no root for the list
+  {
+    const { page, calls, device } = await visit({ lists: [] });
+    await settled(page, [A]);
+    const copy = await kept(page);
+    check(!listings(calls).length && reads(calls, A).length === 1 && !reads(calls, B).length && !reads(calls, C).length,
+      "with nothing listed, a study opened for the first time has its own settings file read, once, and no other", [listings(calls).length, [A, B, C].map((id) => reads(calls, id).length)]);
+    check(copy[A]?.title === "Alpha renamed" && copy[A].signedIn && JSON.stringify(Object.keys(await names(page))) === JSON.stringify([A]),
+      "and the switcher lists that study alone, what its file says kept on the device", [copy, await names(page)]);
+    await device.close();
+  }
+
+  // (a) a device whose list came from elsewhere, nothing kept: the page reads each study's root for its settings file, the root listings in the one batch
   // request that asks who may read them, and each file; the switcher shows what they say, and the device keeps it
   let first;
   {
@@ -65,7 +78,7 @@ try {
     first = await kept(page);
     const shown = await names(page);
     check(shown[A]?.[0] === "Alpha renamed" && shown[A][1] === "Analyze" && shown[B]?.[0] === "Beta renamed" && shown[C]?.[0] === "Gamma renamed" && shown[C][1] === "Review",
-      "a first visit shows each study as its settings file names it, in the switcher", shown);
+      "a first visit with a list shows each study on it as its settings file names it, in the switcher", shown);
     check(first[A]?.title === "Alpha renamed" && first[A].stage === "Analyze" && first[A].description === "What it is."
       && first[B]?.title === "Beta renamed" && first[B].stage === "Develop" && first[C]?.stage === "Review",
       "and keeps their titles, stages and descriptions on the device", first);
@@ -150,14 +163,14 @@ try {
   // (i) while the store's wait after a throttle lasts, the settings files are not read, and who may open each study still is: the
   // switcher lists the account's studies and the study opens
   {
-    const device = w.device().signedInAs(ada).keeps({ "rauntruth-drive-throttled-until": JSON.stringify(new Date().getTime() + 10 * 60000) });
+    const device = w.device().listsStudies(...Object.keys(SAYS)).signedInAs(ada).keeps({ "rauntruth-drive-throttled-until": JSON.stringify(new Date().getTime() + 10 * 60000) });
     const n = w.driveCalls().length;
     const page = await device.opens(A, { until: "title" }).catch((e) => { check(false, "a study opens while the store's wait lasts, nothing kept", String(e?.message ?? e).split("\n")[0]); return null; });
     if (page) {
       await idle(page);
       const shown = await orMissed(page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: STEP }));
-      check(shown, "while the store's wait lasts, the switcher still lists the studies the account may open", await names(page));
-      check(!listings(since(n)).length && !(await kept(page)), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
+      check(shown, "while the store's wait lasts, the switcher still offers the studies the account may open", await names(page));
+      check(!listings(since(n)).length && ![B, C].some((id) => reads(since(n), id).length), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
     }
     await device.close();
   }
@@ -166,7 +179,7 @@ try {
   {
     const files = held();
     w.driveHolds((call) => (call.kind === "download" && [A, C].some((id) => fileOf(id) === call.id) ? files.hold() : null));
-    const device = w.device().signedInAs(ada), page = await device.opens(B, { until: "title" });
+    const device = w.device().listsStudies(...Object.keys(SAYS)).signedInAs(ada), page = await device.opens(B, { until: "title" });
     await files.asked;
     await page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3);
     await unsettled(page).click("#study-menu summary");
@@ -181,14 +194,15 @@ try {
     await device.close();
   }
 
-  // (f) signed out: the roots shared by link are read by the site's key, the study files Public listed to everyone, and the device keeps them
+  // (f) signed out: the listed studies' roots are read by the site's key, and the device keeps what they say; one it may not read keeps
+  // the list's name
   let out;
   {
     for (const id of [A, B]) roots[id].public().saysStudy({ stage: "Public" });
     const { page, calls, device } = await visit({ signedIn: false, study: B });
     await settled(page, Object.keys(SAYS).sort());
     const shown = await names(page), now = await kept(page);
-    check(shown[A]?.[0] === "Alpha renamed" && shown[B]?.[0] === "Beta renamed" && !shown[C], "signed out, the switcher lists the studies Public, named by their settings files", shown);
+    check(shown[A]?.[0] === "Alpha renamed" && shown[B]?.[0] === "Beta renamed" && shown[C]?.[0] === C, "signed out, the switcher shows the listed studies by their settings files, and one whose root is not shared by the list's name", shown);
     check(listings(calls).length === 3 && calls.filter((c) => c.batched || c.kind === "download").every((c) => c.key && !c.token),
       "which were read with the site's key and no token", calls.filter((c) => c.token).length);
     check(now?.[A]?.title === "Alpha renamed", "and kept on the device for the visitor who never signs in", now);
@@ -236,7 +250,7 @@ try {
     const listingHeld = async (change) => {
       const batch = held();
       w.driveHolds((c) => (c.kind === "batch" ? batch.hold() : null));
-      const device = w.device().signedInAs(ada), page = await device.opens(A, { until: "none" });
+      const device = w.device().listsStudies(...Object.keys(SAYS)).signedInAs(ada), page = await device.opens(A, { until: "none" });
       await batch.asked;
       w.driveHolds(null);
       return { page, device, read: async () => {
@@ -294,12 +308,12 @@ try {
     const OFFLINE_LOAD = /DISCONNECTED|not read|not asked|Google Drive/;
     const opened = async (page, what) => check(await look(page, (id) => !!document.querySelector("#title")?.textContent && location.pathname.endsWith(`/${id}`)
       && !document.querySelector("#notice:not([hidden])"), A), what, page.url());
-    const kin = w.device().signedInAs(ada).keepsStudyDirectory(), members = await listHeld(kin);
+    const kin = w.device().listsStudies(...Object.keys(SAYS)).signedInAs(ada).keepsStudyDirectory(), members = await listHeld(kin);
     await expecting(OFFLINE_LOAD, () => covering(members.page, "members.readable", "listing", "offline", async () => {
       await members.cut();
       await opened(members.page, "who may open which study unasked offline, the study opens");
     }).then(() => kin.close()));
-    const first = w.device().signedInAs(ada), listing = await listHeld(first);
+    const first = w.device().listsStudies(...Object.keys(SAYS)).signedInAs(ada), listing = await listHeld(first);
     await expecting(OFFLINE_LOAD, () => covering(listing.page, "menu.directory", "listing", "offline", async () => {
       await listing.cut();
       await opened(listing.page, "the roots' listing unasked offline, the study opens");

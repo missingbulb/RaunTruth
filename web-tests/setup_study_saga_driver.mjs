@@ -132,7 +132,7 @@ const chapter = async (said, run) => {
 let page, tab, before, n, limits;
 
 await chapter("the owner opens Study Setup", async () => {
-  page = await open(true, { setup: true, prepare: hear });
+  page = await open(true, { setup: true, prepare: hear, arranging: (d) => d.listsStudies(OTHER) });
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
   await idle(page);
   const layout = await look(page, () => {

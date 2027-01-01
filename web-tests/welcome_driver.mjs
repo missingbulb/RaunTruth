@@ -208,9 +208,9 @@ try {
   await h2.click("#theme");
   check(await look(h2, () => localStorage.getItem("rauntruth-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
 
-  // offline: the page sends Drive nothing, and says what it could not read
+  // offline: the page sends Drive nothing, and a new visitor, with no study on their list, is warned of nothing unread
   const loads = w.googleScriptLoads();
-  await expecting(NETWORK_GONE, async () => {
+  {
     const c = await device({ offline: true });
     check(await popup(c.page), "offline, the popup still comes");
     const off = await look(c.page, () => ({ held: document.querySelector("#welcome-google").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
@@ -226,7 +226,7 @@ try {
     await seemsOnline(c.page, false);
     await c.page.click("#welcome-anonymous");
     check(!(await popup(c.page)), "and offline, Continue anonymously works");
-  });
+  }
 
   // signed in, opened offline: no popup, still signed in, the changes waiting for Drive kept
   const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });

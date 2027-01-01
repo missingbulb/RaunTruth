@@ -137,7 +137,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
 
   /** @param {ModelFormat | null | "failed"} format */
   function drawGithub(format) {
-    const study = /** @type {SetupStudy} */ (manifest).id, name = format === "failed" ? `${githubLabel} did not answer` : format ? [format.title ?? DASH, format.version == null ? null : `version ${format.version}`].filter(Boolean).join(", ") : DASH;
+    const study = /** @type {SetupStudy} */ (manifest).code, name = format === "failed" ? `${githubLabel} did not answer` : format ? [format.title ?? DASH, format.version == null ? null : `version ${format.version}`].filter(Boolean).join(", ") : DASH;
     redraw(github, head(githubLabel, githubLink(study, "")), el_("ul", { className: "rows" },
       item("folder", "Study folder", `studies/${study}`), item("study", "Study file", "study.json"), ...(/** @type {SetupStudy} */ (manifest).python ? [item("algorithm", "Algorithm", "algorithm/")] : []),
       item("format", "Model format", name), item("scorer", "Scorer", "scorer.py"), item("ui", "UI controls", "web/")));
@@ -205,7 +205,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
     const waits = last ? [] : [waiting(store, remote.label, "store", "the study's folders"), ...(fresh ? [] : [waiting(github, githubLabel, "github", "the model format")])];
     const done = [
       readStore(fresh).finally(() => waits[0]?.done()).catch((e) => { if (mine === epoch) failed("Folders not read", e); }),
-      ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).id, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { waits[1]?.done(); if (mine === epoch) drawGithub(format); })]),
+      ...(fresh ? [] : [facts(/** @type {SetupStudy} */ (manifest).code, { calls }).then((f) => f.format, /** @returns {"failed"} */ () => "failed").then((format) => { waits[1]?.done(); if (mine === epoch) drawGithub(format); })]),
     ];
     await work.during(Promise.all(done), "the study's sources");
     if (mine === epoch) el.dataset.read = "done";

@@ -82,6 +82,7 @@
     {"family": "edit mode", "match": {"key": "^#edit-mode$"}, "must": ["html.annotating"], "may": ["storage.*", "html.*", "class.*", "dialog"], "writes": 0},
     {"family": "the Image Viewer's own browser", "match": {"key": "^#viewer-"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0, "quietOffline": true},
     {"family": "view tools", "match": {"key": "^#(ruler-btn|minimap-btn|minimap-hide|minimap-fold|switch)$"}, "may": ["storage.*", "settings"], "writes": 0},
+    {"family": "a study taken off the list", "match": {"key": "^#unlist-dlg-go$"}, "may": ["storage.*", "settings", "html.*", "dialog"], "writes": 0},
     {"family": "study switch", "match": {"within": "^study-(list|menu)$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open"], "writes": 0},
     {"family": "start or load an analysis", "match": {"key": "^#(annotate-|start-(run|cancel)$|load-(go|cancel)$)"}, "may": ["html.*", "class.*", "storage.*", "settings", "dialog", "open", "url"], "writes": 0},
     {"family": "study setup", "match": {"key": "^#open-setup$"}, "may": ["url", "popup", "html.*", "class.*", "storage.*", "dialog", "open", "settings", "signin"], "writes": "any"},

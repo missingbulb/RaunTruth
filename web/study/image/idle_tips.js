@@ -20,7 +20,7 @@ import { ring } from "./tip_ring.js";
 // how long Copy link says Copied, or that it could not
 const COPIED_MS = 2000;
 
-// a tip's id among the closed tips: the page's by number, a study's by the study and its number
+// a tip's id among the closed tips: the page's by number, a study's by its code's id and its number
 /** @param {Tip} t @param {string | null} study */
 const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-${t.n}`);
 
@@ -127,8 +127,8 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, store, stores, has,
   return {
     // the study on show, or none: its own tips join the page's; the tip on show stays while it still fits, so the card
     // never changes under the reader as the study arrives
-    /** @param {{ id: string, tips?: readonly Tip[] } | null} m */
-    study(m) { study = m?.id ?? null; studyTips = m?.tips ? [...m.tips] : []; if (!shown || !fits().includes(shown)) choose(); draw(); },
+    /** @param {{ code: string, tips?: readonly Tip[] } | null} m */
+    study(m) { study = m?.code ?? null; studyTips = m?.tips ? [...m.tips] : []; if (!shown || !fits().includes(shown)) choose(); draw(); },
     // a key acted: the tips it retires are closed (the card on show keeps its tip until the next visit)
     /** @param {string} key */
     used(key) { for (const { t, id } of all()) if (t.retires?.keys?.includes(key)) close(id); },

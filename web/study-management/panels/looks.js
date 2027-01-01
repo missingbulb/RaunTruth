@@ -180,7 +180,7 @@ export function panel(lent, { section, part, rows: where }) {
     el,
     mount(m) {
       manifest = m;
-      if (pictures.id !== m.id && looksOf(m.looks, m.looksSet).some((l) => l.part === part)) readPictures(m.id);
+      if (pictures.id !== m.code && looksOf(m.looks, m.looksSet).some((l) => l.part === part)) readPictures(m.code);
       draw();
     },
     open() {},

@@ -1,8 +1,8 @@
 // The settings of everyone who uses this computer, and which of their accounts are one person's (req/shell/account/settings-carried). What
 // each account changed is kept apart, in a layer of its own, with the time of each change; accounts joined as one person's read the newest
-// change of any of them. Joining so mixes nothing: parting two accounts gives each back what it had, whatever was changed since. The
-// file in an account's cloud holds the layers of the accounts joined to it, so the next computer knows them as joined. Here
-// is every rule of it, with no page and no network: who is signed in and how their file is reached is the caller's (account.js).
+// change of any of them, or for a key whose copies merge, all of their changes. Joining so mixes nothing: parting two accounts gives each
+// back what it had, whatever was changed since. The file in an account's cloud holds the layers of the accounts joined to it, so the next
+// computer knows them as joined. Here is every rule of it, with no page and no network: who is signed in and how their file is reached is the caller's (account.js).
 "use strict";
 
 // an account, as its settings name it: its company, its id there, and the email to show
@@ -18,6 +18,10 @@
 // them, null where that is not known
 /** @typedef {{ id: string, accounts: Who[], at: number | null }} Person */
 /** @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} Keeps */
+// How the copies of a setting are put together where each of its changes is to be kept, not the newest copy alone; it says itself when each
+// part of it changed. of: two copies as one, the same whatever the order; own: what a copy says that none of the others does; settled: a
+// copy without what it need not remember, given the others at hand
+/** @typedef {{ of: (a: string | undefined, b: string | undefined) => string, own: (v: string | undefined, others: (string | undefined)[]) => string, settled: (v: string | undefined, others: (string | undefined)[], now: number) => string }} Copies */
 
 export const SETTINGS_FILES = "rauntruth-settings-files";
 // where a file in a cloud says whose settings it holds, beside the settings themselves, which a page from before this reads
@@ -31,10 +35,10 @@ const pair = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort()
 
 /**
  * keys: the settings that follow a person; apart: those of them that are one account's, never another's it is joined to; quiet: those
- * the page writes by itself, which make nobody's settings worth offering
- * @param {{ keys: readonly string[], apart: readonly string[], quiet: readonly string[], storage: Keeps, now?: () => number }} deps
+ * the page writes by itself, which make nobody's settings worth offering; merged: those whose copies merge, and how
+ * @param {{ keys: readonly string[], apart: readonly string[], quiet: readonly string[], merged?: Partial<Record<string, Copies>>, storage: Keeps, now?: () => number }} deps
  */
-export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
+export function settingsFiles({ keys, apart, quiet, merged = {}, storage, now = Date.now }) {
   /** @returns {Files | null} */
   const kept = () => { try { const f = JSON.parse(storage.getItem(SETTINGS_FILES) ?? "null"); return f?.layers ? { links: {}, ...f } : null; } catch { return null; } };
   // private mode keeps them for this page alone
@@ -63,6 +67,9 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
   // when a setting was last changed by any of the accounts, 0 for never
   /** @param {Files} files @param {readonly string[]} of @param {string} k */
   const newest = (files, of, k) => Math.max(0, ...of.map((a) => files.layers[a]?.at[k] ?? 0));
+  // what the layers of the other accounts joined to one hold of a setting
+  /** @param {Files} files @param {string} id @param {string} k */
+  const beside = (files, id, k) => joined(files, id).flatMap((a) => (a !== id && files.layers[a] ? [files.layers[a].values[k]] : []));
   // the settings an account reads
   /** @param {Files} files @param {string} me */
   function seen(files, me) {
@@ -70,6 +77,12 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
     /** @type {Record<string, string>} */
     const out = {};
     for (const k of keys) {
+      const copies = merged[k];
+      if (copies) {
+        const have = all.flatMap((a) => files.layers[a]?.values[k] ?? []);
+        if (have.length) out[k] = have.reduce((/** @type {string | undefined} */ a, b) => copies.of(a, b), undefined) ?? "";
+        continue;
+      }
       const of = (apart.includes(k) ? [me] : all).map((a) => files.layers[a]).filter((l) => l && (k in l.values || k in l.at));
       const at = Math.max(...of.map((l) => l.at[k] ?? 0)), v = of.find((l) => (l.at[k] ?? 0) === at)?.values[k];
       if (v !== undefined) out[k] = v;
@@ -108,10 +121,24 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
   const shown = (files, who) => (who && files.layers[keyOf(who)]?.here ? keyOf(who) : HERE);
   /** @param {Files} files @param {string} id @param {string} k @param {string | undefined} v @param {number} at */
   function put(files, id, k, v, at) {
-    const l = layerOf(files, id);
+    const l = layerOf(files, id), copies = merged[k];
+    // the page shows every joined account's: the layer keeps what is its own, so that parting them gives each back what it had
+    if (copies) { l.values[k] = copies.of(l.values[k], copies.own(v, beside(files, id, k))); return; }
     if (v === undefined) delete l.values[k]; else l.values[k] = v;
     // after every change known of, so a clock behind another computer's does not lose it
     l.at[k] = Math.max(at, newest(files, joined(files, id), k) + 1);
+  }
+  // what an account's layer need not remember any more, forgotten; whether there was any
+  /** @param {Files} files @param {string} id */
+  function settle(files, id) {
+    let any = false;
+    for (const [k, copies] of Object.entries(merged)) {
+      const l = files.layers[id], was = l?.values[k];
+      if (!copies || was === undefined) continue;
+      l.values[k] = copies.settled(was, beside(files, id, k), now());
+      any ||= l.values[k] !== was;
+    }
+    return any;
   }
   // two people's accounts, all of them, said to be one's or not
   /** @param {Files} files @param {string[]} as @param {string[]} bs @param {boolean} on */
@@ -156,9 +183,13 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
         return;
       }
       const id = shown(files, who), is = seen(files, id), on = worn(), odd = keys.filter((k) => is[k] !== on[k]);
-      if (!odd.length) return;
       for (const k of odd) put(files, id, k, on[k], now());
+      // an account's waits for its file to be met, which may hold more
+      const forgot = id === HERE && settle(files, id);
+      if (!odd.length && !forgot) return;
       keep(files);
+      // a setting whose copies merge may now hold more than the page wrote of it, or less
+      wear(files, who);
     },
     /** @param {Who} who */
     known: (who) => !!read().layers[keyOf(who)]?.here,
@@ -187,6 +218,8 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
         for (const [id, l] of Object.entries(there.layers)) {
           const o = layerOf(files, id, l.who);
           for (const k of keys) {
+            const copies = merged[k];
+            if (copies) { if (k in l.values) o.values[k] = copies.of(o.values[k], l.values[k]); continue; }
             const a = l.at[k], b = o.at[k];
             // of two whose time is not known, the account's own file says
             if (a !== undefined ? b === undefined || a > b : b === undefined && (id === me || !(k in o.values))) {
@@ -200,12 +233,14 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
         // a file from before this, or written since by a page from before this, which names nobody: it is the account's, and as new as any
         const is = was ? seen(files, me) : {};
         for (const k of keys) {
-          const v = typeof doc[k] === "string" ? /** @type {string} */ (doc[k]) : undefined;
+          const v = typeof doc[k] === "string" ? /** @type {string} */ (doc[k]) : undefined, copies = merged[k];
+          if (copies) { if (v !== undefined) mine.values[k] = copies.of(mine.values[k], v); continue; }
           if (unsaved.includes(k) || v === is[k]) continue;
           if (newest(files, joined(files, me), k)) put(files, me, k, v, now()); else if (v === undefined) delete mine.values[k]; else mine.values[k] = v;
         }
       }
-      for (const k of unsaved) put(files, me, k, on[k], mine.at[k] ?? now());
+      // where copies merge, the change is in the account's layer already, and nothing of the file's took its place
+      for (const k of unsaved) if (!merged[k]) put(files, me, k, on[k], mine.at[k] ?? now());
       const all = joined(files, me);
       if (!was && !all.some((a) => a !== me && files.layers[a]?.here)) {
         const offered = others(files, me).filter((id) => !joined(files, id).some((a) => files.links[pair(a, me)]?.on === false));
@@ -214,13 +249,19 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
         if (!doc) { const h = files.layers[HERE]; if (h) { mine.values = { ...h.values }; mine.at = { ...h.at }; } }
       }
       mine.here = true;
+      for (const a of all) settle(files, a);
       tidy(files);
       keep(files);
       const old = /** @type {Files} */ (there ?? { layers: {}, links: {} });
+      // of a setting whose copies merge, whether the file lacks anything of an account's: not where it only remembers longer than it need
+      const lacks = (/** @type {string} */ id) => Object.entries(merged).some(([k, copies]) => {
+        const has = old.layers[id]?.values[k], is = files.layers[id]?.values[k];
+        return copies && is !== undefined && copies.settled(is, beside(files, id, k), now()) !== copies.settled(has, beside(files, id, k), now());
+      });
       const newer = all.some((id) => files.layers[id] && Object.entries(files.layers[id].at).some(([k, at]) => at > (old.layers[id]?.at[k] ?? 0)
         && !(id === me ? noted.includes(k) && !changed.includes(k) : quiet.includes(k) || apart.includes(k))))
         || Object.entries(files.links).some(([p, l]) => p.split("|").some((a) => all.includes(a)) && l.at > (old.links[p]?.at ?? 0));
-      return { ask: null, writes: !doc || !!changed.length || newer };
+      return { ask: null, writes: !doc || !!changed.length || newer || all.some(lacks) };
     },
     // the person's answer: the one of those offered they are, or null for none, the account then on its own
     /** @param {Who} who @param {string | null} id */
@@ -240,7 +281,7 @@ export function settingsFiles({ keys, apart, quiet, storage, now = Date.now }) {
         const to = joined(files, me);
         // of two whose time is not known, the one the person chose
         for (const a of from) for (const k of Object.keys(files.layers[a]?.values ?? {})) {
-          if (!(k in files.layers[a].at) && !apart.includes(k) && !newest(files, to, k)) files.layers[a].at[k] = now();
+          if (!merged[k] && !(k in files.layers[a].at) && !apart.includes(k) && !newest(files, to, k)) files.layers[a].at[k] = now();
         }
         link(files, to, from, true);
       }
