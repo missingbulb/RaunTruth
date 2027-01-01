@@ -202,6 +202,10 @@ function dropboxOn(appKey) {
     else if (isFolder(e) && e.path_lower) folderAt.set(e.path_lower, e.id);
     return e;
   };
+  // a listing's entries of the person's own Dropbox say of each what its details would
+  /** @param {Entry[]} all */
+  const detailed = (all) => { for (const e of all) just.told("details " + e.id, e); return all;
+  };
   /** @param {{ path: string, shared_link?: { url: string } }} arg @param {string} id @returns {Promise<Entry[]>} */
   async function listing(arg, id) {
     const of = { kind: /** @type {const} */ ("list"), id, what: "folder" };
@@ -209,7 +213,7 @@ function dropboxOn(appKey) {
     /** @type {Entry[]} */
     const all = [...page.entries];
     while (page.has_more) { const { cursor } = page; page = await fewReads(() => asked("files/list_folder/continue", { cursor }, of)); all.push(...page.entries); }
-    return all.map((e) => learn(e, arg.shared_link ? { link: arg.shared_link.url, path: `${arg.path}/${e.name}` } : undefined));
+    return arg.shared_link ? all.map((e) => learn(e, { link: arg.shared_link?.url ?? "", path: `${arg.path}/${e.name}` })) : detailed(all.map((e) => learn(e)));
   }
   /** @param {string} path @param {string} [id] @param {boolean} [fresh] @returns {Promise<Entry>} */
   const details = (path, id = path, fresh = false) => just.ask("details " + path, fresh ? TOGETHER : MOMENT, async () => learn(await fewReads(() => asked("files/get_metadata", { path }, { kind: "details", id }))));

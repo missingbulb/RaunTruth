@@ -237,7 +237,8 @@ function oneDriveOn(client) {
   async function whole(page, id) {
     const all = [...page.value];
     for (let next = page["@odata.nextLink"]; next; ) { const more = /** @type {Page} */ (await question(next.replace(/^https:\/\/[^/]+\/[^/]+/, ""), { kind: "list", id, what: "folder" })); all.push(...more.value); next = more["@odata.nextLink"]; }
-    return all.map(learn);
+    // each entry says of itself what its details would
+    return all.map((t) => { const e = learn(t); just.told("details " + e.at, e); return e; });
   }
   // what a link opens, and what its folder holds, in one answer; looked at, without accepting it
   /** @param {string} link @returns {Promise<Root>} */
