@@ -73,6 +73,8 @@ import { studyPlace, readFolders } from "../storage/study_root.js";
 import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
+import { NotSupported } from "../formats/not_supported.js";
+import { emailFor } from "../shell/support_request.js";
 import { CORE, PYODIDE, NOT_HERE, SHORT, packagesOf } from "./python_files.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
@@ -131,7 +133,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  */
 /**
  * What went wrong in Python: its text for the status line; pyType, trace: a Python error's class and traceback; stack: the worker's; logged: already in the log
- * @typedef {{ type: "error", text: string, short?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
+ * @typedef {{ type: "error", text: string, short?: string, ask?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
  */
 /**
  * An error the worker met that nothing caught, described there
@@ -894,7 +896,7 @@ function handle(m) {
     // what being offline stops is said plainly: the online icon already says why (req/shell/offline/default)
     // what failed, whole: Python's traceback or the worker's stack, the study's part where it was the study's
     if (!m.offline && !m.logged) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
-    if (m.offline) status(SHORT[m.text] ?? m.text, false, { full: m.text }); else status(m.short ?? "Error: " + m.text, true, { logged: true, full: "Error: " + m.text });
+    if (m.offline) status(SHORT[m.text] ?? m.text, false, { full: m.text }); else status(m.short ?? "Error: " + m.text, true, { logged: true, full: "Error: " + m.text, ask: m.ask });
     if (OUT_OF_MEMORY.test(m.text)) memoryTip(true);
   } else if (m.type === "ready") {
     st.ready = true; st.readyInfo = m.info; studyCode = m.code ?? null; pythonLoads(false);
@@ -985,7 +987,8 @@ async function openNow(name, bytes, source) {
   let im;
   try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
     busy(false); page.set({ opening: null });
-    return onWorker({ type: "error", short: ofFile(name, "could not be opened"), text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}` });
+    return onWorker({ type: "error", short: ofFile(name, "could not be opened"), text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}`,
+      ...(e instanceof NotSupported ? { ask: emailFor(e.what) } : {}) });
   }
   if (st.kept !== kept) return; // another image came meanwhile, or none is open
   const images = im.images;
@@ -1637,11 +1640,13 @@ function foldable() {
   });
   unfoldFirst();
 }
+const BOX_EMAIL = emailFor("Box");
 // who a study is shared with, and the words for the project, among the empty viewer's tips (req/shell/image/idle)
 addTips([
   { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, updates its images' common models or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
-  { n: 37, title: "Where a study is kept", text: "Study data can be on {stores} (Box: soon). If you need a different hosting service, talk to us.", link: { words: "talk to us", href: "mailto:ariel@rauntruth.com" }, demo: "stores" },
+  { n: 37, title: "Where a study is kept", text: "Study data can be on {stores}. Box is not supported yet: ask for it now. If you need a different hosting service, talk to us.",
+    link: [{ words: "ask for it now", href: BOX_EMAIL }, { words: "talk to us", href: "mailto:ariel@rauntruth.com" }], demo: "stores" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle),
