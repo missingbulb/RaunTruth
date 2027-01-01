@@ -25,6 +25,16 @@ const LINKS = { download: ["download it", "Downloaded!"], copy: ["copy it", "Cop
 // the clipboard refused: "download it" a link in the words, as in the dialog's own
 const NOT_COPIED = ["The log could not be copied: ", "download it", " instead."];
 
+// the study as a report names it: one at a root of its own by its storage system and its code, never by its key, which for some systems
+// is a sharing link that opens its folder, and a report is public
+/**
+ * @param {{ id: string, code: string, title: string, stage?: string | null, root?: string | null } | null | undefined} study
+ * @param {Pick<ReturnType<typeof import("../storage/systems.js").registry>, "ofStudy">} systems
+ */
+export const studyLine = (study, systems) => (study
+  ? `${study.title} (${study.code === study.id ? study.id : `the code of ${study.code}, in ${systems.ofStudy(study)?.label ?? "a storage system not known"}`}), stage ${study.stage ?? "none"}`
+  : "none open");
+
 // the new issue's address, cut to the budget: the oldest lines go first, then the newest error's records before it, then
 // its stack from the bottom. browser: {text, supported}; state: [[label, text]]; actions: lines, oldest first; errors: the
 // newest error's whole text, then a line for each earlier one

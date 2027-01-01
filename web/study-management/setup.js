@@ -28,7 +28,7 @@ import { welcome } from "../shell/welcome.js";
 import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
-import { problemReport } from "../shell/problem_report.js";
+import { problemReport, studyLine } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
@@ -291,7 +291,7 @@ $("#open-setup").onclick = (e) => {
 logView({ $, log, page: "Study Setup", store: systems.names("short") });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
-  ["Study", manifest ? `${manifest.title} (${manifest.id}${manifest.code === manifest.id ? "" : `, the code of ${manifest.code}`}), stage ${manifest.stage ?? "none"}` : "none open"],
+  ["Study", studyLine(manifest, systems)],
 ] });
 
 // ---------- the study's address, and the switcher ----------

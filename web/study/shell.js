@@ -60,7 +60,7 @@ import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
-import { problemReport } from "../shell/problem_report.js";
+import { problemReport, studyLine } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
@@ -1515,7 +1515,7 @@ function pageNow() {
   const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => systems.ofSource(s)?.label ?? "this computer";
   return [
     ["Site version", VERSION],
-    ["Study", manifest ? `${manifest.title} (${manifest.id}${manifest.code === manifest.id ? "" : `, the code of ${manifest.code}`}), stage ${manifest.stage ?? "none"}` : "none open"],
+    ["Study", studyLine(manifest, systems)],
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],

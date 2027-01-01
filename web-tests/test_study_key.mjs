@@ -7,6 +7,7 @@ import { addressOf, isListed, keyOf, rootOf, setupAddressOf, studyAt } from "../
 // the stores' modules look for the site's settings there as they load
 globalThis.window = globalThis;
 const { systems } = await import("../web/storage/systems.js");
+const { studyLine } = await import("../web/shell/problem_report.js");
 
 const cases = [];
 const test = (name, fn) => cases.push([name, fn]);
@@ -66,6 +67,16 @@ test("a listed study keeps its id as its key and its address", () => {
   assert.equal(rootOf("acme-study_2", systems)?.link, undefined);
   // as long as a Drive id, which alone could be a file's
   assert.equal(rootOf("acme-study-of-a-long-name", systems)?.link, undefined);
+});
+
+test("a problem report, which is public, names a root by its store and code, never by what opens it", () => {
+  for (const { key } of ROOTS) {
+    const { system, id, link } = rootOf(key, systems);
+    const line = studyLine({ id: key, code: "acme", title: "Ours", stage: "Setup", root: link }, systems);
+    assert.ok(line.includes("acme") && line.includes(system.label), line);
+    assert.ok(!line.includes(id) && !line.includes("rlkey") && !line.includes("http"), line);
+  }
+  assert.ok(studyLine({ id: "acme", code: "acme", title: "Acme" }, systems).includes("(acme)"));
 });
 
 test("an address naming no study gives none", () => {
