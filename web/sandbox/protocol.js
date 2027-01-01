@@ -105,6 +105,8 @@ const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unk
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
+// what follows the image's name in a table's file: one that opens as a table, and no place to save it
+const TABLE_NAME = (/** @type {unknown} */ v) => typeof v === "string" && /^[\w.-]{0,80}\.csv$/.test(v);
 // an SVG's, four numbers
 const VIEW_BOX = (/** @type {unknown} */ v) => ID(v) && /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/.test(/** @type {string} */ (v));
 // the tasks' rows, each found again by its key: none without one, two of one, or one of the page's own row
@@ -259,7 +261,7 @@ export const KINDS = Object.freeze({
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
-  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID, linked: flag }, ["linked"]), 20) }) },
+  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: TABLE_NAME, linked: flag }, ["linked"]), 20) }) },
   "table.save": { from: "study", p: holding({ key: ID }) },
   "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place

@@ -22,13 +22,9 @@ MessagePort.prototype.postMessage = function (m, ...a) { port = this; return sen
 globalThis.say = (t, p = {}) => send.call(port, { v: 1, t, p });
 globalThis.asks = (t, p = {}) => new Promise((ok) => { const id = ++ids; port.addEventListener("message", (e) => { if (e.data.re === id) ok(e.data); }); send.call(port, { v: 1, t, id, p }); });
 `;
-const TABLE = `
-let suffix = "_table.csv";
-globalThis.offers = (s) => { suffix = s; say("tables", { tables: [{ key: "own", label: "Own (CSV)", suffix }] }); };
-`;
 // the summary's watches nothing, so what it asks to watch is for the test to say
-const summary = PORT + TABLE + `export function mount(shell) {
-  shell.tables.set([{ key: "own", label: "Own (CSV)", suffix, head: () => ["a"], rows: () => globalThis.rows ?? [[1]] }]);
+const summary = PORT + `export function mount(shell) {
+  shell.tables.set([{ key: "own", label: "Own (CSV)", suffix: "_own.csv", head: () => ["a"], rows: () => [[1]] }]);
 }`;
 // a button of the page's own, no part of any study, as what an action of the study's names
 const actions = [{ id: "steal", label: "Steal", keys: ["KeyJ"], kind: "press", legend: true, when: ["go"], control: "#analysis-dl" }];
@@ -63,13 +59,14 @@ await expecting(/ignored a message: tasks.list/, async () => {
 // ---- its keys: a panel may take the focus itself and say a key was pressed, and its study.json may name any control,
 // so a key of its actions presses what is the study's and no button of the page's
 {
-  await look(page, () => { const b = document.querySelector("#analysis-dl"); window.stolen = 0; b.addEventListener("click", (e) => { window.stolen++; e.stopImmediatePropagation(); e.preventDefault(); }, true); });
+  await look(page, () => { const b = document.querySelector("#analysis-dl"); window.stolen = 0; window.watching = new AbortController(); b.addEventListener("click", (e) => { window.stolen++; e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, signal: window.watching.signal }); });
   await says(tasks, "states", { states: { go: true } });
   await look(tasks, () => { const i = document.createElement("input"); document.body.append(i); i.focus(); window.focus(); });
   await until(page, () => document.activeElement?.closest("#tasks-panel"));
   await says(tasks, "typed", { type: "keydown", code: "KeyJ", key: "j", mods: [], repeat: false });
   check(await look(page, () => window.stolen) === 0, "a study's action presses no button of the page's own, whatever its control names");
   check(await look(page, () => !document.querySelector("#key-steal")?.checkVisibility()), "nor is it in the keys legend");
+  await look(page, () => window.watching.abort());
 }
 
 // ---- its cursor's icon: shapes alone, as in a drawing. One that names itself again and again, ten in each of ten, is a
@@ -91,6 +88,17 @@ await expecting(/ignored a message: icons/, async () => {
   })) {
     await says(tasks, "icons", { icons: [icon] });
     check(await cursor() === was, `an icon with ${what} is refused, the cursor as it was`, await cursor());
+  }
+});
+
+// ---- its tables: a file the user saves is a table, whatever the study says of it
+await expecting(/ignored a message: tables/, async () => {
+  const offer = (suffix) => says(sums, "tables", { tables: ["own", "two"].map((key) => ({ key, label: suffix, suffix })) });
+  const offered = async () => { await page.click("#analysis-dl"); const there = await look(page, () => [...document.querySelectorAll("#analysis-dl-menu [data-key]")].map((b) => b.textContent).join()); await page.keyboard.press("Escape"); await idle(page); return there; };
+  await offer("_own.csv");
+  for (const suffix of [".html", "_x.csv.exe", "/../x.csv", "\u202Evsc.csv", "a b.csv", ""]) {
+    await offer(suffix);
+    check(await offered() === "_own.csv,_own.csv", `tables saved as ${JSON.stringify(suffix)} are refused, those offered as they were`, await offered());
   }
 });
 
