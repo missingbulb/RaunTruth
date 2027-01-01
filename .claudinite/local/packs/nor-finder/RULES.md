@@ -84,11 +84,10 @@ every repo gets it.
   intent there or on its fake once approved, never by reaching into a fake's state or writing the
   page's records by hand. (world-set-up)
 
-- **Adding a terse world creator** (an intent of `web-tests/world.mjs` that sets up in one call what
-  a person reaches in several steps) - build it from the more primitive world tools and test that it
-  leaves the world they leave; test the primitives against what the page itself leaves, so the
-  worlds are real. Keep a few tests that go through the steps themselves; the rest start from the
-  creator. (world-creators-verified)
+- **Adding a terse world creator** (an intent of `web-tests/world.mjs` setting up in one call what
+  takes a person several steps) - test that it leaves the world the more primitive tools leave, and
+  that those leave what the page itself does; keep a few tests that walk the steps.
+  (world-creators-verified)
 
 - **A test case that makes the page warn or err** - declare it around that case with the harness's
   `expecting()`, by a loose pattern of a word or two, never the whole message; any other one fails
