@@ -55,7 +55,7 @@ await until(page, () => !!$("#annotate-load")?.checkVisibility() && $("#annotate
 await page.click("#annotate-load");
 await until(page, () => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
 await page.click("#edit-mode");
-await until(page, () => document.documentElement.hasAttribute("data-annotating") && window.teststudy.model()?.marks.length === 2);
+await until(page, () => document.documentElement.hasAttribute("data-annotating") && window.shellForTests?.watched?.get().model?.marks.length === 2);
 await idle(page); await viewDrawn(page);
 
 const light = (c) => look(page, (c) => {
@@ -68,7 +68,7 @@ const light = (c) => look(page, (c) => {
 }, c);
 const takes = async (t) => { await look(page, (order) => window.shellForTests.watched.set({ order }), { takes: t, k: Math.random() }); await idle(page); };
 const heard = async () => { await idle(page); return look(page, () => window.shellForTests.watched.get().study.heard); };
-const marks = () => look(page, () => window.teststudy.model().marks.map((m) => [m.x, m.y].join()).join(";"));
+const marks = () => look(page, () => window.shellForTests?.watched?.get().model?.marks.map((m) => [m.x, m.y].join()).join(";"));
 const rot = () => look(page, () => JSON.stringify(window.shellForTests.viewer.three.S.rot));
 const turned = async (yaw, pitch) => { await look(page, ([y, p]) => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(y, p); v.redraw(); }, [yaw, pitch]); await viewDrawn(page); };
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

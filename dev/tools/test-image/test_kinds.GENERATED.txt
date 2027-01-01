@@ -16,6 +16,7 @@
 .claudinite/local/packs/nor-finder/tests/test_merge_sha_full.py: process
 .claudinite/local/packs/nor-finder/tests/test_motion_end_with_animations_off.py: process
 .claudinite/local/packs/nor-finder/tests/test_motion_timing_in_script.py: process
+.claudinite/local/packs/nor-finder/tests/test_no_study_code_is_imported_by_a_page.py: process
 .claudinite/local/packs/nor-finder/tests/test_node_skip_in_run_driver.py: process
 .claudinite/local/packs/nor-finder/tests/test_node_through_run_driver.py: process
 .claudinite/local/packs/nor-finder/tests/test_page_chance_through_random.py: process
@@ -138,7 +139,7 @@ web-tests/test_image_layers_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_image_line_page.py: playwright-other, 0 devices, 3 page loads
 web-tests/test_image_names.py: node-unit
 web-tests/test_image_open.py: node-unit
-web-tests/test_image_point_page.py: playwright-other, 3 devices, 3 page loads
+web-tests/test_image_point_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_image_scaling_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_image_study_data_page.py: playwright-other, 10 devices, 8 page loads
 web-tests/test_kept_children_page.py: playwright-other, 1 devices, 1 page loads

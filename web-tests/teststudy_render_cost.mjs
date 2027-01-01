@@ -64,7 +64,7 @@ export async function open(browser, times, [studies], { prepare } = {}) {
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");
-  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.teststudy.model()?.marks.length === n, items(times));
+  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.shellForTests?.watched?.get().model?.marks.length === n, items(times));
   await idle(page);
   return { page, close: () => server.close() };
 }

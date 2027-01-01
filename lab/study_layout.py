@@ -30,15 +30,9 @@ def defaulted(m):
 
 
 def complete(m, folder):
-    """m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and, unless it says it has none, page module, the
-    module of its logic where it says it has one, the files of each panel it says it has, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are."""
+    """m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and logic module, the files of each panel it says it has, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are."""
     sid = os.path.basename(os.path.normpath(folder))
-    said = {k: v for k, v in m.items() if k != 'page'}
-    out = {**said, **defaulted(m), 'id': sid, 'icon': LAYOUT['icon'], 'poster': LAYOUT['poster']}
-    if m.get('page') is not False:
-        out['page'] = LAYOUT['page'].replace('{id}', sid)
-    if m.get('logic'):
-        out['logic'] = LAYOUT['logic']
+    out = {**m, **defaulted(m), 'id': sid, 'icon': LAYOUT['icon'], 'poster': LAYOUT['poster'], 'logic': LAYOUT['logic']}
     if 'panels' in m:
         out['panels'] = {p: {k: f for k, f in LAYOUT['panels'][p].items() if k != 'style' or has.get('style')} for p, has in m['panels'].items()}
     if m.get('python'):

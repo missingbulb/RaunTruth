@@ -528,6 +528,51 @@
     ]
   },
   {
+    "id": "study-code-in-the-page",
+    "on_fail": "block",
+    "since": "2027-01-01",
+    "failureMessage": "a study's code in the site's page holds the person's sign-in, their files and every other study's: the sandbox keeps it from them only while nothing of it runs outside",
+    "fix": "hand the study's file to its frame as text, through web/sandbox/realm.js, and let what it may ask of the page be a message of web/sandbox/protocol.js",
+    "scanFiles": "/^web\\/(?!vendor\\/|www\\/|sandbox\\/inside\\/|python_worker\\.js$|base\\/dom\\.js$)[^]*\\.(m?js|html|css)$/",
+    "matchLines": [
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\bimport\\s*\\(\\s*[^\"'\\s]|\\bimport\\s*\\(\\s*[\"'][^\"']*studies\\//",
+        "what": "imports a file it names only as it runs, which could be a study's: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\bimport\\(tryAgain\\([A-Z]|\\bawait import\\(address\\(e\\.data\\.link\\)\\)/"
+      },
+      {
+        "match": "/\\bfrom\\s*[\"'][^\"']*studies\\/|@import\\b[^;]*studies\\/|<(link|script|iframe)\\b[^>]*studies\\//",
+        "what": "takes in a study's file: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\brel\\s*[=:]\\s*[\"']stylesheet[\"']\\s*[;,})]/",
+        "what": "links a stylesheet from a script, which could be a study's: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\bnew (Shared)?Worker\\s*\\(\\s*(?!address\\(e\\.data\\.logic\\)\\))/",
+        "what": "starts a worker outside the sandbox: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/^web\\/(?!shell\\/identity\\/google\\.js$|storage\\/systems\\/drive_access\\.js$)[^]*\\.m?js$/",
+        "match": "/\\bcreateElement\\([\"']script[\"']\\)/",
+        "what": "puts a script on the page: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.m?js$/",
+        "match": "/\\btrusted\\s*\\([^)]*\\.text\\s*\\(/",
+        "what": "trusts markup it fetched: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
     "id": "hidden-rule-in-one-place",
     "on_fail": "block",
     "failureMessage": "a part's own rule hiding it when hidden repeats the base rule part by part; a part left without one shows when any rule gives it a display",

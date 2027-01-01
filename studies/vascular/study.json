@@ -1,8 +1,6 @@
 {
   "title": "Vascular Measurements",
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
-  "page": false,
-  "logic": true,
   "panels": {"tasks": {"style": true}, "summary": {"style": true}},
   "keeps": {"old": ["mv-model:"]},
   "summary": {"mask": true},

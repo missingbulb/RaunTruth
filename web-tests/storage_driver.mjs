@@ -86,7 +86,7 @@ folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folde
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
 // kept before the page opens; old: the old keys the study names; kept: whether its browser profile persists, as the service worker and caches need
 async function start({ seed = {}, kept, old = [] }) {
-  const visitor = w.visitorWithLink(folder).withStudy("teststudy", { keeps: { old } }), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
+  const visitor = w.visitorWithLink(folder).withStudy("teststudy", { keeps: { old, settings: { key: "teststudy-show-v1", label: "Show menu of the image view" } } }), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");

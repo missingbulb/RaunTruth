@@ -79,7 +79,7 @@ await until(page, () => !!window.shellForTests?.page.get("image"));
 await fromScratch(page, "#run");
 await untilModeled(page, "teststudy");
 await idle(page);
-const marks = () => look(page, () => window.teststudy.model().marks.length);
+const marks = () => look(page, () => window.shellForTests?.watched?.get().model?.marks.length);
 const frameOf = (which) => look(page, (which) => { const r = document.querySelector(`#${which}-panel iframe`).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; }, which);
 
 const escListed = () => look(page, () => !document.querySelector("#esc-key").closest(".key-row").hidden);
@@ -179,11 +179,11 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   check(await tasks.textContent("#fx-add kbd") === "A", "and its key on the control");
   check(await tasks.evaluate(() => !document.querySelector("#fx-add kbd").checkVisibility()), "drawn there no more than on the page's own buttons");
   await page.keyboard.press("a");
-  await until(page, (n) => window.teststudy.model().marks.length === n + 1, n);
+  await until(page, (n) => window.shellForTests?.watched?.get().model?.marks.length === n + 1, n);
   await tasks.focus("#fx-add");
   check(await look(page, () => document.activeElement.localName === "iframe"), "the keyboard is in the panel");
   await page.keyboard.press("a");
-  await until(page, (n) => window.teststudy.model().marks.length === n + 2, n);
+  await until(page, (n) => window.shellForTests?.watched?.get().model?.marks.length === n + 2, n);
   check(await marks() === n + 2, "the study's key acts from the page and from the panel, once each");
   await idle(page);
   check(await counted() === edits + 2, "a panel is told how many edits there are", { edits, now: await counted() });
@@ -336,7 +336,7 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   const now = await seenBy(page), add = now.controls.find((c) => c.key === "#fx-add"), n = await marks();
   check(add?.in === "tasks" && add.reachable && add.ids.includes("tasks-panel") && now.controls.find((c) => c.key === "#fx-pins")?.in === "summary", "the explorer sees both panels' controls", add);
   await perform({ page }, { kind: "click", key: add.key, in: add.in });
-  await until(page, (n) => window.teststudy.model().marks.length === n + 1, n);
+  await until(page, (n) => window.shellForTests?.watched?.get().model?.marks.length === n + 1, n);
 }
 // ---- a part of the image
 {

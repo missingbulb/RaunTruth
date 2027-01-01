@@ -174,8 +174,7 @@ def test_the_tool_reads_the_rules_and_writes_nothing(monkeypatch, capsys):
 
 class Ids(HTMLParser):
     """The ids of a page's body, and which of them sit in what a dialog, popup, menu, disclosure, template or icon
-    holds: those show only once opened, and are not the state's. A study's panels are the templates of its slots,
-    whose content the shell puts on the page: theirs are the state's."""
+    holds: those show only once opened, and are not the state's."""
     VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 
     def __init__(self):
@@ -185,11 +184,9 @@ class Ids(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         self.tags.add(tag)
-        slot = tag == 'template' and 'data-slot' in a
         # what a disclosure holds beside its summary shows once it is opened
         disclosed = bool(self.tags_open) and self.tags_open[-1] == 'details' and tag != 'summary'
-        inside = not slot and (tag in ('head', 'dialog', 'template', 'svg') or 'popover' in a
-                               or 'pop' in (a.get('class') or '').split() or disclosed)
+        inside = tag in ('head', 'dialog', 'template', 'svg') or 'popover' in a or 'pop' in (a.get('class') or '').split() or disclosed
         if 'id' in a:
             (self.opened if inside or any(self.stack) else self.state).append(a['id'])
         if tag not in self.VOID:
@@ -335,7 +332,7 @@ def test_the_shell_tree_holds_only_the_shells_page():
     ({'files': {'from': ['store']}, 'phases': [{}]}, {}, {'fromComputer': False, 'hasSteps': True}),
 ])
 def test_what_a_study_says_of_itself_is_read_from_its_descriptor_and_the_settings_it_opens_with(study, settings, says):
-    got = shell_states.facts({'study': study, 'panels': '', 'settings': settings})
+    got = shell_states.facts({'study': study, 'settings': settings})
     assert {k: got[k] for k in says} == says
 
 

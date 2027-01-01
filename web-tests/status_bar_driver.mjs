@@ -280,12 +280,12 @@ const count = async (page) => { await fromScratch(page, "#run"); await until(pan
   });
   await mustHold(line.shown && !tools && line.ticked && line.words === "1/1 Count checked", "a done task stays as one ticked line, its tools folded away", { ...line, tools });
   await page.click('#gt-tasks > li[data-task="check"] .tick');
-  await mustHold(await look(page, () => !window.teststudy.model().checked), "the tick unticks the study's own check");
+  await mustHold(await look(page, () => !window.shellForTests?.watched?.get().model?.checked), "the tick unticks the study's own check");
   const back = await list();
   await mustHold(back.open && !back.done && back.body && !await ticked.isChecked("#fx-done") && await ticked.isVisible("#fx-done"),
     "its tick pressed, the task is open again and not done, the study's own check unticked", back);
   await panel(page, "tasks").check("#fx-done");
-  await mustHold(await look(page, () => window.teststudy.model().checked), "the study's own check ticked");
+  await mustHold(await look(page, () => window.shellForTests?.watched?.get().model?.checked), "the study's own check ticked");
   await shot(page, "2-submit");
   await page.click("#gt-submit");
   await mustHold(await look(page, () => document.querySelector("#gt-dlg").open), "Upload opens its dialog");

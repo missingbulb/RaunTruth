@@ -144,9 +144,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   The finder list and the finder's note read the study's measured
-  quality (`studies/nor/docs/requirements.md` R11), so that file ships with the page part
+  quality (`studies/nor/docs/requirements.md` R11), so that file ships with the page code
   (`studies/nor/web/`), like everything else the page fetches. Test:
-  `web-tests/test_published_site.py`, which checks that every file a study's page module fetches is
+  `web-tests/test_published_site.py`, which checks that every file the page fetches of a study is
   published.
 
   Decided by the owner on 2026-11-23 (`req/setup/results`): the results measures it declares, nodes kept and NoRs

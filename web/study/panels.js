@@ -27,8 +27,8 @@ const MODS = /** @type {const} */ ({ Ctrl: "ctrlKey", Alt: "altKey", Shift: "shi
 const PLACES = /** @type {const} */ ({ tasks: "#tasks-panel", summary: "#summary-panel" });
 // how long, as text, the settings a study keeps may be
 const SETTINGS = 20000;
-// the image browser's place in the Open Image dialog
-const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
+// what the image browser comes before in the Open Image dialog
+const BROWSER_BEFORE = "#remote-filter";
 
 /**
  * One for the study on show.
@@ -60,7 +60,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
   const places = {};
   for (const role of has) {
     places[role] = el("div", { "data-study-panel": "" });
-    if (role === "browser") $(BROWSER_SLOT).before(places[role]); else $(PLACES[role]).append(places[role]);
+    if (role === "browser") $(BROWSER_BEFORE).before(places[role]); else $(PLACES[role]).append(places[role]);
   }
   const frameOf = (/** @type {Panel} */ role) => /** @type {HTMLIFrameElement | null | undefined} */ (places[role]?.querySelector("iframe"));
   const every = (/** @type {string} */ kind, /** @type {object} */ p) => { for (const role of has) if (told.has(role)) tell(role, kind, p); };

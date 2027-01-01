@@ -44,7 +44,7 @@ await idle(page);
 const takes = async (t, more = {}) => { await look(page, (order) => window.shellForTests.watched.set({ order }), { takes: t, ...more, k: Math.random() }); await idle(page); };
 const heard = async () => { await idle(page); return look(page, () => window.shellForTests.watched.get().study.heard); };
 const whats = (list) => list.map((h) => h.what);
-const seen = () => look(page, () => ({ model: JSON.stringify(window.teststudy.model()), preview: window.shellForTests.watched.get().ui.preview, scroll: [$("#scroller").scrollLeft, $("#scroller").scrollTop].join(), selected: window.shellForTests.watched.get().ui.selected }));
+const seen = () => look(page, () => ({ model: JSON.stringify(window.shellForTests?.watched?.get().model), preview: window.shellForTests.watched.get().ui.preview, scroll: [$("#scroller").scrollLeft, $("#scroller").scrollTop].join(), selected: window.shellForTests.watched.get().ui.selected }));
 const screen = (x, y) => look(page, ([x, y]) => { const b = $("#base").getBoundingClientRect(); return [b.left + x * st.zoom, b.top + y * st.zoom]; }, [x, y]);
 const imageOf = (x, y) => look(page, ([x, y]) => { const b = $("#base").getBoundingClientRect(); return [(x - b.left) / st.zoom, (y - b.top) / st.zoom]; }, [x, y]);
 const near = (p, [x, y], within = 0.6) => !!p && Math.hypot(p.x - x, p.y - y) < within;
@@ -65,7 +65,7 @@ const bare = await look(page, () => {
     if (marks.every((r) => Math.hypot(x - (r.x + r.width / 2), y - (r.y + r.height / 2)) > 40)) return [x, y];
   return null;
 });
-await check(!!bare, "the image has a point no mark is near", bare ?? await look(page, () => ({ zoom: st.zoom, W: st.W, H: st.H, marks: window.teststudy.model().marks })));
+await check(!!bare, "the image has a point no mark is near", bare ?? await look(page, () => ({ zoom: st.zoom, W: st.W, H: st.H, marks: window.shellForTests?.watched?.get().model?.marks })));
 
 const bareAt = await imageOf(...bare);
 

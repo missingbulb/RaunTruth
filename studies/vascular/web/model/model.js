@@ -697,7 +697,7 @@ export function segmentRadii(m, i) {
 
 // Centripetal Catmull-Rom between P1 and P2 (Barry and Goldman's form), over x, y and z as stored: the place at t.
 /** @param {Place} P0 @param {Place} P1 @param {Place} P2 @param {Place} P3 @returns {(t: number) => CurvePoint} */
-function catmullRom(P0, P1, P2, P3) {
+export function catmullRom(P0, P1, P2, P3) {
   const d = (/** @type {Place} */ a, /** @type {Place} */ b) => Math.max(Math.sqrt(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)), 1e-6);
   const t1 = d(P0, P1), t2 = t1 + d(P1, P2), t3 = t2 + d(P2, P3);
   return (t) => {

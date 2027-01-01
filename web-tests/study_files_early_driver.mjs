@@ -43,9 +43,9 @@ try {
   const members = batch();
   held.splice(held.indexOf(members), 1);
   members.release();
-  // the page module, its parts and the rest each come once the one naming it has: each wave asked while Drive is held
-  check(await heard(() => asked.some((p) => p.endsWith("/teststudy.js")) && [...PARTS, ...PANELS].every((f) => asked.includes(OWN + f))
-    && asked.some((p) => p.endsWith("/algorithms.json")) && asked.some((p) => p.endsWith("/gt_actions.js"))), "the study's page module, logic, panels, actions and algorithms are asked for while the rest of Drive is held", asked);
+  // what its logic imports comes once its logic has: each wave asked while Drive is held
+  check(await heard(() => [...PARTS, ...PANELS].every((f) => asked.includes(OWN + f))
+    && asked.some((p) => p.endsWith("/algorithms.json")) && asked.some((p) => p.endsWith("/gt_actions.js"))), "the study's logic, panels, actions and algorithms are asked for while the rest of Drive is held", asked);
   const before = asked.slice().sort();
   check(w.driveCalls().filter((c) => !c.batched && c.answered != null).length === 1 && held.length > 0, "Drive has answered the members batch alone, with reads of the study's storage still held", held.map((h) => h.call.kind));
   // Drive's answers let go, those held and each to come: the study opens, asking for nothing more of its own

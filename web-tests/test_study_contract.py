@@ -10,7 +10,6 @@ import json
 import os
 import re
 import sys
-from html.parser import HTMLParser
 
 import pytest
 from PIL import Image
@@ -34,8 +33,8 @@ def own(path):
     return json.load(open(path))
 
 
-def panels_html(m, base):
-    """Every panel the study's page module and its parts add, as one text (req/shell/study/parts)."""
+def panels_html(base):
+    """The markup of every panel the study has, as one text (req/shell/study/sandbox/panels)."""
     return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(base, 'panels'))
 
 
@@ -86,7 +85,7 @@ def test_there_are_studies_and_the_default_is_one():
 
 
 # req/shell/study/layout: what a study's folder fixes, which its study.json never names
-FIXED = ('id', 'icon', 'poster', 'web', 'algorithms', 'model')
+FIXED = ('id', 'icon', 'poster', 'web', 'algorithms', 'model', 'page', 'logic')
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -107,37 +106,14 @@ def test_a_studys_gt_actions_sit_with_its_model_code(path):
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
-def test_a_study_lists_its_parts_in_its_page_module(path):
-    """req/shell/study/parts: the page module lists the study's parts, each a module in its part's own folder, and every
-    panel and stylesheet under its web/ is one a module names, in its own folder."""
+def test_a_studys_panels_are_all_its_markup_and_stylesheets(path):
+    """req/shell/study/sandbox/panels: every panel the study.json says the study has is at the place the layout fixes, and
+    every page and stylesheet under its web/ is one of theirs."""
     m, base = manifest(path), os.path.dirname(path)
-    # all its page code in the sandbox, it has no page module
-    page = open(os.path.join(base, m['page']), encoding='utf8').read() if 'page' in m else ''
-    listed = re.search(r'export const parts = \{([^}]*)\}', page)
-    imports = dict(re.findall(r'import \* as (\w+) from "\./([^"]+)"', page))
-    parts = re.findall(r'"([\w-]+)": (\w+)', listed.group(1) if listed else '')
-    for part, var in parts:
-        assert imports.get(var, '').startswith(part + '/'), (part, imports.get(var))
-    named = set()
-    for js in ([m['page']] if 'page' in m else []) + ['web/' + imports[var] for _, var in parts]:
-        for name in re.findall(r'(?:panels|style) = "([^"]+)"', open(os.path.join(base, js), encoding='utf8').read()):
-            named.add(os.path.normpath(os.path.join(os.path.dirname(js), name)).replace(os.sep, '/'))
-    # a panel in a frame of its own: its files are the study.json's to name (req/shell/study/sandbox/panels)
-    for files in m.get('panels', {}).values():
-        assert os.path.exists(os.path.join(base, files['module'])), files['module']
-        named |= {files[k] for k in ('markup', 'style') if k in files}
+    named = {f for files in m.get('panels', {}).values() for f in files.values()}
+    assert all(os.path.exists(os.path.join(base, f)) for f in named), named
     files = set(build.web_files(base, 'panels')) | set(build.web_files(base, 'style'))
-    assert files == named, f'panels and stylesheets no module names: {files - named}; named but missing: {named - files}'
-
-
-@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
-def test_a_studys_page_module_declares_its_view_state(path):
-    """req/shell/study/watched: every study's page module, or its logic where it has no page module, declares its view state,
-    `{}` where it keeps none; the shell refuses one that declares none."""
-    m, base = manifest(path), os.path.dirname(path)
-    module = m.get('page') or m['logic']
-    text = open(os.path.join(base, module), encoding='utf8').read()
-    assert re.search(r'^export const viewState = ', text, re.M), module
+    assert files == {f for f in named if not f.endswith('.js')}, f'panels and stylesheets no panel has: {files - named}'
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -147,14 +123,8 @@ def test_a_study_names_files_that_exist(path):
         assert key in m, f'{key} missing'
     # req/shell/study/settings: a study with no root, having no settings file, names its channels here
     assert 'root' in m or 'channels' in m, 'channels missing'
-    # req/shell/study/viewer-choice: the shell chooses the viewer per image, from what the study's layers draw on
+    # req/shell/study/viewer-choice: the shell chooses the viewer per image
     assert 'viewer' not in m, 'a study names no viewer: the shell chooses it per image'
-    for part in ('model-view-layer', 'model-edit-layer'):
-        js = glob.glob(os.path.join(base, 'web', part, '*.js'))
-        if js:
-            said = ''.join(open(f, encoding='utf-8').read() for f in js)
-            for k in ('on2d', 'on3d'):
-                assert re.search(rf'^export const {k} = (true|false);', said, re.M), f'its {part} says whether it draws on the {k[2:]} viewer ({k})'
     # req/shell/study/visibility: every study under studies/ is offered; the tests' own studies live with the tests
     assert 'visibility' not in m, 'a study does not name its visibility: every study under studies/ is listed'
     offered = os.path.dirname(base) == os.path.join(ROOT, 'studies')
@@ -162,10 +132,7 @@ def test_a_study_names_files_that_exist(path):
     assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
-    module = m.get('page') or m['logic']
-    assert os.path.isfile(os.path.join(base, module)), module
-    # a page module left beside "page": false would be read by nothing
-    assert 'page' in m or not os.path.exists(os.path.join(base, 'web', m['id'] + '.js')), f"{m['id']} says it has no page module, and has one"
+    assert os.path.isfile(os.path.join(base, m['logic'])), m['logic']
     # req/shell/offline/per-study: what its page fetches beyond Python, kept offline with it, each file on jsDelivr,
     # whose files the site's service worker keeps, pinned: a package at an exact version, or a GitHub repository's
     # file at a whole commit hash
@@ -315,7 +282,7 @@ def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
     """req/shell/summary/mask: a study filling the Summary box may say it can count inside the shell's mask, the shell's
     default being that it cannot; one not filling it offers no mask."""
     m = manifest(path)
-    fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path)) or 'summary' in m.get('panels', {})
+    fills = 'summary' in m.get('panels', {})
     mask = (m.get('summary') or {}).get('mask')
     if fills:
         assert mask in (True, False), 'summary.mask: true when the study counts inside the shell\'s mask, false when it cannot'
@@ -327,11 +294,8 @@ def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
 def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     """req/shell/processing/algorithms: a study offering several algorithms names, as data, the file listing them, each
     with its key, title, icon and how it works, and its numbers in a file of their own, what they were measured on and
-    each one's precision and recall; and it draws no list of them of its own."""
+    each one's precision and recall."""
     m, base = manifest(path), os.path.dirname(path)
-    if build.web_files(os.path.dirname(path), 'panels'):
-        html = panels_html(m, base)
-        assert not re.search(r'<template data-slot="processing">\s*(<div[^>]*>\s*)?<select', html), f"{m['id']} draws its own list of algorithms"
     if 'algorithms' not in m:
         return
     named = m['algorithms']
@@ -358,95 +322,23 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
             assert unknown or (0 <= v['precision'] <= 1 and 0 <= v['recall'] <= 1), (k, v)
 
 
-class Panels(HTMLParser):
-    """A study's panels: each slot template's slot, and each box (a section of class box) a template holds, a part's
-    own template (data-template, which the shell lends through shell.template) among them."""
-    def __init__(self, html):
-        super().__init__(); self.slot, self.slots, self.boxes = None, [], []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if tag == 'template':
-            self.slot = a.get('data-slot')
-            if 'data-template' not in a:
-                self.slots.append(self.slot)
-        elif tag == 'section' and 'box' in (a.get('class') or '').split():
-            self.boxes.append((self.slot, a.get('id')))
-
-
-# the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page, the Open Image dialog's own browser's
-# among them (req/shell/study/parts)
-BOX_SLOTS = {'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar-end', 'view-top', 'docked', 'body', 'image-browser'}
-
-
-def test_a_docked_panel_names_its_corner():
-    """req/shell/image/screen-layers: nothing of a study floats over the image but the panels it docks, each naming one of
-    the four corners the shell keeps; the slot that let a study place anything there is gone."""
-    from html.parser import HTMLParser
-    corners = {'top-left', 'bottom-left', 'top-right', 'bottom-right'}
-
-    class Docked(HTMLParser):
-        def __init__(self):
-            super().__init__(); self.depth = None; self.tops = []
-
-        def handle_starttag(self, tag, attrs):
-            a = dict(attrs)
-            if tag == 'template':
-                self.depth = 0 if a.get('data-slot') == 'docked' else None
-                return
-            if self.depth is None:
-                return
-            if self.depth == 0:
-                self.tops.append((tag, a.get('data-dock')))
-            if tag not in ('br', 'img', 'input', 'hr', 'meta', 'link'):
-                self.depth += 1
-
-        def handle_endtag(self, tag):
-            if tag == 'template':
-                self.depth = None
-            elif self.depth:
-                self.depth -= 1
-
-    for study in sorted(os.path.dirname(s) for s in STUDIES):
-        for html in glob.glob(os.path.join(study, 'web', '*.html')):
-            text = open(html, encoding='utf8').read()
-            assert 'data-slot="over-image"' not in text, f'{html}: the over-image slot is retired; dock a panel instead'
-            d = Docked(); d.feed(text)
-            for tag, corner in d.tops:
-                assert corner in corners, f'{html}: a docked <{tag}> names one of {sorted(corners)}, not {corner!r}'
-
-
 def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
     """req/shell/left-bar/shells: the shell lays out the left bar, its three boxes Load, Analysis and Summary; a study adds
-    no box anywhere, only its parts inside the shell's boxes (its tasks in Analysis, its summary in Summary) and the
-    page's other slots."""
+    no box anywhere, only its panels inside the shell's boxes, its tasks in Analysis and its summary in Summary."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
     left = page[page.index('<aside id="left">'):page.index('</aside>', page.index('<aside id="left">'))]
     boxes = re.findall(r'<section class="box foldable[^"]*" id="([\w-]+)"', left)
     assert boxes == ['image-box', 'analysis-box', 'summary-box'], f'the left bar\'s boxes are {boxes}'
-    for bid, slots in (('analysis-box', ('tasks',)), ('summary-box', ('summary',))):
+    for bid, place in (('analysis-box', 'tasks-panel'), ('summary-box', 'summary-panel')):
         m = re.search(rf'<section class="box foldable[^"]*" id="{bid}"[^>]*>(.*?)</section>', left, re.S)
-        for slot in slots:
-            assert f'data-slot-for="{slot}"' in m.group(1), f'{bid} holds the study\'s {slot} slot'
-    assert 'data-slot-for="left"' not in page, 'the left bar has no slot of its own for a study\'s boxes'
+        assert f'id="{place}"' in m.group(1), f'{bid} holds the study\'s {place}'
     seen = 0
     for path in STUDIES:
         m = manifest(path)
-        # a panel in a frame of its own fills the slot it is named for
-        framed = set(m.get('panels', {}))
-        seen += len(framed)
-        # its image browser's place is in the Open Image dialog
-        assert framed <= BOX_SLOTS | {'browser'}, f"{m['id']} has panels no place of the shell's holds: {framed - BOX_SLOTS}"
-        if not build.web_files(os.path.dirname(path), 'panels'):
-            continue
-        p = Panels(panels_html(m, os.path.dirname(path)))
-        seen += len(p.slots)
-        assert set(p.slots) <= BOX_SLOTS | PAGE_SLOTS, f"{m['id']} fills slots the shell has not: {set(p.slots) - BOX_SLOTS - PAGE_SLOTS}"
-        assert not p.boxes, f"{m['id']} adds boxes of its own: {p.boxes}"
-    assert seen >= 9, f'read only {seen} templates: the sweep is not finding them all'
-
+        seen += len(m.get('panels', {}))
+        boxes = re.findall(r'<section class="[^"]*\bbox\b[^"]*"', panels_html(os.path.dirname(path)))
+        assert not boxes, f"{m['id']} adds boxes of its own: {boxes}"
+    assert seen >= 9, f'read only {seen} panels: the sweep is not finding them all'
 
 def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
     """req/shell/ground-truth/tasks, req/shell/views/second: a study draws no task rows, progress bar or Submit Ground
@@ -459,7 +351,7 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
         m, base = manifest(path), os.path.dirname(path)
         assert 'button' not in (m.get('groundTruth') or {}), f"{m['id']}: Submit Ground Truth is the shell's"
         if build.web_files(os.path.dirname(path), 'panels'):
-            html = panels_html(m, base)
+            html = panels_html(base)
             seen += 1
             for what in ('id="gt-tasks"', 'id="gt-bar"', 'data-viewing'):
                 assert what not in html, f"{m['id']} draws {what}: the shell lists the tasks"
@@ -503,11 +395,10 @@ def test_the_build_vendors_every_studys_wheels():
 
 def test_the_runner_is_the_shells():
     """req/shell/processing/runner: the Analysis box's one Run algorithm button is the shell's; a study names the Python
-    action of each step its algorithm runs, never a button, and its panels put nothing in the runner."""
+    action of each step its algorithm runs, never a button."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
     box = re.search(r'<section class="box foldable[^"]*" id="analysis-box"[^>]*>(.*?)</section>', page, re.S).group(1)
     assert re.search(r'<button[^>]*\bid="run"', box), 'the Analysis box holds the shell\'s Run algorithm button'
-    assert 'data-slot-for="processing"' not in page, 'the runner has no slot for a study to fill'
     assert len(STUDIES) >= 5, f'read only {len(STUDIES)} studies'
     actions = 0
     for path in STUDIES:
@@ -517,9 +408,6 @@ def test_the_runner_is_the_shells():
         actions += sum(1 for p in m['phases'] if p.get('action'))
         if m.get('python') and m['phases']:
             assert any(p.get('action') for p in m['phases']), f"{m['id']} names no Python action for Run algorithm to call"
-        if build.web_files(os.path.dirname(path), 'panels'):
-            p = Panels(panels_html(m, os.path.dirname(path)))
-            assert 'processing' not in p.slots, f"{m['id']} puts controls of its own in the runner"
     assert actions >= 4, f'only {actions} steps name an action: the sweep is not reading them'
 
 
@@ -530,7 +418,7 @@ def test_the_toolbar_menu_is_the_shells():
     """req/shell/image/toolbar: the toolbar has the shell's Model menu and no Show menu, the views being the keys
     legend's; a study puts no menu of its own there, and declares what Model holds as data."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
-    bar = page[page.index('<div class="toolbar">'):page.index('data-slot-for="toolbar-end"')]
+    bar = page[page.index('<div class="toolbar">'):page.index('<div id="busy"')]
     assert not re.search(r'\bid="show"', bar), 'the toolbar holds no Show menu: its views are the keys legend\'s'
     assert re.search(r'<details[^>]*\bid="model"', bar), 'the toolbar holds the shell\'s Model'
 
@@ -549,10 +437,6 @@ def test_the_toolbar_menu_is_the_shells():
         m = manifest(path)
         declared += len(m.get('modelMenu', []))
         items(m.get('modelMenu', []), m['id'])
-        if build.web_files(os.path.dirname(path), 'panels'):
-            html = panels_html(m, os.path.dirname(path))
-            for t in re.findall(r'<template data-slot="(?:toolbar|toolbar-end)">(.*?)</template>', html, re.S):
-                assert '<details' not in t, f"{m['id']} puts a menu of its own in the toolbar"
     assert declared >= 3, f'only {declared} Model controls declared: the sweep is not reading them'
 
 
@@ -563,7 +447,7 @@ def test_the_areas_map_is_the_shells():
     for path in STUDIES:
         m, base = manifest(path), os.path.dirname(path)
         if build.web_files(os.path.dirname(path), 'panels'):
-            html = panels_html(m, base)
+            html = panels_html(base)
             assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
         for js in glob.glob(os.path.join(base, 'web', '**', '*.js'), recursive=True):
             scripts += 1
@@ -583,7 +467,7 @@ def test_no_part_paints_while_downloading():
 def test_no_part_orders_an_images_channels():
     """req/shell/image/open: an image's channels stay as its file has them: no study has a part that orders them."""
     pages = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '*.js'))]
-    assert len(pages) >= 5, f'read only {len(pages)} study page modules'
+    assert len(pages) >= 5, f'read only {len(pages)} logic modules'
     named = [os.path.relpath(f, ROOT) for f in [os.path.join(WEB, 'study', 'study_contract.d.ts'), *pages]
              if 'channel-display' in open(f, encoding='utf8').read()]
     assert not named, f'a channel display still: {named}'

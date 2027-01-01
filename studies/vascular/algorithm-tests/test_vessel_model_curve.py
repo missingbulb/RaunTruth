@@ -28,7 +28,7 @@ JS = """
 const Mo = await import(process.argv[1]);
 const quads = JSON.parse(process.argv[2]), ts = JSON.parse(process.argv[3]);
 const at = (p) => ({ x: p[0], y: p[1], z: p[2] });
-console.log(JSON.stringify(quads.map((q) => ts.map((t) => { const c = Mo.catmullRom(...q.map(at), t); return [c.x, c.y, c.z]; }))));
+console.log(JSON.stringify(quads.map((q) => { const on = Mo.catmullRom(...q.map(at)); return ts.map((t) => { const c = on(t); return [c.x, c.y, c.z]; }); })));
 """
 
 

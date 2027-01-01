@@ -23,13 +23,13 @@ import layout from "./study_layout.json" with { type: "json" };
  */
 /**
  * What of a study's study.json the layout and the shell's defaults read
- * @typedef {{ python?: object, groundTruth?: object, page?: false, logic?: true, panels?: { readonly [panel in PanelName]?: { readonly style?: true } }, root?: string, phases?: readonly object[], files?: object, summary?: object,
+ * @typedef {{ python?: object, groundTruth?: object, panels?: { readonly [panel in PanelName]?: { readonly style?: true } }, root?: string, phases?: readonly object[], files?: object, summary?: object,
  *   actions?: readonly object[], modelMenu?: readonly MenuNode[], tips?: readonly TipNode[], results?: { readonly measures: readonly MeasureNode[] } }} StudyJsonParts
  */
 /**
  * A study's study.json, M, with what its folder fixes filled in
  * @template {StudyJsonParts} M
- * @typedef {Omit<M, "python" | "groundTruth" | "page" | "logic" | "panels"> & StudyPlaces & { page?: string, logic?: string, panels?: PanelPlaces, python?: M["python"] & PythonPlaces, algorithms?: AlgorithmFiles, groundTruth?: M["groundTruth"] & { actions: string } }} CompletedStudy
+ * @typedef {Omit<M, "python" | "groundTruth" | "panels"> & StudyPlaces & { logic: string, panels?: PanelPlaces, python?: M["python"] & PythonPlaces, algorithms?: AlgorithmFiles, groundTruth?: M["groundTruth"] & { actions: string } }} CompletedStudy
  */
 
 // what the shell fills in where the study's study.json says nothing (req/shell/study/defaults)
@@ -48,8 +48,7 @@ function defaulted(m) {
   };
 }
 
-// m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and, unless it says it has none, page module, the module of
-// its logic where it says it has one, the files of each panel it says it has, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are
+// m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and logic module, the files of each panel it says it has, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are
 /**
  * @template {StudyJsonParts} M
  * @param {M} m
@@ -57,9 +56,7 @@ function defaulted(m) {
  * @returns {CompletedStudy<M>}
  */
 export function complete(m, id) {
-  const out = /** @type {CompletedStudy<M>} */ ({ ...m, ...defaulted(m), id, icon: layout.icon, poster: layout.poster, page: layout.page.replace("{id}", id) });
-  if (m.page === false) delete out.page;
-  if (m.logic) out.logic = layout.logic;
+  const out = /** @type {CompletedStudy<M>} */ ({ ...m, ...defaulted(m), id, icon: layout.icon, poster: layout.poster, logic: layout.logic });
   if (m.panels) out.panels = Object.fromEntries(Object.entries(m.panels).map(([panel, has]) => {
     const { style, ...files } = layout.panels[/** @type {PanelName} */ (panel)];
     return [panel, has.style ? { ...files, style } : files];

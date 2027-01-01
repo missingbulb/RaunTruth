@@ -153,13 +153,4 @@ await bare.mouse.click(bx, by, { button: "right" }); await idle(bare);
 check(await look(bare, () => { const m = document.querySelector("#point-menu"); return !m || m.hidden; }),
   "a study that offers no menu has none");
 
-// ---------- a study whose page module declares no view state is refused, as a part with no slot is (req/shell/study/watched) ----------
-w.studies.withoutViewState("teststudy");
-const stateless = await expecting(/declares no viewState/, async () => {
-  const p = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("teststudy");
-  await p.setInputFiles("#file", image);
-  return p;
-});
-check(await stateless.textContent("#status") === "Image loaded.", "the image opens in a study refused for declaring no view state", await stateless.textContent("#status"));
-check(await look(stateless, () => !window.teststudy && !document.querySelector("[data-study-panel]")), "its page module and parts are not mounted");
 await w.end();

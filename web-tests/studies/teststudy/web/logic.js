@@ -13,7 +13,7 @@ export const truth = gtActions;
 export const on3d = false;
 // the pixels this visit's Count counted ({bytes}), and the curated ground truth's document shown read-only
 export const viewState = { counted: null, truth: null };
-export const watches = { runtime: ["model", "why", "action", "blank", "ui.selected", "ui.task", "ui.tagging", "study.counted", "study.byRun", "study.truth", "shown", "page.image"] };
+export const watches = { runtime: ["model", "why", "action", "blank", "ui.selected", "ui.task", "ui.tagging", "study.counted", "study.truth", "shown", "page.image"] };
 const NONE = [];
 
 export function mount(shell) {
@@ -24,7 +24,7 @@ export function mount(shell) {
     if (why === "open" || why === "load") w.set({ counted: null, selected: null, task: null });
     else if (m && selected !== null && !byId(m, selected)) w.set({ selected: null });
   });
-  w.watch("count-step", (s) => ({ done: s.model ? (s.study.byRun ? !!s.study.counted : !s.blank) : null, image: s.page.image }), ({ done }) => {
+  w.watch("count-step", (s) => ({ done: s.model ? (!s.blank) : null, image: s.page.image }), ({ done }) => {
     if (done !== null) shell.step("count", done);
   }, { same: w.shallow });
   const pixels = shell.layer("counted", "model"), marks = shell.layer("marks", "model");

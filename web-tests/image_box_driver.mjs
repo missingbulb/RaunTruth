@@ -99,7 +99,7 @@ await mustHold(!(await visible("#minimap")) && !(await page.$("#minimap-btn, #mi
   "an image open with no analysis under way, even zoomed past the view: no minimap, and no control of one anywhere");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
-await page.waitForFunction(() => !!window.teststudy.model());
+await page.waitForFunction(() => !!window.shellForTests?.watched?.get().model);
 await mustHold(!(await visible("#minimap")), "annotating in a study with no areas to walk: still none");
 await look(page, () => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
 // embedded in the Analysis Tasks, under its strip's head, not over the image, with nothing to show, hide or fold it (owner, 2026-11-30)

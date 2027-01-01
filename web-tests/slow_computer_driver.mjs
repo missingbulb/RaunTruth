@@ -105,7 +105,7 @@ const button = (page, id) => look(page, (id) => { const b = $(id); return b.disa
 // ---- an image chosen before the study's code has come: once the study is in, the image is loaded, its first step to do ----
 {
   const device = w.device().welcomed("anonymous"), code = held();
-  await (await device.context()).route("**/studies/teststudy/web/teststudy.js", async (r) => { await code.hold(); await r.continue(); });
+  await (await device.context()).route("**/studies/teststudy/web/logic.js", async (r) => { await code.hold(); await r.continue(); });
   const page = await device.opens("teststudy", { until: "none" });
   await code.asked;
   await page.waitForFunction(() => window.shellForTests && $("#file").onchange);

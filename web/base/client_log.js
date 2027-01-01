@@ -2,8 +2,8 @@
 // and how often each thing was done. Each page keeps its own (the Study page's, Study Setup's), the same code over a
 // database of its own; nothing leaves the device but what the user copies, downloads or sends in a problem report.
 //
-// A record, short-keyed: {t, s?, c, v?, n?, t2?}: t ms since the session began, s "st" where the study on show did it and
-// absent where the shell did, c its code, v what the code allows (a list where one request asked of several items), n how
+// A record, short-keyed: {t, s?, c, v?, n?, t2?}: t ms since the session began, s "st" where it is an error of the study's Python and
+// absent for the rest, c its code, v what the code allows (a list where one request asked of several items), n how
 // many times it ran in a row and t2 when it last did. Their order is the order they are kept in: the clock may tie or step
 // back. Each page load is a session, its records chunked under [session, index], so two tabs never write into one
 // another's. An error is kept once per fingerprint, in full, with the records before it; a repeat counts.
@@ -142,8 +142,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   let reported = 0, stormMinute = 0, stormN = 0, /** @type {Map<string, number>} */ sizes = new Map();
   /** @type {Set<() => void>} */
   const listeners = new Set();
-  /** @type {{ [code: string]: string }} */
-  let studyCodes = {}, study = "";
+  let study = "";
 
   /** @type {Promise<IDBDatabase | null>} */
   const db = idb ? openDb(idb, dbName(page)).catch(() => null) : Promise.resolve(null);
@@ -184,11 +183,10 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
     if (!due && !refused) { due = true; track(Promise.resolve().then(() => flush())); }
   };
   const countCode = (/** @type {string} */ key) => { counted[key] = (counted[key] || 0) + 1; };
-  const keyOf = (/** @type {Scope} */ s, /** @type {string} */ c) => (s === "st" ? `st:${study}:${c}` : c);
-  function known(/** @type {Scope} */ s, /** @type {string} */ c) {
-    if (s === "sh" ? c in codes : c in studyCodes) return true;
+  function known(/** @type {string} */ c) {
+    if (c in codes) return true;
     countCode("log.rejected");
-    console.warn(`a log code no one declared: ${s} ${c}`);
+    console.warn(`a log code no one declared: ${c}`);
     return false;
   }
 
@@ -196,20 +194,19 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   /**
    * @param {string} c
    * @param {LogValue} [v]
-   * @param {Scope} [s]
    */
-  function add(c, v, s = "sh") {
-    if (!known(s, c)) return;
-    countCode(keyOf(s, c));
+  function add(c, v) {
+    if (!known(c)) return;
+    countCode(c);
     const t = now() - start, last = recs.at(-1);
     const kept = typeof v === "string" ? v.slice(0, 80) : Array.isArray(v) ? v.map((x) => x.slice(0, 100)) : v;
-    if (last && (last.s ?? "sh") === s && last.c === c && same(last.v, kept)) { last.n = (last.n || 1) + 1; last.t2 = t; }
-    else recs.push({ t, ...(s === "st" ? { s } : {}), c, ...(kept === undefined ? {} : { v: kept }) });
+    if (last && !last.s && last.c === c && same(last.v, kept)) { last.n = (last.n || 1) + 1; last.t2 = t; }
+    else recs.push({ t, c, ...(kept === undefined ? {} : { v: kept }) });
     later();
   }
   // a code counted, never written to the log: what happens too often to tell one by one
-  /** @param {string} c @param {Scope} [s] */
-  function count(c, s = "sh") { if (known(s, c)) { countCode(keyOf(s, c)); later(); } }
+  /** @param {string} c */
+  function count(c) { if (known(c)) { countCode(c); later(); } }
 
   // an error, anything thrown or a record error_capture made: src where it was met (page, worker, python, sw, resource, csp, status)
   /**
@@ -300,7 +297,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   function line(r, h) {
     const at = new Date(h.at + r.t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const words = r.c === "error" ? `An error (${String(r.v).split(":")[0]}): ${errors.get(String(r.v))?.msg.split("\n")[0].slice(0, 120) ?? ""}`
-      : inWords(r.s === "st" ? studyCodes[r.c] ?? r.c : codes[r.c] ?? r.c, Array.isArray(r.v) ? r.v.join(", ") : String(r.v ?? ""));
+      : inWords(codes[r.c] ?? r.c, Array.isArray(r.v) ? r.v.join(", ") : String(r.v ?? ""));
     return `${at} ${r.s === "st" ? "[study] " : ""}${words}${r.n ? ` (×${r.n})` : ""}`;
   }
   // the errors kept, newest last
@@ -316,11 +313,9 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   return {
     head, ready,
     add, count, error, flush,
-    // the codes of the study on show, {code: text}, as its study.json declares them; its id names its counts
-    /** @param {string} id @param {{ [code: string]: string }} [declared] */
-    study(id, declared = {}) { study = id; studyCodes = { ...declared }; },
-    // the study's own log, bound to its scope
-    forStudy: () => Object.freeze({ log: (/** @type {string} */ c, /** @type {string | number | undefined} */ v = undefined) => add(c, v, "st"), count: (/** @type {string} */ c) => count(c, "st") }),
+    // the study on show, which an error's record names
+    /** @param {string} id */
+    study(id) { study = id; },
     // the last n records as lines, this session's last; an earlier session's, newest first, fill what it lacks, each headed
     /** @param {number} n */
     lines(n) {
@@ -388,16 +383,12 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
       return [...by.values()].sort((a, b) => b.head.at - a.head.at)
         .map((s) => ({ head: s.head, lines: s.recs.map((r) => ({ t: r.t, s: r.s, c: r.c, text: line(r, s.head) })).reverse() }));
     },
-    // the counts as rows: each code in its words without its value, a study's named with it, the most done first
+    // the counts as rows: each code in its words without its value, the most done first
     usageRows() {
       const u = usageNow(), week = u.weeks[isoWeek(now())] || {};
       const eight = totalOf({ older: {}, weeks: u.weeks });
       const bare = (/** @type {string} */ t) => t.replace(/[:\s]*“?\{v\}”?/, "").trim();
-      const label = (/** @type {string} */ k) => {
-        const st = k.match(/^st:([^:]*):(.*)$/);
-        if (st) return `${st[1]}: ${st[1] === study && studyCodes[st[2]] ? bare(studyCodes[st[2]]) : st[2]}`;
-        return codes[k] ? bare(codes[k]) : k;
-      };
+      const label = (/** @type {string} */ k) => (codes[k] ? bare(codes[k]) : k);
       return Object.entries(totalOf(u)).map(([k, life]) => ({ code: k, label: label(k), week: week[k] || 0, weeks: eight[k] || 0, life }))
         .sort((a, b) => b.life - a.life || a.label.localeCompare(b.label));
     },

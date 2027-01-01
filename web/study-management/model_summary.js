@@ -7,7 +7,6 @@ import { parseModel } from "../models/model_file.js";
 import { readHistory } from "../models/truth_actions.js";
 import { studyFiles, studyRealm } from "../sandbox/realm.js";
 import { ended } from "../sandbox/protocol.js";
-import { SANDBOXED } from "../shell/sandboxed.js";
 /** @import { ModelDoc } from "../models/model_file.js" */
 /** @import { StudyMeasure } from "../study/study_contract.js" */
 /** @import { SetupStudy } from "./setup_parts.js" */
@@ -76,11 +75,10 @@ export function capped(drawing) {
   return { size, dots };
 }
 
-// the reading of a study whose logic runs in the sandbox (req/shell/study/sandbox): its code is asked there, and never
-// run in this page. One that stops answering fails each read with an error whose ended is true
-/** @param {Pick<SetupStudy, "id">} manifest @param {string} logic @returns {Promise<StudyRead>} */
-async function sandboxed(manifest, logic) {
-  const files = await studyFiles(new URL(`../studies/${manifest.id}/${logic}`, location.href).href);
+// the study's reading of a model's document: its logic is asked, in the sandbox (req/shell/study/sandbox). One that stops answering fails each read with an error whose ended is true
+/** @param {Pick<SetupStudy, "id" | "logic">} manifest @returns {Promise<StudyRead>} */
+async function asked(manifest) {
+  const files = await studyFiles(new URL(`../studies/${manifest.id}/${manifest.logic}`, location.href).href);
   /** @type {(to: boolean) => void} */
   let come = () => {};
   const came = new Promise((ok) => { come = ok; });
@@ -93,23 +91,15 @@ async function sandboxed(manifest, logic) {
   }, { leave: () => { come(false); realm.leave(); } });
 }
 
-// the study's own module for its ground truth, where it names one, brought in once per study: its load(doc), and its summary,
-// final and progress of the model where it has them
+// the reading of a study whose models have one, null for another's or where its code could not be fetched
 /**
- * @param {Pick<SetupStudy, "id" | "groundTruth" | "logic" | "page"> | null | undefined} manifest
+ * @param {Pick<SetupStudy, "id" | "groundTruth" | "logic"> | null | undefined} manifest
  * @returns {Promise<StudyRead | null>}
  */
 export async function studyReading(manifest) {
-  const actions = manifest?.groundTruth?.actions;
-  if (!manifest || !actions) return null;
+  if (!manifest?.groundTruth?.actions) return null;
   try {
-    const logic = SANDBOXED.has(manifest.id) ? manifest.page : manifest.logic;
-    if (logic) return await sandboxed(manifest, logic);
-    const module = await import(new URL(`../studies/${manifest.id}/${actions}`, location.href).href);
-    if (typeof module.load !== "function") return null;
-    /** @type {(name: string, model: unknown) => unknown} */
-    const of = (name, model) => (typeof module[name] === "function" ? module[name](model) : undefined);
-    return (doc) => { const model = module.load(doc); return { drawing: /** @type {MadeDrawing} */ (of("summary", model)), final: of("final", model), progress: of("progress", model) }; };
+    return await asked(manifest);
   } catch (e) {
     console.warn("the study's model reading could not be loaded:", e);
     return null;

@@ -216,21 +216,16 @@ const begin = async () => {
   return start;
 };
 
-// the part each panel is, where a study mounts it in the page itself
+// what each panel is looked at as
 const PART_OF = { tasks: "ground-truth-tasks", summary: "summary-box" };
 
 const CASES = {
   async parts() {
     await opened();
-    if (manifest.page === false) {
-      const ran = await page.evaluate((id) => performance.getEntriesByType("resource").filter((r) => r.initiatorType !== "fetch" && /\.js$/.test(new URL(r.name).pathname) && r.name.includes(`/${id}/web/`)).map((r) => r.name), study);
-      await check(!ran.length, "none of its code runs in the page", ran);
-    }
-    // the study's own page module, the one the page loaded; one with none draws on the image and offers its menu from its logic
-    const own = manifest.page === false ? ["model-view-layer", "context-menu"] : await page.evaluate(async (id) => {
-      const at = performance.getEntriesByType("resource").map((r) => r.name).find((n) => new URL(n).pathname.endsWith(`/${id}/web/${id}.js`));
-      return Object.keys((await import(at)).parts);
-    }, study);
+    const ran = await page.evaluate((id) => performance.getEntriesByType("resource").filter((r) => r.initiatorType !== "fetch" && /\.js$/.test(new URL(r.name).pathname) && r.name.includes(`/${id}/web/`)).map((r) => r.name), study);
+    await check(!ran.length, "none of its code runs in the page", ran);
+    // its logic draws the model on the image and offers the menu there
+    const own = ["model on the image", "right-click menu"];
     // and its panels, each in a frame of its own (req/shell/study/sandbox/panels)
     const framed = Object.fromEntries(await panels(page)), parts = [...own, ...Object.keys(framed).map((k) => PART_OF[k])];
     await run(); await rest();
@@ -243,13 +238,13 @@ const CASES = {
     }, box);
     const words = async (k) => (framed[k] ? await framed[k].innerText("body") : "");
     const usable = async (k) => (framed[k] ? framed[k].evaluate(() => [...document.querySelectorAll("button, input, select, [data-act]")].some((c) => c.checkVisibility() && !c.disabled)) : false);
-    // a part is shown by the place the shell mounts it in
+    // a part is shown by where it draws
     const SHOWN = {
       "summary-box": async () => { const p = await panel("#summary-box"); return p.shown && p.wide > 0 && p.text.length + (await words("summary")).length > "Summary".length; },
       "ground-truth-tasks": async () => { const p = await panel("#tasks-box"); return p.shown && p.wide > 0 && (inside("tasks-box").some((c) => !c.disabled && !c.ids.includes("gt-submit")) || await usable("tasks")); },
       // the model is drawn on the image: with the markings turned off (the keys legend's 2) it is another picture,
       // looked at above the legend, whose own tile changes
-      "model-view-layer": async () => {
+      "model on the image": async () => {
         const v = await page.locator("#view").boundingBox(), clip = { ...v, height: v.height * 0.75 };
         const marked = await page.screenshot({ clip });
         await page.click("#markings-key"); await rest();
@@ -258,15 +253,13 @@ const CASES = {
         return !marked.equals(bare);
       },
       // the menu over the image offers something, each item by a name
-      "context-menu": async () => {
+      "right-click menu": async () => {
         const v = await page.locator("#view").boundingBox();
         await page.mouse.click(v.x + v.width / 2, v.y + v.height / 2, { button: "right" }); await idle(page);
         const items = await page.evaluate(() => { const m = document.querySelector("#point-menu"); return m.hidden ? [] : [...m.querySelectorAll(".item")].map((i) => i.innerText.trim()); });
         await page.keyboard.press("Escape"); await rest();
         return items.length > 0 && items.every(Boolean);
       },
-      // the edits it lets a person make are the edit below
-      "model-edit-layer": async () => true,
     };
     await check(parts.length >= 4, "the study gives the shell its parts", parts);
     for (const part of parts) await check(part in SHOWN && await SHOWN[part](), `its ${part} shows`, part in SHOWN ? null : "no case here says how this part shows");

@@ -35,7 +35,7 @@ root.indexes(folderImages(w.driveFiles(), DATA));
 // what the logic was sent, the one part asked of actions; its panels' own snapshots apart
 const sent = (page) => look(page, () => window.sentToStudy.splice(0).filter((m) => m.port === window.logicPort).map(({ port, ...m }) => m));
 const plays = (all) => all.filter((m) => m.t.startsWith("gt."));
-const model = (page) => look(page, () => JSON.stringify(window.teststudy.model()));
+const model = (page) => look(page, () => JSON.stringify(window.shellForTests?.watched?.get().model));
 
 const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js"), acting = tasksModule.replace("const $ = shell.$", "globalThis.acts = shell.gt.act; const $ = shell.$");
 check(acting !== tasksModule, "the tasks' module, as served, gives the test its act");
@@ -178,12 +178,12 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   await timePasses(page, 1);
   await fromScratch(page, "#run");
   await untilModeled(page, "teststudy");
-  const marks = () => look(page, () => window.teststudy.model().marks.length), n = await marks();
+  const marks = () => look(page, () => window.shellForTests?.watched?.get().model?.marks.length), n = await marks();
   const ticks = () => look(panel(page, "tasks"), () => document.querySelector("#fx-done").click());
   await panel(page, "tasks").click("#fx-add"); await ticks();
-  await until(page, () => window.teststudy.model().checked);
+  await until(page, () => window.shellForTests?.watched?.get().model?.checked);
   await ticks();
-  await until(page, () => !window.teststudy.model().checked);
+  await until(page, () => !window.shellForTests?.watched?.get().model?.checked);
   // the logic now loops: what is asked next is not answered
   await unsettled(panel(page, "tasks")).click("#fx-add");
   await timePasses(page, 2500, { cutting: true });
@@ -193,7 +193,7 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   // frames still blank, which Firefox advises against
   await expecting(/Layout was forced/, () => page.click("#status-fix"), { maybe: true });
   await panel(page, "tasks").click("#fx-add");
-  await until(page, (n) => window.teststudy.model().marks.length === n, n + 2);
+  await until(page, (n) => window.shellForTests?.watched?.get().model?.marks.length === n, n + 2);
   await page.click("#gt-undo");
   check(await marks() === n + 1, "started again, it takes the model as it stands, the next edit and its undo", await marks());
   await deviceOf(page).close();

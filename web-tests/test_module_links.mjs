@@ -1,6 +1,6 @@
 // A sandboxed frame's modules linked from their texts (web/sandbox/inside/link.js): each handed over by its path, each
 // import rewritten to the address the frame gave the module it names, or all joined as a script for each entry. Every
-// study's own page modules are linked too, their texts read from the repo. Run under Node, no DOM:
+// study's own modules are linked too, their texts read from the repo. Run under Node, no DOM:
 // node web-tests/test_module_links.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -113,11 +113,11 @@ assert.throws(() => linker({ "a.js": `import "https://acme.example/x.js";` }, ad
 assert.throws(() => linker({ "a.js": `import "./b.js";`, "b.js": `import "./a.js";` }, address)("a.js"), /circle.*a\.js/);
 assert.throws(() => linker({}, address)("a.js"), /a\.js/);
 
-// every study's page modules, their real texts: each graph links whole, no relative name left in any
+// every study's modules, their real texts: each graph links whole, no relative name left in any
 const texts = {};
 for (const root of ["web", "studies"]) for (const f of fs.readdirSync(path.join(REPO, root), { recursive: true, encoding: "utf8" }))
   if (f.endsWith(".js") && !f.includes("node_modules") && !f.includes("vendor")) texts[path.posix.join(root, f)] = fs.readFileSync(path.join(REPO, root, f), "utf8");
-const studies = fs.readdirSync(path.join(REPO, "studies")).filter((s) => texts[`studies/${s}/web/${s}.js`] ?? texts[`studies/${s}/web/logic.js`]);
+const studies = fs.readdirSync(path.join(REPO, "studies")).filter((s) => texts[`studies/${s}/web/logic.js`]);
 const pages = studies.flatMap((s) => Object.keys(texts).filter((f) => f.startsWith(`studies/${s}/web/`)));
 // a study's scripts in the sandbox, and the shell's there: each graph is joined, every module of it saying what it does alone
 let said = 0;
@@ -144,5 +144,5 @@ for (const page of pages) {
   for (const text of seen) assert.ok(!/^(?:[^*/\n]*\bfrom|\s*import)\s*["']\.{1,2}\//m.test(text), `${page}: a relative name is left in ${text.slice(0, 80)}`);
   count += seen.length;
 }
-assert.ok(studies.length >= 4 && pages.length >= 40 && count > pages.length, `${studies.length} studies, ${pages.length} modules, ${count} linked`);
+assert.ok(studies.length >= 5 && pages.length >= 40 && count > pages.length, `${studies.length} studies, ${pages.length} modules, ${count} linked`);
 console.log("ok");

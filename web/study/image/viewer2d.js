@@ -1,20 +1,19 @@
 // The 2D viewer: the opened image on a canvas, the study's drawing over it in an SVG in image
 // coordinates, zoom (buttons, the wheel), pan (dragging), the minimap that shows and moves the part in view,
 // each channel's row (shown or not, its black and white points) and the ruler. It draws from the
-// page's state: the image open, and the minimap's mode and opacity. A study reaches it as shell.viewer; another
-// viewer (3D, say) is a module with the same interface.
+// page's state: the image open, and the minimap's mode and opacity. The 3D viewer has the same interface.
 //
-// The study's hooks it calls: pickAt(event) -> what was clicked, or null; pick(it) when a click, not a
-// drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
-// lasso, say) takes the pointer; press(event) -> what a gesture of the study's does with that press ({move, up, cancel},
-// up answering true for one let go in place, a click of the view's still), or null for a press of the view's, clicked(event)
-// whether a click is a gesture's, and follows() while one follows the pointer from click to click; zoomed() after
-// every zoom; menuAt(event) -> the items of the right-click menu at that point,
-// each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu,
-// or a promise of them (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
-// takes that press, which then never pans the view nor picks.
+// The hooks it calls, which the page answers for the study's code in its sandbox (sandboxed_view.js): pickAt(event) ->
+// what was clicked, or null; pick(it) when a click, not a drag, landed on it, pick(null) when it landed on nothing;
+// open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while a stroke tool of the
+// study's takes the pointer; press(event) -> what a gesture of the study's does with that press ({move, up, cancel},
+// up answering true for one let go in place, a click of the view's still), or null for a press of the view's,
+// clicked(event) whether a click is a gesture's, and follows() while one follows the pointer from click to click;
+// menuAt(event) -> the items of the right-click menu at that point, each {label, run()}, {label, why} greyed saying
+// why it does not apply there, or {note} a plain line; none for no menu, or a promise of them (req/shell/image/menu).
+// openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it.
 //
-// layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
+// layer(name, kind) is a group of the overlay for the study's drawings, inside its kind's group (req/shell/image/layers):
 // "tools", "model" or "edit", bottom to top, which the shell shows or hides; a layer with no kind, or another, is refused.
 // ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a tools layer of its own that no zoom
 // thins below two screen pixels (the Edit History window's hover, req/shell/ground-truth/history); pan scrolls to it when
@@ -36,7 +35,7 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
-/** @import { Box, MenuItem, PageImage, PageState, PartHooks, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
+/** @import { Box, MenuItem, PageImage, PageState, ShellState, StudyAnswers, StudyActions, StudyManifest } from "../study_contract.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
 /** @import { Held } from "./gestures.js" */
 /** @import { LayerKind } from "./image_layers.js" */
@@ -45,10 +44,9 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @typedef {{ $: Query, state: ShellState, page: Pick<PageState, "get" | "watch">, study: StudyManifest | null, actions: Pick<StudyActions, "add" | "refresh"> }} ViewerShell */
 // the study's hooks the viewers call
 /**
- * @typedef {PartHooks["model-view-layer"] & PartHooks["model-edit-layer"] & PartHooks["context-menu"]
- *   & Pick<PartHooks["ground-truth-tasks"], "step"> & GestureHooks} ViewerHooks
+ * @typedef {Pick<StudyAnswers, "pickAt" | "pick" | "open" | "menuAt" | "step"> & GestureHooks} ViewerHooks
  */
-/** @typedef {{ press(e: PointerEvent): Held | null, clicked(e: PointerEvent): boolean, follows(): boolean }} GestureHooks a study's gestures in the sandbox (gestures.js) */
+/** @typedef {{ press(e: PointerEvent): Held | null, clicked(e: PointerEvent): boolean, follows(): boolean, capturesPointer(): boolean }} GestureHooks a study's gestures in the sandbox (gestures.js) */
 // a channel's row as the viewers draw from it, in plane order
 /** @typedef {RowChannel} ViewChannel */
 // where the view looks: the image point at its middle, and its zoom
@@ -310,7 +308,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     svg.style.fontSize = 12 / st.zoom + "px";
     sc.scrollLeft = ix * st.zoom - ax; sc.scrollTop = iy * st.zoom - ay;
     $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%";
-    ruler.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater(); showView();
+    ruler.draw(); ringDraw(); minimap.place(); shrinkLater(); showView();
   }
   // the whole image in view, at most at 100%; a view another one covers (the 3D view, say) has no size, and the
   // image is fitted once it has

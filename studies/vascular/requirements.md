@@ -304,7 +304,7 @@ owner's decisions on the stacks and the vessel model, are
   the study's data: `web/algorithms.json`, each version's name, icon and steps as its module states them, and
   `web/algorithm_metrics.json`, its numbers, made by `lab.py grade --json`. The list leaves out a version another one
   beats beyond noise on those labels (`lab.RETIRED`, each with its reason); the lab still runs it. Both ship with the
-  page part, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
+  page code, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
   the first Execute (owner, 2026-11-07). Test:
   `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python
   importing in Pyodide) and

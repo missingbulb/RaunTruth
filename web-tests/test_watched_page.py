@@ -1,6 +1,6 @@
 """req/shell/study/watched, req/shell/study/drag-preview: TestStudy's page drawn from the shell's watched state, in
-headless Chromium (watched_page_driver.mjs): what each action draws, a drag shown as a preview, and a part's shell
-narrowed."""
+headless Chromium (watched_page_driver.mjs): what each action draws, a drag shown as a preview, and a
+panel's templates."""
 import pytest
 
 from render_cost import studies_list

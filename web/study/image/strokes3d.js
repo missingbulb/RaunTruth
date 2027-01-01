@@ -45,7 +45,8 @@ export function strokeSize(n, whole) {
   for (let k = 0; k < pieces(n); k++) { const shape = shapeOf(n, k); corners += shape.corners; entries += facesOf(n, shape, whole).length; }
   return [corners, entries];
 }
-/** Writes the triangles of a line's ribbons, its corners from `start` on, from entry `at` @param {Node3d} n @param {Uint32Array} index @param {number} start @param {number} at @param {boolean} [whole] */
+// writes the triangles of a line's ribbons, its corners from `start` on, from entry `at`
+/** @param {Node3d} n @param {Uint32Array} index @param {number} start @param {number} at @param {boolean} [whole] */
 export function joinStroke(n, index, start, at, whole) {
   for (let k = 0, from = start; k < pieces(n); k++) {
     const shape = shapeOf(n, k);
