@@ -8,8 +8,8 @@
 // transition the page starts and each message it sends its Python, so that a mode changed in place is seen to start
 // neither, and to hold a run's call until a mark is made. A wrapped fetch fires beforeunload while a study swap is between
 // its two studies; mutation observers note what Load Common Model's button, the hold and the status bar pass through; the
-// drafts' store is made to refuse; a field of the test's own is typed in; and for one check the study's logic is served as
-// another study's would be, its step done only by a count of the visit. A check that fails is told and the story goes
+// drafts' store is made to refuse; a field of the test's own is typed in; and from another day on the study's logic is
+// served as another study's would be, its step done only by a count of the visit. A check that fails is told and the story goes
 // on; a step that cannot be made ends it.
 import fs from "node:fs";
 import path from "node:path";
@@ -721,7 +721,13 @@ await chapter("another day, on the device that kept the work", async () => {
   for (let k = 0; k < 1100; k++) many.push(k % 2 ? { type: "check", at: yesterday(9, Math.floor(k / 60), k % 60), on: k % 4 === 1 } : { type: "move-mark", at: yesterday(9, Math.floor(k / 60), k % 60), mark: "m1", to: [20 + (k % 50), 20] });
   const unlike = [...head(old, yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m1", to: [30, 30] }];
   const drafts = [kept, draft(ofYesterday, yes), draft(long, many), draft(old, unlike, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })];
-  page = await open(true, { email: OTHER, prepare: async (ctx) => { await pyMessages(ctx); await seedDrafts(ctx, drafts); } });
+  // the study's logic as another study's would be from this day on: its first step done only by a count of the visit
+  const logic = fs.readFileSync(path.join(import.meta.dirname, "studies/teststudy/web/logic.js"), "utf8")
+    .replace("done: s.model ? (!s.blank) : null", "done: s.model ? !!s.study.counted : null");
+  page = await open(true, { email: OTHER, prepare: async (ctx) => {
+    await pyMessages(ctx); await seedDrafts(ctx, drafts);
+    await ctx.route("**/studies/teststudy/web/logic.js", (r) => r.fulfill({ contentType: "text/javascript", body: logic }));
+  } });
   await opened(page, second);
   await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && $("#annotate-local").checkVisibility() && $("#annotate-load").checkVisibility() && $("#annotate-load").dataset.loads === "common");
   check((await model(page)) === null, "nothing of the draft is loaded unasked: the image carries no model");
@@ -783,19 +789,15 @@ await chapter("another day, on the device that kept the work", async () => {
   await click(page, "Moved mark m2");
   await until(page, () => { const s = document.querySelector("#scroller"), b = document.querySelector("#base").getBoundingClientRect(), r = s.getBoundingClientRect(); const x = b.left + 60 * st.zoom; return x >= r.left && x <= r.right; });
   check(true, "a click on its row pans to it");
-  // a study whose first step is done only by a count of this visit, its logic served saying so: the draft's model, which
-  // carries its run, still has something to update, by what was loaded against what the store holds
+  // a study whose first step is done only by a count of this visit: the draft's model, which carries its run, still has
+  // something to update, by what was loaded against what the store holds
   await page.setViewportSize({ width: 1400, height: 900 });
-  const logic = fs.readFileSync(path.join(import.meta.dirname, "studies/teststudy/web/logic.js"), "utf8");
-  await page.context().route("**/studies/teststudy/web/logic.js", (r) => r.fulfill({ contentType: "text/javascript",
-    body: logic.replace("done: s.model ? !s.blank : null", "done: s.model ? !!s.study.counted : null") }));
   await unloadedAnalysis(page);
   await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && $("#annotate-local").checkVisibility());
   await page.click("#annotate-local");
   await untilModeled(page, "teststudy");
   const steps = await look(page, () => JSON.parse(JSON.stringify(window.shellForTests.steps)));
   check(steps[1]?.done === false && !(await update(page)).off, "with the study's first step not done in this visit, the draft's model loaded: Update Common Model is on", { update: await update(page), steps });
-  await page.context().unroute("**/studies/teststudy/web/logic.js");
 });
 
 await chapter("yesterday's work", async () => {
