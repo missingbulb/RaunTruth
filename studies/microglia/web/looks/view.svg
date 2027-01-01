@@ -354,6 +354,5 @@
 <circle data-control="mg-show-cells" cx="300" cy="110" r="3.2" fill="var(--look-centre)" stroke="#000" stroke-width=".8"/>
 <circle data-control="mg-show-rejected" cx="150" cy="310" r="3.2" fill="var(--look-centre)" stroke="#000" stroke-width=".8"/>
 <circle data-control="mg-show-cells" cx="320" cy="300" r="3.2" fill="var(--look-centre)" stroke="#000" stroke-width=".8"/>
-<circle data-control="mg-show-cells" cx="300" cy="110" r="22" fill="none" stroke="var(--look-selection)" style="stroke-width:var(--look-selection-w)"/>
 </svg>
 </svg>

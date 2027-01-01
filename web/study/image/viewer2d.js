@@ -372,7 +372,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     g.dataset.box = ringAt.join(",");
     /** @param {Record<string, string | number>} attrs */
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
-    drawAgain(g, one({ "stroke-opacity": 0.3, "stroke-width": 7 }), one({ "stroke-width": 2 }));
+    drawAgain(g, one({ class: "edge" }), one({}));
   }
   // whether the middle of a box of the image is in view
   /** @param {readonly number[]} box */

@@ -6,7 +6,6 @@ import * as G from "../model/gt_actions.js";
 import { radius, fieldIn, verdict, checked, cell } from "../model/cells.js";
 import { decode } from "../model/masks.js";
 import { walk, nextOpen, goTo, moveOn, skip, back, goArea, goAreaStep, settle, areas, progress, restart } from "../model/walk.js";
-import { cellOfElement } from "../model/drawn.js";
 /** @import { MgPanel, MgSnapshot, Tool } from "../microglia_shell.js" */
 /** @import { Model, Cell, Verdict, Action } from "../model/gt_actions.js" */
 /** @import { Field } from "../model/cells.js" */
@@ -42,8 +41,6 @@ export function mount(shell) {
   const stepOf = (/** @type {MgSnapshot} */ s) => steps(s).find((x) => x.key === s.ui.task) ?? null;
 
   // ---------- the walk moved ----------
-  // this panel can run before the logic has declared the study's view state, and may write none of the walk until then
-  const declared = () => !!w.get().study.back;
   // Each move waits for the one before to have come back from the page, so that two keys pressed fast each act on the
   // item they find, never both on the first.
   let moves = /** @type {Promise<unknown>} */ (Promise.resolve()), arrived = () => {};
@@ -52,7 +49,7 @@ export function mount(shell) {
   /** @param {Move} to */
   function put(to) {
     const s = w.get(), patch = to(s.model, field(s), s.ui, s.study);
-    if (!patch || !declared()) return undefined;
+    if (!patch) return undefined;
     w.set(patch);
     return patch.moved === undefined ? undefined : /** @type {Promise<void>} */ (new Promise((ok) => { arrived = ok; }));
   }
@@ -64,7 +61,7 @@ export function mount(shell) {
   const settled = w.memo(settle);
   w.watch("settle", (s) => settled(walking(s) ? s.model : null, field(s), s.ui, s.study), (p) => { if (p) w.set(p); });
   // another count of areas starts the walk again
-  w.watch("count", (s) => s.ui.areas, (n, was) => { if (was !== undefined && was !== n && declared()) w.set(restart); });
+  w.watch("count", (s) => s.ui.areas, (n, was) => { if (was !== undefined && was !== n) w.set(restart); });
 
   // ---------- a task per area, then Save ----------
   const hooks = {
@@ -74,12 +71,11 @@ export function mount(shell) {
     },
     pick(/** @type {string} */ k) { if (walking(w.get()) && k.startsWith("a")) go((m, f, ui, study) => goArea(m, f, +k.slice(1), ui, study)); },
     // a cell on the image is its step of the walk (req/shell/ground-truth/selection)
-    itemsOf(/** @type {unknown} */ element) {
-      const id = cellOfElement(element);
+    itemsOf(/** @type {unknown} */ id) {
       return steps(w.get()).filter((x) => x.c?.id === id).map((x) => ({ task: areaKey(x.a), step: x.t, item: x.key, done: x.done }));
     },
     go: (/** @type {{ item: unknown }} */ x) => go((m, f, ui, study) => goTo(walk(m, f), /** @type {string} */ (x.item), ui, study)),
-    tagging() { if (declared()) w.set({ ...restart, area: null, selected: null }); },
+    tagging() { w.set({ ...restart, area: null, selected: null }); },
     // the image's sideways swipe is Skip, or back the other way
     swipe(/** @type {number} */ dir) { const s = w.get(); if (s.ui.tagging && walking(s)) go(dir > 0 ? skip : back); },
   };

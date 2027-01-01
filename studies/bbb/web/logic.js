@@ -8,7 +8,7 @@
 import * as G from "./model/gt_actions.js";
 import { added, areasCut, checked, fieldOf, inArea, item, itemAt, verdict } from "./model/fragments.js";
 import { mapsOf, masksOf } from "./model/maps.js";
-import { itemsDrawn, ringDrawn, truthDrawn } from "./model/drawn.js";
+import { itemsDrawn, truthDrawn } from "./model/drawn.js";
 import { areaChecked, moveOn } from "./model/walk.js";
 /** @import { BbbLogic, BbbSnapshot, BbbView } from "./bbb_shell.js" */
 /** @import { MenuLine } from "./bbb_shell.js" */
@@ -57,15 +57,9 @@ export function mount(shell) {
   }
   w.watch("maps", (s) => ({ tagging: s.ui.tagging, toggles: s.page.toggles, image: s.page.image }), drawMaps, { same: w.shallow });
 
-  const items = shell.layer("items", "model"), ring = shell.layer("ring", "model"), curated = shell.layer("truth", "model"), frame = shell.layer("area", "tools");
-  w.watch("items", (s) => ({ shown: s.shown, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks }),
+  const items = shell.layer("items", "model"), curated = shell.layer("truth", "model"), frame = shell.layer("area", "tools");
+  w.watch("items", (s) => ({ shown: s.shown, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks, hinted: s.ui.tagging && !!s.model && s.ui.selected != null && G.hintOf(s.model, s.ui.selected) ? s.ui.selected : null }),
     ({ shown, ...how }) => items.items(itemsDrawn(svg, shown, how, ringColour)), { same: w.shallow });
-  // the walk's item, or the one picked: a ring round it, dashed while annotating where the run gave a hint on it
-  w.watch("ring", (s) => {
-    const c = item(s.shown, s.ui.selected);
-    return { x: c?.x ?? 0, y: c?.y ?? 0, c, zoom: s.ui.zoom, tagging: s.ui.tagging, looks: s.page.looks,
-      hinted: !!s.model && s.ui.selected != null && !!G.hintOf(s.model, s.ui.selected) };
-  }, ({ c, ...how }) => ring.svg(c ? ringDrawn(svg, c, how, ringColour) : ""), { same: w.shallow });
   // the area the walk is in, framed
   w.watch("area", (s) => {
     const f = field(s), on = s.ui.tagging && !s.blank && !!s.model && s.ui.area != null && s.page.toggles["show-gt-frame"] !== false;

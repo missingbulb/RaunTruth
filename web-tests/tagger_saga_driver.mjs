@@ -768,10 +768,11 @@ await chapter("another day, on the device that kept the work", async () => {
     const mid = (r) => [r.x + r.width / 2, r.y + r.height / 2];
     const rings = [...document.querySelectorAll('#overlay g[data-layer="ring"] ellipse')].map((e) => ({ r: e.getBoundingClientRect(), stroke: getComputedStyle(e).stroke, width: parseFloat(getComputedStyle(e).strokeWidth), scaled: e.getAttribute("vector-effect") !== "non-scaling-stroke" }));
     const m = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(), line = rings.at(-1);
-    return line ? { at: mid(line.r), mark: mid(m), wide: line.r.width, markWide: m.width, stroke: line.stroke, width: line.width, scaled: line.scaled } : null;
+    return line ? { at: mid(line.r), mark: mid(m), wide: line.r.width, markWide: m.width, stroke: line.stroke, width: line.width, scaled: line.scaled, edge: [rings[0].stroke, rings[0].width > line.width && rings[0].width < 2 * line.width] } : null;
   }, "m2");
   check(drawnRing && Math.abs(drawnRing.at[0] - drawnRing.mark[0]) < 1 && Math.abs(drawnRing.at[1] - drawnRing.mark[1]) < 1 && drawnRing.wide > drawnRing.markWide
     && drawnRing.stroke === "rgb(255, 212, 0)" && drawnRing.width >= 2 && !drawnRing.scaled, "the ring is drawn round the mark, wider than it, in a yellow line no zoom thins below two screen pixels", drawnRing);
+  check(drawnRing.edge.join() === "rgb(0, 0, 0),true", "with a dark edge, as the page's rings have", drawnRing);
   await page.mouse.move(700, 300);
   await until(page, () => !document.querySelector('#overlay g[data-layer="ring"]'));
   check(true, "the ring goes when the pointer leaves the list");
@@ -784,8 +785,14 @@ await chapter("another day, on the device that kept the work", async () => {
   const mid = await look(page, (x) => { const s = document.querySelector("#scroller"), b = document.querySelector("#base").getBoundingClientRect(), r = s.getBoundingClientRect(); return b.left + x * st.zoom > r.right || b.left + x * st.zoom < r.left; }, m2.x);
   check(scrolled === 0 && mid, "zoomed in, the second mark is out of view");
   await hover("Moved mark m2");
-  const offTitle = await look(page, () => [...document.querySelectorAll("#eh-list > li")].find((li) => li.textContent.includes("Moved mark m2")).dataset.help);
+  const titleOf = () => look(page, () => [...document.querySelectorAll("#eh-list > li")].find((li) => li.textContent.includes("Moved mark m2")).dataset.help);
+  const offTitle = await titleOf();
   check(offTitle === "Off screen — click to go there" && (await ringBox()) === null, "hovering the row of an item out of view rings nothing, and its title says to click to go there", { offTitle, ring: await ringBox() });
+  // the rows move as one is undone, so another comes to be under the pointer, of an item out of view too
+  const under = () => look(page, () => { const li = document.querySelector("#eh-list > li:hover"); return li && [li.textContent, li.dataset.help]; });
+  const [at, ...drawnAgain] = [await under()];
+  for (const key of ["Control+z", "Control+Shift+z"]) { await page.keyboard.press(key); await idle(page); drawnAgain.push(await under()); }
+  check([at, ...drawnAgain].every((r) => r?.[1] === offTitle) && at[0] !== drawnAgain[0][0] && at[0] === drawnAgain[1][0], "and so does whichever row is under the resting pointer as the list is drawn again", [at, ...drawnAgain]);
   await click(page, "Moved mark m2");
   await until(page, () => { const s = document.querySelector("#scroller"), b = document.querySelector("#base").getBoundingClientRect(), r = s.getBoundingClientRect(); const x = b.left + 60 * st.zoom; return x >= r.left && x <= r.right; });
   check(true, "a click on its row pans to it");

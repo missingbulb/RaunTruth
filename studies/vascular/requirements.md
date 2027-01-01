@@ -346,7 +346,7 @@ owner's decisions on the stacks and the vessel model, are
 
   Since the study runs in the sandbox (`req/shell/study/sandbox/drawings/gltf`; missingbulb/RaunTruth#1879), the page draws the
   model in 3D from a glTF of the study's, lines, tubes and points in the stack's own space, and it looks as told below.
-  **Tentative**, until the owner has seen it: what is under the pointer is marked in the shell's ring colour
+  **Tentative**, until the owner has seen it: what is under the pointer is ringed by the shell, thinly, in its ring colour
   (`req/shell/study/sandbox/picking`), and dashes lie along the vessel in the stack, so they turn with it and shorten as
   it turns away. Test: `studies/vascular/web-tests/test_vessel_gltf.mjs`, `studies/vascular/web-tests/test_vessel_drags.mjs`.
 

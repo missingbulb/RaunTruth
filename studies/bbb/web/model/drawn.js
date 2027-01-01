@@ -1,5 +1,5 @@
 // What the BBB Leakage study draws over the image (req/shell/study/sandbox/drawings), as text: each fragment a thin ring at
-// its centre and each vessel the tagger added one in the Ring colour, the walk's ring, and a curated ground truth's. A click
+// its centre and each vessel the tagger added one in the Ring colour, and a curated ground truth's. A click
 // picks the item whose centre is nearest, within reach of its ring, drawn or not; the pointer shows over what is drawn of one.
 import { itemsOf, radius } from "./fragments.js";
 import { isAdded } from "./gt_actions.js";
@@ -10,9 +10,9 @@ import { isAdded } from "./gt_actions.js";
 const thin = { fill: "none", "vector-effect": "non-scaling-stroke" };
 
 // Each item: the tagger's verdict's look, or todo; added by the tagger, or a fragment. Annotating, a fragment decided
-// is drawn no longer
-/** @param {Svg} svg @param {Model | null} model @param {{ tagging: boolean, toggles: Toggles, looks: Looks }} how @param {string} ring */
-export function itemsDrawn(svg, model, { tagging, toggles, looks }, ring) {
+// is drawn no longer, and the walk's, where the run gave a hint on it, is dashed
+/** @param {Svg} svg @param {Model | null} model @param {{ tagging: boolean, toggles: Toggles, looks: Looks, hinted: string | null }} how hinted: the walk's item where it has a hint @param {string} ring */
+export function itemsDrawn(svg, model, { tagging, toggles, looks, hinted }, ring) {
   const on = (/** @type {string} */ key) => toggles[key] !== false;
   const width = looks.fragments?.width ?? 1;
   /** @param {Item} c @returns {{ stroke: string, opacity?: number }} */
@@ -25,15 +25,9 @@ export function itemsDrawn(svg, model, { tagging, toggles, looks }, ring) {
   }
   return itemsOf(model).map((c) => {
     const { stroke, opacity } = look(c);
-    return { id: c.id, svg: svg("circle", { "data-id": c.id, cx: c.x, cy: c.y, r: radius(c), ...thin, stroke, "stroke-width": width, "stroke-opacity": opacity, "data-near": `${c.x} ${c.y} ${radius(c)} 4`, cursor: "pointer" }) };
+    return { id: c.id, svg: svg("circle", { "data-id": c.id, cx: c.x, cy: c.y, r: radius(c), ...thin, stroke, "stroke-width": width, "stroke-opacity": opacity, "stroke-dasharray": c.id === hinted ? "4 3" : null, "data-near": `${c.x} ${c.y} ${radius(c)} 4`, cursor: "pointer" }) };
   });
 }
-
-/** @param {Svg} svg @param {Item} c @param {{ zoom: number, tagging: boolean, looks: Looks, hinted: boolean }} how @param {string} ring */
-export const ringDrawn = (svg, c, { zoom, tagging, looks, hinted }, ring) => svg("circle", {
-  cx: c.x, cy: c.y, r: radius(c) + 4 / zoom, ...thin, stroke: tagging ? ring : looks.selection?.colour ?? "none",
-  "stroke-width": tagging ? 2 : looks.selection?.width ?? 1, "stroke-dasharray": tagging && hinted ? "4 3" : null, "pointer-events": "none",
-});
 
 /** @param {Svg} svg @param {readonly Item[]} vessels @param {string} ring */
 export const truthDrawn = (svg, vessels, ring) => vessels.map((c) => svg("circle", { cx: c.x, cy: c.y, r: radius(c), ...thin, stroke: ring, "stroke-width": 1.5, "pointer-events": "none" })).join("");

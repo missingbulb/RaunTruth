@@ -20,10 +20,10 @@ await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: 
 await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: "x", done: true }])?.task === "a" && firstOpen([]) === null,
   "where every one is done, the first; where there is none, nothing");
 
-// the open task's item, the row open and the ring TestStudy draws round the selected mark
+// the open task's item, the row open and the page's ring round the selected mark
 const now = async (page) => ({ current: await openTask(page), ...await look(page, () => ({
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task ?? null,
-  rings: [...document.querySelectorAll('#overlay [data-layer="study:selected"] [data-id]')].map((c) => c.dataset.id) })) });
+  rings: [...document.querySelectorAll('#overlay [data-layer="marked"] > [data-id="selected"]')].map((g) => g.dataset.of) })) });
 
 const page = await open(true);
 await tagger(page);

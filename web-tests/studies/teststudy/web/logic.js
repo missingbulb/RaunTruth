@@ -1,7 +1,7 @@
 // TestStudy's logic, run in the sandbox (req/shell/study/sandbox/state): the count and its marks are its ground truth, kept
 // as GT actions (model/gt_actions.js); it adds the threshold to a count, makes the run of its answer, and says when the
 // count is done and when the walk starts again; it draws the counted pixels and a ring per mark over the image, a
-// wider one round the one selected, and says what a click there, a mark dragged, the right-click menu and the curated ground
+// dot in the middle of the one selected, and says what a click there, a mark dragged, the right-click menu and the curated ground
 // truth shown read-only do. It has no page to touch.
 import * as gtActions from "./model/gt_actions.js";
 import { document as docOf, run } from "./model/gt_actions.js";
@@ -36,9 +36,9 @@ export function mount(shell) {
   w.watch("marks", (s) => s.shown?.marks ?? s.study.truth?.marks ?? NONE, (list) => marks.items(list.map(({ id, x, y }) => ({ id,
     svg: shell.svg("circle", { "data-id": id, cx: x, cy: y, r: 3, fill: "none", stroke: "#ffd400", "stroke-width": 1, "pointer-events": "all" }) }))));
 
-  const ring = shell.layer("selected", "edit");
-  w.watch("ring", (s) => selectedMark(s.shown, s.ui.task, s.ui.selected), (m) => ring.items(m ? [{ id: m.id,
-    svg: shell.svg("circle", { "data-id": m.id, cx: m.x, cy: m.y, r: 5, fill: "none", stroke: "#ffd400", "stroke-width": 1, "pointer-events": "none" }) }] : []));
+  const grip = shell.layer("grip", "edit");
+  w.watch("grip", (s) => selectedMark(s.shown, s.ui.task, s.ui.selected), (m) => grip.items(m ? [{ id: m.id,
+    svg: shell.svg("circle", { "data-id": m.id, cx: m.x, cy: m.y, r: 1, fill: "#ffd400", "pointer-events": "none" }) }] : []));
   // a mark dragged to a new place, shown there as it moves (req/shell/study/drag-preview)
   shell.gesture("move-mark", ({ id }) => {
     const base = w.get().model, m = byId(base, id), moved = (to) => ({ type: "move-mark", mark: id, to });
