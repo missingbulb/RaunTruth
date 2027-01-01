@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
 sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
 import build
+import serve
 from PIL import Image
 
 STUDIES = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')))
@@ -389,6 +390,17 @@ def test_robots_names_the_sitemap_and_keeps_crawlers_off_the_app(tmp_path):
     # every page the sitemap lists stays open to crawlers
     for url in re.findall(r'<loc>([^<]+)</loc>', (tmp_path / 'sitemap.xml').read_text()):
         assert not url[len(build.SITE_URL):].startswith('/app/'), url
+
+
+def test_every_address_carries_the_security_headers_and_the_worker_keeps_its_own():
+    """req/shell/site/headers, read as the host reads _headers: every rule an address matches adds to it."""
+    said = build.headers()
+    for at in ('/', '/privacy', '/app/', '/app/nor', '/app/sw.js', '/studies/nor/study.json'):
+        got = serve.headers_at(said, at)
+        assert int(re.match(r'max-age=(\d+)$', got['Strict-Transport-Security'])[1]) >= 180 * 86400, at
+        assert got['X-Content-Type-Options'] == 'nosniff' and got['X-Frame-Options'] == 'SAMEORIGIN', at
+        assert got['Referrer-Policy'] == 'strict-origin-when-cross-origin', at
+        assert ('Service-Worker-Allowed' in got) == (at == '/app/sw.js'), at
 
 
 def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path):

@@ -165,6 +165,25 @@ check(!plain.card && !plain.middle, "a device holding tips off shows no card and
 await idle(page);
 await device.close();
 
+// someone whose system asks for reduced motion, the page's own Animations left on: every tip stands still, as with them off,
+// and the system's setting changed while the page is open holds at once, each way
+device = w.device().with({ reducedMotion: "reduce" }).signedInAs(someone());
+page = await device.opens("teststudy");
+await ready(page);
+const playing = () => look(page, () => document.querySelector("#idle-tip").getAnimations({ subtree: true }).length);
+const moving = [];
+for (const n of tips) {
+  while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
+  if (await playing()) moving.push(n);
+}
+check(!moving.length, "with reduced motion asked of the system, every tip stands still", moving);
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "34") await page.click("#idle-tip-next");
+await page.emulateMedia({ reducedMotion: "no-preference" });
+check(await playing() > 0, "the system's setting let go with the page open, the tip on show plays");
+await page.emulateMedia({ reducedMotion: "reduce" });
+check(await playing() === 0, "asked for again, it stands still");
+await device.close();
+
 // with an image opened here lately, the tip on recent images shows
 device = w.device().signedInAs(someone()).openedLately("teststudy", [{ id: "lately1", name: "lately.png" }, new Date().getTime() - 60000]);
 page = await device.opens("teststudy");

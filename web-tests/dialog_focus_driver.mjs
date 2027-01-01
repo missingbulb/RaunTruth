@@ -1,6 +1,7 @@
 // Drives the page (web/) in headless Chromium, with a worker that never answers, and checks
 // req/shell/dialogs/focus-returns: when a dialog or menu closes (Close, Cancel, Esc, a choice) keyboard focus is back
-// on the control that opened it, or, where that control went, on the one that leads back to it.
+// on the control that opened it, or, where that control went, on the one that leads back to it; and
+// req/shell/dialogs/menu-left: a menu the keyboard leaves closes.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_focus_driver.mjs
 // How it works: past a person's clicks and keys, the test changes the page itself where its own changes are the
@@ -52,6 +53,23 @@ await page.keyboard.press("Escape");
 await mustHold(await look(page, () => !$("#user-menu").open), "Esc closes the menu");
 await settle();
 { const f = await focus(); await mustHold(f === "user-menu summary", "the avatar menu closed by Esc: its button has the keyboard", f); }
+
+// ---- req/shell/dialogs/menu-left: a menu the keyboard leaves closes, and Esc closes one from anywhere ----
+const menuOpen = () => look(page, () => $("#user-menu").open);
+await page.focus("#user-menu summary");
+await page.keyboard.press("Enter");
+{ let inside = 0;
+  for (let k = 0; k < 20 && await look(page, () => $("#user-menu").contains(document.activeElement)); k++) { inside += await menuOpen() ? 1 : 0; await page.keyboard.press("Tab"); }
+  const f = await focus();
+  await mustHold(inside > 2, "Tab through the avatar's menu leaves it open while the keyboard is in it", inside);
+  await mustHold(!(await menuOpen()), "Tab out of the avatar's menu closes it", f);
+  await mustHold(f === "theme", "and the keyboard is on the control after it, not taken back", f); }
+// a menu opened with the keyboard elsewhere, as Safari's click on its button, which gives the button no keyboard, leaves it
+await act(page, () => { document.activeElement.blur(); $("#user-menu").open = true; });
+await page.keyboard.press("Escape");
+await mustHold(!(await menuOpen()), "Esc closes an open menu the keyboard is not in");
+await settle();
+{ const f = await focus(); await mustHold(f === "user-menu summary", "and its button has the keyboard", f); }
 
 // ---- req/shell/dialogs/focus-kept: the control with the keyboard redrawn, hidden or disabled ----
 // a redraw stands in as the test's own: the control replaced by a copy of itself, as a list that draws itself again does
