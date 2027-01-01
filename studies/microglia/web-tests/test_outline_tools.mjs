@@ -32,6 +32,18 @@ for (let x = 0.25; x < 80; x += 0.5) for (let y = 0.25; y < 50; y += 0.5) {
 }
 assert.ok(tried > 3000, `${tried} points`);
 
+// ---------- a centre point's rim says its cell's state while annotating ----------
+const named = new Proxy({}, { get: (_, k) => ({ colour: k, width: 1 }) });
+const rim = (cell, tagging) => {
+  const [item] = cellItems([cell], { tagging, toggles: {}, looks: named }, (name, attrs, inside) => ({ name, attrs, inside }));
+  return item.svg.inside.find((e) => e?.attrs?.fill === "centre").attrs;
+};
+const one = { id: "c1", x: 9, y: 9 };
+assert.deepEqual([rim(one, true).stroke, rim(one, true)["stroke-opacity"]], ["waiting", 0.7], "waiting, its own faint white");
+assert.equal(rim({ ...one, id: "u1", verdict: "yes" }, true).stroke, "added", "added, the added cells' colour");
+assert.equal(rim({ ...one, verdict: "yes" }, true).stroke, "#000000", "decided, black");
+assert.equal(rim(one, false).stroke, "#000000", "viewing, black");
+
 // ---------- an outline kept as runs and opened again ----------
 for (let n = 0; n < 200; n++) {
   const w = 1 + (n % 7), h = 1 + ((n * 3) % 5), on = Uint8Array.from({ length: w * h }, (_, i) => ((i * 7 + n) % 3 === 0 ? 1 : 0));

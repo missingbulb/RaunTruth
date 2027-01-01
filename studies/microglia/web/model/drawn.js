@@ -97,11 +97,17 @@ function ring(c, { tagging, looks }, svg) {
   if (v === "no") return svg("circle", { ...at, stroke: looks.rejected.colour, "stroke-dasharray": "3 2", "stroke-opacity": 0.7 });
   return tagging ? svg("circle", { ...at, stroke: looks.waiting.colour, "stroke-opacity": 0.7 }) : svg("circle", { ...at, stroke: looks.cells.colour, "stroke-opacity": 0.85 });
 }
-// a cell's centre point
-/** @param {Cell} c @param {Looks} looks @param {Svg} svg */
-export function centre(c, looks, svg) {
+// a cell's centre point, its rim black or the one given
+/** @param {Cell} c @param {Looks} looks @param {Svg} svg @param {{ stroke: string | null, "stroke-opacity"?: number }} [rim] */
+export function centre(c, looks, svg, rim = { stroke: "#000000" }) {
   const [cx, cy] = centreOf(c);
-  return svg("circle", { cx, cy, r: 1.2, fill: looks.centre.colour, stroke: "#000000", "stroke-width": 0.4, "pointer-events": "none", ...THIN });
+  return svg("circle", { cx, cy, r: 1.2, fill: looks.centre.colour, ...rim, "stroke-width": 0.4, "pointer-events": "none", ...THIN });
+}
+// annotating, a waiting cell's rim is as faint as its ring, and an added one's in its colour
+/** @param {Cell} c @param {Shown} shown */
+function rimOf(c, { tagging, looks }) {
+  if (tagging && isAdded(c.id)) return { stroke: looks.added.colour };
+  return tagging && !c.verdict ? { stroke: looks.waiting.colour, "stroke-opacity": 0.7 } : undefined;
 }
 // a cell's number, its black rim drawn under it
 /** @param {Cell} c @param {number} n @param {string} colour @param {Svg} svg */
@@ -147,7 +153,7 @@ export function cellItems(cells, shown, svg) {
   return cells.flatMap((c, k) => {
     if (!visible(c, shown)) return [];
     const colour = /** @type {string} */ (looks[c.verdict === "no" ? "rejected" : "cells"].colour), id = elementOf(c.id);
-    const inside = [ring(c, shown, svg), tagging && c.verdict === "no" ? "" : centre(c, looks, svg),
+    const inside = [ring(c, shown, svg), tagging && c.verdict === "no" ? "" : centre(c, looks, svg, rimOf(c, shown)),
       tagging || toggles["mg-show-nums"] === false ? "" : number(c, k + 1, colour, svg),
       target(c, near(c), svg)];
     return [{ id, svg: svg("g", { "data-id": id, "pointer-events": "none" }, inside) }];
