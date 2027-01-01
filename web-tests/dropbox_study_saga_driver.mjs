@@ -25,7 +25,7 @@ root.indexes([{ id: scan.id, name: NAME, folder: data.id, path: ["Data"], size: 
 const dialog = (page) => look(page, () => (document.querySelector("#needs-dlg").open ? { title: $("#needs-title").textContent, go: $("#needs-sign-in").textContent.trim(), aside: $("#needs-aside").textContent, instead: $("#needs-instead").textContent, failed: $("#needs-failed").hidden ? "" : $("#needs-failed").textContent } : null));
 const asksForDropbox = (page) => until(page, () => document.querySelector("#needs-dlg").open);
 
-const ada = w.device().signedInAs(ADA).opensTabs();
+const ada = w.device().signedInAs(ADA).listsStudies(OTHER).opensTabs();
 const page = await ada.opens("teststudy", { until: "none" });
 await asksForDropbox(page);
 const asked = await dialog(page);
@@ -81,10 +81,11 @@ check(await look(page, () => ["teststudy"].every((id) => document.querySelector(
 await page.keyboard.press("Escape");
 await until(page, () => !document.querySelector("#remote-dlg").open);
 
-// the switcher lists the sign-in's own storage, and a Drive study opens by its address as for anyone, Dropbox answering or not
+// the switcher lists the studies of the Dropbox account's own list, the Google account's left with it, and a Drive study opens by its address
+// as for anyone, Dropbox answering or not
 const listed = (page) => look(page, () => [...document.querySelectorAll("#study-list a[data-id]")].filter((a) => !a.hidden && !a.closest("[hidden]")).map((a) => a.dataset.id));
 const mine = await listed(page);
-check(mine.includes("teststudy") && !mine.includes(OTHER), "signed in with Dropbox, the switcher lists Dropbox's studies", mine);
+check(mine.includes("teststudy") && !mine.includes(OTHER), "signed in with Dropbox, the switcher lists the study opened with that account, and not the one on the Google account's list", mine);
 w.dropbox.down();
 await expecting(/dropbox|not (be )?read|ERR_|Failed/i, async () => {
   const away = await ada.opens(OTHER, { until: "title" });

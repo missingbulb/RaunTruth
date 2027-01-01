@@ -88,7 +88,7 @@ const bars = (page) => look(page, () => {
 // clock: the page's clock made one the test can move past a wait on the page's own timers; it runs as the real one does;
 // seed: browser keys kept before the page opens
 async function open(study, mode, clock, seed = {}) {
-  const device = w.device().with({ acceptDownloads: true }).signedInAs(w.tagger()).keepsStudyDirectory()
+  const device = w.device().with({ acceptDownloads: true }).signedInAs(w.tagger()).keepsStudyDirectory().listsStudies("teststudy", ...w.studiesOnDrive())
     .keeps({ ...(mode ? { "rauntruth-resources": JSON.stringify(mode) } : {}), ...seed });
   const ctx = await device.context();
   if (clock) await ctx.clock.install();
@@ -127,7 +127,7 @@ const stageIs = async (page, stage) => {
   });
   await mustHold(!s.bar && s.label === (SHOWN[stage] ?? null) && (s.key || null) === stage && s.page === stage, stage ? `the stage, ${stage}, is the open study's label in the switcher, and not in the status bar` : "a study with no stage shows none, in the switcher or the status bar", s);
 };
-// a study the switcher lists other than the test study and the Image Viewer: each is in Develop, loading from the store
+// a study of the person's list other than the test study and the Image Viewer: each is in Develop, loading from the store
 const anotherStudy = (page) => look(page, () => [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id)
   .find((id) => id !== "teststudy" && id !== "viewer"));
 // hovering a study's stage label in the switcher lists the stages, that study's own highlighted

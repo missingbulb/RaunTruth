@@ -41,8 +41,10 @@ let stub = true;
 // the files slow to arrive, each held until the test lets it go: path → its hold
 const slow = {};
 // the switcher's titles, as the build lists the studies
-// what the switcher offers a visitor signed in, whose Google can read every study's root (shell/study/members): the build's list
-const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title).sort((a, b) => a.localeCompare(b));
+// what the switcher offers a visitor signed in, on whose list every study the build lists is (req/shell/study/own-list) and whose Google can
+// read each one's root (shell/study/members): those with no root, the Image Viewer among them, before the others, each by title
+const offered = JSON.parse(fs.readFileSync(studies, "utf8")), rooted = offered.filter((m) => m.root),
+  byTitle = (list) => list.map((m) => m.title).sort((a, b) => a.localeCompare(b)), titles = [...byTitle(offered.filter((m) => !m.root)), ...byTitle(rooted)];
 
 // answers every request the way web/worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
@@ -74,7 +76,7 @@ w.site.withGoogle();
 const tester = w.user("tester@example.com").named("Tester");
 const problems = [];
 const done = async () => { await browser.close(); server.close(); for (const p of problems) console.error(p); process.exitCode = problems.length ? 1 : 0; };
-const device = w.device().signedInAs(tester).with({ acceptDownloads: true }), ctx = await device.context();
+const device = w.device().signedInAs(tester).listsStudies(...rooted.map((m) => m.id)).with({ acceptDownloads: true }), ctx = await device.context();
 ctx.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
 // Python's files kept in the background are the page's work while they come, which a test's idle() waits for
 const keeping = holding();

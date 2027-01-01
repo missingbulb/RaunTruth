@@ -109,19 +109,19 @@ try {
     return `details of ${named(c.id)} (${c.fields || "none asked"})`;
   };
 
-  // a manager's visit to Study Setup before, which leaves the study's files as Study Setup keeps them: what a returning
-  // manager meets, rather than an index the first visit rewrites
-  if (theCase.regions === SETUP) {
-    const before = w.device().signedInAs(ada);
-    // it finds the index file not yet shared by its link, which the site's key is refused, and shares it
-    await expecting(/404/, async () => idle(await before.opensSetup(STUDY)));
-    await before.close();
-  }
+  // a visit before, which leaves the study on the list in their settings file, as the page saves it; a manager's is to Study Setup, and leaves the
+  // study's files as Study Setup keeps them: what a returning manager meets, rather than an index the first visit rewrites
+  const before = w.device().signedInAs(ada).keeps(seen);
+  // it finds the index file not yet shared by its link, which the site's key is refused, and shares it
+  if (theCase.regions === SETUP) await expecting(/404/, async () => idle(await before.opensSetup(STUDY)));
+  else await idle(await before.opens(STUDY));
+  await before.close();
   // a device that has opened the study and the second image's model before, and kept with the sign-in the ids of their files
   // and, from Study Setup, the account's roles in it
   const kept = { "roles:teststudy": { manager: true, tagger: true }, "files:teststudy": { by: `google:${ada.email}`, root: root.id, settings: root.studyFile().id,
     index: drive.files.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").id, models: { [sha[1]]: model.id } } };
-  const device = w.device().signedInAs(ada, { learned: kept }).knowsSettingsFile().keeps(seen).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
+  const own = ada.settingsSaved()["rauntruth-studies"];
+  const device = w.device().signedInAs(ada, { learned: kept }).knowsSettingsFile().keeps({ ...seen, "rauntruth-studies": own }).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
   const ctx = await device.context();
   await ctx.addInitScript(WATCH, theCase.regions);
   const page = await ctx.newPage();

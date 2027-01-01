@@ -10,7 +10,7 @@ const { w, ROOT, studyFile, open, check, done } = await standIn({ answers, rootD
 w.studies.listed("teststudy", { title: "TestStudy", stage: "Develop", root: ROOT });
 studyFile({ title: "New name" });
 // the Image Viewer, a study with no root, so no settings file of its own to read
-const page = await open(true, { id: "viewer", directory: { teststudy: { title: "Old name" } } });
+const page = await open(true, { id: "viewer", directory: { teststudy: { title: "Old name" } }, arranging: (d) => d.listsStudies("teststudy") });
 await idle(page);
 const row = await look(page, () => document.querySelector('#study-list a[data-id="teststudy"] .name')?.textContent ?? null);
 await check(row === "Old name", "renamed on another device, the study keeps the name this device last read in the switcher, while another study is open", row);

@@ -8,6 +8,10 @@
   ]
  },
  "study": "teststudy",
+ "lists": [
+  "nor",
+  "vascular"
+ ],
  "stage": "Develop",
  "user": {
   "email": "member@acme.example",

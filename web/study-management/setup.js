@@ -158,7 +158,7 @@ const signIn = account({
   waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
-  applied: () => reapply(),
+  applied: () => { reapply(); selector.relisted(); },
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
@@ -373,7 +373,7 @@ async function mountNow(id, read) {
   }
   data.mount(manifest);
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); data.stageChanged();
-  selector.draw();
+  selector.opened();
   document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   showArticle($, manifest);

@@ -4,7 +4,7 @@
 // value that does not read as a list doing no harm.
 // Run: node web-tests/test_study_list.mjs
 import assert from "node:assert/strict";
-import { added, listed, merged, ownOf, prunedBeside, removed } from "../web/shell/study_list.js";
+import { added, listed, merged, onShow, ownOf, prunedBeside, removed } from "../web/shell/study_list.js";
 
 const cases = [];
 const test = (name, fn) => cases.push([name, fn]);
@@ -24,6 +24,21 @@ test("adding a study already listed, or removing one already removed, changes no
   const on = added(null, A, NOW), off = removed(on, A, NOW + 1);
   assert.equal(added(on, A, NOW + DAY), on);
   assert.equal(removed(off, A, NOW + DAY), off);
+});
+
+test("a study on show is on the list over a removal from before it was opened, and not over one made since or at that moment", () => {
+  const before = removed(added(null, A, NOW), A, NOW + 1), again = onShow(before, A, NOW + 2, NOW + 5);
+  assert.deepEqual(listed(again), [A]);
+  // wherever the removal still is
+  assert.deepEqual(listed(merged(before, again)), [A]);
+  for (const at of [NOW + 2, NOW + 3]) {
+    const since = removed(added(null, A, NOW), A, at);
+    assert.equal(onShow(since, A, NOW + 2, NOW + 5), since);
+  }
+  assert.deepEqual(listed(onShow(added(null, B, NOW), A, NOW + 2, NOW + 5)), [A, B]);
+  // one already there is not added again, so nothing is saved for it
+  const there = added(null, A, NOW);
+  assert.equal(onShow(there, A, NOW + 2, NOW + 5), there);
 });
 
 test("two devices' additions both survive, and a removal beats the older add on the other device", () => {

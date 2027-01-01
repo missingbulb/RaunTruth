@@ -232,7 +232,7 @@ const signIn = account({
   waits: (server, what) => calls.begin(server, `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
-  applied: () => reapply(),
+  applied: () => { reapply(); selector.relisted(); },
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
@@ -1823,7 +1823,7 @@ async function mountNow(id, read, address = false) {
   const staged = readStage();
   if (address) work.during(staged.then(addressEarly, () => {}), "the address's image begun");
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]); imageData?.draw();
-  selector.draw();
+  selector.opened();
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   showArticle($, manifest);

@@ -13,6 +13,7 @@ const data = root.folder("Data").public(), more = root.folder("More").public(), 
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
   more.holds(image.png("b1.png", { width: 40, seed: 3 })), batch.holds(image.png("c1.png", { width: 40, seed: 4 })), batch.holds(image.png("c2.png", { width: 40, seed: 5 }))];
 root.saysStudy({ folders: [data.id, more.id] });
+w.studies.listed("teststudy", { title: "TestStudy", stage: "Setup", root: `https://drive.google.com/drive/folders/${root.id}` });
 const KINDS = { files: { from: ["store"], accept: ".png,.tif,.tiff", empty: "Load an image." } };
 const opened = async (rows = 5) => {
   const page = await open(true, { setup: true, study: KINDS });
@@ -46,9 +47,8 @@ for (const c of asked.filter((x) => x.kind !== "batch")) { const k = `${c.method
 const twice = [...seen].filter(([, n]) => n > 1);
 check(!twice.length, "no request is asked of Drive twice in the open", twice);
 // the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first; a device new to the
-// site also reads each listed study's own settings file for the Study Directory (req/shell/study/directory)
-const listed = w.studiesWithSettings().length;
-const EXPECTED = { list: 4, download: 2 + listed, details: 5, batch: 4, write: 0 };
+// site asks who may read this study alone, and reads no other's settings file (req/shell/study/own-list)
+const EXPECTED = { list: 4, download: 2, details: 5, batch: 4, write: 0 };
 check(JSON.stringify(kinds) === JSON.stringify(EXPECTED), "Study Setup's open asks Drive for these and no more", { kinds, expected: EXPECTED, asked: requests.map(what) });
 await deviceOf(page).close();
 

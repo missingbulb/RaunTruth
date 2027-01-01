@@ -57,6 +57,14 @@ export const added = (kept, key, now) => changed(kept, key, false, now);
 /** @param {Kept} kept @param {string} key @param {number} now */
 export const removed = (kept, key, now) => changed(kept, key, true, now);
 
+// The list with a study added that was opened at a moment (ms) and is still on show: the same list where it is on it, or was
+// removed from it since. To open a study is to add it, so a removal made before then and only learned of now does not hold.
+/** @param {Kept} kept @param {string} key @param {number} opened @param {number} now */
+export function onShow(kept, key, opened, now) {
+  const was = entriesOf(kept).get(key);
+  return was && (!was.gone || was.at >= opened) ? textOf(entriesOf(kept)) : added(kept, key, now);
+}
+
 // of two changes to one study, whether the first is the one that holds: the later, the removal where both are of one moment
 /** @param {Entry} e @param {Entry} o */
 const holds = (e, o) => e.at > o.at || (e.at === o.at && !!e.gone && !o.gone);

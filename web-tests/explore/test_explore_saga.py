@@ -88,9 +88,10 @@ OWNER = [
     ('to the study', event('visit', to='/web/teststudy')),
     ('the images', click('#load-remote')), ('an image removed elsewhere', event('driveRemoved', 1)),
     ('it is picked', click('#remote-list > button:nth-of-type(1)')), ('it is opened', click('#remote-open')), ('the images close', ESCAPE),
-    ('Google throttles', event('driveThrottles', 0)), ('the account menu', click('#user-menu > summary')), ('signed out, throttled', click('#sign-out')),
+    ('Google throttles', event('driveThrottles', 0)), ('the account menu', click('#user-menu > summary')), ('signed out', click('#sign-out')), ('its page, throttled', event('visit', to='/web/teststudy')),
+    ('without an account', click('#welcome-anonymous')), ('its images, throttled', click('#load-remote')), ('they close', ESCAPE),
     ('Google throttles no more', event('driveThrottles', 1)),
-    ('to the viewer', event('visit', to='/web/viewer')), ('without an account', click('#welcome-anonymous')),
+    ('to the viewer', event('visit', to='/web/viewer')), ('no account there either', click('#welcome-anonymous')),
     ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > [data-from="local"]', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
     ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ('with Google', click('#sign-in-google')), ("Google's window", click('#guide-go')),
     ('to Study Setup', event('visit', to='/web/setup?study=teststudy')),
@@ -174,8 +175,11 @@ def owner_walks(told, tmp):
     back = at['signed back in']['change']
     told.check('html.stage' in back['categories'] and '#why-flicker' in back['controls']['added'], 'signing back in finishes the promotion, a renewal', back)
     told.check(browser_said('status of 404', at['it is opened']), 'an image removed elsewhere is refused', heard(at['it is opened']))
-    said = heard(at['signed out, throttled'])
-    told.check(browser_said('ERR_FAILED', at['signed out, throttled']) and 'throttling' in said, 'Google refuses downloads, and both the browser and the page say so', said)
+    # signed out, the page meets Google's refusal as it reads the study's own files: it waits, and lists no image to open meanwhile
+    met, listed = at['its page, throttled'], lambda step: [c for c in at[step]['change']['controls']['added'] if c.startswith('#remote-list')]
+    told.check(browser_said('ERR_FAILED', met), 'Google refuses downloads, and the browser says so', heard(met))
+    told.check('storage.rauntruth-drive-throttled-until' in met['change']['categories'] and listed('the images') and not listed('its images, throttled'),
+               'and the page waits it out, listing no image to open', (met['change'], listed('the images'), listed('its images, throttled')))
     opened, flat = at['a stack opens']['vars'], at['flipped to 2D']['vars']
     told.check(opened['stack'] and flat['stack'] and not flat.get('shows3d'), 'a stack flipped to 2D is a stack', (opened, flat))
     told.check((at["the viewer's link row"]['shell'] or {}).get('checked'), 'the rules are asked about the Image Viewer', at["the viewer's link row"]['shell'])
