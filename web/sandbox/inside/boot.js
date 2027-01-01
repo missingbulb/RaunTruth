@@ -50,10 +50,12 @@
   });
 
   // refused whole: markup written in pieces, a page opened anew without what this script set, an editing command, an
-  // element of the study's own class, a document of XML, and the page sent back or given another entry to go back to
+  // element of the study's own class, a document of XML, the page sent back or given another entry to go back to, and what
+  // the person copied read or changed, which the frame's being in another page stops in one browser alone
   /** @type {[object, string[]][]} */
   const REFUSED = [[Document.prototype, ["write", "writeln", "open", "execCommand"]], [CustomElementRegistry.prototype, ["define"]],
-    [DOMImplementation.prototype, ["createDocument"]], [History.prototype, ["back", "forward", "go", "pushState", "replaceState"]]];
+    [DOMImplementation.prototype, ["createDocument"]], [History.prototype, ["back", "forward", "go", "pushState", "replaceState"]],
+    ...(typeof Clipboard === "function" ? [/** @type {[object, string[]]} */ ([Clipboard.prototype, ["read", "readText", "write", "writeText"]])] : [])];
   for (const [owner, names] of REFUSED) for (const name of names) fixed(owner, name, () => { throw new TypeError(`${name} refused`); });
   // every method that takes markup, a new one of a browser's too: a study sets it by the property alone, which the
   // policy above is asked for

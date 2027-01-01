@@ -7,7 +7,8 @@
 import { check, download, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { w, ROOT, root, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// one browser says each thing it refuses a frame as an error of the page's
+const { w, ROOT, root, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true, pageError() {} });
 const DATA = w.of(ROOT).folder("Data").public().id;
 holdImages(w.of(DATA), [image]);
 studyFile({ folders: [DATA] });
@@ -52,6 +53,7 @@ const says = async (at, kind, p) => { await look(at, ([kind, p]) => { globalThis
       camera: async () => { await navigator.mediaDevices.getUserMedia({ video: true }); return "got"; },
       place: () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(() => ok("got"), no)),
       copied: async () => { await navigator.clipboard.readText(); return "got"; },
+      copies: async () => { await navigator.clipboard.writeText("x"); return "got"; },
       stored: async () => { await document.requestStorageAccess(); localStorage.length; return "got"; },
       notes: async () => ((await Notification.requestPermission()) === "granted" ? "got" : ""),
     };

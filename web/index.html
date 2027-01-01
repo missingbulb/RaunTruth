@@ -418,11 +418,11 @@
      again, or what the frame makes a blob of, and passes all markup by the one rule that script makes. The script and its
      hashes are filled in from sandbox/inside/boot.js by dev/tools/build/study_frame.py, never by hand. -->
 <template id="study-frame"><iframe sandbox="allow-scripts" srcdoc="<!doctype html>
-<meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; script-src 'sha256-hdRjIthAHqaG7To+UF2czHXDeUNaxwNvUfVkJu+Xqc8=' blob: 'wasm-unsafe-eval';
+<meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; script-src 'sha256-azeZf190XztADzodzaF14cAvgiFWzsvd5rv8LeIJdDI=' blob: 'wasm-unsafe-eval';
   worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; frame-src 'none'&quot;>
 <style>body { margin: 0; } iframe { display: block; border: 0; width: 100%; height: 100vh; }</style>
 <iframe sandbox='allow-scripts' srcdoc=&quot;<!doctype html>
-<meta http-equiv='Content-Security-Policy' content=&amp;quot;default-src 'none'; script-src 'sha256-hdRjIthAHqaG7To+UF2czHXDeUNaxwNvUfVkJu+Xqc8=' blob: 'wasm-unsafe-eval';
+<meta http-equiv='Content-Security-Policy' content=&amp;quot;default-src 'none'; script-src 'sha256-azeZf190XztADzodzaF14cAvgiFWzsvd5rv8LeIJdDI=' blob: 'wasm-unsafe-eval';
   worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none';
   require-trusted-types-for 'script'; trusted-types default&amp;quot;>
 <meta http-equiv='x-dns-prefetch-control' content='off'>
@@ -462,7 +462,8 @@
   });
 
   const REFUSED = [[Document.prototype, [&amp;quot;write&amp;quot;, &amp;quot;writeln&amp;quot;, &amp;quot;open&amp;quot;, &amp;quot;execCommand&amp;quot;]], [CustomElementRegistry.prototype, [&amp;quot;define&amp;quot;]],
-    [DOMImplementation.prototype, [&amp;quot;createDocument&amp;quot;]], [History.prototype, [&amp;quot;back&amp;quot;, &amp;quot;forward&amp;quot;, &amp;quot;go&amp;quot;, &amp;quot;pushState&amp;quot;, &amp;quot;replaceState&amp;quot;]]];
+    [DOMImplementation.prototype, [&amp;quot;createDocument&amp;quot;]], [History.prototype, [&amp;quot;back&amp;quot;, &amp;quot;forward&amp;quot;, &amp;quot;go&amp;quot;, &amp;quot;pushState&amp;quot;, &amp;quot;replaceState&amp;quot;]],
+    ...(typeof Clipboard === &amp;quot;function&amp;quot; ? [/** @type {[object, string[]]} */ ([Clipboard.prototype, [&amp;quot;read&amp;quot;, &amp;quot;readText&amp;quot;, &amp;quot;write&amp;quot;, &amp;quot;writeText&amp;quot;]])] : [])];
   for (const [owner, names] of REFUSED) for (const name of names) fixed(owner, name, () => { throw new TypeError(`${name} refused`); });
   for (const owner of [Node.prototype, Element.prototype, DocumentFragment.prototype, ShadowRoot.prototype, Document.prototype, Range.prototype, Document])
     for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(owner)))
