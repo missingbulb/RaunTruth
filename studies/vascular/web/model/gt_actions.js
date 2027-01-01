@@ -242,7 +242,7 @@ const indices = (m, ids) => { const k = ids.map((id) => m.segments.findIndex((s)
  * @returns {End | null}
  */
 function end(m, t) {
-  if (typeof t === 'number') return m.nodes.has(t) ? { node: t } : null;
+  if (typeof t === 'number') return Mo.nodesOf(m).has(t) ? { node: t } : null;
   if (t.length === 2) { const i = m.segments.findIndex((s) => s.id === t[0]); return i < 0 ? null : { segment: i, t: t[1] }; }
   return { point: { x: t[0] * m.um_per_px, y: t[1] * m.um_per_px, z: t[2] } };
 }
@@ -309,15 +309,15 @@ function apply(m, a) {
   const decided = (/** @type {readonly SegmentId[]} */ ids, /** @type {Verdict | null} */ verdict) => { const idx = indices(m, ids); return idx ? Mo.decide(m, idx, verdict) : GONE_VESSEL; };
   switch (a.type) {
     case 'move': {
-      const n = m.nodes.get(a.node), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
+      const n = Mo.nodesOf(m).get(a.node), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
       if (!n) return GONE_POINT;
       return n.x === to.x && n.y === to.y && n.z === to.z ? m : Mo.moveNode(m, a.node, to);
     }
     case 'attach': {
-      if (!m.nodes.has(a.node)) return GONE_POINT;
+      if (!Mo.nodesOf(m).has(a.node)) return GONE_POINT;
       const onto = end(m, a.onto), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
       if (!onto) return typeof a.onto === 'number' ? GONE_POINT : GONE_VESSEL;
-      const moved = Mo.moveNode(m, a.node, to), joined = Mo.attach(moved, a.node, onto), at = /** @type {Mo.Point} */ (m.nodes.get(a.node));
+      const moved = Mo.moveNode(m, a.node, to), joined = Mo.attach(moved, a.node, onto), at = /** @type {Mo.Point} */ (Mo.nodesOf(m).get(a.node));
       // a tip dropped where it cannot attach has only moved
       return joined === moved && at.x === to.x && at.y === to.y && at.z === to.z ? m : joined;
     }
@@ -328,8 +328,8 @@ function apply(m, a) {
     }
     case 'split': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.splitSegment(m, i, a.t)[0]; }
     case 'cut': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.cutSegment(m, i, a.ta, a.tb); }
-    case 'remove-bend': return m.nodes.has(a.node) ? Mo.removeBend(m, a.node) : GONE_POINT;
-    case 'delete-node': return m.nodes.has(a.node) ? Mo.deleteNode(m, a.node) : GONE_POINT;
+    case 'remove-bend': return Mo.nodesOf(m).has(a.node) ? Mo.removeBend(m, a.node) : GONE_POINT;
+    case 'delete-node': return Mo.nodesOf(m).has(a.node) ? Mo.deleteNode(m, a.node) : GONE_POINT;
     case 'delete-segment': {
       const idx = indices(m, a.segments);
       if (!idx) return GONE_VESSEL;
@@ -337,16 +337,16 @@ function apply(m, a) {
       for (const i of [...idx].sort((p, q) => q - p)) o = Mo.deleteSegment(o, i);
       return o;
     }
-    case 'split-junction': return m.nodes.has(a.node) ? Mo.splitJunction(m, a.node, a.zScale) : GONE_POINT;
+    case 'split-junction': return Mo.nodesOf(m).has(a.node) ? Mo.splitJunction(m, a.node, a.zScale) : GONE_POINT;
     case 'review': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.review(m, i, a.verdict); }
     // the shell's approve: of vessels, by the list of their segments, or of a junction, by its id
-    case 'approve': return Array.isArray(a.id) ? decided(a.id, 'accepted') : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, true) : GONE_POINT;
-    case 'unapprove': return Array.isArray(a.id) ? decided(a.id, null) : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, false) : GONE_POINT;
+    case 'approve': return Array.isArray(a.id) ? decided(a.id, 'accepted') : Mo.nodesOf(m).has(a.id) ? Mo.checkJunction(m, a.id, true) : GONE_POINT;
+    case 'unapprove': return Array.isArray(a.id) ? decided(a.id, null) : Mo.nodesOf(m).has(a.id) ? Mo.checkJunction(m, a.id, false) : GONE_POINT;
     case 'decline': return decided(a.segments, 'rejected');
     case 'undecide': return decided(a.segments, null);
-    case 'unclear': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on !== false) : GONE_POINT;
+    case 'unclear': return Mo.nodesOf(m).has(a.node) ? Mo.markUnclear(m, a.node, a.on !== false) : GONE_POINT;
     case 'width': {
-      if (!a.points.every(([id]) => m.nodes.has(id))) return GONE_POINT;
+      if (!a.points.every(([id]) => Mo.nodesOf(m).has(id))) return GONE_POINT;
       const o = Mo.setWidths(m, a.points.map(([id, w, how]) => [id, said(m, w, how)]));
       return sameWidth(m, o, a.points.map(([id]) => id)) ? m : o;
     }
@@ -439,7 +439,7 @@ const PAD_PX = 5;
  */
 export function where(given, m) {
   const a = recorded(m, given), um = m.um_per_px;
-  const point = (/** @type {number} */ id) => { const n = m.nodes.get(id); return n ? { x: n.x / um, y: n.y / um, z: n.z } : null; };
+  const point = (/** @type {number} */ id) => { const n = Mo.nodesOf(m).get(id); return n ? { x: n.x / um, y: n.y / um, z: n.z } : null; };
   const segmentPoints = (/** @type {readonly SegmentId[]} */ ids) => { const k = indices(m, ids); return k && k.flatMap((i) => [point(m.segments[i].a), point(m.segments[i].b)]); };
   const at = (/** @type {RecordedEnd} */ t) => (typeof t === 'number' ? point(t) : t.length === 2 ? segmentPoints([t[0]])?.[0] : { x: t[0], y: t[1], z: t[2] });
   /** @type {({ x: number, y: number, z: number } | null | undefined)[] | null} */

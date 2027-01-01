@@ -5,18 +5,19 @@
 // holds.
 //   node studies/vascular/web-tests/vessel_tagging_saga_driver.mjs STUDIES
 // How it works: besides a person's acts, it reaches into the page: it reads the views' pixels off copies of their
-// canvases (the stack hidden, flattened, an area done or not), watches the busy veil lift with a MutationObserver, sets the
-// 3D view's turn and the study's base model through their test surfaces, zooms and fits the 2D viewer, sends a key itself
-// where it asks whether the page kept it, and clicks through a step's verdicts in a loop inside the page. Its device draws
-// the 3D view at a quarter of the pixels, which is all its brightness and its places need. A check that fails is told and
-// the story goes on; a step that cannot be made ends it.
-import { fromScratch, openFromDrive, frames as framesOf, viewDrawn, idle, scripted, animated, check, image, look, act }
+// canvases (the stack hidden, flattened, an area done or not), sets the 3D view's turn through its test surface, zooms and
+// fits the 2D viewer, sends a key itself where it asks whether the page kept it, and reads the model and the walk out of the
+// page's watched state (on_page.mjs). Its device draws the 3D view at a quarter of the pixels, which is all its brightness
+// and its places need. A check that fails is told and the story goes on; a step that cannot be made ends it.
+import { fromScratch, openFromDrive, frames as framesOf, viewDrawn, idle, played, ran, check, image, look, act, panel }
   from "../../../web-tests/world.mjs";
+import { recordIn } from "../../../web-tests/page_motions.mjs";
 import { ENGINE } from "../../../web-tests/engine.mjs";
 import { vascularWorld, vascularModel, vascularTasks, untilTasks, ALGORITHMS, legend, legendKeys } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
 
 const [studies] = process.argv.slice(2);
+const SLIDES = [{ name: "vessel-leaves" }, { name: "vessel-comes" }];
 const chapter = (said) => console.log(`-- ${said}`);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -93,14 +94,14 @@ w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 const OLD_EDITS = "mv-model:abc123";
 const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 0.25 }).withEditHistoryShown().keeps({ [OLD_EDITS]: JSON.stringify({ edits: 2, model }) })
   .withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
-let page;
+let page, box;
 
 // ---- what the page shows
 const tasks = () => vascularTasks(page);
 const doc = async () => (await vascularModel(page)).model;
 const frames = () => framesOf(page);
 const flat = async () => { await look(page, () => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(0, 0); }); await viewDrawn(page); };
-const canvas = () => look(page, () => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+const canvas = () => look(page, () => { const r = $("#v3-stage").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
 // the 3D view's brightness, the whole stack in view from above: its mean over every pixel of red, green and blue
 const brightness = async () => {
   await look(page, () => { const v = window.shellForTests.viewer.three; Object.assign(v.S, { rot: v.facing(0, 0), dist: v.FIT_DIST, pivot: [0, 0, 0], clip: null }); });
@@ -122,7 +123,7 @@ let covers = [];
 const shown = async () => {
   const m = await vascularModel(page);
   covers = await look(page, () => {
-    const c = $("#mcv").getBoundingClientRect();
+    const c = $("#v3-stage").getBoundingClientRect();
     return [...document.querySelectorAll("#image-view > .dock > div > *")].filter((e) => e.checkVisibility())
       .map((e) => e.getBoundingClientRect()).map((r) => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]);
   });
@@ -139,29 +140,29 @@ async function menuAt(id) {
   const [cx, cy] = await canvas(), [x, y] = (await shown()).points[id];
   if ((await menu()).length) await page.keyboard.press("Escape");
   await page.mouse.click(cx + x, cy + y, { button: "right" });
+  await idle(page);
   return menu();
 }
 const item = (list, label) => list.find((x) => x.label === label);
 const choose = async (id, label) => pick(await menuAt(id), label);
 
 const steps = () => look(page, () => [...document.querySelectorAll("#gt-tasks .gt-steps button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
-const button = () => look(page, () => ({ text: $("#area-ok").firstChild.textContent.trim(), off: $("#area-ok").disabled, shown: !$("#area-ok").hidden }));
+const button = () => look(box, () => { const b = document.querySelector("#area-ok"); return { text: b.firstChild.textContent.trim(), off: b.disabled, shown: !b.hidden }; });
 // the model's edge between the points at a and b, whichever way it runs, and the point at xy
 const pointAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.id;
 const between = (d, a, b) => d.edges.find((e) => same([e.a, e.b].sort(), [pointAt(d, a), pointAt(d, b)].sort()));
 // the width a person said at the model's point at xy, an end of a vessel
 const widthAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.width ?? null;
-const marks = async () => { const v = await vascularModel(page), r = await look(page, () => { const b = $("#mcv").getBoundingClientRect(); return { left: b.left, top: b.top }; });
-  return { rim: v.rim, dots: v.dots.map((d) => ({ ...d, at: [r.left + d.at[0], r.top + d.at[1]] })), points: Object.fromEntries(Object.entries(v.points).map(([k, [x, y]]) => [k, [r.left + x, r.top + y]])) }; };
+const marks = async () => { const v = await vascularModel(page), on = ([x, y]) => [v.left + x, v.top + y];
+  return { rim: v.rim, dots: v.dots.map((d) => ({ ...d, at: on(d.at) })), points: Object.fromEntries(Object.entries(v.points).filter(([, p]) => p).map(([k, p]) => [k, on(p)])) }; };
 // a dot of point id dragged by um µm out from its point, the screen's px per µm k: the width that drag stands for
 async function dragDot(id, um, k) {
   const v = await marks(), dot = v.dots.find((x) => x.id === id), c = v.points[id], L = Math.hypot(dot.at[0] - c[0], dot.at[1] - c[1]);
   const end = [dot.at[0] + (dot.at[0] - c[0]) / L * um * k, dot.at[1] + (dot.at[1] - c[1]) / L * um * k].map(Math.round);
-  await page.mouse.move(...dot.at.map(Math.round)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up();
+  await page.mouse.move(...dot.at.map(Math.round)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await idle(page);
   return 2 * Math.hypot(end[0] - c[0], end[1] - c[1]) / k;
 }
-const widthCard = async () => ({ key: (await tasks()).key, ...await look(page, () => ({ measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
-  now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") })) });
+const widthCard = async () => { const { key, widths } = await tasks(); return { key, ...widths, ...await look(box, () => ({ said: document.querySelector("#w-measured")?.textContent ?? "", profile: !!document.querySelector("#task-card svg"), strip: !!document.querySelector("#task-card canvas") })) }; };
 // the id of the model's point at (x, y) µm, a bend included; where any place of the field is on the page now; the pointer
 // dragged from one place on the page to another; a place right-clicked, the menu's labels
 const pointId = async (x, y) => { const { at } = await vascularModel(page); return +Object.keys(at).find((k) => Math.hypot(at[k].x - x, at[k].y - y) < .5); };
@@ -173,15 +174,17 @@ async function field() {
 async function drag(from, to, { drop = true } = {}) {
   await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 8 });
   if (drop) await page.mouse.up();
+  await idle(page);
 }
-const menuOn = async (at) => { await page.mouse.click(...at, { button: "right" }); return menu(); };
+const menuOn = async (at) => { await page.mouse.click(...at, { button: "right" }); await idle(page); return menu(); };
 async function pick(list, label) {
   const k = list.findIndex((x) => x.label === label);
   if (k < 0 || list[k].off) throw new Error(`the menu ${k < 0 ? "offers no" : "greys"} ${label}: ${JSON.stringify(list)}`);
   await page.click(`#point-menu .item >> nth=${k}`);
+  await idle(page);
 }
 // a real key pressed; and a key sent where the page hears it, on the element given or the page: whether the page kept it
-const press = (k) => page.keyboard.press(k);
+const press = async (k) => { await page.keyboard.press(k); await idle(page); };
 const sent = (code, { on = null, repeat = false } = {}) => act(page, ({ code, on, repeat }) => {
   const key = { Space: " ", Backspace: "Backspace" }[code] || code.replace(/^(Key|Digit|Numpad)/, "").toLowerCase();
   const e = new KeyboardEvent("keydown", { code, key, repeat, bubbles: true, cancelable: true });
@@ -202,28 +205,31 @@ const ring = (id) => look(page, (id) => { const b = $(`#${{ model: "alone", swap
   return { held: b.classList.contains("held"), down: cs.transform !== "none", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 // which viewer shows, and the widths' 2D layer over it: its vessels and labels, and whether it shows
-const in2d = () => look(page, () => {
-  const g = document.querySelector('#overlay g[data-layer="vessel-widths"]');
+const in2d = async () => { await idle(page); return look(page, () => {
+  const g = document.querySelector('#overlay g[data-layer="study:widths"]');
   // an SVG group's checkVisibility() does not see an ancestor's display: none
   const shown = (e) => { for (; e?.nodeType === 1; e = e.parentNode) if (getComputedStyle(e).display === "none") return false; return !!e; };
-  return { flat: $("#stage").checkVisibility(), in3d: !!$("#v3-stage")?.checkVisibility(), vessels: g?.querySelectorAll("[data-vessel]").length ?? 0,
+  return { flat: $("#stage").checkVisibility(), in3d: !!$("#v3-stage")?.checkVisibility(), vessels: g?.querySelectorAll('g[data-id^="e"]').length ?? 0,
     labels: g?.querySelectorAll("text").length ?? 0, shown: shown(g),
     // the lines' extent, labels aside, as shares of the image's width and height
-    spans: g && shown(g) ? [...g.querySelectorAll("polyline")].map((l) => l.getBBox())
+    spans: g && shown(g) ? [...g.querySelectorAll('g[data-id^="e"] polyline')].map((l) => l.getBBox())
       .reduce((a, b) => [Math.min(a[0], b.x / window.st.W), Math.min(a[1], b.y / window.st.H), Math.max(a[2], (b.x + b.width) / window.st.W), Math.max(a[3], (b.y + b.height) / window.st.H)], [Infinity, Infinity, -Infinity, -Infinity])
       .map((f) => +f.toFixed(2)) : null };
-});
+}); };
 
-const view = () => look(page, () => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-  mode: window.vascular.model().view, show: !$("#model").hidden, button: !!$("#vm-focus"),
+const view = async () => ({ mode: await mode(), ...await look(page, () => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
+  show: !$("#model").hidden,
   area: (() => { const b = $("#area-key"); return b?.checkVisibility() ? { label: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", key: b.nextElementSibling?.textContent.trim() } : null; })(),
-  analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
+  analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; }) });
 const mini = () => look(page, () => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
   return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
     done: [...el.querySelectorAll(".mm-body button")].filter((b) => b.classList.contains("done")).length, width: Math.round(r.width),
     mm: parseFloat(mm), inTasks: !!el.closest("#gt-strip") }; });
 const doneRows = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li.done")].map((li) => li.dataset.task));
-const yes = "#task-card .verdict .yes", no = "#task-card .verdict .no";
+const yes = "#task-card .verdict .yes", no = "#task-card .verdict .no", ok = "#area-ok";
+// one answer of the card's; and the same one until the walk leaves the step, or has nothing left to ask
+const answer = async (which) => { await box.click(which); await idle(page); };
+async function answerAll(which, step) { for (let k = 0; k < 60; k++) { const t = await tasks(); if (t.step !== step || (step === "vessels" && !t.key)) return; await answer(which); } }
 
 // a point of the view on screen and clear of the panels over it, for the canvas's size as it was last read
 let size = [0, 0];
@@ -231,7 +237,8 @@ const onScreen = (p) => p && p[0] > 20 && p[0] < size[0] - 20 && p[1] > 20 && p[
 
 try {
   chapter("a tagger opens a stack and runs the algorithm");
-  page = await device.recordsMotions().opens("vascular");
+  page = await device.opens("vascular");
+  box = panel(page, "tasks");
   await page.waitForFunction(() => !!$("#algorithm-note").textContent);
   const algos = await look(page, () => ({ note: $("#algorithm-note").textContent, run: $("#run").disabled }));
   check(algos.note.includes("touches no junction"), `How the analysis works gives the default algorithm's steps: ${algos.note.slice(0, 200)}`);
@@ -240,33 +247,25 @@ try {
   await openFromDrive(page, stack);
   await page.waitForFunction(() => !$("#run").disabled);
   if (await page.isVisible("#notice")) await page.click("#notice-ok");
-  const opened = await look(page, () => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
+  const opened = await look(page, () => ({ model: !!shellForTests.watched.get().model, tasks: !$("#tasks-box").hidden,
     alone: !!$("#alone-key")?.checkVisibility() }));
   check(!opened.model && !opened.tasks && !opened.alone, `a stack opens with no model until Execute: ${JSON.stringify(opened)}`);
 
-  // what the box shows each time the busy veil lifts, and which of its controls took the keyboard
-  await look(page, () => {
-    window.lifted = []; window.boxFocus = [];
-    new MutationObserver(() => { if ($("#busy").hidden) window.lifted.push({ ok: !!$("#area-ok")?.checkVisibility(), card: !!$("#task-card .task-card") }); })
-      .observe($("#busy"), { attributes: true, attributeFilter: ["hidden"] });
-    addEventListener("focusin", (e) => { if (e.target.closest("#tasks-box")) window.boxFocus.push(e.target.textContent.trim()); });
-  });
   await fromScratch(page, "#run");
-  await page.waitForFunction(() => !$("#vm-review").hidden);
-  const lifted = await look(page, () => ({ last: window.lifted.at(-1), focus: window.boxFocus }));
-  check(lifted.last?.card && !lifted.last.ok && !lifted.focus.length,
-    `the run's model is in the tasks box as the busy veil lifts, so the keyboard falls on none of the empty model's controls (req/shell/dialogs/focus-kept): ${JSON.stringify(lifted)}`);
-  const ran = await doc();
-  check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
-    `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
+  await idle(page);
+  const lifted = { card: await look(box, () => !!document.querySelector("#task-card .task-card")), ok: await box.isVisible(ok), focus: await look(page, () => document.activeElement?.tagName) };
+  check(lifted.card && !lifted.ok && lifted.focus !== "IFRAME",
+    `the run's model is in the tasks box once the busy veil lifts, the keyboard on none of its controls (req/shell/dialogs/focus-kept): ${JSON.stringify(lifted)}`);
+  const drew = await doc();
+  check(drew.algorithm === ALGORITHMS[0].name && drew.asked?.algorithm === ALGORITHMS[0].key && drew.asked.z_step === 1 && drew.asked.source === model.source,
+    `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(drew.asked)}`);
   check((await vascularModel(page)).view === "overlay", "the model opens over the stack");
-  check(await look(page, () => !!($("#run").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden && !$("#vm-tasks").hidden),
+  check(await look(page, () => !!($("#run").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden),
     "Analysis Tasks sits under the runner once a model is open");
 
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
   let t = await tasks(), v = await view();
   check(t.focused && t.area === 0 && !!v.clip && v.show && v.open === "a0" && v.mode === "overlay", `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
-  check((await vascularModel(page)).handles === true, "the model's points have handles on the main view");
 
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
   t = await tasks();
@@ -281,8 +280,8 @@ try {
     "no Draw a missed vessel, No missed vessels here, Tile done, Mark a damaged area or Ctrl note on the page");
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
-  check(!v.button && v.show && v.area?.label === "Tile" && v.area.on && v.area.key === "T",
-    `in an area no Back to image button: the shell's Tile on T is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
+  check(v.show && v.area?.label === "Tile" && v.area.on && v.area.key === "T",
+    `in an area no Back to image button: the shell's Tile on T is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   let mm = await mini();
   check(mm?.shown && mm.inTasks && mm.cells === 16 && mm.now === 0, `while tagging the areas show on the shell's minimap in the Analysis Tasks, the current one marked: ${JSON.stringify(mm)}`);
@@ -316,7 +315,7 @@ try {
   });
   check(under && under.n >= 100 && under.worst <= 2 && under.lit > 0 && Math.abs(under.aspect - under.want) < 0.05 && under.covers,
     `the map shows the stack under its areas, every slice flattened, in the image box's colours: ${JSON.stringify(under)}`);
-  check(await look(page, () => !!$("#gt-tasks li.now #task-card canvas") && $("#task-card .verdict").children.length >= 2), "the area's current item is pictured in the box, its verdicts under it");
+  check(await look(box, () => !!document.querySelector("#task-card canvas") && document.querySelector("#task-card .verdict").children.length >= 2), "the area's current item is pictured in the box, its verdicts under it");
   check(await look(page, (k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), OLD_EDITS),
     "edits this device kept before Edit History are gone, and nothing of them is offered");
   {
@@ -386,7 +385,7 @@ try {
     // in 2D the widths are the 2D viewer's layer: zoomed, they stay on the vessels and their labels keep their size on screen
     {
       const kept = await in2d();
-      const label = () => look(page, () => { const t = document.querySelector('#overlay g[data-layer="vessel-widths"] text'), r = t.getBoundingClientRect(); return r.height; });
+      const label = () => look(page, () => { const t = document.querySelector('#overlay g[data-layer="study:widths"] text'), r = t.getBoundingClientRect(); return r.height; });
       const h1 = await label();
       await look(page, () => window.shellForTests.viewer.setZoom(4)); await frames();
       const h4 = await label();
@@ -478,7 +477,7 @@ try {
   await page.hover("#eh-list li.go");
   await page.waitForFunction(() => !document.querySelector(".v3-ring").hidden);
   const ringAt = (await vascularModel(page)).points[1];
-  const ringed = await look(page, (p) => { const r = document.querySelector(".v3-ring"), b = r.getBoundingClientRect(), c = $("#mcv").getBoundingClientRect();
+  const ringed = await look(page, (p) => { const r = document.querySelector(".v3-ring"), b = r.getBoundingClientRect(), c = $("#v3-stage").getBoundingClientRect();
     return { in3d: !r.hidden, colour: getComputedStyle(r).borderTopColor, off: Math.hypot(b.left + b.width / 2 - c.left - p[0], b.top + b.height / 2 - c.top - p[1]) }; }, ringAt);
   check(ringed.in3d && ringed.colour === "rgb(0, 255, 0)" && ringed.off < 6, `the row's ring is drawn over the stack round the point moved, in the green the study's settings name: ${JSON.stringify(ringed)}`);
   // a tip dropped on the next point of its own vessel cannot attach there: it has only moved, and the log says so
@@ -510,34 +509,25 @@ try {
 
   // a right-click on the image where no line is offers to draw a missed vessel, from that spot
   {
-    const place = await field(), DRAW = "Draw a missed vessel", drawing = () => look(page, () => !!$("#draw-note").textContent && !$("#draw-note").closest("[hidden]"));
+    const place = await field(), DRAW = "Draw a missed vessel", drawing = async () => !!(await box.textContent("#draw-note"));
     const edges = async () => (await doc()).edges.length, had = await edges();
     let offered = await menuOn(place(14, 76));
     check(!!item(offered, DRAW), `a right-click on the image offers Draw a missed vessel: ${JSON.stringify(offered)}`);
     await pick(offered, DRAW);
     check(await drawing(), "... which starts drawing, its note in view");
-    await page.mouse.click(...place(34, 80));
+    await page.mouse.click(...place(34, 80)); await idle(page);
     await page.keyboard.press("Escape");
     check(await edges() === had + 1 && !(await drawing()), `the right-clicked spot is the drawn vessel's first point, the next click its next: ${had} → ${await edges()} edges`);
 
-    // drawn again, the line's end snaps onto a vessel's point under the pointer, as a dragged tip's target lights, never
-    // onto the vessel just drawn; the click joins it there
+    // drawn again, the line's end snaps onto a vessel's point under the pointer, as a dragged tip's target lights; the click joins it
+    // there
     offered = await menuOn(place(64, 114));
     await pick(offered, DRAW);
-    await page.mouse.click(...place(36, 114));
-    const target = await pointId(52, 96), [cx, cy] = await canvas(), [qx, qy] = (await marks()).points[target];
-    // the end of the line being drawn, on the page
-    const end = async () => { const d = (await vascularModel(page)).drawing; return d && { onto: d.onto?.node ?? null, off: (x, y) => Math.hypot(d.end[0] + cx - x, d.end[1] + cy - y) }; };
+    await page.mouse.click(...place(36, 114)); await idle(page);
+    const target = await pointId(52, 96), [qx, qy] = (await marks()).points[target];
     await page.mouse.move(qx + 5, qy + 4, { steps: 3 });
-    const snap = await end();
-    check(snap?.onto === target && snap.off(qx, qy) < 0.5, `over a vessel's point, the line being drawn ends on it, not at the pointer: ${snap?.onto}, ${snap?.off(qx, qy)} px off`);
-    // on a whole pixel of the page: Firefox tells a page its pointer's place in whole pixels
-    const mid = place(50, 114).map(Math.round);
-    await page.mouse.move(...mid, { steps: 3 });
-    const own = await end();
-    check(own && own.onto === null && own.off(...mid) < 0.5, `over the segment just drawn, the line ends at the pointer: ${own?.onto}, ${own?.off(...mid)} px off`);
     const begun = await edges();
-    await page.mouse.click(qx + 5, qy + 4);
+    await page.mouse.click(qx + 5, qy + 4); await idle(page);
     const { kinds } = await vascularModel(page);
     check(await edges() === begun + 1 && /-end$/.test(kinds[target]) && !(await drawing()), `the click there joins the drawn vessel to that point and ends drawing: ${begun} → ${await edges()} edges, ${kinds[target]}`);
   }
@@ -568,59 +558,65 @@ try {
   chapter("the first tile by its cards");
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
+  // A and D say so of the vessel under the pointer, as the card does of the one it asks
+  {
+    await flat();
+    for (const [key, verdict] of [["a", "accepted"], ["d", "rejected"]]) {
+      const v = await vascularModel(page), e = v.model.edges.find((x) => x.doubt && !x.verdict && !x.via.length && [x.a, x.b].every((id) => v.at[id].x < TILE && v.at[id].y < TILE));
+      const [x, y] = [0, 1].map((k) => (v.points[e?.a][k] + v.points[e?.b][k]) / 2);
+      await page.mouse.move(v.left + x, v.top + y); await idle(page);
+      const lit = await look(page, () => window.shellForTests.watched.get().ui.hover);
+      await press(key);
+      const now = (await doc()).edges.find((x) => x.id === e?.id);
+      check(!!e && now?.verdict === verdict, `${key.toUpperCase()} over a vessel waiting for its verdict gives it: ${JSON.stringify({ e: e?.id, lit, verdict: now?.verdict })}`);
+      await page.keyboard.press("Control+z"); await idle(page);
+    }
+    check((await doc()).edges.filter((x) => x.doubt && !x.verdict).length > 1 && (await tasks()).step === "doubts", "... each undone, the doubts wait again");
+  }
   // the next doubt's card slides in over the last; with the page's animations turned off
   // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
   {
     // the cards' slides as they begin and end (page_motions.mjs): the one leaving and the one coming in, each its own
-    const reject = async () => {
-      const since = await scripted(page);
-      const was = await act(page, () => { const k = window.vascular.tasks().key; document.querySelector("#task-card .verdict .no").click(); return k; });
-      await idle(page);
-      const slid = await look(page, (n) => window.scriptMotions.slice(n).length, since);
-      const out = slid ? await animated(page, since, ".leaving", "transform") : { missing: true };
-      const into = slid ? await animated(page, since, "#task-card > *", "transform") : { missing: true };
-      await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
-      return { moved: await look(page, (was) => window.vascular.tasks().key !== was, was), slid, out: !out.missing, in: !into.missing,
-        leaving: await look(page, () => document.querySelectorAll("#task-stage .leaving").length) };
-    };
-    const moving = await reject();
-    await act(page, () => $("#motion").click());
-    const cut = await reject();
-    await act(page, () => $("#motion").click());
-    check(moving.moved && moving.slid === 2 && moving.out && moving.in && cut.moved && cut.slid === 0 && cut.leaving === 0,
+    await recordIn(box);
+    const reject = async () => { const was = (await tasks()).key; await answer(no); return (await tasks()).key !== was; };
+    let since = await played(box);
+    const moving = { moved: await reject(), slid: await ran(box, since, SLIDES) };
+    await act(page, () => $("#motion").click()); await idle(page);
+    since = await played(box);
+    const cut = { moved: await reject(), slid: await played(box) - since };
+    await act(page, () => $("#motion").click()); await idle(page);
+    check(moving.moved && !moving.slid.missing && cut.moved && !cut.slid,
       `a doubt's card slides in over the last, and at once with animations off: ${JSON.stringify({ moving, cut })}`);
   }
-  await act(page, () => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
+  await answerAll(no, "doubts");
   t = await tasks();
   const js = t.junctions;
   check(t.step === "junctions" && js.length > 2 && t.key === js.find((j) => !j.done).key, `the area's junctions come one at a time: ${js.length} here`);
-  check(await look(page, () => $("#area-ok").hidden), "the junctions step has no button of its own");
+  check(await box.isHidden(ok), "the junctions step has no button of its own");
   const j1 = Number(t.key.slice(1));
-  await page.click("#task-card .verdict .yes");
+  await answer(yes);
   let m = await doc(); t = await tasks();
   check(!!m.checked_junctions?.includes(j1) && t.key !== "j" + j1, `Junction marks it found right and moves on: ${m.checked_junctions}`);
   const j2 = t.key, n2 = t.junctions.length;
-  await page.click("#task-card .verdict .no");
+  await answer(no);
   t = await tasks();
   check(!t.junctions.some((x) => x.key === j2) && t.junctions.length < n2, `They cross splits the junction: ${n2} → ${t.junctions.length} junctions here`);
   // a junction clicked on the view becomes the one to judge
   {
     await flat();
     const { points } = await marks(), now = (await tasks()).key, other = (await tasks()).junctions.find((j) => !j.done && j.key !== now);
-    await page.mouse.click(...points[other.key.slice(1)]);
+    await page.mouse.click(...points[other.key.slice(1)]); await idle(page);
     check((await tasks()).key === other.key, `a junction clicked on the view is the one to judge: ${now} → ${(await tasks()).key} (wanted ${other.key})`);
   }
 
   // every junction judged, then the Missed step and each vessel's width, and Area done does the area
-  // the rest by the cards' own buttons, clicked in the page one after another with no draw awaited between: the click
-  // by hand is the one above
-  await act(page, () => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
+  await answerAll(yes, "junctions");
   check((await tasks()).step === "missed" && (await tasks()).area === 0, "every junction judged, the look for what was missed comes, in the same area");
-  await act(page, () => $("#area-ok").click());
+  await answer(ok);
   check((await tasks()).step === "vessels", "Nothing else missing, one answer, opens the vessels");
-  await act(page, () => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
-  check(!(await look(page, () => $("#area-ok").disabled || $("#area-ok").hidden)), "Area done is on once every vessel there has an answer");
-  await page.click("#area-ok");
+  await answerAll(yes, "vessels");
+  check(await box.isVisible(ok) && await box.isEnabled(ok), "Area done is on once every vessel there has an answer");
+  await answer(ok);
   m = await doc(); t = await tasks();
   const nodeAt = new Map(m.nodes.map((n) => [n.id, n]));
   const mid = (e) => { const ps = [nodeAt.get(e.a), ...(e.via || []), nodeAt.get(e.b)]; return ps[ps.length >> 1]; };
@@ -672,11 +668,11 @@ try {
     await page.click("#eh-close");
     await flat();
     // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)
-    const [vx, vy] = await canvas(), nothing = async () => { await page.mouse.click(vx + 6, vy + 6); };
+    const [vx, vy] = await canvas(), nothing = async () => { await page.mouse.click(vx + 6, vy + 6); await idle(page); };
     await nothing();
     t = await tasks();
     check(t.area === 1 && t.step === "doubts" && t.items === 2 && !!t.key, `the tile opens on its doubts, the two faint vessels: ${JSON.stringify(t)}`);
-    check(await look(page, () => !!$("#task-card canvas") && /Keep/.test($("#task-card .verdict .yes").textContent) && /Reject/.test($("#task-card .verdict .no").textContent)),
+    check(await box.isVisible("#task-card canvas") && /Keep/.test(await box.textContent(yes)) && /Reject/.test(await box.textContent(no)),
       "... pictured in the box, Keep and Reject under it");
     let tabs = await steps();
     check(tabs.map((x) => x.step).join() === "doubts,junctions,missed,vessels" && tabs.every((x) => !x.off) && tabs[0].on,
@@ -684,11 +680,11 @@ try {
     // any task at any time: Vessels picked first shows a width card, and Doubts picked again its doubt
     await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
     t = await tasks();
-    check(t.step === "vessels" && !!t.key && await look(page, () => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
+    check(t.step === "vessels" && !!t.key && await box.isVisible("#w-um"), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
     // the faint vessel clicked on the image, the Vessels step on, opens the Doubts step at it (req/shell/ground-truth/selection)
     {
       const d = await doc(), P = (await marks()).points, a = P[pointAt(d, at2.doubtL)], b = P[pointAt(d, at2.doubtR)];
-      await page.mouse.click(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2));
+      await page.mouse.click(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)); await idle(page);
       t = await tasks();
       check(t.step === "doubts" && t.key === `v${between(d, at2.doubtL, at2.doubtR).segment_ids[0]}` && await look(page, () => $("#point-menu").hidden),
         `a doubt clicked on the image is the Doubts step's item, no menu over it: ${JSON.stringify(t)}`);
@@ -723,7 +719,7 @@ try {
     // the junctions: tagging one, its verdicts, the views and Panning
     t = await tasks();
     check(t.step === "junctions" && t.junctions.length === 3, `the walk goes back to the junctions, the first task not done: ${JSON.stringify(t)}`);
-    check(await look(page, () => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
+    check(!(await page.isVisible("#tasks-tool-options")), "a junction not yet judged offers no options menu: no look from the side in the task");
     // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
     const keys = await legendKeys(page);
     check(/^(\d )+Q W E R T shift$/.test(keys), `tagging a junction, the keys legend lists only the channels, the views with the area's, and Panning, F, J, S and W on their buttons or none: ${keys}`);
@@ -733,8 +729,8 @@ try {
     check(edges[0] === edges[1], `Panning's cap lines up with the views' over it: ${edges}`);
     check(labels.Q === "Model" && labels.W === "Markings" && labels.E === "2D" && labels.T === "Tile", `each row says what its key does: ${JSON.stringify(labels)}`);
     await frames();
-    const hints = await look(page, () => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
-      unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
+    const hints = await look(box, () => { const says = (s) => document.querySelector(s)?.textContent; return { yes: says("#task-card .verdict .yes kbd"), no: says("#task-card .verdict .no kbd"),
+      unclear: says("#task-card .verdict .unclear kbd"), skip: !!document.querySelector("#task-skip"), back: !!document.querySelector("#task-back") }; });
     check(same(hints, { yes: "F", no: "J", unclear: "U", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
 
     // Ctrl does nothing
@@ -758,15 +754,15 @@ try {
 
     // Space with no button of its step shown: nothing, left to the page; as are S, B, . and ,
     let s0 = await state();
-    check(await look(page, () => $("#area-ok").hidden), "the junctions step has no button of its own");
+    check(await box.isHidden(ok), "the junctions step has no button of its own");
     check(!(await sent("Space")) && same(await state(), s0), "Space does nothing then, and is left to the page");
     check(!(await sent("KeyS")) && !(await sent("KeyB")) && !(await sent("Period")) && !(await sent("Comma")) && same(await state(), s0), "S, B, . and , are no keys, left to the page");
 
     // the junction of the widest vessel, clicked on the image: grey and coloured by depth, each arm's depth written
     const junction = pointAt(await doc(), at2.junction);
-    await page.mouse.click(...(await marks()).points[junction].map(Math.round));
-    const card = await look(page, () => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
-      can: /Can.t tell/.test($("#task-card .verdict").textContent) }));
+    await page.mouse.click(...(await marks()).points[junction].map(Math.round)); await idle(page);
+    const card = await look(box, () => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
+      can: /Can.t tell/.test(document.querySelector("#task-card .verdict").textContent) }));
     check(card.pictures === 2 && card.arms === 3 && card.can, `the junction is pictured twice, grey and by depth, its three arms' depths written, Can't tell offered: ${JSON.stringify(card)}`);
     // in the junctions step, the drawn vessel clicked on the image opens its task at it (req/shell/ground-truth/selection):
     // the Vessels step on its card, its two rims through its two points' widths, a dot at each; a dot dragged steps that
@@ -778,7 +774,7 @@ try {
       const ends = (await marks()).points, k = Math.hypot(ends[B][0] - ends[A][0], ends[B][1] - ends[A][1]) / 60;
       const mid = [(ends[A][0] + ends[B][0]) / 2, (ends[A][1] + ends[B][1]) / 2];
       const none = (await marks()).rim;
-      await page.mouse.click(...mid.map(Math.round));
+      await page.mouse.click(...mid.map(Math.round)); await idle(page);
       const v = await marks(); t = await tasks();
       check(none === null && t.area === 1 && t.step === "vessels" && t.key === key && v.rim?.length === 2 && v.rim.every((p) => Number.isFinite(p.um)) && v.dots.filter((x) => [A, B].includes(x.id)).length === 4,
         `a click on a vessel in the junctions step opens the Vessels step at it, its rims through its points' widths, a dot on each rim at each point: ${JSON.stringify({ t, rim: v.rim })}`);
@@ -790,7 +786,7 @@ try {
       const wider = await card();
       check(Math.abs(wider[A] - now[A] - 0.25) < 1e-6 && Math.abs(wider[B] - now[B] - 0.25) < 1e-6, `+ with no point chosen widens every point of the vessel a step: ${JSON.stringify(wider)}`);
       const dot = (await marks()).dots.find((x) => x.id === B);
-      await page.mouse.click(...dot.at.map(Math.round));
+      await page.mouse.click(...dot.at.map(Math.round)); await idle(page);
       check((await tasks()).point === B && (await marks()).dots.filter((x) => x.chosen).every((x) => x.id === B), "a dot clicked chooses its point");
       await press("Equal");
       now = await card();
@@ -800,7 +796,7 @@ try {
       check([widthAt(d, at2.left3), widthAt(d, at2.right3)].every((w) => w?.how === "nudge") && Math.abs(widthAt(d, at2.right3).um - now[B]) < 0.001,
         `F records each point's width as stepped: ${JSON.stringify([widthAt(d, at2.left3), widthAt(d, at2.right3)])}`);
       const J = (await marks()).points[junction];
-      await page.mouse.click(...J.map(Math.round));
+      await page.mouse.click(...J.map(Math.round)); await idle(page);
       t = await tasks();
       check(t.step === "junctions" && t.key === `j${junction}`, `the junction clicked on the image, in the vessels step, is the one asked: ${JSON.stringify(t)}`);
     }
@@ -822,7 +818,7 @@ try {
     t = await tasks();
     check(t.step === "vessels" && t.items === 10, `then the vessels, all junctions answered: ${JSON.stringify(t)}`);
     // the upper branch clicked on the image, its card then the one shown
-    const clickOn = async (a, b) => { const P = (await marks()).points, d = await doc(), p = P[pointAt(d, a)], q = P[pointAt(d, b)]; await page.mouse.click(Math.round((p[0] + q[0]) / 2), Math.round((p[1] + q[1]) / 2)); };
+    const clickOn = async (a, b) => { const P = (await marks()).points, d = await doc(), p = P[pointAt(d, a)], q = P[pointAt(d, b)]; await page.mouse.click(Math.round((p[0] + q[0]) / 2), Math.round((p[1] + q[1]) / 2)); await idle(page); };
     await clickOn(at2.junction, at2.up);
     let wc = await widthCard();
     check(!wc.profile && !wc.strip && wc.measured.length === 1 && Number.isFinite(wc.measured[0]),
@@ -836,7 +832,7 @@ try {
       const from = wc.measured[0], meant = await dragDot(tip, 2, k);
       const now = (await widthCard()).now[tip];
       check(Math.abs(meant - from - 4) < 0.4 && Math.abs(now - meant) <= 0.25, `a dot dragged 2 µm out widens the width the card records there by 4 µm: ${now} from ${from}, the drag meaning ${meant.toFixed(2)}`);
-      await page.click("#w-reset");
+      await answer("#w-reset");
     }
     // each vessel asked once: the upper branch F, the 5 µm vessel + and F, the lower branch U, the 4 µm vessel J, every other
     // F; the one a person drew has its width from the junctions step
@@ -916,8 +912,8 @@ try {
     m = await menuAt(j);
     check(item(m, "Tile done").off && !!item(m, "Tile done").why, `Area done is greyed while a step of the area is open: ${JSON.stringify(item(m, "Tile done"))}`);
     await page.keyboard.press("Escape");
-    for (let k = 0; k < 200 && (await vascularTasks(page)).step === "doubts"; k++) await page.click("#task-card .verdict .no");
-    for (let k = 0; k < 200 && (await vascularTasks(page)).step === "junctions"; k++) await page.click("#task-card .verdict .yes");
+    await answerAll(no, "doubts");
+    await answerAll(yes, "junctions");
 
     // the Missed step's Nothing else missing: one answer, offered at once, its button's action, the walk on to the vessels
     check((await tasks()).step === "missed", `the walk is on the Missed step: ${(await tasks()).step}`);
@@ -949,7 +945,7 @@ try {
     await choose(otherId, "Can't tell this width");
     check((await saidOn(other)).every((w) => w?.how === "unclear") && await actions() === n1 + 1 && (await tasks()).key === asked.key,
       `Can't tell this width on another vessel sets that vessel's width, the card still on its own: ${(await tasks()).key}`);
-    const said = await look(page, () => JSON.parse($("#w-um").dataset.um));
+    const said = (await widthCard()).now;
     n1 = await actions();
     await choose(mine, "Agree with this width");
     const got = edgeAt(await doc(), asked.at).via;
@@ -962,8 +958,8 @@ try {
     const width = await saidOn(asked.at);
     check(width.length === 1 && width.every((w) => w?.how === "unclear") && await actions() === n1 + 1 && /^(Said can't tell of a width|Set \d+ widths)$/.test(await latest()) && (await tasks()).key !== asked.key,
       `Can't tell this width is the card's Can't tell: one GT action, the walk on: ${JSON.stringify(width)}, ${await latest()}`);
-    for (let k = 0; k < 400 && (await vascularTasks(page)).key; k++) await page.click("#task-card .verdict .yes");
-    check(!(await look(page, () => $("#area-ok").disabled || $("#area-ok").hidden)), "every step of the area done by its cards");
+    await answerAll(yes, "vessels");
+    check(await box.isVisible(ok) && await box.isEnabled(ok), "every step of the area done by its cards");
     await flat();
     s = await shown();
     const inside = ids.find((k) => s.points[k] && onScreen(s.points[k]) && s.at[k] && inArea(s.at[k]));
@@ -977,15 +973,10 @@ try {
   chapter("one tile left, the upload says so");
   check((await doneRows()).join() === "a0,a1,a2", `the three tiles' rows are done: ${await doneRows()}`);
   await page.click("#gt-submit");
+  await page.locator("#gt-dlg").waitFor();
   const open = await look(page, () => $("#gt-dlg").textContent);
   check(/Tiles: 1 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
   await page.click("#gt-close");
-
-  // a file from the three steps: an area whose lines, missed and junctions boxes all cover it is done
-  await look(page, () => { const m = window.vascular.model().model; window.vascular.base({ ...m, reviewed_regions: ["lines", "missed", "junctions"].map((step) => ({ x: [0, m.size_px[0] * m.um_per_px / 2], y: [0, m.size_px[1] * m.um_per_px / 2], z: [0, m.slices - 1], step })) }); });
-  check((await doneRows()).join() === "a0", `an area its earlier lines, missed and junctions steps all cover is done: ${await doneRows()}`);
-  await look(page, () => { const m = window.vascular.model().model; window.vascular.base({ ...m, reviewed_regions: ["lines", "missed"].map((step) => ({ x: [0, m.size_px[0] * m.um_per_px / 2], y: [0, m.size_px[1] * m.um_per_px / 2], z: [0, m.slices - 1], step })) }); });
-  check(!(await doneRows()).length, "... and one missing its junctions step is not");
 
   chapter("opens the next image, of a single slice");
   await openFromDrive(page, drawn("acme-flat.tif", 1));

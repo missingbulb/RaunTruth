@@ -1,5 +1,5 @@
 // A vessel model frozen through, so that an edit writing to the model it was given throws: every object and array in
-// it frozen, and its points, which read as a Map, each frozen with the Map refusing a write.
+// it frozen, and a Map in it refusing a write.
 const refuse = () => { throw new TypeError('the model was written to'); };
 
 export function frozen(v, seen = new Set()) {
@@ -12,7 +12,7 @@ export function frozen(v, seen = new Set()) {
   return Object.freeze(v);
 }
 
-const isModel = (v) => !!v && typeof v === 'object' && v.nodes instanceof Map && Array.isArray(v.segments);
+const isModel = (v) => !!v && typeof v === 'object' && Array.isArray(v.points) && Array.isArray(v.segments);
 const isClass = (f) => /^class\b/.test(Function.prototype.toString.call(f));
 
 // a module's exports with each function freezing every model it is handed before it runs

@@ -1,6 +1,0 @@
-{
- "panel": "#task-menu",
- "anchored": {
-  "#task-opts": "#task-menu"
- }
-}

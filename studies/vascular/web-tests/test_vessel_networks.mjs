@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
 import { networks } from '../web/summary-box/networks.js';
-import { summarize, nearestVessel } from '../web/summary-box/summary.js';
+import { summarize, nearestVessel } from '../web/summary-box/numbers.js';
 
 // an H in one slice of a 100 × 100 µm field, 10 slices of 1 µm: two junctions joined by a 20 µm bridge drawn in two
 // edges, each with two 20 µm arms to tips; a declined bar across the top; and apart, an island 30 µm long from the
@@ -77,7 +77,7 @@ const tests = {
   'a sub-network is named by its smallest point id, which stays when another one passes it in length'() {
     const before = networks(H(), { zStepUm: 1 }).components;
     // the island drawn on to 150 µm, past the H
-    const m = H({ nodes: [...H().nodes.values(), { id: 10, x: 30, y: 130, z: 5, r: 1 }].map((p) => (p.id === 9 ? { ...p, y: 10 } : p)), size_px: [100, 200],
+    const m = H({ nodes: [...Mo.nodesOf(H()).values(), { id: 10, x: 30, y: 130, z: 5, r: 1 }].map((p) => (p.id === 9 ? { ...p, y: 10 } : p)), size_px: [100, 200],
       edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, state: 'vessel', via: [] },
         { id: 3, a: 1, b: 4, state: 'vessel', via: [] }, { id: 4, a: 1, b: 5, state: 'vessel', via: [] },
         { id: 5, a: 2, b: 6, state: 'vessel', via: [] }, { id: 6, a: 2, b: 7, state: 'vessel', via: [] },

@@ -6,11 +6,10 @@
 // by its areas checked. Exits 1 on a failed check.
 //   node studies/vascular/web-tests/vessel_hints_driver.mjs STUDIES
 // How it works: it wraps the page's DecompressionStream in an init script to count the snapshots a history inflates,
-// compares two pages' model canvases by a hash of their pixels, and gives the walk its verdicts and its area done
-// through the study's own act(); the rest arranges, acts and reads through the world and the study's kit (stand_in.mjs).
-import { fromScratch, idle, openFromDrive, viewDrawn, check, mustHold, look, download } from "../../../web-tests/world.mjs";
+// compares two pages' model canvases by a hash of their pixels, and gives the walk its verdicts by its own card; the rest arranges, acts and reads through the world and the study's kit (stand_in.mjs).
+import { fromScratch, idle, openFromDrive, viewDrawn, check, mustHold, look, download, panel } from "../../../web-tests/world.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { vascularWorld, vascularModel, untilTasks, drawnStack, STACK_PX } from "./stand_in.mjs";
+import { vascularWorld, vascularModel, vascularTasks, untilTasks, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
 import { vesselModel } from "./drawn_models.mjs";
 
@@ -53,7 +52,9 @@ async function opened() {
 const drawn = async (page) => {
   await idle(page); await viewDrawn(page);
   return look(page, async () => {
-    const c = $("#mcv"), px = testCopy(c).getImageData(0, 0, c.width, c.height).data;
+    const gl = document.querySelector("#v3-model"), c = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height });
+    c.getContext("2d").drawImage(gl, 0, 0);
+    const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     return [c.width, c.height, ...new Uint8Array(await crypto.subtle.digest("SHA-256", px))].join();
   });
 };
@@ -61,17 +62,33 @@ const drawn = async (page) => {
 async function editing() {
   const page = await opened();
   await fromScratch(page, "#run");
-  await page.waitForFunction(() => !$("#vm-review").hidden);
   await untilTasks(page, (t) => t.area === 0 && t.focused);
   await page.click("#area-key");
   await untilTasks(page, (t) => !t.focused);
   return page;
 }
-// the segments of the vessels drawn wholly in the first area
-const insideSegments = async (page) => {
-  const m = (await vascularModel(page)).model, at = new Map(m.nodes.map((n) => [n.id, n])), [IN_W, IN_H] = [W / 4 - 5, H / 4 - 5];
-  return m.edges.filter((e) => [at.get(e.a), ...e.via, at.get(e.b)].every((p) => p.x < IN_W && p.y < IN_H)).flatMap((e) => e.segment_ids);
+// the vessels drawn wholly in the first area
+const insideEdges = async (page) => {
+  const m = (await vascularModel(page)).model, at = new Map(m.nodes.map((n) => [n.id, n]));
+  return m.edges.filter((e) => [at.get(e.a), ...e.via, at.get(e.b)].every(IN));
 };
+// a vessel approved from its right-click menu, at the middle of its line
+async function approve(page, e) {
+  const { points, left, top } = await vascularModel(page), [[x0, y0], [x1, y1]] = [points[e.a], points[e.b]];
+  await page.mouse.click(left + (x0 + x1) / 2, top + (y0 + y1) / 2, { button: "right" });
+  await page.click('#point-menu .item:has-text("Approve this vessel")');
+  await idle(page);
+}
+// the open tile's asks answered yes, one after another, while there is more to answer
+async function answers(page, more) {
+  const box = panel(page, "tasks");
+  for (let n = 0; n < 40 && await more(); n++) {
+    const was = JSON.stringify(await vascularTasks(page));
+    await box.click(await box.isVisible("#area-ok") ? "#area-ok" : "#task-card .verdict .yes");
+    // an answer moves the walk
+    await untilTasks(page, (t) => JSON.stringify(t) !== was);
+  }
+}
 
 try {
   const ran = await editing();
@@ -91,14 +108,14 @@ try {
   check(withinDrawn !== asRanDrawn, "the probabilities of the vessels waiting in the open area moved, their dashes change");
   // a verdict on each of them, the same on both pages: their probability no longer shows
   for (const page of [ran, within]) {
-    const segments = await insideSegments(page);
-    await look(page, (segments) => window.vascular.act({ type: "decide", segments, verdict: "accepted" }), segments);
+    for (const e of await insideEdges(page)) await approve(page, e);
   }
   check(await drawn(within) === await drawn(ran), "once they are accepted, the vessels whose probabilities moved are drawn as the others are");
   await devices.get(within).close();
 
   // the field done whole, and the analysis downloaded with its history
-  await look(ran, ({ W, H, Z }) => window.vascular.act({ type: "area-done", area: 0, box: { x0: 0, y0: 0, x1: W, y1: H }, slices: [0, Z - 1] }), { W, H, Z: model.slices });
+  await ran.selectOption("#gt-areas", "1"); await idle(ran);
+  await answers(ran, async () => (await vascularTasks(ran)).area !== null);
   check((await edgeColours(ran))[1] === "green", "in Edit Mode, every area done, the model is final: Analysis's edge green", await edgeColours(ran));
   const file = JSON.parse((await download(ran, () => ran.click("#analysis-dl"))).text);
   mustHold(Array.isArray(file.history) && Object.keys(file.snapshots ?? {}).length > 0, "the analysis file holds its history, the run's snapshot in it");

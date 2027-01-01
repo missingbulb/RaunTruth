@@ -82,7 +82,7 @@ owner's decisions on the stacks and the vessel model, are
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
   history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key (`mv-model:`) are
-  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_tagging_saga.py`).
+  deleted, by the shell (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_tagging_saga.py`).
   A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
@@ -344,6 +344,12 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
 
+  Since the study runs in the sandbox (`req/shell/study/sandbox/drawings/gltf`; missingbulb/RaunTruth#1879), the page draws the
+  model in 3D from a glTF of the study's, lines, tubes and points in the stack's own space, and it looks as told below.
+  **Tentative**, until the owner has seen it: what is under the pointer is marked in the shell's ring colour
+  (`req/shell/study/sandbox/picking`), and dashes lie along the vessel in the stack, so they turn with it and shorten as
+  it turns away. Test: `studies/vascular/web-tests/test_vessel_gltf.mjs`, `studies/vascular/web-tests/test_vessel_drags.mjs`.
+
   Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): every vessel the algorithm drew
   is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
@@ -356,7 +362,7 @@ owner's decisions on the stacks and the vessel model, are
   the line's dash: under a third dotted, from a third to two thirds short dashes,
   over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
   it; the viewer never shows it. Where what follows says the low-confidence vessels show
-  faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
+  faded, this holds. Test: `studies/vascular/web-tests/test_vessel_gltf.mjs`,
   `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
@@ -369,7 +375,7 @@ owner's decisions on the stacks and the vessel model, are
   centerline alone; from 2 px the outline of all the vessels together, which merges at a junction and never runs
   inside another vessel, with a faint centerline; from 6 px also a circle at its steps, as wide as the vessel is there
   (the owner chose this of four mock-ups). The model alone and side by side keep their filled tubes. Test:
-  `studies/vascular/web-tests/overlay_look_driver.mjs`.
+  `studies/vascular/web-tests/test_vessel_gltf.mjs`.
 
   Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
@@ -592,7 +598,8 @@ owner's decisions on the stacks and the vessel model, are
   and ⌫
   puts the algorithm's back; `,` and `.` step the slices in the Missed step; Space is the step's own button, Nothing
   else missing or Tile done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
-  Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`). A key
+  Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`).
+  A key
   acts only while GT tagging is on and an area is open, never while typing in a field or with a menu or dialog open,
   never when its button is hidden or off, and once per press, however long it is held; it does what its button does,
   and only a key that acted is kept from the page. None of them is a key the stack's view or the model already uses.

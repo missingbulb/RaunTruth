@@ -3,7 +3,7 @@
 // stack inside it and the Missed review shows it outside, so whatever signal is left in Missed is
 // signal no vessel in the model explains. Plain data in, data out, so it can be tested without a
 // browser.
-import { sampleSegment } from './model.js';
+import { nodesOf, sampleSegment } from './model.js';
 /** @import { CurvePoint, Model, Point, Segment } from "./model.js" */
 
 // Paints a mask over a [Z, Y, X] volume: 255 inside the tubes, 0 outside. The model's x, y and r are
@@ -21,11 +21,11 @@ export function coverage(m, shape, { zStepUm, reachOfWidth, which }) {
   const [Z, Y, X] = shape, [W, H] = m.size_px, um = m.um_per_px;
   const vx = (W * um) / X, vy = (H * um) / Y, vz = zStepUm;
   const mask = new Uint8Array(Z * Y * X);
-  const rs = /** @type {number[]} */ ([...m.nodes.values()].map((n) => n.r).filter(Number.isFinite)).sort((a, b) => a - b);
+  const rs = /** @type {number[]} */ ([...nodesOf(m).values()].map((n) => n.r).filter(Number.isFinite)).sort((a, b) => a - b);
   const fallback = rs.length ? rs[rs.length >> 1] : 0;
   m.segments.forEach((s, i) => {
     if (!which(s)) return;
-    const a = /** @type {Point} */ (m.nodes.get(s.a)), b = /** @type {Point} */ (m.nodes.get(s.b));
+    const a = /** @type {Point} */ (nodesOf(m).get(s.a)), b = /** @type {Point} */ (nodesOf(m).get(s.b));
     const len = Math.hypot((b.x - a.x) / vx, (b.y - a.y) / vy, b.z - a.z);
     // samples a third of a voxel apart along the chord, so a curve bending away from it still leaves no gaps
     for (const p of sampleSegment(m, i, Math.max(1, Math.ceil(len * 3)))) {

@@ -76,7 +76,7 @@ const tests = {
     m = Mo.identify(Mo.splitSegment(m, 2, .5)[0]);
     m = Mo.identify(Mo.cutSegment(m, 0, .3, .6));
     const back = Mo.parse(Mo.toJSON(m));
-    assert.deepEqual([...back.nodes.keys()].sort((a, b) => a - b), [...m.nodes.keys()].sort((a, b) => a - b));
+    assert.deepEqual([...Mo.nodesOf(back).keys()].sort((a, b) => a - b), [...Mo.nodesOf(m).keys()].sort((a, b) => a - b));
     assert.deepEqual(spans(back), spans(m));
     assert.equal(new Set(ids(back)).size, ids(back).length);
   },
@@ -84,10 +84,10 @@ const tests = {
     const f = file();
     f.edges[0].via = [{ id: 40, x: 5, y: 2, z: 0 }, { id: 2, x: 15, y: 2, z: 0 }, { x: 18, y: 1, z: 0 }];
     const m = Mo.parse(f);
-    assert.ok(m.nodes.has(40));
-    const free = [...m.nodes.keys()].filter((k) => ![1, 2, 3, 4, 40].includes(k));
+    assert.ok(Mo.nodesOf(m).has(40));
+    const free = [...Mo.nodesOf(m).keys()].filter((k) => ![1, 2, 3, 4, 40].includes(k));
     assert.equal(free.length, 2, 'the other two curve points were given ids of their own');
-    assert.equal(m.nodes.size, 7);
+    assert.equal(Mo.nodesOf(m).size, 7);
   },
   'toJSON writes the ids it keeps'() {
     const out = Mo.toJSON(Mo.parse(file()));
@@ -117,13 +117,13 @@ const tests = {
   },
   'a new point takes one more than the largest id the model has had, never one given before'() {
     const m = Mo.parse(file());
-    assert.deepEqual([...m.nodes.keys()], [1, 2, 3, 4, 5]);
+    assert.deepEqual([...Mo.nodesOf(m).keys()], [1, 2, 3, 4, 5]);
     const [o, id] = Mo.splitSegment(m, 2, .5);
     assert.equal(id, 6);
     const [p, next] = Mo.splitSegment(o, 2, .5);
     assert.equal(next, 7);
     const gone = Mo.removeBend(Mo.identify(p), 7);
-    assert.ok(!gone.nodes.has(7));
+    assert.ok(!Mo.nodesOf(gone).has(7));
     assert.equal(Mo.splitSegment(gone, 0, .5)[1], 8, 'a deleted point\'s id is not given again');
   },
 };
@@ -182,10 +182,10 @@ Object.assign(tests, {
     m = S.run(m, act({ type: 'split', segment: 3, t: .3 }));
     const back = S.load(JSON.parse(JSON.stringify(S.document(m))));
     const more = S.run(back, act({ type: 'split', segment: 4, t: .5 }));
-    const nodes = [...more.nodes.keys()], segs = more.segments.map((x) => x.id);
+    const nodes = [...Mo.nodesOf(more).keys()], segs = more.segments.map((x) => x.id);
     assert.equal(new Set(nodes).size, nodes.length);
     assert.equal(new Set(segs).size, segs.length);
-    assert.ok(Math.max(...nodes) > Math.max(...back.nodes.keys()));
+    assert.ok(Math.max(...nodes) > Math.max(...Mo.nodesOf(back).keys()));
   },
   'a width keeps what was said and how, and neither a day nor who said it'() {
     const m = start();
@@ -193,7 +193,7 @@ Object.assign(tests, {
     assert.deepEqual(Mo.widthAt(got, 1), { um: 3, how: 'nudge' });
   },
   'where is in the image\'s pixels, whatever a pixel measures'() {
-    const m = start({ um_per_px: .5 }), n = m.nodes.get(3);
+    const m = start({ um_per_px: .5 }), n = Mo.nodesOf(m).get(3);
     assert.deepEqual([n.x, n.y], [20, 20], 'the point is at 20 µm, pixel 40');
     assert.deepEqual(S.where(act({ type: 'delete-node', node: 3 }), m), [35, 35, 45, 45, 0]);
     assert.deepEqual(S.where(act({ type: 'move-node', node: 3, to: { x: 30, y: 10, z: 2 } }), m), [55, 15, 65, 25, 2]);
@@ -248,7 +248,7 @@ Object.assign(tests, {
     assert.deepEqual(S.work(bare), { approved: [], checked: [] }, 'the file alone says nothing a person did');
     assert.deepEqual(S.work(back), work);
     assert.deepEqual(S.document(back), file);
-    assert.deepEqual([Mo.widthAt(back, 3), Mo.widthAt(back, 8), back.nodes.get(8).r], [{ um: 3.4, how: 'nudge' }, { how: 'unclear' }, 2]);
+    assert.deepEqual([Mo.widthAt(back, 3), Mo.widthAt(back, 8), Mo.nodesOf(back).get(8).r], [{ um: 3.4, how: 'nudge' }, { how: 'unclear' }, 2]);
     assert.equal(back.segments.find((x) => x.a === 1).verdict, 'accepted');
     assert.ok(Mo.checkedJunction(back, 2) && !S.final(back));
   },
@@ -308,7 +308,7 @@ Object.assign(tests, {
     assert.ok(doubt(no).every((g) => g.verdict === 'rejected'), 'a doubt rejected stays rejected');
     const top = S.run(m, act({ type: 'area-done', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
     assert.equal(top.segments.find((x) => x.id === 3).verdict, 'accepted');
-    assert.ok([...top.nodes.values()].every((x) => !x.width), 'a width nobody said stays unsaid');
+    assert.ok([...Mo.nodesOf(top).values()].every((x) => !x.width), 'a width nobody said stays unsaid');
     assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Tile 3 done');
   },
   'the model is final once every area of the field is done, whatever the areas it was walked in (req/shell/ground-truth/final)'() {

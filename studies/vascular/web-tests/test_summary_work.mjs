@@ -1,11 +1,11 @@
-// How much of the model the Summary's numbers, the vessels' counts and the sub-networks read (web/summary-box/summary.js,
+// How much of the model the Summary's numbers, the vessels' counts and the sub-networks read (web/summary-box/numbers.js,
 // networks.js, web/model/model.js): every read of a segment or a point is counted, on a whole stack's model and on that
 // model tiled 2 × 2, so the count is the same on any machine under any load. Each must grow no faster than the model
 // does, and stay within its budget on the stack, about twice what it reads now. Run: node web-tests/test_summary_work.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
 import { networks } from '../web/summary-box/networks.js';
-import { summarize } from '../web/summary-box/summary.js';
+import { summarize } from '../web/summary-box/numbers.js';
 import { network } from './drawn_models.mjs';
 
 // a stack's worth of vessels, drawn: 643 segments, 674 points, 12 slices of 1200 × 1200 px
@@ -32,10 +32,9 @@ function reads(j, f) {
   let n = 0;
   const counted = (o) => new Proxy(o, { get(t, k, r) { n++; return Reflect.get(t, k, r); } });
   m.segments = new Proxy(m.segments.map(counted), { get(t, k, r) { if (typeof k === 'string' && /^\d+$/.test(k)) n++; return Reflect.get(t, k, r); } });
-  m.nodes = new (class extends Map {
-    get(id) { n++; return super.get(id); }
-    has(id) { n++; return super.has(id); }
-  })([...m.nodes].map(([id, p]) => [id, counted(p)]));
+  const nodes = Mo.nodesOf(m), point = nodes.get.bind(nodes), has = nodes.has.bind(nodes), seen = new Map([...nodes].map(([id, p]) => [id, counted(p)]));
+  Object.assign(nodes, { get(id) { n++; return point(id) && seen.get(id); }, has(id) { n++; return has(id); },
+    entries: () => seen.entries(), values: () => seen.values(), keys: () => seen.keys() });
   f(m);
   return n;
 }

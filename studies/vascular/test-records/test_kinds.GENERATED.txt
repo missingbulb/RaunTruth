@@ -12,7 +12,6 @@ studies/vascular/algorithm-tests/test_vessel_slab.py: python-unit
 studies/vascular/web-tests/test_model_file.py: node-unit
 studies/vascular/web-tests/test_model_js.py: node-unit
 studies/vascular/web-tests/test_model_page.py: playwright-other, 1 devices, 1 page loads
-studies/vascular/web-tests/test_overlay_look_page.py: playwright-other, 1 devices, 1 page loads
 studies/vascular/web-tests/test_stack_page.py: node-unit
 studies/vascular/web-tests/test_vascular_processing_box.py: python-unit
 studies/vascular/web-tests/test_vessel_gltf_js.py: node-unit

@@ -9,13 +9,17 @@ const NOWHERE = fresh();
 /** @param {VascularSnapshot} s */
 export const walkOf = (s) => s.study.walk ?? NOWHERE;
 
+// the model on show: a curated document's while one is viewed, else the log's
+/** @param {Pick<VascularSnapshot, 'read' | 'model'>} s */
+export const modelIn = (s) => s.read ?? s.model;
+
 /** @param {Pick<VascularState, 'watched' | 'gt'>} shell @returns {Io} */
 export function ioOf({ watched: w, gt }) {
   /** @type {Walk | null} the walk written here and not yet come back */
   let written = null;
   const walk = () => { const now = walkOf(w.get()); if (written && now.moves >= written.moves) written = null; return written ?? now; };
   return {
-    model: () => w.get().result, act: gt.act, walk,
+    model: () => modelIn(w.get()), act: gt.act, walk,
     set(next) { written = Object.freeze({ ...next, moves: walk().moves + 1 }); w.set({ walk: written }); },
   };
 }

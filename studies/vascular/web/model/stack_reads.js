@@ -5,6 +5,10 @@
 
 /** @typedef {{ readonly W: number, readonly H: number, readonly Z: number, readonly data: Uint8Array }} Voxels */
 
+// how many µm one of the image's pixels covers: the model lies over the whole image, whatever its own pixels are
+/** @param {Model} m @param {{ readonly W: number } | null | undefined} image */
+export const umPerPixel = (m, image) => (!image || image.W === m.size_px[0] ? m.um_per_px : m.size_px[0] * m.um_per_px / image.W);
+
 // a card's picture shows at least this much round its item, each way, and this much more than the item itself
 const MIN_HALF_UM = 12, MARGIN = 1.15;
 // the part of the stack in a picture round box, [x0, y0, x1, y1] in µm: [x, y, wide, high] in the image's pixels, square

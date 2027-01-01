@@ -19,13 +19,14 @@ import type { Walk } from "./model/walk.js";
 // The view state the study adds to the page's. walk: the walk through the tasks (model/walk.js); drawing: a missed vessel
 // being drawn, from the last point of it; zUm: how far apart the slices are, in µm; reads: the widths the stack shows
 // where the card asks for one, by readKey, null before it is read; depths: how deep the stack is brightest about a
-// junction, by its key.
+// junction, by its key; said: the verdict last given by a key, on the vessel the pointer was on, each a new one.
 export interface VascularView {
   readonly walk: Walk;
   readonly drawing: { readonly from: End | null } | null;
   readonly zUm: number;
   readonly reads: { readonly [point: string]: number | null } | null;
   readonly depths: { readonly [junction: string]: Depths };
+  readonly said: { readonly verdict: "accepted" | "rejected" } | null;
 }
 // one byte a pixel of box, [x, y, wide, high] in the image's pixels: 0 brightest in the first slice, 255 in the last
 export interface Depths { readonly box: readonly number[]; readonly share: Uint8Array }
@@ -42,10 +43,11 @@ export interface VascularSnapshot {
   readonly why: GtWhy | null;
   readonly action: VascularAction | null;
   readonly blank: boolean;
+  readonly edits: number;
   readonly ui: { readonly selected: string | null; readonly hover: string | null; readonly tagging: boolean; readonly areas: number | null };
   readonly study: VascularView;
   readonly page: {
-    readonly image: StackShown | null; readonly imageView: string | null; readonly flat: boolean; readonly looks: Looks; readonly toggles: { readonly [key: string]: boolean };
+    readonly image: StackShown | null; readonly imageView: string | null; readonly flat: boolean; readonly framed: boolean; readonly modelShown: boolean; readonly algorithm: { readonly key: string; readonly title?: string } | null; readonly looks: Looks; readonly toggles: { readonly [key: string]: boolean };
     readonly choices: { readonly [key: string]: string | number }; readonly mask: Counted;
     readonly zoomed: { readonly past: number | null; readonly zoom: number } | null;
     readonly zoomed3d: { readonly past: number | null; readonly zoom: number } | null;
@@ -104,7 +106,7 @@ export interface VascularPanel extends VascularState {
   template(name: string): DocumentFragment;
   crop(box: readonly number[], size: { w: number; h: number; smooth?: boolean }): Promise<ImageBitmap | null>;
   menu(at: Element, items: HoverMenu): void;
-  readonly view: { frame(box: readonly number[], fill?: number): void; focus(x: number, y: number): void; fit(): void };
+  readonly view: { frame(box: readonly number[], fill?: number): void; focus(x: number, y: number): void; fit(): void; plain(): void };
   readonly actions: {
     report(states: Readonly<Record<string, boolean>>): void;
     handle(fns: { readonly [id: string]: (phase: "press" | "down" | "up" | "click", at: { control: Element | null }) => void }): void;
@@ -112,7 +114,7 @@ export interface VascularPanel extends VascularState {
   readonly algorithm: { readonly key: string | undefined; readonly title: string | undefined };
   submitTruth(checks: TruthSubmission): void;
   readonly summary: { set(summary: StudySummary | null): void };
-  readonly tables: { set(tables: readonly { key: string; label: string; suffix: string; head(): TableRow; rows(): readonly TableRow[] }[] | null): void };
+  readonly tables: { set(tables: readonly { key: string; label: string; suffix: string; linked?: boolean; head(): TableRow; rows(): readonly TableRow[] }[] | null): void; save(key: string): void };
   readonly tasks: {
     list(tasks: readonly TaskDef[] | null, hooks?: {
       pick?(key: string): void; submit?(): void; tagging?(on: boolean): void; itemsOf?(id: string): readonly TaskItem[]; go?(item: TaskItem): void;
@@ -120,10 +122,11 @@ export interface VascularPanel extends VascularState {
     count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
     open(now: TaskNow | null): void;
     steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
+    tools(key: string | null, tools?: readonly { key: string; label: string; help?: string; off?: boolean; icon?: "options"; menu?: readonly { key: string; label: string }[] }[] | null, press?: (key: string) => void): void;
     ready(on: boolean, state?: "done" | "part" | "todo", title?: string): void;
     readonly areas: Tiles & {
       map(map: { n: number; now: number | null; state(a: number): { mark: "done" | "part" | ""; title: string }; pick(a: number): void } | null): void;
-      current(box: Box | null, fill?: number): void;
+      current(box: Box | null, fill?: number, how?: { still?: boolean; plain?: boolean }): void;
     };
   };
 }

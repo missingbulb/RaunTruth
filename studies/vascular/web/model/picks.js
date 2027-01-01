@@ -30,7 +30,7 @@ function along(m, i, p, zUm) {
 export function hitOf(m, name, at = null, zUm = 1) {
   const e = m && name !== null ? elementOf(name) : null;
   if (!m || !e) return null;
-  if ('node' in e) return m.nodes.has(e.node) ? { node: e.node } : null;
+  if ('node' in e) return Mo.nodesOf(m).has(e.node) ? { node: e.node } : null;
   const i = m.segments.findIndex((s) => s.id === e.segment);
   return i < 0 || !Mo.live(m.segments[i]) ? null : { segment: i, t: at ? along(m, i, at, zUm) : .5 };
 }

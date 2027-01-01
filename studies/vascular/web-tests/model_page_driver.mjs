@@ -7,9 +7,9 @@
 // How it works: it reads the views' pixels off copies of their canvases (the 3D view's brightness, the model's lit,
 // coloured and thick pixels), and screen places from the 3D view's own projection and the mask's SVG boxes, beside the
 // study's model and summary; the rest arranges, acts and reads through the world and the study's kit (stand_in.mjs).
-import { fromScratch, openFromDrive, frames, viewDrawn, check, look, download } from "../../../web-tests/world.mjs";
+import { fromScratch, openFromDrive, frames, idle, viewDrawn, check, look, download, panel } from "../../../web-tests/world.mjs";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { vascularWorld, vascularSummary, drawnStack, STACK_PX } from "./stand_in.mjs";
+import { vascularWorld, vascularModel, vascularSummary, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { vesselModel } from "./drawn_models.mjs";
 
 const [studies] = process.argv.slice(2);
@@ -32,7 +32,7 @@ const model = vesselModel({ size: [STACK_PX, STACK_PX], slices: 4,
 const w = await vascularWorld({ studies, model: model, stage: "Review" });
 let failed = false;
 const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
-let page;
+let page, box;
 
 // the 3D view's brightness now, its mean over every pixel of red, green and blue
 const brightness = async () => { await viewDrawn(page); return brightnessNow(); };
@@ -43,13 +43,14 @@ const brightnessNow = () => look(page, () => {
   for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
   return s / (d.length / 4);
 });
-const facts = () => page.textContent("#model-facts");
+const facts = () => box.textContent("#model-facts");
 // the model's own canvas now: how many pixels are lit, how many of those are coloured rather than grey, and how many
 // are thick, lit all round: the body of a tube, which a line a pixel or so wide has none of but where lines cross,
 // however the engine smooths the line's edge
-const drawn = async () => { await frames(page); return drawnNow(); };
+const drawn = async () => { await idle(page); await frames(page); await viewDrawn(page); return drawnNow(); };
 const drawnNow = () => look(page, () => {
-  const { width: W, height: H } = document.querySelector("#mcv"), d = testCopy(document.querySelector("#mcv")).getImageData(0, 0, W, H).data;
+  const gl = document.querySelector("#v3-model"), { width: W, height: H } = gl, c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d"); g.drawImage(gl, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data;
   const on = new Uint8Array(W * H);
   let lit = 0, coloured = 0, thick = 0;
   for (let i = 0; i < d.length; i += 4) {
@@ -67,55 +68,57 @@ const drawnNow = () => look(page, () => {
 
 try {
   page = await device.opens("vascular");
+  box = panel(page, "summary");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
   if (await page.isVisible("#notice")) await page.click("#notice-ok");
-  check(await look(page, () => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
+  check(await look(page, () => !document.querySelector("#v3-stage #v3-model") && !shellForTests.watched.get().model), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open; no model file is loaded
-  check(await look(page, () => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
+  check(await look(page, () => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent)),
     "the Processing box offers no model file to load, only Run algorithm");
   await fromScratch(page, "#run");
-  await page.waitForFunction(() => !$("#vm-review").hidden);
+  await idle(page);
   check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
   // req/vascular/summary/metrics and req/vascular/summary/mask: the eight numbers, over the whole field and then inside a lassoed mask
-  check(!!(await vascularSummary(page)).summary, "the run's summary is made");
-  const sum = () => look(page, () => ({ s: window.vascular.summary().summary, text: $("#vm-summary").textContent }));
+    const sum = async () => { await idle(page); return { s: (await vascularSummary(page)).summary, text: await box.textContent("#vm-summary") }; };
   const whole = await sum();
   const NAMES = ["Vascular volume fraction", "Vessel length density", "Junction density", "Branch density", "Mean branch length",
     "Vessel diameter", "Vessel tortuosity", "Nearest-vessel distance"];
   check(NAMES.every((n) => whole.text.includes(n)) && whole.s.junctions > 0 && whole.s.volumeFraction > 0 && whole.s.nearest.n > 0,
     `Summary gives the eight numbers over the whole field: ${whole.s.junctions} junctions, ${(100 * whole.s.volumeFraction).toFixed(2)}% vessel`);
   // req/vascular/summary/levels: each sub-network on the map and in the table; pointing at one draws its longest path
-  const levels = await look(page, () => ({ n: window.vascular.summary().networks.components.length,
+  const { components } = (await vascularSummary(page)).networks;
+  const levels = await look(box, (n) => ({ n,
     groups: document.querySelectorAll("#vm-net-map g[data-c]").length, rows: document.querySelectorAll("#vm-net-table tr[data-c]").length,
-    heat: document.querySelectorAll("#vm-summary .vm-heat rect").length }));
+    heat: document.querySelectorAll("#vm-summary .vm-heat rect").length }), components.length);
   check(levels.n > 1 && levels.groups === levels.n && levels.rows === levels.n && levels.heat > 0,
     `Summary maps and tables every sub-network: ${levels.n} sub-networks, ${levels.groups} on the map, ${levels.rows} rows, ${levels.heat} squares`);
   // req/vascular/summary/levels: sub-networks carry no number, the table opening longest first, each named apart by its
   // smallest point id (owner, 2026-12-11)
-  const named = await look(page, () => {
-    const C = window.vascular.summary().networks.components, rows = [...document.querySelectorAll("#vm-net-table tr[data-c]")];
-    return { head: [...document.querySelectorAll("#vm-net-table th")].map((h) => h.textContent), first: rows[0].dataset.c, longest: C[0].id,
+  const named = await look(box, (longest) => {
+    const rows = [...document.querySelectorAll("#vm-net-table tr[data-c]")];
+    return { head: [...document.querySelectorAll("#vm-net-table th")].map((h) => h.textContent), first: rows[0].dataset.c, longest,
       hash: /#\d/.test([...document.querySelectorAll("#vm-net-table td, #vm-summary .vm-legend, #vm-summary .vm-share")].map((e) => e.textContent).join(" ")
         + [...document.querySelectorAll("#vm-summary [data-help]")].map((e) => e.dataset.help).join(" ")),
       swatch: !!rows[0].querySelector("td i.c1"), distinct: new Set(rows.map((r) => r.dataset.c)).size === rows.length };
-  });
+  }, components[0].id);
   check(!named.head.includes("#") && named.head[0].startsWith("Length") && named.first === named.longest && named.swatch && named.distinct && !named.hash,
     `the sub-networks carry no number, the longest first with its colour: ${JSON.stringify(named)}`);
   const first = named.first;
-  const tableTop = () => look(page, () => Math.round($("#vm-net-table").getBoundingClientRect().top + $("#vm-summary").closest(".box, section, div").scrollTop));
+  const tableTop = () => look(box, () => Math.round(document.querySelector("#vm-net-table").getBoundingClientRect().top + document.scrollingElement.scrollTop));
   const top0 = await tableTop();
-  await page.dispatchEvent(`#vm-net-table tr[data-c="${first}"]`, "pointerover");
+  await box.dispatchEvent(`#vm-net-table tr[data-c="${first}"]`, "pointerover");
   // what pointing says is a tooltip, so nothing under the map moves (owner, 2026-12-08)
-  check(await tableTop() === top0 && await look(page, (c) => !!$(`#vm-net-map g[data-c="${c}"]`).dataset.help, first),
+  check(await tableTop() === top0 && await look(box, (c) => !!document.querySelector(`#vm-net-map g[data-c="${c}"]`).dataset.help, first),
     `pointing at a sub-network moves nothing under the map, its figures its tooltip on the map: ${top0} → ${await tableTop()}`);
-  check(await look(page, () => $("#vm-net-map .route").getAttribute("d").length > 10 && $("#vm-net-map").classList.contains("focus")),
+  check(await look(box, () => document.querySelector("#vm-net-map .route").getAttribute("d").length > 10 && document.querySelector("#vm-net-map").classList.contains("focus")),
     "pointing at a sub-network's row brings it forward on the map, its longest shortest path drawn");
-  const nets = await download(page, () => page.click('#vm-summary [data-dl="networks"]'));
+  const saved = (key) => download(page, () => box.click(`#vm-summary [data-dl="${key}"]`));
+  const nets = await saved("networks");
   const netCsv = nets.text.trim().split("\n");
   check(nets.name.endsWith("_subnetworks.csv") && netCsv[0].startsWith("subnetwork,length_um") && netCsv.length === levels.n + 1,
     `Sub-networks CSV saves a row per sub-network: ${nets.name}, ${netCsv.length - 1} rows`);
-  const brs = await download(page, () => page.click('#vm-summary [data-dl="branches"]'));
+  const brs = await saved("branches");
   const named1 = new Set(netCsv.slice(1).map((r) => r.split(",")[0])), brCsv = brs.text.trim().split("\n").slice(1);
   check(named1.has(first) && named1.size === levels.n && brCsv.every((r) => named1.has(r.split(",")[0])),
     `the CSVs name a sub-network by its smallest point id, each branch's joining a sub-network's: ${brCsv.length} branches over ${named1.size}`);
@@ -137,7 +140,7 @@ try {
     const [x0, y0] = corners[c - 1], [x1, y1] = corners[c];
     await page.mouse.move(x0 + ((x1 - x0) * k) / 10, y0 + ((y1 - y0) * k) / 10);
   }
-  await page.mouse.up();
+  await page.mouse.up(); await idle(page);
   check((await vascularSummary(page)).summary?.tissueMm3 < whole.s.tissueMm3 * 0.6, "the lasso's mask counts less tissue");
   const half = await sum();
   check(Math.abs(half.s.tissueMm3 / whole.s.tissueMm3 - 0.5) < 0.05 && half.s.junctions < whole.s.junctions && /inside the mask/.test(half.text) && !(await look(page, () => $("#mask-clear").hidden)),
@@ -156,8 +159,8 @@ try {
     && +jn?.[5] === half.s.junctions && +nearest?.[6] === half.s.nearest.n && nearest?.[5] === "",
     `Download Summary saves the twenty-eight rows inside the mask: ${dl.name}, ${csv.length - 1} rows, junctions ${jn?.[5]}, nearest n ${nearest?.[6]}`);
   await page.click("#mask-clear");
-  await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
-  check(true, "Clear mask counts the whole field again");
+  const again = await sum();
+  check(again.s.tissueMm3 === whole.s.tissueMm3 && again.text === whole.text, "Clear mask counts the whole field again");
   // req/vascular/model/view
   check(await look(page, () => !$("#m-candidates")), // word-ban waived: the id of the option that hid them, asserted gone
     "the low-confidence vessels always show: no option hides them");
@@ -168,7 +171,7 @@ try {
     if (!(await look(page, (id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
     return sel;
   };
-  const shown = () => look(page, () => ({ pressed: window.vascular.model().view, over: !!$("#v3-stage #mcv") }));
+  const shown = async () => ({ pressed: (await vascularModel(page)).view, over: await look(page, () => !!document.querySelector("#v3-stage #v3-model")) });
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", over: true }), "the model opens over the stack");
   await page.click("#markings-key");
   check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings off shows the stack alone");
@@ -186,13 +189,15 @@ try {
   // climbing furthest through the slices, near its two ends, in two colours
   {
     await page.setChecked("#depth-0", true); await frames(page);
-    const along = await look(page, () => {
-      const m = window.vascular.model(), at = m.at, pts = m.points, cv = document.querySelector("#mcv"), k = cv.width / cv.clientWidth;
+    await viewDrawn(page);
+    const along = await look(page, (m) => {
+      const at = m.at, pts = m.points, gl = document.querySelector("#v3-model"), k = gl.width / gl.clientWidth;
+      const cv = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }); cv.getContext("2d").drawImage(gl, 0, 0);
       // each vessel as its points on screen, end to end
       const chains = m.model.edges.filter((e) => e.verdict !== "rejected").map((e) => [e.a, ...e.via.map((v) => v.id), e.b])
         .filter((c) => c.length >= 5 && c.every((id) => pts[id]));
       const dz = (c) => Math.abs(at[c[1]].z - at[c.at(-2)].z), chain = chains.sort((p, q) => dz(q) - dz(p))[0];
-      const d = testCopy(cv).getImageData(0, 0, cv.width, cv.height).data;
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
       // the mean colour, as shares of its brightness, of the coloured pixels round one of its points
       const near = (id) => {
         const x = pts[id][0] * k, y = pts[id][1] * k, sum = [0, 0, 0];
@@ -205,7 +210,7 @@ try {
       };
       const [p, q] = [chain[1], chain.at(-2)];
       return { dz: dz(chain), ends: [near(p), near(q)] };
-    });
+    }, await vascularModel(page));
     const [p, q] = along.ends, apart = p && q ? Math.max(...p.map((v, n) => Math.abs(v - q[n]))) : 0;
     check(along.dz >= 3 && apart > 0.08, `a vessel climbing through the slices changes colour along itself: ${JSON.stringify(along)}`);
   }

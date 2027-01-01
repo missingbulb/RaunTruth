@@ -1,12 +1,12 @@
-// The model drawn on the 3D view (req/vascular/model/view) from the model alone (web/model/drawing.js): its segments'
+// What drawing the model takes (req/vascular/model/view) from the model alone (web/model/drawing.js): its segments'
 // curves are sampled once and kept while what they are drawn from holds, the points at their ends and either side of
 // them and the radius at each end, so an edit samples anew only the segments it reshaped, and the curves kept are the
-// ones sampled afresh, bit for bit, through moves, attaches, deletions and a junction forming at a segment's end; one
-// frame's projection is shared by everything that draws it.
+// ones sampled afresh, bit for bit, through moves, attaches, deletions and a junction forming at a segment's end; and a
+// junction is looked at from the side its straightest pair of branches runs across.
 // Run: node web-tests/test_vessel_drawing.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
-import { SAMPLES, counted, projection, samples } from '../web/model/drawing.js';
+import { SAMPLES, besideJunction, counted, samples } from '../web/model/drawing.js';
 import { freezing } from './frozen.mjs';
 import { vesselModel } from './drawn_models.mjs';
 
@@ -19,11 +19,6 @@ const FILE = vesselModel({
     { id: 2, a: 3, b: 4 }],
 });
 const Mf = freezing(Mo);
-// a camera looking straight down the stack, the view's own matrix product
-const xf = (m, p) => { const v = [0, 0, 0, 0]; for (let r = 0; r < 4; r++) v[r] = m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]; return v; };
-const inClip = () => true;
-const camera = (scale = 1) => ({ vp: [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, -.5, 0, 0, 0, 0, 1], W: 800, H: 600, half: [1, 1, .1], slices: 4,
-  z0: 0, z1: 3, clip: null, inClip, xf });
 
 // every segment's curve sampled through the cache, each the same as a fresh sampling
 const all = (m) => m.segments.map((_, i) => samples(m, i));
@@ -38,8 +33,10 @@ assert.equal(sampledBy(() => all(m0)), n, 'the first frame samples every segment
 assert.equal(sampledBy(() => all(m0)), 0, 'the next samples none');
 sameAsFresh(m0, 'the model as read');
 
+assert.equal(sampledBy(() => all(structuredClone(m0))), 0, 'nor a copy of it, as a panel is handed each model');
+
 // a curve point moved: the segments it shapes alone are sampled anew
-const bend = 5, at = m0.nodes.get(bend);
+const bend = 5, at = Mo.nodesOf(m0).get(bend);
 const m1 = Mf.moveNode(m0, bend, { x: at.x + 3, y: at.y, z: at.z });
 const anew = sampledBy(() => all(m1));
 assert.equal(anew, 3, `a curve point moved samples only the three segments it shapes, 1 - 5, 5 - 6 and 6 - 7: ${anew} of ${n}`);
@@ -64,10 +61,10 @@ sameAsFresh(Mf.deleteSegment(m2, m2.segments.findIndex(Mo.live)), 'a segment del
 const j = [...Mo.degrees(m2, Mo.live)].find(([, k]) => k >= 3)[0];
 sameAsFresh(Mf.deleteNode(m2, j), 'a junction deleted');
 
-// one frame's projection is the one every pass draws; another camera or model is projected anew
-const cam = camera(), view = projection(m2, cam);
-assert.ok(projection(m2, camera()) === view, 'the same model in the same camera is the same projection');
-assert.ok(projection(m2, camera(1.5)) !== view, 'another camera, another projection');
-assert.ok(projection(m1, camera()) !== projection(m2, camera()), 'another model, another projection');
-assert.ok(view.curves.size > 0 && view.pts.size > 0, `the projection draws the model: ${view.curves.size} curves, ${view.pts.size} points`);
-console.log(`ok the model's curves are sampled once each and kept through edits, ${n} segments; one projection a frame`);
+// a junction with a vessel running on along y and a branch off it: level along the vessel, close enough to tell the two apart
+const cross = Mf.parse(vesselModel({ um_per_px: .5, nodes: [[1, 20, 20, 3, 1], [2, 20, 5, 3], [3, 20, 40, 3], [4, 35, 20, 0]], edges: [{ id: 1, a: 2, b: 1 }, { id: 2, a: 1, b: 3 }, { id: 3, a: 1, b: 4 }] }));
+const beside = besideJunction(cross, 1);
+assert.deepEqual([beside.at, beside.half, Math.abs(beside.along)], [{ x: 40, y: 40, z: 3 }, 20, Math.PI / 2]);
+const wide = Mf.parse(vesselModel({ um_per_px: .5, nodes: [[1, 20, 20, 3, 4], [2, 20, 5, 3], [3, 20, 40, 3], [4, 35, 20, 0]], edges: [{ id: 1, a: 2, b: 1 }, { id: 2, a: 1, b: 3 }, { id: 3, a: 1, b: 4 }] }));
+assert.equal(besideJunction(wide, 1).half, 64, 'a wide one from farther');
+console.log(`ok the model's curves are sampled once each and kept through edits, ${n} segments; a junction is seen from the side`);

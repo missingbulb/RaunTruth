@@ -6,10 +6,11 @@
 // for (atStage). A study kit (tests-aaa-or-explained): its drivers arrange through vascularWorld, built on world.mjs's
 // testWorld, and read the page's model, tasks and summary through its inspectors.
 import { writeTiff } from "../../../web/formats/tiff_file.js";
-import { testWorld } from "../../../web-tests/world.mjs";
+import { frames, idle, testWorld } from "../../../web-tests/world.mjs";
 import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
+import { modelNow, summaryNow, tasksNow } from "./on_page.mjs";
 
 export const ALGORITHMS = [
   { key: "v5", default: true, name: "v5-no-short-islands", title: "island-free", icon: "🏝️", about: "- Start from the dead-end check's network\n- Drop every vessel shorter than 45 µm\n  - that touches no junction at either end" },
@@ -73,12 +74,20 @@ export async function vascularWorld({ studies, model, stage }) {
   return Object.assign(w, { answering(next) { answer = next; return w; } });
 }
 
-// what the page shows of the study, through its own test surface: the model and the view's points (model()), the
-// tasks box (tasks()) and the summary box (summary())
-export const vascularModel = (page) => page.evaluate(() => window.vascular.model());
-export const vascularTasks = (page) => page.evaluate(() => window.vascular.tasks());
-export const vascularSummary = (page) => page.evaluate(() => window.vascular.summary());
-// until said (a function of tasks(), run in the page) holds of the tasks box
-export const untilTasks = (page, said, o) => page.waitForFunction(`(${said})(window.vascular.tasks())`, undefined, o);
+// what the page holds of the study: the model with the view's points, the walk through its
+// tasks, and what its summary comes to
+export const vascularModel = modelNow;
+export const vascularTasks = tasksNow;
+export const vascularSummary = summaryNow;
+// until said, of the tasks as vascularTasks tells them, holds, what is under way on the page over at each reading
+export async function untilTasks(page, said, { timeout = 30_000 } = {}) {
+  let now = null;
+  for (const until = Date.now() + timeout; Date.now() < until; await frames(page)) {
+    await idle(page);
+    now = await tasksNow(page);
+    if (now && said(now)) return now;
+  }
+  throw new Error(`the tasks never came to ${said}: ${JSON.stringify(now)}`);
+}
 
 export { BLUE, legend, legendKeys } from "../../../web-tests/keys_legend.mjs";
