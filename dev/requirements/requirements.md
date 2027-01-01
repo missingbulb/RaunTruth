@@ -5130,7 +5130,7 @@ nobody has decided: what the page does there is not a requirement yet.
   while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
   Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
   nearest of those the pointer is that near, drawn or not; it is marked only while it draws something, and so is an
-  element that says it is clear (`opacity="0"`). An element may
+  element that says it is clear (`opacity="0"`), which the study is told is under the pointer. An element may
   ask for the pointer cursor, which shows over what of it is drawn.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be

@@ -30,7 +30,7 @@ const AROUND = [[0, 0]].concat(...[2, 4, REACH].map((r) => Array.from({ length: 
  * @param {Pick<PageState, "get" | "watch">} deps.page
  * @param {() => number} deps.zoom
  * @param {() => unknown} deps.selected   the id of the element selected
- * @param {(id: string | null) => void} deps.hears  told the id of the element under the pointer as it changes
+ * @param {(id: string | null) => void} deps.hears  told the id of the clear element under the pointer as it changes, which the page has nothing to mark of
  * @param {AbortSignal} deps.signal
  */
 export function sandboxedDrawings({ view, page, zoom, selected, hears, signal }) {
@@ -203,11 +203,12 @@ export function sandboxedDrawings({ view, page, zoom, selected, hears, signal })
   const said = (el, name) => upFrom(el).find((e) => e.hasAttribute(name))?.getAttribute(name) ?? null;
   /** @param {SVGElement} el how many screen pixels one of its units is */
   const scaleOf = (el) => upFrom(el).reduce((by, e) => { for (const { matrix: m } of /** @type {SVGGraphicsElement} */ (e).transform?.baseVal ?? []) by *= Math.hypot(m.a, m.b); return by; }, zoom());
+  const isClear = (/** @type {SVGElement | undefined} */ el) => el?.getAttribute("opacity") === "0";
   /** @param {string} id @param {string} what @param {string} [layer] @returns {SVGElement | null} */
   function halo(id, what, layer) {
     const el = elementOf(id, layer);
     // nothing round one that draws nothing: a clear one, or one met by its distance
-    if (!el || el.getAttribute("opacity") === "0" || (el.dataset.near && (said(el, "stroke") ?? "none") === "none" && (said(el, "fill") ?? "none") === "none")) return null;
+    if (!el || isClear(el) || (el.dataset.near && (said(el, "stroke") ?? "none") === "none" && (said(el, "fill") ?? "none") === "none")) return null;
     const copy = /** @type {SVGElement} */ (el.cloneNode(true)), own = within(el, "*");
     within(copy, "*").forEach((c, k) => {
       for (const { name } of [...c.attributes]) if (name.startsWith("data-") || name === "pointer-events" || name === "opacity" || name === "cursor") c.removeAttribute(name);
@@ -252,7 +253,14 @@ export function sandboxedDrawings({ view, page, zoom, selected, hears, signal })
   /** @type {PointerEvent | null} */
   let pointer = null;
   /** @param {Hit | null} now */
-  const hovers = (now) => { if (now?.id !== hovered?.id || now?.layer !== hovered?.layer) { hovered = now; mark(); hears(now?.id ?? null); } };
+  const hovers = (now) => {
+    if (now?.id === hovered?.id && now?.layer === hovered?.layer) return;
+    hovered = now;
+    mark();
+    const told = now && isClear(elementOf(now.id, now.layer)) ? now.id : null;
+    if (told !== heard) { heard = told; hears(told); }
+  };
+  let heard = /** @type {string | null} */ (null);
   /** @type {(e: PointerEvent) => Hit | null} */
   let under = (e) => hit(e);
   /** @param {PointerEvent | null} e */

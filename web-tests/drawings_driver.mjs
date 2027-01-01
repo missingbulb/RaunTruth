@@ -159,12 +159,14 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   await over(15, 20);
   check(!(await marked()).length, "what lets the pointer by is not", await marked());
   await over(30, 5);
-  check((await marked()).join() === "hovered,r", "a group is, by a shape in it", await marked());
+  check((await marked()).join() === "hovered,r" && await look(page, () => window.shellForTests.watched.get().ui.hover) === null, "a group is, by a shape in it, the study told nothing", await marked());
   await look(page, () => document.querySelector('[data-layer="study:probe"] [data-id="r"]').setAttribute("opacity", "0"));
   await over(W - 1, H - 1); await over(30, 5);
-  check(!(await marked()).length && await look(page, () => window.shellForTests.watched.get().ui.hover) === "r", "one wholly clear is met, with no mark round it", await marked());
+  check(!(await marked()).length && await look(page, () => window.shellForTests.watched.get().ui.hover) === "r", "one wholly clear is met, with no mark round it, and the study is told", await marked());
   await look(page, () => document.querySelector('[data-layer="study:probe"] [data-id="r"]').removeAttribute("opacity"));
-  await over(W - 1, H - 1); await over(30, 5);
+  await over(W - 1, H - 1);
+  check(await look(page, () => window.shellForTests.watched.get().ui.hover) === null, "and told as the pointer leaves it");
+  await over(30, 5);
   await look(page, () => window.shellForTests.watched.set({ selected: "a" })); await idle(page);
   check(JSON.stringify(await marked()) === '[["selected","a"],["hovered","r"]]', "the one selected is marked beside it", await marked());
   // the logic and the tasks' panel both watch what is selected, each told of it once
