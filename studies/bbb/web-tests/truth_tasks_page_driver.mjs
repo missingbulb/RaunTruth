@@ -6,7 +6,7 @@
 //   node studies/bbb/web-tests/truth_tasks_page_driver.mjs STUDIES PNG FRAGMENTS METRICS MAPS.json
 // How it works: the study's code runs in the sandbox, as on the site, so its cards and summary are read in their panels'
 // frames, what it draws over the image off the page's own elements, and where the walk stands off the page's watched state.
-import { testWorld, fromScratch, idle, check, mustHold, look, acceptsDialogs, studyModel, panel } from "../../../web-tests/world.mjs";
+import { testWorld, fromScratch, frames, idle, check, mustHold, look, acceptsDialogs, studyModel, panel } from "../../../web-tests/world.mjs";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { RUN } from "../../../web-tests/deadlines.mjs";
@@ -65,6 +65,10 @@ try {
   const added = async () => (await studyModel(page, "bbb")).added;
   const card = () => look(tasks, () => { const c = document.querySelector("#bbb-task-card .bbb-card"); return c && { item: c.dataset.item, canvas: !!c.querySelector("canvas[data-drawn]"), verdicts: c.querySelectorAll(".verdict button").length, reason: c.querySelector(".bbb-reason")?.textContent ?? null }; });
 
+  // what the pointer meets over a fragment's ring: the cursor there and the shell's mark
+  const radii = Object.fromEntries((await drawn("items", ["data-id", "r"])).map((i) => [i["data-id"], +i.r]));
+  const pointerAt = async (x, y) => { const at = await toScreen(x, y); await page.mouse.move(...at); await idle(page); await frames(page, 3);
+    return look(page, ([x, y]) => ({ cursor: getComputedStyle(document.elementFromPoint(x, y)).cursor, marked: document.querySelectorAll('#overlay g[data-layer="marked"] > g[data-id="hovered"]').length }), at); };
   const stack = (await studyModel(page, "bbb")).image;
   check(stack.name === "drawn.png" && stack.sha256 === createHash("sha256").update(fs.readFileSync(png)).digest("hex"), "the model names the image the run was on", stack);
 
@@ -106,6 +110,9 @@ try {
   check((await verdicts()).f2 === "yes" && at.cur === "c:f1", "A vessel says so and moves on to the next fragment", [await verdicts(), at]);
   check((await card()).reason === null && !await dashed(), "a fragment with no hint: a plain ring, no reason on its card", [await card(), await dashed()]);
   check(await waiting() === "f1,f3,f4", "a fragment decided is drawn no longer", await items());
+  const hidden = await pointerAt(90 + radii.f2, 60), shownRing = await pointerAt(40 + radii.f1, 30);
+  check(hidden.cursor !== "pointer" && !hidden.marked, "over the hidden ring of a decided fragment, no pointer cursor and no mark", hidden);
+  check(shownRing.cursor === "pointer", "over a ring on show, the pointer cursor", shownRing);
   await press("KeyJ");
   at = await now();
   check((await verdicts()).f1 === "no" && at.cur === "a:0", "J says not a vessel, and the walk goes on to the area's check", [await verdicts(), at]);
@@ -144,6 +151,14 @@ try {
   await idle(page);
   const all = await paintedAll();
   check(all.every((n) => n > 0), "viewing, each map is drawn over the image", all);
+  // the view wheeled out again, to have them all on screen
+  await page.mouse.move(...(await toScreen(150, 90)));
+  await page.mouse.wheel(0, 500);
+  await idle(page);
+  const onRing = await pointerAt(200 + radii.f3, 40), inside = await pointerAt(200, 40);
+  check(onRing.cursor === "pointer" && inside.cursor !== "pointer", "viewing, the pointer cursor over a ring's line, as much as is drawn of it", [onRing, inside]);
+  await clickAt(180 + radii.f4 + 3, 120);
+  check((await now()).sel === "f4", "and a click just past a ring picks its fragment", await now());
   await page.$eval("#bbb-show-vessels", (i) => i.click());
   await idle(page);
   const without = await paintedAll();
