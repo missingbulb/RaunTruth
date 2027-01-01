@@ -181,6 +181,7 @@ await deviceOf(page).close();
   await check(memberBatches(since(n)).length === 1 && (await members()).includes("c"), "a Public study opened with no page load is asked about in one batch request too, and its reader known for a member", [askedOf(since(n)), await members()]);
   await deviceOf(page).close();
   const lab = w.folder("Lab").readableBy(X);
+  lab.saysStudy({ title: "Lab", stage: "Develop", code: { builtin: "teststudy" } });
   page = await open(true, { email: X, at: `${origin}/web/?study=drive:${lab.id}`, arranging });
   await idle(page);
   await check((await members())?.includes(`drive:${lab.id}`), "a root of the address's own, on no list, is asked about, and its reader known for a member", await members());
