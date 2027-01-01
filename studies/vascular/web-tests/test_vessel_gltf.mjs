@@ -178,8 +178,8 @@ const tests = {
   'the junction asked about has a ring round it, over a dark one, that keeps clear of the vessels there'() {
     const m = two(), nodes = read(drawing().item.whole(m, how({ perScreen: 2, item: { node: 2 } }))), { at, colour, size, ring, radii, pick } = nodes.get('item');
     assert.deepEqual([at, colour, size, ring, pick], [[[100, 40, 2]], COLOURS.mark, 20, 2, false]);
-    // twice its radius of 3 µm, and half the ring's own line
-    assert.deepEqual([...radii], [2 * 3 / UM + 2]);
+    // twice its radius of 3 µm
+    assert.deepEqual([...radii], [2 * 3 / UM]);
     assert.deepEqual([nodes.get('item-rim').colour, nodes.get('item-rim').ring], ['#000000', 5]);
     assert.equal(drawing().item.whole(m, how()), null, 'none where nothing is asked');
   },

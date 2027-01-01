@@ -181,11 +181,11 @@ export function vesselGltf({ glb, tube }) {
   // each: hollow, but for the point chosen
   /** @param {ReadonlyMap<string, Kept>} sent @param {Model} m @param {How} how */
   function item(sent, m, how) {
-    const { now, add, place, um } = pen(sent, m, how), { item: asked = null, perScreen = 1, look } = how, from = [m, asked, um], mark = look('mark'), { lines, dots } = rimsOf(m, asked);
+    const { now, add, place, um } = pen(sent, m, how), { item: asked = null, look } = how, from = [m, asked, um], mark = look('mark'), { lines, dots } = rimsOf(m, asked);
     if (asked?.segments) marked(add, 'item', from, ITEM_PX, how, () => /** @type {readonly number[]} */ (asked.segments).flatMap((i) => (m.segments[i] ? joined(samples(m, i).map(place)) : [])));
     const n = asked?.node == null ? null : Mo.nodesOf(m).get(asked.node);
     if (n) for (const [id, wide, colour, opacity] of /** @type {const} */ ([['item-rim', RING_LINE_PX + RIM_PX, RIM, RIM_ALPHA], ['item', RING_LINE_PX, mark, 1]]))
-      add(id, [...from, perScreen], () => ({ pick: false, points: [place(n)], ring: wide, size: 2 * RING_PX + wide, radii: [2 * (n.r || 0) / um + wide / 2 * perScreen] }), colour, opacity);
+      add(id, from, () => ({ pick: false, points: [place(n)], ring: wide, size: 2 * RING_PX + wide, radii: [2 * (n.r || 0) / um] }), colour, opacity);
     if (lines.length) marked(add, 'rims', from, ITEM_RIM_PX, how, () => lines.flatMap((l) => joined(l.map(place))));
     for (const { name, at, chosen } of dots) {
       add(`${name}-in`, from, () => ({ pick: false, points: [place(at)], size: DOT_PX - DOT_LINE_PX }), chosen ? mark : RIM, chosen ? 1 : RIM_ALPHA);

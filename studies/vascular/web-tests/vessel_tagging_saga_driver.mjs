@@ -458,12 +458,14 @@ try {
   await viewDrawn(page);
   const { rot } = await view(), untouched = await doc(), was = await node(1), [px, py] = (await marks()).points[1];
   check(!(await undoable()), "no action yet");
+  await page.focus("#swap-key");
   await drag([px, py], [px + 25, py + 15], { drop: false });
   const during = await node(1);
   check((during.x !== was.x || during.y !== was.y) && !(await undoable()), `while the point is dragged it is shown moved and the log holds nothing: ${JSON.stringify([was, during])}`);
   await page.keyboard.press("Escape");
   await page.mouse.up();
   check(same(await doc(), untouched) && !(await undoable()), "a drag cancelled with Escape leaves the model and the log as they were");
+  check(await look(page, () => document.activeElement?.id) === "swap-key", "and the keyboard where it was");
   await drag([px, py], [px + 30, py + 18]);
   const after = await node(1);
   check(await actions() === 1 && (after.x !== was.x || after.y !== was.y) && after.z === was.z, `a drop is exactly one action, the point moved across the picture and its depth kept: ${JSON.stringify([was, after])}`);
