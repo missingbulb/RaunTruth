@@ -78,6 +78,8 @@ export function mount(shell) {
     },
     go: (/** @type {{ item: unknown }} */ x) => go((m, f, ui, study) => goTo(walk(m, f), /** @type {string} */ (x.item), ui, study)),
     tagging() { w.set({ ...restart, area: null, selected: null }); },
+    // the image's sideways swipe is Skip, or back the other way
+    swipe(/** @type {number} */ dir) { const s = w.get(); if (s.ui.tagging && walking(s)) go(dir > 0 ? skip : back); },
   };
   w.watch("rows", (s) => s.ui.areas, (n) => shell.tasks.list(areaRows(n), hooks));
   // how far each area has got, an area's row drawn alone as it changes

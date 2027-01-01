@@ -5,32 +5,21 @@ import * as K from "../web/model/masks.js";
 import { pathLevels, at, levelAt } from "../web/model/grow.js";
 import { tally } from "../web/model/cd68.js";
 import { cellItems } from "../web/model/drawn.js";
-import { cellAt, radius } from "../web/model/cells.js";
+import { radius } from "../web/model/cells.js";
 
-// ---------- what a press on the drawing is on ----------
-// the page picks the topmost shape under the pointer, which must be the cell nearest it, as cells stand close
-const close = [{ id: "c1", x: 20, y: 20 }, { id: "c2", x: 28, y: 20 }, { id: "c3", x: 20, y: 29 }, { id: "c4", x: 60, y: 20 }];
+// ---------- what a press and the pointer meet ----------
+// each cell is met by the distance from its soma's centre, whether or not its mark shows; only one that shows takes the
+// shell's ring; the pointer shows over a soma's ring alone
 const looks = new Proxy({}, { get: () => ({ colour: "#ffffff", width: 1 }) });
-const drawnItems = cellItems(close, { tagging: true, toggles: {}, looks }, (name, attrs, inside) => ({ name, attrs, inside }));
-const holds = ({ name, attrs: a }, x, y) => {
-  if (name === "circle") return Math.hypot(x - a.cx, y - a.cy) <= a.r;
-  const p = a.d.match(/-?[\d.]+/g).map(Number);
-  let inside = false;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
-    if ((p[i + 1] > y) !== (p[j + 1] > y) && x < p[i] + (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1])) inside = !inside;
-  return inside;
-};
-const hits = drawnItems.map((it) => [it.svg.attrs["data-id"], it.svg.inside.filter((e) => e?.attrs?.["pointer-events"] === "all")[0]]);
-let tried = 0;
-for (let x = 0.25; x < 80; x += 0.5) for (let y = 0.25; y < 50; y += 0.5) {
-  const near = close.map((c) => Math.hypot(c.x - x, c.y - y)).sort((a, b) => a - b);
-  // a point on the line between two cells, or at the reach's rim, is either's
-  if (near[1] - near[0] < 0.3 || Math.abs(near[0] - radius(close[0]) - 4) < 0.3) continue;
-  const want = cellAt({ cells: close }, [x, y], 4), got = hits.filter(([, s]) => holds(s, x, y)).at(-1);
-  assert.equal(got?.[0] ?? null, want ? "cell:" + want.id : null, `at ${x}, ${y}`);
-  tried++;
-}
-assert.ok(tried > 3000, `${tried} points`);
+const made = (cells, shown) => cellItems(cells, { tagging: false, toggles: {}, looks, ...shown }, (name, attrs, inside) => ({ name, attrs, inside }));
+const somas = [{ id: "c1", x: 20, y: 20 }, { id: "c2", x: 28, y: 20, mask: { box: [27, 19, 29, 21], runs: [0, 4] } }, { id: "c3", x: 20, y: 29, verdict: "no" }];
+const met = (items) => items.map(({ svg }) => [svg.attrs["data-id"], svg.attrs["data-near"], svg.attrs.fill]);
+const near = somas.map((c) => `${c.x} ${c.y} ${radius(c)} 4`);
+assert.deepEqual(met(made(somas)), [["cell:c1", near[0], "transparent"], ["cell:c2", near[1], "transparent"], ["cell:c3", near[2], "transparent"]]);
+assert.deepEqual(met(made(somas, { toggles: { "mg-show-rejected": false } })).at(-1), ["cell:c3", near[2], null], "hidden, still met, with no ring of the shell's");
+assert.deepEqual(met(made(somas, { tagging: true })).at(-1), ["cell:c3", near[2], null], "a rejected cell annotating has no mark");
+const pointed = made(somas).map(({ svg }) => svg.inside.filter((e) => e.attrs?.cursor === "pointer").map((e) => e.attrs["pointer-events"]));
+assert.deepEqual(pointed, [["visibleStroke"], [], ["visibleStroke"]], "an outlined cell draws no ring to point at");
 
 // ---------- a centre point's rim says its cell's state while annotating ----------
 const named = new Proxy({}, { get: (_, k) => ({ colour: k, width: 1 }) });

@@ -8,7 +8,7 @@ import * as G from "./model/gt_actions.js";
 import { added, cell, cellAt, checked, fieldIn, imageOf, inArea, radius, verdict } from "./model/cells.js";
 import { decode, encode, has, within, joined, stroke } from "./model/masks.js";
 import { pathLevels, at, REACH_UM } from "./model/grow.js";
-import { areaChecked, moveOn, restart, skip, back } from "./model/walk.js";
+import { areaChecked, moveOn, restart } from "./model/walk.js";
 import * as D from "./model/drawn.js";
 /** @import { MgLogic, MgSnapshot, MgView, MenuLine, CellShape, FoundShape, FinderMeta, MetaArray } from "./microglia_shell.js" */
 /** @import { Model, Cell, Verdict, OutlineTool } from "./model/gt_actions.js" */
@@ -204,14 +204,6 @@ export function mount(shell) {
       ...(c.verdict === "no" ? [] : [{ label: `Reject ${n}`, run: say("no") }]),
       ...(c.verdict ? [{ label: `Undecide ${n}`, run: say(null) }] : [])];
   }
-  // a sideways scroll over the image is Skip, or back the other way (req/shell/study/sandbox/gestures)
-  shell.answers("swiped", (/** @type {{ dir: number }} */ { dir }) => {
-    const s = w.get();
-    if (!s.ui.tagging || s.blank) return;
-    const patch = (dir > 0 ? skip : back)(s.model, field(s), s.ui, s.study);
-    if (patch) w.set(patch);
-  });
-
   shell.menu(({ at: { x, y } }) => {
     const s = w.get(), m = s.model, im = s.page.image;
     if (!im || !s.ui.tagging || x < 0 || y < 0 || x > im.W || y > im.H) return [];

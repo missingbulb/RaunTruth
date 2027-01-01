@@ -1,6 +1,6 @@
 // The Microglia Finder's cells as they are drawn over the image (req/microglia/truth/marks): their outlines as one picture
 // of the image's pixels, a byte each (req/shell/study/sandbox/drawings/mask), and each cell's ring at its soma (where it
-// has no outline), centre point, number and a clear shape, which a click or the pointer meets, as elements of its own.
+// has no outline), centre point and number, as elements of its own, which a click or the pointer meets by distance.
 // The walk's cell, or the one picked, is drawn apart, its outline as paths, so that painting it redraws those alone.
 import { isAdded } from "./gt_actions.js";
 import { radius } from "./cells.js";
@@ -92,7 +92,7 @@ export function outlinePaths(mask, colour, alpha, fill, svg) {
 function ring(c, { tagging, looks }, svg) {
   const added = isAdded(c.id), v = c.verdict;
   if (c.mask || (tagging && !added && v)) return "";
-  const at = { cx: c.x, cy: c.y, r: radius(c), fill: "none", "stroke-width": looks.cells.width, ...THIN };
+  const at = { cx: c.x, cy: c.y, r: radius(c), fill: "none", "stroke-width": looks.cells.width, cursor: "pointer", "pointer-events": "visibleStroke", ...THIN };
   if (tagging && added) return svg("circle", { ...at, stroke: looks.added.colour, "stroke-opacity": 0.85 });
   if (v === "no") return svg("circle", { ...at, stroke: looks.rejected.colour, "stroke-dasharray": "3 2", "stroke-opacity": 0.7 });
   return tagging ? svg("circle", { ...at, stroke: looks.waiting.colour, "stroke-opacity": 0.7 }) : svg("circle", { ...at, stroke: looks.cells.colour, "stroke-opacity": 0.85 });
@@ -116,46 +116,18 @@ export function number(c, n, colour, svg) {
   return svg("text", { ...at, fill: "#000000", stroke: "#000000", "stroke-width": 2 }, String(n)) + svg("text", { ...at, fill: colour }, String(n));
 }
 
-// how far past its radius a press is still on a cell
+// how far past its radius a press is still on a cell, in the image's pixels at least
 const REACH = 4;
-// the clear shape a press meets: the disc round a cell, less what is nearer another's centre, so that where two cells
-// stand close the press is on the nearer, whichever is drawn over the other; a path whether cut or not, so that a cell
-// drawn again changes as much of the page wherever it stands
-/** @param {Cell} c @param {readonly Cell[]} near the cells whose discs may meet its own @param {Svg} svg */
-function target(c, near, svg) {
-  const r = radius(c) + REACH, clear = { fill: "transparent", "pointer-events": "all" };
-  const cuts = near.filter((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < r + radius(o) + REACH && (o.x !== c.x || o.y !== c.y));
-  let points = Array.from({ length: 24 }, (_, i) => [c.x + r * Math.cos((i * Math.PI) / 12), c.y + r * Math.sin((i * Math.PI) / 12)]);
-  for (const o of cuts) {
-    // how far past the line halfway to o a point lies, on o's side
-    const past = (/** @type {number[]} */ [x, y]) => (x - (c.x + o.x) / 2) * (o.x - c.x) + (y - (c.y + o.y) / 2) * (o.y - c.y);
-    points = points.flatMap((p, i) => {
-      const q = points[(i + 1) % points.length], a = past(p), b = past(q), kept = a <= 0 ? [p] : [];
-      return a * b < 0 ? [...kept, [p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)]] : kept;
-    });
-  }
-  return svg("path", { d: "M" + points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L") + "Z", ...clear });
-}
-// the cells sorted into squares as wide as two discs can reach apart, so that each looks at its neighbours alone
-/** @param {readonly Cell[]} cells @returns {(c: Cell) => Cell[]} */
-function neighbours(cells) {
-  const size = cells.reduce((m, c) => Math.max(m, 2 * (radius(c) + REACH)), 1), /** @type {Map<string, Cell[]>} */ grid = new Map();
-  const key = (/** @type {number} */ x, /** @type {number} */ y) => `${x} ${y}`, of = (/** @type {number} */ v) => Math.floor(v / size);
-  for (const c of cells) { const k = key(of(c.x), of(c.y)), at = grid.get(k); if (at) at.push(c); else grid.set(k, [c]); }
-  return (c) => [-1, 0, 1].flatMap((dx) => [-1, 0, 1].flatMap((dy) => grid.get(key(of(c.x) + dx, of(c.y) + dy)) ?? []));
-}
 
-// each cell shown, as one element, numbered by its place in the model
+// each cell, numbered by its place in the model: met by a press and the pointer by how near its soma's centre they are,
+// hidden or not, and taking the shell's ring only while it shows a mark (req/shell/study/sandbox/drawings)
 /** @param {readonly Cell[]} cells @param {Shown} shown @param {Svg} svg @returns {Item[]} */
 export function cellItems(cells, shown, svg) {
   const { tagging, toggles, looks } = shown;
-  const near = neighbours(cells.filter((c) => visible(c, shown)));
-  return cells.flatMap((c, k) => {
-    if (!visible(c, shown)) return [];
+  return cells.map((c, k) => {
     const colour = /** @type {string} */ (looks[c.verdict === "no" ? "rejected" : "cells"].colour), id = elementOf(c.id);
-    const inside = [ring(c, shown, svg), tagging && c.verdict === "no" ? "" : centre(c, looks, svg, rimOf(c, shown)),
-      tagging || toggles["mg-show-nums"] === false ? "" : number(c, k + 1, colour, svg),
-      target(c, near(c), svg)];
-    return [{ id, svg: svg("g", { "data-id": id, "pointer-events": "none" }, inside) }];
+    const inside = !visible(c, shown) ? [] : [ring(c, shown, svg), tagging && c.verdict === "no" ? "" : centre(c, looks, svg, rimOf(c, shown)),
+      tagging || toggles["mg-show-nums"] === false ? "" : number(c, k + 1, colour, svg)].filter(Boolean);
+    return { id, svg: svg("g", { "data-id": id, "data-near": `${c.x} ${c.y} ${radius(c)} ${REACH}`, fill: inside.length ? "transparent" : null, "pointer-events": "none" }, inside) };
   });
 }
