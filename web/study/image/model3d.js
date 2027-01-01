@@ -34,14 +34,16 @@ const fromTheEye = (s) => {
 // the elements drawn beside the rest before the whole is made one again: this many, or this share of its points
 const APART = 400, APART_SHARE = 0.25;
 // a text stands this far right of its element and above it
-const BESIDE = [12, -22];
+const BESIDE = [8, -22];
+// what is far from a drag under way is this strong
+const FADED = 0.15;
 // out of every view, where the points of an element taken out of the whole go
 const AWAY = 1e9;
 
 /** @typedef {"solid" | "clear" | "lines" | "strokes" | "strong" | "rings" | "points"} Group3d what is drawn alike: opaque surfaces, clear ones, hairlines, lines as wide as they say, the opaque ones of them, the rings along wide ones, and points */
 /** @typedef {{ geometry: BufferGeometry, least: number, ends: { middle: number, end: number }[] }} Reached a shape whose widest come first, where in it each ends, and from how wide on the screen they are drawn */
 /** @typedef {{ start: number, count: number }} Span */
-/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, ({ group: Group3d } & Span)[]>, points: number, wide: BufferGeometry | null, reached: Reached[] }} Merged elements drawn as one shape of each group, and where in it each is; wide: the lines that can be outlined */
+/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, ({ group: Group3d } & Span)[]>, points: number, wide: BufferGeometry | null, reached: Reached[], faded: Map<string | symbol, number> }} Merged elements drawn as one shape of each group, and where in it each is; wide: the lines that can be outlined; faded: how strong each is that is not whole, out of 255 */
 /**
  * A layer: every element it holds, by its name or a mark of its own; those changed since the whole was made; the whole,
  * those drawn beside it, and what of three.js holds both; and its elements' texts on the page
@@ -81,7 +83,7 @@ function merged(T, nodes, depth, as) {
     if (rings.length) put("rings", { key, n, rings }, rings.length, 0);
   }
   /** @type {Merged} */
-  const all = { geometries: new Map(), spans: new Map(), points, wide: null, reached: [] };
+  const all = { geometries: new Map(), spans: new Map(), points, wide: null, reached: [], faded: new Map() };
   for (const [group, g] of groups) {
     const { more, joined } = LAID[group], at = new Float32Array(3 * g.corners), colours = new Uint16Array(4 * g.corners), by = joined ? new Uint32Array(g.entries) : null;
     const own = Object.fromEntries(Object.entries(more).map(([name, each]) => [name, new Float32Array(each * g.corners)]));
@@ -116,7 +118,7 @@ function merged(T, nodes, depth, as) {
       start += count;
     }
     const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.BufferAttribute(at, 3)).setAttribute("color", new T.BufferAttribute(colours, 4, true));
+    geometry.setAttribute("position", new T.BufferAttribute(at, 3)).setAttribute("color", new T.BufferAttribute(colours, 4, true)).setAttribute("clear", new T.BufferAttribute(new Uint8Array(g.corners).fill(255), 1, true));
     for (const [name, each] of Object.entries(more)) geometry.setAttribute(name, new T.BufferAttribute(own[name], each));
     if (by) geometry.setIndex(new T.BufferAttribute(by, 1));
     all.geometries.set(group, geometry);
@@ -127,7 +129,7 @@ function merged(T, nodes, depth, as) {
       let end = 0;
       for (const { n, start: from, middle } of outlined) { joinStroke(n, index, from, end, true); ends.push({ middle, end: end += strokeSize(n, true)[1] }); }
       all.wide = new T.BufferGeometry().setIndex(new T.BufferAttribute(index, 1));
-      for (const name of ["position", "color", ...Object.keys(more)]) all.wide.setAttribute(name, geometry.getAttribute(name));
+      for (const name of ["position", "color", "clear", ...Object.keys(more)]) all.wide.setAttribute(name, geometry.getAttribute(name));
       all.reached.push({ geometry: all.wide, least: OUTLINE_PX, ends });
     }
   }
@@ -138,6 +140,17 @@ const letGo = (m) => { for (const g of [...(m?.geometries.values() ?? []), m?.wi
 // of what is drawn only where it is wide on the screen, as much as is, a pixel of the stack's covering so many of it there
 /** @param {Merged | null} m @param {number} each */
 const reach = (m, each) => { for (const { geometry, least, ends } of m?.reached ?? []) geometry.setDrawRange(0, ends.findLast((e) => e.middle * each >= least)?.end ?? 0); };
+
+// each element as strong as `strong` says, out of 255
+/** @param {Merged | null} m @param {(key: string | symbol) => number} strong */
+function fade(m, strong) {
+  for (const [key, spans] of m?.spans ?? []) {
+    const to = strong(key), { geometries, faded } = /** @type {Merged} */ (m);
+    if (to === (faded.get(key) ?? 255)) continue;
+    if (to === 255) faded.delete(key); else faded.set(key, to);
+    for (const { group, start, count } of spans) { const at = /** @type {BufferGeometry} */ (geometries.get(group)).getAttribute("clear"); at.array.fill(to, start, start + count); at.needsUpdate = true; }
+  }
+}
 
 /** @param {Library} T */
 function painter(T) {
@@ -299,16 +312,15 @@ export function model3d({ view, page, failed, signal }) {
   /** @param {LayerKind} kind */
   function pass(kind) {
     if (!on || !now) return;
-    const { renderer, camera, rim, own, seen: { clear } } = on, { W, H } = now, { spot } = view.S, px = renderer.getPixelRatio();
-    clear.value = kind === "model" && spot ? [spot.x * W * px, (1 - spot.y) * H * px, spot.r * H * px] : [0, 0, 0];
+    const { renderer, camera, rim, own } = on, { W, H } = now;
     for (const layer of layers.values()) if (layer.kind === kind && layer.changed) build(on, layer);
+    if (kind === "model") for (const { kind: of, nodes, whole, apart } of layers.values()) if (of === kind) for (const m of [whole, apart]) if (view.S.spot || m?.faded.size) fade(m, (key) => nearness(nodes.get(key)));
     if (!marks) mark(on);
     const each = on.seen.reachingMiddle.value;
     for (const layer of layers.values()) if (layer.kind === kind) for (const m of [layer.whole, layer.apart]) reach(m, each);
     for (const m of marks ?? []) reach(m.own, each);
     renderer.clear(false, true, true);
     renderer.render(on.kinds[kind].top, camera);
-    clear.value = [0, 0, 0];
     for (const m of marks ?? []) if (m.kind === kind) {
       for (const one of on.drawn(m.rim, on.rims)) rim.stack.add(one);
       for (const one of on.drawn(m.own, on.again)) own.stack.add(one);
@@ -317,6 +329,26 @@ export function model3d({ view, page, failed, signal }) {
       rim.stack.clear(); own.stack.clear();
     }
     for (const layer of layers.values()) if (layer.kind === kind) for (const [key, n] of layer.nodes) if (n.label !== null || n.labels) write(layer, key, n, now);
+  }
+  // how strong an element is while something is dragged, out of 255: whole where any point of it is near that, and faint away
+  /** @param {Node3d | undefined} n */
+  function nearness(n) {
+    const { spot } = view.S;
+    if (!spot || !n || !now) return 255;
+    const { W, H, matrix: M } = now, px = spot.x * W, py = spot.y * H, r = spot.r * H, at = n.positions;
+    // a line's points are the two ends of each piece of it
+    const lined = n.mode === "lines";
+    let far = Infinity, ax = 0, ay = 0;
+    for (let k = 0; k < at.length; k += 3) {
+      const x = at[k], y = at[k + 1], z = at[k + 2], w = M[3] * x + M[7] * y + M[11] * z + M[15];
+      const bx = ((M[0] * x + M[4] * y + M[8] * z + M[12]) / w + 1) / 2 * W - px, by = (1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w) / 2 * H - py;
+      if (lined && k % 6) {
+        const lx = bx - ax, ly = by - ay, long = lx * lx + ly * ly, t = long ? Math.min(Math.max(-(ax * lx + ay * ly) / long, 0), 1) : 0;
+        far = Math.min(far, Math.hypot(ax + t * lx, ay + t * ly));
+      } else if (!lined) far = Math.min(far, Math.hypot(bx, by));
+      ax = bx; ay = by;
+    }
+    return Math.round(255 * Math.min(Math.max(1 - (1 - FADED) * (far - r) / (r / 2), FADED), 1));
   }
   // where an element's text stands and what it says: its one beside the middle of it, and of several the one nearest the
   // pointer, at the place on the line through them nearest it, or the middle one with the pointer away

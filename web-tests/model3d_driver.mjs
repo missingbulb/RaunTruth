@@ -310,14 +310,25 @@ await turned(0, 0);
   // ---- the rest dimmed about a place of the stack
   await draws([line("far", { width: 4 }, 44), line("near", { width: 4 }, 24)]);
   await draws([line("handle", { width: 4, colour: "#0000ff" }, 40)], "handles", "tools");
-  const strong = () => Promise.all([mid, placed(20, 44), placed(20, 40)].map(async (p) => (await drawnDown(p, [[-6, 6]]))[0]));
-  const plain = await strong();
+  const strong = () => Promise.all([mid, placed(20, 44), placed(20, 40), placed(56, 24)].map(async (p) => (await drawnDown(p, [[-6, 6]]))[0]));
+  // as a person sees it, all that is over the stack and under the drawing with it: the handle's middle, and the view's corner
+  const onScreen = async ([x, y]) => {
+    const { left, top } = await look(page, () => { const r = document.querySelector("#v3-stage").getBoundingClientRect(); return { left: r.left, top: r.top }; });
+    const png = (await page.screenshot({ clip: { x: left + x, y: top + y, width: 1, height: 1 } })).toString("base64");
+    return look(page, async (png) => { const i = new Image(); i.src = `data:image/png;base64,${png}`; await i.decode(); const g = document.createElement("canvas").getContext("2d"); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, png);
+  };
+  const eyed = async () => ({ handle: (await onScreen(placed(20, 40)))[2], corner: Math.max(...await onScreen([8, 8])) });
+  const plain = await strong(), lightly = await eyed();
   await told({ do: "near", at: { x: 20, y: 24, z: 2 }, reach: 2 });
   const dimmed = await strong();
   check(plain.every((v) => close(v, 4)) && close(dimmed[0], 4) && dimmed[1] < 1.2 && close(dimmed[2], 4), "what is far from the place the study keeps clear is dimmed, its tools never", { plain, dimmed });
+  check(close(dimmed[3], 4), "what comes near it is clear along all of itself", dimmed);
+  const darkly = await eyed();
+  check(lightly.handle > 100 && darkly.handle === lightly.handle && darkly.corner < 0.5 * lightly.corner, "the stack and what is about it darken under the drawing, not over it", { lightly, darkly });
   await shot(page, shots, "dimmed");
   await told({ do: "near", at: null, reach: 0 });
   check((await strong()).every((v) => close(v, 4)), "and no more once it lets go");
+  check(JSON.stringify(await eyed()) === JSON.stringify(lightly), "nor is the stack darker", await eyed());
   await draws(null, "handles");
 
   // ---- a line at the corner

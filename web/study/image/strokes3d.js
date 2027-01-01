@@ -13,8 +13,6 @@ export const OUTLINE_PX = 2, RINGS_PX = 6;
 const WALL_PX = 1, INNER = 0.45, RINGS = 0.5, WIDTH_PX = 1;
 // the rings are this share of their radius apart, or more
 const APART = 0.6;
-// what is far from a drag under way is this strong
-const FADED = 0.15;
 // a ribbon's two ends, half a circle of corners each, and the triangles between them; the two of them along its sides are
 // all there is to see of one no wider than this
 const TURNS = [-2, -1, 0, 1, 2].map((k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]), CORNERS = 2 * TURNS.length;
@@ -80,19 +78,17 @@ export const RING_LOOK = Object.freeze({ width: 1, strength: RINGS });
 export const middleReach = (n) => middleOf(n.radii);
 
 /**
- * What every material here reads of the view: its size; how many screen pixels one of the stack's covers a unit from the eye,
- * and at the stack's middle; and the part of the screen a drag keeps clear, in the canvas's own pixels from its bottom left,
- * none at a radius of 0
+ * What every material here reads of the view: its size; and how many screen pixels one of the stack's covers a unit from the
+ * eye, and at the stack's middle
  */
-export const seeing = () => ({ screen: { value: [1, 1] }, reaching: { value: 1 }, reachingMiddle: { value: 1 }, clear: { value: [0, 0, 0] } });
+export const seeing = () => ({ screen: { value: [1, 1] }, reaching: { value: 1 }, reachingMiddle: { value: 1 } });
 /** @typedef {ReturnType<typeof seeing>} Seeing */
 
-// a material fading away from a drag; opaque: one laid on whole, its alpha read by nothing
+// a material as strong as each corner's `clear` says; opaque: one laid on whole, its alpha read by nothing
 /** @param {Shader} s @param {boolean} opaque */
 function fading(s, opaque) {
-  s.fragmentShader = `uniform vec3 clear;\n${s.fragmentShader}`.replace(/\}\s*$/, `
-    if (clear.z > 0.0) gl_FragColor${opaque ? "" : ".a"} *= clamp(1.0 - ${1 - FADED} * (distance(gl_FragCoord.xy, clear.xy) - clear.z) / (0.5 * clear.z), ${FADED}, 1.0);
-  }`);
+  s.vertexShader = `attribute float clear; varying float vClear;\n${s.vertexShader}`.replace("void main() {", "void main() {\n  vClear = clear;");
+  s.fragmentShader = `varying float vClear;\n${s.fragmentShader}`.replace(/\}\s*$/, `  gl_FragColor${opaque ? "" : ".a"} *= vClear;\n}`);
 }
 /** @template {Material} M @param {M} m @param {Seeing} seen @param {string} key @param {(s: Shader) => void} [change] @param {boolean} [opaque] @returns {M} */
 export function seenBy(m, seen, key, change, opaque = false) {

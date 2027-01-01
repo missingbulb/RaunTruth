@@ -36,8 +36,8 @@ export class Camera extends Object3D { projectionMatrix: Matrix4; projectionMatr
 export class AmbientLight extends Object3D { constructor(colour: number, intensity: number) }
 export class DirectionalLight extends Object3D { constructor(colour: number, intensity: number) }
 export class BufferAttribute {
-  constructor(values: Float32Array | Uint16Array | Uint32Array, itemSize: number, normalized?: boolean);
-  array: Float32Array | Uint16Array | Uint32Array;
+  constructor(values: Float32Array | Uint8Array | Uint16Array | Uint32Array, itemSize: number, normalized?: boolean);
+  array: Float32Array | Uint8Array | Uint16Array | Uint32Array;
   needsUpdate: boolean;
   addUpdateRange(start: number, count: number): void;
 }
