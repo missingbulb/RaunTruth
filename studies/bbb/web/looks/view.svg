@@ -32,7 +32,6 @@
 <circle data-control="bbb-show-fragments" cx="356.8" cy="95.7" r="7.4" fill="none" stroke="var(--look-fragments)" style="stroke-width:var(--look-fragments-w)" stroke-opacity="0.6"/>
 <circle data-control="bbb-show-fragments" cx="386.8" cy="102.4" r="12.0" fill="none" stroke="var(--look-fragments)" style="stroke-width:var(--look-fragments-w)" stroke-opacity="0.6"/>
 <circle data-control="bbb-show-fragments" cx="394.0" cy="96.2" r="13.9" fill="none" stroke="var(--look-fragments)" style="stroke-width:var(--look-fragments-w)" stroke-opacity="0.6"/>
-<circle data-control="bbb-show-fragments" cx="214" cy="198" r="16" fill="none" stroke="var(--look-selection)" style="stroke-width:var(--look-selection-w)"/>
 <circle data-control="bbb-show-fragments" cx="214" cy="198" r="11" fill="none" stroke="var(--look-fragments)" style="stroke-width:var(--look-fragments-w)" stroke-opacity=".6"/>
 </svg>
 </svg>

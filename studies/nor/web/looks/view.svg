@@ -30,8 +30,6 @@ M40 16v8M24 0h8M64 24h8M64 16v8M80 24h8" fill="none" stroke="var(--look-finalist
 <line data-control="show-lines" x1="52.0" y1="-8" x2="52.0" y2="32" stroke="var(--look-lines)" stroke-width="2"/>
 <text data-control="show-nums" x="108.0" y="-2" fill="var(--look-finalists)" font-family="system-ui, sans-serif" font-size="15">8</text>
 </g>
-<circle data-control="show-pass" cx="276" cy="64" r="30" fill="none" stroke="#000" stroke-opacity=".8" stroke-width="4"/>
-<circle data-control="show-pass" cx="276" cy="64" r="30" fill="none" stroke="var(--look-selection)" style="stroke-width:var(--look-selection-w)" stroke-opacity=".9"/>
 <circle cx="320" cy="200" r="22" fill="none" stroke="var(--look-added)" stroke-width="1.5" stroke-dasharray="4 3"/>
 <line data-control="show-lines" x1="292" y1="207" x2="348" y2="193" stroke="var(--look-lines)"/>
 <line data-control="show-lines" x1="318" y1="186" x2="322" y2="214" stroke="var(--look-lines)" stroke-width="2"/>

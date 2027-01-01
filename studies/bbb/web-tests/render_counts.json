@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "study-isolation-t15 cd47a68e",
+ "recorded": "study-isolation-t21 72bb1341",
  "scenarios": {
   "area": {
    "10x": {
@@ -21,15 +21,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 13,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
-     "layer": 3,
+     "layer": 2,
      "menu": 0,
      "summary": 0,
      "tasks": 30
     },
-    "recalcs": 20,
+    "recalcs": 19,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -51,15 +51,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 13,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
-     "layer": 3,
+     "layer": 2,
      "menu": 0,
      "summary": 0,
      "tasks": 30
     },
-    "recalcs": 20,
+    "recalcs": 19,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -147,7 +147,7 @@
      "stack/selected": 3
     },
     "items": {},
-    "layouts": 24,
+    "layouts": 21,
     "listeners": 0,
     "loops": 0,
     "mutations": {
@@ -182,7 +182,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 3,
+    "layouts": 2,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -212,7 +212,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 3,
+    "layouts": 2,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -245,7 +245,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 5,
@@ -275,7 +275,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 5,
@@ -308,7 +308,7 @@
      "stack/selected": 5
     },
     "items": {},
-    "layouts": 27,
+    "layouts": 22,
     "loops": 0,
     "mutations": {
      "layer": 25,
@@ -338,7 +338,7 @@
      "stack/selected": 5
     },
     "items": {},
-    "layouts": 27,
+    "layouts": 22,
     "loops": 0,
     "mutations": {
      "layer": 25,
@@ -434,7 +434,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 7,
     "loops": 0,
     "mutations": {
      "layer": 5,
@@ -464,7 +464,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 7,
     "loops": 0,
     "mutations": {
      "layer": 5,

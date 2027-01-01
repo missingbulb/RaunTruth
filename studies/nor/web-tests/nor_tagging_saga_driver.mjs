@@ -146,14 +146,14 @@ const outOfOrder = (W, n) => W.findIndex((x, k) => {
 });
 const same = (p, q) => !!p && !!q && p.every((v, k) => Math.abs(v - q[k]) < 1e-6);
 const frame = () => look(page, () => { const f = document.querySelector('#overlay g[data-layer="study:area"] rect'); return f?.checkVisibility() ? ["x", "y", "width", "height"].map((k) => +f.getAttribute(k)) : null; });
-// the page's own band round the node selected
-const band = () => look(page, () => { const g = document.querySelector('#overlay g[data-layer="marked"] [data-id="selected"]'), on = g?.querySelector("rect, circle"); return on ? { of: g.dataset.of, stroke: getComputedStyle(on).stroke } : null; });
+// the page's ring round the node selected
+const ring = () => look(page, () => { const g = document.querySelector('#overlay g[data-layer="marked"] [data-id="selected"]'), on = g?.querySelector("circle:last-child"), c = on && getComputedStyle(on); return on ? { of: g.dataset.of, stroke: c.stroke, width: c.strokeWidth, wide: on.getBoundingClientRect().width > 10 } : null; });
+// the study's own drawing over the image, by its layers
+const layers = () => look(page, () => [...document.querySelectorAll('#overlay g[data-layer^="study:"]')].map((g) => g.dataset.layer.slice(6)).sort());
 const minimap = () => look(page, () => { const mm = $("#minimap"), b = [...mm.querySelectorAll(".mm-areas button")];
   return { shown: mm.checkVisibility(), inTasks: !!mm.closest("#gt-strip"), cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
     done: b.filter((x) => x.classList.contains("done")).map((x) => +x.dataset.area) }; });
 const holes = () => look(page, () => document.querySelectorAll("#done-mask-clip polygon").length);
-// the study's ring round the node selected
-const ring = () => look(page, () => { const r = document.querySelector('#overlay g[data-layer="study:ring"] circle'), c = r && getComputedStyle(r); return r ? { of: r.dataset.id, stroke: c.stroke, width: c.strokeWidth, wide: r.getBoundingClientRect().width > 10 } : null; });
 // the image swiped sideways, one step on (1) or back (-1), once the pause after the last one is over
 const swipe = async (dir) => {
   const v = await page.locator("#scroller").boundingBox();
@@ -262,8 +262,8 @@ try {
   check(bad < 0 && all.filter((x) => x.key.startsWith("a:")).length === 100 && new Set(nodes.map((x) => x.a)).size > 1, "one walk through the 100 tiles, each with its own nodes, then its check", all.slice(Math.max(0, bad - 2), bad + 2));
   let s = await now();
   check(!(await page.$("#gt-start")) && s.cur === first.key && !s.back && s.open === "a" + first.a && s.step === "pass" && same(await frame(), rectOf(first.a)), "annotating is the walk, open at its first item in its framed tile, with nothing to go back to", s);
-  check(eq(await band(), { of: i0, stroke: "rgb(255, 212, 0)" }), "the current node has the page's yellow band round it", await band());
-  check(eq(await ring(), { of: i0, stroke: "rgb(255, 212, 0)", width: "2px", wide: true }), "and the study's own yellow ring, clear of its markings", await ring());
+  check(eq(await ring(), { of: i0, stroke: "rgb(255, 212, 0)", width: "2px", wide: true }), "the current node has the page's thin yellow ring round it, clear of its markings", await ring());
+  check(eq(await layers(), ["area", "nodes"]), "and the study draws none of its own: its nodes and the area alone", await layers());
   const inFirst = nodes.filter((x) => x.a === first.a).length;
   check(s.rows.length === 2 && s.rows[0] === `Tile ${first.a + 1}` && /Save|Update/.test(s.rows[1]) && eq(s.steps, [`Finalists 0/${inFirst}`, "Missed to do"])
     && !s.rows.some((r) => /review/i.test(r)) && !/\d+ of \d+/.test(await page.textContent("#tasks-box")), "the open tile's row alone, its steps saying how far each has come, then Submit", s);
@@ -660,16 +660,16 @@ try {
   check(await look(page, () => { const at = window.shellForTests.watched.get().model?.meta?.image?.location; return at?.source === "drive" && !!at.drive_id; }), "the model names where the image is on Drive");
   const [nearest] = [...there.order].sort((p, q) => Math.hypot(p.cx - IW / 2, p.cy - IH / 2) - Math.hypot(q.cx - IW / 2, q.cy - IH / 2));
   m = await mark(nearest.id);
-  check(!(await band()) && m.outlines === 2 && m.words === 1 && m.lines === 3, "each node is outlined, numbered and measured, none of them picked", m);
+  check(!(await ring()) && m.outlines === 2 && m.words === 1 && m.lines === 3, "each node is outlined, numbered and measured, none of them picked", m);
   await page.mouse.click(...await placeOf(nearest.id));
   await idle(page);
-  check((await band())?.of === nearest.id && await look(page, () => !document.querySelector("#image-view .card, #selected-box")), "a click on one puts the page's yellow band round it, and no card over the image", await band());
+  check((await ring())?.of === nearest.id && await look(page, () => !document.querySelector("#image-view .card, #selected-box")), "a click on one puts the page's ring round it, and no card over the image", await ring());
   await page.mouse.click(...await placeOf(nearest.id));
   await idle(page);
-  check(!(await band()), "and another click lets it go");
+  check(!(await ring()), "and another click lets it go");
   const shownNodes = there.passes;
   await swipe(1);
-  check((await ring())?.of === shownNodes[0].id && (await ring()).width === "1.25px" && (await band())?.of === shownNodes[0].id, "a sideways scroll goes to the first node, ringed", [await ring(), shownNodes[0].id]);
+  check((await ring())?.of === shownNodes[0].id && (await ring()).stroke === "rgb(255, 212, 0)", "a sideways scroll goes to the first node, ringed", [await ring(), shownNodes[0].id]);
   await swipe(1);
   check((await ring())?.of === shownNodes[1].id, "another to the next by number", await ring());
   await swipe(-1); await swipe(-1);

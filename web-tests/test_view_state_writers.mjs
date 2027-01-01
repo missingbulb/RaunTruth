@@ -4,7 +4,9 @@
 //   node web-tests/test_view_state_writers.mjs
 import { check } from "./checks.mjs";
 import { pair } from "./state_pair.mjs";
+import { sandboxedState } from "../web/study/sandboxed_state.js";
 import { mayWrite, roleMayWrite } from "../web/study/view_writers.js";
+import { watchedState } from "../web/study/watched_state.js";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const truth = { start: () => ({ n: 0 }), run: (m, a) => (a.by === undefined ? { n: m.n + 1 } : { skip: "?" }), document: (m) => m, load: (d) => d };
@@ -37,6 +39,28 @@ check(mayWrite("page", "preview") && !mayWrite("summary-box", "preview") && mayW
     const e = await pair({ study }).then(() => null, (e) => e);
     check(e?.message === why, `a study declaring ${what} is refused`, e?.message);
   }
+}
+// ---- a panel that says what it watches before the logic has
+{
+  const watched = watchedState({ model: () => null, page: () => ({ image: null }), declared: {} });
+  const state = sandboxedState({ watched: () => watched, gt: {}, makesTruth: () => true, ask: async () => ({}), tell() {}, failed() {}, page: {} });
+  const says = (role, p) => { const r = { got: null }; Promise.resolve().then(() => state.takes.declare(p, role)).then((v) => { r.got = v; }, (e) => { r.got = e.message; }); return r; };
+  const later = () => new Promise((ok) => setImmediate(ok)), own = { watches: ["study.own"] };
+  state.turned("starting");
+  const first = says("tasks", own), again = says("tasks", own); await later();
+  check(first.got === null && again.got === "not the study's to change", "it waits for the logic's word, once: saying so again is refused", [first, again]);
+  says("runtime", { watches: [], view: { own: 7 } }); await later();
+  check(same(first.got, { set: { "study.own": 7 } }), "and is given the state the logic gave it", first);
+  state.turned("starting");
+  const gone = says("tasks", own); await later();
+  state.turned("starting"); await later();
+  const next = says("tasks", own); await later();
+  state.mounted("runtime"); await later();
+  check(gone.got === "left" && !!next.got?.set, "one of a study started again meanwhile is let go of, and the next one's own word taken, once the logic is in without a word", [gone, next]);
+  state.turned("starting");
+  const stopped = says("summary", own); await later();
+  state.turned("stopped"); await later();
+  check(stopped.got === "left", "and one whose study stopped is let go of", stopped);
 }
 // ---- its actions
 {

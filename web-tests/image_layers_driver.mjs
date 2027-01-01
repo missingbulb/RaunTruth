@@ -91,7 +91,7 @@ await check(await shownKinds(page) === "tools model" && (await views(page))[1].l
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "and again hides them", await kinds(page));
 
-// edit mode: the model off stays off, its edit glyphs with it; W shows both, the selected mark's ring among the glyphs
+// edit mode: the model off stays off, its edit glyphs with it; W shows both, the selected mark's dot among the glyphs
 await page.click("#edit-mode");
 await until(page, () => document.documentElement.hasAttribute("data-annotating"));
 await untilModeled(page, "teststudy");
@@ -102,8 +102,8 @@ await panel(page, "tasks").click("#fx-add");
 const center = await until(page, () => { const c = document.querySelector('[data-layer="study:marks"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await page.mouse.click(...center);
 k = await kinds(page);
-await check(k.find((x) => x.kind === "edit").layers.includes("study:selected") && await look(page, () => !!document.querySelector('#overlay g[data-kind="edit"] g[data-layer="study:selected"] [data-id]')),
-  "the selected mark's ring is TestStudy's edit glyph", k);
+await check(k.find((x) => x.kind === "edit").layers.includes("study:grip") && await look(page, () => !!document.querySelector('#overlay g[data-kind="edit"] g[data-layer="study:grip"] [data-id]')),
+  "the selected mark's dot is TestStudy's edit glyph", k);
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools", "in edit mode too, the markings turned off hide the model and its edit glyphs", await kinds(page));
 
