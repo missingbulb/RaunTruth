@@ -173,6 +173,7 @@ header > #open-setup .word { overflow-x: clip; text-overflow: ellipsis; }
 /* its arrow at the middle of the element it is about, on the edge facing it */
 .tip-bubble::before { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 22px) - 6px), calc(100% - 20px)); top: -7px; width: 12px; height: 12px;
   background: var(--panel); border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
+.tip-bubble[data-tip=signed-in] { padding-right: 10px; overflow-wrap: anywhere; }
 .tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
 .tip-bubble .x { display: inline-grid; place-items: center; min-width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 0; line-height: 0; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }

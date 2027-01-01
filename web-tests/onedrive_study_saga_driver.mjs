@@ -28,7 +28,7 @@ const ada = w.device().signedInAs(ADA).opensTabs();
 const page = await ada.opens("teststudy", { until: "none" });
 await until(page, () => document.querySelector("#needs-dlg").open);
 const asked = await dialog(page);
-check(asked.title === "This is in OneDrive" && asked.go === "Switch Account to Microsoft" && asked.instead.includes(ADA), "a study in OneDrive opened signed in with Google asks to switch to Microsoft, in its place", JSON.stringify(asked));
+check(asked.title === "This study is in OneDrive" && asked.go === "Switch Account to Microsoft" && asked.instead.includes(ADA), "a study in OneDrive opened signed in with Google asks to switch to Microsoft, in its place", JSON.stringify(asked));
 mustHold(w.oneDrive.calls().length === 0, "Microsoft is asked nothing before that", JSON.stringify(w.oneDrive.calls().map((c) => c.route)));
 await shot(page, shots, "needs");
 
@@ -44,7 +44,11 @@ w.oneDrive.answers("grant");
 // the study in, once signed in: its stage read from its file in OneDrive
 // their OneDrive holds no settings yet, which Microsoft says as a refusal
 await expecting(/404/, async () => {
+  const before = await look(page, () => performance.timeOrigin);
   await page.click("#needs-sign-in");
+  await until(page, (before) => performance.timeOrigin !== before && document.querySelector(".tip-bubble[data-tip=signed-in]"), before);
+  check(await look(page, () => document.querySelector(".tip-bubble[data-tip=signed-in]").textContent) === `Signed in as ${ADA}`, "the study comes in afresh, and the page says who signed in");
+  await shot(page, shots, "signed-in");
   await until(page, () => !document.querySelector("#needs-dlg").open && document.querySelector("#status")?.textContent.startsWith("Ready"));
   await idle(page);
 });

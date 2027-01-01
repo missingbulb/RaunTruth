@@ -83,7 +83,7 @@ nobody has decided: what the page does there is not a requirement yet.
   in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
   images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
   Tips you missed (one fold, Popups and tips you dismissed: each tip by its words, the low-memory popup, the popup after
-  updates, the answer to the opening question, the answer to installing the site as an app, and the version whose news
+  updates, the answer to installing the site as an app, and the version whose news
   was last shown, Show all again clearing every tick). A fold is folded shut, a line with its name, how many it holds
   and one action, opening onto a tick for each, cleared to forget it on Save; one with nothing in it says None and
   offers no action. No setting is a text box. Show thumbnails is gone: the Google Drive dialog always shows them, and
@@ -233,36 +233,45 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_dropbox_study_saga.py`.
   </details>
 
-- `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
+- `req/shell/account/signed-in` A bubble under the avatar says who has just signed in.
+  <details>
+
+  Set by the owner on 2027-01-01. After a first sign-in or a switch of account, with any company,
+  from any dialog, "Signed in as
+  ada@lab.org" shows under the avatar, for four seconds or until a press anywhere. A dialog lying over it stops its
+  time, which starts again once the dialog closes. Where the sign-in brings the study in by
+  reloading the page, it shows
+  again on the page reloaded. A sign-in renewed or signed back in says nothing here. Test:
+  `web-tests/test_welcome_page.py`, `web-tests/test_dropbox_study_saga.py`, `web-tests/test_onedrive_study_saga.py`.
+  </details>
+
+- `req/shell/account/welcome` Opening the page asks someone not signed in whether to sign in or go on anonymously, once in each tab.
   <details>
 
   Set by the owner on 2026-11-02. Where the site has a Google client (`req/shell/account/sign-in`), opening the page
-  fades it behind a popup offering **Sign in with Google** or **Continue anonymously**, with
-  **Remember this choice** below them, unticked. Ticked, the answer stands: signed in, the next
-  visits open signed in with no popup, and anonymously, with no popup either, but a tip beside the
-  avatar suggesting signing in to keep the settings on every device and reach the user's data files
-  as themselves, until closed by its × (`req/shell/account/settings` lists it with the tips);
-  a press anywhere else puts it, like every tip bubble, away for that visit only. Unticked, the popup comes back on the
-  next visit, signed in or not; there Continue anonymously signs out as the menu's Sign out does,
-  and Sign in with Google goes on as the user signed in. A remembered answer the sign-in on this
-  device contradicts (anonymous, yet signed in from another tab) is asked again. Signing in from the
-  menu counts as a remembered choice; signing out there forgets it, and every open tab follows a
-  sign-in or sign-out made in another. Closing the popup (Escape) changes nothing for this visit.
-  Set by the owner on 2026-11-02 after a review: Sign in with Google keeps the popup up until Google
-  answers; a Google window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
+  fades it behind a popup offering a button for every company a person may sign in with, or **Continue anonymously**.
+  Someone signed in is never asked (the owner, 2026-12-31): they stay signed in until they sign out.
+
+  Changed by the owner on 2027-01-01: "We shouldn't have remembered this option for continue anonymously." Going on
+  anonymously holds in its tab alone, over reloads and moves between studies; a new tab or a later
+  visit asks again. There
+  is no Remember this choice, and no tip beside the avatar in its place; a choice remembered before is forgotten.
+  Signing out, by the menu's Sign out or Log Out on the "Sign-in expired" overlay, is going on
+  anonymously in that tab, so the
+  popup does not follow it. Every open tab follows a sign-in or sign-out made in another. Escape
+  leaves the popup open.
+
+  Set by the owner on 2026-11-02 after a review: a sign-in button keeps the popup up until its company
+  answers; a window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
   again or continue anonymously. Google's script loads as the button is pressed, never on hover or
   focus. The popup deletes nothing and stops nothing the page is doing. Offline (`req/shell/offline/default`), a user
-  signed in is not asked: the page opens signed in and the settings waiting for Google Drive keep
-  waiting, to be asked on the next visit online. Anyone else offline still gets the popup: Sign in
-  with Google is held, as everywhere offline, and a line says signing in can wait until the network
-  is back, from the avatar's menu; Continue anonymously works. The sign-in tip, like every tip,
-  follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
+  signed in is not asked: the page opens signed in and the settings waiting for their storage keep
+  waiting, to be asked on the next visit online. Anyone else offline still gets the popup: signing in
+  is held, as everywhere offline, and a line says it can wait until the network
+  is back, from the avatar's menu; Continue anonymously works. Test: `web-tests/test_welcome_page.py`,
+  `web-tests/test_sign_in_again_focus_page.py`.
 
-  Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
-  asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
-
-  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person
-  may sign in with. A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
+  A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
 - `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
@@ -1735,13 +1744,16 @@ nobody has decided: what the page does there is not a requirement yet.
   for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
   so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
   naming whose place it takes;
+  its title says what is there (the owner, 2027-01-01): "This study is in Dropbox", or in the Image
+  Viewer "This image" or
+  "This folder" for a link, and "Open from Dropbox" with nothing picked yet, in OneDrive's name for OneDrive's;
   taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
   opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,
   and closes. The
   sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
   settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
   break is met as one that says nothing. Test: `web-tests/test_dropbox_study_saga.py`,
-  `web-tests/test_settings_question.py`.
+  `web-tests/test_settings_question.py`, `studies/viewer/web-tests/test_stores_link.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.

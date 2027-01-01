@@ -11,15 +11,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { testWorld, check, mustHold, idle, frames, look } from "./world.mjs";
+import { testWorld, check, mustHold, idle, frames, look, until, expecting } from "./world.mjs";
 import { studyDirs } from "./repo_file.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VIEW = { width: 640, height: 400 }, MARGIN = 8;
 // what a page holds that pops up over it
 const POPUP = '[popover], .pop, [role="menu"], [role="dialog"]:not(dialog), #tip, .tip-bubble, #whats-new, .bs-text-edit';
-// each popup anchored to a control, by that control's box, which the sweep pins at each corner; the avatar's tip first,
-// which the avatar's menu opening closes
+// each popup anchored to a control, by that control's box, which the sweep pins at each corner
 const ANCHORED = {
   ".tip-bubble": "#user-menu",
   "#study-menu > .pop": "#study-menu",
@@ -101,7 +100,7 @@ async function openAt(page, name, corner) {
   return seen;
 }
 
-// a visitor who chose to go on anonymously, whom the avatar's tip waits for, with animations off: a dialog that holds a
+// a visitor who chose to go on anonymously, with animations off: a dialog that holds a
 // popup open at its own size, not growing to it
 const visitor = () => w.device().welcomed("anonymous").keeps({ "rauntruth-motion": "false" }).with({ viewport: VIEW });
 // the study's own popups, in panels the page mounts once the study is read
@@ -138,6 +137,17 @@ for (const study of STUDIES) {
   // a visitor manages no study, so Setup's list holds none: its popup is swept once the page has drawn it
   await idle(page);
   await sweep(page, "Study Setup");
+  await device.close();
+}
+{
+  // who has just signed in, said under the avatar for as long as the question of whose settings to use lies over it
+  const device = w.device().signedInAs(w.user("bo@acme.example")).keeps({ "rauntruth-motion": "false", "rauntruth-theme": "dark" }).opensTabs().with({ viewport: VIEW });
+  const page = await device.opens(undefined, { until: "title" });
+  await idle(page);
+  await page.click("#user-menu > summary");
+  await page.click("#sign-in");
+  await expecting(/409/, async () => { await page.click("#sign-in-dropbox"); await until(page, () => document.querySelector("#whose-dlg").open); });
+  await sweep(page, "signed in");
   await device.close();
 }
 mustHold(covered.size === NAMES.length && NAMES.length >= EVERY, `the sweep opened every popup of the ${NAMES.length} the pages hold`, [...covered]);

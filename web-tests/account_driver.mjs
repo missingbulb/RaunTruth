@@ -450,9 +450,8 @@ try {
   const loads = google.scriptLoads;
   const c = await device(w.device().keepsStudyDirectory().welcomed(null).keeps({ "rauntruth-drive-thumbs": JSON.stringify("off") }));
   check(await local(c.page, "rauntruth-drive-thumbs") === null, "what a device kept of Show thumbnails is forgotten");
-  // req/shell/account/welcome: a device never welcomed meets no popup and no tip with no Google client
-  check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open && !document.querySelector('.tip-bubble[data-tip="sign-in"]')),
-    "with no Google client there is no popup and no tip");
+  // req/shell/account/welcome: a device never welcomed meets no popup with no Google client
+  check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open), "with no Google client there is no popup");
   await c.page.click("#user-menu summary");
   check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");

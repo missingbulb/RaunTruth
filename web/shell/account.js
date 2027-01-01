@@ -13,6 +13,7 @@ import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { signInAgain } from "./sign_in_again.js";
+import { goesAnonymous } from "./welcome.js";
 import { settingsFiles, keyOf } from "./settings_files.js";
 /** @import { GuideDialog } from "./guide.js" */
 /** @import { Identity, Renews, Send, SettingsFile, User } from "./identity/identity.js" */
@@ -38,16 +39,16 @@ const SAVE_AFTER_MS = 400;
 const BEFORE = "rauntruth-dropbox-connection";
 
 // with: the companies a person may sign in with; keys: the browser keys whose settings follow the user; applied(): runs once other
-// settings have replaced those on the page; changed(): runs whenever who is signed in may have changed; guide: the guide to a company's windows
+// settings have replaced those on the page; arrived(email): runs once someone signed in, or switched account; changed(): runs whenever who is signed in may have changed; guide: the guide to a company's windows
 // (guide.js); watched(server, sending): told as each call in the user's name begins, it returns what ends it, with the error it failed
 // with if it did; owed(what): told as a save of the settings is first asked for, it returns what ends it once the file has them or the save is
 // given up; waits(server, what): told as work in the background begins to wait for the user to sign back in, it returns what ends the
 // wait; whose(who, people): asks the person which of the people with settings here they are, null for none; tells(kind, v, server): told
 // each request for the settings file, for the log
 /**
- * @param {{ with: readonly Identity[], keys: string[], menu: HTMLDetailsElement, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, whose: (who: User & { company: string }, people: Person[]) => Promise<string | null>, tells: (kind: StoreKind, v: string, server: string) => void }} deps
+ * @param {{ with: readonly Identity[], keys: string[], menu: HTMLDetailsElement, applied: () => void, arrived?: (email: string) => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (server: string, sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (server: string, what: string) => () => void, whose: (who: User & { company: string }, people: Person[]) => Promise<string | null>, tells: (kind: StoreKind, v: string, server: string) => void }} deps
  */
-export function account({ with: all, keys, menu, applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, whose, tells }) {
+export function account({ with: all, keys, menu, applied, arrived = () => {}, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {}, whose, tells }) {
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   const offered = all.filter((c) => c.offered);
@@ -259,7 +260,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     // the settings kept here for them shown before the page says who is signed in: read again in between, it would take another's for theirs
     if (first) wear();
     keep(); show(); void syncing(); resume(got.token);
-    if (!first) renewed();
+    if (first) arrived(me.user.email); else renewed();
     return got.token;
   }
   // another token had with no window, where the company gives one so: null where it does not, and settling to null where it will not any more
@@ -325,7 +326,7 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
     try { await asked(at, { anew: true }); if (!me || !at.writes(me)) throw new Error("the box was left unticked"); } finally { if (at.guide) guide.done(); }
   };
   const signOut = () => {
-    saving.cancel();
+    saving.cancel(); goesAnonymous();
     me = null; wear(); keep(); show(); menu.open = false;
     resume(null);
   };

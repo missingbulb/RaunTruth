@@ -164,7 +164,7 @@ web-tests/test_page_state_js.py: node-unit
 web-tests/test_page_templates.py: python-unit
 web-tests/test_phone_tips_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_phone_width_page.py: playwright-aaa, 1 devices, 1 page loads
-web-tests/test_popups_page.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_popups_page.py: playwright-other, 2 devices, 3 page loads
 web-tests/test_previews_writer.py: node-unit
 web-tests/test_problem_report_page.py: playwright-other, 8 devices, 8 page loads
 web-tests/test_published_site.py: process
@@ -252,5 +252,5 @@ web-tests/test_viewer3d_page.py: playwright-other, 3 devices, 4 page loads
 web-tests/test_wait_ledger.py: repo-scan
 web-tests/test_watched_page.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_watched_state_js.py: node-unit
-web-tests/test_welcome_page.py: playwright-other, 3 devices, 3 page loads
+web-tests/test_welcome_page.py: playwright-other, 5 devices, 4 page loads
 web-tests/test_world_page.py: playwright-other, 12 devices, 13 page loads

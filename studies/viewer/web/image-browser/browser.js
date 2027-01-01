@@ -44,7 +44,7 @@ export function mount(shell) {
     if (ib.offline()) return ib.kept();
     if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.msg(remote.words.notLink, true); }
     if (text !== ib.lastLink()) ib.keepLink(text);
-    if (!await ib.connected()) return ib.msg(remote.words.hint(false), true);
+    if (!await ib.connected(ref.kind === "file" ? "image" : "folder")) return ib.msg(remote.words.hint(false), true);
     trail = [];
     if (ref.kind === "file") { drawTrail(); return ib.open(ref.id); }
     // a pasted folder's name is not asked of the store: "Folder" stands in

@@ -39,6 +39,8 @@ check(await button() === "Open from Google Drive #remote-logo", "Google Drive le
 await from("dropbox");
 await until(page, () => document.querySelector("#needs-dlg").open);
 check(w.dropbox.calls().length === 0 && !(await look(page, () => $("#remote-dlg").open)), "Dropbox chosen asks to sign in with it first");
+const title = () => page.textContent("#needs-title");
+check(await title() === "Open from Dropbox", "with nothing picked yet, it says what was pressed", await title());
 // their Dropbox holds no settings yet, which Dropbox says as a refusal
 await expecting(/409/, async () => {
   await page.click("#needs-sign-in");
@@ -101,5 +103,18 @@ await shot(page, shots, "onedrive");
 await opensRow("shared.png");
 await page.click("#image-pick");
 check((await recents())[0] === "shared.png #onedrive-logo", "an image of a OneDrive folder opens by the folder's link, and is OneDrive's among those opened lately", await recents());
+
+// signed in with Microsoft, a link of Dropbox's asks for its sign-in by what it leads to
+await page.keyboard.press("Escape");
+await from("drive");
+await until(page, () => document.querySelector("#remote-dlg").open);
+for (const [what, link] of [["folder", BOX], ["image", dropboxIn(worldOf(w.browser)).linkOf(there)]]) {
+  await pastes(link);
+  await until(page, () => document.querySelector("#needs-dlg").open);
+  check(await title() === `This ${what} is in Dropbox`, `a link of Dropbox's to the ${what} asks as one`, await title());
+  await shot(page, shots, `needs-${what}`);
+  await page.click("#needs-aside");
+  await until(page, () => !document.querySelector("#needs-dlg").open);
+}
 
 await w.end();

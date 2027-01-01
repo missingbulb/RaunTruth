@@ -563,8 +563,8 @@ export interface ImageBrowser {
   accept(): string;
   offline(): boolean;
   signedIn(): boolean;
-  /** in a click: the store connected to where it has a connection of its own; false where the person puts it aside */
-  connected(): Promise<boolean>;
+  /** in a click: the store connected to where it has a connection of its own; false where the person puts it aside; sought: what the click is after */
+  connected(sought: "image" | "folder"): Promise<boolean>;
   lastLink(): string;
   keepLink(link: string): void;
 }

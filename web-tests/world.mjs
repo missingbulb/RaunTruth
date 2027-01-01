@@ -759,7 +759,7 @@ export function world(browser, origin) {
       const cached = [], served = [], databases = [], hearing = [], logs = [], testStudyFiles = [], texts = [];
       const answering = [];
       let widerFont = false, traits = null, motions = false, opensTabs = false, clipboard = false, dated = null;
-      let who = null, boxUser = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
+      let who = null, boxUser = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -773,9 +773,8 @@ export function world(browser, origin) {
         // the id of the signed-in user's settings file in their app folder kept from an earlier visit, as a device keeps
         // it once it has looked the file up: the page reads the file with no lookup first
         knowsSettingsFile() { knowsFile = true; return device; },
-        // the opening popup's answer kept ("google", "anonymous"), or null for none yet; remembered: whether its
-        // Remember this choice was ticked
-        welcomed(answer, { remembered = true } = {}) { welcome = answer; remember = remembered; return device; },
+        // the opening popup answered in each of the device's tabs ("anonymous", as by default), or null for not yet
+        welcomed(answer) { welcome = answer; return device; },
         keeps(keys) { Object.assign(kept, keys); return device; },
         // the study list's settings files read on this device before (req/shell/study/directory), each rooted study as the list names it,
         // with what its file said where entries gives it: {id: {title, stage, description}}
@@ -928,8 +927,7 @@ export function world(browser, origin) {
             }
             seed["rauntruth-dropbox-sign-in"] = JSON.stringify({ user: { id, name: boxUser.name, email: boxUser.email, picture: null }, token, until: Date.now() + boxUser.left, scopes, asked: scopes });
           }
-          const answer = welcome === undefined ? (who ? "google" : boxUser ? boxUser.with : "anonymous") : welcome;
-          if (answer) seed["rauntruth-welcome"] = JSON.stringify({ choice: answer, remember });
+          if (welcome !== null) visit["rauntruth-welcome"] = "anonymous";
           // written before any script of the page's runs, so a page that changes it keeps its change: what a tab
           // keeps, once a tab; what the device keeps, which its tabs share, once a device, marked by a cookie as the
           // page reads none

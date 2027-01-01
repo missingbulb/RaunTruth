@@ -6,11 +6,13 @@ import { answersAnyone } from "../storage/store_facts.js";
 import { redrawHTML } from "../base/redrawn.js";
 import { sayFailure } from "./sign_in_failure.js";
 /** @import { Account } from "./account.js" */
+/** @typedef {"image" | "folder" | "open"} Sought what of the store a click is after where no study is, open for nothing picked yet */
 /** @import { Query } from "./page.js" */
 /** @import { StudyStore } from "../storage/study_store.js" */
 
-/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account }} deps */
-export function storeSignIn({ $, remote, signIn }) {
+// studied(): whether the study on show is kept in a store
+/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account, studied: () => boolean }} deps */
+export function storeSignIn({ $, remote, signIn, studied }) {
   const dialog = /** @type {HTMLDialogElement} */ ($("#needs-dlg")), go = $("#needs-sign-in"), failed = $("#needs-failed");
   const user = signIn.of(() => remote.kind), company = () => signIn.opens(remote.kind);
   const lacking = () => !user.signedIn() && !answersAnyone(remote);
@@ -33,14 +35,16 @@ export function storeSignIn({ $, remote, signIn }) {
     const c = company();
     try { await signIn.signIn(c?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) sayFailure(failed, /** @type {Error} */ (e)); }
   };
-  const show = () => {
+  /** @param {Sought} sought */
+  const show = (sought) => {
     const c = company();
     if (!c) return;
     // the one sign-in that helps here, in place of the question on opening the page
     const welcome = /** @type {HTMLDialogElement} */ ($("#welcome-dlg"));
     if (welcome.open) welcome.close();
     sayFailure(failed, "");
-    $("#needs-title").textContent = `This is in ${remote.short}`;
+    const what = studied() ? "study" : sought;
+    $("#needs-title").textContent = what === "open" ? `Open from ${remote.short}` : `This ${what} is in ${remote.short}`;
     redrawHTML($("#needs-sign-in .provider-logo"), c.logo);
     const now = signIn.user();
     $("#needs-sign-in .word").textContent = now ? `Switch Account to ${c.name}` : `Sign in with ${c.name}`;
@@ -50,11 +54,11 @@ export function storeSignIn({ $, remote, signIn }) {
   };
 
   // in a click where it may be: the study's store reachable, its sign-in renewed; settles to whether it is, false where the person puts it aside
-  /** @returns {Promise<boolean>} */
-  const ready = () => {
+  /** @param {Sought} [sought] @returns {Promise<boolean>} */
+  const ready = (sought = "open") => {
     if (!lacking()) { user.renew(); return Promise.resolve(true); }
     if (!navigator.onLine || !remote.ready || !company()) return Promise.resolve(false);
-    return new Promise((ok) => { answer?.(false); answer = ok; show(); });
+    return new Promise((ok) => { answer?.(false); answer = ok; show(sought); });
   };
   let was = signIn.with()?.store;
   return {

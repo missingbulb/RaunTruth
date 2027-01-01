@@ -43,7 +43,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   peek: () => PeekPush,
  *   status: (text: string, err?: boolean) => void,
  *   remote: StudyStore,
- *   storeUser: { ready(): Promise<boolean>, lacking(): boolean },
+ *   storeUser: { ready(sought?: "image"): Promise<boolean>, lacking(): boolean },
  *   restudyHeld: (again: boolean) => Promise<unknown>,
  *   closeTip: (id: string) => void,
  *   truth: TruthReader,
@@ -209,7 +209,7 @@ export function loadBox(shell) {
   function openStoredRecent(r) {
     remote.pick(remote.keeping(r).kind);
     if (!storeUser.lacking() || shell.offlineCopy.offline()) return shell.openRecent(r);
-    storeUser.ready().then((yes) => { if (yes) shell.openRecent(r); });
+    storeUser.ready("image").then((yes) => { if (yes) shell.openRecent(r); });
   }
   $("#load-main").onclick = fromComputer;
   $("#load-remote").onclick = () => fromStore(remote.from()[0].kind);

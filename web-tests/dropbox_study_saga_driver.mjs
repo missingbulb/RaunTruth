@@ -29,14 +29,20 @@ const ada = w.device().signedInAs(ADA).opensTabs();
 const page = await ada.opens("teststudy", { until: "none" });
 await asksForDropbox(page);
 const asked = await dialog(page);
-check(asked.title === "This is in Dropbox" && asked.go === "Switch Account to Dropbox" && asked.aside === "Not now" && asked.instead.includes(ADA), "a study in Dropbox opened signed in with Google asks to switch to Dropbox, in its place", JSON.stringify(asked));
+check(asked.title === "This study is in Dropbox" && asked.go === "Switch Account to Dropbox" && asked.aside === "Not now" && asked.instead.includes(ADA), "a study in Dropbox opened signed in with Google asks to switch to Dropbox, in its place", JSON.stringify(asked));
 mustHold(w.dropbox.calls().length === 0, "Dropbox is asked nothing before that", JSON.stringify(w.dropbox.calls().map((c) => c.route)));
 await shot(page, shots, "needs");
 
 // the study in, once signed in: its stage read from its file in Dropbox
 const comesIn = async () => { await until(page, () => !document.querySelector("#needs-dlg").open && document.querySelector("#status")?.textContent.startsWith("Ready")); await idle(page); };
 // their Dropbox holds no settings yet, which Dropbox says as a refusal
-await expecting(/409/, async () => { await page.click("#needs-sign-in"); await comesIn(); });
+await expecting(/409/, async () => {
+  const before = await look(page, () => performance.timeOrigin);
+  await page.click("#needs-sign-in");
+  await until(page, (before) => performance.timeOrigin !== before && document.querySelector(".tip-bubble[data-tip=signed-in]"), before);
+  check(await look(page, () => document.querySelector(".tip-bubble[data-tip=signed-in]").textContent) === `Signed in as ${ADA}`, "the study comes in afresh, and the page says who signed in");
+  await comesIn();
+});
 const inside = await look(page, () => ({ stage: document.documentElement.dataset.stage, button: $("#load-remote").getAttribute("aria-label") }));
 check(inside.stage === "Analyze", "signed in, the study comes in as its file in Dropbox says", JSON.stringify(inside));
 check(/Dropbox/.test(inside.button) && !/Google/.test(inside.button), "the image button names Dropbox", inside.button);
@@ -115,7 +121,7 @@ check(await look(page, () => $("#who-where").textContent) === ADA && (await page
 await page.click("#sign-out");
 await asksForDropbox(page);
 const out = await dialog(page);
-check(out.title === "This is in Dropbox" && out.go === "Sign in with Dropbox" && !out.instead, "signed out, the study asks again, in place of nobody", JSON.stringify(out));
+check(out.title === "This study is in Dropbox" && out.go === "Sign in with Dropbox" && !out.instead, "signed out, the study asks again, in place of nobody", JSON.stringify(out));
 await page.click("#needs-aside");
 await until(page, () => !document.querySelector("#needs-dlg").open);
 await idle(page);
