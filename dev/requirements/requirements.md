@@ -4470,9 +4470,8 @@ nobody has decided: what the page does there is not a requirement yet.
   holds them whoever opens which study; each study's section listed its own before. A package two roots of one code
   run is shared, as is one a single study here uses while the code of another root is not known here, so that clearing
   one root deletes nothing of another; one only studies with no section use is shared too. The study sections sit
-  under a
-  **Studies** heading; then, under a **Shared** heading, the **Shared** section (set by the owner on 2026-11-07): the site itself, Python itself, the packages two studies or more use,
-  and, as one record, code no study uses now. Each entry can be deleted; each
+  under a **Studies** heading; then, under a **Shared** heading, the **Shared** section (set by the owner on
+  2026-11-07): the site itself, Python itself, the packages two studies or more use, and, as one record, code no study uses now. Each entry can be deleted; each
   section's **Clear cache** (set by the owner on 2026-11-07, in the place of a Delete all) deletes all it can, and a study's is the study's
   whole purge, leaving what other studies use. Settings are not listed here: they are kept, shown
   and cleared in Settings (`req/shell/account/settings`); the total says what they take, and counts too what is stored
