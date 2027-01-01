@@ -98,7 +98,7 @@ export function panel({ $, calls, failed }) {
 
   // a file of the study's published page part, null where the study has none; a failure of the site's own throws
   /** @type {(rel: string) => Promise<unknown>} */
-  const fetched = (rel) => work.during(calls.during("site", "the study's algorithm", () => fetch(`../studies/${/** @type {SetupStudy} */ (manifest).id}/${rel}`)).then((r) => {
+  const fetched = (rel) => work.during(calls.during("site", "the study's algorithm", () => fetch(`../studies/${/** @type {SetupStudy} */ (manifest).code}/${rel}`)).then((r) => {
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
     return r.json();

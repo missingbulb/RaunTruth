@@ -131,7 +131,7 @@ export function panel(lent) {
     mount(m) {
       manifest = m;
       paintLooks(preview, looksOf(m.looks, m.looksSet));
-      if (ringed.id !== m.id) readPicture(m.id, !!m.groundTruth?.actions);
+      if (ringed.id !== m.code) readPicture(m.code, !!m.groundTruth?.actions);
       draw();
     },
     open() {},
