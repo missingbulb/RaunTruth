@@ -1,21 +1,22 @@
 // What every storage system answers the page (req/shell/drive/systems): the page and the storage layer know a system by this
 // alone, and a system that leaves a member out, or a question of its facts unanswered, does not pass the type check.
-import type { Ok, Missing, Denied, Unknown, Refusal, Pending } from "./outcomes.js";
+import type { Ok, Missing, Denied, Unknown, Changed, Refusal, Pending } from "./outcomes.js";
 import type { StoreKind } from "../base/log_codes.js";
 import type { Markup } from "../base/dom.js";
 import type { IndexImage } from "./study_root.js";
 import type { storeWait } from "./store_wait.js";
 
-/** The sign-in the store reads as (account.js) */
-export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(): void };
-/** The sign-in a writer writes as (account.js); refused(): told the store refused its token */
-export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): boolean; writes(): boolean; token(): string | null; refused?(): void; permit?(ids: string[]): Promise<string[]> };
+/** The sign-in the store reads as (account.js), nobody where theirs opens no file of it; whose(): which person of which company it is */
+export type StoreSignIn = { signedIn(): boolean; forRead(): Promise<string | null>; refused(token?: string): void; whose?(): string | null };
+/** The sign-in a writer writes as (account.js); refused(): told the store refused a token of its, or the one it holds where none is named */
+export type StoreAccount = { forRead(): Promise<string | null>; signedIn(): boolean; writes(): boolean; token(): string | null; refused?(token?: string): void; permit?(ids: string[]): Promise<string[]> };
 /** What a read of the store can meet (req/shell/drive/outcomes) */
 export type ReadOutcome<T> = Ok<T> | Missing | Denied | Unknown;
 /** What a question the store answers for anyone can meet: its answer, or none now */
 export type AskOutcome<T> = Ok<T> | Unknown;
 /** How far a file had come when the store answered of it: version, a number that grows with every change of the file, and head, the id of
- * the revision holding its contents; each null where the store gave none */
+ * the revision holding its contents; each null where the store gave none, and version where it has none to give, refusing a write made from an
+ * older revision than it holds */
 export type Seen = { version?: number | null; head?: string | null };
 /** What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js) */
 export type WriteOutcome<T> = Ok<T> | Missing | Denied | Unknown;
@@ -26,10 +27,14 @@ export type StoreFile = { name: string; bytes: ArrayBuffer; folder?: undefined }
 export type StoreFolderLink = { folder: true; id: string; name: string };
 export type OnStart = (name: string) => void;
 export type OnChunk = (buffer: ArrayBuffer, got: number, total: number | null) => void;
+/** preview: what picture() is asked with for the small picture the store has of a file, null where it has none */
 export type ListedFile = { id: string; name: string; folder: boolean; size: number | null; created: Date | null; preview: string | null; sha: string | null };
-export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
-export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; by: string | null } & Seen;
-export type Written = { id: string; sha: string | null; name?: string; parents?: string[] } & Seen;
+/** check: what a store that gives no SHA-256 says of the contents instead (contents_check.js); sha is then what the page itself has worked
+ * out of them on this device, null where it has not read them */
+export type StoreItem = { id: string; name: string; folder: boolean; size: number | null; sha: string | null; check?: string | null; modified: string | null; properties: Record<string, string>; preview: string | null } & Seen;
+export type NamedEntry = { id: string; name: string; folder: boolean; modified: string | null; sha: string | null; check?: string | null; by: string | null } & Seen;
+/** over: the store took the write as one made from the revision it was handed, no other save between */
+export type Written = { id: string; sha: string | null; check?: string | null; name?: string; parents?: string[]; over?: boolean } & Seen;
 export type Access = "write" | "view" | "unpermitted" | null;
 export type StoreSource = { kind: string; id: string; name?: string; folder?: string | null };
 export type StoreStudy = { opens: boolean; root: string | null; thumbs: string | null };
@@ -53,7 +58,7 @@ export type Fact<T> = { is: T; from: string; on: string } | { unknown: string; a
 export type StoreLimit = { counts: ("site" | "account" | "link-owner" | "folder")[]; told: "status" | "silent"; wait: number | "told" | "growing"; holds: ("list" | "read" | "write")[] };
 /** The questions every system answers of itself: each was learned the hard way of one system, and none may be taken for granted of another */
 export type StoreFacts = {
-  /** what it does for someone who is not connected to it */
+  /** what it does for someone not signed in with it */
   anonymous: Fact<{ list: boolean; read: boolean; pictures: boolean; write: boolean }>;
   listing: Fact<StoreLimit>;
   downloads: Fact<StoreLimit>;
@@ -73,11 +78,11 @@ export type StoreFacts = {
   refusesStaleWrites: Fact<boolean>;
 };
 
-/** What a store needs of the sign-in: the permissions asked for, the steps of its guide that explain them, why renewing it opens a
+/** What a store needs of the sign-in: the permissions asked for, the screens of its guide that ask for them and what they are for, why renewing it opens a
  * window, and the store's own window giving the site a permission over single files */
 export type StoreAccess = {
   read: string; write: string; why: string[]; kept: string;
-  steps: { text: Markup; shot?: string; from?: string }[];
+  steps: { shot: string; alt: string; clicks: readonly [number, number][] }[]; asks: string;
   pickGuide: { title: string; go: string; wait: string; steps: { text: Markup }[] };
   pick(o: { ids: string[]; token: string; key: string; client: string }): Promise<string[]>;
 };
@@ -85,8 +90,10 @@ export type StoreWords = {
   hint(signed: boolean): string; placeholder: string; folderLink: string; notLink: string; unready: string; noKey: string;
   throttling: string; throttled: string; signedOut: string; notPicked: string;
 };
-/** Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
+/** apart: whether an item is shared by a link of its own, and not only by its study's; narrows: whether the page may make a link that
+ * edits view-only. Where a person changes an item's sharing in the store themselves, and the words and pictures ([address, what it shows]) of doing it there */
 export type StoreSharing = {
+  apart(id: string): boolean; narrows: boolean;
   link(kind: "file" | "folder", id: string): string; check: string; open: string; refused: string;
   general: { link: { name: string; view: string; edit: string; viewer: string; editor: string }; named: { name: string; says: string } };
   pictures: Record<"link" | "named" | "editor", string[]>;
@@ -96,10 +103,12 @@ export interface StoreWriter {
   together(ids: (string | null)[]): void;
   access(id: string): Pending<ReadOutcome<Access>>;
   accessOf(ids: readonly string[], known?: ReadonlyMap<string, boolean>): Pending<ReadOutcome<Access[]>>;
-  create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>;
+  /** changed: the store holds no two of one name in a folder, and another was put there meanwhile */
+  create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written> | Changed>;
   folder(parent: string, name: string): Pending<ReadOutcome<string>>;
   ours(id: string): Pending<ReadOutcome<boolean>>;
-  replace(id: string, blob: Blob, options?: { keepForever?: boolean }): Pending<ReadOutcome<Written>>;
+  /** over: the revision the new contents were made from, which a store able to refuses the write for where the file has moved on (changed) */
+  replace(id: string, blob: Blob, options?: { keepForever?: boolean; over?: string }): Pending<ReadOutcome<Written> | Changed>;
   share(id: string): Pending<ReadOutcome<void>>;
   unshare(id: string, grant: string): Pending<ReadOutcome<void>>;
   trash(id: string): Pending<ReadOutcome<void>>;
@@ -118,9 +127,11 @@ export interface StoreSystem {
   /** the system's own errors as the page's outcomes */
   classify(e: unknown): Exclude<Refusal, { kind: "changed" }>;
 
+  /** what the system keeps in this browser beside its wait, each key in the person's words */
+  keeps?: Readonly<Record<string, string>>;
   use(signIn: StoreSignIn | null): void;
   signedIn(): boolean;
-  /** whether it answers someone not connected to it */
+  /** whether the site has what the store needs of it to be asked at all */
   ready: boolean;
   watched(watch: StoreWatch): void;
   tells(fn: (kind: StoreKind, v: string | string[]) => void): void;
@@ -132,26 +143,37 @@ export interface StoreSystem {
   indexed(images?: readonly Pick<IndexImage, "id" | "name" | "folder" | "ets">[] | null): void;
   source(id: string, more?: { name?: string; folder?: string | null }): StoreSource;
   owns(src: { kind?: string } | null | undefined): boolean;
-  cite(src: { id: string }): { drive_id: string };
-  locate(src: { id: string }): { source: string; drive_id: string; url: string };
+  /** what a document records of where an image is: the id, in a field of the system's own, and with locate the system and an address */
+  cite(src: { id: string }): Record<string, string>;
+  locate(src: { id: string }): { source: string; url?: string } & Record<string, string>;
 
   file(id: string, name?: string, onStart?: OnStart | null, onChunk?: OnChunk): Pending<ReadOutcome<StoreFile | StoreFolderLink>>;
   guessed(id: string, name: string): Pending<ReadOutcome<StoreFile>>;
   head(id: string, n: number, signal?: AbortSignal): Pending<ReadOutcome<ArrayBuffer>>;
+  /** what the store says of the contents (contents_check.js) */
   checksum(id: string): Pending<ReadOutcome<string | null>>;
   /** the ids of the revisions kept of a file, oldest first, and what it held at one (req/shell/drive/save-check) */
   revisions(id: string): Pending<ReadOutcome<string[]>>;
   revision(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>>;
-  list(id: string, accept: string): Pending<ReadOutcome<ListedFile[]>>;
-  all(id: string, options?: { pictures?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
-  named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>;
+  /** fresh, on these three and on name: asked of the store itself; without it a system that answers them all by one listing of the folder may
+   * answer from the one it has just made */
+  list(id: string, accept: string, options?: { fresh?: boolean }): Pending<ReadOutcome<ListedFile[]>>;
+  all(id: string, options?: { pictures?: boolean; fresh?: boolean }): Pending<ReadOutcome<StoreItem[]>>;
+  named(folder: string, names: readonly string[], options?: { fresh?: boolean }): Pending<ReadOutcome<NamedEntry[]>>;
   namedIn(asks: readonly NamedAsk[], ids?: readonly string[]): Pending<ReadOutcome<NamedIn>>;
+  /** the address of the small picture of a file whose listing gave this preview, which the page may show for as long as it is open; null where the store gives none now, which
+   * only leaves the image without one */
+  picture(preview: string): Promise<string | null>;
+  /** whether picture() asks the store, one call a picture, rather than knowing its address from the listing */
+  picturesCall: boolean;
   readable(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
-  name(id: string): Pending<ReadOutcome<string>>;
+  name(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<string>>;
   names(ids: readonly string[]): Pending<ReadOutcome<(string | null)[]>>;
   parent(id: string): Pending<ReadOutcome<string | null>>;
-  permissions(id: string): Pending<ReadOutcome<Sharing>>;
-  publicly(id: string): Pending<ReadOutcome<boolean | null>>;
+  /** the id a folder's listing gives the file a pasted link names, null where the store cannot say */
+  listedAs(id: string): Promise<string | null>;
+  permissions(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<Sharing>>;
+  publicly(id: string, options?: { fresh?: boolean }): Pending<ReadOutcome<boolean | null>>;
   canWrite(ids: readonly string[]): Pending<ReadOutcome<(boolean | null)[]>>;
   writer(account: StoreAccount): StoreWriter;
 }

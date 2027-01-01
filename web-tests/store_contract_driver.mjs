@@ -14,20 +14,36 @@
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
+import { dropboxUnderNode } from "./fakes/dropbox_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import { MATRIX, met } from "./instruments/store_cells.mjs";
 import { override } from "../web/formats/save_policy.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OWNER = "owner@acme.example", OTHER = "other@acme.example";
+const OWNER = "owner@acme.example", OTHER = "other@acme.example", HOLDER = "holder@acme.example";
 // how long an operation may take to answer, in ms: one that has not by then never ends
 const ANSWERS_WITHIN = 2000;
 
-// each storage system's fake, which takes Node's fetch
-const FAKES = { drive: () => driveUnderNode({ apiKey: "stand-in-key" }) };
+// the browser's storage, where the store keeps the wait a throttled request begins; and the window's events
+const kept = new Map(), events = new EventTarget();
+globalThis.localStorage = /** @type {Storage} */ (/** @type {unknown} */ ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }));
+globalThis.addEventListener = (...a) => events.addEventListener(...a);
+globalThis.removeEventListener = (...a) => events.removeEventListener(...a);
+
+// each storage system's fake, which takes Node's fetch: the files (drive), what a test's sign-in of it is (signIn), the id the page holds a
+// folder by (idOf)
+const FAKES = {
+  drive: () => ({ ...driveUnderNode({ apiKey: "stand-in-key" }), idOf: (f) => f.id }),
+  dropbox() {
+    const drive = dropboxUnderNode();
+    drive.account = { email: HOLDER, name: "Holder" }; drive.retryAfter = 300;
+    return { drive, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).replace("&dl=0", "")),
+      signIn: { revokeAll: () => drive.revokeAll(), signedIn: ({ email }) => ({ token: drive.issue({ email }).access_token }) } };
+  },
+};
 const [kind] = process.argv.slice(2);
 if (!FAKES[kind]) throw new Error(`no fake to play the storage system "${kind}" on: ${Object.keys(FAKES)} have one`);
-const { drive, signIn } = FAKES[kind]();
+const { drive, signIn, idOf } = FAKES[kind]();
 const { systems } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
 const store = systems.store(systems.all.find((s) => s.kind === kind));
 const on = foldersOn(drive);
@@ -61,7 +77,7 @@ function drawn() {
   const folder = on.folder(`Contract ${++worlds}`, { bySite: true }).public().writableBy(OWNER);
   const doc = folder.holds({ name: "doc.json", mimeType: "application/json", bytes: Buffer.from('{"a":1}') }, { bySite: true });
   const image = folder.holds({ name: "scan.png", bytes: PNG }, { bySite: true });
-  return { folder, doc, image };
+  return { folder: { ...folder, id: idOf(folder.record) }, doc, image, rev: doc.rev ?? "1" };
 }
 const blob = () => new Blob(['{"a":2}'], { type: "application/json" });
 
@@ -73,7 +89,7 @@ const OPERATIONS = {
   head: { of: (w) => w.image, ask: (w) => store.head(w.image.id, 8) },
   checksum: { of: (w) => w.doc, ask: (w) => store.checksum(w.doc.id) },
   revisions: { of: (w) => w.doc, ask: (w) => store.revisions(w.doc.id) },
-  revision: { of: (w) => w.doc, ask: (w) => store.revision(w.doc.id, "1") },
+  revision: { of: (w) => w.doc, ask: (w) => store.revision(w.doc.id, w.rev) },
   name: { of: (w) => w.doc, ask: (w) => store.name(w.doc.id) },
   parent: { of: (w) => w.doc, ask: (w) => store.parent(w.doc.id) },
   names: { of: (w) => w.doc, ask: (w) => store.names([w.doc.id]) },
@@ -112,9 +128,6 @@ const CHANGES = {
   offline: () => { offline = true; Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); },
   throttled: () => { drive.outage = "throttled"; },
 };
-// the browser's storage, where the store keeps the wait a throttled download begins
-const kept = new Map();
-globalThis.localStorage = /** @type {Storage} */ (/** @type {unknown} */ ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }));
 const restored = () => {
   kept.clear();
   offline = false; drive.outage = null;
@@ -123,14 +136,19 @@ const restored = () => {
 };
 
 async function played(op, change) {
-  const operation = MATRIX.operations[op], held = operation.holds[0], expected = met(held, change, operation);
-  const row = { op, change, held, expected };
+  const operation = MATRIX.operations[op], held = operation.holds[0];
+  // what this system answers otherwise than Table 1 says of Drive
+  const system = MATRIX.systems[kind], other = system?.answers.find((a) => a.change === change && a.operations.includes(op));
+  const expected = other?.now ?? met(held, change, operation), row = { op, change, held, expected };
   if (expected === "n/a") return { ...row, as: "cannot happen" };
   if (expected === "silent") { const cell = MATRIX.cells[held][change]; return { ...row, as: `silent ${(cell.silent ?? cell[operation.door]?.silent)}` }; }
   const how = OPERATIONS[op];
   if (!how || !CHANGES[change]) return { ...row, got: `the driver does not know how to ${how ? "make this change" : "ask this operation"}`, as: "not met" };
   restored();
-  const world = drawn(), from = drive.calls.length;
+  const world = drawn();
+  // only its owner changes whom a Dropbox link lets in
+  if (kind === "dropbox" && ["share", "unshare"].includes(op)) world.folder.record.owner = OWNER;
+  const from = drive.calls.length;
   CHANGES[change](how.of(world), world, operation.door);
   let o;
   try {

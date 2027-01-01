@@ -10,6 +10,7 @@
 import { testWorld, mustHold, expecting, frames, look, act, until, orMissed } from "./world.mjs";
 
 const w = await testWorld({ serves: { "/web/version_history.json": "[]" } });
+w.site.withGoogle();
 
 const page = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
 await page.waitForFunction(() => $("#sb-version").textContent);
@@ -116,11 +117,11 @@ await settle();
 // the start the owner chose for each dialog shown with nothing filled in; a list still empty starts on the cancel
 const CHOSEN = {
   "/web/index.html": { "settings-dlg": "#settings-save", "history-dlg": "button[value=close]", "flicker-dlg": "button[value=close]",
-    "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-sign-in",
+    "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-google", "sign-in-dlg": "#sign-in-google",
     "sign-in-again-dlg": "#sign-in-again", "gt-dlg": "#gt-send", "log-dlg": "#log-close", "remote-dlg": "button[value=close]",
     "batch-run-dlg": "#batch-run-close", "request-dlg": "#request-name", "usage-dlg": "[role=tab][data-tab=storage]" },
   "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "guide-dlg": "#guide-go",
-    "welcome-dlg": "#welcome-sign-in" },
+    "welcome-dlg": "#welcome-google", "sign-in-dlg": "#sign-in-google" },
 };
 const shown = (p, id) => look(p, (id) => { const d = document.getElementById(id), a = document.activeElement;
   const s = d.dataset.starts && d.querySelector(d.dataset.starts), c = d.dataset.cancel && d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
@@ -148,6 +149,34 @@ for (const at of Object.keys(CHOSEN)) {
       `${at} #${id}: Escape ${named.cancel === "none" ? "leaves it open" : `runs its cancel, ${named.cancel}`}`, after);
     await act(p, (id) => { const d = document.getElementById(id); if (d.open) d.close(); }, id);
   }
+  await p.close();
+}
+// a dialog opened over another starts where its own markup says, with no help box over it
+{
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
+  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
+  await act(p, () => $("#welcome-dlg").showModal());
+  await frames(p);
+  await act(p, () => { $("#guide-steps").innerHTML = '<li><button type="button" class="help" data-help="A step explained">?</button></li>'; $("#guide-dlg").showModal(); });
+  await frames(p);
+  const at = await look(p, () => ({ id: document.activeElement.id, tip: !$("#tip").hidden }));
+  await mustHold(at.id === "guide-go" && !at.tip, "a dialog opened over another starts on its own primary action, no tip shown", at);
+  await p.close();
+}
+// a dialog closed when the button that opened it has turned itself off: the nearest control to that button has the keyboard
+{
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
+  await p.waitForFunction(() => $("#sb-version").textContent);
+  await p.focus("#sb-version");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => $("#history-dlg").open);
+  await act(p, () => { $("#sb-version").disabled = true; });
+  await p.focus("#history-dlg button[value=close]");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => !$("#history-dlg").open);
+  await frames(p);
+  const at = await look(p, () => ({ in: !!document.activeElement.closest("#statusbar"), id: document.activeElement.id }));
+  await mustHold(at.in, "a dialog closed with its opener turned off: the keyboard goes to the opener's nearest neighbour", at);
   await p.close();
 }
 // a list that fills after its dialog opened: the keyboard waits on the cancel, then goes to the list's first item

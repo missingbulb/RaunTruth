@@ -1,7 +1,8 @@
 // req/shell/dialogs/focus-returns: when a modal dialog or a menu closes, the keyboard goes back to the control that
 // opened it; where that control is gone or hidden by then, to the one that leads back to it.
 // req/shell/dialogs/focus-kept: when the control holding the keyboard is redrawn, hidden or disabled, the keyboard goes
-// to the one in its place, else the nearest one still there, never the page's body.
+// to the one in its place, else the nearest one still there, never the page's body; a page reloaded by a control of its
+// own starts with the keyboard where that control named.
 import { after } from "./pacing.js";
 import { work } from "./pending.js";
 import { focusQuietly } from "./help.js";
@@ -36,9 +37,17 @@ function remembered(el) {
     at: [...root.querySelectorAll(localName)].filter(same).indexOf(el) };
 }
 
+// the modal dialogs open, in the order they opened, and the one over the rest; asked as each opens, which keeps the order
+/** @type {Element[]} */
+let modals = [];
+function topModal() {
+  const open = [...document.querySelectorAll("dialog:modal")];
+  modals = [...modals.filter((d) => open.includes(d)), ...open.filter((d) => !modals.includes(d))];
+  return modals.at(-1);
+}
 // an element outside an open modal dialog takes no focus, though nothing marks it inert
 /** @param {Element} el */
-const blocked = (el) => { const modal = document.querySelector("dialog:modal"); return !!modal && !modal.contains(el); };
+const blocked = (el) => { const modal = topModal(); return !!modal && !modal.contains(el); };
 // there to take the keyboard but for being disabled
 // (a dialog closing with a motion is still drawn, but takes no focus once it is no longer open)
 /** @param {Disableable | null | undefined} el */
@@ -82,6 +91,17 @@ function nearby(el) {
   return null;
 }
 
+// where the keyboard starts in this tab's next page, said by a control about to reload it: a selector, read once
+const NEXT = "rauntruth-keyboard-next";
+/** @param {string} selector */
+export function keyboardAfterReload(selector) { try { sessionStorage.setItem(NEXT, selector); } catch { /* no storage: the page starts on its body */ } }
+function startHere() {
+  let selector = null;
+  try { selector = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); } catch { /* no storage */ }
+  const el = /** @type {HTMLElement | null} */ (selector && document.querySelector(selector));
+  if (el && usable(el)) focusQuietly(el);
+}
+
 export function focusReturn() {
   let pressed = /** @type {Remembered | null} */ (null), at = 0, kept = /** @type {Remembered | null} */ (null);
   /** @type {Remembered[]} */
@@ -106,7 +126,7 @@ export function focusReturn() {
     if (!kept.moved && usable(kept.ref.deref())) { kept = null; return; }
     const el = kept.ref.deref(), dialog = kept.dialog?.deref(), from = dialog && !dialog.open && openers.get(dialog);
     const back = target(kept), opener = from ? target(from) : null;
-    const to = (takes(back) ? back : null) || (takes(opener) ? opener : null) || nearby(kept);
+    const to = (takes(back) ? back : null) || (takes(opener) ? opener : null) || (from ? nearby(from) : null) || nearby(kept);
     if (!to) return;
     const was = kept;
     focusQuietly(to);
@@ -139,6 +159,7 @@ export function focusReturn() {
     if (focused.length > FOCUS_KEPT) focused.shift();
   };
   document.addEventListener("focusin", (e) => took(/** @type {HTMLElement} */ (e.target)));
+  startHere();
   // the keyboard given before this starts (a dialog's autofocus as the page opens) is kept as one given after
   if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) took(document.activeElement);
 
@@ -146,6 +167,7 @@ export function focusReturn() {
     for (const c of changes) {
       const d = /** @type {HTMLDialogElement} */ (c.target);
       if (d.localName !== "dialog" || c.oldValue !== null || !d.open || !d.matches(":modal")) continue;
+      topModal();
       const from = pressed && !d.contains(pressed.ref.deref() ?? null) && performance.now() - at <= SINCE_CLICK_MS ? pressed : focused.findLast((f) => f.ref.deref() && !d.contains(/** @type {Control} */ (f.ref.deref())));
       if (from) openers.set(d, from);
       pressed = null;

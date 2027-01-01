@@ -91,8 +91,8 @@ OWNER = [
     ('Google throttles', event('driveThrottles', 0)), ('the account menu', click('#user-menu > summary')), ('signed out, throttled', click('#sign-out')),
     ('Google throttles no more', event('driveThrottles', 1)),
     ('to the viewer', event('visit', to='/web/viewer')), ('without an account', click('#welcome-anonymous')),
-    ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > button:nth-of-type(2)', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
-    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
+    ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > [data-from="local"]', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
+    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ('with Google', click('#sign-in-google')), ("Google's window", click('#guide-go')),
     ('to Study Setup', event('visit', to='/web/setup?study=teststudy')),
     ('People & sharing', click('#setup-rail a:has-text("People & sharing")')),
     ('fix the sharing', click('#sharing-corrections > li:nth-of-type(1) > div:nth-of-type(1) > button', text='Fix: Make it shared with named people only')),
@@ -108,7 +108,7 @@ OWNER_PLANTS = ['style:.offline { min-width: 4000px } html, body { overflow: vis
 # from the study's page, on a private study
 MEMBER = [
     ('Resources', click('#sb-res-icon')), ('install', click('#offline-install')), ('install again', click('#offline-install')),
-    ('keep a study offline', click('#storage-list > details:has-text("Bookshelf") > summary > button')), ('that box closes', ESCAPE),
+    ('keep a study offline', click('#storage-list > details:has-text("Bookshelf") > summary .make-offline')), ('that box closes', ESCAPE),
     ('Memory', MEMORY), ('Memory again', MEMORY), ('Resources closes', ESCAPE),
     ('the versions', click('#sb-version')), ('a tip', click('#history-list button', text='Tip')), ('the next tip', click('#tip-dlg-next')), ('the tip closes', ESCAPE), ('the versions close', ESCAPE),
     ('the images', click('#load-remote')), ('one is picked', click('#remote-list > button:nth-of-type(1)')), ('it is opened', click('#remote-open')),
@@ -120,8 +120,8 @@ MEMBER = [
     ('the token ends', event('expireToken')), ('the images, signed back in', click('#load-remote')),
     ('another is picked', click('#remote-list > button:last-of-type')), ('that is opened', click('#remote-open')),
     ('the account menu', click('#user-menu > summary')), ('signed out', click('#sign-out')), ('Start New signed out', click('#annotate-scratch')), ('Edit History', click('#history-btn')),
-    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ("Google's window", click('#guide-go')),
-    ('Resources again', click('#sb-res-icon')), ('offline again', event('offline')), ('keep this study', click('#storage-list > details:has-text("TestStudy") > summary > button')),
+    ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ('with Google', click('#sign-in-google')), ("Google's window", click('#guide-go')),
+    ('Resources again', click('#sb-res-icon')), ('offline again', event('offline')), ('keep this study', click('#storage-list > details:has-text("TestStudy") > summary .make-offline')),
     ('access taken away', event('accessRemoved')), ('online again', event('online')), ('the page anew', event('reload')), ('the images, refused', click('#load-remote')),
 ]
 
@@ -214,6 +214,8 @@ def member_walks(told, tmp):
     for name in ('a click on it', 'a drag on it'):
         s = at[name]
         told.check('#base' in s['offered'] and s['vars']['image'] == 'original' and not s['vars'].get('shows3d'), f'{name}: a 2D image under its marks is offered', (s['offered'], s['vars']))
+    listed = [c for c in at['the images']['change']['controls']['added'] if re.match(r'#remote-list .*button', c)]
+    told.check(len(listed) == 7, "every image of a kind the study takes is listed, in folders within folders too, and none of another", listed)
     told.check('details' in at['its details']['action']['key'] or at['its details']['vars']['image'] == 'original', 'the details are of an open image', at['its details']['vars'])
     told.check(browser_said('study.json', at['Start New offline']), 'the study is read again offline', heard(at['Start New offline']))
     told.check(at['another study offline']['vars']['online'] is False, 'another study is asked for offline', at['another study offline']['vars'])
@@ -315,7 +317,7 @@ def user_session(told, tmp):
 
 def user_story(told, s):
     told.check('Switch between dark and light' in s.first and not re.search(r'#[\w-]+|\bid=|nth-of-type', s.first.split('You can use')[1]), "a control is told by its words, never the page's name for it", s.first)
-    told.check(re.search(r'words with help "\d+ images"', s.first) and 'Saving over someone else' not in s.first, 'a second manager finds the study as the first left it', s.first)
+    told.check(re.search(r'link "Images & Models \d+"', s.first) and 'Saving over someone else' not in s.first, 'a second manager finds the study as the first left it', s.first)
     for command in (['drive', 'list'], ['visit', '/web/'], ['kept'], ['traffic']):
         code, said = s.do(*command)
         told.check(code == 2 and 'no such command' in said, f'a user has no {command[0]}', said)
@@ -351,7 +353,7 @@ def user_story(told, s):
     s.step('key', 'Escape')
 
     # the study's page, in the tab Study Setup opens for one image
-    row = re.search(r'(\d+)\. .*Open on the study page"\n\s+\d+\. checkbox "Select mouse01_slice03\.png"', s.said).group(1)
+    row = re.search(r'checkbox "Select mouse01_slice03\.png".*\n\s+(\d+)\. .*Open on the study page"', s.said).group(1)
     told.check('`tab ' in s.step('act', row), 'a new tab is offered to go on in')
     s.step('tab')
     styles = s.do('styles')[1].split('\n')
@@ -367,6 +369,7 @@ def user_story(told, s):
     s.press('named "Resources"')
     said = s.press('Make Available Offline"  [in: TestStudy]')
     told.check('A dialog is open, "Prepare for Offline"' in said and re.search(r'^\s+\d+\. .*\[in: Prepare for Offline\]', said, re.M), 'a dialog over another is the one in use', said)
+    told.check(re.search(r'checkbox "Python .*On this device"', said), "the study's Python is kept, as the site's service worker keeps it", said)
     s.step('key', 'Escape'); s.step('key', 'Escape')
     told.check(s.number('named "Report a problem') == report, 'a control keeps its number, whatever opened and closed', s.said)
     s.press('button "Image"')
@@ -403,6 +406,25 @@ def user_story(told, s):
     told.check(code == 0, 'then the session ends', said)
 
 
+def slipping_session(told, tmp):
+    """Someone who presses one button over and over, until their hand lands on what is beside it."""
+    s = Session(tmp / 'by-hand', '--world', 'visitor', '--persona', 'user', '--goal', 'Turn the page dark.', '--steps', '8', '--slips', '1')
+    try:
+        for _ in range(8):
+            theme = s.number('Switch between dark and light') if 'Switch between dark and light' in s.said else None
+            if theme is None:
+                break
+            said = s.step('act', theme)
+            told.check(said.startswith('What you meant to do: pressed') and 'Switch between' in said.split('\n')[0] and 'slip' not in said.split('---')[0], 'each press is said back as it was meant', said.split('\n')[0])
+    finally:
+        code, said = s.do('end', 'it is dark', done='yes')
+    steps = s.log()['steps']
+    slips = [t for t in steps if t.get('meant')]
+    told.check(code == 0 and slips and len(slips) < len(steps), 'some presses slip, and not all', [t['did'] for t in steps])
+    told.check(all(t['did'] != t['meant'] and f"you {t['did']}, meaning to have {t['meant']}" in said for t in slips), 'they are told where as they end', said)
+    told.check('**a slip**' in (s.out / 'session.md').read_text(encoding='utf-8'), 'and the session says it to whoever judges')
+
+
 def user_log(told, s):
     log = s.log()
     steps = log['steps']
@@ -411,6 +433,9 @@ def user_log(told, s):
     told.check(log['beyondTheScreen'] == [{'step': 2, 'word': 'history-dlg'}], 'a word only the code has is told', log['beyondTheScreen'])
     told.check(log['done'] == {'said': 'yes', 'words': 'the tile says done'} and 'the tile says done' in (s.out / 'session.md').read_text(encoding='utf-8'), 'what they say they got done is kept', log.get('done'))
     told.check(any('theme' in line for line in log['left']['browser']), 'what the browser was left with is told', log['left']['browser'])
+    # the theme is kept in the person's own settings file too, which Drive lists in no folder
+    told.check(any(f['name'] == 'rauntruth-settings.json' for f in log['left']['drive']), 'what the site keeps on their Drive for them is told', log['left']['drive'])
+    told.check(not [f for t in steps for f in t['qa'] if f['class'] == 'bug'], "the walk under a user's session finds no bug", [f for t in steps for f in t['qa'] if f['class'] == 'bug'])
     by = {(a['kind'], *(str(a.get(k)) for k in ('press', 'hold', 'holding'))): a for a in (step['action'] for step in steps)}
     told.check(('key', 't', '300', 'None') in by and ('drag', 'None', 'None', 'Shift') in by, 'a hold is in the step a replay takes', list(by))
     edge = next(step for step in steps if step['action']['kind'] == 'edge')
@@ -509,11 +534,11 @@ def test_the_explorers_saga(tmp_path):
     # long: five walks of the page, three at a time, are the case itself; every other test that needed a walk is a step of these
     told = Told()
     prepared = tmp_path / 'prepared'
-    lanes = [[(user_session, tmp_path)], [(owner_walks, tmp_path)],
+    lanes = [[(user_session, tmp_path)], [(owner_walks, tmp_path), (slipping_session, tmp_path)],
              [(member_walks, tmp_path), (security_session, tmp_path), (stranger_walks, tmp_path, prepared)]]
 
     # a session's pictures come from Chromium's DevTools
-    left_out = () if CHROMIUM else (user_session, security_session)
+    left_out = () if CHROMIUM else (user_session, slipping_session, security_session)
 
     def run(lane):
         for tell, *args in (one for one in lane if one[0] not in left_out):

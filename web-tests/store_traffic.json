@@ -1,0 +1,31 @@
+{
+ "requests at most": {
+  "open the study": {
+   "drive": 10,
+   "dropbox": 8
+  },
+  "list its images": {
+   "drive": 2,
+   "dropbox": 2
+  },
+  "open an image": {
+   "drive": 3,
+   "dropbox": 2
+  },
+  "annotate it": {
+   "drive": 2,
+   "dropbox": 2
+  },
+  "hand the model in": {
+   "drive": 4,
+   "dropbox": 3
+  },
+  "open its Study Setup": {
+   "drive": 24,
+   "dropbox": 22
+  }
+ },
+ "asked again": {
+  "hand the model in, drive, list Data: squares_model.json": "the save looks for the model of that name again just before it writes, for one saved meanwhile on another device"
+ }
+}

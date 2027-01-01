@@ -10,9 +10,12 @@ import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
 import { account } from "../shell/account.js";
+import { storeSignIn } from "../shell/store_sign_in.js";
+import { identities } from "../shell/identity/list.js";
+import { settingsQuestion } from "../shell/settings_question.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
-import { STORE_CODES } from "../base/log_codes.js";
+import { STORE_CODES, storeCodes } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -20,10 +23,12 @@ import { studyRequest } from "../shell/study_request.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
+import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { logView } from "../shell/log_view.js";
+import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -77,8 +82,9 @@ let manifest = null;
 // the store of the study on show, whichever system it is in
 const remote = studyStore(systems, () => manifest);
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
-remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
+const { of: SYSTEM_CODES, codes } = storeCodes(systems.all);
+const log = actionLog({ codes, page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v, system) => log.add(SYSTEM_CODES[system.kind][kind], v));
 log.watch();
 
 // ---------- the status line and the calls in flight ----------
@@ -88,7 +94,7 @@ log.watch();
  * @param {import("../shell/status_line.js").More} [more]
  */
 function status(text, err, more) {
-  line(text, !!err, more);
+  line(text, !!err, more); counted(text, !!err);
   if (err) log.toldRed(more?.full ?? text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, servers: {
@@ -96,7 +102,8 @@ const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, serv
   github: { name: githubLabel, logo: html`<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, setup: true, say: (text, err, more) => status(text, err, more) });
-const line = statusLine({ $, fixes: { "sign-in": () => signIn.signIn(), allow: () => signIn.allow() }, fixed: () => status(READY) });
+const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allow: () => signIn.allow() }, fixed: () => status(READY) });
+const counted = logPill({ $ });
 // what failed, with why (req/shell/status-bar/short)
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words, setup: true }); status(text, true, more); }
@@ -138,9 +145,11 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
-const flickers = flicker({ $, why: remote.access.why, readJSON, writeJSON });
+const companies = identities((store) => /** @type {(typeof systems.all)[number]} */ (systems.all.find((s) => s.kind === store)).access);
+const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJSON, writeJSON });
 const signIn = account({
-  access: remote.access,
+  with: companies,
+  whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
   tells: (kind, v) => log.add(STORE_CODES[kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
@@ -152,11 +161,20 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
-    data.signedIn(); if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
-    showAccess(); selector.readMembers().then(selector.draw);
+    if (storeUser.turned() && manifest) return requests.closed(() => location.reload());
+    data.signedIn(); await readAccess();
   }),
 });
-remote.use(signIn);
+// what the store lets the person do in the study, and which studies they may open, read again as who they are changed
+async function readAccess() {
+  if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+  showAccess(); selector.readMembers().then(selector.draw);
+}
+remote.useAs((store) => signIn.of(store));
+// who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
+// it, or out
+const storeUser = storeSignIn({ $, remote, signIn }), user = storeUser.user;
+
 remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 
 // ---------- the page's own ways ----------
@@ -197,24 +215,25 @@ let storeRoles = null;
 // going leaves them as they are, their controls waiting for it as the page's do everywhere
 let live = false;
 const offlineNow = () => !live && net.isOffline();
-const maySave = () => signIn.signedIn() && !!storeRoles?.tagger;
-const mayManage = () => signIn.signedIn() && !!storeRoles?.manager && remote.ready;
+const maySave = () => user.signedIn() && !!storeRoles?.tagger;
+const mayManage = () => user.signedIn() && !!storeRoles?.manager && remote.ready;
 /** @returns {Promise<StoreRoles>} */
 async function readRoles() {
   if (offlineNow()) return { manager: false, tagger: false };
-  const name = "roles:" + /** @type {SetupStudy} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
-  if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
+  const name = "roles:" + /** @type {SetupStudy} */ (manifest).id, last = () => /** @type {StoreRoles} */ (user.learned(name) || { manager: false, tagger: false });
+  if (storeUser.lacking()) return { manager: false, tagger: false, stale: true };
+  if (user.signedIn() && !user.token()) return { ...last(), stale: true };
   // while the store is asked, the note is the page's waiting control, saying what is checked
-  const slot = !live && signIn.signedIn()
+  const slot = !live && user.signedIn()
     ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
   if (slot) $("#setup-note").hidden = false;
   return place.roles().settle("setup.roles", {
-    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); if (value.tagger) work.during(place.finishCutShort(sd), "saves cut short"); return value; },
+    ok: ({ value }) => { user.learn(name, value); slot?.done(); if (value.tagger) work.during(place.finishCutShort(sd), "saves cut short"); return value; },
     unknown: ({ error }) => { console.warn("roles not read:", error); slot?.failed(error); return { ...last(), failed: true }; },
   });
 }
 const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn: user, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
 // the study's stage changed, by a promotion here or a read: what follows from it is drawn again
 /** @param {Stage | null} stage */
 function setStage(stage) {
@@ -225,7 +244,7 @@ function setStage(stage) {
 // the user's access, or the study, changed: the page shows to those the store lets write the root, on the store's answer alone, never
 // on one kept from before the sign-in ran out, and on none while the store has not yet answered for this study
 function showAccess() {
-  if (!manifest || (!storeRoles && signIn.signedIn() && !offlineNow())) return;
+  if (!manifest || (!storeRoles && user.signedIn() && !offlineNow())) return;
   const manage = mayManage() && !offlineNow() && (live || !storeRoles?.stale);
   const link = $("#open-setup");
   link.hidden = !manage;
@@ -239,7 +258,7 @@ function note(manage) {
   // no verdict on the account but the store's: with the sign-in run out it is asked once the person signs back in
   // (req/shell/account/sign-in-again)
   const says = offlineNow() ? "Study Setup needs the internet: you are offline."
-    : manage ? "" : signIn.signedIn() && storeRoles?.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : manage ? "" : user.signedIn() && storeRoles?.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !user.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
     : storeRoles?.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
     : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
   n.textContent = says; n.hidden = !says;
@@ -251,11 +270,11 @@ $("#open-setup").onclick = (e) => {
   /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false;
   e.preventDefault();
   const go = () => location.assign(/** @type {HTMLAnchorElement} */ ($("#open-setup")).href);
-  signIn.forRead().then(go, go);
+  user.forRead().then(go, go);
 };
 
 // ---------- problems: a report of what went wrong (problem_report.js) ----------
-logView({ $, log, page: "Study Setup", store: remote.short });
+logView({ $, log, page: "Study Setup", store: systems.names("short") });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
   ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
@@ -272,7 +291,7 @@ const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIC
 const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
-studyRequest({ $, systems, signIn });
+const requests = studyRequest({ $, systems, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();
@@ -315,7 +334,7 @@ addEventListener(CONNECTION, (e) => {
 // only where the account managed the study last time. The open's own reads then take these answers (req/setup/open-reads)
 /** @param {string} id @param {Promise<boolean>} allowed */
 async function readAhead(id, allowed) {
-  const manager = /** @type {StoreRoles | null} */ (signIn.learned("roles:" + id))?.manager === true;
+  const manager = /** @type {StoreRoles | null} */ (user.learned("roles:" + id))?.manager === true;
   await Promise.all([place.settings({ summaries: true }).catch(() => null),
     allowed.then((yes) => (yes ? place.roles().settle("setup.roles-ahead", { ok: () => null, unknown: () => null }) : null)),
     ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
@@ -334,22 +353,23 @@ async function mountNow(id, read) {
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   storeRoles = null;
   // a study with a root reads its store as it comes in; one with none reads nothing until an image is asked for
-  if (!read && remote.study(manifest).root) signIn.neededAtStart();
+  if (!read && remote.study(manifest).root) storeUser.neededAtStart();
   // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
   // study; the reads below take them only where the root's listing and the settings file name the same
   // (req/shell/study/remembered-reads)
-  const known = !!place.root() && signIn.signedIn() && !!signIn.token() && !offlineNow();
+  const known = !!place.root() && user.signedIn() && !!user.token() && !offlineNow();
   if (known) {
-    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+    work.during(readKept({ signIn: user, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
   const refused = selector.refusal(manifest);
-  if (known && keepsFiles(signIn, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
+  if (known && keepsFiles(user, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
   const no = await refused;
   if (no) {
+    const atSignIn = user.signedIn();
     manifest = null;
     history.replaceState(null, "", addressOf(DEFAULT_STUDY));
     await mountNow(DEFAULT_STUDY);
-    return notice(no, { signOut: signIn.signedIn() });
+    return notice(no, { signOut: atSignIn });
   }
   data.mount(manifest);
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); data.stageChanged();
@@ -405,7 +425,7 @@ async function sha256(bytes) {
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
 remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => remote.wait.begin() });
 /** @type {Lent} */
-const lent = { $, sizeText, still, status, failed, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
+const lent = { $, systems, sizeText, still, status, failed, remote, account: user, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle: () => remote.wait.begin(),
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
   settingsMoved: () => settingsMoved(),
@@ -417,7 +437,7 @@ const lent = { $, sizeText, still, status, failed, remote, account: signIn, plac
   imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };
 
 // the stage box, and what Study Setup does when Data Management has written the index or a folder of the rail was chosen
-const sd = remote.writer(signIn), reader = place.reader;
+const sd = remote.writer(user), reader = place.reader;
 /** @type {ReturnType<typeof setupStage> | null} */
 let stage = null;
 const setup = {
@@ -431,8 +451,13 @@ const setup = {
 };
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 // As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
-const members = membersView({ $, remote, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
-$("#images-members").onclick = () => members.open();
+const members = membersView({ $, remote, readJSON, writeJSON, storeUser, manifest: () => manifest, offline: () => net.isOffline() });
+// what was typed just before is saved first, so the dialog lists the study as the person left it
+$("#images-members").onclick = async () => {
+  const saving = dm.saving(), of = manifest;
+  if (saving) await work.during(saving, "the images' saves before the members' list");
+  if (of === manifest) members.open();
+};
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
@@ -544,7 +569,7 @@ const reads = sectionReads(views.page, (name) => {
 // the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
 // every folder's images
 const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
-  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look(), onLeft: () => status(READY) });
 // an address naming a section opens the page there; one it does not know, Images & Models
 let addressed = false;
 const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });
@@ -559,9 +584,9 @@ attach({ open(on) {
   if (on && !addressed) { addressed = true; goToAddress(); }
 } });
 
-// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too ----------
+// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign out has it asked again ----------
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
-$("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign-in"); });
+signInDialog({ dialog: /** @type {HTMLDialogElement} */ ($("#sign-in-dlg")), menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")), account: signIn });
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
 $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside

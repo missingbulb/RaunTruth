@@ -183,19 +183,17 @@ const leftMode = () => !$("#data-col") && !$("#load").classList.contains("gone")
 await orMissed(page.waitForFunction(leftMode, null, { timeout: STEP }));
 await check(await look(page, leftMode),
   "choosing its item again leaves Study Setup for the study: the column gone, Load back");
-// offline, Study Setup is listed in the avatar's menu but says it needs the internet, and choosing it does nothing
+// offline, Manage this study stands beside the switcher but says it needs the internet, and choosing it does nothing
 // (req/setup/page)
 await expecting(NETWORK_GONE, async () => {
+  const tabs = page.context().pages().length;
   await deviceOf(page).goesOffline(page);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  await page.click("#user-menu summary");
   const offered = await look(page, () => { const b = document.querySelector("#open-setup");
-    return !b.hidden && { needs: /needs the internet/i.test(b.dataset.help), struck: getComputedStyle(b).textDecorationLine === "line-through" }; });
+    return !b.hidden && { needs: /needs the internet/i.test(b.dataset.help), dimmed: Number(getComputedStyle(b).opacity) < 1 }; });
   await page.click("#open-setup", { force: true });
-  // the item's own click closes the menu at once, so a menu still open is a click that reached nothing
-  const after = await look(page, () => ({ open: $("#user-menu").open, mode: document.documentElement.dataset.mode || "" }));
-  await check(offered?.needs && offered.struck && after.open && !after.mode, "offline, Study Setup is listed, says it needs the internet, and choosing it does nothing", { offered, after });
-  await act(page, () => $("#user-menu summary").click());
+  const after = await look(page, () => ({ mode: document.documentElement.dataset.mode || "" }));
+  await check(offered?.needs && offered.dimmed && !after.mode && page.context().pages().length === tabs, "offline, Manage this study is shown, says it needs the internet, and choosing it does nothing", { offered, after });
   await deviceOf(page).backOnline(page);
   await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
 }, { maybe: true });

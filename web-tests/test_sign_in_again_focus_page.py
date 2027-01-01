@@ -1,5 +1,5 @@
 """req/shell/dialogs/focus-kept for the overlay of req/shell/account/sign-in-again: a page opened with the sign-in run out,
-its overlay closed by its button's click, leaves the keyboard on a control of the page, not its body
+its overlay closed by its button's click or its Log Out, leaves the keyboard on a control of the page, not its body
 (sign_in_again_focus_driver.mjs, in headless Chromium, against stand-ins for Google's sign-in and Drive)."""
 import os
 

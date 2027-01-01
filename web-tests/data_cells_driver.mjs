@@ -123,7 +123,7 @@ await expecting(NETWORK_GONE, () => covering(page, "data.access", "verdict", "of
 await online();
 // a load that writes the index, which the cells after it change
 await addNext();
-await check(/written now/.test(await page.evaluate(() => document.querySelector("#images-count").dataset.help)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
+await check(/written now/.test(await page.evaluate(() => document.querySelector("#data-index").textContent)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
 await expecting(NETWORK_GONE, () => covering(page, "data.index", "copy", "offline", async () => {
   const index = root.study().index_file;
   await cutAt((c) => c.kind === "write" && c.id === index, addHeld);
@@ -519,6 +519,7 @@ const signedOutAt = async (pred, act) => {
 const signBackIn = async () => {
   await page.click("#user-menu summary");
   await page.click("#sign-in");
+  await page.click("#sign-in-google");
   await page.waitForSelector("#guide-dlg[open]");
   await page.click("#guide-go");
   await page.waitForFunction(() => !document.querySelector("#sign-out").hidden && document.documentElement.dataset.mode === "data");

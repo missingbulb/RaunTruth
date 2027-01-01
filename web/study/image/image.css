@@ -161,6 +161,8 @@
 .mm-areas button.part { background: color-mix(in srgb, var(--yes) 25%, transparent); }
 .mm-areas button.done { background: color-mix(in srgb, var(--yes) 55%, transparent); border-color: var(--yes); }
 .mm-areas button.now { outline: 2px solid var(--white); outline-offset: 0; z-index: var(--z-over); }
+/* inside the tile, as the minimap cuts off what leaves it */
+#minimap .mm-areas button:is(.now, :focus-visible) { outline-offset: -2px; }
 #minimap .mm-areas { position: absolute; inset: 0; gap: 0; }
 #minimap .mm-areas button { border-radius: 0; border-color: var(--hair-lighter); }
 #minimap-view { position: absolute; border: 1.5px solid var(--white); border-radius: 2px; box-shadow: 0 0 0 1px var(--shadow-strong); pointer-events: none; }

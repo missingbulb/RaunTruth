@@ -5,7 +5,7 @@
 //   node web-tests/members_driver.mjs ANSWERS ROOT
 import fs from "node:fs";
 import path from "node:path";
-import { standIn, idle, expecting, look, timePasses } from "./world.mjs";
+import { standIn, idle, orMissed, expecting, look, timePasses } from "./world.mjs";
 
 const [answers, rootDir] = process.argv.slice(2);
 const { w, root, ROOT, settings, studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
@@ -106,6 +106,27 @@ await deviceOf(page).close();
     out: !!document.querySelector("#notice-sign-out") && !document.querySelector("#notice-sign-out").hidden }));
   await check(seen.shown && /not open right now/.test(seen.text) && !seen.out, "opened signed out, study A says it is not open right now", seen);
   await deviceOf(out).close();
+}
+// Open Image where the root holds no index, then with the account's access taken away while the study is open (req/shell/drive/dialog)
+{
+  const pg = await open(true, { email: X, id: A });
+  await listed(pg, [A, "c", "teststudy"].sort());
+  const says = async (want) => {
+    await pg.click("#load-remote");
+    await orMissed(pg.waitForFunction((t) => document.querySelector("#remote-msg").textContent.includes(t), want));
+    await idle(pg);
+    const said = await look(pg, () => { const m = document.querySelector("#remote-msg"); return m.textContent + (m.scrollWidth > m.clientWidth ? " (cut)" : ""); });
+    await pg.click("#remote-dlg button[value=close]");
+    return said;
+  };
+  const none = await says("no image index");
+  await check(none === "This study has no image index yet: a study owner builds it in Study Setup.", "a member of a study with no index reads that it has none yet", none);
+  w.of(ROOTS[A]).unsharedWith(X);
+  let refused = null;
+  await expecting(/status of 404.*googleapis/, async () => { refused = await says("not shared"); });
+  await check(refused === `This study's images are not shared with ${X}. Ask a study owner for access.`, "an account Drive refuses reads that the images are not shared with it, not that there is no index", refused);
+  await deviceOf(pg).close();
+  w.of(ROOTS[A]).readableBy(X);
 }
 // signed out, the stage is the study file's, read by the site's key (shell/study/stage): the study.json's and the list's stand in until it answers
 {

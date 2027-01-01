@@ -8,7 +8,7 @@ export const panels = "summary.html", style = "summary.css";
 
 /** @param {VascularPart} shell */
 export function mount(shell) {
-  summary.init(shell, modelOf);
+  summary.init(shell, (s) => (s.result ? modelOf(s) : null));
   window.vascular = { ...window.vascular, summary: summary.inspect };
   return {};
 }

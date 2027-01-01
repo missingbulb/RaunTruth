@@ -67,6 +67,17 @@ export function family(effects, a, c) {
   return effects.families.at(-1);
 }
 
+// the family of an action given how the page stands: Enter or Space on a button the keyboard is on is a press of that button,
+// which may change what the press may besides what the key may
+export function familyNow(effects, a, now) {
+  const own = family(effects, a, now.controls.find((c) => c.key === a.key));
+  if (a.kind !== "key" || !["Enter", " "].includes(a.press)) return own;
+  const c = now.controls.find((x) => x.key === now.focus.key);
+  if (!c || c.disabled || !(c.tag === "button" || c.role === "button")) return own;
+  const press = family(effects, { ...a, kind: "click", key: c.key }, c);
+  return { ...press, must: [], may: [...(press.must || []), ...(press.may || []), ...own.may] };
+}
+
 // every action possible now, each {action, weight}, in a fixed order
 export function possible(now, { events, world, focus, tried, effects, fresh = new Set() }) {
   const out = [];
@@ -147,6 +158,19 @@ export async function perform(w, a, files) {
   try { return await act(w, a, files); } finally { await w.page.keyboard.up(a.holding); }
 }
 
+// the way a hand takes through the places, each leg a slight bow: a person's never runs along a ruler, there and back
+// over the very same pixels, so a line drawn round something always encloses it
+const LEG = 8, BOW = 0.06;
+export function handsWay(places) {
+  return places.slice(1).flatMap(([x, y], k) => {
+    const [x0, y0] = places[k], [dx, dy] = [x - x0, y - y0];
+    return Array.from({ length: LEG }, (_, i) => {
+      const t = (i + 1) / LEG, off = t === 1 ? 0 : BOW * Math.sin(Math.PI * t);
+      return [x0 + t * dx + off * dy, y0 + t * dy - off * dx];
+    });
+  });
+}
+
 async function act(w, a, files) {
   const page = w.page, at = a.key ? page.locator(a.key).first() : null;
   switch (a.kind) {
@@ -163,10 +187,9 @@ async function act(w, a, files) {
       if (a.kind === "canvas") return void await mouse.click(p.x, p.y);
       if (a.kind === "rightclick") return void await mouse.click(p.x, p.y, { button: "right" });
       if (a.kind === "dblclick") return void await mouse.dblclick(p.x, p.y);
-      const line = a.kind === "edge" ? [[p.x + a.by[0], p.y + a.by[1]]]
-        : [...(a.through ?? []), a.to].map(([x, y]) => [p.box.x + x * p.box.width, p.box.y + y * p.box.height]);
       await mouse.move(p.x, p.y); await mouse.down();
-      for (const [x, y] of line) await mouse.move(x, y, { steps: 6 });
+      if (a.kind === "edge") await mouse.move(p.x + a.by[0], p.y + a.by[1], { steps: 6 });
+      else for (const [x, y] of handsWay([[p.x, p.y], ...[...(a.through ?? []), a.to].map(([x, y]) => [p.box.x + x * p.box.width, p.box.y + y * p.box.height])])) await mouse.move(x, y);
       return void await mouse.up();
     }
     case "hover": {

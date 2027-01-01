@@ -186,8 +186,8 @@ try {
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: LOAD }));
   check((await page.textContent("#offline-title")) === "Prepare for Offline", "the popup is titled Prepare for Offline: " + (await page.textContent("#offline-title")));
   const data = await page.$$eval("#offline-files .file-row:not(.python)", (rs) => rs.map((r) => ({ text: r.textContent, on: r.querySelector("input").checked })));
-  check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && t.text.includes("sub")) && data.every((t) => t.on),
-    "the popup lists the images in the study's Drive folder, its subfolder's with their folder, all ticked: " + JSON.stringify(data));
+  check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && !t.text.includes("sub")) && data.every((t) => t.on),
+    "the popup lists the images in the study's Drive folder, its subfolder's too, naming no folder, all ticked: " + JSON.stringify(data));
   check(data.length === 2, "and none of the files the page keeps beside them: " + JSON.stringify(data));
   check(driveDownloads() === 0, "listing the folder downloads no image");
   await page.waitForFunction(() => /\d/.test(document.querySelector("#offline-go").textContent));
@@ -211,6 +211,12 @@ try {
   await page.uncheck("#offline-files input.all"); await page.check("#offline-files input.all");
   await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   await shot(page, "offline-dialog");
+  const files = await page.$$("#offline-files input.file:not(:disabled)"), all = () => page.$eval("#offline-files input.all", (b) => [b.checked, b.indeterminate].join());
+  const seenAll = [await all()];
+  await files[0].uncheck(); seenAll.push(await all());
+  await files[0].check(); seenAll.push(await all());
+  check(files.length > 1 && seenAll.join(" ") === "true,false false,true true,false", "All images shows some are ticked once one is not, and all again once it is: " + JSON.stringify({ n: files.length, seenAll }));
+  await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   await page.click("#offline-go");
   await page.waitForFunction(() => /available offline/i.test(document.querySelector("#offline-msg").textContent) || /could not/i.test(document.querySelector("#offline-msg").textContent), null, { timeout: DOWNLOAD });
   check(/available offline/i.test(await page.textContent("#offline-msg")), "Download ends saying what is on this device: " + (await page.textContent("#offline-msg")));

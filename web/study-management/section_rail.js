@@ -14,11 +14,13 @@ const READING_LINE = 0.3;
 
 // rail: the rail's element; scroller: the settings page, which scrolls; still(): whether the page's motion is off; onView(view): show
 // that view, the other hidden; onSection(id): a section asked for, by the rail or an address; onSeen(): the page has come to rest where
-// the reader put it, not passing on its way to a section chosen
+// the reader put it, not passing on its way to a section chosen; onLeft(): the reader has left the section they were in for another, by
+// the rail
 /**
- * @param {{ rail: HTMLElement, scroller: HTMLElement, still: () => boolean, onView: (view: SetupView) => void, onSection?: (id: string) => void, onSeen?: () => void }} deps
+ * @param {{ rail: HTMLElement, scroller: HTMLElement, still: () => boolean, onView: (view: SetupView) => void, onSection?: (id: string) => void, onSeen?: () => void,
+ *   onLeft?: () => void }} deps
  */
-export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }) {
+export function sectionRail({ rail, scroller, still, onView, onSection, onSeen, onLeft }) {
   const cards = /** @type {HTMLElement[]} */ ([...scroller.querySelectorAll(".set-card[id]")]);
   const ids = new Set(cards.map((c) => c.id));
   // the settings page's entries drawn once the page is first shown, not while it waits hidden for a study
@@ -118,13 +120,16 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
     e.preventDefault();
     const id = /** @type {string} */ (a.dataset.section);
     history.replaceState(history.state, "", `#${id}`);
+    if (id !== current) onLeft?.();
+    // Images & Models heads the rail: chosen, the rail and its folders are back at their top
+    if (id === "images") for (const l of [rail, ...rail.querySelectorAll("[role=group]")]) l.scrollTop = 0;
     go(id);
   });
 
   return {
     go,
     // the view of Images & Models shown, as a folder in the rail is chosen
-    images() { held = null; onView("images"); mark("images"); history.replaceState(history.state, "", "#images"); },
+    images() { if (current !== "images") onLeft?.(); held = null; onView("images"); mark("images"); history.replaceState(history.state, "", "#images"); },
     // the settings page shown again, at the section it was left at
     spy,
     /** @param {string} id */

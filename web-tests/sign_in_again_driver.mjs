@@ -2,6 +2,7 @@
 // Google sign-in that has run out asks for one click on a page-wide overlay, then the work that waited for it carries on as planned.
 // Opening /teststudy#<image>+model with the token run out shows the overlay, not the Open Image dialog; its button renews the
 // sign-in and the image and its model open, with the same Drive requests as with a live token; Log Out signs out and reloads;
+// a refusal of the old token coming once a new one is in leaves the new one standing;
 // Escape and a click beside it close nothing; a refused Google window leaves it up with a line saying so; background work waits
 // with no overlay and goes on once signed in; Study Setup asks the same and goes on with its checks; the Image Viewer, which reads nothing at its start, asks nothing
 // until the click that opens from the store. Exits 1 on a failed check,
@@ -11,7 +12,8 @@
 // adds that lists a folder through the page's own Drive module, and the page's clock is installed and run past the token's
 // hour. The rest arranges, acts and reads through the world.
 //   node web-tests/sign_in_again_driver.mjs ANSWERS STUDIES ROOT IMAGE SECOND
-import { standIn, idle, modelBytes, played, ran, expecting, frames, look } from "./world.mjs";
+import { standIn, idle, modelBytes, played, ran, expecting, frames, look, unsettled, realWorldClock } from "./world.mjs";
+import { held } from "./held.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -131,7 +133,7 @@ await shot(page, "5-logged-out.png");
 await deviceOf(page).close();
 
 // ---- (d) a setting changed after Google stopped taking the token, its save waiting for the user to sign back in, then Log Out:
-// the save ends quietly, the setting kept on the device (#1713)
+// the save ends quietly, the setting kept on the device as theirs for their next sign-in (#1713)
 page = await visit("");
 await page.waitForFunction(() => $("#status").textContent.startsWith("Ready"));
 await w.device().googleRefusesTokens();
@@ -145,7 +147,42 @@ await expecting(/401/, async () => {
   await page.click("#sign-out");
   await idle(page);
 });
-await check(await look(page, () => localStorage.getItem("rauntruth-theme")) === theme, "a setting whose save Log Out cut short stays on the device, with no warning");
+await check(await look(page, (theme) => Object.values(JSON.parse(localStorage.getItem("rauntruth-settings-files")).layers).some((l) => l.who && l.values["rauntruth-theme"] === theme), theme), "a setting whose save Log Out cut short stays on the device as theirs, with no warning");
+await deviceOf(page).close();
+
+// ---- (d2) Google refusing three requests of one token, two of them only once a new one is in: a refusal of the old token
+// leaves the new one standing, and Google is asked once
+page = await visit("");
+await page.waitForFunction(() => $("#status").textContent.startsWith("Ready"));
+await idle(page);
+await w.device().googleRefusesTokens();
+{
+  const settings = held(), read = held(), asked = google.asked.length;
+  const kept = () => look(page, () => !!JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).token);
+  google.hold = () => { google.hold = () => null; return settings.hold(); };
+  w.driveHolds((call) => (call.id === DATA ? read.hold() : null));
+  await expecting(/401/, async () => {
+    await unsettled(page).click("#theme");
+    await realWorldClock(page).past();
+    await settings.asked;
+    await page.evaluate(([late, soon]) => import(location.origin + "/web/storage/systems/drive.js").then(({ drive: remote }) => {
+      window.reads = {};
+      for (const [k, id] of [["late", late], ["soon", soon]]) remote.name(id).orThrow().then((n) => { window.reads[k] = n; }, (e) => { window.reads[k] = "error: " + e.message; });
+    }), [DATA, ROOT]);
+    await read.asked;
+    await page.waitForFunction(() => window.reads.soon);
+    await check(google.asked.length === asked + 1 && await kept(), "a refused token is renewed in the click", google.asked.length - asked);
+    const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.status() === 200);
+    settings.release();
+    await Promise.race([saved, page.waitForFunction(() => !JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).token)]);
+    await check(await kept() && google.asked.length === asked + 1, "the settings' request refused late leaves the new token standing", { kept: await kept(), asked: google.asked.length - asked });
+    w.driveHolds(null); read.release();
+    await page.waitForFunction(() => window.reads.late || $("#sign-in-again-dlg").open);
+    await idle(page);
+    await check(await kept() && google.asked.length === asked + 1 && !(await overlay(page)).open, "and so does a read refused late, which goes again with it",
+      { kept: await kept(), asked: google.asked.length - asked, reads: await look(page, () => window.reads) });
+  });
+}
 await deviceOf(page).close();
 
 // ---- (e) background work with the token run out shows no overlay: Study Setup's checks when the network comes back wait, the status

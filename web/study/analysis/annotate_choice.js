@@ -14,7 +14,6 @@ import { html } from "../../base/dom.js";
  * @property {{saved: string, count: number, common: string | null} | null} draft
  * @property {{id?: string, sha?: string | null, locked: boolean, ask?: boolean} | null} common
  * @property {string | null} viewing
- * @property {string} say
  * @property {boolean} model
  */
 
@@ -41,7 +40,7 @@ export function savedAt(when) {
 export function annotateChoice({ $, remote, start, local, common, clear }) {
   $("#annotate-scratch").onclick = () => start();
   $("#annotate-local").onclick = () => local();
-  const menu = /** @type {HTMLDetailsElement} */ ($("#annotate-load-menu"));
+  const menu = /** @type {HTMLDetailsElement} */ ($("#annotate-load-menu")), noModel = $("#annotate-load-common").dataset.help ?? null;
   $("#annotate-load").onclick = () => ($("#annotate-load").dataset.loads === "common" ? common() : $("#annotate-file").click());
   // a choice of the menu closes it
   $("#annotate-load-common").onclick = () => { menu.open = false; common(); };
@@ -53,7 +52,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
     // store's model of the image, {sha, locked}, or null where there is none or it is not known, viewing: the
-    // line saying which analysis is shown read-only, or null, say: a line of the mode, or "", model: a model on view}
+    // line saying which analysis is shown read-only, or null, model: a model on view}
     /** @param {ChoiceView} v */
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
@@ -65,7 +64,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       put(load, { hidden: !v.loads, attrs: { "data-loads": has ? "common" : "file", "aria-label": has ? "Load Common Model" : "Load from File" } });
       put(/** @type {HTMLElement} */ (load.querySelector(".label")), { textContent: has ? "Load" : "Load File..." });
       put($("#annotate-load-menu"), { hidden: !v.loads });
-      put($("#annotate-load-common"), { disabled: !has });
+      put($("#annotate-load-common"), { disabled: !has, attrs: { "data-help": has ? null : noModel } });
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common
       // model, else the common model, else Start New; Load from File never (req/shell/annotate/choice)
       const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);
@@ -74,7 +73,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       put(badge, { hidden: !v.common?.locked }); redrawHTML(badge, v.common?.locked ? lockIcon(html) : html``);
       title(load, has ? `Load Common Model: the image's model on ${remote.short}${v.common?.locked ? ", locked by the study's owner" : ""}`
         : "Load from File: an analysis file of this image from this computer");
-      const say = v.annotating ? v.say : v.viewing;
+      const say = v.annotating ? null : v.viewing;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
       put($("#annotate-box"), { hidden: !v.shown || ((v.annotating || v.model) && !say) });
       put($("#annotate-say"), { hidden: !say, textContent: say || "" });

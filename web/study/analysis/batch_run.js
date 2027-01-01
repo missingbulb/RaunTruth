@@ -13,7 +13,7 @@ import { html, setHTML } from "../../base/dom.js";
 /** @import { StoreSource } from "../../storage/store_contract.js" */
 /** @import { Store } from "../../storage/storage.js" */
 /** @import { studyPlace, IndexImage } from "../../storage/study_root.js" */
-/** @import { Account } from "../../shell/account.js" */
+/** @import { StoreUser } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
 /**
@@ -31,7 +31,7 @@ import { html, setHTML } from "../../base/dom.js";
  * @param {Query} deps.$
  * @param {BatchRunner} deps.runner
  * @param {Store} deps.remote
- * @param {Account} deps.account
+ * @param {StoreUser} deps.account
  * @param {ReturnType<typeof studyPlace>} deps.place
  * @param {() => boolean} deps.may
  * @param {() => boolean} deps.manager

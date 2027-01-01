@@ -425,6 +425,28 @@ await chapter("what the study is", async () => {
   await page.uncheck("#set-show-article");
   check(writes() === n + 2 && study().show_article === false && await look(page, () => document.querySelector("#article-link").hidden),
     "unticked, it is written and the pill goes", study().show_article);
+  // a (?) in a row's label: its box covers none of the row's own controls (req/shell/help)
+  await page.hover(".set-row:has(#set-show-article) .help");
+  await page.waitForFunction(() => !document.querySelector("#tip").hidden);
+  const covers = await look(page, () => {
+    const [tip, box] = ["#tip", "#set-show-article"].map((s) => document.querySelector(s).getBoundingClientRect());
+    return { over: tip.left < box.right && tip.right > box.left && tip.top < box.bottom && tip.bottom > box.top, tip: [tip.left, tip.top, tip.right, tip.bottom], box: [box.left, box.top, box.right, box.bottom] };
+  });
+  check(!covers.over, "the help of Show the article now leaves its tick box uncovered", covers);
+  await page.mouse.move(2, 2);
+  // another section opened, the status line lets go of what was saved in the one left; Images & Models chosen, the rail is back
+  // at its top (req/shell/status-bar/saved, req/setup/aspects)
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: size.width, height: 300 });
+  await page.click('#setup-rail a[data-section="results"]');
+  await idle(page);
+  const left = await look(page, () => ({ status: document.querySelector("#status").textContent, rail: document.querySelector("#setup-rail").scrollTop }));
+  check(left.status === "Ready." && left.rail > 0, "another section opened, the status line is back to Ready.", left);
+  await page.click('#setup-rail a[data-section="images"]');
+  await idle(page);
+  check(await look(page, () => document.querySelector("#setup-rail").scrollTop) === 0, "Images & Models chosen brings the rail back to its top");
+  await page.setViewportSize(size);
+  await idle(page);
 });
 
 await chapter("how its images show at first", async () => {
@@ -639,11 +661,18 @@ await chapter("its results", async () => {
   await aspect(page, "results");
   check(await look(page, () => document.querySelector("#results-box")?.checkVisibility() === true && !!document.querySelector("#results-box").closest("#results")), "Study Setup has Results, a section of its own");
   const button = await look(page, () => [document.querySelector("#results-show")?.textContent.trim(), document.querySelector("#results-show")?.dataset.help, document.querySelectorAll("#results .hint:not(#results-msg)").length]);
-  check(button[0] === "Show results" && button[1] === "Reads each image's locked model, only when you press it." && !button[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", button);
+  check(button[0] === "Show results" && button[1] === "Reads each image's locked model, only when you press it. To run the algorithm on many images at once, use Batch run… on the study page, in the menu under your picture." && !button[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", button);
   check(await look(page, () => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
   check(readsOf(lockedIds, opened).length === 0 && readsOf(new Set([own3.id]), opened).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(lockedIds, opened).map((c) => c.id));
 
-  await page.click("#results-show");
+  // read slowly, the line of its own says so
+  const reading = held();
+  w.driveHolds((call) => (call.kind === "download" && lockedIds.has(call.id) ? reading.hold() : null));
+  await unsettled(page).click("#results-show");
+  await reading.asked;
+  check(/^Reading the locked models/.test(await page.textContent("#results-msg")), "while the results are read their own line says so", await page.textContent("#results-msg"));
+  w.driveHolds(null); reading.release();
+  await idle(page);
   let t = await table(page);
   check(JSON.stringify(t.head) === JSON.stringify(["Image", "Algorithm", "Pixels counted"]), "the table's columns are the image, the algorithm and the study's measures, by the study's own titles", t.head);
   check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"], ["img2.png", "by hand", "5"]]), "one row per image with a locked model, none for the image with only the GT and official marks of before", t.rows);
@@ -769,14 +798,12 @@ await chapter("the stages, and what a move means", async () => {
 // the study's own page in Finalize & Analyze, from what its settings now say, a model made on it and not yet saved
 await chapter("a tagger's page, before the freeze", async () => {
   tab = await open(true);
-  await tab.click("#user-menu summary");
   const item = await look(tab, () => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
-  check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Study Setup… opens in a new page and carries the new-page icon at its end", item);
+  check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Manage this study opens in a new page and carries the new-page icon at its end", item);
   // a call to the store shows in the status bar while it is in flight, here too
   // (Open Image reads the study's index as it opens)
   const listing = held();
   w.driveHolds((call) => (call.kind === "download" ? listing.hold() : null));
-  await tab.keyboard.press("Escape");
   await unsettled(tab).click("#load-remote");
   await listing.asked;
   await tab.waitForFunction(() => document.querySelector('#sb-calls [data-server="drive"]'));

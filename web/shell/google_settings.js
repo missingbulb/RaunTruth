@@ -10,6 +10,8 @@ import { everyPage, multipart, toldAnswer, toldItem, FILES, MORE, UPLOAD } from 
 import { addTips } from "../base/tips.js";
 /** @import { StoreKind } from "../base/log_codes.js" */
 
+// the storage system whose files a Google account opens
+export const GOOGLES = "drive";
 // Google's permission for that folder alone
 export const SETTINGS_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const FOLDER = "appDataFolder";
@@ -56,5 +58,5 @@ export function googleSettings({ send, tells }) {
 
 // its tip in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
+  { n: 24, title: "Settings that travel", text: "Sign in and your settings follow you to any computer, kept in your own Google Drive or Dropbox.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
 ]);

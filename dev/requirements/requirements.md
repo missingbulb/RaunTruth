@@ -19,6 +19,23 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/consent-guide` Before the page opens a Google window that will ask the user something, a guide shows its screens, framing what to click, and stays until Google answers.
   <details>
 
+  Changed by the owner on 2026-12-31: "too much wordings". The sign-in's guide is three pictures of Google's screens as
+  they show for this site, drawn and no longer other apps' screenshots: the unverified-app warning, its Advanced
+  framed; the same opened, its Go to rauntruth.com (unsafe) framed; and the permissions, the boxes ticked and Continue
+  framed. The dialog shows at a glance that it only plays what comes next (the owner, the same day: "The look of this
+  popup should indicate it"): it is titled "Google will ask you this next", and the pictures are Google's own
+  windows, one over the other down a diagonal, on a dark stage, and each comes forward in its turn while a pointer clicks there what the person will, over and over. With
+  animations off they stand still, one below the other on a narrow window. Beside each rauntruth.com, which stays
+  readable, a magnifying glass shows it large, lines leading to it from the words. There are no numbers and no words
+  beside the pictures, whose descriptions tell a screen reader what to click. "Why do I need to do this?" at the foot
+  answers in its hover help, on a press too: that there is no signing in without it, that it goes once Google has
+  reviewed the site, what the boxes are for, and that Log & usage lists what the site does in Drive.
+  The picker's guide stays one step in words.
+  Tests: `web-tests/test_welcome_page.py`, `web-tests/test_account_page.py`.
+
+  Set by the owner on 2026-12-30: the button opening Google's window carries Google's logo, in the sign-in's guide and
+  in the picker's, for a feeling of safety. Test: `web-tests/test_account_page.py`.
+
   Set by the owner on 2026-11-17, since while the site is unverified Google hides the way in. Signing in when no
   one is signed in on this device (the welcome popup's Sign in with Google, the avatar menu's) first opens the
   guide: numbered steps, each with a screenshot of Google's screen and what to click framed. Signing in: choose the
@@ -45,10 +62,18 @@ nobody has decided: what the page does there is not a requirement yet.
   open and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
+
+  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours.
   </details>
 
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
+
+  Since 2026-12-30 a row that unfolds carries an arrow and unfolds where it stands, nothing sliding under the pointer;
+  one remembering nothing has no arrow and does not open. Test: `web-tests/test_account_page.py`.
+
+  Changed by the owner on 2026-12-30. An image listed in Settings is named by its study and its name, never by its
+  Drive folder.
 
   Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
   its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); Keys on the image,
@@ -88,15 +113,41 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings-apart` The user's settings go with their sign-in and never with a study's store: whatever store a study uses, they are read and written in the same place.
   <details>
 
-  Set by the owner on 2026-12-30, before a second store. The settings file and a study's files are both reached through
+  Set by the owner on 2026-12-30, before a second store. Google's settings file and a study's files are both
+  reached through
   Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
-  own (`drive.appdata`). One file (`web/shell/google_settings.js`) finds, makes, reads and replaces that one file and can do
+  own (`drive.appdata`). Each company's settings file has one module of its own (`web/shell/google_settings.js`,
+  `web/shell/dropbox_settings.js`) that finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
-  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the store
-  (`web/storage/systems/drive_access.js`). A study's store that answers nothing keeps no setting from being saved, and saving a study's files
+  sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the
+  store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
   writes no setting. Test: `web-tests/test_settings_apart_page.py`. Checks: `settings-reach-no-store`, `sign-in-names-no-store`,
   `storage-vocabulary-in-its-home`.
   </details>
+- `req/shell/account/settings-carried` One person's settings follow them between their accounts, of any company.
+  <details>
+
+  Set by the owner on 2026-12-31. With no server, the computer is where a person's accounts meet. Signing in with an
+  account this computer has never seen, where somebody else's settings are kept, asks whether any of them are this
+  person's too: each kept person by their accounts, this computer's own settings used while signed out, or none,
+  which is chosen until they say otherwise. Emails are never compared: one person has different ones at two companies.
+  Several accounts of one company are joined the same way.
+
+  Each account keeps what it changed itself, and joined accounts read the newest change of each setting among them;
+  the recent images and the last link stay each account's own. The settings file in each account's own storage names
+  the accounts joined to it and holds what each changed, so another computer that meets the file carries on with no
+  question. A wrong answer is therefore undone at any time, on any computer: Settings lists the accounts joined, and
+  clearing one gives each account back what it changed itself, there and wherever the mistake had spread. Settings
+  also joins an account later, and one cleared stays listed there, to be put back. The question left
+  unanswered (the tab closed) changes nothing, and is asked again.
+  Signing out shows this computer's own settings again.
+
+  Not supported, each approved by the owner on 2026-12-31 and a test of how it behaves: accounts met only on
+  different computers; a computer whose clock
+  is wrong; a mistake undone where the other person never signs in again. Test: `web-tests/test_settings_carried.py`,
+  `web-tests/test_settings_question.py`.
+  </details>
+
 - `req/shell/account/sign-in` Signing in with Google keeps the user's settings in their own Google Drive; not signing in changes nothing.
   <details>
 
@@ -104,13 +155,14 @@ nobody has decided: what the page does there is not a requirement yet.
   in, in Google's own window, and the page reads and writes their settings in their own Google Drive,
   in the app's hidden folder (`drive.appdata`), as one small file it reads whole and replaces whole.
   When the site has a Google client (the repository variable `GOOGLE_CLIENT_ID`, written into
-  `config.js` by the build), the avatar's menu offers Sign in with Google, which asks Google for the
+  `config.js` by the build), the avatar's menu offers Sign In, whose dialog offers Sign in with Google, which
+  asks Google for the
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
   2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
   per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
   folder and the site's files in a study's folders. A token from before, lacking `drive.file`, is renewed on the
   next click on a Drive control, Google then asking for it.
-  Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
+  Signed in, the avatar is the user's picture, the menu names them and offers Switch Account and Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
   popup turned off, the last Drive link (in each study too),
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
@@ -126,14 +178,25 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_settings_noted_page.py`); with no
   file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
   looked up again, or made, by the next sync or save, with no warning. While it has a token,
-  each change the user makes to a setting that follows them saves the whole file. Sign out forgets the user and
-  the token on this device and leaves its settings as they are. A visitor who never signs in is asked
+  each change the user makes to a setting that follows them saves the whole file. Sign out forgets the token
+  on this device and shows this computer's own settings again (`req/shell/account/settings-carried`). A
+  visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
   other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
+
+  Set by the owner on 2026-12-31: the menu has one line, **Sign In** for nobody signed in and **Switch Account** for
+  someone who is, and the company is chosen in the dialog it opens, which says who is signed in. Switched, the new
+  account takes the old one's place with no signing out between, and a window that gives none leaves the old one
+  signed in. The company they are with, chosen again, lets them choose another of its accounts. Test:
+  `web-tests/test_settings_question.py`, `web-tests/test_account_page.py`.
+
+  Since 2026-12-31 a person may sign in with Dropbox in place of Google (`req/shell/dropbox/sign-in`), one account at a
+  time: what is said here of Google holds for whichever company they chose, its own window, token and storage in
+  place of Google's.
   </details>
 
 - `req/shell/account/sign-in-again` A Google sign-in that has run out asks for one click on a page-wide overlay, then the work that waited for it carries on as planned.
@@ -161,6 +224,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-30: the page's start asks only where the study on show has a root to read. The
   Image Viewer has none, so it opens with no overlay, and the click that opens from the store renews the sign-in.
   Test: `web-tests/test_sign_in_again_page.py`.
+
+  Since 2026-12-31 a Dropbox sign-in run out asks the same way, under Dropbox's logo. Test:
+  `web-tests/test_dropbox_study_saga.py`.
   </details>
 
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
@@ -179,7 +245,7 @@ nobody has decided: what the page does there is not a requirement yet.
   menu counts as a remembered choice; signing out there forgets it, and every open tab follows a
   sign-in or sign-out made in another. Closing the popup (Escape) changes nothing for this visit.
   Set by the owner on 2026-11-02 after a review: Sign in with Google keeps the popup up until Google
-  answers; a Google window cancelled or blocked leaves it up, saying sign-in did not finish, to try
+  answers; a Google window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
   again or continue anonymously. Google's script loads as the button is pressed, never on hover or
   focus. The popup deletes nothing and stops nothing the page is doing. Offline (`req/shell/offline/default`), a user
   signed in is not asked: the page opens signed in and the settings waiting for Google Drive keep
@@ -187,6 +253,12 @@ nobody has decided: what the page does there is not a requirement yet.
   with Google is held, as everywhere offline, and a line says signing in can wait until the network
   is back, from the avatar's menu; Continue anonymously works. The sign-in tip, like every tip,
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
+
+  Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
+  asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
+
+  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person
+  may sign in with. A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
 - `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
@@ -355,6 +427,10 @@ nobody has decided: what the page does there is not a requirement yet.
   and From File...: the button loads the common model, and reads Load File..., opening a file, where the store holds
   none.
   <details>
+
+  Set by the owner on 2026-12-30: New's tooltip reads "Start a new analysis. Others see it only after Update Common
+  Model."; the Load menu's Common Model, greyed where the image has none, says "This image has no common model yet"
+  when hovered. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-12-22 (issue 1753), the four buttons being too wide for the box: "Let's make Common and
   File into a dropdown button named "Load" and the dropdown offers "Common Model" and "From File...". Clicking the
@@ -921,6 +997,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
 
+  Changed by the owner on 2026-12-30: opening Study Setup asks nothing. Where the index, or a folder's model summary,
+  is a file someone else's page made and Google would ask this person to pick it, what opening writes waits, unsaid,
+  for the first thing they save there; that save asks for the study's files at once (`req/shell/data/drive-access`),
+  and what waited is written after it. A manager Google asks nothing of has the index written on opening, as before.
+  Test: `web-tests/test_shared_writes_page.py`, `web-tests/test_study_root.py`.
+
   Changed by the owner on 2026-12-30: saving a tag, a description or an image's hiding in Study Setup keeps the images
   the index file lists by then, with their numbers and what was asked of them, and changes only their tags,
   descriptions and hiding; the list itself is built from the folders as Study Setup opens or the study's folders
@@ -938,8 +1020,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-15. The index's entries carry no hidden tag: an entry's `tags` are the image's tags
   alone, the hidden tags staying in the file's `tags` section (`req/shell/data/hidden-tags`). Study Setup no longer
-  says the index's state in a line while all is well: the sentence ("Study index: 17 images, up to date.") is hover
-  help on Images & Models' image count, and a failure (an index not written, or not made by this page) stays a line
+  says the index's state while all is well (changed by the owner on 2026-12-30: not in the image count's hover help
+  either), and a failure (an index not written, or not made by this page) stays a line
   (`req/setup/images-models`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The index leaves the settings file,
@@ -1046,6 +1128,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/tags` A study owner tags images and folders and describes each image; a folder's tags apply to every image in it.
   <details>
+
+  Changed by the owner on 2026-12-30. A folder is no longer tagged from its heading's menu: an owner selects the
+  images, all of them with one key, and tags them. The tags folders carry from before stay, apply to the images in
+  them as before, and are taken off from the folder's heading by the × on each. A field a tag is typed in takes at
+  most 40 characters; a longer tag of before stays as it is. What follows is the requirement before it, kept for the
+  record. Test: `web-tests/test_setup_images_page.py`.
 
   Changed by the owner on 2026-12-15, a third time. Whether a tag is hidden is the study's, not an image's or a folder's:
   a string is a tag everywhere or a hidden tag everywhere, a folder's as an image's (`req/shell/data/hidden-tags`). What
@@ -1170,7 +1258,9 @@ nobody has decided: what the page does there is not a requirement yet.
   having opened it (the Welcome on arrival). The keyboard then goes to the control in its place (the
   redrawn one), else to the nearest one still there (the next control of its box or dialog, of the box
   around that, out to the page's first), never to the page's body. A click on nothing that takes the
-  keyboard leaves it on the body, and the page keeps it there. Tests: `web-tests/test_dialog_focus_page.py`,
+  keyboard leaves it on the body, and the page keeps it there. Log Out on the "Sign-in expired" overlay, which reloads
+  the page (`req/shell/account/sign-in-again`), leaves it on the avatar menu's button.
+  Tests: `web-tests/test_dialog_focus_page.py`,
   `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
   </details>
 
@@ -1244,6 +1334,16 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
+
+  Accepted by the owner on 2026-12-31: a person may take the curved shade at the edge a list scrolls past for a smudge,
+  and it stays, a common sign that there is more.
+
+  Set by the owner on 2026-12-30. Where Drive refuses the signed-in account the study's folder, the dialog says
+  "This study's images are not shared with name@lab.org. Ask a study owner for access.", naming the account; only a
+  study that has no index reads that it has none yet. Test: `web-tests/test_study_members_page.py`.
+
+  Changed by the owner on 2026-12-30. No row names an image's folder, not even for two images of one name or offline:
+  their tags tell them apart, where the owner gave any. Test: `web-tests/test_image_dialog_page.py`.
 
   Changed by the owner on 2026-12-15, after the build was verified. The list is flat, sorted by name, with no group head
   (`req/shell/load/study-images`).
@@ -1407,8 +1507,14 @@ nobody has decided: what the page does there is not a requirement yet.
   deal with that flow. A majority of use cases is a single-user per study". Google Drive's answer to a write carries
   the file's version. Up by one from what the page last saw, the save was alone, and nothing more is asked. Up by
   more, Drive's past versions of the file are listed: the revision before the save the one it was made from, nothing was
-  saved between, only the file's details changed; else someone saved, and it is dealt with. By file, as the owner
-  approved it:
+  saved between, only the file's details changed; else someone saved, and it is dealt with.
+
+  A storage system that refuses a write made from an older revision is handed that revision with each save instead,
+  and one it refuses is the clash. The storage layer hides which of the two a system does. Set by the owner on
+  2026-12-30: "Use the refusal but the storage system API should help Consumer code. To ignore the difference between
+  the storage systems. That's a goal for the abstraction."
+
+  By file, as the owner approved it:
 
   - **Tags, folders, locks, requests for a model, marked areas**: written first, from the copy the page holds, with
     nothing read. On a clash the other's version is downloaded from Drive and the one change made on it. A
@@ -1525,8 +1631,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/systems` A study is on the storage system its root link belongs to; Google Drive is the first.
   <details>
 
-  Set by the owner on 2026-12-30, before Dropbox is added (`dev/requirements/storage-systems-design.md` on its
-  pull request). Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
+  Set by the owner on 2026-12-30, before Dropbox is added.
+  Each system answers one contract (`web/storage/store_contract.d.ts`) and is listed in one place
   (`web/storage/systems/list.js`); a link says which system it belongs to, and so does an image's source. Each
   has a storage layer, a throttling wait and kept answers of its own. The user's settings and sign-in are no
   storage system's (`req/shell/account/settings-apart`).
@@ -1537,7 +1643,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study's own system about it, and only that one.
 
   The owner asked that each system "answer a few questions about those limitations and throttlings": the
-  contract holds them as `facts`: what someone not connected may do, whose allowance a listing, a download and a
+  contract holds them as `facts`: what someone not signed in may do, whose allowance a listing, a download and a
   write use up, how a refusal is told, how long to wait and what stops meanwhile, and how names, ids and writes
   behave. Each answer says where it comes from and on what day, or that it is not known, with the cautious
   answer the page goes by. A question left unanswered fails the type check. Test:
@@ -1556,6 +1662,78 @@ nobody has decided: what the page does there is not a requirement yet.
   the page does not end it. An image kept on this device (`req/shell/drive/kept-images`) still opens, from the device. When
   the countdown ends, the notice goes and the dialog lists its link again. Test:
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
+  </details>
+
+- `req/shell/drive/traffic` What a visit asks of a study's storage system is counted for each system side by side,
+  and nothing is asked twice without a reason.
+  <details>
+
+  Set by the owner on 2026-12-30: "There needs to be a way to examine that our storage access patterns fit all of the
+  storage systems." One visit, from opening a study to its Study Setup, is made on a study in each system;
+  `web-tests/store_traffic.json` says the most requests each step may make there, and the reason for each read asked
+  again with nothing written between. A system where one listing answers several questions answers those of one act of
+  the person's from it, but a read that must see what is there now. The systems' fakes turn away a request the
+  site was not approved to make. Test: `web-tests/test_store_traffic.py`.
+  </details>
+
+- `req/shell/dropbox` A study, and an image opened by its link, may be in Dropbox as well as in Google Drive.
+  <details>
+
+  Set by the owner on 2026-12-30. A study lives in one storage system alone, the one its root's link belongs to
+  (`req/shell/drive/systems`), and is opened by the sign-in of that system's company
+  (`req/shell/dropbox/sign-in`). What the page does for a study is the same in both: the store answers for
+  what differs. Dropbox says a file's contents by a sum of its own, so a file's SHA-256 is told once this device
+  has read it. It refuses a save made from an older file, and a second file of one name; the page then does the
+  person's change again on what the file holds now (`req/shell/drive/save-check`), which nobody sees. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_dropbox_store.py`.
+  </details>
+
+- `req/shell/dropbox/checksums` The study index keeps the SHA-256 of each image the page has read.
+  <details>
+
+  Set by the owner on 2026-12-30. An image's address, its marks and its model go by its SHA-256, which Dropbox
+  does not say. Study Setup writes it in the study index when it reads an image to make its preview, and when it
+  reads a model saved since its image last changed, which names it; it stays there while the file is unchanged,
+  for a device that read none of them too. An image nobody has read has no address yet. Test:
+  `web-tests/test_dropbox_setup_saga.py`.
+  </details>
+
+- `req/shell/dropbox/pictures` A photo in Dropbox shows Dropbox's small picture of it.
+  <details>
+
+  Set by the owner on 2026-12-30: asked for the images in view and the next 10, more as the list scrolls, in a
+  folder's list and in Study Setup's Images & Models, each once a visit. A TIFF's comes from its folder's
+  previews file, as in Drive (`req/shell/drive/previews`). Test: `web-tests/test_dropbox_setup_saga.py`,
+  `studies/viewer/web-tests/test_dropbox_link.py`.
+  </details>
+
+- `req/shell/dropbox/sharing` A Fix closes or opens a Dropbox study folder's link.
+  <details>
+
+  Set by the owner on 2026-12-31. Study Setup's Fix and Add my Study's change whom the link lets in, on the
+  owner's press and, in Study Setup, their confirmation: anyone, or the people invited alone. What is under the
+  root has no link of its own there, so before Review a Dropbox study's images are read by its named people alone,
+  where a Drive study's data folders are open by link (`req/setup/sharing-check`). Dropbox lets no one change what
+  a link once made allows, so a link that may edit is changed at Dropbox, the page saying so. Someone who signed in
+  before the site asked to change sharing signs in once more. Test: `web-tests/test_dropbox_setup_saga.py`,
+  `web-tests/test_dropbox_store.py`, `web-tests/test_study_request_dropbox.py`.
+  </details>
+
+- `req/shell/dropbox/sign-in` A person may sign in with Dropbox in place of Google, for their studies and settings.
+  <details>
+
+  Set by the owner on 2026-12-31, in place of the connection beside Google's sign-in of 2026-12-30. One sign-in at a
+  time brings its own storage: signed in with Dropbox, the studies listed are Dropbox's, and a Drive study opens as
+  for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
+  so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
+  naming whose place it takes;
+  taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
+  opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,
+  and closes. The
+  sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
+  settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
+  break is met as one that says nothing. Test: `web-tests/test_dropbox_study_saga.py`,
+  `web-tests/test_settings_question.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
@@ -2259,6 +2437,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/tasks` The shell shows the study's tasks in the Analysis box, split by purpose: progress in a strip under the header, the open task under the runner, Upload last; how a task is worked through is the study's.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may take a finished task's check for a sign of its state, and pressing
+  it takes the task back.
+
   Changed by the owner on 2026-11-30: a study walked by areas (`req/shell/ground-truth/areas`) has a task per area, and
   the bar keeps a part per area, as wide as the area has steps and filled as far as they are done, a click on one going
   there; the list shows the open area's row alone, "Tile 23", no counter per area, and at the head of its work the
@@ -2272,7 +2453,9 @@ nobody has decided: what the page does there is not a requirement yet.
   lasts the visit, kept in the tab's own storage and not on the device. Save Draft and Upload rest at the foot of the
   bar while the task above them is taller than it.
 
-  Corrected after the walk of 2026-11-25: where the study says nothing of what is left, Upload's tooltip names the tasks still open.
+  Changed by the owner on 2026-12-30: Update Common Model's help says what it does first: "Saves your model as the one
+  everyone sees. Until then it is only on this device.", then what is left: what the study says of it, else "Tasks
+  left:" and the tasks not done, by name.
 
   Changed by the owner on 2026-11-25, who chose to split the tasks by purpose. Progress is a strip directly under the
   Analysis box's header, there whenever the tasks are listed: the title Analysis Tasks with the Areas menu
@@ -2537,8 +2720,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
   an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
-  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
+  (`req/shell/image/minimap`), nor the toolbar's Model menu (`req/shell/image/model-preview`, changed by the owner on
+  2026-12-31). The empty
   viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
   nothing. The words for the project (starring RaunTruth on GitHub, telling colleagues about it) are tips like any
   other, changed by the owner on 2026-12-20; until then one of them stood alone with tips off. Test:
@@ -2767,8 +2950,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
-- `req/shell/image/model-preview` The Model menu opens before an image too, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
+- `req/shell/image/model-preview` The Model menu is there while an analysis is under way on the image or a model is
+  shown on it, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its
+  toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
   <details>
+
+  Changed by the owner on 2026-12-31: "Why does the "Model" menu show before there's a model potentially showing? It
+  shouldn't be there not just when the image isn't there, but also if not in the analysis stage yet." The menu comes
+  with Start New or a model loaded and goes, closed, with Unload analysis or the image. Until then it opened before an
+  image too, its sample picture showing what the toggles would do. Test: `web-tests/test_idle_view_page.py`.
 
   Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
   dropdown, just one that allows the user to see if they disable the width/cells how a sample image would look like
@@ -2778,8 +2968,7 @@ nobody has decided: what the page does there is not a requirement yet.
   looks pictures (`req/setup/settings/looks`), drawn in the study's looks as Study Setup draws it; an element toggles
   govern carries `data-control` naming their keys, hidden while any is off, and one drawn only while it is off
   carries `data-off`. Each toggle the menu shows while viewing governs some element of the picture. While annotating
-  the menu shows no picture. The Model menu is not greyed out before an image (`req/shell/image/idle`): what is set
-  there holds once one opens. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
+  the menu shows no picture. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -2817,6 +3006,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/image/opens-fitted` Every image opens whole in the view, never above 100%.
   <details>
+
+  Accepted by the owner on 2026-12-30: a person may expect a small image to fill the view, and it opens at 100%.
 
   Set by the owner on 2026-11-10, in every study and the 2D viewer. An image larger than the view opens shrunk to
   fit it; one smaller opens at 100%, centred in the view. The next image opens the same way, whatever the last one
@@ -2875,6 +3066,10 @@ nobody has decided: what the page does there is not a requirement yet.
   the page's or the study's own, which anyone can page through, put away or keep from showing on startup.
   <details>
 
+  Changed by the owner on 2026-12-30. On a person's very first visit, a device that has seen no version of the site,
+  the tip shown first is one with no role mark; paging reaches every tip, and later visits open on any. Test:
+  `web-tests/test_idle_tips_page.py`.
+
   Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
   or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
   catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip
@@ -2899,7 +3094,7 @@ nobody has decided: what the page does there is not a requirement yet.
   The owner, 2026-12-29, of tip 6 (the stack turned, slid and seen from the top, each key lit as it is pressed): "The
   animation is fantastic and helpful. If this helps you consider how other tips should be, use this." So every tip that
   teaches an act plays it: the pointer comes and clicks, or the key goes down, and what it does shows. One that only
-  names a thing stands still (tip 16), and one with nothing to show has no picture (tip 31).
+  names a thing stands still (tips 16 and 37), and one with nothing to show has no picture (tip 31).
   A tip for one role alone says which, by an icon, a colour and a word before its title: Taggers or Owners, the tip's
   `for` (the owner, 2026-12-29: a tip about another role's work confuses, though it is "still interesting to know").
   One for everyone, viewing included, has no mark, as "everyone does that anyway". It marks a tip and hides none. The
@@ -3061,8 +3256,8 @@ nobody has decided: what the page does there is not a requirement yet.
   | Box | Green | Orange | Red | No colour |
   |---|---|---|---|---|
   | Image | an image of the study's store | | an image from this computer | no image |
-  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
-  | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
+  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final, or an analysis begun with nothing run or marked | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
+  | Summary | the model is Final and the area it counts is the study's | the model is not Final | the area it counts is not the study's (the mask warning shows) | no model, nothing counted or marked yet, or no Summary |
 
   Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): the Analysis edge is the
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
@@ -3077,10 +3272,20 @@ nobody has decided: what the page does there is not a requirement yet.
   a round mark of its colour at the box's top-left corner, folded or open, and hovering it (or its keyboard focus) says
   that reason in the page's own tip box, not the browser's tooltip; a click on it neither folds nor opens the box. A
   green edge has no mark, its reason staying on the title. Test: `web-tests/test_left_bar_page.py`.
+  Changed by the owner on 2026-12-30: Summary's edge follows Analysis's, orange while the model is not final and green
+  once it is, red where the area it counts is not the study's; orange, it carries no mark of its own, Analysis's saying
+  why. A press on a mark shows its reason at once, as a (?) does. In an analysis begun with nothing run or marked yet,
+  where the study has an algorithm to run, Analysis's mark reads "Nothing is analyzed yet: press Run algorithm to
+  start." Tentative: where the stage lets nobody edit, it reads "The algorithm's own result: nobody has checked it. The
+  study is submitted, so it can't be edited.", "published" in the Published stage. Tests:
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
   <details>
+
+  Changed by the owner on 2026-12-30. A box that folds shows the page's fold triangle before its title, right when
+  folded and down when open; a waiting box shows none and keeps its room. Test: `web-tests/test_left_bar_page.py`.
 
   Set by the owner on 2026-11-24, in place of drawers numbered by step, checked when done and summing up what was done
   in their titles. Changed by the owner on 2026-11-29: the boxes stand apart again, three boxes with a gap between
@@ -3165,7 +3370,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-30: a study that opens from one place has one button, bearing that place's logo; one
   that opens from more has a drop-down on it, listing each place with its logo, the button itself opening from the
-  first. So the Image Viewer's button is Google Drive's, and its drop-down lists every storage system the site has
+  first. So the Image Viewer's button is that of the storage signed in with, Google Drive's for nobody signed in (the
+  owner, 2026-12-31), and its drop-down lists every storage system the site has
   and this computer; a study with a root lists its own system alone, so it has no drop-down
   (`req/shell/drive/systems`). Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_systems.py`.
   </details>
@@ -3183,6 +3389,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; and the store's button, with a drop-down where the study opens from more than one place.
   <details>
+
+  Changed by the owner on 2026-12-30. An image's Drive folder is the owner's arrangement and is never named to a
+  person here: an image from Drive shows its name and, under it, the tags the study's owner gave it, where this
+  device's copy of the study's index holds them; a file on this computer still says "This computer". Two images of one
+  name are told apart by their tags, where the owner chose to give any. Test: `web-tests/test_image_line_page.py`,
+  `web-tests/test_storage_page.py`.
 
   Set by the owner on 2026-11-04, in place of Load and its dropdown (`req/shell/load/from`). The Image box's first
   line, above the image's details (`req/shell/image/file-info`, titled Image Properties... since 2026-12-12) and its channels, holds a selector
@@ -3218,6 +3430,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/load/study-images` Open Image lists the study's images as one flat list sorted by name, never grouped, the study's tags as filter chips above.
   <details>
+
+  Set by the owner on 2026-12-30. A funnel and the words "Show only" stand before the tag chips, saying that they
+  filter; with no chips neither shows. Test: `web-tests/test_image_dialog_page.py`.
+
+  Accepted by the owner on 2026-12-30: a person may see Study Setup list the images in another order than Open Image,
+  and both stay: Study Setup goes by folder, which a member is told nothing of.
 
   Changed by the owner on 2026-12-15, after the build was verified. Open Image lists every image the index holds, less
   the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
@@ -3303,6 +3521,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/offline/mark` What is available offline says so, quietly: a study, and an image from Google Drive.
   <details>
 
+  Changed by the owner on 2026-12-30. In the Storage tab a study's mark stands in the row's right-hand column, where
+  the button Make Available Offline stands for a study that is not, so one column says it for all; the button that
+  keeps more images of a marked study stands before it. Test: `web-tests/test_storage_page.py`.
+
   Set by the owner on 2026-11-02, so the user knows before doing anything what works with no network
   (`req/shell/offline/default`). A small green mark, the same everywhere, an arrow into a tray for saved on this device,
   follows a study whose Python is all on this device and, for a study with a Google Drive folder of its own, at least
@@ -3323,6 +3545,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/offline/per-study` Each study can be made available offline from the Storage tab, after a popup with what it takes and how long.
   <details>
+
+  Changed by the owner on 2026-12-30. The popup lists each image with its size and names no folder. Test:
+  `web-tests/test_offline_page.py`.
 
   Set by the owner on 2026-11-02, nothing in it happening until the user asks. The Storage tab
   (`req/shell/storage/manage`) opens with **Install as an app** beside its total (the owner's look of 2026-12-19; an
@@ -3699,13 +3924,19 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-19, after the first version: the small picture Drive draws of a file, which the page
   shows from the link a listing gave, is told too, by the file's name, each time the browser fetches it; one the
   browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
+
+  Accepted by the owner on 2026-12-31: a person may take the Timeline's ids, shown where Drive gave no name, and its
+  "Drive answered 404" for a broken list, and they are what Drive was asked and answered.
   </details>
 
-- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
+- `req/shell/report/log-view` Log & usage…, in the avatar's menu and from the status bar on the Study page and Study
+  Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors
+  in full.
   <details>
 
   Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
-  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
+  The item opens a dialog titled Log & usage, with three tabs alike in look to Resources and
+  Offline's. Usage, first: a row
   for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
   device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
   device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
@@ -3718,8 +3949,14 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/resources-dialog` Storage, memory, network and CPU are four tabs of one dialog, alike.
   <details>
 
+  Changed by the owner on 2026-12-30. The dialog is titled Resources and Offline, as offline is set up in its
+  Storage tab.
+
+  Accepted by the owner on 2026-12-30: a person may meet Prepare for Offline as a second dialog over this one, each
+  with its own Close, and the two stay.
+
   Set by the owner on 2026-10-31. The disk, memory, network and CPU in the status bar each open
-  the same dialog, titled Resource Usage, on their own tab, and its tabs switch between them. Every tab is laid out the
+  the same dialog on their own tab, and its tabs switch between them. Every tab is laid out the
   same way: a line with the total, then rows of a name, what it is in grey beneath, and a size at
   the right, then a row of the tab's own buttons and Close. Switching tabs leaves the dialog as it is, the same width
   and height, a tab longer than it scrolling within it (set by the owner on 2026-11-07). Test:
@@ -3891,8 +4128,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/status-bar` The status bar: what the page is doing at the left, the disk, memory, network, CPU and version at the right.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may find the shell's small controls, its grey words and the stages'
+  colours small or pale, and they stay as they are; only Study Setup's image list has larger checkboxes
+  (`req/setup/images-models`).
+
   From the left edge:
-  the spinner and what the page is doing now (each stage of Python's loading, the study's progress,
+  the log's icon (`req/shell/status-bar/log`), the spinner and what the page is doing now (each stage of Python's
+  loading, the study's progress,
   an error in red) and the thumbnails' progress (`req/shell/drive/dialog`). From the right edge inward: the site's
   version (stamped by each release; `req/shell/version-history`, `req/shell/site/out-of-date`), the CPU (`req/shell/status-bar/cpu`), the network (`req/shell/status-bar/network`), the
   memory (`req/shell/status-bar/memory`) and the disk (`req/shell/status-bar/disk`); between the version and those four, the report icon (`req/shell/report/bug`), a bug, or a warning sign in a browser the page does not support,
@@ -3901,7 +4143,8 @@ nobody has decided: what the page does there is not a requirement yet.
   little room, what the page is doing now and the four give way, cut short, while the
   icons and version at the right stay whole (owner, 2026-11-07). Each of the four before the version is a small grey icon
   and its number, with no word naming it; all five are plain, with no box, alike. A mild vertical
-  bar separates each item from the next, but the four, which sit
+  bar separates each item from the next, but the log's icon and the message (`req/shell/status-bar/log`), and the
+  four, which sit
   together with none between them, and none stands between the four on show and the resources icon (set by the owner on 2026-11-24).
   Hovering or focusing an item that can be clicked fades a button's border in around it, quickly, so it reads as
   something to press; what cannot be clicked gets none (set by the owner on 2026-11-24). Nothing in the status bar turns the pointer into a
@@ -3953,6 +4196,25 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_status_bar_page.py`.
   </details>
 
+- `req/shell/status-bar/log` A small grey list icon, first in the status bar, opens the log; a grey pill on it counts
+  the messages just said.
+  <details>
+
+  Set by the owner on 2026-12-31: a person who sees a message on the status line should learn that the log is where to
+  look later. The icon stands at the left edge, before the spinner and the message, on the Study page and Study Setup,
+  with no border and no separator between it and the message, the two being one thing. Its hover help says
+  "Past messages and actions". It opens Log & usage (`req/shell/report/log-view`) on its Timeline. The log itself keeps
+  what it kept: of the messages, those in red (`req/shell/report/action-log`).
+
+  When the status line says something new, a grey pill shows on the icon for four seconds after the last
+  message, with the number of messages said since it appeared, and the next one after it went starts at 1. A click
+  or a request to Drive, which the log records, shows none. Work telling how far it has come, the same words with other
+  numbers, is one message. Test: `web-tests/test_log_button_page.py`.
+
+  Changed by the owner on 2026-12-31: the pill is red while a red message is among those it counts, and the next count
+  starts grey. Test: `web-tests/test_log_button_page.py`.
+  </details>
+
 - `req/shell/status-bar/memory` The memory, a memory-chip icon and "253 MB", opens what holds it.
   <details>
 
@@ -3979,6 +4241,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/status-bar/online` The online icon says whether the page is online, and opens where offline is set up.
   <details>
+
+  Changed by the owner on 2026-12-30. While offline, the word Offline stands beside the icon, in its red; online,
+  the icon is alone.
 
   Set by the owner on 2026-11-03, in the place of a red mark on the network's and the resources' icons. Between the
   resources and the report icon, a grey Wi-Fi icon while online; offline, a crossed-out cloud (set by the owner on
@@ -4020,6 +4285,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/status-bar/saved` Whatever a person saves or downloads is said on the status line once it is in, in plain words; a save that fails is said not to have been saved.
   <details>
+
+  Accepted by the owner on 2026-12-30: a person may wonder where "Saved your settings." were saved, and the line stays
+  as it is; Settings itself says where they are kept.
+
+  Set by the owner on 2026-12-30. In Study Setup the words of a save go with its section: another section opened, the
+  status line is back to "Ready." Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): a GT or official mark and a
   batch marked official are gone; locking or unlocking a model is said ("Locked the model of <image>."), and a batch run,
@@ -4132,8 +4403,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The header's Article link shows from Public, and
   before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
   Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the
-  study's header before the study is Public." (both approved by the owner on 2026-12-18). The tick is written in one
-  write and the header follows at once; it is closed where the article's field is. The note below that it is not
+  study's header before the study is Published." (both approved by the owner on 2026-12-18; "Public" until
+  2026-12-31). The tick is written in one write and the header follows at once; it is closed where the article's
+  field is. The note below that it is not
   built yet no longer holds. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The owner names the article in Study Setup's Article section, last on the
@@ -4504,7 +4776,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
   studies, apart from the search, Add my Study opens the Add my Study dialog in place, on the study page and on
-  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
+  Study Setup alike. The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
   from the start, each named once, then its mark, then its field, running to the form's edge: no
   control on a line takes a column of its own beside the fields (set by the owner on 2026-12-09). A row's mark stands at its
@@ -4754,6 +5026,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
   <details>
 
+  Changed by the owner on 2026-12-30: Summary shows no result, and offers no download, until something is counted or
+  marked; a real 0 after a run still shows. A model shown read-only, of the store or a file of this computer, has its
+  own result in Summary, and both Download Summary and Download Analysis are offered, the second giving the document as
+  it was read. The studies count the watched state's `result`. Tests: `web-tests/test_left_bar_page.py`,
+  `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-24: the button is not at the box's foot with its name written out but on the box's
   header, a download icon alone, Download Summary its tooltip, as Download Analysis is on the Analysis box's.
 
@@ -4928,15 +5206,6 @@ nobody has decided: what the page does there is not a requirement yet.
 
 ## `req/setup` Study Setup, the study owner's page
 
-- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher,
-  opening the walk the switcher's Add my Study opens.
-  <details>
-
-  Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of
-  `req/shell/study/request-form`. The study page has no such button: its way in is the switcher's last item. Test:
-  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`.
-  </details>
-
 - `req/setup/algorithm` Study Setup's Algorithm section shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
   <details>
 
@@ -4948,11 +5217,13 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
-  a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by a model,
+  a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by an AI,
   and precision, recall and F1 against the owner's locked models. The current algorithm is the centre of the table, in
-  full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each kind of score the table's head says what it was
+  full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each
+  kind of score the table's head says what it was
   measured on, in one dim line (approved by the owner, 2026-12-09): for the owner's models the metrics file's own
-  words, for the lab's grade "judged by a model, not the owner". **Pseudocode**: the current algorithm alone, about eight lines, with no
+  words, for the lab's grade "judged by an AI, not the owner".
+  **Pseudocode**: the current algorithm alone, about eight lines, with no
   per-version layers, and the scorer the same way. **Development history**: one row per version, with its date, its
   idea, and how much it took to reach that performance: cycles, tokens, owner prompts, options considered, images
   tagged, and its F1. A count nobody recorded shows "—", under the dim note "Counts recorded from the next version
@@ -4989,6 +5260,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail at the left, and beside it either Images & Models, a view of its own filling the window's height, or the one scrolling page of settings.
   <details>
+
+  Set by the owner on 2026-12-30. Images & Models chosen in the rail brings the rail, and the folders in it, back to
+  their top. Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-15. No tabs and no sub-tabs. **Images & Models** is the rail's first entry, the
   study's image folders listed under it; choosing it or a folder swaps the main column for the image browser
@@ -5041,6 +5315,15 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model or takes the request back.
   <details>
+
+  Accepted by the owner on 2026-12-30: a person may select several images and look for a description to give them
+  all, and a description stays one image's.
+
+  Accepted by the owner on 2026-12-30: a person may tick several images and then click one card to look at it, and the
+  ticks go: a plain click selects that card alone.
+
+  Set by the owner on 2026-12-30: hovering Request a model says "Marks the images as Wanted in the members' list. It
+  runs nothing." Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-17. Request a model is a flag on each image, as Hidden from members is: a checkbox,
   ticked where every image selected is requested and part-ticked where some are, that asks for a model of each when
@@ -5213,12 +5496,16 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/guess` Guess values from images fills the view defaults a study has not set from what its images say.
   <details>
 
+  Set by the owner on 2026-12-30: the pixel sizes the images gave, which are shown and not kept, are headed "Found in
+  the images just now:", so that they are not taken for a setting. Test: `web-tests/test_setup_settings_page.py`.
+
   Set by the owner on 2026-12-29 (missingbulb/RaunTruth#1850). Pressed, the button reads the first 64 KB of each
   TIFF of the study's folders, in one request each: ImageJ writes its header and labels there, before the pixels. No
   image is read whole, nothing is read until it is pressed, and nothing read is kept beyond the page's visit but the
   settings it fills, written in one save. It never changes a value the study has: a channel is added for each that
   most images hold, in the colour, and by the name, most of them give it, and the z-distance is the one the stacks
-  state most, or 1 µm where none states one, as the 3D view takes: it is a default, so a wrong one harms nothing. A
+  state most; where none states one it is left as it is, an empty field hinting the 1 the 3D view takes (changed by the
+  owner on 2026-12-31: a guess no image made read as one found in them). A
   series name ImageJ keeps, which does not say which channel is which, offers the words the images share as the
   channels' names, for the person to pick. The **Pixel size** row then draws the share of images of the commonest
   pixel size as a bar, its figure beside it; its hover help counts the images of each size, and a link beside
@@ -5248,6 +5535,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
+
+  Changed by the owner on 2026-12-30. The image count is plain text, with no underline and no hover help; while the
+  Study index is well nothing is said of it, and its failure stays a visible line. The list's checkboxes, a card's,
+  a folder's and Select all, are 18 px. Test: `web-tests/test_setup_images_saga.py`.
+
+  Changed by the owner on 2026-12-30. A folder's `⋯` menu holds Update previews and Show in Drive, with no tagging of
+  the folder (`req/shell/data/tags`). A filter or chip that matches no image leaves no folder heading: the list reads
+  "No images match." Test: `web-tests/test_setup_images_page.py`.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1644): As members see it is a button opening the study's
   Open Image dialog over Setup (`req/setup/images-models/as-members`), no longer a switch redrawing the list, and By
@@ -5328,6 +5623,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models/as-members` Images & Models' As members see it opens, over Study Setup, the study page's own Open Image dialog, listing what a member is shown, with no Open button.
   <details>
 
+  Accepted by the owner on 2026-12-30: a person may look for a window named after the members' view, and what opens is
+  the members' own dialog under its own title, Open Image.
+
   Asked by the owner in the review of missingbulb/RaunTruth#1643 and built on 2026-12-18 (missingbulb/RaunTruth#1644), in place
   of the switch that redrew the list (`req/setup/images-models`). **As members see it** is one button over the list,
   with By folder gone from beside it. It opens the dialog the study page opens from Load (`req/shell/drive/dialog`,
@@ -5337,7 +5635,7 @@ nobody has decided: what the page does there is not a requirement yet.
   when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
   double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
   list stays as it was. The page behind the dialog is out of focus, so it does not read as Open Image itself (owner,
-  2026-12-30). **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  2026-12-30). The dialog keeps its title, Open Image. **Tentative**: a model saved from this device but not
   found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
   owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
   out, no hidden tag, nothing to open." Test:
@@ -5479,8 +5777,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_page_loads_page.py` for the rounds; `web-tests/test_study_remembered_reads_page.py` for the accounts.
   </details>
 
-- `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
+- `req/setup/page` Study Setup is the site page `app/setup`, opened by Manage this study,
+  beside the study switcher, by those Drive lets write the study's root, online only.
   <details>
+
+  Changed by the owner on 2026-12-30. The study's own page offers Study Setup by a button beside the study switcher,
+  Manage this study, shown only to someone Drive lets write the study's root, in place of the avatar's menu's Study
+  Setup…; it opens in a new page as before, bearing the same small icon. Offline it is dimmed and does nothing, saying
+  it needs the internet. Leave Study Setup… stays in Study Setup's own avatar menu. Study Setup's top bar holds no Add
+  my Study button: adding a study is the switcher's last item, on both pages (`req/shell/study/request-form`). Test:
+  `web-tests/test_setup_page.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_request_page.py`.
 
   Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
   switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
@@ -5505,7 +5811,7 @@ nobody has decided: what the page does there is not a requirement yet.
   network is back. The page and what only it loads are left out of the list kept for working offline; no study may
   be named `setup`. Set by the owner on 2026-12-08 (#1320): its status bar has the status line, the calls in flight, an
   online icon that opens nothing, Report a problem (`req/shell/report/bug`) and the version; it has no resources meters,
-  Resource Usage, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
+  Resources and Offline, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
   `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
   </details>
 
@@ -5603,6 +5909,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/results` Study Setup's Results box lists one row per image with a locked model, with totals and a CSV, reading nothing until Show results is pressed.
   <details>
+
+  Set by the owner on 2026-12-30: Show results' help reads "Reads each image's locked model, only when you press it.
+  To run the algorithm on many images at once, use Batch run… on the study page, in the menu under your picture."
+  Test: `web-tests/test_setup_page.py`.
 
   Changed by the owner on 2026-12-15. Results is a section of the settings page, in the Finalize & Analyze group,
   Algorithm after it (`req/setup/settings-page`). A measure's column is titled by the measure's own title from
@@ -6137,12 +6447,19 @@ nobody has decided: what the page does there is not a requirement yet.
   gates none. A Release run wakes the release only when the release's own precondition says something is left to ship,
   asked before waking (`req/checks/ci-sets/release-gate`); it then waits until the site serves a release holding main's
   commit, and checks nothing when none comes within 30 minutes. A run with nothing to ship checks what the site serves. Each study with a Drive root has its Drive
-  dialog list its folder, opens an image from it and runs its Run step to a result, with nothing said in the console.
+  dialog list its folder, opens an image drawn from it at random (set by the owner on 2026-12-31, in place of the first
+  one) and runs its Run step to a result, with nothing said in the console. The image is named in the log, and a second
+  attempt opens the same one, so a broken image is not cleared by drawing another. The studies are checked in an order
+  drawn each run, so what Google refuses late in a run does not fall on the same study every night, and each attempt's
+  whole log (the page's console, its errors, every request and its answer) is kept with the run, passed or failed, less
+  any key or token (both set by the owner on 2026-12-31).
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
-  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
+  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is
+  unchecked; neither fails the
   run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image. Test:
-  `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
+  `dev/tools/live-site/test_released.py`, `dev/tools/live-site/test_drawn.py`,
+  `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
 - `req/checks/other-engines` Every night, once Tests passed on main's newest commit, a workflow of its own runs the full set on Firefox and WebKit; a daily task sets an agent fixing it when its last run failed.

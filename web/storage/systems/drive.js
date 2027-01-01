@@ -16,6 +16,7 @@ import { random } from "../../base/random.js";
 import { html } from "../../base/dom.js";
 import { Answer, Pending, ok } from "../outcomes.js";
 import { storeWait } from "../store_wait.js";
+import { readWhole } from "../read_whole.js";
 import { fetchOnline, OFFLINE } from "../fetch_online.js";
 import { driveAccess } from "./drive_access.js";
 import { encode, everyPage, multipart, toldAnswer, toldItem, FILES, UPLOAD } from "../drive_api.js";
@@ -337,7 +338,7 @@ export const drive = (() => {
     let r = await sent(u, init, missing);
     // a token Google refused waits for the user to sign back in, and the request goes once more (req/shell/drive/outcomes)
     if (mine && r.status === 401) {
-      /** @type {StoreSignIn} */ (signIn).refused();
+      /** @type {StoreSignIn} */ (signIn).refused(token);
       const again = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null;
       if (again) r = await sent(u, { ...init, headers: { ...init.headers, authorization: "Bearer " + again } }, missing);
     }
@@ -427,20 +428,7 @@ export const drive = (() => {
       const r = await download(id);
       if (onStart) onStart(name);
       const total = +/** @type {string} */ (r.headers.get("content-length")) || null;
-      if (!r.body) return { name, bytes: await r.arrayBuffer() };
-      let buf = new ArrayBuffer(total || 1 << 20), got = 0;
-      for (const reader = r.body.getReader(); ; ) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (got + value.length > buf.byteLength) {
-          const more = new ArrayBuffer(Math.max(2 * buf.byteLength, got + value.length));
-          new Uint8Array(more).set(new Uint8Array(buf, 0, got)); buf = more;
-        }
-        new Uint8Array(buf, got).set(value); got += value.length;
-        if (total) end.says?.(`${name} · ${Math.min(100, Math.floor((100 * got) / total))}%`);
-        onChunk?.(buf, got, total);
-      }
-      return { name, bytes: got === buf.byteLength ? buf : buf.slice(0, got) };
+      return { name, bytes: await readWhole(r, name, total, { end, onChunk }) };
     });
   }
 
@@ -698,10 +686,11 @@ export const drive = (() => {
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
     async function google(url, init = {}) {
-      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      const used = await token();
+      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + used } });
       // a token Google refused waits for the user to sign back in, and the write goes once more (req/shell/drive/outcomes)
       if (r.status === 401 && account.refused) {
-        account.refused();
+        account.refused(used);
         r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
       }
       if (r.ok) return r;
@@ -722,12 +711,13 @@ export const drive = (() => {
      * @template T
      * @param {string} id
      * @param {() => Promise<T>} change
+     * @param {boolean} [asks]  false: a write nobody asked for opens no picker, and is refused as one not picked
      * @returns {Promise<T>}
      */
-    async function picked(id, change) {
+    async function picked(id, change, asks = true) {
       try { return await change(); } catch (e) {
         if (!ungranted(e) || !account.permit) throw e;
-        const got = await account.permit(groups.find((g) => g.includes(id)) ?? [id]);
+        const got = asks ? await account.permit(groups.find((g) => g.includes(id)) ?? [id]) : [];
         if (!got.includes(id)) throw Object.assign(new Error(NOT_PICKED), { status: 403 });
         return change();
       }
@@ -780,10 +770,11 @@ export const drive = (() => {
           return f.appProperties?.rauntruth === MINE.rauntruth;
         } catch (e) { if (/** @type {StoreError} */ (e).status === 404 || /** @type {StoreError} */ (e).status === 403) return false; throw e; }
       },
-      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
-      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
-      async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => wrote(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,name,parents,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
+      // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days; asks: false,
+      // Google's picker never opened for it
+      /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean, asks?: boolean }} [options] @returns {Promise<Written>} */
+      async replace(id, blob, { keepForever = false, asks = true } = {}) {
+        return picked(id, async () => wrote(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,name,parents,sha256Checksum,trashed,version,headRevisionId&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"), asks);
       },
       // a folder the page made, shared with anyone with its link to view (req/shell/ground-truth/setup)
       /** @param {string} id @returns {Promise<void>} */
@@ -819,7 +810,7 @@ export const drive = (() => {
   };
 
   return {
-    kind: KIND, classify, wait, facts: FACTS,
+    kind: KIND, classify, wait, facts: FACTS, connection: null,
     // what the page calls the store, in full and short
     label: "Google Drive", short: "Drive",
     // the store's logo, an SVG <symbol> the page's sprite takes in, of this id
@@ -842,6 +833,7 @@ export const drive = (() => {
     },
     // where a person changes an item's sharing in the store themselves, and the words and pictures of doing it there
     sharing: {
+      apart: () => true, narrows: true,
       link: (/** @type {"file" | "folder"} */ kind, /** @type {string} */ id) => (kind === "file" ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/view?usp=sharing`
         : `https://drive.google.com/drive/folders/${encodeURIComponent(id)}?usp=sharing`),
       // what Drive calls who may open an item beyond the people named on it
@@ -864,9 +856,11 @@ export const drive = (() => {
     file: answering("store read file", file), guessed: answering("store read guessed", guessed), head: answering("store read head", head),
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
     named: answering("store read named", named), namedIn: answering("store read namedIn", namedIn), readable: answering("store read readable", readable),
+    // a listing gives the picture's own address
+    picture: async (/** @type {string} */ preview) => preview, picturesCall: false,
     name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
     revisions: answering("store read revisions", revisions), revision: answering("store read revision", revision),
-    permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),
+    listedAs: async (/** @type {string} */ id) => id, permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),
     canWrite: answering("store read canWrite", canWrite),
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one

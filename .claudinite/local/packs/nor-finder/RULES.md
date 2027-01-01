@@ -26,6 +26,11 @@ every repo gets it.
   be regenerated from it. Before replying that work is done, check that nothing the next session
   would need exists only in the project. (working-claude-project)
 
+- **Writing a design for work ahead** (a plan, an investigation, a proposal to review) - keep it in a
+  Claude doc for as long as the work runs, never as a file in the repo; once it lands, the code, the
+  requirements and the tests tell it alone, so put there what the next reader needs and delete the
+  doc. (designs-outside-repo)
+
 - **Starting on an issue you picked yourself, or on files another session may be changing** -
   search the open pull requests for the issue's number and for the paths you will change, and
   build on what an open one makes true or ask: parallel sessions here otherwise redo or undo each

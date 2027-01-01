@@ -131,7 +131,8 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.released.outputs.none != '1' }}
+        # each attempt's whole log and last screenshot, whether it passed, failed or ran out of time
+        if: ${{ always() && steps.released.outputs.none != '1' }}
         with:
           name: live-site
           path: live-site

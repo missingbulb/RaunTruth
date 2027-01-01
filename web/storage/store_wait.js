@@ -4,7 +4,7 @@
 "use strict";
 
 /**
- * A system's wait, ms long once begun
+ * A system's wait, ms long once begun, or as long as the system told
  * @param {string} kind
  * @param {number} ms
  */
@@ -15,6 +15,6 @@ export function storeWait(kind, ms) {
   const until = () => { try { return Number(JSON.parse(/** @type {string} */ (localStorage.getItem(key)))) || 0; } catch { return 0; } };
   return {
     key, until, on: () => until() > Date.now(),
-    begin() { try { localStorage.setItem(key, JSON.stringify(Date.now() + ms)); } catch { /* private mode: lasts for this page only */ } },
+    begin(told = ms) { try { localStorage.setItem(key, JSON.stringify(Date.now() + told)); } catch { /* private mode: lasts for this page only */ } },
   };
 }

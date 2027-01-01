@@ -208,10 +208,6 @@ ${arrow(116, 18, 150, 18, 0)}</svg>`,
   looks: () => wide(html`${panel(40, 0.5, 320, 109)}${say(54, 59, "Marks")}<rect class="tp-panel" x="110" y="45" width="40" height="20" rx="4"/><g class="tp-before"><rect class="tp-mark-fill" x="115" y="50" width="30" height="10"/></g><g class="tp-after"><rect class="tp-pink-fill" x="115" y="50" width="30" height="10"/></g>
 ${thumb(190, 10, 1.25)}<g class="tp-before">${marks(190, 10, 1.25)}</g><g class="tp-after tp-chosen">${marks(190, 10, 1.25)}</g>${pointer(132, 57)}`),
 
-  // a tag put on a folder, and on every image in it
-  tagfolder: () => wide(html`${panel(60, 0.5, 280, 109)}<path class="tp-folder" transform="translate(74 9)" d="${FOLDER}"/>${line(96, 13, 70)}<g class="tp-before">${say(294, 19, "Add", "tp-link")}</g><g class="tp-after">${tag(284, 8, "mouse", 40)}</g>
-<path class="tp-sep" d="M60 28 H340"/>${[36, 60, 84].map((y, i) => html`${thumb(92, y, 0.25)}${line(130, y + 7, [96, 74, 108][i])}<g class="tp-after">${tag(284, y + 2, "mouse", 40)}</g>`)}${pointer(302, 16)}`),
-
   // an image hidden in Study Setup: still in place there, and gone from what the members see
   hide: () => wide(html`${panel(0.5, 0.5, 220, 109)}${say(12, 17, "Study Setup", "tp-head-text")}${panel(250, 0.5, 149, 109)}${say(262, 17, "Members see", "tp-head-text")}
 <rect class="tp-here" x="6" y="44" width="209" height="21" rx="3"/>${[24, 46, 68].map((y, i) => (i === 1
@@ -223,6 +219,9 @@ ${thumb(190, 10, 1.25)}<g class="tp-before">${marks(190, 10, 1.25)}</g><g class=
   sharing: ({ store }) => wide(html`${panel(0.5, 8, 160, 94)}<path class="tp-folder" transform="translate(12 20)" d="${FOLDER}"/>${say(34, 30, store, "tp-title")}<circle class="tp-blue" cx="22" cy="54" r="8"/>${line(38, 52, 70)}<g class="tp-r1"><circle class="tp-orange" cx="22" cy="82" r="8"/>${line(38, 80, 84)}</g>
 <rect class="tp-primary" x="112" y="16" width="40" height="20" rx="5"/>${say(132, 30, "Share", "tp-primary-text")}<g class="tp-sent">${arrow(172, 55, 206, 55)}</g>
 ${panel(220, 8, 179, 94)}${say(232, 30, "People & sharing", "tp-title")}<circle class="tp-blue" cx="242" cy="54" r="8"/>${line(258, 52, 70)}<path class="tp-check" transform="translate(372 51)" d="${CHECK}"/><g class="tp-r2"><circle class="tp-orange" cx="242" cy="82" r="8"/>${line(258, 80, 84)}<path class="tp-check" transform="translate(372 79)" d="${CHECK}"/></g><g transform="translate(138 28)"><g class="tp-once"><circle class="tp-click" r="7"/><path class="tp-pointer" d="${POINTER}"/></g></g>`),
+
+  // the storage systems a study's images may be in, and the images from them
+  stores: () => wide(html`${panel(60, 6, 96, 44)}<use href="#remote-logo" x="93" y="15" width="30" height="26"/>${panel(60, 58, 96, 44)}<use href="#dropbox-logo" x="93" y="67" width="30" height="26"/>${arrow(164, 28, 214, 46, -6)}${arrow(164, 80, 214, 62, 6)}${panel(222, 8, 130, 94)}${cells(232, 16, 0.92)}`),
 
   // GitHub's Star clicked, and the star filled
   star: () => wide(html`${panel(110, 30, 180, 50)}${line(124, 53, 60)}<rect class="tp-field" x="206" y="42" width="72" height="26" rx="6"/><g class="tp-before"><path class="tp-star" transform="translate(222 55)" d="${STAR}"/>${say(236, 59, "Star")}</g><g class="tp-after"><path class="tp-star tp-star-on" transform="translate(222 55)" d="${STAR}"/>${say(236, 59, "Starred")}</g>${pointer(226, 58)}`),

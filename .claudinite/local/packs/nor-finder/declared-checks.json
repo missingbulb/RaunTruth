@@ -150,11 +150,11 @@
     "id": "google-drive-in-one-file",
     "on_fail": "block",
     "failureMessage": "Google is a detail of the remote store and the identity provider, so code elsewhere that depends on it breaks when that detail changes",
-    "fix": "move it into web/storage/systems/drive.js (behind its contract, web/storage/store_contract.d.ts) or web/shell/account.js; an older browser key or cache path may stay, as a constant alone on its line",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/(drive_api|systems\\/(drive(_access)?|list))|shell\\/(account|google_settings)|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
+    "fix": "move it into web/storage/systems/drive.js (behind its contract, web/storage/store_contract.d.ts) or web/shell/identity/google.js; an older browser key or cache path may stay, as a constant alone on its line",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/(drive_api|systems\\/(drive(_access)?|list))|shell\\/(identity\\/(google|list)|google_settings|settings_question)|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
-        "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
+        "match": "/google|(?<!\\/|one)drive(?!\\/|\\s+(it|them)\\b)/i",
         "what": "names Google or Drive outside the store's, the sign-in's and the settings' own files: {match}",
         "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-|rauntruth-)?(drive|google)[\\w:/-]*\";$/"
       }
@@ -195,12 +195,12 @@
     "id": "sign-in-names-no-store",
     "on_fail": "block",
     "failureMessage": "the sign-in says who the user is and nothing of where a study's files are, so a study on another store never pulls Drive in through it",
-    "fix": "take it from the store's access (web/storage/systems/drive_access.js), or for the user's settings from web/shell/google_settings.js",
-    "scanFiles": "/^web\\/shell\\/account\\.js$/",
+    "fix": "take it from the store's access (web/storage/systems/drive_access.js), or for the user's settings from the company's own settings module (web/shell/google_settings.js, dropbox_settings.js)",
+    "scanFiles": "/^web\\/shell\\/(account|identity\\/\\w+)\\.js$/",
     "matchLines": [
       {
         "match": "/(?<!\\/)drive(?!\\/)/i",
-        "what": "the Google sign-in names the Drive store: {match}"
+        "what": "the sign-in names the Drive store: {match}"
       }
     ]
   },
@@ -209,7 +209,7 @@
     "on_fail": "block",
     "failureMessage": "the user's settings stay with their sign-in whatever store a study uses, so the code that saves them may hold no store to save them to",
     "fix": "use web/storage/drive_api.js or fetch_online.js, which hold no store, or have the page hand the sign-in what it needs",
-    "scanFiles": "/^web\\/shell\\/(account|google_settings)\\.js$/",
+    "scanFiles": "/^web\\/shell\\/(account|settings_files|settings_question|\\w+_settings|identity\\/\\w+)\\.js$/",
     "matchLines": [
       {
         "match": "/(from|import\\()\\s*[\"'][^\"']*storage\\/(?!(drive_api|fetch_online)\\.js)[^\"']*/",

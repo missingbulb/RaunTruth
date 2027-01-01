@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>RaunTruth</title>
+<!-- Where a storage system's own window comes back to once the person answered it: what it said is handed to the page that
+     asked, which the system's window cut off from this one, and the window closes. -->
+<script>
+  new BroadcastChannel("rauntruth-connected").postMessage(Object.fromEntries(new URLSearchParams(location.search)));
+  history.replaceState(null, "", location.pathname);
+  window.close();
+</script>
+<p>You can close this window.</p>
+</html>

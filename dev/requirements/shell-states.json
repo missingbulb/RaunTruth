@@ -82,10 +82,10 @@
             {"name": "Study's name", "select": "#title", "req": "req/shell/header", "steady": "always shown"}
           ]
         },
-        {"name": "Add my Study", "select": "#add-study", "control": true, "req": "req/setup/add-study",
+        {"name": "Manage this study", "select": "#open-setup", "req": "req/setup/page",
           "rule": [
-            {"when": {"managing": [false]}, "is": "hidden"},
-            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "about": "approved by the owner on 2026-12-20"}
+            {"when": {"owns": [false]}, "is": "hidden", "about": "only for those who may manage the study"},
+            {"when": {"managing": [true]}, "is": "hidden", "about": "Study Setup is open"}
           ]
         },
         {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article", "steady": "hidden: it shows from Public, which no path reaches, or where the owner ticks Show the article now, which no path does",
@@ -277,7 +277,6 @@
                 },
                 {"name": "Download Analysis", "select": "#analysis-dl", "control": true, "req": "req/shell/extractions/save",
                   "rule": [
-                    {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "about": "an Analysis File shown read-only is not the page's own work to download (approved by the owner on 2026-12-20)"},
                     {"when": {"hasModel": [false]}, "is": "hidden", "about": "approved by the owner on 2026-12-20"}
                   ]
                 },
@@ -331,13 +330,12 @@
                 {"name": "Start and Load", "select": "#annotate-box", "req": "req/shell/annotate/choice",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "about": "annotating from Start, it has nothing to offer or to say (approved by the owner on 2026-12-20)"},
+                    {"when": {"annotating": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "annotating, it has nothing to offer or to say"},
                     {"when": {"annotating": [false], "counted": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "a model on view: the choices give way and no line names where it came from"}
                   ],
                   "children": [
                     {"name": "The ways to an analysis", "select": "#annotate-choices", "req": "req/shell/annotate/choice",
                       "rule": [
-                        {"when": {"annotating": [true]}, "is": "hidden"},
                         {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
@@ -370,8 +368,7 @@
                     },
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
-                        {"when": {"route": ["drive"]}, "is": "shown"},
-                        {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
+                        {"when": {"annotating": [false], "route": ["drive"]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
                     }
@@ -456,7 +453,7 @@
                 },
                 {"name": "Download Summary", "select": "#summary-dl", "control": true, "req": "req/shell/summary/download",
                   "rule": [
-                    {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "about": "an Analysis File shown read-only has no summary until it is edited (approved by the owner on 2026-12-20)"},
+                    {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "about": "nothing counted or marked yet (owner, 2026-12-30)"},
                     {"is": "shown", "about": "approved by the owner on 2026-12-20"}
                   ]
                 }
@@ -469,7 +466,9 @@
           "children": [
             {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
               "rule": [
-                {"when": {"declaresModel": [false]}, "is": "hidden"}
+                {"when": {"declaresModel": [false]}, "is": "hidden"},
+                {"when": {"makesTruth": [true]}, "is": "shown"},
+                {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/model-preview"}
               ]
             },
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",
@@ -745,6 +744,13 @@
                                   "rule": [
                                     {"is": "hidden", "about": "nothing typed in the name filter, and so not shown, until something is"}
                                   ]
+                                },
+                                {"name": "No images match", "select": "#images-nomatch",
+                                  "req": "req/setup/images-models/name-filter",
+                                  "steady": "shown only while the filter leaves out every image, which no path does",
+                                  "rule": [
+                                    {"is": "hidden", "about": "nothing typed in the name filter"}
+                                  ]
                                 }
                               ]
                             },
@@ -919,6 +925,7 @@
     },
     {"name": "Status bar", "select": "#statusbar", "req": "req/shell/status-bar", "steady": "always shown",
       "children": [
+        {"name": "Log", "select": "#sb-log", "control": true, "req": "req/shell/status-bar/log", "steady": "always shown"},
         {"name": "Now", "select": "#sb-now", "req": "req/shell/status-bar", "steady": "always shown",
           "children": [
             {"name": "Spinner", "select": "#spin", "req": "req/shell/waiting/visible", "steady": "turns only while something loads, never once the page has settled",
