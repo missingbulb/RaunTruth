@@ -26,6 +26,8 @@ const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 try {
   w.site.withGoogle();
+  // two studies the site ships, whichever they are
+  const [ONE, TWO] = w.drive.studies.filter((id) => id !== "teststudy");
 
   const kept = w.device().keeps({ "rauntruth-motion": "false" });
   const motion = await (await kept.opens("teststudy", { until: "title" })).evaluate(() => document.documentElement.dataset.motion);
@@ -65,10 +67,10 @@ try {
   {
     const lab = w.folder("Lab"), box = w.dropbox.folder("Lab"), one = w.oneDrive.folder("Lab");
     // a shipped study moved to Dropbox, whose folder is then its root
-    const moved = w.dropbox.study("vascular");
+    const moved = w.dropbox.study(TWO);
     const linkKey = (link) => { const at = rootOf(link, systems); return keyOf(at.system, at.id); };
-    const keys = ["teststudy", `drive:${lab.id}`, linkKey(w.dropbox.linkOf(box)), linkKey(w.oneDrive.linkOf(one)), "nor", "vascular"];
-    const given = ["teststudy", lab, box, one, w.studyFolder("nor"), moved];
+    const keys = ["teststudy", `drive:${lab.id}`, linkKey(w.dropbox.linkOf(box)), linkKey(w.oneDrive.linkOf(one)), ONE, TWO];
+    const given = ["teststudy", lab, box, one, w.studyFolder(ONE), moved];
     // the list as the page makes it of the same studies, each added at the moment a list says it was
     const madeOf = (text, of) => of.reduce((list, key) => added(list, key, JSON.parse(text ?? "{}")[key]?.at ?? 0), undefined);
     const since = Date.now();
@@ -86,8 +88,8 @@ try {
     await none.close();
     check(!(STUDIES in bareKeys), "a device that lists none keeps no list", bareKeys);
 
-    const eve = w.user("eve@acme.example").named("Eve").savedSettings({ "rauntruth-motion": "false" }).listsStudies("nor", lab);
-    const hers = eve.settingsSaved(), says = { "rauntruth-motion": "false", [STUDIES]: madeOf(hers[STUDIES], ["nor", `drive:${lab.id}`]) };
+    const eve = w.user("eve@acme.example").named("Eve").savedSettings({ "rauntruth-motion": "false" }).listsStudies(ONE, lab);
+    const hers = eve.settingsSaved(), says = { "rauntruth-motion": "false", [STUDIES]: madeOf(hers[STUDIES], [ONE, `drive:${lab.id}`]) };
     const bo = w.user("bo@acme.example").savedSettings(says);
     check(JSON.stringify(eve.settingsSaved()) === JSON.stringify(bo.settingsSaved()), "a user's settings file lists the studies given beside what it said, as one saved with the same list does", [hers, says]);
     const first = w.device().signedInAs(eve), on = await first.opens("viewer", { until: "title" });
@@ -99,11 +101,11 @@ try {
     await idle(on);
     await first.close();
     check(!!eve.settingsSaved()["rauntruth-settings"], "the page saved her settings file itself", eve.settingsSaved());
-    eve.listsStudies("vascular");
+    eve.listsStudies(TWO);
     const next = w.device().signedInAs(eve), onNext = await next.opens("viewer", { until: "title" });
     await onNext.waitForFunction((k) => localStorage.getItem(k), STUDIES);
     const both = (await keptOn(onNext)).local[STUDIES];
-    check(both === madeOf(both, ["nor", `drive:${lab.id}`, "vascular"]), "a study another device lists in a file the page saved reaches her next device with those there", both);
+    check(both === madeOf(both, [ONE, `drive:${lab.id}`, TWO]), "a study another device lists in a file the page saved reaches her next device with those there", both);
     await next.close();
     // what the intents leave is what a person's own opening of those studies leaves, but for when: signed out on the computer, and signed
     // in in the account's settings file too
@@ -111,17 +113,17 @@ try {
     const openedBoth = async (device) => {
       await idle(await device.opens("teststudy", { until: "title" }));
       // second-visit-in-test: a second study opened on the same device is the case
-      const page = await device.opens("nor", { until: "title" });
+      const page = await device.opens(ONE, { until: "title" });
       await idle(page);
       return (await keptOn(page)).local[STUDIES];
     };
     const listedOn = async (device) => (await keptOn(await device.opens("viewer", { until: "title" }))).local[STUDIES];
-    const person = w.device(), given2 = w.device().listsStudies("teststudy", "nor");
+    const person = w.device(), given2 = w.device().listsStudies("teststudy", ONE);
     const byHand = await openedBoth(person), byWorld = await listedOn(given2);
     await person.close(); await given2.close();
     check(byHand && timed(byHand) === timed(byWorld), "signed out, a device that lists two studies keeps what one that opened them keeps", [byHand, byWorld]);
-    for (const study of ["teststudy", "nor"]) w.studyFolder(study).public();
-    const cy = w.user("cy@acme.example").named("Cy"), di = w.user("di@acme.example").named("Di").listsStudies("teststudy", "nor");
+    for (const study of ["teststudy", ONE]) w.studyFolder(study).public();
+    const cy = w.user("cy@acme.example").named("Cy"), di = w.user("di@acme.example").named("Di").listsStudies("teststudy", ONE);
     const hers2 = w.device().signedInAs(cy), kept2 = await openedBoth(hers2);
     await hers2.close();
     check(kept2 && timed(cy.settingsSaved()?.[STUDIES]) === timed(di.settingsSaved()[STUDIES]) && timed(kept2) === timed(cy.settingsSaved()?.[STUDIES]),

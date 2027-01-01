@@ -51,7 +51,7 @@
 //     Google key and no client, the Drive dialog's link to the folder kept from before
 //   await realWorldClock(page).tick(300)                the page's quiet spells' clock moved on, for a case that checks a
 //     delay itself; a test's waits run it (fakes/real_world_clock.mjs)
-//   w.device().listsStudies("nor", w.folder("Lab"))       the studies on this computer's own list, as if each was opened here before: the id
+//   w.device().listsStudies("teststudy", w.folder("Lab")) the studies on this computer's own list, as if each was opened here before: the id
 //     of one the site ships, or its root folder on any system; user.listsStudies(...) those on the list another device left in
 //     their settings file on Drive
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
