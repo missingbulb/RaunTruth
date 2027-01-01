@@ -5,6 +5,11 @@
   "logic": true,
   "panels": {"tasks": {"style": true}, "summary": {"style": true}},
   "summary": {"mask": true},
+  "keeps": {
+    "settings": {"key": "nor-cards-v3", "label": "Options of the nodes' cards"},
+    "toggles": "Show menu of the image view",
+    "old": ["nor-marks-v1:", "nor-edits-v1:", "nor-added-v1:", "nor-missing-v1:", "nor-areas-v1:", "nor-filter-settings-v1", "nor-show-v1"]
+  },
   "results": {"measures": [{"key": "nors", "title": "NoRs"}]},
   "looks": [
     {"key": "finalists", "label": "Finalists", "colour": "#ff69c8", "width": 1},
@@ -15,8 +20,7 @@
     {"key": "waiting", "label": "Nodes to decide", "colour": "#ffffff"},
     {"key": "current", "label": "Current node", "colour": "#ffd400"},
     {"key": "card-lines", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"},
-    {"key": "card-added", "label": "Added NoR", "colour": "#d4a800"}
+    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"}
   ],
   "modelMenu": [
     {

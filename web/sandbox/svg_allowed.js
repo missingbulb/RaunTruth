@@ -45,7 +45,9 @@ const COMMON = {
   "stroke-linecap": oneOf("butt", "round", "square"), "stroke-linejoin": oneOf("miter", "round", "bevel"), ...each("opacity fill-opacity stroke-opacity font-size", number),
   "text-anchor": oneOf("start", "middle", "end"), "dominant-baseline": oneOf("auto", "middle", "central", "hanging", "alphabetic", "mathematical", "ideographic", "text-before-edge", "text-after-edge"),
   "pointer-events": oneOf("none", "all", "auto", "fill", "stroke", "painted", "visible", "visibleFill", "visibleStroke", "visiblePainted"),
-  "vector-effect": oneOf("none", "non-scaling-stroke"), "data-id": id,
+  "vector-effect": oneOf("none", "non-scaling-stroke"), "data-id": id, cursor: oneOf("pointer"),
+  // a point of the image, how far around it the element is met there, and at least how far past that
+  "data-near": (v) => numbers(v) && v.trim().split(/\s*,\s*|\s+/).length === 4,
 };
 /** @type {readonly string[]} */
 const SHAPES = ["path", "circle", "ellipse", "line", "polyline", "polygon", "rect"];

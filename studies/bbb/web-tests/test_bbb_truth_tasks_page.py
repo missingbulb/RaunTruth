@@ -1,7 +1,9 @@
 """req/bbb/truth/tasks, req/bbb/truth/add, req/bbb/truth/keys, req/bbb/truth/summary: the BBB Leakage study's
 ground-truth tasks in the left bar, one fragment at a time, area by area, answered by click or key, a missed vessel added
-by a click, the summary's endpoints, and the file the walk leaves. Drives web/ in headless Chromium against a stand-in
-worker whose run gives four fragments over a drawn image (truth_tasks_page_driver.mjs)."""
+by a click or the right-click menu, the summary's endpoints and the run's maps, all drawn by the study's code in the
+sandbox. Drives web/ in headless Chromium against a stand-in worker whose run gives four fragments over a drawn image
+(truth_tasks_page_driver.mjs)."""
+import base64
 import json
 import os
 import sys
@@ -37,12 +39,24 @@ def drawn(path):
     return path
 
 
+def maps():
+    """The run's four maps, each the image's size, one after the other: V a square by the first fragment, IgG positive in
+    one column inside it and one outside."""
+    v, inside, outside = (np.zeros((H, W), np.uint8) for _ in range(3))
+    v[20:41, 20:41] = 1
+    inside[30, 30] = 2
+    outside[100, 200] = 3
+    return {'w': W, 'h': H, 'bytes': base64.b64encode(b''.join(a.tobytes() for a in (v, v, inside, outside))).decode()}
+
+
 def test_truth_tasks_page(tmp_path):
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(ROOT)))
     png = drawn(str(tmp_path / 'drawn.png'))
+    written = tmp_path / 'maps.json'
+    written.write_text(json.dumps(maps()))
     fragments = [{'id': f'f{k + 1}', 'x': x, 'y': y, 'z': 3, 'box': [x - 5, y - 5, 0, x + 6, y + 6, 6], 'voxels': 300, 'small': u}
                  for k, (x, y, u) in enumerate(FRAGMENTS)]
-    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(fragments), json.dumps(METRICS))
+    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(fragments), json.dumps(METRICS), str(written))

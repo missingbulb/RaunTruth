@@ -6,7 +6,7 @@
 //   node web-tests/memory_page_driver.mjs ANSWERS IMAGE.png STUDIES
 // How it works: each scenario is played 10 times to warm the page's caches, then 8 more rounds; every second round
 // Chromium is made to collect garbage over DevTools (twice) and its counts of heap, buffers, DOM nodes and listeners
-// are read. Heap, buffers and listeners are judged by the median growth between readings, nodes first to last; only
+// are read. Heap with buffers, and listeners, are judged by the median growth between readings, nodes first to last; only
 // when nodes grew are two heap snapshots diffed (instruments/detached_nodes.mjs) to name what holds them. A stand-in
 // worker answers, so Python's memory is not in it; the repeats are the time.
 import { pythonStandIn } from "./python_stand_in.mjs";
@@ -104,7 +104,7 @@ async function measure() {
     // one that changed without rolling, "12%" to "2%", is still its characters a node each
     const rolled = await page.evaluate(() => [...document.querySelectorAll("#statusbar .sb-item .v")].some((v) => v.children.length || v.childNodes.length > 1));
     if ((rolled || (await attributes()) !== attrs) && tries < 10) continue;
-    return { heap: h.usedSize, buffers: h.backingStorageSize, nodes: perf.Nodes - attrs, listeners: perf.JSEventListeners, sweeps, where: await where() };
+    return { held: h.usedSize + h.backingStorageSize, heap: h.usedSize, buffers: h.backingStorageSize, nodes: perf.Nodes - attrs, listeners: perf.JSEventListeners, sweeps, where: await where() };
   }
 }
 // the page's counts after a collection; twice, as DOM nodes freed by the first are swept only after it
@@ -127,12 +127,14 @@ const KB = 1024;
 // a round keeps a kilobyte or so; a warning the page writes keeps what it hands the console, an error's stack four
 // kilobytes an open, and the image alone is a quarter of a megabyte
 const ROUNDS = +(process.env.ROUNDS || 8);
-const LIMITS = { heap: 24 * KB, buffers: 64 * KB, nodes: 0, listeners: 0 };
-// The heap, the buffers and the listeners are read every EVERY rounds, and judged by the median growth between
+// The heap and the buffers are judged as one: between two readings the browser can count the same 64 kilobytes now with
+// the one, now with the other, each then moving against the other while what the page holds stays level.
+const LIMITS = { held: 24 * KB, nodes: 0, listeners: 0 }, TOLD = ["heap", "buffers"];
+// What is held and the listeners are read every EVERY rounds, and judged by the median growth between
 // readings, as over ROUNDS: what the page keeps each round is in every interval, where a step it takes once, a cache
 // filling or code compiled on a busy machine, two listeners now and then, is in one, and moves the median nothing.
 // Nodes, whose growth is then traced to where it went, are judged over all the rounds.
-const EVERY = 2, SLOPED = ["heap", "buffers", "listeners"];
+const EVERY = 2, SLOPED = ["held", "listeners"];
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 
 await device.opens("teststudy");
@@ -150,7 +152,7 @@ for (const [name, act] of Object.entries({ use, swap })) {
     if (!(r % EVERY)) readings.push(await measure());
   }
   const base = readings[0], m = readings.at(-1);
-  console.log(name.padEnd(5), Object.keys(LIMITS).map((k) => `${k} ${readings.map((x) => x[k]).join(" -> ")}`).join(", "), `(collections ${base.sweeps}, ${m.sweeps})`);
+  console.log(name.padEnd(5), [...Object.keys(LIMITS), ...TOLD].map((k) => `${k} ${readings.map((x) => x[k]).join(" -> ")}`).join(", "), `(collections ${base.sweeps}, ${m.sweeps})`);
   for (const [k, lim] of Object.entries(LIMITS)) {
     const steps = readings.slice(1).map((x, i) => x[k] - readings[i][k]);
     const grew = SLOPED.includes(k) ? median(steps) * ROUNDS / EVERY : m[k] - base[k];

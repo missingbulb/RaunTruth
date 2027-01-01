@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "study-isolation-t13 a67baf86",
+ "recorded": "study-isolation-t13 f81763d7",
  "scenarios": {
   "add": {
    "10x": {
@@ -24,12 +24,12 @@
     "layouts": 18,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 8,
      "menu": 31,
      "summary": 4,
      "tasks": 215
     },
-    "recalcs": 29,
+    "recalcs": 30,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -54,12 +54,12 @@
     "layouts": 18,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 8,
      "menu": 31,
      "summary": 4,
      "tasks": 215
     },
-    "recalcs": 29,
+    "recalcs": 30,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -87,12 +87,12 @@
     "layouts": 14,
     "loops": 0,
     "mutations": {
-     "layer": 3,
+     "layer": 6,
      "menu": 0,
      "summary": 0,
      "tasks": 223
     },
-    "recalcs": 19,
+    "recalcs": 20,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -117,12 +117,12 @@
     "layouts": 14,
     "loops": 0,
     "mutations": {
-     "layer": 3,
+     "layer": 6,
      "menu": 0,
      "summary": 0,
      "tasks": 223
     },
-    "recalcs": 19,
+    "recalcs": 20,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -210,17 +210,17 @@
      "stack/selected": 3
     },
     "items": {},
-    "layouts": 29,
+    "layouts": 27,
     "listeners": 0,
     "loops": 0,
     "mutations": {
-     "layer": 14,
+     "layer": 29,
      "menu": 0,
      "summary": 0,
      "tasks": 757
     },
     "nodes": 0,
-    "recalcs": 51,
+    "recalcs": 54,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -254,7 +254,7 @@
       "summary": 3,
       "tasks": 10
      },
-     "recalcs": 11,
+     "recalcs": 12,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -276,7 +276,7 @@
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 10,
+     "layouts": 11,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -284,7 +284,7 @@
       "summary": 0,
       "tasks": 20
      },
-     "recalcs": 10,
+     "recalcs": 11,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -316,7 +316,7 @@
       "summary": 3,
       "tasks": 10
      },
-     "recalcs": 11,
+     "recalcs": 12,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -338,7 +338,7 @@
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 10,
+     "layouts": 11,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -346,7 +346,7 @@
       "summary": 0,
       "tasks": 20
      },
-     "recalcs": 10,
+     "recalcs": 11,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -376,12 +376,12 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 2,
+     "layer": 7,
      "menu": 0,
      "summary": 0,
      "tasks": 107
     },
-    "recalcs": 5,
+    "recalcs": 6,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -406,12 +406,12 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 2,
+     "layer": 7,
      "menu": 0,
      "summary": 0,
      "tasks": 107
     },
-    "recalcs": 5,
+    "recalcs": 6,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -436,15 +436,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 5,
+    "layouts": 15,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 9,
      "menu": 0,
      "summary": 0,
      "tasks": 108
     },
-    "recalcs": 8,
+    "recalcs": 19,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -466,15 +466,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 5,
+    "layouts": 15,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 9,
      "menu": 0,
      "summary": 0,
      "tasks": 108
     },
-    "recalcs": 8,
+    "recalcs": 19,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -499,15 +499,15 @@
      "stack/selected": 8
     },
     "items": {},
-    "layouts": 60,
+    "layouts": 52,
     "loops": 0,
     "mutations": {
-     "layer": 33,
+     "layer": 72,
      "menu": 0,
      "summary": 0,
      "tasks": 1736
     },
-    "recalcs": 109,
+    "recalcs": 117,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -529,15 +529,15 @@
      "stack/selected": 8
     },
     "items": {},
-    "layouts": 60,
+    "layouts": 52,
     "loops": 0,
     "mutations": {
-     "layer": 33,
+     "layer": 72,
      "menu": 0,
      "summary": 0,
      "tasks": 1736
     },
-    "recalcs": 109,
+    "recalcs": 117,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -625,15 +625,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 9,
+    "layouts": 8,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 9,
      "menu": 0,
      "summary": 0,
      "tasks": 221
     },
-    "recalcs": 16,
+    "recalcs": 17,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -655,15 +655,15 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 9,
+    "layouts": 8,
     "loops": 0,
     "mutations": {
-     "layer": 4,
+     "layer": 9,
      "menu": 0,
      "summary": 0,
      "tasks": 221
     },
-    "recalcs": 16,
+    "recalcs": 17,
     "webgl": {
      "draws": 0,
      "frames": 0,

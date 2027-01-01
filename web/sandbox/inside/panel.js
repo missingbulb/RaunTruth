@@ -5,7 +5,7 @@
 import { blockNeeds, holdNeeds } from "../../base/connection.js";
 import { attrs, el, html, nodeOf, setHTML, trusted } from "../../base/dom.js";
 import { focusReturn } from "../../base/focus_return.js";
-import { drag } from "../../base/drag.js";
+import { cancellable, drag, whenCancellable } from "../../base/drag.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../../base/redrawn.js";
 import { svgEl } from "../../base/svg.js";
@@ -29,7 +29,7 @@ export function start(port, { role, markup, sheets }, study) {
   document.head.append(...sheets.map((text) => el("style", { textContent: text })), theirs);
   setHTML(document.body, trusted(markup));
   const templates = new Map([...document.querySelectorAll("template")].map((t) => { t.remove(); return [t.dataset.template, t]; }));
-  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, during, failed }) => {
+  begin(port, { role }, study, (/** @type {Begun} */ { manifest, said, tell, ask, during, settled, failed }) => {
     // ---- its look
     let algorithm = /** @type {PageLook["algorithm"]} */ (null);
     /** @param {PageLook} look */
@@ -94,8 +94,10 @@ export function start(port, { role, markup, sheets }, study) {
     /** @type {readonly { key: string, label: string, suffix: string, head(): readonly Cell[], rows(): readonly (readonly Cell[])[] }[]} */
     let tables = [];
 
-    const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell });
+    let settings = Object.freeze(/** @type {Record<string, unknown>} */ (said.settings ?? {}));
+    const keys = panelKeys({ manifest, said: /** @type {Follows} */ (said.keys), tell, settled });
     const tasks = panelTasks({ tell });
+    whenCancellable(() => tell("cancels", { on: cancellable() }));
     // the panel changed by whatever hand: how tall it is, what of it can be pressed, what helps
     const changed = () => { measure(); keys.changed(); described(); if (helped && !helped.isConnected) help(null); };
     return {
@@ -125,6 +127,8 @@ export function start(port, { role, markup, sheets }, study) {
         summary: Object.freeze({ set: (/** @type {object | null} */ summary) => tell("summary", { summary }) }),
         // the study's own tables beside it, [{key, label, suffix, head(), rows()}], read as one is saved; null for none
         tables: Object.freeze({ set(/** @type {typeof tables | null} */ list) { tables = list ?? []; tell("tables", { tables: tables.map(({ key, label, suffix }) => ({ key, label, suffix })) }); } }),
+        // the study's own settings, kept in this browser between visits (its study.json's keeps): as they are, and as they are to be
+        settings: Object.freeze({ get: () => settings, set(/** @type {Record<string, unknown>} */ now) { settings = Object.freeze({ ...now }); tell("keep", { settings }); } }),
         // whether a point is in what the summary counts, page.mask of the watched state
         isCounted,
         // a pointer pressed on el, its moves and its release the drag's until Escape, which this part is to hear

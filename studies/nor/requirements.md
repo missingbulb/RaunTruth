@@ -40,8 +40,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-11-29, as the toolbar's menus became the shell's (`req/shell/image/toolbar`): the node card
   keeps its own Options menu. Changed 2026-12-31 (missingbulb/RaunTruth#1879), the study's code running in the sandbox
-  alone: the cogwheel stands at the top of the study's own panel, beside Back and Skip, its options open there and push
-  the card down, and they last the visit.
+  alone: the cogwheel stands at the top of the study's own panel, beside Back and Skip, its options open there
+  over the card, and they are kept in this browser between visits.
   </details>
 
 - `req/nor/downloads` The shell's Download Summary gives the summary as a CSV and its Download Analysis the analysis and the nodes' table; Upload writes the Analysis File.
@@ -194,7 +194,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   image's median finalist) that the user corrects on its card, which is selected at once. It lists
   among the finalists, marked by an icon rather than text; thumbing it down removes it, as its
   card's Remove does (as can right-clicking it), and Undo brings it back. On the image it shows its lines
-  and, until the user gives a verdict, a dashed yellow circle.
+  and, until the user gives a verdict, a dashed yellow circle, still: a study in the
+  sandbox draws nothing that moves over the image (missingbulb/RaunTruth#1879).
   Like any node it enters the ground truth only once the user approves it. Added NoRs are kept
   as GT actions, whatever the finder (`req/nor/nodes/remembered`).
   </details>
@@ -202,10 +203,11 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 - `req/nor/nodes/decide` One selected node, decided on its card with a thumbs up or down.
   <details>
 
-  Clicking a node selects it (the page's own band round it) and clicking it again deselects it, as does
+  Clicking a node selects it (a thin white ring, the page's own band round that) and clicking it again deselects it, as does
   clicking the image where there is no node (set by the owner on 2026-11-04). Changed by
   the owner for missingbulb/RaunTruth#1879: no card of it hovers over the image, in either mode; the node selected shows
-  inside the Analysis Tasks alone, as every study's does. Decisions are
+  inside the Analysis Tasks alone, as every study's does. Outside annotating, scrolling sideways over the image steps to
+  the next or previous node on show by number, first after last (`req/shell/image/minimap`). Decisions are
   made on cards, not by clicking the image, with a thumbs up (a real NoR, with the lengths shown)
   and a thumbs down (not one) at the card's top, each saying what it does in its tooltip; pressing
   the chosen one again undoes it. Pressing either also selects that
@@ -376,7 +378,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Set by the owner on 2026-11-03. The markings that look at what was found (pink and blue, numbers,
   measuring lines) give way to the tasks' own. A node waiting for the
   user's verdict is only a thin white outline, and the current
-  one has the page's own yellow band. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
+  one has a yellow ring, the page's own band round it. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
   outline is 80% opaque at the same one-pixel width, and the cross of the node's length and width measurements is
   drawn over it in white, with no number or other glyph and without the red line; an added NoR waiting shows its
   cross too. Once the user decides a node, up or down, its outline goes. The area being worked on
@@ -389,7 +391,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
   §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs, a shown ground truth and the
-  mark of the one selected, which the page draws, are model, the area frame tools, and on the image nothing is edit, the
+  ring round the one selected are model, the area frame tools, and on the image nothing is edit, the
   line handles being on the cards.
   </details>
 

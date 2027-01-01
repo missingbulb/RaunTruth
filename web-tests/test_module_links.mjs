@@ -45,7 +45,7 @@ assert.throws(() => linker({}, address)("a.js"), /a\.js/);
 const texts = {};
 for (const root of ["web", "studies"]) for (const f of fs.readdirSync(path.join(REPO, root), { recursive: true, encoding: "utf8" }))
   if (f.endsWith(".js") && !f.includes("node_modules") && !f.includes("vendor")) texts[path.posix.join(root, f)] = fs.readFileSync(path.join(REPO, root, f), "utf8");
-const studies = fs.readdirSync(path.join(REPO, "studies")).filter((s) => Object.keys(texts).some((f) => f.startsWith(`studies/${s}/web/`)));
+const studies = fs.readdirSync(path.join(REPO, "studies")).filter((s) => texts[`studies/${s}/web/${s}.js`] ?? texts[`studies/${s}/web/logic.js`]);
 const pages = studies.flatMap((s) => Object.keys(texts).filter((f) => f.startsWith(`studies/${s}/web/`)));
 let count = 0;
 for (const page of pages) {

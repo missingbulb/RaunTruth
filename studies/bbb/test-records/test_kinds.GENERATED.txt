@@ -2,4 +2,4 @@
 studies/bbb/algorithm-tests/test_bbb_finder.py: python-unit
 studies/bbb/algorithm-tests/test_bbb_scorer.py: python-unit
 studies/bbb/web-tests/test_bbb_gt_actions.py: node-unit
-studies/bbb/web-tests/test_bbb_truth_tasks_page.py: playwright-aaa, 1 devices, 1 page loads
+studies/bbb/web-tests/test_bbb_truth_tasks_page.py: playwright-other, 1 devices, 1 page loads

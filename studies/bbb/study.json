@@ -22,6 +22,9 @@
     {"key": "rejected", "label": "Rejected fragments", "colour": "#9aa0a6"},
     {"key": "selection", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
   ],
+  "page": false,
+  "logic": true,
+  "panels": {"tasks": {"style": true}, "summary": {"style": true}},
   "actions": [
     {"id": "yes", "keys": ["KeyF"], "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},
     {"id": "no", "keys": ["KeyJ"], "control": "#bbb-task-card .verdict .down", "when": ["tagging", "step"]},

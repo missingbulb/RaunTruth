@@ -1,12 +1,13 @@
 // A study's panels, each in a frame of its own (req/shell/study/sandbox/panels), on the study page with TestStudy: neither
 // is in the page; each is as tall as what is in it; the page's theme, keys and focus reach into them; the tasks' panel
 // stands under the open task's row and is never loaded again; and what a panel asks of the page (hover help, a menu, a
-// part of the image, an upload) comes as far as it may.
+// part of the image, an upload) comes as far as it may; a swipe over the image, the study's settings and the keys it kept
+// before; and a key pressed before the last one's work is done.
 //   node web-tests/panel_frames_driver.mjs ANSWERS STUDIES ROOT_DIR IMAGE
 // How it works: TestStudy's study.json is served with an action on a control of its tasks' panel, and its tasks' module
 // with a few lines more, which use what the page gives a panel; the sandbox and the page are the site's own.
 import path from "node:path";
-import { check, download, expecting, folderImages, keptOn, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
+import { check, download, expecting, folderImages, frames, keptOn, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
 import { look as seenBy } from "./explore/page_look.mjs";
 import { perform } from "./explore/actions.mjs";
 
@@ -35,8 +36,17 @@ export function mount(shell) {
     shell.$("#more canvas").getContext("2d").drawImage(part, 0, 0);
     shell.$("#more").dataset.drawn = "yes";
   };
+  document.body.append(shell.nodeOf(shell.html\`<p id="extras"><button id="slow" type="button">Slow</button><button id="then" type="button" hidden>Then</button><button id="still" type="button">Still</button><button id="set" type="button">Set</button></p>\`));
+  const says = document.body.dataset;
+  says.settings = JSON.stringify(shell.settings?.get() ?? null);
+  // what it can press next comes only once the page has answered
+  shell.$("#slow").onclick = () => { shell.$("#then").hidden = true; shell.work.during(shell.crop([0, 0, 4, 4], { w: 4, h: 4 }).then(() => shell.crop([0, 0, 4, 4], { w: 4, h: 4 })).then(() => { shell.$("#then").hidden = false; })); };
+  shell.$("#then").onclick = () => { says.then = String(+(says.then ?? 0) + 1); shell.$("#then").hidden = true; };
+  shell.$("#still").onclick = () => shell.tasks.areas.current([0, 0, 8, 8], 0.6, { still: true });
+  shell.$("#set").onclick = () => shell.settings?.set({ wide: true });
 }`;
-const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js").replace("export function mount(shell)", "function mounted(shell)") + MORE;
+const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js").replace("    go,\n  });", "    go, swipe: (dir) => { document.body.dataset.swiped = (document.body.dataset.swiped ?? '') + dir; },\n  });")
+  .replace('empty: "Count first." }', 'empty: "Count first.", fromStore: true }').replace("export function mount(shell)", "function mounted(shell)") + MORE;
 const COUNTS = `
 export function mount(shell) {
   mounted(shell);
@@ -44,10 +54,12 @@ export function mount(shell) {
   more.id = "counts";
   document.body.append(more);
   w.watch("shell's", (s) => s.page, ({ toggles, mask }) => { more.dataset.toggles = JSON.stringify(toggles); more.dataset.counted = JSON.stringify([[2, 2], [9, 9], [20, 20]].map(([x, y]) => shell.isCounted(mask, x, y))); }, { same: w.shallow });
+  w.watch("algorithm's", (s) => s.page.algorithm, (a) => { more.dataset.algorithm = a?.key ?? ""; });
   shell.tables.set([{ key: "points", label: "Points", suffix: "_points.csv", head: () => ["n", "said"], rows: () => [[1, 'a, "b"'], [2, null]] }]);
 }`;
-const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "page.toggles", "page.mask"]') + COUNTS;
-const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true }];
+const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "page.toggles", "page.mask", "page.algorithm"]') + COUNTS;
+const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true },
+  { id: "slow", keys: ["KeyG"], control: "#slow" }, { id: "then", keys: ["Space"], control: "#then" }];
 const served = (module) => (d) => { d.withStudy("teststudy", { actions }); d.servesTestStudyFile("web/ground-truth-tasks/tasks.js", module); d.servesTestStudyFile("web/summary-box/summary.js", summaryModule); };
 
 const page = await open(true, { arranging: served(tasksModule) }), tasks = panel(page, "tasks"), summary = panel(page, "summary");
@@ -58,6 +70,16 @@ await untilModeled(page, "teststudy");
 await idle(page);
 const marks = () => look(page, () => window.teststudy.model().marks.length);
 const frameOf = (which) => look(page, (which) => { const r = document.querySelector(`#${which}-panel iframe`).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; }, which);
+
+const escListed = () => look(page, () => !document.querySelector("#esc-key").closest(".key-row").hidden);
+
+const settingsRows = async (page) => {
+  await page.click("#user-menu summary"); await page.click("#open-settings");
+  await until(page, () => document.querySelector("#settings-dlg").open);
+  const rows = await look(page, () => [...document.querySelectorAll('#settings-dlg input')].filter((i) => /toggles-of:|teststudy/.test(i.name + i.value)).map((i) => i.closest("label").textContent.trim()));
+  await page.click("#settings-cancel");
+  return rows;
+};
 
 // ---- a frame each, and none of the study in the page
 {
@@ -76,15 +98,20 @@ const frameOf = (which) => look(page, (which) => { const r = document.querySelec
   await page.mouse.down();
   await page.mouse.move(x + width / 2 + 5, y + height / 2);
   await until(tasks, () => document.querySelector("#held").dataset.said === "held");
+  await frames(page, 3);
+  check(await escListed(), "while it can be given up, the keys legend lists Esc");
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await until(tasks, () => document.querySelector("#held").dataset.said !== "held");
   const said = await look(tasks, () => document.querySelector("#held").dataset.said);
   check(said === "canceled", "Escape in the middle of a panel's drag cancels it", said);
+  await frames(page, 3);
+  check(!await escListed(), "and no longer once it is");
 }
 // ---- the Model menu's toggles and the summary's mask reach a panel, and its table is read as it is saved
 {
   const said = (key) => look(summary, (key) => JSON.parse(document.querySelector("#counts").dataset[key]), key);
+  check(await look(summary, () => document.querySelector("#counts").dataset.algorithm) === "above", "a panel is told the algorithm chosen", await look(summary, () => ({ ...document.querySelector("#counts").dataset })));
   check(await said("toggles").then((t) => t["fx-show-marks"]) === true, "a panel is told the Model menu's toggles");
   check(JSON.stringify(await said("counted")) === "[true,true,true]", "and with no mask it counts everywhere", await said("counted"));
   await page.click("#model summary");
@@ -136,6 +163,41 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await page.keyboard.up("w");
   await until(page, () => window.shellForTests.page.get("modelShown"));
   check(await shown(), "the page's own key is held and let go of with the keyboard in the panel");
+}
+// ---- a control's key is told to those who cannot see it, and drawn on no control, as on the page
+{
+  const k = await look(tasks, () => { const c = document.querySelector("#slow"), k = c.querySelector("kbd.key-on"); return { told: c.getAttribute("aria-keyshortcuts"), words: k?.textContent, drawn: !!k?.checkVisibility() }; });
+  check(k.told === "G" && k.words === "G" && !k.drawn, "a button of a panel shows no keycap, as none of the page's does", k);
+}
+// ---- a key pressed before the last one's work is done acts on what that leaves, wherever the keyboard is
+{
+  const thens = () => look(tasks, () => +(document.body.dataset.then ?? 0));
+  for (const [where, k] of [["the page", 1], ["the panel", 2]]) {
+    if (k === 2) await tasks.focus("#slow"); else await look(page, () => document.activeElement?.blur());
+    await Promise.all([page.keyboard.press("g"), page.keyboard.press("Space")]);
+    await idle(page);
+    check(await thens() === k, `with the keyboard in ${where}, two keys struck at once both act, in turn`, await thens());
+  }
+  await page.keyboard.press("Space");
+  await idle(page);
+  check(await thens() === 2, "one with nothing under way and nothing to press does nothing", await thens());
+}
+// ---- the image swiped sideways, and the tile worked in named without moving the view
+{
+  const v = await look(page, () => { const r = document.querySelector("#scroller").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await page.mouse.move(...v);
+  await page.mouse.wheel(120, 0);
+  await idle(page);
+  check(await look(tasks, () => document.body.dataset.swiped) === "1", "a sideways swipe over the image reaches the tasks' panel", await look(tasks, () => document.body.dataset.swiped));
+  const zoom = () => look(page, () => window.st.zoom), was = await zoom();
+  await tasks.click("#still");
+  await idle(page);
+  check(await zoom() === was, "a tile named as the one worked in leaves the view as it is", [was, await zoom()]);
+  await page.keyboard.press("t");
+  await idle(page);
+  check(await zoom() > was, "until T frames it", [was, await zoom()]);
+  await page.keyboard.press("t");
+  await tasks.evaluate(() => document.querySelector("#still").remove());
 }
 // ---- under the open task's row, never loaded again
 {
@@ -202,7 +264,11 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await page.click("#gt-submit");
   await until(page, () => document.querySelector("#gt-send").checkVisibility());
   check(true, "Update Common Model pressed, the panel's submission opens the upload");
+  const says = await look(page, () => [...document.querySelectorAll("#gt-problems li")].map((e) => e.textContent.trim()));
+  check(says.some((t) => /Only images from .+ can be uploaded/.test(t)), "and the shell adds that only the store's images can be, where the study asks", says);
   await page.keyboard.press("Escape");
+  const rows = await settingsRows(page);
+  check(!rows.length, "Settings lists nothing of a study with no words for it", rows);
   await deviceOf(page).close();
   // the page says it ignored the request, which expecting() holds it to
   await expecting(/submit: not the study's to change/, async () => {
@@ -212,10 +278,11 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
     await deviceOf(sly).close();
   });
 }
-// ---- another day: the toggle as it was left, and a mask of the viewer's own
+// ---- another day: the toggle and the study's settings as they were left, its keys of before gone, and a mask of the viewer's own
 {
-  const again = await open(true, { arranging: (d) => { served(tasksModule)(d); d.withStudy("teststudy", { actions, summary: { mask: true } });
-    d.keeps({ "rauntruth-model-toggles": '{"teststudy":{"fx-show-marks":false}}', [`teststudy-mask-v1:${path.basename(image)}`]: "[[[0,0],[12,0],[12,12],[0,12]]]" }); } });
+  const keeps = { settings: { key: "teststudy-panel-v1", label: "How the panel is" }, toggles: "What the menu shows", old: ["teststudy-old-v1:", "teststudy-one"] };
+  const again = await open(true, { arranging: (d) => { served(tasksModule)(d); d.withStudy("teststudy", { actions, keeps, summary: { mask: true } });
+    d.keeps({ "teststudy-panel-v1": '{"wide":false}', "teststudy-old-v1:a.png": "[]", "teststudy-one": "1", "teststudy-one-more": "1", "rauntruth-model-toggles": '{"teststudy":{"fx-show-marks":false}}', [`teststudy-mask-v1:${path.basename(image)}`]: "[[[0,0],[12,0],[12,12],[0,12]]]" }); } });
   await openFromDrive(again, image, { in: DATA });
   await fromScratch(again, "#run");
   await untilModeled(again, "teststudy");
@@ -223,5 +290,14 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   const told = await look(panel(again, "summary"), () => ({ ...document.querySelector("#counts").dataset }));
   check(JSON.parse(told.toggles)["fx-show-marks"] === false && !await look(again, () => document.querySelector("#fx-show-marks").checked), "a toggle is as it was left", told);
   check(told.counted === "[true,true,false]", "and a panel counts inside the mask alone", told);
+  const own = panel(again, "tasks");
+  check(await look(own, () => document.body.dataset.settings) === '{"wide":false}', "a panel begins with the study's settings", await look(own, () => document.body.dataset.settings));
+  const left = Object.keys((await keptOn(again)).local).filter((k) => /^teststudy-(old|one)/.test(k));
+  check(left.join() === "teststudy-one-more", "the keys the study kept before are deleted, and no other", left);
+  const rows = await settingsRows(again);
+  check(rows.length === 2 && rows[0].startsWith("How the panel is") && rows[1].startsWith("What the menu shows"), "Settings lists the study's own two, in its words", rows);
+  await own.click("#set");
+  await idle(again);
+  check((await keptOn(again)).local["teststudy-panel-v1"] === '{"wide":true}', "and what the panel sets is kept");
 }
 await done();

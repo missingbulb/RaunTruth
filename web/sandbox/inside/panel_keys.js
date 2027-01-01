@@ -3,24 +3,32 @@
 // declares, those whose control is here are said to the page, which can be pressed and which is on, and are pressed when
 // it says so; and the icons its cursors are drawn from.
 
-/** @typedef {{ id: string, control: string, hint: string, shortcut: string }} Declared one of the study's actions, with its key as a control wears it */
+import { after } from "../../base/pacing.js";
+
+/** @typedef {{ id: string, control: string, hint: string, shortcut: string, keys: readonly Acting[] }} Declared one of the study's actions, with its key as a control wears it */
 /** @typedef {{ code: string, mods: readonly string[], field: string | null, own: boolean }} Acting a key that acts now; field: also in these fields; own: but on a button, whose own it is */
 /** @typedef {{ declared: readonly Declared[], acting: readonly Acting[] }} Follows */
 /** @typedef {(phase: string, on: { control: HTMLElement | null }) => void} Acts */
 
 const MODS = /** @type {const} */ ({ Ctrl: ["ctrlKey", /^Control/], Alt: ["altKey", /^Alt/], Shift: ["shiftKey", /^Shift/], Meta: ["metaKey", /^Meta/] });
 const FIELD = 'input, select, textarea, [contenteditable=""], [contenteditable="true"]', BUTTON = "button, a[href], summary, [role=button]";
+// how long, in ms, the next key waits for what the last one began
+const LONGEST = 2000;
+// and how long the page has to say that the one it was sent is an action's here
+const SENT = 500;
 
 /**
  * @param {object} deps
  * @param {Readonly<Record<string, unknown>>} deps.manifest
  * @param {Follows} deps.said
  * @param {(kind: string, p?: unknown) => void} deps.tell
+ * @param {() => Promise<void>} deps.settled  once the study has no work under way here
  */
-export function panelKeys({ manifest, said: { declared, acting: first }, tell }) {
+export function panelKeys({ manifest, said: { declared, acting: first }, tell, settled }) {
   /** @type {Readonly<Record<string, Acts>>} */
   let handlers = {};
-  let acting = first;
+  let acting = first, doing = 0, sent = -SENT;
+  const theirs = declared.flatMap((d) => d.keys);
   const controlOf = (/** @type {Declared} */ a) => /** @type {HTMLButtonElement | null} */ (document.querySelector(a.control));
   const usable = (/** @type {HTMLButtonElement | null} */ c) => !!c && !c.disabled && c.checkVisibility() && !c.closest("[inert]");
 
@@ -32,10 +40,12 @@ export function panelKeys({ manifest, said: { declared, acting: first }, tell })
   addEventListener("keydown", (e) => {
     const t = e.target instanceof Element ? e.target : null, field = !!t?.closest(FIELD);
     if (e.isComposing) return;
-    const a = acting.find((k) => k.code === e.code && Object.entries(MODS).every(([m, [on, is]]) => is.test(k.code) || e[on] === k.mods.includes(m)));
-    const theirs = a && !(field && !(a.field && t?.closest(a.field))) && !(a.own && t?.closest(BUTTON));
-    if (!theirs && e.key !== "Escape") return;
-    if (theirs) e.preventDefault();
+    // while a key's action is under way here the next one of the study's is the page's to keep for after it
+    const a = [...acting, ...(doing || performance.now() < sent + SENT ? theirs : [])].find((k) => k.code === e.code && Object.entries(MODS).every(([m, [on, is]]) => is.test(k.code) || e[on] === k.mods.includes(m)));
+    const goes = a && !(field && !(a.field && t?.closest(a.field))) && !(a.own && t?.closest(BUTTON));
+    if (!goes && e.key !== "Escape") return;
+    if (goes) e.preventDefault();
+    if (a && theirs.some((k) => k.code === a.code)) sent = performance.now();
     held.add(e.code);
     typed(e);
   });
@@ -76,9 +86,14 @@ export function panelKeys({ manifest, said: { declared, acting: first }, tell })
       /** @param {{ keys: readonly Acting[] }} p */
       acting({ keys }) { acting = keys; },
       /** @param {{ id: string, phase: string }} p */
-      act({ id, phase }) {
+      async act({ id, phase }) {
         const a = declared.find((d) => d.id === id), c = a ? controlOf(a) : null, fn = handlers[id];
         if (fn) fn(phase, { control: c }); else if (phase !== "up" && usable(c)) c?.click();
+        doing++; sent = -SENT;
+        // done once what it began is, and what can be pressed then is told: none waits for one that goes on and on
+        await Promise.race([settled(), new Promise((ok) => { after(LONGEST, () => ok(undefined)); })]);
+        doing--;
+        changed();
       },
     },
     api: Object.freeze({

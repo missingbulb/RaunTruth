@@ -14,6 +14,7 @@ import * as Areas from "../../models/gt_areas.js";
  * @property {(key: string) => void} [untick]
  * @property {(thing: unknown) => readonly TaskItem[] | null | undefined} [itemsOf]
  * @property {(item: TaskItem) => void} [go]
+ * @property {(dir: number) => void} [swipe]  the image swiped sideways, on (1) or back (-1)
  */
 /** @typedef {{ mark: "done" | "part" | "", title: string }} AreaSaid */
 
@@ -23,15 +24,16 @@ export function panelTasks({ tell }) {
   let hooks = {};
   let stepped = /** @type {((key: string) => void) | undefined} */ (undefined), pickArea = /** @type {((a: number) => void) | undefined} */ (undefined);
   const given = (/** @type {object} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
-  /** @type {{ [what: string]: (p: { key: string, on: boolean, thing: unknown }) => void }} */
+  /** @type {{ [what: string]: (p: { key: string, on: boolean, thing: unknown, dir: number }) => void }} */
   const DID = {
     pick: ({ key }) => hooks.pick?.(key), submit: () => hooks.submit?.(), tagging: ({ on }) => hooks.tagging?.(on), untick: ({ key }) => hooks.untick?.(key), step: ({ key }) => stepped?.(key),
+    swipe: ({ dir }) => hooks.swipe?.(dir),
     // a thing picked on the image opens its task at it (req/shell/ground-truth/selection)
     thing: ({ thing }) => { const e = firstOpen(hooks.itemsOf?.(thing) ?? []); if (e) hooks.go?.(e); },
   };
   return {
     handlers: {
-      /** @param {{ what: string, key: string, on: boolean, thing: unknown }} p */
+      /** @param {{ what: string, key: string, on: boolean, thing: unknown, dir: number }} p */
       "tasks.did": (p) => { DID[p.what](p); },
       /** @param {{ a: number }} p */
       "area.pick": ({ a }) => { pickArea?.(a); },
@@ -55,9 +57,10 @@ export function panelTasks({ tell }) {
         place: Areas.place, areaAt: Areas.areaAt, box: Areas.box,
         /** @param {{ n: number, now: number | null, state(a: number): AreaSaid, pick(a: number): void } | null} map */
         map(map) { pickArea = map?.pick; tell("area.map", { map: map && { n: map.n, now: map.now, areas: Array.from({ length: map.n * map.n }, (_, a) => { const { mark, title } = map.state(a); return { mark, title }; }) } }); },
-        // the tile being worked in, framed, which key T leaves for the whole image; null for none
-        /** @param {readonly number[] | null} box @param {number} [fill] */
-        current: (box, fill) => tell("area.current", given({ box: box && [...box], fill })),
+        // the tile being worked in, framed, which key T leaves for the whole image; still: the view left as it is, the
+        // tile only what T frames; null for none
+        /** @param {readonly number[] | null} box @param {number} [fill] @param {{ still?: boolean }} [how] */
+        current: (box, fill, { still } = {}) => tell("area.current", given({ box: box && [...box], fill, still })),
       }),
     }),
   };

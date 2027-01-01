@@ -1,7 +1,7 @@
 // The BBB Leakage study's fragments and added vessels as its page reads them: an item by its id, the item at a point,
 // the field its areas cut, and the GT action each of the tagger's words on an item or an area is.
 import { REACH, nextAdded } from "./gt_actions.js";
-/** @import { Box, ShellState, TaskAreas } from "../../../../web/study/study_contract.js" */
+/** @import { Box, TaskAreas } from "../../../../web/study/study_contract.js" */
 /** @import { Model, Item, ImageRef, Verdict, VerdictAction, AddAction, CheckAreaAction } from "./gt_actions.js" */
 /**
  * @typedef {{x: number, y: number}} Point
@@ -29,6 +29,10 @@ export function itemAt(model, [x, y], reach) {
   return best;
 }
 
+// the sandbox's areas, cut n each way, as fieldOf reads them
+/** @param {{ areaAt(fx: number, fy: number, n: number): number, box(a: number, n: number, W?: number, H?: number): [number, number, number, number] }} areas @param {number | null} n @returns {Pick<TaskAreas, "areaAt" | "box">} */
+export const areasCut = (areas, n) => ({ areaAt: (fx, fy) => areas.areaAt(fx, fy, n ?? 1), box: (a, W, H) => areas.box(a, n ?? 1, W, H) });
+
 // The image cut into the shell's areas, n each way, for an image W × H: {n, count, areaOf(point), box(a)}, a box in whole
 // pixels; null while there is no image or no count
 /** @param {Pick<TaskAreas, "areaAt" | "box">} areas @param {number | null} n @param {{readonly W: number, readonly H: number} | null | undefined} image @returns {Field | null} */
@@ -46,10 +50,6 @@ export function inArea(field, a, x, y) {
   const [x0, y0, x1, y1] = field.box(a);
   return x >= x0 && x < x1 && y >= y0 && y < y1;
 }
-
-// the stack a run and a blank file name, from the shell's state
-/** @param {Pick<ShellState, "fileName" | "sha" | "W" | "H" | "um">} st @returns {ImageRef} */
-export const imageOf = (st) => ({ name: st.fileName, sha256: st.sha, width: st.W, height: st.H, um_per_px: st.um || null });
 
 // the tagger's word on an item: "yes", "no" or null to take it back
 /** @param {string} id @param {Verdict | null} v @returns {VerdictAction} */

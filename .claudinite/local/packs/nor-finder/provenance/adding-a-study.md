@@ -36,6 +36,7 @@
   part sees only what it watches. What it draws over the image, a click there and the right-click
   menu are messages, which a study's writer reaches by the names the sandbox lends. The contract
   gained `panels` and lost the toolbar slot. A study's logic has no pointer to listen to; it names
-  its gestures and the page follows them.
+  its gestures and the page follows them. A study can now run wholly in the sandbox, which the
+  skill's picture of a page module did not say.
 - **Actor:** @missingbulb (owner) asked for #1879. Claude, on the owner's decision in #1879.
-- **Model:** Claude Sonnet 5.6
+- **Model:** Claude Sonnet 5.6, Claude Opus 5.6

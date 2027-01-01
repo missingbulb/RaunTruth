@@ -136,8 +136,6 @@ export const KINDS = Object.freeze({
   draw: { from: "study", p: holding({ image: IMAGE, layer: LAYER, kind: oneOf(["tools", "model", "edit"]), svg: text(5e6), mask: MASK }, ["svg", "mask"]) },
   // an element clicked, or nothing; open: clicked twice
   picked: { from: "shell", p: any, answer: holding({}), within: "fast" },
-  // the image scrolled sideways, -1 back or 1 on
-  swiped: { from: "shell", p: any, answer: holding({}), within: "fast" },
   // the study has a menu over the image, and what it offers at a point of it
   "menu.offers": { from: "study", p: holding({}) },
   "menu.at": { from: "shell", p: any, answer: holding({ items: listOf(ITEM, 100) }), within: "fast" },
@@ -190,6 +188,8 @@ export const KINDS = Object.freeze({
   // a step of the study's walk done or not, a line of the status bar, the page busy or not
   step: { from: "study", p: holding({ key: ID, done: flag }) },
   status: { from: "study", p: holding({ text: WORDS }) },
+  // what the study holds of the image in the memory of its frames, for the status bar's own list of it
+  memory: { from: "study", p: holding({ rows: listOf(holding({ name: WORDS, what: WORDS, size: count(2 ** 40) }), 20) }) },
   busy: { from: "study", p: holding({ on: flag, text: WORDS }, ["text"]) },
 
   // ---- the stack (req/shell/study/sandbox/drawings/gltf, /voxels, /view-changes)
@@ -224,6 +224,10 @@ export const KINDS = Object.freeze({
   act: { from: "shell", p: any, answer: holding({}), within: "long" },
   states: { from: "study", p: holding({ states: FLAGS }) },
   icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  // its settings, which the page keeps in this browser as they are here (req/shell/study/sandbox/panels)
+  keep: { from: "study", p: holding({ settings: data() }) },
+  // whether a drag in it has moved something Esc puts back (req/shell/drag/hint)
+  cancels: { from: "study", p: holding({ on: flag }) },
   // a picture of a part of the image, in pixels of the picture's own; none with no image open
   crop: { from: "study", p: holding({ box: BOX, w: count(4096), h: count(4096), smooth: flag }), answer: any },
   // its tasks (req/shell/ground-truth/tasks): the list, how far one has got, the one open, its steps, whether the model
@@ -235,7 +239,7 @@ export const KINDS = Object.freeze({
   "tasks.ready": { from: "study", p: holding({ on: flag, state: oneOf(["done", "part", "todo"]), title: text(5000) }, ["state", "title"]) },
   "tasks.now": { from: "study", p: holding({ now: MAYBE(holding({ task: ID, step: MAYBE(ID), item: MAYBE(either([ID, finite])) }, ["step"])) }) },
   "tasks.did": { from: "shell", p: any, answer: holding({}), within: "long" },
-  submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS }) },
+  submit: { from: "study", p: holding({ count: count(1e9), items: listOf(holding({ level: oneOf(["error", "warn"]), ok: flag, text: WORDS }, ["level"]), 5000), empty: WORDS, fromStore: flag }, ["fromStore"]) },
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
@@ -244,7 +248,7 @@ export const KINDS = Object.freeze({
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place
   "area.map": { from: "study", p: holding({ map: MAYBE(holding({ n: count(100), now: MAYBE(count(1e4)), areas: listOf(holding({ mark: oneOf(["done", "part", ""]), title: WORDS }), 1e4) })) }) },
   "area.pick": { from: "shell", p: any, answer: holding({}), within: "long" },
-  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite }, ["fill"]) },
+  "area.current": { from: "study", p: holding({ box: MAYBE(BOX), fill: finite, still: flag }, ["fill", "still"]) },
   view: { from: "study", p: either([holding({ box: BOX, fill: finite }, ["fill"]), holding({ at: POINT }), holding({ whole: oneOf([true]) })]) },
   // ---- a study's own image browser in the Open Image dialog (req/shell/study/sandbox/image-browser). A folder is named to
   // the study by a ref the shell made for it, never by its id in the store

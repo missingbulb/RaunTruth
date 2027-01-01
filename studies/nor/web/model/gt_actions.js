@@ -23,7 +23,7 @@
  * @typedef {number[]} Shape [x1, y1, x2, y2, rx1, ry1, rx2, ry2]
  * @typedef {number[]} NodeRow [node's number, ...its Shape]
  * @typedef {{ length: number, red_length: number, width: number, red_over_length?: number, length_over_width?: number }} Measures
- * @typedef {{ name: string, sha256?: string, width: number, height: number, um_per_px: number | null }} NorImage the shell says which file it is, by its SHA-256, in the file it writes
+ * @typedef {{ name: string, sha256?: string, width: number, height: number, um_per_px: number | null, location?: object | null }} NorImage the shell says which file it is, by its SHA-256, and where it is kept, in the file it writes
  * @typedef {{ readonly [name: string]: unknown }} Settings
  */
 /**
@@ -463,12 +463,12 @@ export function final(m) {
   const { waiting, voted, open } = tally(m);
   return voted > 0 && !waiting && !open && covered(m.checked, [0, 0, ...m.meta.size]);
 }
-// how much of its tasks are done (req/setup/images-models/model-column): the mean of the verdicts given, of every node
-// and added NoR, and the share of the image checked
+// its tasks done out of all of them (req/setup/images-models/model-column): a verdict on each node and each added NoR,
+// and the image checked for missed NoRs, one task counted by the share of it checked
 /** @param {NorModel} m */
 export function progress(m) {
   const { waiting, voted, open } = tally(m);
-  return ((voted ? voted / (voted + waiting + open) : 0) + checkedShare(m.checked, [0, 0, ...m.meta.size])) / 2;
+  return (voted + checkedShare(m.checked, [0, 0, ...m.meta.size])) / (voted + waiting + open + 1);
 }
 
 // ---------- how an action reads, and where it is ----------
