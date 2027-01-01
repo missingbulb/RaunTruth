@@ -188,7 +188,9 @@ await expecting(/not recorded|not the study's|unknown kind|malformed|too long|se
   await timePasses(page, 2500, { cutting: true });
   await until(page, () => document.querySelector("#status").textContent === "This study stopped answering.");
   check(await marks() === n + 1, "a logic that stops answering loses nothing marked", { n, marks: await marks(), status: await look(page, () => document.querySelector("#status").textContent) });
-  await page.click("#status-fix");
+  // as the button goes the page looks for where the keyboard is to be (req/shell/dialogs/focus-kept), the study's new
+  // frames still blank, which Firefox advises against
+  await expecting(/Layout was forced/, () => page.click("#status-fix"), { maybe: true });
   await panel(page, "tasks").click("#fx-add");
   await until(page, (n) => window.teststudy.model().marks.length === n, n + 2);
   await page.click("#gt-undo");
