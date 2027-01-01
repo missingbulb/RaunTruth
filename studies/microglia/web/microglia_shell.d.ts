@@ -4,7 +4,7 @@ import type { html, setHTML } from "../../../web/base/dom.js";
 import type { put, redraw } from "../../../web/base/redrawn.js";
 import type { isCounted } from "../../../web/models/masked.js";
 import type { said, svg } from "../../../web/sandbox/inside/drawings.js";
-import type { Box, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
+import type { Box, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TaskToolHooks, TaskTools, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
 import type { GtWhy } from "../../../web/study/study_contract.js";
 import type { Looks, Toggles } from "./model/drawn.js";
 import type { Action, Model } from "./model/gt_actions.js";
@@ -112,6 +112,7 @@ export interface MgPanel extends MgState {
   submitTruth(checks: TruthSubmission): void;
   readonly summary: { set(summary: StudySummary | null): void };
   readonly tasks: {
+    tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
     list(tasks: readonly TaskDef[] | null, hooks?: {
       pick?(key: string): void; submit?(): void; tagging?(on: boolean): void; itemsOf?(element: unknown): readonly TaskItem[]; go?(item: TaskItem): void;
     }): void;

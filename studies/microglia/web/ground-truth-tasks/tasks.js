@@ -88,13 +88,9 @@ export function mount(shell) {
   const count = (/** @type {AreaProgress} */ x) => shell.tasks.count(areaKey(x.a), x.did, x.of, x.done, "");
   w.watchEach("counts", (s) => areasOf(steps(s), s.ui.areas), (x) => x.a, { enter: count, update: count, exit: () => {} });
 
-  // the open task: the walk's area while annotating, else Save once there is a model; Back and Skip over the cell and the
-  // check under it
+  // the open task: the walk's area while annotating, else Save once there is a model
   w.watch("open", (s) => ({ n: s.ui.areas, key: inArea(s) ? areaKey(s.ui.area) : ready(s) ? "submit" : null, inArea: inArea(s), item: s.ui.task, t: stepOf(s)?.t ?? "missed" }),
-    ({ key, inArea: on, item, t }) => {
-      shell.tasks.open(key ? (on ? { task: key, step: t, item } : { task: key, item: null }) : null);
-      $("#mg-task-tools").hidden = !on;
-    }, { same: w.shallow });
+    ({ key, inArea: on, item, t }) => shell.tasks.open(key ? (on ? { task: key, step: t, item } : { task: key, item: null }) : null), { same: w.shallow });
   // the open area's steps at its head: its cells, how many decided, and its check
   w.watch("steps", (s) => {
     if (!inArea(s)) return { n: s.ui.areas, area: null };
@@ -107,12 +103,14 @@ export function mount(shell) {
       { key: "missed", name: "Missed", said: x.checked ? "done" : "to do", done: x.checked },
     ], x.t, (t) => go((m, f, ui, study) => goAreaStep(m, f, /** @type {StepKind} */ (t), ui, study)));
   }, { same: w.shallow });
+  // Back and Skip, drawn by the page on the open tile's row (req/shell/ground-truth/task-tools), none outside a tile
+  const toolHooks = { back: () => go(back), skip: () => go(skip) };
+  w.watch("task-tools", (s) => ({ on: inArea(s), back: !!s.study.back?.length, skip: walking(s) && !!nextOpen(steps(s), s.ui.task) }),
+    (t) => shell.tasks.tools(t.on ? { back: t.back, skip: t.skip } : null, toolHooks), { same: w.shallow });
   w.watch("buttons", (s) => ({
-    skip: !walking(s) || !nextOpen(steps(s), s.ui.task), back: !s.study.back?.length, ok: s.ui.area == null,
+    ok: s.ui.area == null,
     check: !inArea(s) || !s.ui.task?.startsWith("a:"),
   }), (b) => {
-    button("#mg-task-skip").disabled = b.skip;
-    button("#mg-task-back").disabled = b.back;
     button("#mg-area-ok").disabled = b.ok;
     $("#mg-area-check").hidden = b.check;
   }, { same: w.shallow });
@@ -218,8 +216,6 @@ export function mount(shell) {
     for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
   });
 
-  button("#mg-task-skip").onclick = () => go(skip);
-  button("#mg-task-back").onclick = () => go(back);
   button("#mg-area-ok").onclick = () => inTurn(async () => {
     const s = w.get(), f = field(s), a = s.ui.area;
     if (a == null || !f) return undefined;

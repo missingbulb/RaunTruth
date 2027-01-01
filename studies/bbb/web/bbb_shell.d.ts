@@ -3,7 +3,7 @@
 import type { html, setHTML } from "../../../web/base/dom.js";
 import type { put } from "../../../web/base/redrawn.js";
 import type { svg } from "../../../web/sandbox/inside/drawings.js";
-import type { Box, GtWhy, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
+import type { Box, GtWhy, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TaskToolHooks, TaskTools, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
 import type { Action, Model } from "./model/gt_actions.js";
 
 // the walk's view state (model/walk.js)
@@ -91,6 +91,7 @@ export interface BbbPanel extends BbbState {
   submitTruth(checks: TruthSubmission): void;
   readonly summary: { set(summary: StudySummary | null): void };
   readonly tasks: {
+    tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
     list(tasks: readonly TaskDef[] | null, hooks?: {
       pick?(key: string): void; submit?(): void; tagging?(on: boolean): void; itemsOf?(id: string): readonly TaskItem[]; go?(item: TaskItem): void; swipe?(dir: number): void;
     }): void;
