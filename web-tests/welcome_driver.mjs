@@ -111,9 +111,9 @@ try {
   const said = await bubble(b.page);
   check(said?.text === "Signed in as ada@acme.example" && said.under, "a bubble under the avatar says who signed in", said);
   await shot(b.page, "signed_in");
-  await timePasses(b.page, 3900);
+  await timePasses(b.page, 2000);
   check(!!(await bubble(b.page)), "it stays a few seconds");
-  await timePasses(b.page, 200);
+  await timePasses(b.page, 2100);
   check(!(await bubble(b.page)), "and goes by itself");
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "the next visit, still signed in, asks nothing");

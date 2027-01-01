@@ -90,7 +90,7 @@ OWNER = [
     ('it is picked', click('#remote-list > button:nth-of-type(1)')), ('it is opened', click('#remote-open')), ('the images close', ESCAPE),
     ('Google throttles', event('driveThrottles', 0)), ('the account menu', click('#user-menu > summary')), ('signed out, throttled', click('#sign-out')),
     ('Google throttles no more', event('driveThrottles', 1)),
-    ('to the viewer', event('visit', to='/web/viewer')), ('without an account', click('#welcome-anonymous')),
+    ('to the viewer', event('visit', to='/web/viewer')),
     ('the ways to load', click('#load-more')), ('a stack opens', click('#load-ways > [data-from="local"]', file='stack')), ('flipped to 2D', click('#swap-key')), ("the viewer's link row", click('#load-remote')), ('the link row closes', ESCAPE),
     ('the account menu again', click('#user-menu > summary')), ('to sign in', click('#sign-in')), ('with Google', click('#sign-in-google')), ("Google's window", click('#guide-go')),
     ('to Study Setup', event('visit', to='/web/setup?study=teststudy')),
