@@ -138,7 +138,6 @@ header > #open-setup .word { overflow-x: clip; text-overflow: ellipsis; }
 #statusbar .roll > span { display: inline-block; position: relative; animation: roll .4s var(--ease-pop); }
 #statusbar .roll > span::before { content: attr(data-from); position: absolute; left: 0; bottom: 100%; }
 @keyframes roll { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { #statusbar .roll > span { animation: none; } }
 #sb-version.stale { color: var(--warn); font-weight: 600; }
 #stage-list .dot[data-light=red] { background: var(--no); }
 #stage-list .dot[data-light=yellow] { background: var(--light-yellow); }
@@ -211,7 +210,6 @@ header > #open-setup .word { overflow-x: clip; text-overflow: ellipsis; }
   transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease, padding var(--t-slow) ease, margin var(--t-slow) ease, border-width var(--t-slow) ease; }
 #statusbar #why-flicker.open { max-width: 200px; opacity: 1; padding-left: 10px; border-left-width: 1px; margin-left: 0; }
 html[data-motion=off] #statusbar #why-flicker { transition: none; }
-@media (prefers-reduced-motion: reduce) { #statusbar #why-flicker { transition: none; } }
 #flicker-dlg { width: min(420px, calc(100vw - 32px)); }
 #flicker-dlg h2 { margin: 0 0 10px; }
 #flicker-dlg .tips { margin: 0 0 14px; padding-left: 20px; line-height: 1.5; }
@@ -307,8 +305,6 @@ html.offline #sb-online :is(.off, .word) { display: block; }
   #guide-why { flex-basis: 100%; }
 }
 /* standing still, the screens overlap where there is room for each one's click to show, and else follow each other down */
-@media (prefers-reduced-motion: reduce) { .guide-screen, .guide-screen *, .guide-pointer::before { animation: none; } }
-@media (prefers-reduced-motion: reduce) and (max-width: 760px) { .guide-screen { grid-area: auto; left: 9%; margin: 8px 0; } }
 #guide-why { color: var(--dim); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 #guide-dlg.brief { width: var(--dlg-small); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
 #guide-dlg.brief #guide-steps { display: block; }

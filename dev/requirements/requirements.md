@@ -4037,8 +4037,9 @@ nobody has decided: what the page does there is not a requirement yet.
   does not sweep the image, no button shines or glows (one that would looks plain, with no light or
   halo frozen on it), the status
   bar's digits change without rolling and a sharp rise does not flash. A spinner still turns, since
-  it is what says the page is working rather than stuck. Test: `web-tests/test_status_bar_page.py`,
-  `web-tests/test_account_page.py`.
+  it is what says the page is working rather than stuck. Someone whose system asks for reduced motion gets the same, whatever
+  the checkbox says, from the moment the system's setting changes (owner, 2027-01-01). Test: `web-tests/test_status_bar_page.py`,
+  `web-tests/test_account_page.py`, `web-tests/test_idle_tips_page.py`.
   </details>
 
 - `req/shell/resources-dialog/unload-python` An "Unload Python after each run" checkbox beside Animations in the resources dialog's CPU tab trades speed for memory.

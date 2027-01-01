@@ -3,13 +3,20 @@
 "use strict";
 import { MOTION } from "./follows.js";
 
+// the page's own setting alone, as its checkbox shows it
 /** @returns {boolean} */
 export function motionOn() {
   try { return localStorage.getItem(MOTION) !== "false"; } catch { return true; }
 }
-// the stylesheet told, as the setting now stands
-export function showMotion() { document.documentElement.dataset.motion = motionOn() ? "on" : "off"; }
-export function still() { return !motionOn() || matchMedia("(prefers-reduced-motion: reduce)").matches; }
+// the stylesheet told, as the two settings now stand, and again whenever the system's changes
+export function showMotion() {
+  document.documentElement.dataset.motion = still() ? "off" : "on";
+  asked().addEventListener("change", showMotion);
+}
+export function still() { return !motionOn() || asked().matches; }
+// the system's own setting; one object, which hears showMotion once however often it runs
+let /** @type {MediaQueryList | undefined} */ query;
+const asked = () => (query ??= matchMedia("(prefers-reduced-motion: reduce)"));
 // an animation out of view is paused: Chrome keeps drawing every frame for one scrolled out of sight. Returns the watch, which a page
 // putting a class back asks again
 export function pauseOffscreen() {
