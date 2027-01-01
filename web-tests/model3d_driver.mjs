@@ -277,8 +277,13 @@ await turned(0, 0);
   const [above, , inner, , below] = await drawnDown(mid, parts), between = (await drawnDown(mid, parts)).filter((_, k) => k % 2);
   check(R > 20 && close(above, 0.8) && close(below, 0.8) && close(inner, 0.36), "a line that says how far it reaches is drawn as an outline there, the line faint in it", { R, above, inner, below });
   await shot(page, shots, "outline");
-  // and rings along it, one behind another
   check(between.every((v) => v < 0.4 * R), "what is under it is seen through", between);
+  // and rings along it, one at its middle, seen where neither the line nor a wall is, once it is wide enough for them
+  const ring8th = async (r) => (await drawnDown(placed(32 - r * Math.SQRT1_2, 24), [[-R * r / 4 * Math.SQRT1_2 - 1.5, -R * r / 4 * Math.SQRT1_2 + 1.5]]))[0];
+  const ringed8th = await ring8th(4);
+  await draws([reaching("one", 24, { radii: [4, 4, 4, 4].map((r) => (r * 5) / R) })]);
+  const bare8th = await ring8th(20 / R);
+  check(ringed8th > 0.3 && ringed8th < 1 && bare8th < 0.1, "rings stand along it, and along none under 6 px", { ringed8th, bare8th, R });
   // a second one over half of it: neither's wall is inside the other, whose own line is where the first one's was
   await draws([reaching("one", 24), reaching("two", 28)]);
   const both = await drawnDown(mid, [[-R - 6, -R + 6], [R - 6, R + 6], [2 * R - 6, 2 * R + 6]]);

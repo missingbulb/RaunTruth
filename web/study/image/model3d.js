@@ -177,7 +177,7 @@ function painter(T) {
   const drawn = (m, how) => [...m.geometries].flatMap(([group, geometry]) => how[group].flatMap(({ order, material, wide }) => {
     const shape = wide ? m.wide : geometry;
     if (!shape) return [];
-    const Shape = group === "lines" ? T.LineSegments : group === "points" ? T.Points : T.Mesh;
+    const Shape = group === "lines" ? T.LineSegments : group === "points" || group === "rings" ? T.Points : T.Mesh;
     return Object.assign(new Shape(shape, material), { renderOrder: order, frustumCulled: false });
   }));
   return { T, canvas, renderer, seen, looks, rims, again, drawn, camera: new T.Camera(), kinds: /** @type {Record<LayerKind, ReturnType<typeof scene>>} */ (Object.fromEntries(KINDS.map((k) => [k, scene()]))), rim: scene(), own: scene() };
