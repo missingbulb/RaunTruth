@@ -13,28 +13,45 @@ export const OUTLINE_PX = 2, RINGS_PX = 6;
 const WALL_PX = 1, INNER = 0.45, RINGS = 0.5, WIDTH_PX = 1;
 // the rings are this share of their radius apart, or more
 const APART = 0.6;
-// a ribbon's end, half a circle of corners, and the triangles between its two: more of them on a line that says how far it
-// reaches, whose end is wider; the two of them along its sides are all there is to see of one no wider than THIN_PX
+// a ribbon's two ends, half a circle of corners each, and the triangles between them; the two of them along its sides are
+// all there is to see of one no wider than THIN_PX
 const THIN_PX = 1.5;
-/** @param {number} steps how many sides half a circle has */
-const ribbonOf = (steps) => {
-  const turns = Array.from({ length: steps + 1 }, (_, k) => (k / steps - 0.5) * Math.PI).map((a) => [Math.cos(a), Math.sin(a)]), n = turns.length;
-  const fan = (/** @type {number} */ from) => Array.from({ length: steps - 1 }, (_, k) => [from, from + k + 1, from + k + 2]).flat(), sides = [n - 1, 0, n, 0, n, 2 * n - 1];
-  return { turns, corners: 2 * n, sides, faces: [...fan(0), ...fan(n), ...sides] };
+// how many sides half a circle has: where a line goes on, and at the end of one that says how far it reaches
+const JOINT = 4, END = 12;
+/** @param {number} first @param {number} last how many sides each end has */
+const ribbonOf = (first, last) => {
+  const half = (/** @type {number} */ steps) => Array.from({ length: steps + 1 }, (_, k) => (k / steps - 0.5) * Math.PI).map((a) => [Math.cos(a), Math.sin(a)]);
+  const fan = (/** @type {number} */ from, /** @type {number} */ steps) => Array.from({ length: steps - 1 }, (_, k) => [from, from + k + 1, from + k + 2]).flat();
+  const at = first + 1, corners = at + last + 1, sides = [at - 1, 0, at, 0, at, corners - 1];
+  return { turns: [half(first), half(last)], corners, sides, faces: [...fan(0, first), ...fan(at, last), ...sides] };
 };
-const PLAIN = ribbonOf(4), REACHING = ribbonOf(12);
-const shapeOf = (/** @type {Node3d} */ n) => (n.radii ? REACHING : PLAIN);
+const INSIDE_IT = ribbonOf(JOINT, JOINT), FIRST = ribbonOf(END, JOINT), LAST = ribbonOf(JOINT, END), LONE = ribbonOf(END, END);
+const pieces = (/** @type {Node3d} */ n) => n.positions.length / 6;
+/** @param {Node3d} n @param {number} piece */
+function shapeOf(n, piece) {
+  const first = piece === 0, last = piece === pieces(n) - 1;
+  return !n.radii || !(first || last) ? INSIDE_IT : first && last ? LONE : first ? FIRST : LAST;
+}
 
 /** @param {Node3d} n whether it is drawn here, and not as a hairline of WebGL's */
 export const isStroke = (n) => n.mode === "lines" && (n.width !== null || n.radii !== null);
-const facesOf = (/** @type {Node3d} */ n, whole = false) => (whole || (n.width ?? WIDTH_PX) > THIN_PX ? shapeOf(n).faces : shapeOf(n).sides);
+// its triangles; whole: with its ends, whatever its width
+/** @param {Node3d} n @param {ReturnType<typeof ribbonOf>} shape @param {boolean} [whole] */
+const facesOf = (n, shape, whole) => (whole || (n.width ?? WIDTH_PX) > THIN_PX ? shape.faces : shape.sides);
 // how many corners the ribbons of a line have, and how many entries their triangles
-/** @param {Node3d} n @param {boolean} [whole] with their ends, whatever their width @returns {[number, number]} */
-export const strokeSize = (n, whole) => { const lines = n.positions.length / 6; return [lines * shapeOf(n).corners, lines * facesOf(n, whole).length]; };
+/** @param {Node3d} n @param {boolean} [whole] @returns {[number, number]} */
+export function strokeSize(n, whole) {
+  let corners = 0, entries = 0;
+  for (let k = 0; k < pieces(n); k++) { const shape = shapeOf(n, k); corners += shape.corners; entries += facesOf(n, shape, whole).length; }
+  return [corners, entries];
+}
 /** Writes the triangles of a line's ribbons, its corners from `start` on, from entry `at` @param {Node3d} n @param {Uint32Array} index @param {number} start @param {number} at @param {boolean} [whole] */
 export function joinStroke(n, index, start, at, whole) {
-  const faces = facesOf(n, whole), { corners } = shapeOf(n);
-  for (let from = start; from < start + corners * n.positions.length / 6; from += corners) for (let k = 0; k < faces.length; k++) index[at++] = from + faces[k];
+  for (let k = 0, from = start; k < pieces(n); k++) {
+    const shape = shapeOf(n, k);
+    for (const corner of facesOf(n, shape, whole)) index[at++] = from + corner;
+    from += shape.corners;
+  }
 }
 /** @param {Float32Array | null} radii */
 const middleOf = (radii) => (radii ? radii.slice().sort()[radii.length >> 1] : 0);
@@ -47,11 +64,11 @@ const middleOf = (radii) => (radii ? radii.slice().sort()[radii.length >> 1] : 0
  * @param {(at: number, point: number) => void} colour
  */
 export function writeStroke(n, to, start, colour) {
-  const { positions: at, radii, width } = n, { turns } = shapeOf(n);
+  const { positions: at, radii, width } = n;
   const middle = middleOf(radii), line = width ?? WIDTH_PX, { position, other, turn, wide } = to;
   let v = start;
   for (let p = 0; p < at.length / 3; p++) {
-    const a = 3 * p, b = p % 2 ? a - 3 : a + 3, reach = radii ? radii[p] : 0;
+    const a = 3 * p, b = p % 2 ? a - 3 : a + 3, reach = radii ? radii[p] : 0, turns = shapeOf(n, p >> 1).turns[p % 2];
     for (let k = 0; k < turns.length; k++, v++) {
       const c = 3 * v, turned = turns[k];
       position[c] = at[a]; position[c + 1] = at[a + 1]; position[c + 2] = at[a + 2];
