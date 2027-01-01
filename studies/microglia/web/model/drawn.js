@@ -18,12 +18,6 @@ const THIN = { "vector-effect": "non-scaling-stroke" };
 // an outline's edge and its inside, how much of the image each covers
 const EDGE = 1, FILL = 0.12;
 
-// the element a cell is, by a name of its own, apart from the id the page marks a selection by
-/** @param {string} id */
-export const elementOf = (id) => "cell:" + id;
-/** @param {unknown} element @returns {string | null} */
-export const cellOfElement = (element) => (typeof element === "string" && element.startsWith("cell:") ? element.slice(5) : null);
-
 /** @param {Cell} c @returns {[x: number, y: number]} a cell's centre point: its nucleus, else its soma's centre */
 export const centreOf = (c) => (c.nucleus ? [c.nucleus[0] + 0.5, c.nucleus[1] + 0.5] : [c.x, c.y]);
 
@@ -35,11 +29,12 @@ export function visible(c, { tagging, toggles }) {
   return !tagging || !off(isAdded(c.id) ? "mg-show-gt-added" : "mg-show-gt-cands");
 }
 
-// an outline's colour and how much of its look shows: annotating, a decided cell's fades and a rejected one's goes
-/** @param {Cell} c @param {Shown} shown @returns {{ colour: string, alpha: number } | null} */
-export function outlineLook(c, { tagging, looks }) {
+// an outline's colour and how much of its look shows: annotating, a decided cell's fades and a rejected one's goes, but
+// the chosen one's is there to be judged
+/** @param {Cell} c @param {Shown} shown @param {boolean} [chosen] @returns {{ colour: string, alpha: number } | null} */
+export function outlineLook(c, { tagging, looks }, chosen = false) {
   const colour = /** @type {string} */ (looks[isAdded(c.id) ? "added" : c.verdict === "no" ? "rejected" : "outlines"].colour);
-  if (tagging && !isAdded(c.id) && c.verdict) return c.verdict === "no" ? null : { colour, alpha: 0.4 };
+  if (tagging && !chosen && !isAdded(c.id) && c.verdict) return c.verdict === "no" ? null : { colour, alpha: 0.4 };
   return { colour, alpha: c.verdict === "no" ? 0.45 : 0.75 };
 }
 
@@ -120,14 +115,14 @@ export function number(c, n, colour, svg) {
 const REACH = 4;
 
 // each cell, numbered by its place in the model: met by a press and the pointer by how near its soma's centre they are,
-// hidden or not, and taking the shell's ring only while it shows a mark (req/shell/study/sandbox/drawings)
+// hidden or not, and taking the shell's ring under the pointer only while it shows a mark (req/shell/study/sandbox/picking)
 /** @param {readonly Cell[]} cells @param {Shown} shown @param {Svg} svg @returns {Item[]} */
 export function cellItems(cells, shown, svg) {
   const { tagging, toggles, looks } = shown;
   return cells.map((c, k) => {
-    const colour = /** @type {string} */ (looks[c.verdict === "no" ? "rejected" : "cells"].colour), id = elementOf(c.id);
+    const colour = /** @type {string} */ (looks[c.verdict === "no" ? "rejected" : "cells"].colour);
     const inside = !visible(c, shown) ? [] : [ring(c, shown, svg), tagging && c.verdict === "no" ? "" : centre(c, looks, svg, rimOf(c, shown)),
       tagging || toggles["mg-show-nums"] === false ? "" : number(c, k + 1, colour, svg)].filter(Boolean);
-    return { id, svg: svg("g", { "data-id": id, "data-near": `${c.x} ${c.y} ${radius(c)} ${REACH}`, fill: inside.length ? "transparent" : null, "pointer-events": "none" }, inside) };
+    return { id: c.id, svg: svg("g", { "data-id": c.id, "data-near": `${c.x} ${c.y} ${radius(c)} ${REACH}`, fill: inside.length ? "transparent" : null, "pointer-events": "none" }, inside) };
   });
 }

@@ -138,9 +138,12 @@
 #shrunk { position: absolute; left: 0; top: 0; pointer-events: none; }
 .study-mask { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 #overlay { position: absolute; left: 0; top: 0; }
+/* the ring round the element selected and, thinner, round the one under the pointer, in the study's ground-truth colour;
+   a dark edge keeps it seen over a bright image */
 #overlay g[data-layer="marked"] { pointer-events: none; }
-#overlay g[data-layer="marked"] [data-id="selected"] { opacity: .8; }
-#overlay g[data-layer="marked"] [data-id="hovered"] { opacity: .45; }
+#overlay g[data-layer="marked"] circle { --w: 2px; fill: none; vector-effect: non-scaling-stroke; stroke: var(--gt-ring, var(--mark)); stroke-width: var(--w); }
+#overlay g[data-layer="marked"] [data-id="hovered"] circle { --w: 1.25px; }
+#overlay g[data-layer="marked"] .edge { stroke: var(--black); stroke-opacity: .5; stroke-width: calc(var(--w) + 1.5px); }
 /* the shell's views over the image (req/shell/image/views-2d): the model alone over black, or the image alone beside the
    image with the model */
 #stage[data-view=alone] { background: var(--black); }

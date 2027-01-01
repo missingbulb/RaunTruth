@@ -6,7 +6,6 @@ import * as G from "../model/gt_actions.js";
 import { radius, fieldIn, verdict, checked, cell } from "../model/cells.js";
 import { decode } from "../model/masks.js";
 import { walk, nextOpen, goTo, moveOn, skip, back, goArea, goAreaStep, settle, areas, progress, restart } from "../model/walk.js";
-import { cellOfElement } from "../model/drawn.js";
 /** @import { MgPanel, MgSnapshot, Tool } from "../microglia_shell.js" */
 /** @import { Model, Cell, Verdict, Action } from "../model/gt_actions.js" */
 /** @import { Field } from "../model/cells.js" */
@@ -74,8 +73,7 @@ export function mount(shell) {
     },
     pick(/** @type {string} */ k) { if (walking(w.get()) && k.startsWith("a")) go((m, f, ui, study) => goArea(m, f, +k.slice(1), ui, study)); },
     // a cell on the image is its step of the walk (req/shell/ground-truth/selection)
-    itemsOf(/** @type {unknown} */ element) {
-      const id = cellOfElement(element);
+    itemsOf(/** @type {unknown} */ id) {
       return steps(w.get()).filter((x) => x.c?.id === id).map((x) => ({ task: areaKey(x.a), step: x.t, item: x.key, done: x.done }));
     },
     go: (/** @type {{ item: unknown }} */ x) => go((m, f, ui, study) => goTo(walk(m, f), /** @type {string} */ (x.item), ui, study)),

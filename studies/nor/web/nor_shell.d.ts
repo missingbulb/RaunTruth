@@ -37,7 +37,7 @@ export interface NorSnapshot {
   readonly ui: { readonly selected: string | null; readonly task: string | null; readonly area: number | null; readonly tagging: boolean; readonly areas: number | null };
   readonly study: NorView;
   readonly page: { readonly image: NorImageShown | null; readonly looks: Looks; readonly toggles: Toggles; readonly mask: Counted;
-    readonly algorithm: { readonly key: string; readonly title: string } | null; readonly zoomed: { readonly past: number | null; readonly zoom: number } | null };
+    readonly algorithm: { readonly key: string; readonly title: string } | null };
 }
 
 export type NorPatch = Partial<NorView> & { selected?: string | null; task?: string | null; area?: number | null };

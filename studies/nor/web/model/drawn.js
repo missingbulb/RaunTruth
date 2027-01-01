@@ -77,14 +77,6 @@ export function nodesDrawn(svg, said) {
   };
 }
 
-// the ring round the selected node, clear of its markings: thin while viewing, and round the walk's own while annotating
-/** @param {NodeItem} c @param {boolean} tagging @param {Looks} looks @param {number} zoom @param {Svg} svg */
-export function ringDrawn(c, tagging, { selection, current }, zoom, svg) {
-  const [x, y, x1, y1] = c.bb;
-  return svg("circle", { "data-id": c.id, cx: (x + x1) / 2, cy: (y + y1) / 2, r: Math.hypot(x1 - x, y1 - y) / 2 + 4 / zoom, fill: "none", "pointer-events": "none",
-    ...(tagging ? { stroke: current.colour, "stroke-width": 2 } : { stroke: selection.colour, "stroke-width": selection.width, "stroke-opacity": 0.9 }), ...THIN });
-}
-
 // a curated ground truth's NoRs (req/shell/ground-truth/view), ringed and numbered in the colour of the NoRs added
 /** @param {readonly Marked[]} nors @param {Looks} looks @param {Svg} svg @param {(words: unknown) => string} said */
 export const markedDrawn = (nors, { added: { colour } }, svg, said) => nors.map(({ id, x, y, r }) => [x, y, r || C.MISSING_RADIUS, id ?? ""]).map(([cx, cy, r, id]) =>

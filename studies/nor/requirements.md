@@ -204,7 +204,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 - `req/nor/nodes/decide` One selected node, decided on its card with a thumbs up or down.
   <details>
 
-  Clicking a node selects it (a thin white ring, the page's own band round that) and clicking it again deselects it, as does
+  Clicking a node selects it (the page's ring, `req/shell/study/sandbox/picking`) and clicking it again deselects it, as does
   clicking the image where there is no node (set by the owner on 2026-11-04). Changed by
   the owner for missingbulb/RaunTruth#1879: no card of it hovers over the image, in either mode; the node selected shows
   inside the Analysis Tasks alone, as every study's does. Outside annotating, scrolling sideways over the image steps to
@@ -379,7 +379,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Set by the owner on 2026-11-03. The markings that look at what was found (pink and blue, numbers,
   measuring lines) give way to the tasks' own. A node waiting for the
   user's verdict is only a thin white outline, and the current
-  one has a yellow ring, the page's own band round it. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
+  one has the page's ring (`req/shell/study/sandbox/picking`), yellow. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
   outline is 80% opaque at the same one-pixel width, and the cross of the node's length and width measurements is
   drawn over it in white, with no number or other glyph and without the red line; an added NoR waiting shows its
   cross too. Once the user decides a node, up or down, its outline goes. The area being worked on
@@ -391,8 +391,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
-  §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs, a shown ground truth and the
-  ring round the one selected are model, the area frame tools, and on the image nothing is edit, the
+  §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs and a shown ground truth are model, the area frame tools, and on the image nothing is edit, the
   line handles being on the cards.
   </details>
 

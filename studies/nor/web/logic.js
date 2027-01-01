@@ -6,7 +6,7 @@
 import * as N from "./model/gt_actions.js";
 import * as C from "./model/nodes.js";
 import * as W from "./model/walk.js";
-import { markedDrawn, nodesDrawn, ringDrawn } from "./model/drawn.js";
+import { markedDrawn, nodesDrawn } from "./model/drawn.js";
 /** @import { NorLogic, NorSnapshot, NorView } from "./nor_shell.js" */
 /** @import { MenuLine } from "./nor_shell.js" */
 /** @import { Point, TruthDoc } from "./model/gt_actions.js" */
@@ -19,9 +19,7 @@ export const truth = N;
 /** @type {NorView} */
 export const viewState = { answer: null, back: [], dir: 1, went: 0 };
 export const watches = { runtime: ["model", "why", "action", "ui.selected", "ui.task", "ui.area", "ui.tagging", "ui.areas", "study.answer", "study.back", "study.went",
-  "page.image", "page.looks", "page.toggles", "page.algorithm", "page.zoomed"] };
-// where the selection ring is drawn again, so that its gap stays about as wide on the screen
-export const zooms = Array.from({ length: 40 }, (_, k) => 0.02 * 1.25 ** k);
+  "page.image", "page.looks", "page.toggles", "page.algorithm"] };
 
 /** @param {NorLogic} shell */
 export function mount(shell) {
@@ -52,12 +50,6 @@ export function mount(shell) {
     (run) => shell.memory(run ? [{ name: "The nodes", what: `${run.meta.cands.length} nodes' outlines`, size: run.seg.byteLength }] : []));
 
   // ---------- over the image ----------
-  // the ring round the selected node: a layer made before the nodes' own, so that the page's mark goes round the ring
-  const ring = shell.layer("ring", "model");
-  w.watch("ring", (s) => {
-    const run = runOf(s), c = C.nodeOf(s.model, run, W.walkOf(s, run, areas).p.sel), zoomed = c && s.page.zoomed;
-    return { c, tagging: s.ui.tagging, looks: s.page.looks, zoom: zoomed && (zoomed.past ?? zoomed.zoom) };
-  }, ({ c, tagging, looks, zoom }) => ring.svg(c && zoom ? ringDrawn(c, tagging, looks, zoom, svg) : ""), { same: w.shallow });
   const over = shell.layer("nodes", "model"), frame = shell.layer("area", "tools"), curated = shell.layer("truth", "model"), drawn = nodesDrawn(svg, said);
   w.watch("nodes", (s) => ({ m: s.model, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks, um: s.page.image?.um ?? null, run: runOf(s) }),
     ({ m, ...shown }) => over.items(drawn(m, shown)), { same: w.shallow });

@@ -87,8 +87,11 @@ vessels a person added and the stack's numbers; what a person approved and the a
   Test: `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
 
-- `req/bbb/truth/marks` While viewing, the run's maps lie over the image, the vascular compartment's edge white, IgG inside it blue and IgG outside it magenta, and each fragment is a thin ring; while annotating the maps go, a fragment waiting is a faint ring, a decided one's goes, an added vessel's is magenta, and the walk's item and area are ringed and framed in magenta, the item's ring dashed where the run noted it as small.
+- `req/bbb/truth/marks` While viewing, the run's maps lie over the image, the vascular compartment's edge white, IgG inside it blue and IgG outside it magenta, and each fragment is a thin ring; while annotating the maps go, a fragment waiting is a faint ring, a decided one's goes, an added vessel's is magenta, and the walk's item has the page's ring and its area a frame, both magenta, the item's own ring dashed where the run noted it as small.
   <details>
+
+  The ring round the walk's item is the page's since 2027-01-01 (`req/shell/study/sandbox/picking`), so the dashes of a
+  hint, its own once, are on the fragment's. **Tentative**, until the owner has seen it.
 
   Approved by the owner on 2026-12-14, with the Model menu's six hover texts, on a screenshot of the first stack. An
   IgG map counts planes, and its colour is as opaque as the square root of a column's share of the map's highest, so a

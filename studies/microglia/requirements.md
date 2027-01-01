@@ -125,8 +125,11 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/marks` Each cell is drawn as its outline and its centre point, its nucleus or else its soma's centre; while annotating, a cell waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
+- `req/microglia/truth/marks` Each cell is drawn as its outline and its centre point, its nucleus or else its soma's centre; while annotating, a cell waiting is faint white, a decided one's outline fades, an added cell's is magenta, the walk's cell has the page's ring at its soma and its area a frame, both magenta.
   <details>
+
+  The ring round the walk's cell is the page's since 2027-01-01 (`req/shell/study/sandbox/picking`): its outline is no
+  longer magenta but in the look of any outline, and shows while it is the walk's whatever was said of it.
 
   **Tentative**. Magenta because the image's own colours, the file's Iba1 green and CD68 yellow, sit farthest from it: on a
   section's brightest 5% of pixels (as shown, DAPI hidden) its median cosine similarity in RGB is 0.33, against 0.63 for

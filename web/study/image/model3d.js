@@ -17,11 +17,11 @@ import { threeLibrary } from "./three_library.js";
 /** @import { Three as Library } from "./three_library.js" */
 /** @import { Three as View3d } from "./viewer3d.js" */
 
-// a point across where its file does not say, in pixels, and how far the mark round an element reaches past it
-const POINT_PX = 7, RIM_PX = 3;
-const AROUND = Array.from({ length: 8 }, (_, k) => [RIM_PX * Math.cos(k * Math.PI / 4), RIM_PX * Math.sin(k * Math.PI / 4)]);
-// how solid the mark is round the element selected and round the one under the pointer
-const SELECTED = 0.8, HOVERED = 0.45;
+// a point across where its file does not say, in pixels
+const POINT_PX = 7;
+const AROUND = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+// how wide the ring is round the element selected and round the one under the pointer, in screen pixels
+const SELECTED = 2, HOVERED = 1.25;
 // a surface is lit from the eye: where it faces the eye it shows its own colour, and it darkens as it turns away, to this
 // share of the light
 const TURNED = 0.22;
@@ -213,7 +213,7 @@ export function model3d({ view, page, failed, signal }) {
   let on = null;
   /** @type {{ hovered: readonly string[], selected: readonly string[], lit: readonly string[] }} */
   const marked = { hovered: [], selected: [], lit: [] };
-  /** @type {{ kind: LayerKind, rim: Merged, own: Merged }[] | null} null until made for what is marked now */
+  /** @type {{ kind: LayerKind, wide: number, rim: Merged, own: Merged }[] | null} null until made for what is marked now */
   let marks = null;
   // where the pointer is over the view, by which one of an element's several texts is written; null away from it
   let pointer = /** @type {{ clientX: number, clientY: number } | null} */ (null);
@@ -266,9 +266,9 @@ export function model3d({ view, page, failed, signal }) {
     const [r, g, b] = ringColour(), ring = [light(r), light(g), light(b)];
     marks = [];
     const chosen = new Set([...marked.selected, ...marked.lit]);
-    for (const [names, opacity] of /** @type {const} */ ([[[...chosen], SELECTED], [marked.hovered.filter((n) => !chosen.has(n)), HOVERED]])) for (const { kind, nodes } of layers.values()) {
+    for (const [names, wide] of /** @type {const} */ ([[[...chosen], SELECTED], [marked.hovered.filter((n) => !chosen.has(n)), HOVERED]])) for (const { kind, nodes } of layers.values()) {
       const those = names.flatMap((name) => { const n = nodes.get(name); return n ? [/** @type {[string, Node3d]} */ ([name, n])] : []; });
-      if (those.length) marks.push({ kind, rim: merged(p.T, those, depth(), { colour: ring, opacity }), own: merged(p.T, those, depth()) });
+      if (those.length) marks.push({ kind, wide, rim: merged(p.T, those, depth(), { colour: ring, opacity: 1 }), own: merged(p.T, those, depth()) });
     }
   }
   const unmark = () => { for (const { rim, own } of marks ?? []) { letGo(rim); letGo(own); } marks = null; };
@@ -324,7 +324,7 @@ export function model3d({ view, page, failed, signal }) {
     for (const m of marks ?? []) if (m.kind === kind) {
       for (const one of on.drawn(m.rim, on.rims)) rim.stack.add(one);
       for (const one of on.drawn(m.own, on.again)) own.stack.add(one);
-      for (const [x, y] of AROUND) { renderer.setViewport(x, y, W, H); renderer.render(rim.top, camera); }
+      for (const [x, y] of AROUND) { renderer.setViewport(m.wide * x, m.wide * y, W, H); renderer.render(rim.top, camera); }
       renderer.setViewport(0, 0, W, H); renderer.clear(false, true, true); renderer.render(own.top, camera);
       rim.stack.clear(); own.stack.clear();
     }
