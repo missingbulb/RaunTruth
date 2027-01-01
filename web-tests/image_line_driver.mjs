@@ -96,8 +96,17 @@ try {
     await page.click("#image-pick"); await page.hover("#image-menu .recent"); await page.click("#image-menu .recent .forget");
     const refs = () => recordsKept(page, "rauntruth-file-handles-v1", "files");
     await idle(page);
-    check(!(await rows()).length && (await look(page, () => JSON.parse(localStorage.getItem("rauntruth-local-recent")).length)) === 0 && (await refs()) === 0,
+    const open = await rows();
+    check(open.map((r) => r.name).join() === "picked.png" && !open[0].age && await look(page, () => !document.querySelector("#recent .forget, #recent .hint")), "the image open keeps its row, with no × and no age", open);
+    await page.keyboard.press("Delete");
+    check((await rows()).length === 1 && await look(page, () => $("#image-menu").open), "and Delete leaves it");
+    await page.click("#image-menu .recent");
+    check(await look(page, () => !$("#image-menu").open && st.fileName === "picked.png"), "chosen, it closes the list, the image already open");
+    check((await look(page, () => JSON.parse(localStorage.getItem("rauntruth-local-recent")).length)) === 0 && (await refs()) === 0,
       "its × takes the file from this computer off the list, the browser's reference to it let go");
+    await page.click("#unload");
+    await page.click("#image-pick");
+    check(!(await rows()).length && /^No image opened here yet/.test(await look(page, () => document.querySelector("#recent").textContent)), "unloaded, it is off the list too, which says nothing was opened");
     await page.keyboard.press("Escape");
   } else {
     await choosesFile(page, fromComputer, { name: "picked.png", mimeType: "image/png", buffer: PNG });

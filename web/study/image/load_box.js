@@ -29,7 +29,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 // an image opened lately: from the remote store, path its folders under the link, sha its SHA-256 once known; or, local, from
 // this computer
-/** @typedef {{ id: string, name: string, path?: string[], study?: string, at?: number, sha?: string, local?: boolean, kind?: string }} Recent kind: the system it is in, none for the first */
+/** @typedef {{ id: string, name: string, path?: string[], study?: string, at?: number, sha?: string, local?: boolean, kind?: string, unlisted?: boolean }} Recent kind: the system it is in, none for the first; unlisted: the image open, not among those opened lately */
 /** @typedef {{ id: string, name: string, study: string, at: number }} LocalRecent */
 // what the Load box needs of the shell
 /**
@@ -234,7 +234,7 @@ export function loadBox(shell) {
   $("#image-menu").addEventListener("keydown", (e) => {
     const rows = /** @type {HTMLElement[]} */ ([...$("#recent").querySelectorAll(".recent:not(:disabled)")]), at = rows.indexOf(/** @type {HTMLElement} */ (document.activeElement));
     if (e.key === "Escape") { e.preventDefault(); /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; $("#image-pick").focus(); }
-    else if (e.key === "Delete" && at >= 0) { e.preventDefault(); forgetRecent(rows[at]); }
+    else if (e.key === "Delete" && at >= 0) { e.preventDefault(); if (!rows[at].hasAttribute("data-unlisted")) forgetRecent(rows[at]); }
     else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length) {
       e.preventDefault(); rows[(at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
     }
@@ -339,9 +339,17 @@ export function loadBox(shell) {
     if (!h) return notice(`${r.name} is no longer known to this browser: open it again with the computer's button.`);
     openLocal(h, r.id);
   }
+  // the row of the image open, one of those opened lately; else, taken off them or another account's, a row of its own
+  /** @param {Recent[]} list @returns {Recent | undefined} */
+  function openRow(list) {
+    const im = page.get("image"), from = im?.source;
+    if (!im || !fromRemote()) return undefined;
+    const id = remote.owns(from) ? /** @type {StoreSource} */ (from).id : null;
+    return list.find((r) => (id === null ? r.local && r.name === im.name : !r.local && r.id === id)) ?? { id: id ?? "", name: im.name, local: id === null, unlisted: true, ...(id === null ? {} : { kind: /** @type {StoreSource} */ (from).kind }) };
+  }
   function showRecent() {
-    const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
-    const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;
+    const lately = recentAll(), box = $("#recent"), open = openRow(lately), list = open?.unlisted ? [open, ...lately] : lately;
+    const on = (open ?? list[0])?.id;
     const tags = (shell.manifest && /** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {}))[shell.manifest.id]) || {};
     const how = fromLocal() ? "the buttons at the right open one" : `${remote.short}'s button, at the right, opens one`;
     // an image of the store carries the study's tags under its name, as this device's copy of the index lists them
@@ -349,15 +357,15 @@ export function loadBox(shell) {
     // each row drawn whole as it shows: its tag, and the offline mark and state the row standing now has from keptRecents
     redraw(box, ...list.map((r) => {
       const b = document.createElement("button"), where = r.local ? "This computer" : tagged.get(r.id) ?? "";
-      b.type = "button"; b.className = "item recent"; b.dataset.help = r.name; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
+      b.type = "button"; b.className = "item recent"; b.dataset.help = r.name; b.dataset.id = r.id; if (r.local) b.dataset.local = ""; if (r.unlisted) b.dataset.unlisted = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.keeping(r).logo.id;
-      setHTML(b, html`<svg class="${r.local ? logo : "remote-logo"}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span>${where ? html`<span class="where">${where}</span>` : ""}</span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`);
+      setHTML(b, html`<svg class="${r.local ? logo : "remote-logo"}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span>${where ? html`<span class="where">${where}</span>` : ""}</span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}${r.unlisted ? "" : html`<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`}`);
       b.onclick = (e) => {
         // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
         // the row on the page, which a later draw may keep in place of this one
         if (/** @type {HTMLElement} */ (e.target).closest(".forget")) { e.stopPropagation(); return forgetRecent(/** @type {HTMLElement} */ (e.currentTarget)); }
-        /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; r.local ? openLocalRecent(r) : openStoredRecent(r);
+        /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; if (!r.unlisted) r.local ? openLocalRecent(r) : openStoredRecent(r);
       };
       if (!r.local && tags[r.id]) shell.putTruthTag(/** @type {HTMLElement} */ (b.querySelector(".gt-tag")), tags[r.id]);
       const was = /** @type {HTMLButtonElement | null} */ (box.querySelector(`.recent[data-id="${CSS.escape(r.id)}"]:not([data-local])`));
@@ -392,7 +400,7 @@ export function loadBox(shell) {
   async function keptRecents() {
     const off = shell.offlineCopy.offline(), kept = await keptIds();
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ ($("#recent").querySelectorAll(".recent:not([data-local])"))) {
-      b.disabled = off && !kept.has(/** @type {string} */ (b.dataset.id));
+      b.disabled = off && !b.hasAttribute("data-unlisted") && !kept.has(/** @type {string} */ (b.dataset.id));
       markOffline(/** @type {Element} */ (b.querySelector(".kept")), "image", kept.has(/** @type {string} */ (b.dataset.id)));
     }
   }
