@@ -112,7 +112,8 @@ export function goAreaStep(model, field, t, ui, study) {
 // begins at its first step not done; a step gone (an added cell removed) goes on from its area's check
 /** @param {Model | null} model @param {Field | null} field @param {WalkUi} ui @param {WalkView} study @returns {WalkPatch | null} */
 export function settle(model, field, ui, study) {
-  if (!model || !field) return null;
+  // a panel can run before the logic has declared the view state, and may not write it until then
+  if (!model || !field || !study.back) return null;
   const w = walk(model, field);
   if (ui.tagging && !study.started) {
     const x = nextOpen(w, null);

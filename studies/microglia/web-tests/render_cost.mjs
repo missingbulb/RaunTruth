@@ -9,7 +9,10 @@ import { image } from "../../../web-tests/images.mjs";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { idleAndLeak, screenOf, presses, tap, truthActionsOf } from "../../../web-tests/instruments/page_counts.mjs";
+import { panel } from "../../../web-tests/page_panel.mjs";
+import { studyAnswersApart } from "../../../web-tests/page_frames.mjs";
+import { atRest } from "../../../web-tests/page_motions.mjs";
+import { idleAndLeak, screenOf, presses, tap, truthActionsOf, REST } from "../../../web-tests/instruments/page_counts.mjs";
 
 export const id = "microglia";
 const actions = await truthActionsOf(id);
@@ -59,12 +62,14 @@ export async function open(browser, times, [studies]) {
   const { origin, server } = await serveSite({ "/web/python_worker.js": worker(cellsOf(times)), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
   const w = world(browser, origin), tagger = w.tagger(id);
   // the section opened from the study's Drive as a PNG, walked in 2 × 2 areas
-  const page = await w.device().signedInAs(tagger).countsDrawing()
-    .withStudy(id, { files: { from: ["store"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } }).opens(id);
+  const device = w.device().signedInAs(tagger).countsDrawing()
+    .withStudy(id, { files: { from: ["store"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } });
+  await (await device.context()).addInitScript(studyAnswersApart);
+  const page = await device.opens(id);
   await openFromDrive(page, image.greyPng("section.png", { width: W, height: H, value }), { in: w.studyFolder(id).study().folders[0] });
   await page.waitForFunction(() => $("#run")?.disabled === false || !!$("#annotate-scratch")?.checkVisibility());
   await fromScratch(page, "#run");
-  await page.waitForFunction((n) => window.microglia.model()?.cells.length === n && window.microglia.current().cur === "c:c1", items(times));
+  await page.waitForFunction((n) => { const s = shellForTests.watched.get(); return s.model?.cells.length === n && s.ui.task === "c:c1"; }, items(times));
   await idle(page);
   return { page, close: () => server.close() };
 }
@@ -76,7 +81,7 @@ const undo = (page, n = 1) => presses(page, "Control+z", n);
 // the walk on the first cell, picked on the image: where every scenario starts, as an undo leaves the walk where it was
 const home = async (page) => { await tap(page, await cellAt(page, 1)); await idle(page); };
 
-export const scenarios = [
+const played = [
   // the walk's cell approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
   { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
@@ -90,3 +95,12 @@ export const scenarios = [
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
   ...idleAndLeak({ home, undo }),
 ];
+
+// the page at rest on both sides of what is counted: its work done and nothing moving that ends, so that the counts hold
+// no motion begun before them and leave none running after
+const rest = async (page) => { await page.mouse.move(...REST); await idle(page); await atRest(page); await atRest(panel(page, "tasks")); await idle(page); };
+export const scenarios = played.map((s) => ({
+  ...s,
+  before: async (page) => { const at = await s.before?.(page); await rest(page); return at; },
+  act: async (page, at, phase) => { await s.act(page, at, phase); await rest(page); },
+}));
