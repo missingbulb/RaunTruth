@@ -26,7 +26,7 @@
   "usable": 2,
   "draws": {
    "title": 1,
-   "studyMenu": 5,
+   "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 5,
    "analysisBox": 7,
@@ -92,7 +92,7 @@
   "usable": 2,
   "draws": {
    "title": 1,
-   "studyMenu": 5,
+   "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 15,
    "analysisBox": 11,
@@ -159,7 +159,7 @@
   "usable": 2,
   "draws": {
    "title": 1,
-   "studyMenu": 5,
+   "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 15,
    "analysisBox": 16,
@@ -222,7 +222,7 @@
   "usable": 2,
   "draws": {
    "title": 1,
-   "studyMenu": 5,
+   "studyMenu": 6,
    "userMenu": 1,
    "imageBox": 5,
    "analysisBox": 7,
@@ -291,7 +291,7 @@
   },
   "later": {
    "title": 0,
-   "studyMenu": 1,
+   "studyMenu": 2,
    "userMenu": 0,
    "imageBox": 0,
    "analysisBox": 0,
@@ -340,7 +340,7 @@
   "usable": 3,
   "draws": {
    "title": 1,
-   "studyMenu": 4,
+   "studyMenu": 5,
    "userMenu": 2,
    "stage": 5,
    "rail": 3,
