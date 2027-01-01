@@ -1,13 +1,15 @@
 // The record of a person's own list of studies (web/shell/study_list.js, req/shell/study/own-list): a study added or removed,
 // two copies of the list merged into the same one whatever the order, a change winning over the entry it changes whatever
-// the device's clock says, old removals dropped, and a value that does not read as a list doing no harm.
+// the device's clock says, what one copy says beyond others, old removals dropped once no other copy lists the study, and a
+// value that does not read as a list doing no harm.
 // Run: node web-tests/test_study_list.mjs
 import assert from "node:assert/strict";
-import { added, listed, merged, pruned, removed } from "../web/shell/study_list.js";
+import { added, listed, merged, ownOf, prunedBeside, removed } from "../web/shell/study_list.js";
 
 const cases = [];
 const test = (name, fn) => cases.push([name, fn]);
 const A = "drive:acme", B = "dropbox:https://www.dropbox.com/scl/fo/acme/b?rlkey=k";
+const pruned = (kept, now) => prunedBeside(kept, [], now);
 const DAY = 24 * 60 * 60 * 1000, NOW = Date.UTC(2027, 0, 1);
 
 test("a study added is listed, one removed is not, and one added again is", () => {
@@ -72,6 +74,27 @@ test("an old removal still beats the add it removed until it is dropped; a devic
   assert.deepEqual(listed(pruned(merged(off, unused), later)), []);
 });
 
+test("an old removal stays while any other copy lists the study, even one a third copy removes it from, and goes once none does", () => {
+  const off = removed(added(null, B, NOW), A, NOW), lists = added(null, A, NOW - DAY), later = NOW + 180 * DAY;
+  assert.equal(prunedBeside(off, [lists], later), off);
+  assert.equal(prunedBeside(off, [null, removed(lists, A, NOW + 1), lists], later), off);
+  assert.equal(prunedBeside(off, [null, added(null, B, NOW), removed(lists, A, NOW + 1)], later), added(null, B, NOW));
+});
+
+test("what a copy says beyond the others is its later changes alone: an entry another holds as it is, or changed later, is not its own", () => {
+  const theirs = added(added(null, A, NOW), B, NOW), others = [theirs, null];
+  assert.deepEqual(listed(ownOf(theirs, others)), []);
+  assert.deepEqual(listed(ownOf(added(theirs, "drive:third", NOW), others)), ["drive:third"]);
+  const off = removed(theirs, A, NOW);
+  assert.equal(ownOf(off, others), removed(added(null, A, NOW), A, NOW));
+  assert.equal(merged(ownOf(off, others), theirs), off);
+  assert.deepEqual(listed(ownOf(added(off, A, NOW), [off])), [A]);
+  // of one moment, the removal says more than the addition, and the addition no more than the removal
+  assert.equal(ownOf(removed(null, A, NOW), [added(null, A, NOW)]), removed(null, A, NOW));
+  assert.equal(ownOf(added(null, A, NOW), [removed(null, A, NOW)]), "{}");
+  assert.equal(ownOf(theirs, []), theirs);
+});
+
 test("a value that does not read as a list is an empty one, and can be added to and merged", () => {
   for (const bad of [undefined, null, "", "{", "null", "7", '"x"', "[]", '[{"at":1}]']) {
     assert.deepEqual(listed(bad), [], String(bad));
@@ -79,6 +102,8 @@ test("a value that does not read as a list is an empty one, and can be added to 
     assert.deepEqual(listed(pruned(bad, NOW)), [], String(bad));
     assert.deepEqual(listed(added(bad, A, NOW)), [A], String(bad));
     assert.deepEqual(listed(merged(bad, added(null, A, NOW))), [A], String(bad));
+    assert.deepEqual(listed(ownOf(added(null, A, NOW), [bad])), [A], String(bad));
+    assert.equal(prunedBeside(removed(null, A, NOW), [bad], NOW + 180 * DAY), "{}", String(bad));
   }
 });
 

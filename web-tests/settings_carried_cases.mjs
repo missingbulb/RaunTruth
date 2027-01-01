@@ -1,11 +1,13 @@
 // Every way a person's settings are carried between computers and clouds (req/shell/account/settings-carried), under Node: which
 // settings are seen, and what is asked, whatever computers, companies, accounts and people there are, and in whatever order they sign
 // in. The grids go through every order there is and hold each sign-in against a model that knows only who has heard of which change.
-//   node web-tests/settings_carried_cases.mjs [GROUP]    one group of GROUPS alone; none: all but the unsupported ones
+// So too the list of studies, whose copies merge (req/shell/study/own-list), and when the page's sign-in saves it.
+//   node web-tests/settings_carried_cases.mjs [GROUP]    the groups whose name begins so; none: all but the list's and the unsupported ones
 import { check } from "./checks.mjs";
 import { places, account } from "./settings_places.mjs";
-import { WHOSE, SETTINGS_FILES, keyOf } from "../web/shell/settings_files.js";
-import { THEME, MOTION, KEYS_SIZE, RECENT, SEEN_VERSION } from "../web/base/follows.js";
+import { WHOSE, SETTINGS_FILES, keyOf, settingsFiles } from "../web/shell/settings_files.js";
+import { FOLLOWS, APART, QUIET, THEME, MOTION, KEYS_SIZE, RECENT, SEEN_VERSION, STUDIES } from "../web/base/follows.js";
+import { COPIES, added, listed, removed } from "../web/shell/study_list.js";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const is = (was, want, what) => check(same(was, want), what, { was, want });
@@ -63,6 +65,28 @@ function onePerson(accounts, computers, visits) {
   }
   return { orders, wrong, behind, seen };
 }
+
+const DAY = 24 * 3600e3;
+// places whose computers merge the copies of the list of studies, as the page has it, all on one clock but for a computer's own error;
+// saves: how many times a file was written. A computer besides opens(study), removes(study), lists()
+function listPlaces() {
+  const w = places();
+  let time = Date.parse("2027-01-01T08:00:00Z");
+  const all = { ...w, saves: 0, now: () => (time += 1000), passes(ms) { time += ms; }, computer({ clock = 0 } = {}) {
+    const c = w.computer(), k = c.kept, now = () => all.now() + clock;
+    const storage = { getItem: (key) => k.get(key) ?? null, setItem: (key, v) => void k.set(key, String(v)), removeItem: (key) => void k.delete(key) };
+    const files = settingsFiles({ keys: FOLLOWS, apart: APART, quiet: QUIET, merged: { [STUDIES]: COPIES }, storage, now });
+    // the page writes the list by itself, whoever set it off
+    Object.assign(c.files, files, { changed: (who, key, byHand) => files.changed(who, key, byHand && key !== STUDIES) });
+    const lists = () => listed(c.sees(STUDIES)), write = (v) => { if (v !== c.sees(STUDIES)) c.sets(STUDIES, v); return c; };
+    return Object.assign(c, { lists, opens: (study) => write(added(c.sees(STUDIES), study, now())), removes: (study) => write(removed(c.sees(STUDIES), study, now())) });
+  } };
+  const set = w.clouds.set.bind(w.clouds);
+  w.clouds.set = (a, text) => { all.saves++; return set(a, text); };
+  return all;
+}
+// what an account's own layer says of the list, in its file
+const listIn = (w, who) => JSON.parse(fileOf(w, who)[WHOSE].layers[keyOf(who)].values[STUDIES] ?? "{}");
 
 // one of the settings the page reads, as a file from before the settings named anyone holds it
 const older = (w, who, doc) => w.clouds.set(keyOf(who), JSON.stringify(doc));
@@ -308,6 +332,288 @@ const GROUPS = {
     }
     check(joins > 100 && parts > 100 && !wrong, `400 walks (${joins} joinings, ${parts} undoings): once all is quiet an account sees one thing everywhere, and nothing of anyone it is not joined to`, wrong);
   },
+
+  "the list of studies, every order": () => {
+    // at each sign-in a study opened, or the first listed removed, a theme beside it: the list shown is what has reached there, merged
+    for (const [what, accounts, computers, visits, most] of [
+      ["one account on three computers", [dana.g], ["home", "lab", "laptop"], 5, 243],
+      ["two companies on one computer", [dana.g, dana.d], ["home"], 6, 64],
+      ["two companies on two computers", [dana.g, dana.d], ["home", "lab"], 4, 256],
+      ["three companies on two computers", [dana.g, dana.d, dana.m], ["home", "lab"], 3, 216],
+    ]) {
+      let orders = 0, wrong = null, missed = 0;
+      for (const order of every(computers.flatMap((c) => accounts.map((a) => [c, a])), visits)) {
+        const w = listPlaces(), at = new Map(computers.map((c) => [c, w.computer()])), model = new Model(), studies = ["one", "two", "three"];
+        orders++;
+        order.forEach(([c, a], n) => {
+          const pc = at.get(c), here = pc.files.offered(null).flatMap((p) => p.accounts.map((x) => x.email));
+          model.signsIn(c, keyOf(a));
+          pc.signsIn(a, here[0]);
+          const want = studies.filter((s) => model.sees(c, keyOf(a), s) === "on").sort(), was = pc.lists();
+          if (!same(was, want)) wrong ??= { order: order.slice(0, n + 1).map(([x, y]) => `${x} ${y.kind}`), was, want };
+          if (!same(want, studies.filter((s) => model.newest(s) === "on").sort())) missed++;
+          const off = n % 3 === 2 && was[0], study = off || studies[n % 3];
+          if (off || !was.includes(study)) model.sets(c, keyOf(a), study, off ? "gone" : "on");
+          if (off) pc.removes(study); else pc.opens(study);
+          pc.sets(THEME, `${n}`); model.sets(c, keyOf(a), THEME, `${n}`);
+          pc.signsOut();
+        });
+      }
+      check(orders === most && !wrong && (accounts.length === 1 || computers.length === 1 ? !missed : missed > 0), `the list, ${what}: in each of ${orders} orders of ${visits} sign-ins, it is every change that has reached it, merged`, { orders, wrong, missed });
+    }
+  },
+
+  "the list of studies, any order at all": () => {
+    // as of the settings: two people, joined and parted in any order; an account lists in the end, everywhere, what those joined to it opened and
+    // did not remove, nothing of anyone else's, and once all is quiet nothing is written again
+    const all = [dana.g, dana.d, eli.g, eli.d];
+    let wrong = null, parts = 0, busy = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = seed * 7919;
+      const roll = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
+      const w = listPlaces(), pcs = [0, 3 * 3600e3, -3 * 3600e3].map((clock) => w.computer({ clock }));
+      for (let step = 0; step < 25; step++) {
+        const c = pcs[roll(3)], a = all[roll(4)];
+        c.signsIn(a, roll(2) ? "anyone" : "none");
+        if (roll(3)) c.opens(`${a.email} ${roll(4)}`).sets(THEME, `${step}`);
+        else if (c.lists().length) c.removes(c.lists()[roll(c.lists().length)]);
+        if (!roll(6) && c.with().length) { c.parts({ email: c.with()[0] }); parts++; }
+        c.signsOut();
+        if (!roll(5)) w.passes(60 * DAY);
+      }
+      const views = new Map();
+      for (let round = 0; round < 5; round++) for (const c of pcs) for (const a of all) {
+        const before = w.saves;
+        c.signsIn(a, "none");
+        if (round >= 3) busy += w.saves - before;
+        const view = { lists: c.lists(), with: c.with().filter(Boolean).sort() };
+        if (view.lists.some((x) => ![a.email, ...view.with].includes(x.split(" ")[0]))) wrong ??= { seed, a: a.email, strangers: view };
+        if (round === 4) { const was = views.get(a); if (was && !same(was, view)) wrong ??= { seed, a: a.email, was, view }; views.set(a, view); }
+        c.signsOut();
+      }
+    }
+    check(parts > 50 && !wrong && !busy, `the list, 60 walks (${parts} undoings): once all is quiet an account lists one thing everywhere, nothing of anyone it is not joined to, and no file is written again`, { wrong, parts, busy });
+  },
+
+  "the list of studies, two computers": () => {
+    const w = listPlaces(), home = w.computer(), lab = w.computer();
+    home.signsIn(dana.g).opens("start"); lab.signsIn(dana.g);
+    // each adds one, neither having heard of the other's
+    home.opens("homes"); lab.opens("labs");
+    home.syncs(); lab.syncs();
+    is([home.lists(), lab.lists()], [["homes", "labs", "start"], ["homes", "labs", "start"]], "two computers each add a study, and both list both, whichever saved last");
+    // a removal the other has not heard of, which goes on saving its own changes over the file
+    home.removes("start"); lab.opens("more");
+    check("start" in listIn(w, dana.g), "a computer still listing a study removed elsewhere writes it back to the file");
+    home.syncs(); lab.syncs(); home.syncs();
+    is([home.lists(), lab.lists()], [["homes", "labs", "more"], ["homes", "labs", "more"]], "but it stays removed on both");
+    // changes not saved yet, of both kinds, meeting a file changed since
+    lab.offline = true; lab.opens("offline").removes("homes");
+    home.removes("labs").opens("later");
+    lab.offline = false; lab.syncs(); home.syncs();
+    is([home.lists(), lab.lists()], [["later", "more", "offline"], ["later", "more", "offline"]], "changes made offline and the file's made meanwhile are all kept");
+    // opened again after it was removed elsewhere, and removed elsewhere after it was opened
+    home.removes("more"); lab.syncs().opens("more"); home.syncs();
+    is([home.lists(), lab.lists()], [["later", "more", "offline"], ["later", "more", "offline"]], "a study removed and opened again is listed again on both");
+    const saves = w.saves;
+    for (let n = 0; n < 3; n++) { home.syncs(); lab.syncs(); home.signsOut().signsIn(dana.g); }
+    is(w.saves - saves, 0, "and with nothing changed, syncing again and again writes nothing");
+    // not saved before signing out
+    lab.offline = true; lab.opens("unsaved").signsOut();
+    is(lab.lists(), [], "signed out, the account's list is not this computer's");
+    lab.offline = false; lab.opens("signed out").signsIn(dana.g); home.syncs();
+    is([lab.lists(), home.lists()], [["later", "more", "offline", "unsaved"], ["later", "more", "offline", "unsaved"]], "a study added and signed out of before it was saved is saved at the next sign-in, and one opened signed out does not join an account that has a file");
+    lab.signsOut();
+    is(lab.lists(), ["signed out"], "which this computer lists again once signed out");
+  },
+
+  "the list of studies, before the first sync": () => {
+    const w = listPlaces(), home = w.computer(), lab = w.computer();
+    home.signsIn(dana.g).opens("kept").opens("gone").removes("gone").sets(THEME, "dark");
+    lab.signsIn(dana.g).opens("labs").signsOut();
+    // the page opened again, signed in, home changed meanwhile, and a study opened by its address before the file is read
+    home.syncs().opens("homes").sets(THEME, "light");
+    lab.offline = true; lab.signsIn(dana.g).opens("by address"); lab.offline = false;
+    lab.syncs(); home.syncs();
+    const want = ["by address", "homes", "kept", "labs"];
+    is([lab.lists(), home.lists(), lab.sees(THEME)], [want, want, "light"], "a study opened before the account's file is read is added to the file's, whose every entry stays");
+    // a list written by a page that never told of it, as one closed in between
+    lab.kept.set(STUDIES, added(lab.sees(STUDIES), "untold", w.now())); lab.files.start(dana.g); lab.syncs(); home.syncs();
+    is(home.lists(), [...want, "untold"].sort(), "one the page wrote and was closed before telling of is taken at its next start");
+    lab.kept.delete(STUDIES); lab.files.start(dana.g);
+    is(lab.lists(), home.lists(), "and a list gone from the browser is no removal: it is there again at the next start");
+    // a new account, on a computer where studies were opened signed out
+    const fresh = w.computer().opens("signed out").signsIn(eli.g);
+    is([fresh.asked, fresh.lists(), Object.keys(listIn(w, eli.g))], [null, ["signed out"], ["signed out"]], "studies opened signed out are nobody's settings to ask about, and a new account goes on from them");
+  },
+
+  "the list of studies, joined accounts": () => {
+    const w = listPlaces(), pc = w.computer(), lab = w.computer();
+    pc.signsIn(dana.g).opens("drives").opens("shared").sets(THEME, "dark").signsOut();
+    pc.signsIn(dana.d, dana.g.email).opens("dropboxes").removes("shared");
+    is(pc.lists(), ["drives", "dropboxes"], "joined accounts read one list");
+    is(Object.keys(listIn(w, dana.d)), ["dropboxes", "shared"], "each keeping what it changed itself");
+    lab.signsIn(dana.d);
+    is(lab.lists(), ["drives", "dropboxes"], "on another computer too, from the one account's file");
+    pc.signsOut().signsIn(dana.g); lab.signsOut().signsIn(dana.g);
+    is([pc.lists(), lab.lists()], [["drives", "dropboxes"], ["drives", "dropboxes"]], "and as the other account, what one removed being gone from the other's");
+    const saves = w.saves;
+    for (let n = 0; n < 3; n++) for (const c of [pc, lab]) for (const a of [dana.g, dana.d]) c.signsOut().signsIn(a);
+    is(w.saves - saves, 0, "signing in and out of the two writes nothing more");
+    // what an account lists by the other only, opened as it: nothing is its own until it changes it
+    pc.opens("drives");
+    is(w.saves - saves, 0, "nor does opening a study either of them lists");
+    pc.signsOut().signsIn(dana.d).parts(dana.g);
+    is(pc.lists(), ["dropboxes"], "parted, one has what it opened itself");
+    pc.signsOut().signsIn(dana.g);
+    is(pc.lists(), ["drives", "shared"], "and the other again what it had, the study the first removed too");
+    // joined by mistake: parted on either's side, each has to the letter what it changed itself, before, and while they were joined
+    for (const parter of [dana.g, eli.d]) {
+      const v = listPlaces(), danas = v.computer(), elis = v.computer();
+      danas.signsIn(dana.g).opens("danas").opens("both").opens("dropped").removes("dropped").sets(THEME, "x").signsOut();
+      elis.signsIn(eli.d).opens("elis").opens("both");
+      const danasOwn = danas.signsIn(dana.g).sees(STUDIES); danas.signsOut();
+      danas.signsIn(eli.d, dana.g.email);
+      is(danas.lists(), ["both", "danas", "elis"], `parted by ${parter.email}: by mistake the two share a list`);
+      danas.removes("danas").opens("dropped").opens("meanwhile");
+      const elisOwn = JSON.stringify(listIn(v, eli.d));
+      danas.signsOut().signsIn(dana.g);
+      is(danas.lists(), ["both", "dropped", "elis", "meanwhile"], `parted by ${parter.email}: and what one changes holds over the other's own`);
+      danas.signsOut().signsIn(parter).parts(parter === dana.g ? eli.d : dana.g).signsOut();
+      const after = [dana.g, eli.d].map((a) => { const t = danas.signsIn(a).sees(STUDIES); danas.signsOut(); return t; });
+      elis.syncs();
+      is([...after, elis.sees(STUDIES)], [danasOwn, elisOwn, elisOwn], `parted by ${parter.email}: each has exactly its own list again, on the other computer too`);
+      is([dana.g, eli.d].map((a) => [JSON.stringify(listIn(v, a)), Object.keys(fileOf(v, a)[WHOSE].layers)]), [[danasOwn, [keyOf(dana.g)]], [elisOwn, [keyOf(eli.d)]]], `parted by ${parter.email}: and in its file, with nothing of the other's`);
+    }
+    // parted on another computer while this one holds a change not saved yet
+    const u = listPlaces(), danas = u.computer(), elis = u.computer();
+    danas.signsIn(dana.g).opens("danas").sets(THEME, "x").signsOut().signsIn(eli.d, dana.g.email).opens("elis");
+    elis.signsIn(eli.d);
+    elis.offline = true; elis.opens("unsaved");
+    danas.parts(dana.g);
+    elis.offline = false; elis.syncs();
+    is([elis.lists(), Object.keys(listIn(u, eli.d))], [["elis", "unsaved"], ["elis", "unsaved"]], "parted elsewhere, a computer with a change still to save keeps nothing of the other's list");
+    // this computer's own, taken by an account
+    const own = w.computer();
+    own.sets(THEME, "x").opens("signed out").signsIn(dana.d, "");
+    is(own.lists(), ["dropboxes", "signed out"], "this computer's own settings, taken, bring its list with them");
+  },
+
+  "the list of studies, other files": () => {
+    for (const [what, list] of [["no list", undefined], ["a list that does not read", "{not a list"], ["a list of another shape", "[1, 2]"], ["a list that is no text", 7]]) {
+      const w = listPlaces(), home = w.computer(), lab = w.computer();
+      home.signsIn(dana.g).sets(THEME, "dark"); lab.signsIn(dana.g).opens("labs");
+      const doc = fileOf(w, dana.g), { values } = doc[WHOSE].layers[keyOf(dana.g)];
+      if (list === undefined) delete values[STUDIES]; else values[STUDIES] = list;
+      w.clouds.set(keyOf(dana.g), JSON.stringify(doc));
+      home.syncs();
+      is([home.lists(), home.sees(THEME)], [[], "dark"], `a file with ${what} is an empty list, the rest of it read`);
+      home.opens("homes"); lab.syncs(); home.syncs();
+      is([home.lists(), lab.lists()], [["homes", "labs"], ["homes", "labs"]], `a file with ${what}: added to, and the other computer's list is written back`);
+      const saves = w.saves; lab.syncs(); home.syncs();
+      is(w.saves - saves, 0, `a file with ${what}: and then nothing more`);
+    }
+    // a page from before the settings named anyone, still open elsewhere, writes the file with no list
+    const w = listPlaces(), pc = w.computer();
+    pc.signsIn(dana.g).opens("kept");
+    older(w, dana.g, { [THEME]: "light" });
+    pc.syncs();
+    is([pc.lists(), pc.sees(THEME), Object.keys(listIn(w, dana.g))], [["kept"], "light", ["kept"]], "a file from before, which holds no list, takes none away, and has it again");
+    older(w, dana.g, { [THEME]: "light", [STUDIES]: added(null, "theirs", w.now()) });
+    pc.syncs();
+    is(pc.lists(), ["kept", "theirs"], "and one that holds a list is merged");
+  },
+
+  "the list of studies, old removals": () => {
+    const w = listPlaces(), home = w.computer(), lab = w.computer(), unused = w.computer();
+    home.signsIn(dana.g).opens("a").opens("b"); lab.signsIn(dana.g); unused.signsIn(dana.g);
+    home.removes("a"); lab.syncs();
+    w.passes(179 * DAY);
+    unused.syncs();
+    is([unused.lists(), Object.keys(JSON.parse(unused.sees(STUDIES)))], [["b"], ["a", "b"]], "a removal under 180 days old is remembered, and holds over a computer unused since before it");
+    w.passes(2 * DAY);
+    const saves = w.saves;
+    home.syncs(); lab.syncs(); unused.syncs(); home.syncs();
+    is([home, lab, unused].map((c) => Object.keys(JSON.parse(c.sees(STUDIES)))), [["b"], ["b"], ["b"]], "one older is forgotten on each");
+    is(w.saves - saves, 0, "with nothing written for that alone");
+    home.opens("c");
+    is(Object.keys(listIn(w, dana.g)), ["b", "c"], "and the next save leaves it out of the file");
+    // two computers whose clocks disagree on its age
+    const v = listPlaces(), ahead = v.computer({ clock: 10 * DAY }), behind = v.computer();
+    behind.signsIn(dana.g).opens("a").removes("a"); ahead.signsIn(dana.g);
+    v.passes(175 * DAY);
+    ahead.syncs().opens("b"); behind.syncs(); ahead.syncs();
+    const before = v.saves;
+    for (let n = 0; n < 3; n++) { ahead.syncs(); behind.syncs(); }
+    is([v.saves - before, ahead.lists(), behind.lists()], [0, ["b"], ["b"]], "two computers that disagree whether it is old do not write over each other for it");
+    // an account joined to this one still lists the study
+    const j = listPlaces(), pc = j.computer();
+    pc.signsIn(dana.g).opens("a").sets(THEME, "x").signsOut().signsIn(dana.d, dana.g.email).removes("a");
+    j.passes(400 * DAY);
+    for (const a of [dana.g, dana.d, dana.g]) { pc.signsOut().signsIn(a); is(pc.lists(), [], `an old removal is kept while an account joined to its own still lists the study, as ${a.kind}`); }
+    pc.removes("a").opens("a").removes("a"); j.passes(400 * DAY);
+    for (const a of [dana.d, dana.g, dana.d]) pc.signsOut().signsIn(a);
+    is([pc.lists(), pc.sees(STUDIES)], [[], "{}"], "and goes once neither does");
+    // signed out
+    const out = listPlaces().computer();
+    out.opens("a").opens("b").removes("a");
+    const later = settingsFiles({ keys: FOLLOWS, apart: APART, quiet: QUIET, merged: { [STUDIES]: COPIES }, now: () => Date.parse("2027-08-01"),
+      storage: { getItem: (k) => out.kept.get(k) ?? null, setItem: (k, v) => void out.kept.set(k, v), removeItem: (k) => void out.kept.delete(k) } });
+    later.start(null);
+    is(Object.keys(JSON.parse(out.sees(STUDIES))), ["b"], "signed out, this computer's own old removals go as the page starts");
+  },
+
+  // the page's own sign-in (web/shell/account.js) over a browser and a company that say nothing back
+  "the list of studies, saved by the page": async () => {
+    const nothing = () => new Proxy(function () {}, { get: (_, p) => (p === "then" ? undefined : p === Symbol.toPrimitive ? () => "" : nothing()), set: () => true, apply: nothing, construct: () => ({ observe() {} }) });
+    const kept = new Map(), me = { user: { id: "1", email: dana.g.email, name: "Dana" }, token: "t", until: Date.now() + 3600e3, scopes: "", fileId: "f" };
+    const browser = { document: nothing(), ResizeObserver: nothing(), DocumentFragment: class {}, addEventListener() {},
+      localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, String(v)), removeItem: (k) => void kept.delete(k) } };
+    for (const [k, value] of Object.entries(browser)) Object.defineProperty(globalThis, k, { value, configurable: true });
+    const { account: signIn } = await import("../web/shell/account.js");
+    const { work } = await import("../web/base/pending.js");
+    const quiet = async () => { do await new Promise((ok) => setTimeout(ok, 5)); while (work.pending); };
+    let file = JSON.stringify({ [THEME]: "dark" }), saves = 0, asks = 0;
+    const company = { kind: "google", key: "signed-in", name: "Acme", store: "drive", offered: true, settings: { place: "", server: "", waiting: "", kept: "" }, loaded: () => true, enough: () => true, ready: async () => {}, ask: async () => { asks++; return {}; },
+      file: () => ({ find: async () => "f", read: async () => JSON.parse(file), make: async () => "f", replace: async (_, body) => { saves++; file = body; } }) };
+    const opened = () => signIn({ with: [company], keys: FOLLOWS, menu: nothing(), applied() {}, guide: nothing(), whose: async () => null, tells() {} });
+    const layer = () => JSON.parse(kept.get(SETTINGS_FILES)).layers["google:1"], lists = (v) => kept.set(STUDIES, added(kept.get(STUDIES), v, Date.now()));
+
+    kept.set("signed-in", JSON.stringify(me));
+    let page = opened();
+    // before the file is read, as where a link is opened
+    lists("one"); page.recorded(STUDIES);
+    await quiet();
+    is([saves, Object.keys(JSON.parse(JSON.parse(file)[STUDIES])), kept.get(THEME)], [1, ["one"], "dark"], "a study the page adds as it opens is saved at once, in one save, with the file's settings taken");
+    is([layer().person ?? null, JSON.parse(kept.get("signed-in")).changed], [null, []], "and counts as nothing the person changed themselves, nor as anything still to save");
+    lists("two"); page.recorded(STUDIES); lists("three"); page.recorded(STUDIES);
+    await quiet();
+    is([saves, listed(JSON.parse(file)[STUDIES])], [2, ["one", "three", "two"]], "two added one after the other are one save");
+    page.recorded("a key that follows nobody"); page.noted(SEEN_VERSION);
+    await quiet();
+    is(saves, 2, "a key that does not follow the person is not saved, and one only noted saves nothing");
+    page.changed(THEME);
+    await quiet();
+    check(saves === 3 && layer().person > 0, "what the person changes is theirs, as before", layer());
+
+    // the token run out: no window is asked for, and the list waits for the next sync
+    Object.defineProperty(globalThis, "navigator", { value: { onLine: true, userActivation: { isActive: true } }, configurable: true });
+    kept.set("signed-in", JSON.stringify({ ...me, token: null }));
+    page = opened();
+    lists("four"); page.recorded(STUDIES);
+    await quiet();
+    is([saves, asks, JSON.parse(kept.get("signed-in")).changed], [3, 0, [STUDIES]], "with no token nothing is asked of the person, and the list waits to be saved");
+    kept.set("signed-in", JSON.stringify({ ...JSON.parse(kept.get("signed-in")), token: "t" }));
+    page = opened();
+    await quiet();
+    is([saves, listed(JSON.parse(file)[STUDIES])], [4, ["four", "one", "three", "two"]], "until the next sync");
+    // signed out
+    page.signOut();
+    lists("here"); page.recorded(STUDIES);
+    await quiet();
+    const { here } = JSON.parse(kept.get(SETTINGS_FILES)).layers;
+    is([saves, listed(here.values[STUDIES]), here.person ?? null], [4, ["here"], null], "signed out it is kept here alone, as nothing the person changed themselves");
+  },
 };
 
 // what the owner does not ask for, each as it is today
@@ -340,6 +646,7 @@ const UNSUPPORTED = {
   },
 };
 
-const asked = process.argv[2];
-for (const [name, run] of Object.entries(asked ? { ...GROUPS, ...UNSUPPORTED } : GROUPS)) if (!asked || name === asked) run();
-if (asked && !(asked in GROUPS) && !(asked in UNSUPPORTED)) check(false, `there is a group ${asked}`);
+const asked = process.argv[2], LIST = "the list of studies";
+const names = Object.keys(asked ? { ...GROUPS, ...UNSUPPORTED } : GROUPS).filter((name) => (asked ? name.startsWith(asked) : !name.startsWith(LIST)));
+for (const name of names) await (GROUPS[name] ?? UNSUPPORTED[name])();
+check(names.length, `there is a group ${asked ?? ""}`);

@@ -18,9 +18,11 @@ export const KEYS_CLEAR = "rauntruth-keys-clear"; // how see-through they are, i
 export const REMOTE_LINK = "rauntruth-drive-link";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "rauntruth-drive-recent";
+// the person's own list of studies, as study_list.js keeps it: the copies of it merge, where of any other key the newest is used
+export const STUDIES = "rauntruth-studies";
 
-export const FOLLOWS = [THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR];
+export const FOLLOWS = [THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, STUDIES, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR];
 // those of them that go with one account alone, never to another it is joined to: they name what is in its storage
 export const APART = [REMOTE_LINK, RECENT];
 // those the page writes by itself, which nobody chose
-export const QUIET = [TIPS, SEEN_VERSION, REMOTE_LINK, RECENT];
+export const QUIET = [TIPS, SEEN_VERSION, REMOTE_LINK, RECENT, STUDIES];

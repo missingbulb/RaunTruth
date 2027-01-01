@@ -57,18 +57,36 @@ export const added = (kept, key, now) => changed(kept, key, false, now);
 /** @param {Kept} kept @param {string} key @param {number} now */
 export const removed = (kept, key, now) => changed(kept, key, true, now);
 
-// Two copies as one: of each study the later change, the removal where both are of one moment. Any number of copies merge into
-// the same text in any order, so no removal is dropped here for its age: a copy merged after could still list the study.
+// of two changes to one study, whether the first is the one that holds: the later, the removal where both are of one moment
+/** @param {Entry} e @param {Entry} o */
+const holds = (e, o) => e.at > o.at || (e.at === o.at && !!e.gone && !o.gone);
+
+// Two copies as one: of each study the change that holds. Any number of copies merge into the same text in any order, so no
+// removal is dropped here for its age: a copy merged after could still list the study.
 /** @param {Kept} a @param {Kept} b */
 export function merged(a, b) {
   const out = entriesOf(a);
   for (const [key, e] of entriesOf(b)) {
     const o = out.get(key);
-    if (!o || e.at > o.at || (e.at === o.at && e.gone)) out.set(key, e);
+    if (!o || holds(e, o)) out.set(key, e);
   }
   return textOf(out);
 }
 
-// the list without the removals too old to remember, for when every copy at hand is merged
-/** @param {Kept} kept @param {number} now */
-export const pruned = (kept, now) => textOf(new Map([...entriesOf(kept)].filter(([, e]) => !e.gone || now - e.at < REMEMBERED)));
+// what a copy says that no other does: of each study its change, where that holds over every other's
+/** @param {Kept} kept @param {readonly Kept[]} others */
+export function ownOf(kept, others) {
+  const theirs = others.map(entriesOf);
+  return textOf(new Map([...entriesOf(kept)].filter(([key, e]) => theirs.every((t) => { const o = t.get(key); return !o || holds(e, o); }))));
+}
+
+// The list without the removals too old to remember, but for those of a study one of the other copies at hand still lists,
+// even one that another of them removes it from: any two that each left it to the other would bring the study back.
+/** @param {Kept} kept @param {readonly Kept[]} others @param {number} now */
+export function prunedBeside(kept, others, now) {
+  const listedBeside = new Set(others.flatMap(listed));
+  return textOf(new Map([...entriesOf(kept)].filter(([key, e]) => !e.gone || now - e.at < REMEMBERED || listedBeside.has(key))));
+}
+
+// how copies of the list are put together, for whoever keeps several and knows nothing of what is in them (settings_files.js)
+export const COPIES = { of: merged, own: ownOf, settled: prunedBeside };
