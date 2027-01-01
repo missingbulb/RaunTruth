@@ -41,7 +41,7 @@
     "depth": 3,
     "duplicates": 1,
     "kinds": {
-     "list": 2,
+     "batch": 2,
      "write": 1
     },
     "peak": 1,
@@ -52,7 +52,7 @@
     "depth": 3,
     "duplicates": 1,
     "kinds": {
-     "list": 2,
+     "batch": 2,
      "write": 1
     },
     "peak": 1,
@@ -63,7 +63,7 @@
     "depth": 3,
     "duplicates": 1,
     "kinds": {
-     "list": 2,
+     "batch": 2,
      "write": 1
     },
     "peak": 1,
@@ -80,8 +80,8 @@
     "depth": 7,
     "duplicates": 3,
     "kinds": {
+     "batch": 4,
      "download": 1,
-     "list": 4,
      "write": 2
     },
     "peak": 1,
@@ -92,8 +92,8 @@
     "depth": 7,
     "duplicates": 3,
     "kinds": {
+     "batch": 4,
      "download": 1,
-     "list": 4,
      "write": 2
     },
     "peak": 1,
@@ -104,8 +104,8 @@
     "depth": 7,
     "duplicates": 3,
     "kinds": {
+     "batch": 4,
      "download": 1,
-     "list": 4,
      "write": 2
     },
     "peak": 1,

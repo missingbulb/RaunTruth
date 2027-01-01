@@ -196,7 +196,8 @@ export function layer(remote) {
     /** @template {AnyOutcome} O @param {Pending<O>} p @param {(v: ValueOf<O>) => unknown} done @returns {Pending<O>} */
     const after = (p, done) => new Pending(work.during(p.answer().then(async (a) => { const o = a.peek(); if (o.kind === "ok") await done(/** @type {ValueOf<O>} */ (o.value)); return a; }), "store write"));
     return {
-      access: (/** @type {string} */ id) => once(key("access", id), () => w.access(id)),
+      // what a kept write question already said of the folder answers for it
+      access: (/** @type {string} */ id) => once(key("access", id), () => { const known = mayWrite(); return known.has(id) ? w.accessOf([id], known).map(([a]) => a) : w.access(id); }),
       accessOf: (/** @type {readonly string[]} */ ids) => once(key("accessOf", ...ids), () => w.accessOf(ids, mayWrite()), { ids: () => ids }),
       // a new file, in a store that holds no two of one name in a folder: one put there meanwhile is written over, the answer's between
       // saying so, or, with again, answered changed, for a caller that makes its change again on what is there now

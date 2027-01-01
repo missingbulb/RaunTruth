@@ -293,6 +293,7 @@ async function install(ctx, world, outside) {
   for (const page of ctx.pages()) { fillsAsTyped(page); ledgered(page); }
   devtoolsLedgered(ctx);
   for (const fake of FAKES) await fake(ctx, world, outside);
+  driveIn(world).alone = (call) => said("drive", `asked alone, signed in, what the page gathers into a batch request: ${call.method} ${call.url}`);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
   underWork(signInIn(world), "savedSettings", "the settings another device saved");

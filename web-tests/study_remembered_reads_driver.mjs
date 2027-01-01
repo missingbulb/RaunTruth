@@ -42,7 +42,8 @@ try {
     [oldSettings.id, "old settings"], [oldIndex.id, "old index"]]);
   const said = (id) => named.get(id) ?? id;
   let settingsAnswered = false;
-  const what = (c) => (c.kind === "batch" ? (settingsAnswered ? "roles batch" : "members batch")
+  // a batch request by what it carries: who may read the study's folders, who may write them, or the questions of one moment
+  const what = (c) => (c.kind === "batch" ? (c.carries.every((p) => /canAddChildren/.test(p.fields)) ? "roles batch" : c.carries.some((p) => p.fields === "id") ? "members batch" : `batch: ${c.carries.map(what).sort().join(" + ")}`)
     : c.kind === "list" ? `listing of ${said(c.parent)}${c.names ? " for " + c.names.join(",") : ""}` : `${c.kind} of ${said(c.id)}`);
   const held = [];
   let wake = () => {};
@@ -101,7 +102,7 @@ try {
     "a later visit reads the settings file, the index file and the model by the ids it keeps, beside the root's listing and the members batch", heldNow());
   check(await drain(later.page, modelShown), "and opens the image with its model");
   await idle(later.page);
-  const ASKED = ["download of image", "download of index", "download of model", "download of settings", "listing of data folder for first_areas.json", "listing of data folder for first_model.json",
+  const ASKED = ["batch: listing of data folder for first_areas.json", "batch: listing of data folder for first_model.json", "download of image", "download of index", "download of model", "download of settings",
     "listing of root", "members batch", "roles batch"];
   check(JSON.stringify(later.calls()) === JSON.stringify(ASKED), "asking Drive for the same requests as a first visit, none twice", later.calls());
   await later.page.context().close();

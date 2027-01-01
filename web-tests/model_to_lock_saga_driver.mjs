@@ -118,8 +118,9 @@ const owner = await open(true);
 await opened(owner);
 check(await look(owner, () => $("#annotate-load").dataset.loads === "file" && $("#annotate-load-common").disabled),
   "with files of before and no model, Load Common Model is not offered: Load opens a file");
-const asks = w.driveCalls().filter((c) => c.kind === "list" && !c.batched && c.names?.includes(MODEL));
-check(asks.length === 1 && asks[0].parent === DATA, "the opening makes one request for the image's model, by name in the image's own folder", asks.map((c) => [c.parent, c.names]));
+// the opening's request looks for the model and the areas file together; Open Image's look for its rows' models is another
+const asks = w.driveCalls().filter((c) => c.kind === "batch" && c.carries.some((p) => p.names?.some((n) => /_areas\.json$/.test(n)))).map((c) => c.carries.filter((p) => p.kind === "list" && p.names?.includes(MODEL)));
+check(asks.length === 1 && asks[0].length === 1 && asks[0][0].parent === DATA, "the opening makes one request for the image's model, by name in the image's own folder", asks.map((looks) => looks.map((p) => [p.parent, p.names])));
 check(!(await lock(owner)).shown, "with no model on the image there is no lock");
 
 chapter("runs the algorithm");

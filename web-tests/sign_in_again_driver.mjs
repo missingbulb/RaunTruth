@@ -165,11 +165,14 @@ await w.device().googleRefusesTokens();
     await unsettled(page).click("#theme");
     await realWorldClock(page).past();
     await settings.asked;
-    await page.evaluate(([late, soon]) => import(location.origin + "/web/storage/systems/drive.js").then(({ drive: remote }) => {
-      window.reads = {};
-      for (const [k, id] of [["late", late], ["soon", soon]]) remote.name(id).orThrow().then((n) => { window.reads[k] = n; }, (e) => { window.reads[k] = "error: " + e.message; });
-    }), [DATA, ROOT]);
+    // the second asked once Drive holds the first: Drive's questions of one moment travel together, and these are two requests
+    const ask = (k, id) => page.evaluate(([k, id]) => import(location.origin + "/web/storage/systems/drive.js").then(({ drive: remote }) => {
+      window.reads ??= {};
+      remote.name(id).orThrow().then((n) => { window.reads[k] = n; }, (e) => { window.reads[k] = "error: " + e.message; });
+    }), [k, id]);
+    await ask("late", DATA);
     await read.asked;
+    await ask("soon", ROOT);
     await page.waitForFunction(() => window.reads.soon);
     await check(google.asked.length === asked + 1 && await kept(), "a refused token is renewed in the click", google.asked.length - asked);
     const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.status() === 200);

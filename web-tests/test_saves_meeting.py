@@ -17,5 +17,5 @@ def test_a_save_from_a_copy_out_of_date_leaves_what_one_up_to_date_would():
     r = run_driver(os.path.join(HERE, 'saves_meeting_driver.mjs'), *map(str, range(40)), check=False)
     assert r.returncode == 0, r.stderr
     got = json.loads(r.stdout)
-    assert got['pairs'] == got['changes'] ** 2 >= 500 and got['steps'] >= 40 * 20, got
+    assert got['pairs'] == 2 * got['changes'] ** 2 >= 1000 and got['steps'] >= 40 * 20, got
     assert not got['wrong'], '\n'.join(got['wrong'][:5])

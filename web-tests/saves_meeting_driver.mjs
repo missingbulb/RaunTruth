@@ -19,26 +19,33 @@ const SQ = [[4, 4], [20, 4], [20, 20]], TRI = [[1, 1], [9, 1], [5, 8]], BIG = [[
 
 // each study's ids end in its own number, so that no device meets one study's files in another; compared without it
 let studies = 0;
-/** The store: its files and the calls the devices share */
-function store() {
+/** The store: its files and the calls the devices share; refusing, it refuses a write made over another version than the file's last */
+function store(refusing) {
   const its = `~${studies++}`;
   let n = 0, clock = AT.getTime();
   const files = [], add = (f) => { const g = { id: `id${n++}${its}`, modified: new Date(clock += 1000).toISOString(), past: [], ...f }; files.push(g); return g; };
   const of = (id) => files.find((f) => f.id === id), item = (f) => ({ id: f.id, name: f.name, folder: false, modified: f.modified, ...told(f) });
   const told = (f) => ({ sha: createHash("sha256").update(f.body).digest("hex"), version: f.past.length + 1, head: `r${f.past.length + 1}` });
   const wrote = (f) => { const { sha, ...seen } = told(f); return { id: f.id, name: f.name, parents: [f.parent], sha, ...seen }; };
+  const reads = [];
   const reader = {
+    ...(refusing ? { refusesStale: () => true } : {}),
     all: async (folder) => files.filter((f) => f.parent === folder).map(item),
     named: async (folder, names) => files.filter((f) => f.parent === folder && names.includes(f.name)).map(item),
-    text: async (id) => of(id).body, exists: async (id) => !!of(id),
+    text: async (id) => { reads.push(of(id).name); return of(id).body; }, exists: async (id) => !!of(id),
     revisions: async (id) => [...of(id).past, null].map((_, k) => `r${k + 1}`), revision: async (id, r) => [...of(id).past, of(id).body][Number(r.slice(1)) - 1],
   };
   const writer = answering({
     create: async (parent, name, blob) => wrote(add({ parent, name, body: await blob.text() })),
-    replace: async (id, blob) => { const f = of(id), body = await blob.text(); f.past.push(f.body); f.body = body; return wrote(f); },
+    replace: async (id, blob, { over }) => {
+      const f = of(id), body = await blob.text();
+      if (refusing && over !== told(f).head) throw Object.assign(new Error("the file has moved on"), { movedOn: true });
+      reads.length = 0; f.past.push(f.body); f.body = body;
+      return { ...wrote(f), ...(refusing ? { over: true } : {}) };
+    },
     share: async () => {}, ours: async () => true,
   });
-  return { files, add, reader, writer, root: `ROOT${its}`, folder: `F${its}` };
+  return { files, add, reader, writer, reads, root: `ROOT${its}`, folder: `F${its}` };
 }
 // a file as it is, less where it was made from; no marks said by an empty list are no marks
 const parsed = (st, name) => { const { made_from, ...doc } = JSON.parse(st.files.find((f) => f.name === name)?.body ?? "null"); if (doc.marks && !Object.keys(doc.marks).length) delete doc.marks; return doc; };
@@ -57,8 +64,8 @@ async function device(st, n) {
 }
 
 /** A study of two images in one folder, each kind of thing a change names already there once */
-function study() {
-  const st = store(), F = st.folder, image = (id, name, n, more) => ({ id, name, folder: F, path: ["Data"], size: 1, sha: id, modified: null, n, tags: ["cell", "from-folder"], ...more });
+function study(refusing) {
+  const st = store(refusing), F = st.folder, image = (id, name, n, more) => ({ id, name, folder: F, path: ["Data"], size: 1, sha: id, modified: null, n, tags: ["cell", "from-folder"], ...more });
   const index = st.add({ parent: st.root, name: "RaunTruth-images.json", body: JSON.stringify({ format: "rauntruth-images/1", folders: [{ id: F, name: "Data" }], next: 3,
     images: [image("A", "a.tif", 1, { description: "old", requested: true }), image("B", "b.tif", 2)],
     tags: { images: { A: { tags: ["cell"], description: "old" }, B: { tags: ["cell"], hidden_tags: ["secret"] } }, folders: { [F]: { tags: ["from-folder"] } } } }) });
@@ -114,19 +121,37 @@ const files = (st) => JSON.parse(JSON.stringify({ study: parsed(st, "rauntruth-s
 const kindOf = async (p) => (await p.answer()).peek().kind;
 
 // the files after first, then second by a device that read the study before first was saved, or after it
-async function met(first, second, stale) {
-  const st = study(), one = await device(st, 0), two = await device(st, 1);
+async function met(first, second, stale, refusing) {
+  const st = study(refusing), one = await device(st, 0), two = await device(st, 1);
   const kinds = [await kindOf(CHANGES[first].does(one))];
   if (!stale) await two.read();
   kinds.push(await kindOf(CHANGES[second].does(two)));
   return { kinds, files: files(st) };
 }
 
+// the files the page read before its first write of a change, on a device whose copies are the files' last
+async function readFirst(name, refusing) {
+  const st = study(refusing), d = await device(st, 0);
+  st.reads.length = 0;
+  let first = null;
+  const replace = st.writer.replace;
+  st.writer.replace = (...a) => { first ??= [...st.reads]; return replace(...a); };
+  await kindOf(CHANGES[name].does(d));
+  return first;
+}
+
 const wrong = [], names = Object.keys(CHANGES);
+// a store that refuses a stale write is written to at once, whatever the change: the store judges the copy (req/shell/drive/save-policy)
+const JUDGED = ["move the stage", "describe an image"];
+for (const name of JUDGED) {
+  const [plain, judged] = [await readFirst(name, false), await readFirst(name, true)];
+  if (!plain?.length) wrong.push(`${name}: on a store that writes over anything, written with nothing read first`);
+  if (judged?.length !== 0) wrong.push(`${name}: on a store that refuses a stale write, read first: ${judged}`);
+}
 let pairs = 0;
-for (const first of names) for (const second of names) {
+for (const refusing of [false, true]) for (const first of names) for (const second of names) {
   pairs++;
-  const [stale, fresh] = [await met(first, second, true), await met(first, second, false)], said = `${first}, then ${second}`;
+  const [stale, fresh] = [await met(first, second, true, refusing), await met(first, second, false, refusing)], said = `${refusing ? "refusing a stale write: " : ""}${first}, then ${second}`;
   if (fresh.kinds.some((k) => k !== "ok")) wrong.push(`${said}: refused with nothing out of date: ${fresh.kinds}`);
   const refused = CHANGES[second].refusedAfter?.includes(first);
   if (String(stale.kinds) !== (refused ? "ok,changed" : "ok,ok")) wrong.push(`${said}: ${stale.kinds}`);

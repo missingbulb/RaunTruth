@@ -69,8 +69,9 @@ const json = (o) => new Blob([JSON.stringify(o)], { type: "application/json" });
   await store.named(data.id, ["a.json", "b.json", "scan 1é.png"]).orThrow();
   const looked = asked();
   check(looked.join() === "details + details + details", "files are looked for by name, all in one request, and no folder listed", looked);
-  const found = await store.namedIn([{ folder: id, names: ["notes.json", "none.json"] }], [data.id], { fresh: true }).orThrow();
-  check(found.named[0].map((f) => f.name).join() === "notes.json" && found.readable[0] && asked().length === 1, "a look in several folders is one request");
+  // a name not asked of Data yet: the listing and the look above answer the rest
+  const found = await store.namedIn([{ folder: id, names: ["notes.json", "none.json"] }, { folder: data.id, names: ["c.json"] }], [data.id], { fresh: true }).orThrow(), one = asked();
+  check(found.named[0].map((f) => f.name).join() === "notes.json" && !found.named[1].length && found.readable[0] && one.length === 1, "a look in several folders is one request", one);
 }
 {
   // the studies' menu looks at a link; opening the study accepts it

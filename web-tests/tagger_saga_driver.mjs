@@ -96,8 +96,9 @@ const pyMessages = (ctx) => ctx.addInitScript(() => {
 // how many times the store was asked to list the folder
 const listings = (id) => w.driveCalls().filter((c) => c.kind === "list" && c.parent === id).length;
 // how many times the store was asked for the image's model, by name, in the image's own folder: the one request an image's opening makes,
-// Open Image's batched search for its rows' models apart
-const askedStore = (file = image) => w.driveCalls().filter((c) => c.kind === "list" && !c.batched && c.parent === DATA && !!c.names?.includes(modelName(nameOf(file)))).length;
+// Open Image's search for all its rows' models in one look apart
+// signed in, the look travels in a batch request, and signed out as a request of its own
+const askedStore = (file = image) => { const model = modelName(nameOf(file)), looks = (p) => p.kind === "list" && p.parent === DATA && p.names?.join() === model; return w.driveCalls().filter((c) => (c.kind === "batch" ? c.carries.some(looks) : !c.batched && looks(c))).length; };
 const annotating = (page) => look(page, () => document.documentElement.hasAttribute("data-annotating"));
 const model = (page) => look(page, () => window.teststudy?.model() ?? null);
 // the analysis's mode in the page state (req/shell/analysis/modes), and what the toolbar's mode button reads, "" where it is not shown

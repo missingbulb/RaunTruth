@@ -32,7 +32,8 @@ const shared = folders.folder("Public folder").public(), own = folders.folder("P
 const sharedImage = shared.holds(png), ownImage = own.holds(png);
 
 // the Drive code as a session has it: signed in with a token good for `left` ms more (negative: run out that long
-// ago), or signed out (null); reads(): each Drive read it made since, {key, bearer}
+// ago), or signed out (null); reads(): each Drive read it made since, {key, bearer},
+// a batch request and the calls it carried each one
 function session(left) {
   const who = left == null ? null : google.signedIn({ token: TOKEN, scopes: SCOPES, until: Date.now() + left });
   remote.use(who && { signedIn: () => true, forRead: async () => (who.until > Date.now() ? who.token : null), refused() {} });
@@ -49,7 +50,8 @@ const names = (got) => got.value?.map((f) => f.name);
   check(names(listed)?.includes("private.png"), "signed in, a private folder the user's account can see lists", listed.error?.message);
   const got = await outcome(remote.file(ownImage.id));
   check(got.value?.bytes.byteLength === BYTES.length, "signed in, an image in the private folder downloads", got.error?.message);
-  check(reads().length === 3 && reads().every((r) => r.bearer === TOKEN), "signed in, every Drive read carries the user's token", reads());
+  // the listing, the file's details in a batch request, and its download
+  check(reads().length === 4 && reads().every((r) => r.bearer === TOKEN), "signed in, every Drive read carries the user's token", reads());
   check(reads().every((r) => r.key === null), "signed in, no Drive read carries the site's API key", reads());
 }
 {

@@ -35,6 +35,9 @@ export function justAsked() {
     /** @param {RegExp} [lasting] */
     clear(lasting) { for (const k of [...just.keys()]) if (!lasting?.test(k)) just.delete(k); },
     had,
+    // an answer that came with another's, as if asked now
+    /** @param {string} key @param {unknown} value */
+    told(key, value) { just.set(key, { asked: Date.now(), answer: Promise.resolve(value) }); },
     /** @template T @param {string} key @param {number} within @param {() => Promise<T>} ask @returns {Promise<T>} */
     ask(key, within, ask) {
       const was = had(key, within);

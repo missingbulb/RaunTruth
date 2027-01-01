@@ -45,7 +45,8 @@ async function studied() {
   const theirs = (f, change) => { const doc = holdsNow(f); change(doc); on.rewriteFile(f, JSON.stringify(doc)); };
   return { F, top, index, settings, areas, model, reader, place, where, seen, tag, holdsNow, theirs };
 }
-const said = (c) => `${c.method === "GET" || !c.method ? "read" : "write"} ${/\/revisions\//.test(c.url) ? "revision" : /\/revisions/.test(c.url) ? "revisions" : c.kind}`;
+// a batch request is told as one, and the calls it carried after it
+const said = (c) => c.kind === "batch" ? "batch" : `${c.method === "GET" || !c.method ? "read" : "write"} ${/\/revisions\//.test(c.url) ? "revision" : /\/revisions/.test(c.url) ? "revisions" : c.kind}`;
 /** What a save asked of Drive, and its outcome */
 const asked = async (p) => { const from = drive.calls.length, o = (await p().answer()).peek(); return { kind: o.kind, calls: drive.calls.slice(from).map(said) }; };
 const out = {};

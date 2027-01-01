@@ -48,7 +48,7 @@ check(!twice.length, "no request is asked of Drive twice in the open", twice);
 // the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first; a device new to the
 // site also reads each listed study's own settings file for the Study Directory (req/shell/study/directory)
 const listed = w.studiesWithSettings().length;
-const EXPECTED = { list: 4, download: 2 + listed, details: 5, batch: 4, write: 0 };
+const EXPECTED = { list: 4, download: 2 + listed, details: 0, batch: 5, write: 0 };
 check(JSON.stringify(kinds) === JSON.stringify(EXPECTED), "Study Setup's open asks Drive for these and no more", { kinds, expected: EXPECTED, asked: requests.map(what) });
 await deviceOf(page).close();
 
