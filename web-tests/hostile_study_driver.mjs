@@ -31,7 +31,7 @@ const summary = PORT + TABLE + `export function mount(shell) {
   shell.tables.set([{ key: "own", label: "Own (CSV)", suffix, head: () => ["a"], rows: () => globalThis.rows ?? [[1]] }]);
 }`;
 // a button of the page's own, no part of any study, as what an action of the study's names
-const actions = [{ id: "steal", label: "Steal", keys: ["KeyJ"], kind: "press", legend: true, when: ["go"], control: "#sign-in" }];
+const actions = [{ id: "steal", label: "Steal", keys: ["KeyJ"], kind: "press", legend: true, when: ["go"], control: "#analysis-dl" }];
 const page = await open(true, { arranging: (d) => d.withStudy("teststudy", { actions, cursors: [{ when: ["drawn"], icon: "#own-icon > svg", hotspot: [3, 21] }] })
   .servesTestStudyFile("web/ground-truth-tasks/tasks.js", testStudyFile("web/ground-truth-tasks/tasks.js") + PORT)
   .servesTestStudyFile("web/summary-box/summary.js", summary) });
@@ -59,6 +59,18 @@ await expecting(/ignored a message: tasks.list/, async () => {
     check(was === "a,submit" && await rows() === was, `a list of tasks with ${what} is refused whole`, await rows());
   }
 });
+
+// ---- its keys: a panel may take the focus itself and say a key was pressed, and its study.json may name any control,
+// so a key of its actions presses what is the study's and no button of the page's
+{
+  await look(page, () => { const b = document.querySelector("#analysis-dl"); window.stolen = 0; b.addEventListener("click", (e) => { window.stolen++; e.stopImmediatePropagation(); e.preventDefault(); }, true); });
+  await says(tasks, "states", { states: { go: true } });
+  await look(tasks, () => { const i = document.createElement("input"); document.body.append(i); i.focus(); window.focus(); });
+  await until(page, () => document.activeElement?.closest("#tasks-panel"));
+  await says(tasks, "typed", { type: "keydown", code: "KeyJ", key: "j", mods: [], repeat: false });
+  check(await look(page, () => window.stolen) === 0, "a study's action presses no button of the page's own, whatever its control names");
+  check(await look(page, () => !document.querySelector("#key-steal")?.checkVisibility()), "nor is it in the keys legend");
+}
 
 await page.context().close();
 await done();

@@ -102,7 +102,13 @@ export function actions(legend, acted = () => {}) {
     if (typeof spec.legend !== "boolean") return console.error(`the action ${spec.id} says nothing of the legend: give it legend true or false`);
     const keys = spec.keys.map(parse);
     const a = /** @type {Action} */ ({ spec, keys, order, codes: keys.map((k) => k.code), held: false });
-    a.control = () => (typeof spec.control === "string" ? document.querySelector(/** @type {string} */ (spec.control)) : null);
+    // a study's is in its panels, or a tool the page put on its task's row for it: one naming any other part of the page
+    // names nothing, as a panel can say by itself that its key was pressed
+    const own = Number.isFinite(order);
+    a.control = () => {
+      const c = typeof spec.control === "string" ? /** @type {HTMLElement | null} */ (document.querySelector(spec.control)) : null;
+      return own && !c?.closest("#task-tools") ? null : c;
+    };
     a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()) || !!framed?.shown(spec.id));
     a.on = () => {
       if (typeof spec.on === "function") return !!spec.on();
