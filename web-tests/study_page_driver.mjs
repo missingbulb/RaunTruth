@@ -53,7 +53,7 @@ onmessage = ({ data: m }) => {
   if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
-const MODULE = "/studies/teststudy/web/teststudy.js", CHOSEN = "/studies/viewer/study.json";
+const MODULE = "/studies/teststudy/web/logic.js", CHOSEN = "/studies/viewer/study.json";
 const slowly = async (q, u) => { if (slow[u]) await slow[u].hold(); return AS_SERVED; };
 const { origin, server } = await serveSite({
   "/web/python_worker.js": () => (stub ? pythonStandIn(STAND_IN) : AS_SERVED),

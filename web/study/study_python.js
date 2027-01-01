@@ -23,7 +23,7 @@ import { CORE, NOT_HERE, NOT_ANSWERED, packagesOf, studyPythonFiles } from "./py
  * asked nothing more
  * @typedef {{ type: "progress", text: string } | { type: "busy" } | { type: "held" } | { type: "stopped" }
  *   | { type: "ready", info: Json, code: string | null }
- *   | { type: "result", action: string, meta: Json, bytes: Uint8Array | null, echo: unknown }
+ *   | { type: "result", action: string, meta: Json, bytes: Uint8Array | null }
  *   | { type: "error", text: string, short?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string }} PythonSaid
  */
 
@@ -152,11 +152,11 @@ export function studyPython({ id, python, progress = {} }, heard) {
       await ask("open", { name });
       say({ type: "held" });
     }),
-    /** @param {string} action @param {object} [args] @param {unknown} [echo] @param {[x: number, y: number][][]} [damaged] */
-    call: (action, args, echo, damaged) => then(async () => {
+    /** @param {string} action @param {object} [args] @param {[x: number, y: number][][]} [damaged] */
+    call: (action, args, damaged) => then(async () => {
       tell(progress[action]);
       const { meta, bytes } = await ask("call", { action, args, damaged });
-      say({ type: "result", action, meta: JSON.parse(/** @type {string} */ (meta)), bytes: /** @type {Uint8Array | null} */ (bytes), echo });
+      say({ type: "result", action, meta: JSON.parse(/** @type {string} */ (meta)), bytes: /** @type {Uint8Array | null} */ (bytes) });
     }),
     close: () => then(async () => { await ask("close"); }),
     // Python gone with all it holds, whatever it is doing, and nothing more said of it

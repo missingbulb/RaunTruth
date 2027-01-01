@@ -1,5 +1,5 @@
 // Every code the shell writes to its log (req/shell/report/action-log), with the words a report shows for it, {v} its value.
-// A code outside this table, or a study's study.json logCodes, is never written: it is counted under log.rejected.
+// A code outside this table is never written: it is counted under log.rejected.
 // Append only: a code once shipped keeps its name, for the counts kept under it on users' devices.
 /** @type {{ readonly [code: string]: string }} */
 export const SHELL_CODES = Object.freeze({

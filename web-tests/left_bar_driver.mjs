@@ -47,7 +47,7 @@ const page = await device.opens("teststudy");
 // the left bar's drawers as the user sees them: the title, open or folded by any of its contents shown or not, and
 // "waits" for one that is inert; the drawers on show: Data Management's own are not, out of it
 const bar = () => look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
-  const body = [...b.children].filter((c) => !c.matches(".sec-head, .gt-access, slot-here")), h = b.querySelector(".sec-head h2");
+  const body = [...b.children].filter((c) => !c.matches(".sec-head, .gt-access")), h = b.querySelector(".sec-head h2");
   return `${h.textContent.trim()} ${body.some((c) => c.offsetParent) ? "open" : "folded"}${h.getAttribute("aria-disabled") === "true" ? " waits" : ""}`;
 }));
 // what a drawer's header row shows beside its title

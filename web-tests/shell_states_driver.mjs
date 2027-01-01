@@ -113,7 +113,7 @@ const ACTIONS = {
   async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy?.model());
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.shellForTests?.watched?.get().model);
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
   // the image's common model on Drive, read-only
@@ -125,7 +125,7 @@ const ACTIONS = {
     // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
     page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.shellForTests?.watched?.get().model?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
   // a mark added, which the draft keeps on this device by itself
   async draft(page) {

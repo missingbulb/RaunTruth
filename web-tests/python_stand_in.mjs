@@ -56,9 +56,9 @@ export const livePython = (ids, asked) => (ids.length ? {
   const base64 = (b) => { let s = ""; for (let k = 0; k < b.length; k += 32768) s += String.fromCharCode(...b.subarray(k, k + 32768)); return btoa(s); };
   return { ...python,
     open(name, bytes) { file = { name, bytes: base64(new Uint8Array(bytes)) }; then(() => python.open(name, bytes)); },
-    call(action, args, echo, damaged) { const { name, bytes } = file; then(async () => {
+    call(action, args, damaged) { const { name, bytes } = file; then(async () => {
       const live = await (await fetch("/web/live-python.json", { method: "POST", signal: gone.signal, body: JSON.stringify({ id: study.id, name, bytes, action, args, damaged }) })).json();
-      python.call(action, { ...args, live }, echo, damaged);
+      python.call(action, { ...args, live }, damaged);
     }); },
     close: () => then(python.close), end() { gone.abort(); python.end(); } };`),
   "/web/live-python.json": async (q) => ({ type: "application/json", body: await asked(q) }),

@@ -139,7 +139,6 @@
       </div>
       <div class="study-box" id="tasks-box" hidden>
       <div class="gt-access" hidden></div>
-      <slot-here data-slot-for="tasks"></slot-here>
       <div id="gt-list" hidden>
         <ol id="gt-tasks"><li id="tasks-panel"></li><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off" data-help="Saves your model as the one everyone sees. Until then it is only on this device."><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
         <!-- the open task's tools, put on its row as the study says its step offers them; the cogwheel is Lucide's (ISC licence) -->
@@ -161,7 +160,6 @@
       <div class="sec-head"><h2>Summary</h2><button id="summary-dl" class="head-icon" type="button" hidden data-help="Download Summary: its numbers as a CSV file, one row per measurement" aria-label="Download Summary"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button></div>
       <div id="mask-warning" role="status" hidden>This isn't the study's area of interest.</div>
       <div class="mask-btns" id="mask-row" hidden><button id="mask-add" type="button" class="primary" disabled autocomplete="off" data-help="Lasso the part of the image the summary counts (on a stack, from straight above, through every slice); lasso again to add or cut out an area">Define Area of Interest</button><button id="mask-clear" type="button" hidden>Clear mask</button></div>
-      <slot-here data-slot-for="summary"></slot-here>
       <div id="summary-panel"></div>
     </section>
   </aside>
@@ -175,11 +173,9 @@
       <div class="zoom" role="group" aria-label="Zoom">
         <button id="zoom-out" data-glyph="minus" data-help="Zoom out" aria-label="Zoom out" disabled autocomplete="off">−</button><span id="zoom-label" class="beside-glyph">100%</span><button id="zoom-in" data-glyph="plus" data-help="Zoom in" aria-label="Zoom in" disabled autocomplete="off">+</button>
       </div>
-      <slot-here data-slot-for="toolbar-end"></slot-here>
     </div>
     <div id="busy" data-screen="busy" hidden><div id="scan-light"></div><span class="spin big"></span><div id="busy-text"></div><div id="busy-time"></div></div>
 
-    <slot-here data-slot-for="view-top"></slot-here>
     <div id="image-view">
       <div id="scroller">
         <div id="empty"><div id="idle-tip" class="tip-card" role="note" aria-labelledby="idle-tip-for idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-for" class="tip-for" hidden></span><h3 id="idle-tip-title"></h3><span class="tip-pager"><button id="idle-tip-prev" data-glyph="left" class="link" type="button" aria-label="Previous tip">‹</button><span id="idle-tip-n" class="tip-n beside-glyph"></span><button id="idle-tip-next" data-glyph="right" class="link" type="button" aria-label="Next tip">›</button></span></div><div id="idle-tip-demo" class="tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><label><input type="checkbox" id="idle-tip-off" autocomplete="off"><span class="beside-glyph">Don't show tips on startup</span></label><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-copy" class="link" type="button" hidden>Copy link</button></span></div></div></div>
@@ -216,7 +212,6 @@
             </svg></button></div>
         </div>
       </div>
-      <slot-here data-slot-for="docked"></slot-here>
     </div>
     <!-- the 3D viewer's part: the slices' row under the channels' -->
     <template data-template="v3-slices"><div class="channel v3-slices"><span></span><span class="ch-name"><label>Slices</label><span class="help" tabindex="0" data-help="The part of the stack's depth shown, from its first slice to its last, and the spacing between slices in µm."
@@ -252,7 +247,6 @@
 <dialog id="remote-dlg" data-starts="#remote-list" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="remote-title"></h2>
-    <slot-here data-slot-for="image-browser"></slot-here>
     <div id="remote-filter"><span class="say"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 3h12L9.5 8.5v4.5l-3-1.5v-3z"/></svg><span class="beside-glyph">Show only</span></span><div id="remote-chips" data-log="tag-chip" role="group" aria-label="Show only the images with these tags"></div></div>
     <div id="remote-list" class="image-cards scrolls" data-log="listed-item"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
@@ -496,7 +490,6 @@
 <div id="tip" hidden></div>
 <div id="panel-menu" data-log="item" class="pop" role="menu" hidden></div>
 <div id="icons" hidden><svg class="study" viewBox="0 0 16 16"><path d="M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z"/></svg><svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><svg class="part" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>
-<slot-here data-slot-for="body"></slot-here>
 <div id="notice" data-screen="notice" role="alertdialog" aria-labelledby="notice-text" hidden><p id="notice-text"></p><button id="notice-sign-out" type="button" hidden>Sign out</button><button id="notice-ok" class="primary" type="button">OK</button></div>
 <script src="config.js"></script>
 <script type="module" src="study/shell.js"></script>

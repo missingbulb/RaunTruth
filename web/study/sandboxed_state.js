@@ -6,12 +6,12 @@ import { refused, WHY } from "../sandbox/plain_data.js";
 import { ended } from "../sandbox/protocol.js";
 import { shallow } from "../base/watching.js";
 import { actionOf, askedTruth } from "./truth/asked_truth.js";
-import { roleMayWrite } from "./view_writers.js";
+import { mayWrite } from "./view_writers.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { Refusal } from "../sandbox/plain_data.js" */
 /** @import { Offered } from "../sandbox/held_models.js" */
 /** @import { NewAction } from "../models/truth_actions.js" */
-/** @import { GtRun, PageImage, PageValues, Snapshot } from "./study_contract.js" */
+/** @import { PageImage, Snapshot } from "./study_contract.js" */
 /** @import { SaidOfTruth } from "./truth/asked_truth.js" */
 /** @import { watchedState } from "./watched_state.js" */
 /** @typedef {Snapshot<{}, object>} Snap */
@@ -165,7 +165,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     "view.set"({ patch, preview }, role) {
       const keys = [...Object.keys(patch), ...(preview === undefined ? [] : ["preview"])];
       if ("preview" in patch) throw refused(WHY.MALFORMED);
-      if (!keys.every((key) => roleMayWrite(role, key))) throw refused(WHY.FORBIDDEN);
+      if (!keys.every((key) => mayWrite(role, key))) throw refused(WHY.FORBIDDEN);
       const w = watched(), s = w.get();
       if (!Object.keys(patch).every((key) => Object.hasOwn(s.ui, key) || Object.hasOwn(s.study, key))) throw refused(WHY.UNKNOWN);
       w.forStudies.set({ ...patch, ...(preview === undefined ? {} : { preview: offered(role, preview) }) });

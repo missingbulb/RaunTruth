@@ -40,8 +40,8 @@ def study_dirs():
 
 
 def web_files(d, kind):
-    """A study's web files of one kind, 'panels' (its HTML) or 'style' (its CSS), its page module's and its parts', each
-    relative to the study's folder d (req/shell/study/parts)."""
+    """A study's web files of one kind, 'panels' (its HTML) or 'style' (its CSS), each relative to the study's folder d
+    (req/shell/study/sandbox/panels)."""
     ext = {'panels': '.html', 'style': '.css'}[kind]
     return sorted(os.path.relpath(p, d).replace(os.sep, '/') for p in glob.glob(os.path.join(d, 'web', '**', '*' + ext), recursive=True))
 

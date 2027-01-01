@@ -1,7 +1,6 @@
 {
   "icon": "web/icon.svg",
   "poster": "web/poster.jpg",
-  "page": "web/{id}.js",
   "logic": "web/logic.js",
   "panels": {
     "tasks": {"module": "web/ground-truth-tasks/tasks.js", "markup": "web/ground-truth-tasks/tasks.html", "style": "web/ground-truth-tasks/tasks.css"},

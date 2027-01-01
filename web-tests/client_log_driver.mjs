@@ -55,14 +55,7 @@ try {
     console.warn = warned;
     out.rejected = log.lines(5).some((l) => l.includes("SECRET")) || JSON.stringify(log.usage()).includes("typed");
 
-    // ---- a study's own codes: those its study.json declares, in its scope; any other refused ----
-    log.study("acme", { "mark.add": "Added a mark of {v}" });
-    const own = log.forStudy();
-    own.log("mark.add", "kind-a");
-    console.warn = () => {};
-    own.log("mark.secret", "SECRET-study");
-    console.warn = warned;
-    out.study = { line: log.lines(1)[0], counts: Object.values(log.usage().weeks)[0], secret: log.lines(5).some((l) => l.includes("SECRET")) };
+    log.study("acme");
 
     // ---- the same error again, and what it keeps ----
     const boom = () => { try { null.x(); } catch (e) { return e; } };
@@ -98,7 +91,6 @@ try {
     const visits = await second.visits();
     out.visits = { n: visits.length, newestFirst: visits[0].head.session === second.head.session, own: visits[0].lines.map((l) => l.text),
       earlier: visits[1]?.lines.length, order: visits[1] && visits[1].lines[0].t > visits[1].lines.at(-1).t };
-    second.study("acme", { "mark.add": "Added a mark of {v}" });
     out.rows = second.usageRows();
     const setup = clientLog({ page: "setup", codes, now });
     await setup.ready;
@@ -124,12 +116,12 @@ try {
     await aged.clear();
 
     // ---- the log as downloaded: one request's items in one record, and nothing a reader does not need ----
-    aged.study("acme", { "mark.add": "Added a mark of {v}" });
+    aged.study("acme");
     aged.add("click", "account.open"); clock -= 5000; aged.add("click", "tips.next");
     aged.add("study.open", ["list a (1)", "details b (2)"]); aged.add("study.open", ["list a (1)", "details b (2)"]);
-    aged.forStudy().log("mark.add", "x");
+    out.listed = aged.lines(1)[0];
+    aged.error(new Error("its Python failed"), { src: "python", s: "st" });
     out.dump = (await aged.dump()).trim().split("\n").map((l) => JSON.parse(l));
-    out.listed = aged.lines(2)[0];
     await aged.clear();
 
     // ---- a log kept in the earlier form: read in today's, the user's name in it gone ----
@@ -205,8 +197,6 @@ try {
   holds(out.run.counts?.["gt.act"] === 100 && out.run.counts?.["gt.undo"] === 1, "the counts hold each one", out.run.counts);
   holds(out.run.bytes < 2000, `that log takes ${out.run.bytes} bytes`);
   holds(!out.rejected, "a code no one declared is neither written nor counted under its own name");
-  holds(/\[study\] Added a mark of kind-a$/.test(out.study.line) && out.study.counts["st:acme:mark.add"] === 1 && !out.study.secret && out.study.counts["log.rejected"] === 2,
-    "a study's declared code is written in its scope and counted under it; one it did not declare is refused", out.study);
   holds(out.repeat.length === 1 && out.repeat[0].n === 500 && out.repeat[0].stack >= 2 && out.repeat[0].before >= 3 && /null/.test(out.repeat[0].msg),
     "the same error met 500 times is kept once, whole, with its stack and the records before it, counting each", out.repeat);
   holds(/Before it:[\s\S]*Undid an edit/.test(out.repeatText) && /TypeError/.test(out.repeatText), "its text says what it was and what came before it", out.repeatText);
@@ -219,8 +209,8 @@ try {
     "the visits the device keeps are read whole for the log's view, the newest first and each one's records newest first, not only the 30 a report quotes", out.visits);
   holds(Object.keys(out.aged.usage.weeks).length <= 9 && out.aged.usage.older["gt.undo"] >= 3 && out.aged.row.life === 12 && out.aged.row.weeks < 12,
     "the weeks let go are summed as older, and all time is still every one", out.aged);
-  const recs = out.dump.slice(1, -1), tail = out.dump.at(-1);
-  holds(recs.length === 4 && recs.every((r) => !("q" in r)) && recs.filter((r) => "s" in r).length === 1 && recs[3].s === "st" && recs[0].v === "account.open" && recs[1].t < recs[0].t,
+  const recs = out.dump.slice(1, -1).filter((r) => "t" in r), tail = out.dump.at(-1);
+  holds(recs.length === 4 && recs.every((r) => !("q" in r)) && recs.filter((r) => "s" in r).length === 1 && recs[3].s === "st" && recs[3].c === "error" && recs[0].v === "account.open" && recs[1].t < recs[0].t,
     "a downloaded record has no number and names its scope only where a study did it, in the order done though the clock stepped back", recs);
   holds(recs[2].v.length === 2 && recs[2].n === 2 && /list a \(1\), details b \(2\) \(×2\)$/.test(out.listed), "a request of several items is one record listing them, its repeat counted", { rec: recs[2], line: out.listed });
   holds(Object.keys(tail).join() === "usage" && Object.keys(tail.usage).sort().join() === "older,weeks", "the counts end it, with no table of words", tail);
@@ -229,8 +219,8 @@ try {
   holds(out.early.usage.older.click === 5 && out.early.row.life === 9 && out.early.row.weeks === 4, "its total over the device's life is kept", out.early.usage);
   const row = (label) => out.rows.find((r) => r.label === label);
   holds(row("Clicked")?.life >= 3334 && row("Clicked").week === row("Clicked").life && row("Edited the annotation")?.life >= 3333
-    && row("acme: Added a mark of")?.life === 1 && out.rows.every((r, i) => i === 0 || out.rows[i - 1].life >= r.life),
-    "the counts are rows in the codes' words without their value, a study's named with it, the most done first", out.rows.slice(0, 8));
+    && out.rows.every((r, i) => i === 0 || out.rows[i - 1].life >= r.life),
+    "the counts are rows in the codes' words without their value, the most done first", out.rows.slice(0, 8));
   holds(out.apart.setup.length === 1 && !out.apart.studyHasSetup, "Study Setup's log is its own, apart from the Study page's", out.apart);
   holds(out.expired.chunks === 0 && out.expired.errors === 0 && out.expired.lines.length === 0, "past its days, the log is gone at the next start", out.expired);
   holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);

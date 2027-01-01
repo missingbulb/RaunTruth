@@ -4,7 +4,7 @@
 //   node web-tests/test_view_state_writers.mjs
 import { check } from "./checks.mjs";
 import { pair } from "./state_pair.mjs";
-import { mayWrite, roleMayWrite } from "../web/study/view_writers.js";
+import { mayWrite } from "../web/study/view_writers.js";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const truth = { start: () => ({ n: 0 }), run: (m, a) => (a.by === undefined ? { n: m.n + 1 } : { skip: "?" }), document: (m) => m, load: (d) => d };
@@ -29,7 +29,7 @@ for (const [role, { may, not }] of Object.entries(EACH)) {
   p.tells("view.set", { patch: { selected: new Date(0) } }); p.tells("view.set", { patch: { selected: "x".repeat(2e7) } }); await p.settles();
   check(same(p.refused.splice(0), ["malformed", "too long"]), `the ${role}: what is no plain value, or too much of one, is refused`);
 }
-check(mayWrite("page", "preview") && !mayWrite("summary-box", "preview") && mayWrite("summary-box", "of its own") && !roleMayWrite("tasks", "preview"), "the page's own parts are held to the same table");
+check(mayWrite("runtime", "preview") && !mayWrite("summary", "preview") && !mayWrite("tasks", "preview") && mayWrite("summary", "of its own"), "a preview is the logic's alone to write");
 
 // ---- what it says of itself
 {

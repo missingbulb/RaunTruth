@@ -21,7 +21,7 @@ const link = (id) => `https://drive.google.com/drive/folders/${id}`;
 const LIST = [{ id: A, title: "Study A", stage: "Develop", root: link(ROOTS[A]) }, { id: "b", title: "Study B", stage: "Develop", root: link(ROOTS.b) },
   { id: "c", title: "Study C", stage: "Public", root: link(ROOTS.c) }, { id: "teststudy", title: "Study D", stage: "Develop", root: link(ROOT) }];
 for (const [id, title, stage] of [[A, "Study A", "Develop"], ["b", "Study B", "Develop"], ["c", "Study C", "Public"]]) {
-  w.studies.edit(id, (m) => ({ page: m?.page, logic: m?.logic, panels: m?.panels, id, title, stage, root: link(ROOTS[id]), files: { from: ["store"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
+  w.studies.edit(id, (m) => ({ panels: m?.panels, id, title, stage, root: link(ROOTS[id]), files: { from: ["store"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
 }
 w.studies.editList(() => LIST);
 // each device's requests kept, for the study's module fetched by none of them

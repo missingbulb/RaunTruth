@@ -1,8 +1,6 @@
 {
   "title": "Microglia Finder",
   "description": "Microglia in Iba1 hippocampal sections, each outlined round its DAPI nucleus, its processes measured, and CD68 inside the cells set against outside.",
-  "page": false,
-  "logic": true,
   "panels": {"tasks": {"style": true}, "summary": {"style": true}},
   "summary": {"mask": true},
   "results": {"measures": [{"key": "cells", "title": "Microglia"}]},
