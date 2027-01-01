@@ -47,8 +47,8 @@ function released(site) {
   const headers = siteHeaders(site);
   return (u, search) => {
     const own = testStudyFile(REPO, u);
-    if (own) return { file: !fs.existsSync(own) && fs.existsSync(own + ".html") ? own + ".html" : own, headers: headers[u] || {} };
-    if (u === "/app/offline.json") return { body: JSON.stringify(releasedList(site), null, 1), headers: headers[u] || {} };
+    if (own) return { file: !fs.existsSync(own) && fs.existsSync(own + ".html") ? own + ".html" : own, headers: headers(u) };
+    if (u === "/app/offline.json") return { body: JSON.stringify(releasedList(site), null, 1), headers: headers(u) };
     const at = path.join(site, u), folder = fs.existsSync(at) && fs.statSync(at).isDirectory();
     if (folder !== u.endsWith("/") && (folder || fs.existsSync(at.replace(/\/$/, "") + ".html") || /^\/app\/[\w-]+\/$/.test(u)))
       return { status: 307, headers: { location: (folder ? u + "/" : u.replace(/\/$/, "")) + search } };
@@ -56,7 +56,7 @@ function released(site) {
     if (u.endsWith("/")) f = path.join(f, "index.html");
     else if (!fs.existsSync(f) && fs.existsSync(f + ".html")) f += ".html";
     else if (/^\/app\/[\w-]+$/.test(u) && [path.join(site, "studies"), path.join(REPO, TEST_STUDIES)].some((d) => fs.existsSync(path.join(d, u.slice(5), "study.json")))) f = path.join(site, "app", "index.html");
-    return { file: f, headers: headers[u] || {} };
+    return { file: f, headers: headers(u) };
   };
 }
 

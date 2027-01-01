@@ -1286,13 +1286,6 @@ nobody has decided: what the page does there is not a requirement yet.
   new dialog or menu does it too. Test: `web-tests/test_dialog_focus_page.py`.
   </details>
 
-- `req/shell/dialogs/open-from-button` A popup dialog a button opens grows out of that button.
-  <details>
-
-  Set by the owner on 2026-11-03. Every modal dialog on the page, the shell's and a study's, opened by
-  a click on a button or a link (or the keyboard pressing one), grows from that button's place and size
-  to its own in a fifth of a second, fading in, while its backdrop darkens. A dialog nothing pressed
-  opens, the Welcome on arrival say, appears at once, as does every dialog with animations off
 - `req/shell/dialogs/menu-left` A menu the keyboard leaves closes, and Escape closes an open menu wherever the keyboard is.
   <details>
 
@@ -1301,6 +1294,13 @@ nobody has decided: what the page does there is not a requirement yet.
   Test: `web-tests/test_dialog_focus_page.py`.
   </details>
 
+- `req/shell/dialogs/open-from-button` A popup dialog a button opens grows out of that button.
+  <details>
+
+  Set by the owner on 2026-11-03. Every modal dialog on the page, the shell's and a study's, opened by
+  a click on a button or a link (or the keyboard pressing one), grows from that button's place and size
+  to its own in a fifth of a second, fading in, while its backdrop darkens. A dialog nothing pressed
+  opens, the Welcome on arrival say, appears at once, as does every dialog with animations off
   (`req/shell/resources-dialog/animations`) or reduced motion asked for. Test:
   `web-tests/test_dialog_motion_page.py`.
   </details>
@@ -4099,6 +4099,15 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02. The build writes both: the sitemap lists the site's own pages;
   `robots.txt` names the sitemap and disallows `/app/`, the app and every study's address in it,
   leaving the site's pages open to crawlers. Test: `web-tests/test_published_site.py`.
+  </details>
+
+- `req/shell/site/headers` Every address of the site tells the browser to come by https alone, to take each file as the type stated, and to let no other site frame it.
+  <details>
+
+  Set by the owner on 2027-01-01. The build writes them for Cloudflare to add: https alone for a year from each visit, for
+  the name visited (the site's two names each say it, no other name under them is bound by it); no guessing of a file's
+  type; frames of the site's own pages alone; and a link away tells the other site's server the site's name, never the page's
+  address. Sending an `http://` address on to https is a setting of Cloudflare's. Test: `web-tests/test_published_site.py`.
   </details>
 
 - `req/shell/site/icons` The site, the app and each study show their own icon in the tab and their own poster and description in a shared link.
