@@ -58,7 +58,7 @@ const EXPORT = /^[ \t]*export\s+(?:((?:async\s+)?function\b\s*\*?\s*|class\s+|co
 // where the constants of one export end: at the next line that begins something else
 const NEXT = /^(?:export|import|const|let|var|function|async|class|if|for|\/[/*])/gm;
 // a constant after another's comma
-const FURTHER = /,(?:\s|\/\/.*|\/\*[^]*?\*\/)*([\w$]+)\s*=(?![=>])/g;
+const FURTHER = /,(?:\s|\/\/.*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*([\w$]+)\s*=(?![=>])/g;
 const LEFT = /import\.meta|(?:^|[;}])[ \t]*(?:export\b|import\b(?!\s*\())/m;
 
 // the names of a list in braces, each as [what it is there, what it is here]

@@ -94,6 +94,11 @@ for (const [what, text] of Object.entries({ "a value that changes": "export let 
   live.said.up();
   assert.equal(live.said.n, 1, "a value that changes is seen to change");
 }
+// constants after a long run of comments are read at once
+for (const run of ["/**/", "// ", "/**/ // \n"]) {
+  const from = performance.now(), said = joined({ "a.js": `export const a = 1,${run.repeat(4000)}\n;\nlet b;` }, ["a.js"]);
+  assert.ok(said && performance.now() - from < 1000, `${JSON.stringify(run)}: in time with its length`);
+}
 // a study whose module is missing is told of as one linked is
 {
   const said = [];
