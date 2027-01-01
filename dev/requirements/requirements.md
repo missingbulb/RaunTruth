@@ -1286,6 +1286,14 @@ nobody has decided: what the page does there is not a requirement yet.
   a click on a button or a link (or the keyboard pressing one), grows from that button's place and size
   to its own in a fifth of a second, fading in, while its backdrop darkens. A dialog nothing pressed
   opens, the Welcome on arrival say, appears at once, as does every dialog with animations off
+- `req/shell/dialogs/menu-left` A menu the keyboard leaves closes, and Escape closes an open menu wherever the keyboard is.
+  <details>
+
+  Set by the owner on 2027-01-01: a menu left open behind the keyboard keeps the image's keys from working. The keyboard
+  stays where it went; a popup opened from the menu is not leaving it, and Escape in a dialog or a popup is that one's own.
+  Test: `web-tests/test_dialog_focus_page.py`.
+  </details>
+
   (`req/shell/resources-dialog/animations`) or reduced motion asked for. Test:
   `web-tests/test_dialog_motion_page.py`.
   </details>
