@@ -49,6 +49,8 @@
 //   drive.ownThumbs = true   each PNG's thumbnail its own picture
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
+//   drive.alone = (call) => ...   told a read a signed-in page sent alone where it gathers such reads into a batch request
+//     a batch request's carries: what each of its calls asks, said as those are, known as the request arrives
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
 //     keepForever}; files/<id>/revisions lists those and the current one last and read back at files/<id>/revisions/<id>?alt=media. Permissions
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
@@ -119,6 +121,8 @@ function makeDrive() {
     // whether Drive's bin holds f, put there itself or with a folder above it
     binned: (f) => { for (let g = f; g; g = drive.get(g.parent)) if (g.trashed) return true; return false; },
     outage: null, limit: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
+    // told each read a signed-in page sent alone that it gathers into a batch request, which is the page's fault
+    alone: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
       const f = { id, name, parent, folder: true, access, mine, props: {}, revisions: [], createdTime: tick(), modified: tick() };
@@ -340,10 +344,11 @@ export function driveAnswers(drive, google) {
 
   // a batch request: each part a call of its own, answered for the account and key the request carries, and the
   // answers sent back as parts in the order asked, each under the response id of its own
-  async function batch(req) {
+  /** The calls a batch request carries, each as a request of its own would be, under the id its part gave it */
+  function partsOf(req) {
     const outer = new URL(req.url), boundary = (req.headers["content-type"] || "").match(/boundary="?([^";]+)"?/)?.[1];
-    if (req.method !== "POST" || !boundary) return json(400, { error: { code: 400, message: "Invalid batch request" } });
-    const out = [];
+    if (req.method !== "POST" || !boundary || !req.body) return null;
+    const parts = [];
     for (const chunk of req.body.toString("utf8").split("--" + boundary).slice(1)) {
       if (chunk.startsWith("--")) break;
       const [head, message] = chunk.replace(/^\r?\n/, "").split(/\r?\n\r?\n(.*)/s);
@@ -354,8 +359,18 @@ export function driveAnswers(drive, google) {
       for (const l of lines.split(/\r?\n/).slice(1)) { const [k, ...v] = l.split(":"); headers[k.trim().toLowerCase()] = v.join(":").trim(); }
       const url = new URL(outer.origin + target);
       if (!url.searchParams.has("key") && outer.searchParams.has("key")) url.searchParams.set("key", outer.searchParams.get("key"));
-      const got = (await respond({ method, url: url.href, headers, body: body?.trim() ? Buffer.from(body.replace(/\r?\n$/, "")) : null, batched: true })) || { status: 503, body: "" };
-      const id = head.match(/Content-ID:\s*<?(?:response-)?([^>\r\n]+)>?/i)?.[1];
+      parts.push({ id: head.match(/Content-ID:\s*<?(?:response-)?([^>\r\n]+)>?/i)?.[1], req: { method, url: url.href, headers, body: body?.trim() ? Buffer.from(body.replace(/\r?\n$/, "")) : null, batched: true } });
+    }
+    return parts;
+  }
+  // a batch request: each part a call of its own, answered for the account and key the request carries, and the
+  // answers sent back as parts in the order asked, each under the response id of its own
+  async function batch(req) {
+    const parts = partsOf(req);
+    if (!parts) return json(400, { error: { code: 400, message: "Invalid batch request" } });
+    const out = [];
+    for (const { id, req: part } of parts) {
+      const got = (await respond(part)) || { status: 503, body: "" };
       const text = got.body == null ? "" : String(got.body);
       out.push(`--batch_fake\r\nContent-Type: application/http\r\n${id ? `Content-ID: <response-${id}>\r\n` : ""}\r\n`
         + `HTTP/1.1 ${got.status} ${STATUS[got.status] || ""}\r\n${got.contentType ? `Content-Type: ${got.contentType}; charset=UTF-8\r\n` : ""}Content-Length: ${Buffer.byteLength(text)}\r\n\r\n${text}\r\n`);
@@ -363,9 +378,9 @@ export function driveAnswers(drive, google) {
     return { status: 200, headers: CORS, contentType: "multipart/mixed; boundary=batch_fake", body: out.join("") + "--batch_fake--\r\n" };
   }
 
-  const respond = async function (req) {
+  /** What a request asks, as the tests read it */
+  function described(req) {
     const u = new URL(req.url);
-    if (req.method === "OPTIONS") return { status: 204, headers: CORS };
     const id = decodeURIComponent(u.pathname.match(/\/files\/([^/]+)/)?.[1] || "");
     const call = {
       method: req.method, url: req.url, id: id || null, fields: u.searchParams.get("fields") || "", range: req.headers.range || null,
@@ -380,6 +395,18 @@ export function driveAnswers(drive, google) {
     };
     call.kind = u.pathname === BATCH ? "batch" : req.method !== "GET" ? "write" : !id ? "list" : u.searchParams.get("alt") === "media" ? (call.range ? "piece" : "download") : "details";
     if (call.kind === "piece") call.kind = "download", call.piece = true;
+    if (call.kind === "batch") call.carries = (partsOf(req) ?? []).map((p) => described(p.req));
+    return call;
+  }
+
+  // signed in, the page gathers what it asks about one item, or for a file by its name, into a batch request. A writer's own two
+  // questions of a file it is about to write go alone, and so does a listing's next page
+  const GATHERED = (call) => !!call.token && !call.batched && call.method === "GET" && !new URL(call.url).searchParams.has("pageToken")
+    && (call.kind === "details" ? !/^(id,capabilities\(canAddChildren\)|appProperties)$/.test(call.fields) : call.kind === "list" && !!call.names);
+  const respond = async function (req) {
+    if (req.method === "OPTIONS") return { status: 204, headers: CORS };
+    const call = described(req);
+    if (GATHERED(call)) drive.alone(call);
     drive.calls.push(call); drive.inflight++;
     call.began = tick();
     await drive.hold(call);
