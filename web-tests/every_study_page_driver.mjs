@@ -36,7 +36,9 @@ const { standIn: own } = JSON.parse(fs.readFileSync(path.join(dir, "states.json"
 const manifest = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
 const stood = own ? await import(path.join(dir, own)) : {};
 // a window tall enough for a study's whole task, so that no control of it is scrolled out of reach
-const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor / 2, seed: { ...stood.seed }, prepare: stood.prepare, study: { stage: "Develop", groundTruth: { areas: 2 } } });
+// every file the page loads stays on the browser's list, which is read below and keeps the first 250 unless told more
+const listed = async (ctx) => { await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000)); await stood.prepare?.(ctx); };
+const page = await open(true, { id: study, viewport: { width: 1400, height: 1500 }, scale: SOFTWARE_3D.deviceScaleFactor / 2, seed: { ...stood.seed }, prepare: listed, study: { stage: "Develop", groundTruth: { areas: 2 } } });
 
 const opened = async () => {
   await page.setInputFiles("#file", file);
