@@ -14,6 +14,7 @@
 // which reaches the logic as any selection does, and the logic writes what came of it in its own view state.
 import { check, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, standIn, testStudyFile, timePasses, unsettled, until, untilModeled, panel } from "./world.mjs";
 import { seedDrafts, storedDrafts } from "./device_storage.mjs";
+import { MODEL_FORMAT } from "../web/models/model_file.js";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
 const { w, ROOT, root, studyFile, open, deviceOf, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -212,6 +213,20 @@ const told = async (line, warned, body = adds(line)) => {
 {
   const said = await told('  w.watch("breaks", () => 1, () => { throw new TypeError("secret.tif is broken"); });\n', /secret/);
   check(said.filter((l) => l.includes("The study's code failed: TypeError")).length === 1 && !said.some((l) => l.includes("secret") || /page warned/.test(l)), "an error in the logic is told once in the log by its kind alone", said);
+}
+{
+  // a study whose code does not start: what needs its answer goes without it, the study's fault alone told
+  await expecting(/no way/, async () => {
+    const page = await open(true, { arranging: (d) => d.servesTestStudyFile("web/logic.js", 'throw new Error("no way");\n') });
+    await opened(page);
+    await page.setInputFiles("#annotate-file-input", { name: "marks.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: MODEL_FORMAT, image: {}, model: { marks: [] } })) });
+    await idle(page);
+    const stopped = () => look(page, () => document.querySelector("#status").textContent);
+    check(await stopped() === "This study stopped answering.", "an analysis file opened on a study that did not start is not shown", await stopped());
+    await page.click("#annotate-scratch"); await idle(page);
+    check(await stopped() === "This study stopped answering.", "and annotating starts with no model of the study's", await stopped());
+    await deviceOf(page).close();
+  });
 }
 {
   const said = await told("  w.set({ zoom: 4 });\n", /not the study's to change/);

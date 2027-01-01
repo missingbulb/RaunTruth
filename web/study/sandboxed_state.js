@@ -197,8 +197,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
   const asks = (/** @type {string} */ kind, /** @type {object} */ p) => ask("runtime", kind, p);
   /** @template T @param {string} kind @param {object} p @returns {Promise<T | null>} */
   const asked = async (kind, p) => {
-    await there.promise;
-    try { return /** @type {T} */ (await asks(kind, p)); } catch (e) { failed(/** @type {Error} */ (e), kind); return null; }
+    try { await there.promise; return /** @type {T} */ (await asks(kind, p)); } catch (e) { failed(/** @type {Error} */ (e), kind); return null; }
   };
   return {
     takes,

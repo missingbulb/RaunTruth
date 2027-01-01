@@ -148,7 +148,7 @@ export function analysisBox(shell) {
     try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return shell.failed("Common model not read", e); } finally { holdView(false); }
     const held = doc;
     doc = await shell.gtSession.withWork(doc);
-    if (mine !== shell.listing || shell.annotating || !st.img) return;
+    if (!doc || mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored", held);
     if (shell.manifest && st.sha) keepModel(signIn, shell.manifest.id, st.sha, /** @type {string} */ (c.id));
   }
@@ -185,7 +185,7 @@ export function analysisBox(shell) {
     if (of && of !== st.sha) return status(ofFile(file.name, "not loaded: it is for another image"), true, { full: `${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.` });
     const held = doc;
     doc = await shell.gtSession.withWork(doc);
-    if (!st.img || shell.annotating) return;
+    if (!doc || !st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file", held);
   });
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
