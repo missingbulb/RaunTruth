@@ -255,7 +255,7 @@ const verdicts = async (page, study, where) => {
     await tasks.click(sel);
     await idle(page);
   }
-  for (let k = 0; v.back && k < 2; k++) { await tasks.click(v.back); await idle(page); }
+  for (let k = 0; v.back && k < 2; k++) { await page.click(v.back); await idle(page); }
   // on the image, or on the card in the tasks' panel
   const missingIn = (at) => at.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
   const missing = async () => { const [here, there] = [await missingIn(page), await missingIn(tasks)]; return here.filter((s) => there.includes(s)); };

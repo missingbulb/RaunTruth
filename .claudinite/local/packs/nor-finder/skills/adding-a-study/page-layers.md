@@ -119,6 +119,20 @@ draws it (`req/shell/study/sandbox/drawings`). In its `mount(shell)`:
 | an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
 | data, no script | any other folder | - |
 
+A walk's Back, Skip and options' cogwheel are the page's, on the open task's row: the tasks' panel says what the step at
+hand offers and hears the presses, and draws only the options themselves.
+
+```js
+shell.tasks.tools({ back: false, skip: true, options: { open: false, title: "Card options" } },
+  { back() {}, skip() {}, options(open) {} });
+```
+
+`true` can be pressed, `false` cannot, one left out is not there, `null` takes them all away. `options(open)` asks: the
+panel shows or hides its options, then says the tools again with `open` as it is. Options that are a few
+choices are said as `options: { title, menu: [{ key, label }] }`: the page opens the menu and `option(key)` hears the
+choice. Back's and Skip's keys are actions in `study.json`
+whose `control` is `#task-back` or `#task-skip`.
+
 The `study-layers-apart` check refuses a file or an import outside this table. Its list of allowed crossings,
 `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, is empty and only ever shrinks.
 

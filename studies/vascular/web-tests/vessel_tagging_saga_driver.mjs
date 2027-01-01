@@ -719,7 +719,7 @@ try {
     // the junctions: tagging one, its verdicts, the views and Panning
     t = await tasks();
     check(t.step === "junctions" && t.junctions.length === 3, `the walk goes back to the junctions, the first task not done: ${JSON.stringify(t)}`);
-    check(!(await page.isVisible("#tasks-tool-options")), "a junction not yet judged offers no options menu: no look from the side in the task");
+    check(!(await page.isVisible("#task-options")), "a junction not yet judged offers no options menu: no look from the side in the task");
     // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
     const keys = await legendKeys(page);
     check(/^(\d )+Q W E R T shift$/.test(keys), `tagging a junction, the keys legend lists only the channels, the views with the area's, and Panning, F, J, S and W on their buttons or none: ${keys}`);

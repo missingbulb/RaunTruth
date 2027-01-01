@@ -244,7 +244,8 @@ export const KINDS = Object.freeze({
   "tasks.count": { from: "study", p: holding({ key: ID, did: HOW_MANY, of: HOW_MANY, done: flag, shown: WORDS }, ["done", "shown"]) },
   "tasks.open": { from: "study", p: holding({ key: MAYBE(ID) }) },
   "tasks.steps": { from: "study", p: holding({ key: MAYBE(ID), steps: listOf(holding({ key: ID, name: WORDS, said: WORDS, done: flag }, ["said", "done"]), 100), now: MAYBE(ID) }) },
-  "tasks.tools": { from: "study", p: holding({ key: MAYBE(ID), tools: listOf(holding({ key: ID, label: WORDS, help: WORDS, off: flag, icon: oneOf(["options"]), menu: listOf(holding({ key: ID, label: WORDS }), 20) }, ["help", "off", "icon", "menu"]), 20) }) },
+  // what the open task's row offers for the step at hand, true where it can be pressed; its options open or shut, or a menu of them
+  "tasks.tools": { from: "study", p: holding({ tools: MAYBE(holding({ back: flag, skip: flag, options: holding({ open: flag, title: WORDS, menu: listOf(holding({ key: ID, label: WORDS }), 20) }, ["open", "menu"]) }, ["back", "skip", "options"])) }) },
   "tasks.ready": { from: "study", p: holding({ on: flag, state: oneOf(["done", "part", "todo"]), title: text(5000) }, ["state", "title"]) },
   "tasks.now": { from: "study", p: holding({ now: MAYBE(holding({ task: ID, step: MAYBE(ID), item: MAYBE(either([ID, finite])) }, ["step"])) }) },
   "tasks.did": { from: "shell", p: any, answer: holding({}), within: "long" },

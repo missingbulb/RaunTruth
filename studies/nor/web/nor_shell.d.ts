@@ -7,7 +7,7 @@ import type { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from
 import type { svgEl } from "../../../web/base/svg.js";
 import type { Counted, isCounted } from "../../../web/models/masked.js";
 import type { said, svg } from "../../../web/sandbox/inside/drawings.js";
-import type { Box, GtWhy, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
+import type { Box, GtWhy, StudySummary, TaskDef, TaskItem, TaskNow, TaskStep, TaskToolHooks, TaskTools, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
 import type { Looks, Toggles } from "./model/drawn.js";
 import type { NorAction, NorModel } from "./model/gt_actions.js";
 import type { Answer } from "./model/nodes.js";
@@ -107,6 +107,7 @@ export interface NorPanel extends NorState {
     count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
     open(now: TaskNow | null): void;
     steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
+    tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
     ready(on: boolean, state?: "done" | "part" | "todo", title?: string): void;
     readonly areas: Areas & {
       map(map: { n: number; now: number | null; state(a: number): { mark: "done" | "part" | ""; title: string }; pick(a: number): void } | null): void;

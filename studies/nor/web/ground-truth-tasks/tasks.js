@@ -35,7 +35,7 @@ export function mount(shell) {
   w.watch("arrived", (s) => ({ went: s.study.went, image: s.page.image }), () => arrived(), { same: w.shallow });
 
   // a verdict on the card's node, by its thumb, a second press undoing it; one made or changed moves the walk on
-  nodeCard(shell, { runOf, decide: (_id, way) => inTurn(async () => {
+  const card = nodeCard(shell, { runOf, opened: (is) => { open = is; tools(); }, decide: (_id, way) => inTurn(async () => {
     const { s, run } = walkOf(w.get()), c = s.ui.tagging ? C.nodeOf(s.model, run, s.ui.selected) : null;
     if (!c || (way === "remove" && !c.added)) return undefined;
     const v = C.verdictOf(s.model, c);
@@ -43,9 +43,14 @@ export function mount(shell) {
     const now = w.get(), cc = C.nodeOf(now.model, runOf(now), c.id);
     return cc && C.verdictOf(now.model, cc) ? put(W.moveOn) : undefined;
   }) });
-  button("#task-skip").onclick = () => go((steps, p, s) => { const x = W.nextOpen(steps, p.cur); return x ? W.goTo(steps, x.key, {}, p, s) : null; });
+  const skip = () => go((steps, p, s) => { const x = W.nextOpen(steps, p.cur); return x ? W.goTo(steps, x.key, {}, p, s) : null; });
   // Back skips a step that is gone (an added NoR removed)
-  button("#task-back").onclick = () => go(W.goBack);
+  const back = () => go(W.goBack);
+  // the page draws them on the tile's row (req/shell/ground-truth/task-tools): what the step at hand offers, null outside a
+  // tile, and whether its card's options are open
+  let offers = /** @type {{ back: boolean, skip: boolean, card: boolean } | null} */ (null), open = false;
+  const tools = () => shell.tasks.tools(offers && { back: offers.back, skip: offers.skip, ...(offers.card ? { options: { open, title: "Card options" } } : {}) },
+    { back, skip, options: (is) => card.options(is) });
   button("#area-ok").onclick = () => inTurn(async () => {
     const { grid, p } = walkOf(w.get());
     if (p.area == null || !grid) return undefined;
@@ -83,7 +88,7 @@ export function mount(shell) {
     // the walk's next or last step; while viewing, the next node by number of those on show
     swipe(/** @type {number} */ dir) {
       const s = w.get(), { model: m, page: { toggles } } = s, run = runOf(s);
-      if (s.ui.tagging) return button(dir > 0 ? "#task-skip" : "#task-back").click();
+      if (s.ui.tagging) return dir > 0 ? skip() : back();
       const list = [...C.addedNodes(m), ...(run?.order ?? [])].filter((c) => toggles[C.result(m, c.i) === null ? "show-pass" : "show-fails"]);
       if (!list.length) return;
       const k = list.findIndex((c) => c.id === s.ui.selected), c = list[k < 0 ? (dir > 0 ? 0 : list.length - 1) : (k + dir + list.length) % list.length];
@@ -109,7 +114,7 @@ export function mount(shell) {
     const { run, grid, w: steps, p } = walkOf(s), ready = s.ui.tagging && !!run, inArea = ready && p.t !== "submit" && p.area != null;
     const finals = inArea ? steps.filter((x) => x.a === p.area && x.t === "pass") : [], waiting = inArea && !!W.waitingIn(s.model, /** @type {Readonly<Grid>} */ (grid), /** @type {number} */ (p.area));
     return { n: s.ui.areas, ready, inArea, area: p.area, t: p.t, cur: p.cur, did: finals.filter((x) => x.done).length, of: finals.length,
-      checked: inArea && W.areasChecked(s.model, grid).has(/** @type {number} */ (p.area)) && !waiting, waiting, skip: ready && !!W.nextOpen(steps, p.cur), back: s.study.back?.length > 0 };
+      checked: inArea && W.areasChecked(s.model, grid).has(/** @type {number} */ (p.area)) && !waiting, waiting, card: inArea && !!C.nodeOf(s.model, run, s.ui.selected), skip: ready && !!W.nextOpen(steps, p.cur), back: s.study.back?.length > 0 };
   }, (o) => {
     const key = o.inArea ? W.areaKey(/** @type {number} */ (o.area)) : null;
     shell.tasks.open(key ? { task: key, step: o.t, item: o.cur } : o.ready ? { task: "submit", item: null } : null);
@@ -118,11 +123,10 @@ export function mount(shell) {
       { key: "missed", name: "Missed", said: o.checked ? "done" : "to do", done: o.checked },
     ], o.t, (t) => go((steps, p, s) => W.goAreaStep(steps, /** @type {StepType} */ (t), p, s)));
     else shell.tasks.steps(null);
-    $("#task-tools").hidden = !o.inArea;
+    offers = o.inArea ? { back: o.back, skip: o.skip, card: o.card } : null;
+    tools();
     // the tile's check: its words and button only on the tile's own step
     $("#area-check").hidden = !(o.inArea && o.cur?.startsWith("a:"));
-    button("#task-skip").disabled = !o.skip;
-    button("#task-back").disabled = !o.back;
     button("#area-ok").disabled = o.waiting;
   }, { same: w.shallow });
 

@@ -9,13 +9,13 @@ import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
 import { redraw } from "../../base/redrawn.js";
 import { html, setHTML } from "../../base/dom.js";
-/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
+/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep, TaskTools, TaskToolHooks } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
 /** @typedef {{tagging?: boolean, areas?: number | null}} Held */
 /** @typedef {TaskStep & {on: boolean}} StepShown */
-/** @typedef {{ key: string, label: string, help?: string, off?: boolean, icon?: "options", menu?: readonly { key: string, label: string }[] }} Tool a button at the open task's row, with an icon in place of its label, and a menu it opens */
+/** @typedef {TaskToolHooks & { menu?(items: NonNullable<NonNullable<TaskTools["options"]>["menu"]>, at: DOMRect): void }} RowHooks menu: its options asked for where they are a menu, at their cogwheel */
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
@@ -43,28 +43,6 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   // the open task's steps, kept by key from one redraw to the next so the keyboard stays on a step (req/shell/kept-lists):
   // their group, its buttons and the pick their clicks go to
   let stepBox = /** @type {HTMLDivElement | null} */ (null), stepKids = /** @type {ReturnType<typeof keptChildren<StepShown, HTMLButtonElement>> | null} */ (null), stepPick = /** @type {((key: string) => void) | null | undefined} */ (null);
-  // the open task's tools, at its row, kept as its steps are; a button's id is its action's control
-  let toolBox = /** @type {HTMLSpanElement | null} */ (null), toolKids = /** @type {ReturnType<typeof keptChildren<Tool, HTMLButtonElement>> | null} */ (null), toolPress = /** @type {((t: Tool, b: HTMLButtonElement) => void) | null} */ (null);
-  /** @type {WeakMap<HTMLButtonElement, Tool>} */
-  const toolOf = new WeakMap();
-  /** @type {(b: HTMLButtonElement, t: Tool) => void} */
-  const drawTool = (b, t) => {
-    // its words stand before what its action puts on it
-    const words = b.firstChild;
-    toolOf.set(b, t);
-    if (t.icon) { if (b.getAttribute("aria-label") !== t.label) b.setAttribute("aria-label", t.label); } else if (words?.nodeType !== Node.TEXT_NODE) b.prepend(t.label); else if (words.textContent !== t.label) words.textContent = t.label;
-    if (b.disabled !== !!t.off) b.disabled = !!t.off;
-    if (b.dataset.help !== t.help) { if (t.help) b.dataset.help = t.help; else delete b.dataset.help; }
-  };
-  /** @param {Tool} t */
-  const makeTool = (t) => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: t.icon ? "icon" : "link", id: `tasks-tool-${t.key}` });
-    if (t.icon) b.append(icon(t.icon));
-    if (t.menu) b.setAttribute("aria-haspopup", "menu");
-    b.dataset.log = `tool.${t.key}`; b.onclick = () => toolPress?.(/** @type {Tool} */ (toolOf.get(b)), b);
-    drawTool(b, t);
-    return b;
-  };
   /** @type {(b: HTMLButtonElement, t: StepShown) => void} */
   const drawStep = (b, t) => {
     const text = t.said ? `${t.name} ${t.said}` : t.name;
@@ -79,6 +57,40 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     drawStep(b, t);
     return b;
   };
+  // the open task's tools: what the study says its step offers, who hears them pressed, and their place on its row
+  let offered = /** @type {TaskTools | null} */ (null), toolHooks = /** @type {RowHooks} */ ({}), toolBox = /** @type {HTMLSpanElement | null} */ (null);
+  const optionsOpen = () => !!toolBox?.isConnected && !!offered?.options?.open;
+  function makeTools() {
+    const box = /** @type {HTMLSpanElement} */ (/** @type {HTMLTemplateElement} */ ($('template[data-template="task-tools"]')).content.cloneNode(true).firstChild);
+    const on = (/** @type {string} */ id, /** @type {() => void} */ press) => { /** @type {HTMLButtonElement} */ (box.querySelector(id)).onclick = press; };
+    on("#task-back", () => toolHooks.back?.());
+    on("#task-skip", () => toolHooks.skip?.());
+    on("#task-options", () => {
+      const menu = offered?.options?.menu;
+      if (menu) toolHooks.menu?.(menu, /** @type {Element} */ (box.querySelector("#task-options")).getBoundingClientRect()); else toolHooks.options?.(!optionsOpen());
+    });
+    return box;
+  }
+  function drawTools() {
+    const li = rows().find((x) => x.classList.contains("now"));
+    if (!li || !offered || !(offered.options || offered.back !== undefined || offered.skip !== undefined)) return void toolBox?.remove();
+    const box = toolBox ??= makeTools(), { options } = offered;
+    for (const [id, can] of /** @type {const} */ ([["#task-back", offered.back], ["#task-skip", offered.skip]])) {
+      const b = /** @type {HTMLButtonElement} */ (box.querySelector(id));
+      if (b.hidden !== (can === undefined)) b.hidden = can === undefined;
+      if (b.disabled !== !can) b.disabled = !can;
+    }
+    const cog = /** @type {HTMLButtonElement} */ (box.querySelector("#task-options"));
+    if (cog.hidden !== !options) cog.hidden = !options;
+    if (options && cog.dataset.help !== options.title) { cog.dataset.help = options.title; cog.setAttribute("aria-label", options.title); }
+    if (cog.getAttribute("aria-expanded") !== String(!!options?.open)) cog.setAttribute("aria-expanded", String(!!options?.open));
+    if (cog.ariaHasPopup !== (options?.menu ? "menu" : null)) cog.ariaHasPopup = options?.menu ? "menu" : null;
+    const head = /** @type {HTMLElement} */ (li.querySelector(".task-head"));
+    if (box.parentElement !== head) head.append(box);
+  }
+  // options open are shut by Escape and by a press anywhere but on their button or in the study's panel, which shuts its own
+  document.addEventListener("pointerdown", (e) => { if (optionsOpen() && !/** @type {Element} */ (e.target).closest("#task-options, #tasks-panel")) toolHooks.options?.(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && optionsOpen()) toolHooks.options?.(false); });
   redraw($("#gt-areas"), ...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +/** @type {HTMLSelectElement} */ (e.target).value; held({ areas: n }); for (const fn of moved) fn(n); };
   const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task && li.dataset.task !== "submit");
@@ -193,6 +205,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const el of [...rows(), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-counters").children), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)]) el.classList.toggle("now", el.dataset.task === key);
       // walked by areas, the open area's row alone is listed (req/shell/ground-truth/tasks); its part of the bar stands for each
       for (const li of rows()) li.hidden = n != null && li.dataset.task !== key;
+      drawTools();
       return key == null ? null : row(key);
     },
     // the steps of the open task, at the head of its work: steps [{key, name, said, done}], now the one on, pick(key) heard
@@ -217,25 +230,14 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
       if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
-    // the buttons at the open task's row: tools, press(tool, button) heard on a click; none, or no open
-    // task, clears them
+    // the tools on the open task's row, for the step at hand: back and skip, each true where it can be pressed and false
+    // where not, options its cogwheel, {open, title}, title its help; one not named is not there, and null for none.
+    // hooks: {back(), skip(), options(open)}, options asked to open or shut, which the study answers by saying them again
     /**
-     * @param {string | null} key
-     * @param {readonly Tool[] | null} [tools]
-     * @param {(tool: Tool, button: HTMLButtonElement) => void} [press]
+     * @param {TaskTools | null} tools
+     * @param {RowHooks} [hooks]
      */
-    tools(key, tools, press) {
-      const li = key == null ? null : row(key);
-      if (!li || !tools?.length) { toolBox?.remove(); toolBox = toolKids = null; return; }
-      if (!toolBox) {
-        toolBox = Object.assign(document.createElement("span"), { className: "gt-tools" });
-        toolKids = keptChildren(toolBox, makeTool, { refresh: drawTool });
-      }
-      toolPress = press ?? null;
-      /** @type {NonNullable<typeof toolKids>} */ (toolKids).set(tools);
-      const head = /** @type {HTMLElement} */ (li.querySelector(".task-head"));
-      if (toolBox.parentElement !== head) head.append(toolBox);
-    },
+    tools(tools, hooks) { offered = tools; if (hooks) toolHooks = hooks; drawTools(); },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
     /**
      * @param {boolean} [now]
@@ -305,7 +307,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; api.tools(null); listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = offered = null; toolHooks = {}; drawTools(); listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

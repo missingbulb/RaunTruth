@@ -2487,6 +2487,20 @@ nobody has decided: what the page does there is not a requirement yet.
   the shell's Save. Test: `web-tests/test_study_contract.py`, `web-tests/test_status_bar_page.py`.
   </details>
 
+- `req/shell/ground-truth/task-tools` The open task's row carries its walk's tools, drawn by the page as the study says: the options' cogwheel, Back and Skip.
+  <details>
+
+  Set by the owner on 2026-12-31 (missingbulb/RaunTruth#1879): the row is the page's, so the page draws what stands on
+  it, in every study with a walk alike. For the step at hand the study says whether Back and Skip are there and can be
+  pressed, and whether the item has options, open or shut, with the cogwheel's hover help in its own words; a press is
+  told to the study, which moves the walk or shows its options in its own panel. Nothing it does not name is there, and
+  the tools go with the row. The options shut on a second press, on Escape and on a press elsewhere on the page, and take
+  the page's keys while open, as a menu does. Tentative: options that are words to choose from may be said as a menu
+  instead, which the page opens under the cogwheel, the one chosen told to the study. A study's keys for Back and Skip are its declared actions on
+  `#task-back` and `#task-skip` (`req/shell/image/keys`). Test: `web-tests/test_panel_frames_page.py`,
+  `web-tests/test_protocol_js.py`.
+  </details>
+
 - `req/shell/ground-truth/view` Anyone can load an image's marked extraction and see only its final results.
   <details>
 
@@ -5094,9 +5108,6 @@ nobody has decided: what the page does there is not a requirement yet.
   keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
   is on show, the tasks' standing under whichever task is open; it is handed a picture of a part of the image when it
   asks for one; and it sends an upload only after the user pressed Update Common Model.
-  Tentative: the tasks' panel may say buttons for the open task's row, which the shell draws there; a button's id is
-  `tasks-tool-` and its key, which an action of the study may name as its control. One may be drawn as an icon of the
-  page's own, and may open a menu, which the page draws.
   Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
   asked for as one is saved, there or by a link in the panel (or by that alone, as it says), on the user's press alone; and is told the mask
   (`req/shell/summary/mask`); a panel that brings a point of the image

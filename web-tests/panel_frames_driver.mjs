@@ -23,7 +23,6 @@ const MORE = `
 export function mount(shell) {
   mounted(shell);
   globalThis.counted = shell.tasks.count;
-  globalThis.tooled = (key, off) => shell.tasks.tools(key, key && [{ key: "again", label: "Again ›", help: "Once more", off }, { key: "cog", label: "More of it", help: "What else", icon: "options", menu: [{ key: "back", label: "Take it <i>back</i>" }] }], (pressed) => { shell.$("#more").dataset.tool = (shell.$("#more").dataset.tool ?? "") + pressed + ";"; });
   document.body.append(shell.nodeOf(shell.html\`<p id="more" data-help="\${${JSON.stringify(SAID)}}">more <canvas width="8" height="8"></canvas></p>\`), shell.nodeOf(shell.html\`<p id="held">held</p>\`));
   const held = shell.$("#held");
   // as a press that would select text is stopped, which keeps the press from moving the focus into the frame too
@@ -45,6 +44,10 @@ export function mount(shell) {
   shell.$("#then").onclick = () => { says.then = String(+(says.then ?? 0) + 1); shell.$("#then").hidden = true; };
   shell.$("#still").onclick = () => shell.tasks.areas.current([0, 0, 8, 8], 0.6, { still: true });
   shell.$("#set").onclick = () => shell.settings?.set({ wide: true });
+  // the walk's tools, on the open task's row: what was pressed is kept, and the options are open or shut as the page asks
+  const did = (what) => { says.did = [says.did, what].filter(Boolean).join(); };
+  globalThis.tooled = (tools) => shell.tasks.tools(tools, { back: () => did("back"), skip: () => did("skip"), option: did,
+    options: (open) => { did(open ? "open" : "shut"); globalThis.tooled({ ...tools, options: { ...tools.options, open } }); } });
 }`;
 const tasksModule = testStudyFile("web/ground-truth-tasks/tasks.js").replace("    go,\n  });", "    go, swipe: (dir) => { document.body.dataset.swiped = (document.body.dataset.swiped ?? '') + dir; },\n  });")
   .replace('empty: "Count first." }', 'empty: "Count first.", fromStore: true }').replace("export function mount(shell)", "function mounted(shell)") + MORE;
@@ -64,7 +67,7 @@ export function mount(shell) {
 }`;
 const summaryModule = testStudyFile("web/summary-box/summary.js").replace("export function mount(shell)", "function mounted(shell)").replace('"page.image"]', '"page.image", "edits", "page.toggles", "page.choices", "page.mask", "page.algorithm"]') + COUNTS;
 const actions = [{ id: "add", label: "Add", keys: ["KeyA"], control: "#fx-add", legend: true },
-  { id: "slow", keys: ["KeyG"], control: "#slow" }, { id: "then", keys: ["Space"], control: "#then" }, { id: "again", label: "Again", keys: ["KeyH"], control: "#tasks-tool-again", legend: true }];
+  { id: "slow", keys: ["KeyG"], control: "#slow" }, { id: "then", keys: ["Space"], control: "#then" }, { id: "back", keys: ["Backspace"], control: "#task-back" }];
 const modelMenu = [{ kind: "toggle", key: "fx-show-marks", label: "Marks" },
   { kind: "choice", key: "fx-side", value: "all", options: [{ value: "all", label: "All" }, { value: "near", label: "Near" }] },
   { kind: "group", when: { "fx-side": ["near"] }, items: [{ kind: "range", key: "fx-reach", label: "Reach", min: 0, max: 20, value: 5, readout: true, unit: "% wide" }] }];
@@ -230,13 +233,13 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await tasks.evaluate(() => { window.here = true; });
   const place = () => look(page, () => {
     const r = (e) => e.getBoundingClientRect(), row = document.querySelector("#gt-tasks > li.now");
-    return { open: row?.dataset.task, under: r(document.querySelector("#tasks-panel")).top - r(row).bottom, above: r(document.querySelector('#gt-tasks > li[data-task="submit"]')).top - r(document.querySelector("#tasks-panel")).bottom };
+    return { open: row?.dataset.task, under: r(document.querySelector("#tasks-panel")).top - r(row).bottom, head: r(document.querySelector("#tasks-panel")).top - r(row?.querySelector(".task-head")).bottom, above: r(document.querySelector('#gt-tasks > li[data-task="submit"]')).top - r(document.querySelector("#tasks-panel")).bottom };
   });
   for (const key of ["marks", "check"]) {
     await page.click(`#gt-bar > [data-task="${key}"]`);
     await until(page, (key) => document.querySelector("#gt-tasks > li.now")?.dataset.task === key, key);
     const at = await place();
-    check(Math.abs(at.under) <= 1 && at.above >= -1, `with ${key} open the panel is under its row, over Update Common Model`, at);
+    check(Math.abs(at.under) <= 1 && Math.abs(at.head) <= 1 && at.above >= -1, `with ${key} open the panel is right under its row, over Update Common Model`, at);
   }
   // a later task done keeps its row, which the open one's panel stands over
   await tasks.evaluate(() => globalThis.counted("marks", 1, 1, true));
@@ -246,31 +249,62 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   check(at.open === "check" && Math.abs(at.under) <= 1 && marksTop >= -1, "a later task that is done stands under the open one's panel", { at, marksTop });
   check(await tasks.evaluate(() => window.here === true), "and it was not loaded again");
 }
-// ---- the open task's tools, drawn by the page at its row
+// ---- Back, Skip and the options' cogwheel, drawn by the page in the open task's row as the study says
 {
-  const tool = () => look(page, () => { const b = document.querySelector("#tasks-tool-again"); return b && { where: b.closest("li")?.dataset.task, head: !!b.closest(".task-head"), shown: b.checkVisibility(), off: b.disabled, help: b.dataset.help, text: b.firstChild.textContent }; });
-  await tasks.evaluate(() => globalThis.tooled("check", false));
-  await idle(page);
-  check(JSON.stringify(await tool()) === JSON.stringify({ where: "check", head: true, shown: true, off: false, help: "Once more", text: "Again ›" }), "a tool stands at the open task's row, as the panel said it", await tool());
-  await page.click("#tasks-tool-again");
-  await page.keyboard.press("h");
+  const tools = () => look(page, () => {
+    const at = document.querySelector("#gt-tasks > li.now .task-head"), seen = (id) => { const b = at?.querySelector(id); return b?.checkVisibility() ? { on: !b.disabled, help: b.dataset.help, words: b.firstChild?.data?.trim() ?? "", open: b.getAttribute("aria-expanded") } : null; };
+    return { back: seen("#task-back"), skip: seen("#task-skip"), options: seen("#task-options"), of: at?.closest("li").dataset.task, every: document.querySelectorAll("#task-back, #task-skip, #task-options").length };
+  });
+  const tooled = async (t) => { await look(tasks, (t) => globalThis.tooled(t), t); await idle(page); };
+  const did = async () => { await idle(page); return look(tasks, () => { const was = document.body.dataset.did ?? ""; document.body.dataset.did = ""; return was; }); };
+  check(!(await tools()).every, "a study that says none has no tools on its row", await tools());
+  await tooled({ back: false, skip: true, options: { open: false, title: "The mark's options" } });
+  let t = await tools();
+  check(t.back && !t.back.on && t.back.words === "‹ Back" && t.back.help === "The one you were on before, to change your mind"
+    && t.skip?.on && t.skip.words === "Skip ›" && t.skip.help === "The next one, leaving this one for later"
+    && t.options?.on && t.options.help === "The mark's options" && t.options.open === "false", "Back, off with nothing before; Skip; and the cogwheel, its help in the study's words, stand in the open task's row", t);
+  const line = await look(page, () => { const r = (s) => document.querySelector(`#gt-tasks > li.now ${s}`).getBoundingClientRect(), mid = (b) => b.top + b.height / 2; return { left: [".t", "#task-options", "#task-back", "#task-skip"].map((s) => r(s).left), apart: Math.max(...["#task-options", "#task-back", "#task-skip"].map((s) => Math.abs(mid(r(s)) - mid(r(".t"))))) }; });
+  check(line.left.every((x, k) => !k || x > line.left[k - 1]) && line.apart <= 1, "on one line with its name, in that order", line);
+  await page.click("#task-skip");
+  check(await did() === "skip", "a press on Skip is told to the panel");
+  await tooled({ back: true, skip: false, options: { open: false, title: "The mark's options" } });
+  t = await tools();
+  check(t.back.on && !t.skip.on, "each on and off as the study says", t);
+  await page.keyboard.press("Backspace");
+  check(await did() === "back", "its key presses Back, the page's button");
   await tasks.focus("#fx-add");
-  await page.keyboard.press("h");
-  await idle(page);
-  check(await tasks.evaluate(() => document.querySelector("#more").dataset.tool) === "again;again;again;", "pressed, or by its action's key from the page or the panel, the panel hears of it", await tasks.evaluate(() => document.querySelector("#more").dataset.tool));
-  // one with a menu, drawn as an icon
-  const cog = () => look(page, () => { const b = document.querySelector("#tasks-tool-cog"), m = document.querySelector("#panel-menu"), r = b.getBoundingClientRect(), at = m.getBoundingClientRect(); return { drawn: !!b.querySelector("svg path") && !b.textContent.trim(), named: b.getAttribute("aria-label"), open: !m.hidden, says: m.textContent, by: Math.hypot(at.left - r.left, at.top - r.bottom) < 40 }; });
-  await page.click("#tasks-tool-cog");
-  check(JSON.stringify(await cog()) === JSON.stringify({ drawn: true, named: "More of it", open: true, says: "Take it <i>back</i>", by: true }), "a tool said with an icon is drawn as it, and opens its menu under it, as words", await cog());
+  await page.keyboard.press("Backspace");
+  check(await did() === "back", "and with the keyboard in the panel, once");
+  await page.click("#task-options");
+  check(await did() === "open" && (await tools()).options.open === "true", "the cogwheel asks the panel to open its options, and says they are");
+  await page.click("#task-options");
+  check(await did() === "shut" && (await tools()).options.open === "false", "and again to shut them");
+  for (const [how, away] of [["a press elsewhere on the page", () => page.mouse.click(700, 300)], ["Escape", () => page.keyboard.press("Escape")]]) {
+    await page.click("#task-options"); await did();
+    await tasks.click("#held");
+    check(await did() === "", "a press in the panel leaves them for the panel to shut");
+    await away();
+    check(await did() === "shut", `${how} shuts them`);
+  }
+  // options that are a menu, which a frame could not open past its edge, are the page's to show
+  await tooled({ back: true, options: { title: "What else", menu: [{ key: "undo", label: "Take it <i>back</i>" }] } });
+  const menu = () => look(page, () => { const b = document.querySelector("#task-options"), m = document.querySelector("#panel-menu"), r = b.getBoundingClientRect(), at = m.getBoundingClientRect(); return { kind: b.getAttribute("aria-haspopup"), open: !m.hidden, says: m.textContent, by: Math.hypot(at.left - r.left, at.top - r.bottom) < 40 }; });
+  await page.click("#task-options");
+  check(JSON.stringify(await menu()) === JSON.stringify({ kind: "menu", open: true, says: "Take it <i>back</i>", by: true }) && await did() === "", "options said as a menu are opened by the page under the cogwheel, as words", await menu());
   await page.click("#panel-menu .item");
-  await idle(page);
-  check((await tasks.evaluate(() => document.querySelector("#more").dataset.tool)).endsWith(";back;") && !(await cog()).open, "what is chosen there is told the panel", await tasks.evaluate(() => document.querySelector("#more").dataset.tool));
-  await tasks.evaluate(() => globalThis.tooled("check", true));
-  await idle(page);
-  check((await tool()).off && await look(page, () => document.querySelector("#key-again").closest(".key-row").hidden), "one said off can't be pressed, its action with it", await tool());
-  await tasks.evaluate(() => globalThis.tooled(null));
-  await idle(page);
-  check(await tool() === null, "none said, none stands", await tool());
+  check(await did() === "undo" && !(await menu()).open, "and the one chosen is told to the panel");
+  await tooled({ back: true, skip: false, options: { open: false, title: "The mark's options" } });
+  check((await menu()).kind === null, "options of the panel's own are no menu", await menu());
+  await page.click('#gt-bar > [data-task="marks"]');
+  await until(page, () => document.querySelector("#gt-tasks > li.now")?.dataset.task === "marks");
+  t = await tools();
+  check(t.of === "marks" && t.back && t.skip && t.every === 3, "another task open, they stand in its row", t);
+  await tooled({ skip: true });
+  t = await tools();
+  check(!t.back && t.skip && !t.options, "what the study does not name is not there", t);
+  await tooled(null);
+  t = await tools();
+  check(!t.back && !t.skip && !t.options, "and none of them once it says none", t);
 }
 // ---- help and a menu, drawn by the page as the words they are
 {

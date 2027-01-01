@@ -117,8 +117,8 @@ export function mount(shell) {
     const log = /** @type {Element} */ (e.target).closest('button')?.dataset.log;
     if (log) inTurn(() => { const x = openIn(w.get(), io.walk()); return x?.item ? ANSWERS[log]({ m: x.m, item: x.item, io, on: x.on }) : undefined; });
   });
-  const OPTIONS = Object.freeze([{ key: 'options', label: "This junction's options", help: "This junction's options", icon: /** @type {const} */ ('options'), menu: [{ key: 'take-back-verdict', label: 'Take back the verdict' }] }]);
-  const tooled = () => inTurn(() => {
+  const OPTIONS = Object.freeze({ options: { title: "This junction's options", menu: [{ key: 'take-back-verdict', label: 'Take back the verdict' }] } });
+  const takenBack = () => inTurn(() => {
     const x = openIn(w.get()), j = x?.step === 'junctions' ? /** @type {JunctionItem | null} */ (x.item) : null;
     return x && j?.done ? shell.gt.act({ type: Mo.checkedJunction(x.m, j.id) ? 'check-junction' : 'unclear-junction', node: j.id, on: false }) : undefined;
   });
@@ -140,7 +140,7 @@ export function mount(shell) {
   /** @param {VascularSnapshot} s */
   function show(s) {
     const walk = walkOf(s), x = openIn(s);
-    T.tools(x && keyOf(x.area), x?.step === 'junctions' && /** @type {JunctionItem | null} */ (x.item)?.done ? OPTIONS : null, tooled);
+    T.tools(x?.step === 'junctions' && /** @type {JunctionItem | null} */ (x.item)?.done ? OPTIONS : null, { option: takenBack });
     $('#task-now').hidden = !x;
     T.open(x ? { task: keyOf(x.area), step: x.step, item: x.item?.key ?? null } : s.ui.tagging && modelIn(s) ? { task: 'submit', item: null } : null);
     if (!x) { T.steps(null); wrote = ''; drawnFor = walk.moves; $('#task-card').replaceChildren(); return; }

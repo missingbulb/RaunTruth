@@ -17,8 +17,8 @@ const DEFAULTS = Object.freeze({ pad: 4, align: true, borders: true, bars: true,
 /** @type {LineKey[]} */
 const LINES = ["length", "red", "width"];
 
-/** @param {NorPanel} shell @param {{ runOf(s: NorSnapshot): Run | null, decide(id: string, way: "up" | "down" | "remove"): void }} deps */
-export function nodeCard(shell, { runOf, decide }) {
+/** @param {NorPanel} shell @param {{ runOf(s: NorSnapshot): Run | null, decide(id: string, way: "up" | "down" | "remove"): void, opened(is: boolean): void }} deps  opened: told as the options open or shut */
+export function nodeCard(shell, { runOf, decide, opened }) {
   const { $, svg: el } = shell;
   let opt = /** @type {Readonly<CardOptions>} */ (Object.freeze({ ...DEFAULTS, .../** @type {{ pass?: Partial<CardOptions> }} */ (shell.settings.get()).pass }));
 
@@ -152,8 +152,8 @@ export function nodeCard(shell, { runOf, decide }) {
   function draw(c, s) {
     const was = on;
     on = { c, went: s.study.went };
-    $("#card-options").hidden = $("#task-now").hidden = !c;
-    if (!c) opened(false);
+    $("#task-now").hidden = !c;
+    if (!c) options(false);
     const old = $("#task-card .card"), fresh = c ? card(c, s) : null;
     // redrawn whole: only when the node or its looks change, and the card leaving slides out as it was
     $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
@@ -179,12 +179,11 @@ export function nodeCard(shell, { runOf, decide }) {
   };
   shell.watched.watch("card", looks, ({ c }, _was, s) => draw(c, s), { same: shell.watched.shallow });
 
-  // ---------- the options, open under their cogwheel ----------
+  // ---------- the options, over the card, their cogwheel on the page ----------
   /** @param {boolean} is */
-  function opened(is) { $("#card-pop").hidden = !is; /** @type {SetsAnyAttribute} */ ($("#card-options")).setAttribute("aria-expanded", is); }
-  $("#card-options").onclick = () => opened($("#card-pop").hidden);
-  document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest("#card-pop, #card-options")) opened(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") opened(false); });
+  function options(is) { if ($("#card-pop").hidden === !is) return; $("#card-pop").hidden = !is; opened(is); }
+  document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest("#card-pop")) options(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") options(false); });
   /** @param {Partial<CardOptions>} o */
   const changed = (o) => {
     opt = Object.freeze({ ...opt, ...o });
@@ -199,4 +198,5 @@ export function nodeCard(shell, { runOf, decide }) {
   const pad = /** @type {HTMLInputElement} */ ($("#opt-pad"));
   /** @type {Stringifying<"value">} */ (pad).value = opt.pad; /** @type {Stringifying<"placeholder">} */ (pad).placeholder = DEFAULTS.pad;
   pad.oninput = () => { const v = parseInt(pad.value, 10); changed({ pad: isFinite(v) && v >= 0 ? v : DEFAULTS.pad }); };
+  return { options };
 }

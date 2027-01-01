@@ -134,6 +134,8 @@ const SAYS = {
   states: [[{ states: { on: true } }], [{ states: { on: "yes" } }]],
   crop: [[{ box: [0, 0, 4, 4], w: 4, h: 4, smooth: true }], [{ box: [0, 0, 4], w: 4, h: 4, smooth: true }, { box: [0, 0, 4, NaN], w: 4, h: 4, smooth: true }, { box: [0, 0, 4, 4], w: 5000, h: 4, smooth: true }]],
   "tasks.list": [[{ tasks: null, unticks: false, items: false }, { tasks: [{ key: "a", name: "A" }], unticks: true, items: true }], [{ tasks: [{ key: "a" }], unticks: true, items: true }, { tasks: [{ key: "a", name: "A", html: "<b>" }], unticks: true, items: true }]],
+  "tasks.tools": [[{ tools: null }, { tools: {} }, { tools: { back: false, skip: true, options: { open: false, title: "Its options" } } }, { tools: { options: { title: "Its options", menu: [{ key: "undo", label: "Undo" }] } } }],
+    [{ tools: { back: 1 } }, { tools: { options: true } }, { tools: { options: { open: true } } }, { tools: { skip: true, html: "<b>" } }]],
   "tasks.count": [[{ key: "a", did: 1, of: null }], [{ key: "a", did: -1, of: 1 }]],
   "tasks.now": [[{ now: null }, { now: { task: "a", item: 3 } }, { now: { task: "a", item: null } }], [{ now: { task: "a" } }, { now: { task: "a", item: { id: 3 } } }]],
   submit: [[{ count: 1, items: [{ ok: false, text: "one left", level: "warn" }], empty: "" }], [{ count: 1, items: [{ ok: false, text: "one left", level: "fatal" }], empty: "" }]],

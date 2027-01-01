@@ -99,8 +99,8 @@ const nextOpen = async (key) => {
 const now = async () => {
   const { p, w, checked } = await study();
   return { cur: p.cur, task: p.t, sel: p.sel, finalists: w.filter((x) => x.t === "pass" && x.done).length, checked: checked.size,
-    ...await look(tasks, () => ({ card: document.querySelector("#task-now").checkVisibility() ? document.querySelector("#task-card .card").dataset.node : null, back: !document.querySelector("#task-back").disabled })),
-    ...await look(page, () => ({ rows: [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
+    ...await look(tasks, () => ({ card: document.querySelector("#task-now").checkVisibility() ? document.querySelector("#task-card .card").dataset.node : null })),
+    ...await look(page, () => ({ back: document.querySelector("#task-back")?.disabled === false, rows: [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
       open: document.querySelector("#gt-tasks > li.now")?.dataset.task,
       steps: [...document.querySelectorAll("#gt-tasks > li.now .gt-steps button")].map((b) => b.textContent.trim()),
       step: document.querySelector('#gt-tasks > li.now .gt-steps button[aria-pressed="true"]')?.dataset.step ?? null,
@@ -286,18 +286,23 @@ try {
   const card = await look(tasks, () => {
     const r = (e) => e.getBoundingClientRect(), d = document.querySelector("#task-card .card"), crop = r(d.querySelector(".crop canvas")), up = r(d.querySelector(".verdict .up")), down = r(d.querySelector(".verdict .down")), seen = (id) => document.getElementById(id).checkVisibility();
     return { cards: document.querySelectorAll(".card").length, share: crop.width / r(document.body).width, under: up.top >= crop.bottom - 1 && Math.abs(up.top - down.top) < 1 && down.left > up.left, big: up.width >= 60 && up.height >= 36, painted: "drawn" in d.querySelector("canvas").dataset,
-      tools: seen("task-back") && seen("task-skip") && seen("card-options") && !seen("card-pop"), check: seen("area-check"), bars: d.querySelectorAll(".marks .bar").length, borders: d.querySelectorAll(".marks .border").length, handles: d.querySelectorAll(".handle").length };
+      options: seen("card-pop"), check: seen("area-check"), bars: d.querySelectorAll(".marks .bar").length, borders: d.querySelectorAll(".marks .border").length, handles: d.querySelectorAll(".handle").length };
   });
-  check(card.cards === 1 && card.share >= 0.97 && card.under && card.big && card.painted && card.tools && !card.check, "one card at a time under the open row, with Back, Skip and the cogwheel: the image round the node as wide as the panel, big thumbs under it", card);
+  const tools = await look(page, () => {
+    const head = document.querySelector("#gt-tasks > li.now .task-head"), has = (id) => !!head.querySelector(id)?.checkVisibility();
+    return { back: has("#task-back"), skip: has("#task-skip"), cog: has("#task-options svg"), says: head.querySelector("#task-options")?.dataset.help, hints: [...head.querySelectorAll("#task-skip kbd, #task-back kbd")].filter((k) => k.checkVisibility()).length };
+  });
+  check(tools.back && tools.skip && tools.cog && tools.says === "Card options" && !tools.hints, "the open tile's row has the cogwheel, Back and Skip, no shortcut shown on them", tools);
+  check(card.cards === 1 && card.share >= 0.97 && card.under && card.big && card.painted && !card.options && !card.check, "one card at a time under the open row: the image round the node as wide as the panel, big thumbs under it", card);
   check(card.bars === 3 && card.borders === 2 && card.handles === 6, "the card has the NoR's borders, the measuring bars and their six handles", card);
   check(await look(page, () => !document.querySelector("#left .card, #image-view .card, #selected-box, #overlay .ring")), "nothing of the study's stands in the page: no card docked over the image, no ring of its own");
-  await tasks.click("#card-options");
+  await page.click("#task-options");
   await tasks.uncheck("#opt-bars");
   const plain = await look(tasks, () => ({ bars: document.querySelectorAll("#task-card .bar").length, handles: document.querySelectorAll("#task-card .handle").length, open: document.querySelector("#card-pop").checkVisibility() }));
   check(plain.open && !plain.bars && plain.handles === 6, "the cogwheel opens the options in the panel, and measurement bars off takes them alone off the card", plain);
   check(await look(page, () => localStorage.getItem("nor-cards-v3")) === CARDS["nor-cards-v3"], "which is kept", await look(page, () => localStorage.getItem("nor-cards-v3")));
   await tasks.check("#opt-bars");
-  await tasks.click("#card-options");
+  await page.click("#task-options");
   const tall = await look(page, () => document.querySelector("#tasks-panel iframe").getBoundingClientRect().height), own = await look(tasks, () => document.body.getBoundingClientRect().height);
   check(Math.abs(tall - own) <= 1 && !(await look(tasks, () => document.querySelector("#card-pop").checkVisibility())), "shut again, and the panel is as tall as what it holds", [tall, own]);
 
@@ -337,7 +342,7 @@ try {
   check(s.cur === want && s.finalists === 1 && s.bar[first.a].fill > 0 && s.back && await latest() === `Approved #${n}` && await actions() === count + 1, "a thumbs up is one action, moves on to the walk's next item and fills the bar", { s, want, rows: await rows() });
   m = await mark(i0);
   check(!m.outlines && m.takesClicks && !(await holes()) && !pictures.length, "approved, its outline goes, nothing is cut out of the image and no picture is asked of another site", { m, pictures });
-  await tasks.click("#task-back");
+  await page.click("#task-back");
   await cardAtRest();
   s = await now();
   check(s.cur === first.key && s.card === i0 && await tasks.$eval("#task-card .verdict .up", (b) => b.classList.contains("on")), "Back returns to the item before, showing its verdict", s);
@@ -353,10 +358,10 @@ try {
   check(!m.outlines && !(await holes()) && s.cur === want, "nothing is cut out of the image either, and the walk goes on", { m, s });
 
   const skipped = s.cur;
-  await tasks.click("#task-skip");
+  await page.click("#task-skip");
   want = await nextOpen(skipped);
   check((await now()).cur === want && !(await walk()).find((x) => x.key === skipped).done, "Skip goes to the next item, and leaves the skipped one without a verdict", { want, now: await now() });
-  await tasks.click("#task-back");
+  await page.click("#task-back");
   check((await now()).cur === skipped, "Back returns to the skipped one", await now());
   await swipe(1);
   check((await now()).cur === want, "a sideways scroll over the image is Skip", { want, now: await now() });
@@ -435,10 +440,10 @@ try {
   await page.click("#point-menu .item");
   await idle(page);
   check(!(await verdicts()).added.length, "and removes it", await verdicts());
-  await tasks.click("#task-back");
+  await page.click("#task-back");
   s = await now();
   check(s.cur === "a:" + A, "Back returns to the tile's check, where it was picked from", s);
-  await tasks.click("#task-back");
+  await page.click("#task-back");
   s = await now();
   check(s.cur !== null && s.cur !== "c:u1" && s.task !== "submit", "the step before was its own: Back passes over it", s);
   const addHere = async () => { await goTo("a:" + A); const p = await tileMiddle(); await choose([p.sx, p.sy], "Add a NoR Here"); await cardAtRest(); };

@@ -10,13 +10,13 @@ import { refused, WHY } from "../sandbox/plain_data.js";
 import { moving } from "../sandbox/protocol.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { Query } from "../shell/page.js" */
-/** @import { Box, StudyTasks, StudySummary, StudyTable, StudyViewer, TableRow, TaskDef, TaskNow, TaskStep, TruthSubmission } from "./study_contract.js" */
+/** @import { Box, StudyTasks, StudySummary, StudyTable, StudyViewer, TableRow, TaskDef, TaskNow, TaskStep, TaskTools, TruthSubmission } from "./study_contract.js" */
 /** @import { actions } from "./actions.js" */
 /** @import { imageCursor, Icon } from "./image/cursor.js" */
 /** @import { OwnBrowser } from "../shell/image_dialog.js" */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
 /** @import { viewToggles } from "./image/image_layers.js" */
-/** @import { Tool, truthTasks } from "./analysis/truth_tasks.js" */
+/** @import { truthTasks } from "./analysis/truth_tasks.js" */
 /** @typedef {{ label: string, token: string } | { label: string, why: string } | { note: string }} Item */
 /** @typedef {Exclude<Role, "runtime" | "python">} Panel */
 
@@ -36,7 +36,7 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {readonly Panel[]} deps.has  the panels the study has
  * @param {ReturnType<typeof actions>} deps.keys
  * @param {ReturnType<typeof imageCursor>} deps.cursor
- * @param {StudyTasks<unknown> & Pick<ReturnType<typeof truthTasks>, "tools">} deps.tasks
+ * @param {Omit<StudyTasks<unknown>, "tools"> & Pick<ReturnType<typeof truthTasks>, "tools">} deps.tasks
  * @param {{ current(fn: ((on: boolean) => void) | null): void }} deps.area
  * @param {() => StudyViewer | null} deps.view
  * @param {{ get(key: "flat"): unknown, get(key: "image"): { um?: number | null } | null }} deps.page
@@ -265,10 +265,8 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
       "tasks.count": of("tasks", /** @param {{ key: string, did: number | null, of: number | null, done?: boolean, shown?: string }} p */ (p) => tasks.count(p.key, p.did, p.of, p.done, p.shown)),
       "tasks.open": of("tasks", /** @param {{ key: string | null }} p */ ({ key }) => { tasks.open(key); }),
       "tasks.steps": of("tasks", /** @param {{ key: string | null, steps: TaskStep[], now: string | null }} p */ ({ key, steps, now: on }) => tasks.steps(key, steps, on, (step) => did("step", { key: step }))),
-      "tasks.tools": of("tasks", /** @param {{ key: string | null, tools: Tool[] }} p */ ({ key, tools }) => tasks.tools(key, tools, (tool, b) => {
-        const pressed = (/** @type {string} */ k) => did("tool", { key: k }), r = b.getBoundingClientRect();
-        if (tool.menu) menuAt({ x: r.left, y: r.bottom }, tool.menu.map((m) => ({ label: m.label, token: m.key })), pressed); else pressed(tool.key);
-      })),
+      "tasks.tools": of("tasks", /** @param {{ tools: TaskTools | null }} p */ ({ tools }) => tasks.tools(tools, { back: () => did("back"), skip: () => did("skip"), options: (on) => did("options", { on }),
+        menu: (items, { left, bottom }) => menuAt({ x: left, y: bottom }, items.map(({ key, label }) => ({ label, token: key })), (key) => did("option", { key })) })),
       "tasks.ready": of("tasks", /** @param {{ on: boolean, state?: "done" | "part" | "todo", title?: string }} p */ ({ on, state, title }) => tasks.ready(on, state, title)),
       "tasks.now": of("tasks", /** @param {{ now: TaskNow | null }} p */ (p) => { now = p.now; }),
       // the Upload dialog is opened by the user's press alone

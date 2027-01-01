@@ -40,8 +40,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-11-29, as the toolbar's menus became the shell's (`req/shell/image/toolbar`): the node card
   keeps its own Options menu. Changed 2026-12-31 (missingbulb/RaunTruth#1879), the study's code running in the sandbox
-  alone: the cogwheel stands at the top of the study's own panel, beside Back and Skip, its options open there
-  over the card, and they are kept in this browser between visits.
+  alone: the cogwheel stands on the open tile's row, beside Back and Skip, drawn there by the page
+  (`req/shell/ground-truth/task-tools`), its options open in the study's own panel over the card, and they are kept in
+  this browser between visits.
   </details>
 
 - `req/nor/downloads` The shell's Download Summary gives the summary as a CSV and its Download Analysis the analysis and the nodes' table; Upload writes the Analysis File.
@@ -446,9 +447,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   checked for NoRs the finder missed), and Save (`req/nor/downloads`); a done task
   is marked done with a check (no marks on the others). The rows count; the work is one walk
   (`req/nor/truth/order`), and the row of the current item's task is the open one. Clicking a task
-  goes to its next item not done along the walk. Under the open task's row, a
+  goes to its next item not done along the walk. On the open task's row, a
   cogwheel that opens the cards' options (`req/nor/cards/options`), a small Back link and
-  a small Skip link; under them, its node's card (`req/nor/nodes/decide`),
+  a small Skip link; under it, its node's card (`req/nor/nodes/decide`),
   no number, state, separator or go-to button: the crop across the box's whole width, with big
   thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion with the page's animations off,
   `req/shell/resources-dialog/animations`, or reduced motion asked for): the walk's next item not done, and once none is left Submit. Back, set by the

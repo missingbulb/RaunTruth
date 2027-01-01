@@ -9,7 +9,7 @@
     {"under": "Study's tasks", "tree": [
       {"name": "The tasks", "select": "#vm-tasks", "req": "req/vascular/truth/tasks",
         "children": [
-          {"name": "This junction's options", "select": "#tasks-tool-options", "made": true, "control": true,
+          {"name": "This junction's options", "select": "#task-options", "made": true, "control": true,
             "req": "req/vascular/truth/order",
             "unwalked": "shows only for an area's current junction judged already, and the first area of the walked stack holds none",
             "rule": [

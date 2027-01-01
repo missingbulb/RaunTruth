@@ -11,7 +11,7 @@ import type { glb } from "../../../web/sandbox/inside/glb.js";
 import type { Items, Under } from "../../../web/sandbox/inside/image_menu.js";
 import type { studyStack } from "../../../web/sandbox/inside/stack3d.js";
 import type { tube } from "../../../web/sandbox/inside/tube.js";
-import type { Box, GtWhy, StudySummary, TableRow, TaskDef, TaskItem, TaskNow, TaskStep, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
+import type { Box, GtWhy, StudySummary, TableRow, TaskDef, TaskItem, TaskNow, TaskStep, TaskToolHooks, TaskTools, TruthSubmission, WatchOptions } from "../../../web/study/study_contract.js";
 import type { ModelFile, Model, End } from "./model/model.js";
 import type { VascularAction } from "./model/gt_actions.js";
 import type { Walk } from "./model/walk.js";
@@ -122,7 +122,7 @@ export interface VascularPanel extends VascularState {
     count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
     open(now: TaskNow | null): void;
     steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
-    tools(key: string | null, tools?: readonly { key: string; label: string; help?: string; off?: boolean; icon?: "options"; menu?: readonly { key: string; label: string }[] }[] | null, press?: (key: string) => void): void;
+    tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
     ready(on: boolean, state?: "done" | "part" | "todo", title?: string): void;
     readonly areas: Tiles & {
       map(map: { n: number; now: number | null; state(a: number): { mark: "done" | "part" | ""; title: string }; pick(a: number): void } | null): void;
