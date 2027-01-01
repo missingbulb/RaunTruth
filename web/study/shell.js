@@ -274,7 +274,7 @@ for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"))
 
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn, studied: () => !!manifest && !!place.root() }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn, studied: () => (manifest && place.root() ? manifest.title : null) }), user = storeUser.user;
 
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
@@ -1365,12 +1365,12 @@ const settingsHere = () => (signIn.signedIn() ? [...signIn.settings.joined().map
   .map(({ p, on }) => ({ id: p.id, ...personWords(p), on }));
 // the settings kept here of everyone but who the page shows, each to be forgotten
 const OF = "settings-of:";
-const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "" }));
+const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "", others: true }));
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
-  return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
+  return /** @type {{ key: string, label: string, size: string, others?: boolean }[]} */ (keys.map((k) => {
     const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], othersKept())).sort((a, b) => a.label.localeCompare(b.label));
@@ -1381,8 +1381,8 @@ sampleStage.append(sampled);
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   groups: () => [
-    ...(settingsHere().length ? [{ id: "whose", title: "Your other accounts", fields: [
-      { key: "whose-settings", label: "Your other accounts", kind: /** @type {const} */ ("people"), entries: settingsHere, put: (/** @type {string} */ id, /** @type {boolean} */ on) => signIn.settings[on ? "join" : "part"](id) },
+    ...(settingsHere().length ? [{ id: "whose", title: "Other accounts on this computer", fields: [
+      { key: "whose-settings", label: "Other accounts on this computer", kind: /** @type {const} */ ("people"), entries: settingsHere, put: (/** @type {string} */ id, /** @type {boolean} */ on) => signIn.settings[on ? "join" : "part"](id) },
     ] }] : []),
     { title: "Looks", fields: [
       { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },

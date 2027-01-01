@@ -176,7 +176,7 @@ async function readAccess() {
 remote.useAs((store) => signIn.of(store));
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn, studied: () => true }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn, studied: () => manifest?.title ?? null }), user = storeUser.user;
 
 remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 

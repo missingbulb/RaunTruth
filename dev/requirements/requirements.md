@@ -70,6 +70,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Changed by the owner on 2027-01-01. The accounts are under "Other accounts on this computer", since some are another
+  person's. Clear all leaves the settings of other people who signed in here, each of which goes by its own tick, on
+  Save; with only those kept it is not offered. Test: `web-tests/test_settings_question.py`.
+
   Since 2026-12-30 a row that unfolds carries an arrow and unfolds where it stands, nothing sliding under the pointer;
   one remembering nothing has no arrow and does not open. Test: `web-tests/test_account_page.py`.
 
@@ -130,6 +134,9 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 - `req/shell/account/settings-carried` One person's settings follow them between their accounts, of any company.
   <details>
+
+  Changed by the owner on 2027-01-01. The question is "Are any of these accounts yours too?", as one chosen is joined,
+  not copied. Test: `web-tests/test_settings_question.py`.
 
   Set by the owner on 2026-12-31. With no server, the computer is where a person's accounts meet. Signing in with an
   account this computer has never seen, where somebody else's settings are kept, asks whether any of them are this
@@ -1744,7 +1751,7 @@ nobody has decided: what the page does there is not a requirement yet.
   for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
   so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
   naming whose place it takes;
-  its title says what is there (the owner, 2027-01-01): "This study is in Dropbox", or in the Image
+  its title says what is there (the owner, 2027-01-01): the study by its name, "TestStudy is in Dropbox", or in the Image
   Viewer "This image" or
   "This folder" for a link, and "Open from Dropbox" with nothing picked yet, in OneDrive's name for OneDrive's;
   taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
@@ -2522,6 +2529,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/header` A header with the logo, the study switcher, the user's avatar and, last, a dark/light switch (remembered).
   <details>
 
+  Set by the owner on 2027-01-01. The avatar's menu hides the avatar, and so where the keyboard was: opened by a key,
+  its first line has the focus, and the up and down arrows go round its lines. Test: `web-tests/test_account_page.py`.
+
   GitHub's repository switcher, for studies: the study's icon (as in its list, below), its title and a solid caret form one 32 px
   control; it opens, under the caret, a 320 px panel headed "Switch study", a search box (focused,
   filtering by title as the user types) and every study it shows to the user (`req/shell/study/visibility`),
@@ -2624,6 +2634,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/channel-keys` The number keys 1 to 9 each show or hide one channel of the image, in the Image
   box's order.
   <details>
+
+  Set by the owner on 2027-01-01. On the light page a thin grey line bounds every channel's circle, and the inside of
+  an empty one, so that a white channel's is seen. Test: `web-tests/test_channel_keys_page.py`.
 
   Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
   the Image box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the
@@ -3409,6 +3422,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; and the store's button, with a drop-down where the study opens from more than one place.
   <details>
+
+  Changed by the owner on 2027-01-01. The image open always has a row: taken off the list, or opened by an account since
+  signed out, it stays there, with no age and no ×, until it is unloaded or another opens. Chosen, it closes the
+  list. Test: `web-tests/test_image_line_page.py`.
 
   Changed by the owner on 2026-12-30. An image's Drive folder is the owner's arrangement and is never named to a
   person here: an image from Drive shows its name and, under it, the tags the study's owner gave it, where this

@@ -28,7 +28,7 @@ const ada = w.device().signedInAs(ADA).opensTabs();
 const page = await ada.opens("teststudy", { until: "none" });
 await until(page, () => document.querySelector("#needs-dlg").open);
 const asked = await dialog(page);
-check(asked.title === "This study is in OneDrive" && asked.go === "Switch Account to Microsoft" && asked.instead.includes(ADA), "a study in OneDrive opened signed in with Google asks to switch to Microsoft, in its place", JSON.stringify(asked));
+check(asked.title === "TestStudy is in OneDrive" && asked.go === "Switch Account to Microsoft" && asked.instead.includes(ADA), "a study in OneDrive opened signed in with Google asks to switch to Microsoft, in its place", JSON.stringify(asked));
 mustHold(w.oneDrive.calls().length === 0, "Microsoft is asked nothing before that", JSON.stringify(w.oneDrive.calls().map((c) => c.route)));
 await shot(page, shots, "needs");
 

@@ -29,7 +29,7 @@ const ada = w.device().signedInAs(ADA).opensTabs();
 const page = await ada.opens("teststudy", { until: "none" });
 await asksForDropbox(page);
 const asked = await dialog(page);
-check(asked.title === "This study is in Dropbox" && asked.go === "Switch Account to Dropbox" && asked.aside === "Not now" && asked.instead.includes(ADA), "a study in Dropbox opened signed in with Google asks to switch to Dropbox, in its place", JSON.stringify(asked));
+check(asked.title === "TestStudy is in Dropbox" && asked.go === "Switch Account to Dropbox" && asked.aside === "Not now" && asked.instead.includes(ADA), "a study in Dropbox opened signed in with Google asks to switch to Dropbox, in its place", JSON.stringify(asked));
 mustHold(w.dropbox.calls().length === 0, "Dropbox is asked nothing before that", JSON.stringify(w.dropbox.calls().map((c) => c.route)));
 await shot(page, shots, "needs");
 
@@ -121,7 +121,7 @@ check(await look(page, () => $("#who-where").textContent) === ADA && (await page
 await page.click("#sign-out");
 await asksForDropbox(page);
 const out = await dialog(page);
-check(out.title === "This study is in Dropbox" && out.go === "Sign in with Dropbox" && !out.instead, "signed out, the study asks again, in place of nobody", JSON.stringify(out));
+check(out.title === "TestStudy is in Dropbox" && out.go === "Sign in with Dropbox" && !out.instead, "signed out, the study asks again, in place of nobody", JSON.stringify(out));
 await page.click("#needs-aside");
 await until(page, () => !document.querySelector("#needs-dlg").open);
 await idle(page);

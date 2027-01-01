@@ -10,8 +10,8 @@ import { sayFailure } from "./sign_in_failure.js";
 /** @import { Query } from "./page.js" */
 /** @import { StudyStore } from "../storage/study_store.js" */
 
-// studied(): whether the study on show is kept in a store
-/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account, studied: () => boolean }} deps */
+// studied(): the title of the study on show where a store keeps it, else null
+/** @param {{ $: Query, remote: Pick<StudyStore, "kind" | "ready" | "short" | "facts">, signIn: Account, studied: () => string | null }} deps */
 export function storeSignIn({ $, remote, signIn, studied }) {
   const dialog = /** @type {HTMLDialogElement} */ ($("#needs-dlg")), go = $("#needs-sign-in"), failed = $("#needs-failed");
   const user = signIn.of(() => remote.kind), company = () => signIn.opens(remote.kind);
@@ -43,8 +43,8 @@ export function storeSignIn({ $, remote, signIn, studied }) {
     const welcome = /** @type {HTMLDialogElement} */ ($("#welcome-dlg"));
     if (welcome.open) welcome.close();
     sayFailure(failed, "");
-    const what = studied() ? "study" : sought;
-    $("#needs-title").textContent = what === "open" ? `Open from ${remote.short}` : `This ${what} is in ${remote.short}`;
+    const study = studied();
+    $("#needs-title").textContent = !study && sought === "open" ? `Open from ${remote.short}` : `${study ?? `This ${sought}`} is in ${remote.short}`;
     redrawHTML($("#needs-sign-in .provider-logo"), c.logo);
     const now = signIn.user();
     $("#needs-sign-in .word").textContent = now ? `Switch Account to ${c.name}` : `Sign in with ${c.name}`;
