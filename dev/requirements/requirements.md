@@ -1103,6 +1103,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/roles` A study names its Drive root; Drive's own sharing decides who sees it, who hands in work and who manages it.
   <details>
 
+  Accepted by the owner on 2027-01-01: whoever may hand in work may edit everything in the study's
+  data folders, on every
+  storage system, and it stays.
+
   Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Where the study's setting says so (`areas_by` is
   `taggers`, `req/shell/study/settings`), handing in work includes marking and removing an image's damaged areas and area of
   interest (`req/shell/data/annotations`, `req/shell/data/areas-file`); otherwise those stay with who manages the study. Test:
@@ -3592,8 +3596,10 @@ nobody has decided: what the page does there is not a requirement yet.
   from an older file.
 
   A shared folder is first looked at without being added to what the person has opened; its link is taken up for good
-  only when something in it is not reached otherwise. Test: `web-tests/test_store_contract.py`,
-  `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
+  only when something in it is not reached otherwise. Accepted by the owner on 2027-01-01: a
+  study's link is then taken up
+  for good, and it stays; how studies' links work belongs to the coming work on how studies are found. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
   </details>
 
 - `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
@@ -3638,6 +3644,10 @@ nobody has decided: what the page does there is not a requirement yet.
   asks for a click. The
   settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
   `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
+
+  Accepted by the owner on 2027-01-01: signing in asks Microsoft to read and write the person's
+  files (`Files.ReadWrite`),
+  and the sign-in is kept in this browser for as long as it is, and both stay.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.
