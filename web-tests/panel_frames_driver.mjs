@@ -122,6 +122,7 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   const n = await marks();
   check(await look(page, () => !document.querySelector("#key-add").closest(".key-row").hidden), "the action on a control of the panel's is in the legend");
   check(await tasks.textContent("#fx-add kbd") === "A", "and its key on the control");
+  check(await tasks.evaluate(() => !document.querySelector("#fx-add kbd").checkVisibility()), "drawn there no more than on the page's own buttons");
   await page.keyboard.press("a");
   await until(page, (n) => window.teststudy.model().marks.length === n + 1, n);
   await tasks.focus("#fx-add");

@@ -4,4 +4,6 @@
 html, body { height: auto; overflow: hidden; }
 body { display: flow-root; background: var(--panel); }
 .hint { margin: 0 0 6px; }
+/* a control carries its key for who asks, drawn no more than on the page's own buttons */
+kbd.key-on { display: none; }
 }
