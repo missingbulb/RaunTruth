@@ -6,6 +6,7 @@
 // one dim line.
 "use strict";
 import { el } from "../base/dom.js";
+import { composing } from "../base/composing.js";
 import { redraw } from "../base/redrawn.js";
 import { HIDDEN_TAGS, TAG_LENGTH } from "../formats/tags.js";
 import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
@@ -76,7 +77,7 @@ export function detailPane({ $, sizeText, status, store, picture, on }) {
       fail(says, why);
     };
     go.onclick = send;
-    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(e); } };
+    input.onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); send(e); } };
     // a click on the field's empty part puts the caret in its text
     wrap.onclick = (e) => { if (e.target === e.currentTarget) /** @type {HTMLInputElement} */ (live(e).querySelector(".tags-add")).focus(); };
     wrap.append(...chips, input, go);

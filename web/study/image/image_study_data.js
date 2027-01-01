@@ -17,6 +17,7 @@ import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, TAG_LENGTH } from "../../formats/tags.js";
 import { ownTags, retag } from "../../formats/tag_edits.js";
 import { put, redraw } from "../../base/redrawn.js";
+import { composing } from "../../base/composing.js";
 import { addTips } from "../../base/tips.js";
 /** @import { ImageRecord, IndexImage, StudySettings, studyPlace } from "../../storage/study_root.js" */
 /** @import { AreasChange, AreasDoc } from "../../storage/image_areas.js" */
@@ -299,7 +300,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   $("#file-tags-go").onclick = tag;
   // the tag field reads as one input: a click on it anywhere but a chip's × goes to its text
   $("#file-tags-add-row").onclick = (e) => { if (!/** @type {HTMLElement} */ (e.target).closest("button")) $("#file-tags-add").focus(); };
-  $("#file-tags-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); tag(); } };
+  $("#file-tags-add").onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); tag(); } };
 
   // the image's own tags, read from the study file for one who may change them
   const readOwn = work.counting("the image's own tags read", async (/** @type {string} */ id) => {

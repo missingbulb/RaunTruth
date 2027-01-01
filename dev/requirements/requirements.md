@@ -679,6 +679,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `study.json`'s `view.hide`, for images in a camera's colours with nothing to unmix.
   </details>
 
+- `req/shell/controls/composing` Enter ending a word an input method composes (Japanese, Chinese, Korean) is the field's: it sends, adds and opens nothing.
+  <details>
+
+  Set by the owner on 2027-01-01, for the study switcher's search, the tag fields, a new study's name and folder, and Study
+  Setup's fields. Test: `web-tests/test_study_directory_page.py`, `web-tests/test_image_study_data_page.py`.
+  </details>
+
 - `req/shell/controls/one-look` The page's controls of one kind share one look for their place: two button heights, one icon button, one field, one link.
   <details>
 

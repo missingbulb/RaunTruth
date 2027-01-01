@@ -4,6 +4,7 @@
 // typed kept.
 "use strict";
 import { parseTag, TAG_LENGTH } from "../formats/tags.js";
+import { composing } from "../base/composing.js";
 /** @import { Query } from "../shell/page.js" */
 
 /**
@@ -44,7 +45,7 @@ export function tagDialog({ $ }) {
     dlg.close();
   }
   go.onclick = send;
-  text.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } };
+  text.onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); send(); } };
   dlg.addEventListener("close", () => { asked = null; });
 
   return {
