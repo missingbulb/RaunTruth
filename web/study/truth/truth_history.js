@@ -33,6 +33,7 @@ import { addTips } from "../../base/tips.js";
  * @property {(text: string) => boolean} [confirmBox]
  * @property {() => OpenImage | null} image
  * @property {() => string} studyId
+ * @property {() => string} codeId
  * @property {() => boolean} makesTruth
  * @property {() => RingViewer | null} viewer
  * @property {(key: string, fallback?: unknown) => unknown} readJSON
@@ -71,14 +72,14 @@ const sig = (a) => `${a.type}@${a.at}`;
 /** @type {(doc: ModelDoc | null | undefined) => Promise<string | null>} */
 const savedAt = async (doc) => doc?.created ?? (await work.during(lastBy(doc?.history), "when a model was saved").catch(() => null))?.at ?? null;
 
-// drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
+// drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show, its key; codeId(): the id of its code, which a model made by it names;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions
 // (add(spec)); drafts: truth_drafts.js's store; status and notice: the page's say; confirmBox: its question to the user;
 // viewer(): the viewer, which rings an item; readJSON and writeJSON: the shell's storage;
 // version(): {site, code} of the page and the study's code, which a run records; author(): the email of who is
 // signed in, null while nobody is, whom each new action is by
 /** @param {TruthHistoryDeps} deps */
-export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, readJSON, writeJSON,
+export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, codeId, makesTruth, viewer, readJSON, writeJSON,
   version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
   let module = /** @type {TruthModule | null} */ (null), log = /** @type {ActionLog | null} */ (null), replayState = /** @type {CheckResult["replay"]} */ ("verified");
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
@@ -220,7 +221,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       const mine = ++opening, img = image();
       autosave.cancel();
       if (!module || !img) { stored = null; lookup("done"); paint(); return false; }
-      /** @type {ActionLog} */ (log).open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, studyId());
+      /** @type {ActionLog} */ (log).open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, codeId());
       replayState = "verified"; stored = null; markSaved(null);
       lookup("pending");
       paint(); notify(null, "open");
@@ -313,7 +314,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
      */
     async fileDoc({ named = true } = {}) {
       const doc = /** @type {TruthModule} */ (module).document(/** @type {object} */ (/** @type {ActionLog} */ (log).model));
-      return { ...doc, study: studyTag(studyId(), doc, /** @type {TruthModule} */ (module).VERSION), history: await writeHistory(active(), { named, columns: /** @type {TruthModule} */ (module).COLUMNS }) };
+      return { ...doc, study: studyTag(codeId(), doc, /** @type {TruthModule} */ (module).VERSION), history: await writeHistory(active(), { named, columns: /** @type {TruthModule} */ (module).COLUMNS }) };
     },
     // the columns the study's actions are written by, which reading a stored history as its actions needs
     columns: () => module?.COLUMNS,

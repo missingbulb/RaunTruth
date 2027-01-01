@@ -153,7 +153,10 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
   readonly actions?: readonly ActionSpec[];
+  /** the study's key, which what is kept for it is kept under (req/shell/study/key-and-address) */
   readonly id: string;
+  /** the id the site ships its code under, which its own files are asked by (req/shell/study/code-entry) */
+  readonly code: string;
   readonly icon: string;
   readonly poster: string;
   readonly page: string;

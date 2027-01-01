@@ -4514,8 +4514,9 @@ nobody has decided: what the page does there is not a requirement yet.
   in
   its place and nothing entering the person's list. **Undecided**: the words of that refusal.
 
-  Not built yet: opening a study by this entry, and the refusal. Test:
-  `web-tests/test_study_root.py`, what the file holds.
+  A device's copy of the entry is used until the file is read; where the file then names other code, the study comes in
+  again on that. Tests: `web-tests/test_study_root.py`, what the file holds; `web-tests/test_study_at_js.py`, the study
+  found and opened by it; `web-tests/test_study_at_root_page.py`, on both pages.
   </details>
 
 - `req/shell/study/defaults` A study's `study.json` says only where it differs from the shell's defaults.
@@ -4646,8 +4647,9 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**, the owner not yet asked: an address refused to someone signed out is kept for the tab and tried again
   once they sign in.
 
-  Not built yet: the pages opening a study by this address. Test:
-  `web-tests/test_study_key_js.py`, the key and the address alone.
+  Not built yet: keeping a refused address for the sign-in. Tests:
+  `web-tests/test_study_key_js.py`, the key and the address alone; `web-tests/test_study_at_root_page.py`, both pages
+  opening a study by it.
   </details>
 
 - `req/shell/study/knows-none` The shell knows no study.

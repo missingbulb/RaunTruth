@@ -216,6 +216,7 @@ web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process
 web-tests/test_store_traffic.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_study_at_js.py: node-unit
+web-tests/test_study_at_root_page.py: playwright-other, 11 devices, 12 page loads
 web-tests/test_study_contract.py: process
 web-tests/test_study_directory_js.py: node-unit
 web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads

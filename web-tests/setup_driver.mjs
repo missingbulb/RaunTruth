@@ -16,7 +16,7 @@ await check(await look(page, () => !document.querySelector('[id^="data-"], #open
 // its switcher lists the Image Viewer, which Study Setup's list leaves out (below)
 await check(await look(page, () => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
 const item = await look(page, () => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href"), $("#open-setup").previousElementSibling.id]);
-await check(item[2] === "study-menu" && item[0] === "Manage this study" && item[1] === "setup?study=teststudy", "beside the study switcher stands Manage this study, pointing at the setup page of this study", item);
+await check(item[2] === "study-menu" && item[0] === "Manage this study" && item[1] === "/web/setup?study=teststudy", "beside the study switcher stands Manage this study, pointing at the setup page of this study", item);
 const here = page.url();
 const study = page, setup = await newTab(page, () => page.click("#open-setup"));
 await check(page.url() === here, "it opens in a new page, the study's own staying where it was", page.url());

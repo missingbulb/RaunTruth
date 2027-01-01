@@ -41,7 +41,7 @@ export function paired(files, summaries) {
 }
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; calls: the page's calls shown; study(): the id of
-// the study on show; summariesAt: the address of the site's list of summaries; linkOf(id): a file's address in the store
+// the code of the study on show; summariesAt: the address of the site's list of summaries; linkOf(id): a file's address in the store
 /**
  * @param {{ $: Query, reader: RootReader, place: StudyPlace, calls: NetworkCalls, study: () => string | null, summariesAt: URL, linkOf: (id: string) => string }} deps
  */
