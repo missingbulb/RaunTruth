@@ -56,3 +56,10 @@
   the case, outside this run's write scope, and a rule would only teach going round it.
 - **Actor:** claudinite/growth-extract (#1898).
 - **Model:** claude-opus-5-6
+
+## 2026-12-31 · declined · a rule to find the cause before asking to raise a recorded draw count
+- **Source:** the captured session of 2026-12-31, by hash: 00c70d4af6d5c493 (#1903).
+- **Reason:** one instance; the owner's question led to the cause, and the count stayed.
+  `req/checks/render-cost` already lets no count rise unseen, and the rise in #1907 was a real one.
+- **Actor:** claudinite/growth-extract (#1918).
+- **Model:** claude-opus-5-6

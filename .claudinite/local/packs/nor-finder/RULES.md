@@ -226,6 +226,11 @@ every repo gets it.
   each one to the owner as its own approval question before building it, never folded into an
   approved plan. (network-calls-approved)
 
+- **Planning how the page uses another outside service for a job one already does** (a storage
+  system, a sign-in) - start from what each step a person takes needs and the best way the new
+  service's own documents offer for it (a batch, a richer listing), never from the calls made to the
+  first service. (new-service-from-the-need)
+
 ## The page's controls
 
 - **Placing items that are always there beside ones that come and go** (a list row's size, date,
