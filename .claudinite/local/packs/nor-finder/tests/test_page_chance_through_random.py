@@ -13,9 +13,9 @@ def test_each_draw_of_chance_is_found_in_the_shell_a_study_and_a_page(tmp_path):
     assert findings(tmp_path, {
         'web/shell/a.js': ('const n = Math.random();\n'
                            'const id = crypto.randomUUID();\n'),
-        'studies/x/web/model-view-layer/b.js': 'crypto.getRandomValues(bytes);\n',
+        'studies/x/web/summary-box/b.js': 'crypto.getRandomValues(bytes);\n',
         'web/index.html': '<script>const r = Math.random();</script>\n',
-    }) == ['studies/x/web/model-view-layer/b.js:1', 'web/index.html:1', 'web/shell/a.js:1', 'web/shell/a.js:2']
+    }) == ['studies/x/web/summary-box/b.js:1', 'web/index.html:1', 'web/shell/a.js:1', 'web/shell/a.js:2']
 
 
 def test_the_one_source_a_call_through_it_a_comment_vendor_and_tests_are_not(tmp_path):

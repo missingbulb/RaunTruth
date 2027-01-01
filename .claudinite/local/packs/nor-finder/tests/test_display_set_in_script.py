@@ -14,9 +14,9 @@ def test_a_display_or_pointer_events_set_from_script_is_found_in_the_shell_a_stu
         'web/study/image/viewer2d.js': ('    for (const g of groups) g.style.display = on ? "" : "none";\n'
                                         '    g.dataset.box = "1"; g.style.pointerEvents = "none";\n'),
         'web/base/fold_motion.js': '    if (going) { f.style.display=shown.get(f) || "block"; held.add(f); }\n',
-        'studies/x/web/model-view-layer/widths_look.js': "  g.style.pointerEvents = 'none';\n",
+        'studies/x/web/summary-box/widths_look.js': "  g.style.pointerEvents = 'none';\n",
         'web/index.html': '<script>document.body.style.display = "block";</script>\n',
-    }) == ['studies/x/web/model-view-layer/widths_look.js:1', 'web/base/fold_motion.js:1', 'web/index.html:1',
+    }) == ['studies/x/web/summary-box/widths_look.js:1', 'web/base/fold_motion.js:1', 'web/index.html:1',
            'web/study/image/viewer2d.js:1', 'web/study/image/viewer2d.js:2']
 
 

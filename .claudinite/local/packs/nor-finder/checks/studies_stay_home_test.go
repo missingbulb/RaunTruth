@@ -42,7 +42,7 @@ func homeWorld(more map[string]string) map[string]string {
 		"studies/zet/study.json":          "{\"title\": \"ZeT Finder\"}\n",
 		"studies/acme/web/acme.js":        "// Acme Counter, studies/acme/\nreq/acme/model, ZeT's neighbour\n",
 		"studies/zet/docs/notes.md":       "ZeT counts what Acme's sister study does\n",
-		"web/shell/clean.js":              "// a study's page module; the acme of design, acme counters\n",
+		"web/shell/clean.js":              "// a study's logic; the acme of design, acme counters\n",
 		".claudinite/shared/packs/x/a.md": "studies/acme/ and ZeT Finder\n",
 	}
 	for k, v := range more {
