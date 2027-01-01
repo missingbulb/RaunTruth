@@ -22,10 +22,10 @@ const id = (name) => FILES.find((f) => f.folder && f.name === name)?.id;
 // the access line once read: what it says, and whether it takes any room
 const line = (page) => page.waitForFunction(() => { const e = document.querySelector("#left .gt-access"); return e?.dataset.access ? { access: e.dataset.access, text: e.textContent.trim(), room: e.getClientRects().length > 0 && e.offsetHeight > 0 } : null; }).then((h) => h.jsonValue());
 // the study's image opened from its folder, and annotation from scratch chosen for it: the access line once read
-const openPng = async (page) => {
+const openPng = async (page, image = png) => {
   await page.click("#load-remote");
-  await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-  await check(await look(page, (n) => st.fileName === n && !$("#run").disabled, png.name), "the study's image opened from its folder");
+  await page.dblclick(`#remote-list .item[data-id="${image.id}"]`);
+  await check(await look(page, (n) => st.fileName === n && !$("#run").disabled, image.name), "the study's image opened from its folder");
 };
 const asTagger = async (page) => { await openPng(page); await fromScratch(page, "#run"); return line(page); };
 const [png, beta] = FILES.filter((f) => /\.png$/.test(f.name));
@@ -85,12 +85,15 @@ await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "
 await deviceOf(page).close();
 
 // the access to the image's folder not read, which the visit asks once: offline, the line says the work stays on this device
-// and an upload waits for a click online; with Drive failing to answer, it shows the error; neither speaks of a sign-in
+// and an upload waits for a click online; with Drive failing to answer, it shows the error; neither speaks of a sign-in. The image is
+// in a folder below the root that the study does not name, so no question of the study's opening has told its access already
+const below = w.of(ROOT).folder("Below"), deep = below.holds({ name: "deep.png", bytes: Buffer.from(png.bytes) });
+drive.root.indexes([...folderImages(FILES, ROOT), { id: deep.id, name: deep.name, folder: below.id, path: ["Study folder", "Below"], size: png.bytes.length, sha: createHash("sha256").update(png.bytes).digest("hex"), modified: null }]);
 let said;
 for (const offline of [true, false]) {
   w.driveFails((call) => /canAddChildren/.test(call.fields) && !call.batched);
   page = await open(true);
-  await openPng(page);
+  await openPng(page, deep);
   await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED"), async () => {
     if (offline) {
       // the network goes as the access is asked
