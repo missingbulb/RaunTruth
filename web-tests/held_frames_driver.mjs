@@ -1,6 +1,7 @@
 // A page whose click is answered by two workers, one sooner than the other, each answer written to the page: with the
 // frames held (instruments/held_frames.mjs) the two are laid out in one frame, however long the later takes, and a
-// layout the page forces between them, or a write left to the next frame, is counted on top.
+// layout the page forces between them, or a write left to the next frame, is counted on top. A settle also waits for
+// what is drawn a few frames after, with nothing drawn between, and every action of the page's ends settled.
 //   node web-tests/held_frames_driver.mjs
 // How it works: the page is set as content of its own, its workers made from text; the counts are Chromium's own, read
 // over DevTools (instruments/page_counts.mjs).
@@ -13,7 +14,7 @@ const PAGE = `<!doctype html><button id="go">go</button><div id="a">.</div><div 
   const a = document.querySelector("#a"), b = document.querySelector("#b"), soon = answers(1), late = answers(300);
   let also = "";
   soon.onmessage = () => { a.textContent += "a"; if (also === "forced") a.offsetWidth; };
-  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") b.animate({ opacity: [1, 0.5] }, 100).finished.then(() => { b.textContent += "b"; }); };
+  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") requestAnimationFrame(() => requestAnimationFrame(() => { b.textContent += "b"; })); };
   document.querySelector("#go").onclick = () => { soon.postMessage(0); late.postMessage(0); };
 </script>`;
 
@@ -41,6 +42,14 @@ try {
   check(forced === 2, "a layout the page forces between them is counted", forced);
   const redrawn = await layouts("next frame");
   check(redrawn === 2, "a write left to a later frame is counted", redrawn);
+  await page.evaluate(() => {
+    const go = document.querySelector("#go");
+    go.onclick = () => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { go.textContent = "drawn"; })));
+  });
+  await settled(page);
+  await page.click("#go");
+  const said = await page.textContent("#go");
+  check(said === "drawn", "a draw asked for over frames that themselves draw nothing is waited for", said);
 } finally {
   await browser.close();
 }

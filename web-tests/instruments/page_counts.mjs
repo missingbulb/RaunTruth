@@ -74,6 +74,7 @@ export async function fromRest(page) {
   await page.evaluate(() => document.querySelector("#sb-log .pill")?.remove());
   await unsettled(page).mouse.move(...REST);
   await idle(page);
+  await settled(page);
   await resetCounts(page);
 }
 
@@ -111,6 +112,7 @@ function watchPanel() {
 // what the page drew since the last reset, once it has ended its work and drawn what that set off
 export async function counts(page) {
   await idle(page);
+  await settled(page);
   // what changed in a study's panel, in a frame of its own, is counted with the region it is in
   const inPanels = {};
   for (const [which, own] of await panels(page)) inPanels[which] = await own.evaluate(() => { const c = window.__panelCounts; c.n += c.observer.takeRecords().length; return c.n; });
@@ -159,20 +161,14 @@ export async function tap(page, at) {
 export async function drag(page, from, by, phase) {
   await page.mouse.move(...from);
   await page.mouse.down();
-  for (let k = 1; k <= 10; k++) {
-    await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10);
-    await settled(page);
-  }
+  for (let k = 1; k <= 10; k++) await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10);
   if (phase) await phase("moving");
   await page.mouse.up();
   await page.mouse.move(...REST);
 }
-// n presses of a key, each let finish before the next, where the driver holds the frames (held_frames.mjs)
+// n presses of a key
 export async function presses(page, key, n = 1) {
-  for (let k = 0; k < n; k++) {
-    await page.keyboard.press(key);
-    await settled(page);
-  }
+  for (let k = 0; k < n; k++) await page.keyboard.press(key);
 }
 // the two scenarios every study plays alike (req/checks/render-cost), home putting the page on one item, key the verdict
 // given there and undo taking it back: standing idle, and what an edit and its undo, twice, leave behind
