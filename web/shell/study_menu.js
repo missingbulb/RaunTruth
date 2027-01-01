@@ -68,14 +68,15 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     if (shown && !shown.off && current()?.id === shown.id) keepList(onShow(keptList(), shown.id, shown.at, Date.now()));
   }
   // its studies, as the site ships them, and one of any other root as the copy of its settings file says it is: its name until that
-  // says one is that of the study whose code it runs; one the site no longer ships is not among them
+  // says one is that of the study whose code it runs, or else its storage system's, its key being a link that may open
+  // it; one the site no longer ships is not among them
   /** @returns {ListedStudy[]} */
   function entries() {
     const copy = usable(kept(), known);
     return listed(keptList()).flatMap((key) => {
       const ships = shipped.find((s) => s.id === (isListed(key) ? key : copy[key]?.code)), root = linkOf(key);
       if (isListed(key)) return ships?.root ? [ships] : [];
-      return root ? [{ id: key, title: ships?.title ?? key, stage: null, icon: ships?.icon, root, code: copy[key]?.code }] : [];
+      return root ? [{ id: key, title: ships?.title ?? systems.ofLink(root)?.system.label ?? "", stage: null, icon: ships?.icon, root, code: copy[key]?.code }] : [];
     });
   }
 
@@ -118,7 +119,7 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
       return;
     }
     const asks = entries();
-    for (const id of [addressed(), opening]) if (id && !asks.some((s) => s.id === id)) asks.push({ id, title: id, stage: null, root: linkOf(id) });
+    for (const id of [addressed(), opening]) if (id && !asks.some((s) => s.id === id)) asks.push({ id, title: "", stage: null, root: linkOf(id) });
     const signed = systems.byStore(asks).filter(({ store }) => as(store).signedIn());
     const ready = signed.filter(({ store }) => as(store).token()), unready = signed.filter((h) => !ready.includes(h)), last = lastSaid();
     for (const { store } of unready) void as(store).signedBackIn("the study list");

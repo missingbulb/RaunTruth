@@ -105,6 +105,18 @@ const second = listing("teststudy", OTHER, THIRD);
   await idle(page);
   check(!(await rows(page)).includes("teststudy") && !(LISTED in cy.settingsSaved() && "teststudy" in JSON.parse(cy.settingsSaved()[LISTED])) && page.url().endsWith("/teststudy"), "and signing in with it still on show adds it to no list", await rows(page));
 }
+// ---------- a study whose name was never read, its key a sharing link that opens it ----------
+{
+  const root = w.dropbox.folder("Box lab").public();
+  root.saysStudy({ title: "Box lab", stage: "Develop", code: { builtin: "teststudy" } });
+  const page = await w.device().listsStudies(root).opens();
+  await page.click("#study-menu > summary");
+  const named = await look(page, () => [...document.querySelectorAll("#study-list a")].filter((a) => a.dataset.id !== "viewer").map((a) => a.querySelector(".name").textContent));
+  check(JSON.stringify(named) === '["Dropbox"]', "a study of no name known goes by its storage system's, never its key", named);
+  await page.click("#study-list button");
+  const said = await asks(page);
+  check(said?.startsWith("Remove Dropbox from your list?"), "in the question too", said);
+}
 // ---------- Study Setup's switcher ----------
 {
   const page = await listing("teststudy", THIRD).opensSetup("teststudy");

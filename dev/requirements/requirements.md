@@ -4637,6 +4637,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the
   address of any other is `rauntruth.com/app/?study=<system>:<root id>`, the system `drive`, `dropbox` or `onedrive`.
   A Dropbox or OneDrive root's id is its sharing link, which can hold that link's own key.
+  So no list shows a key: a study of no name known goes by its storage system's.
 
   **Tentative**, the design's own: a study's key is the id the site ships it by, or, for any other root,
   `<system>:<root id>`. What the page keeps for a study is kept under its key, so the studies the site ships keep what
