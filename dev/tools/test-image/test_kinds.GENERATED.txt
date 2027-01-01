@@ -116,6 +116,7 @@ web-tests/test_gltf_allowed_js.py: node-unit
 web-tests/test_gt_areas.py: node-unit
 web-tests/test_gt_drive_page.py: playwright-other, 7 devices, 7 page loads
 web-tests/test_harness.py: playwright-other, 3 devices, 4 page loads
+web-tests/test_held_frames.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_help_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_hidden_rule.py: repo-scan
 web-tests/test_hidden_tags_page.py: playwright-aaa, 1 devices, 1 page loads

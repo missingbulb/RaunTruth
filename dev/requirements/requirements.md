@@ -6984,6 +6984,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
   behind.
   The page's cadences are held before it comes to rest, so that a tick is drawn before the counts start.
+  The browser draws a frame only once it is at rest, every sandbox's answer in, so that layouts and style
+  recalculations count the work done and never which frame an answer fell in. Test: `web-tests/test_held_frames.py`.
   A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.

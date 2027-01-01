@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "claude/dreamy-pascal-tn1bsr f0e5baf8",
+ "recorded": "study-isolation-t15 cd47a68e",
  "scenarios": {
   "area": {
    "10x": {
@@ -48,7 +48,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 28
     },
     "recalcs": 10,
     "webgl": {
@@ -99,7 +99,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 28
     },
     "recalcs": 10,
     "webgl": {
@@ -252,14 +252,14 @@
       "update": 4
      }
     },
-    "layouts": 18,
+    "layouts": 16,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 47
+     "tasks": 39
     },
     "nodes": 0,
     "recalcs": 25,
@@ -518,15 +518,15 @@
       "update": 5
      }
     },
-    "layouts": 17,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
      "layer": 10,
      "menu": 0,
      "summary": 0,
-     "tasks": 70
+     "tasks": 56
     },
-    "recalcs": 31,
+    "recalcs": 27,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -569,15 +569,15 @@
       "update": 5
      }
     },
-    "layouts": 17,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
      "layer": 10,
      "menu": 0,
      "summary": 0,
-     "tasks": 70
+     "tasks": 56
     },
-    "recalcs": 31,
+    "recalcs": 27,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -629,7 +629,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 0,
-     "tasks": 5
+     "tasks": 3
     },
     "recalcs": 3,
     "webgl": {
@@ -680,7 +680,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 0,
-     "tasks": 5
+     "tasks": 3
     },
     "recalcs": 3,
     "webgl": {
@@ -728,13 +728,13 @@
       "update": 1
      }
     },
-    "layouts": 5,
+    "layouts": 4,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 15
+     "tasks": 13
     },
     "recalcs": 8,
     "webgl": {
@@ -779,13 +779,13 @@
       "update": 1
      }
     },
-    "layouts": 5,
+    "layouts": 4,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 15
+     "tasks": 13
     },
     "recalcs": 8,
     "webgl": {
