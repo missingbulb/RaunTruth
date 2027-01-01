@@ -245,7 +245,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_welcome_page.py`, `web-tests/test_dropbox_study_saga.py`, `web-tests/test_onedrive_study_saga.py`.
   </details>
 
-- `req/shell/account/welcome` Opening the page asks someone not signed in whether to sign in or go on anonymously, once in each tab.
+- `req/shell/account/welcome` Opening the page asks, once a tab, whether to sign in or go on anonymously.
   <details>
 
   Set by the owner on 2026-11-02. Where the site has a Google client (`req/shell/account/sign-in`), opening the page
