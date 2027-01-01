@@ -42,6 +42,10 @@ const details = (from) => w.drive.calls.slice(from).filter((c) => c.kind === "de
 let page = await w.device().signedInAs(ada).opens(undefined, { until: "title" });
 await pressDrive(page);
 await check(await page.isVisible("#viewer-link") && await page.isVisible("#viewer-go"), "the Image Viewer's dialog has its own link box and Go");
+// a link of a storage system the page lacks: said, with an email asking for it (req/shell/support-requests)
+await page.fill("#viewer-link", "https://app.box.com/s/acme123"); await page.click("#viewer-go");
+const boxed = await page.evaluate(() => { const m = document.querySelector("#remote-msg"); return { text: m.textContent, href: m.querySelector("a")?.href }; });
+await check(/^Box is not supported yet/.test(boxed.text) && /^mailto:.*Box/.test(boxed.href), "a Box link is said to be not supported yet, with an email asking for it", boxed);
 await page.fill("#viewer-link", LINK); await page.click("#viewer-go");
 await listing(page, ["/Sub", "x.png"]);
 await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder link lists its subfolders, then the images of the kinds the viewer opens, none of the page's own files", await rows(page));
@@ -73,6 +77,24 @@ await idle(page);
 const keyed = await legend(page);
 await check(await page.evaluate(() => !document.querySelector("#empty").checkVisibility()) && keyed.map((r) => r.key).join("") === "123",
   "an image open shows its channels' keys alone, no Model and no Markings key: the Image Viewer has no models (req/shell/image/keys)", keyed);
+
+// an image of a kind the page has no reader for: said, with an email asking for it; a broken one offers none (req/shell/support-requests)
+const odd = w.folder("Odd").public();
+odd.holds({ name: "big.tif", bytes: Buffer.from([0x49, 0x49, 43, 0, 8, 0, 0, 0]) }); odd.holds({ name: "broken.tif", bytes: Buffer.from([0x49, 0x49, 42, 0, 0, 0, 0, 0]) });
+await pressDrive(page);
+await page.fill("#viewer-link", `https://drive.google.com/drive/folders/${odd.id}`); await page.click("#viewer-go");
+await listing(page, ["big.tif", "broken.tif"]);
+const opensNot = async (name) => {
+  if (!(await page.evaluate(() => document.querySelector("#remote-dlg").open))) await pressDrive(page);
+  await page.dblclick(`#remote-list .item:has(.name:text-is("${name}"))`);
+  await orMissed(page.waitForFunction((n) => document.querySelector("#status").textContent === `${n} could not be opened`, name, { timeout: STEP }));
+  await idle(page);
+  return page.evaluate(() => [...document.querySelectorAll("#sb-now a")].filter((a) => a.checkVisibility()).map((a) => `${a.textContent} ${decodeURIComponent(a.href)}`));
+};
+let lacking, broken;
+await expecting(/could not be read/, async () => { lacking = await opensNot("big.tif"); broken = await opensNot("broken.tif"); });
+await check(lacking.length === 1 && /^Tell us you need it mailto:.*BigTIFF/.test(lacking[0]), "an image of a kind the page cannot read yet offers an email asking for that kind", lacking);
+await check(broken.length === 0, "a broken one offers none", broken);
 
 // a device no one is signed in on: Drive gives the site's key no folder's parent
 page = await w.device().opens(undefined, { until: "title" });
