@@ -120,6 +120,14 @@ for (const [who, email, telling] of [["the owner", OWNER, true], ["a member", ED
   check(signIn.asks === 1 && root.record.access === "public", "a sign-in made before the site asked to change sharing is asked for again, once", signIn.asks);
 }
 {
+  // Study Setup asks whom each of a study's items is shared with, and may save one of them meanwhile
+  const { store, writer, asked } = await visit(OWNER);
+  const all = await store.permissions(id).orThrow();
+  await writer.create(data.id, "meanwhile.json", json({})).orThrow();
+  const below = await store.permissions(data.id).orThrow(), times = asked().filter((r) => r === "sharing/list_folder_members").length;
+  check(all.people.length && below.people.length === all.people.length && times === 1, "a file saved between two questions of whom the study is shared with has nothing of it asked again", times);
+}
+{
   const { system, store } = await visit(OWNER);
   let asked = 0;
   box.retryAfter = 0; box.outage = "throttled"; box.hold = () => { if (++asked === 2) box.outage = null; return null; };

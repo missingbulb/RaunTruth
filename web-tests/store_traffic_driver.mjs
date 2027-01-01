@@ -3,7 +3,7 @@
 // Each step ends with the page idle, so what it set off is counted in it.
 // How it works: counts the requests each storage system's fake logged between one step's end and the next (instruments/store_traffic.mjs),
 // and which reads were asked again with nothing written between; the table holds counts, never times. A visit per system.
-//   node web-tests/store_traffic_driver.mjs ANSWERS STUDIES IMAGE KIND      KIND: drive | dropbox
+//   node web-tests/store_traffic_driver.mjs ANSWERS STUDIES IMAGE KIND      KIND: drive | dropbox | onedrive
 import fs from "node:fs";
 import path from "node:path";
 import { testWorld, idle, until, fromScratch, untilModeled, unfoldTo, pressDrive } from "./world.mjs";
@@ -17,7 +17,8 @@ const ADA = "ada@acme.example", NAME = path.basename(image);
 // the person's own settings file is no study's
 const ofStudies = () => w.dropbox.calls().filter((c) => !/rauntruth-settings\.json$/.test(c.arg?.path ?? ""));
 // one study, said alike in both
-const at = { "drive": { folder: w.folder, study: (id, root) => w.studies.rootedAt(id, root), calls: w.driveCalls }, dropbox: { ...w.dropbox, calls: ofStudies } }[kind];
+const at = { "drive": { folder: w.folder, study: (id, root) => w.studies.rootedAt(id, root), calls: w.driveCalls }, dropbox: { ...w.dropbox, calls: ofStudies },
+  onedrive: { ...w.oneDrive, calls: () => w.oneDrive.calls().filter((c) => !/rauntruth-settings\.json/.test(c.route)) } }[kind];
 const root = at.folder("Acme study").public().writableBy(ADA), data = root.folder("Data");
 const scan = data.holds({ name: NAME, bytes: fs.readFileSync(image) });
 at.study("teststudy", root);
@@ -27,7 +28,7 @@ root.indexes([{ id: scan.id, name: NAME, folder: data.id, path: ["Data"], size: 
 const told = traffic(at.calls).named({ [root.id]: "the root", [data.id]: "Data", [scan.id]: "the image", [root.studyFile().id]: "the settings", [root.study().index_file]: "the index" });
 const steps = {}, step = async (name, act) => { await act(); await idle(page); steps[name] = told.step(); };
 
-const device = kind === "dropbox" ? w.device().signedInWithDropboxAs(ADA) : w.device().signedInAs(ADA);
+const device = w.device()[{ drive: "signedInAs", dropbox: "signedInWithDropboxAs", onedrive: "signedInWithMicrosoftAs" }[kind]](ADA);
 device.opensTabs();
 let page = await device.opens("teststudy", { until: "none" });
 await step("open the study", async () => {

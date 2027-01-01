@@ -91,3 +91,8 @@
   question names each account's company.
 - **Actor:** @missingbulb (owner) approved Dropbox as its own sign-in.
 - **Mechanism:** the same line check.
+
+## 2026-12-31 · scope-changed · OneDrive's own file left out
+- **Reason:** Microsoft calls each person's storage a drive, in its addresses and fields.
+- **Actor:** @missingbulb (owner) asked for OneDrive; the session narrowed the scope.
+- **Mechanism:** the same line check.

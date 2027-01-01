@@ -49,6 +49,8 @@ export interface StudyImages {
   tiffs(): Promise<{ id: string; name: string }[]>;
   /** whether the previews know of a stack */
   stacks(): boolean;
+  /** how many images are in the study by that listed folder alone; null where not known */
+  onlyBy(folder: string): number | null;
   /** the images selected, in Images & Models */
   pick(ids: string[]): void;
 }

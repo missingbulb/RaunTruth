@@ -22,6 +22,9 @@ import { imageCards } from "./image_cards.js";
 import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { addTips } from "../base/tips.js";
+import { redraw } from "../base/redrawn.js";
+import { systems } from "../storage/systems.js";
+import { linkRefused } from "./support_request.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../storage/store_contract.js" */
@@ -170,8 +173,8 @@ export function imageDialog(shell) {
     $("#remote-title").textContent = "Open Image";
     $("#remote-throttle-say").textContent = remote.words.throttled;
     $("#remote-open").hidden = !shell.opens;
-    /** @type {(t: string, err?: boolean) => void} */
-    const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
+    /** @type {(said: string | (string | Node)[], err?: boolean) => void} */
+    const msg = (said, err) => { const m = $("#remote-msg"); redraw(m, ...[said].flat()); m.dataset.help = m.textContent; m.classList.toggle("err", !!err); };
     let /** @type {DialogFile | null} */ chosen = null, listing = 0;
     // the chips on, by tag, while the page lives in the study (req/shell/load/study-images)
     const /** @type {Set<string>} */ chipsOn = new Set();
@@ -446,7 +449,7 @@ export function imageDialog(shell) {
       async link(/** @type {string} */ text) {
         const ref = remote.linked(text);
         if (shell.offlineCopy.offline()) { showKept(); return { kept: true }; }
-        if (!ref) { clear(); msg(remote.words.notLink, true); return {}; }
+        if (!ref) { clear(); msg(linkRefused(text, remote.words.notLink, systems), true); return {}; }
         if (text !== readJSON(REMOTE_LINK, "")) writeJSON(REMOTE_LINK, text);
         if (storeUser.lacking() && !(await storeUser.ready())) { msg(remote.words.hint(false), true); return {}; }
         if (ref.kind === "file") { take(ref.id, undefined, []); return {}; }

@@ -1,7 +1,7 @@
 // The settings that follow a person signed in with Dropbox, as the one file that holds them in their own Dropbox
-// (req/shell/account/settings-apart): it is told no study, no folder and no storage system. They see it there, so one they
-// emptied or broke is met as one that says nothing.
+// (req/shell/account/settings-apart): it is told no study, no folder and no storage system.
 "use strict";
+import { settingsByPath } from "./settings_by_path.js";
 /** @import { Send, SettingsFile } from "./identity/identity.js" */
 /** @import { StoreKind } from "../base/log_codes.js" */
 
@@ -19,25 +19,5 @@ export function dropboxSettings({ send, tells }) {
   /** @param {string} route @param {Record<string, unknown>} arg @param {string} [body] */
   const asked = (route, arg, body) => send(CONTENT + route, { method: "POST", headers: { "dropbox-api-arg": JSON.stringify(arg), ...(body === undefined ? {} : { "content-type": "application/octet-stream" }) }, body },
     { writes: body !== undefined });
-  // read as it is looked for, one request for both, and given to the read that follows
-  /** @type {Record<string, unknown> | null | undefined} */
-  let found;
-  /** @returns {Promise<Record<string, unknown> | null>} */
-  async function read() {
-    const text = await (await asked("download", { path: PATH })).text();
-    tells("read", NAME);
-    try { const doc = JSON.parse(text); if (doc && typeof doc === "object" && !Array.isArray(doc)) return doc; } catch { /* said below */ }
-    console.warn("the settings file in Dropbox holds no settings: it is started again");
-    return null;
-  }
-  /** @param {StoreKind} kind @param {string} body */
-  const write = async (kind, body) => { found = undefined; await asked("upload", { path: PATH, mode: "overwrite", mute: true }, body); tells(kind, NAME); return PATH; };
-  return {
-    async find() {
-      try { found = await read(); return PATH; } catch (e) { if (/** @type {{ status?: number }} */ (e)?.status === 404) return null; throw e; }
-    },
-    async read() { if (found === undefined) return read(); const doc = found; found = undefined; return doc; },
-    make: (body) => write("create", body),
-    replace: (_, body) => write("write", body),
-  };
+  return settingsByPath({ id: PATH, name: NAME, place: SETTINGS_WORDS.place, tells, read: () => asked("download", { path: PATH }), write: (body) => asked("upload", { path: PATH, mode: "overwrite", mute: true }, body) });
 }

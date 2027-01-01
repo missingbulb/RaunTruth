@@ -19,7 +19,7 @@ ASKED = 150
 
 
 # every storage system the site has, each played on its own fake
-SYSTEMS = ['drive', 'dropbox']
+SYSTEMS = ['drive', 'dropbox', 'onedrive']
 
 
 @pytest.fixture(scope='module', params=SYSTEMS)

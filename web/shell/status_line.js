@@ -3,11 +3,13 @@
 // (req/shell/drive/outcomes), never in the store's own words, which the help keeps.
 "use strict";
 import { refusalKnown } from "../storage/outcomes.js";
+import { put } from "../base/redrawn.js";
+import { askLink, NEED } from "./support_request.js";
 /** @import { Query } from "./page.js" */
 /** @import { Refusal } from "../storage/outcomes.js" */
 
 /** @typedef {"sign-in" | "allow" | "restart"} Fix what the button beside a message does: signs in, asks for the permission to add files, or starts the study's code again */
-/** @typedef {{ full?: string, fix?: Fix, logged?: boolean }} More */
+/** @typedef {{ full?: string, fix?: Fix, ask?: string, logged?: boolean }} More ask: the email asking for what the page lacks, a link beside the message (req/shell/support-requests) */
 /** @typedef {{ signedOut: string, notPicked: string }} StoreWords the store's own words of why a save failed */
 /** @typedef {{ text: string, full: string, fix?: Fix }} Told */
 
@@ -64,6 +66,8 @@ export function ofFile(name, says) {
  */
 export function statusLine({ $, fixes, fixed }) {
   const line = $("#status"), button = /** @type {HTMLButtonElement} */ ($("#status-fix"));
+  // on the page from the first message that asks
+  const asking = askLink(NEED, "");
   /** @type {Fix | null} */
   let fix = null;
   button.onclick = () => {
@@ -77,6 +81,8 @@ export function statusLine({ $, fixes, fixed }) {
     // an error's words whole in its help, for a bar too narrow to show them
     const help = more.full ?? (err ? text : "");
     if (help) line.dataset.help = help; else delete line.dataset.help;
+    if (more.ask && !asking.isConnected) line.after(asking);
+    put(asking, { hidden: !more.ask, ...(more.ask ? { attrs: { href: more.ask } } : {}) });
     fix = more.fix ?? null; button.hidden = !fix; button.classList.toggle("shine", !!fix); button.textContent = fix ? FIXES[fix] : "";
   };
 }

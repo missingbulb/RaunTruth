@@ -2,7 +2,8 @@
 "use strict";
 import { drive } from "./drive.js";
 import { dropbox } from "./dropbox.js";
+import { oneDrive } from "./onedrive.js";
 /** @import { StoreSystem } from "../store_contract.js" */
 
 /** @type {readonly StoreSystem[]} */
-export const SYSTEMS = [drive, dropbox];
+export const SYSTEMS = [drive, dropbox, oneDrive];

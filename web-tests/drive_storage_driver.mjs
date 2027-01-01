@@ -69,4 +69,15 @@ await openImages();
 s = step();
 check(indexOnly(s.got), "three minutes on, Open Image still reads the index alone, the previews file not again: " + JSON.stringify(s.got));
 
+// several reads sent as one request are said to be read, though the request itself is a POST
+const several = held();
+w.driveHolds((call) => (call.kind === "batch" ? several.hold() : null));
+await unsettled(page).click("#load-remote");
+await several.asked;
+const loads = await orMissed(until(page, () => /^Loading from Google Drive/.test(document.querySelector('.net-call[data-server="drive"].on')?.textContent.trim())));
+w.driveHolds(null);
+several.release();
+await idle(page);
+check(loads, "reads asked together are said to load, not to save");
+
 await w.end();

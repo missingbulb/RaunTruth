@@ -35,12 +35,17 @@ const offered = (control) => { const c = document.querySelector(control); return
 
 /** @param {Tip} t @param {{ store: string, stores: string }} at */
 function words(t, { store, stores }) {
-  const out = [], link = t.link && (!("opens" in t.link) || offered(t.link.opens)) ? t.link : undefined;
+  const out = [], links = [t.link ?? []].flat().filter((l) => !("opens" in l) || offered(l.opens));
   for (const part of t.text.replaceAll("{store}", store).replaceAll("{stores}", stores).split(/(\[[^\]]+\])/)) {
     if (/^\[.+\]$/.test(part)) { out.push(el("kbd", { textContent: part.slice(1, -1) })); continue; }
-    const i = link ? part.indexOf(link.words) : -1;
-    if (!link || i < 0) { if (part) out.push(part); continue; }
-    out.push(part.slice(0, i), "opens" in link ? opener(link) : el("a", { href: link.href, ...(link.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" }), textContent: link.words }), part.slice(i + link.words.length));
+    let from = 0;
+    for (const link of links) {
+      const i = part.indexOf(link.words, from);
+      if (i < 0) continue;
+      out.push(part.slice(from, i), "opens" in link ? opener(link) : el("a", { href: link.href, ...(link.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener" }), textContent: link.words }));
+      from = i + link.words.length;
+    }
+    out.push(part.slice(from));
   }
   return out.filter((x) => x !== "");
 }

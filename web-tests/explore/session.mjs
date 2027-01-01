@@ -218,13 +218,13 @@ function styleReport(described, looked) {
 
 // ---------- what a session leaves behind, whatever was said of it ----------
 
-const onDrive = (drive, google) => new Map([...drive.files.map((f) => {
+const inStorage = (drive, google, cloud) => new Map([...[drive, ...(cloud ? [cloud] : [])].flatMap((store) => store.files.map((f) => {
   const above = [];
-  for (let g = drive.get(f.parent); g; g = drive.get(g.parent)) above.unshift(g.name);
-  return [f.id, { name: f.name, at: [...above, f.name].join("/"), folder: !!f.folder, bytes: f.bytes, binned: drive.binned(f), marks: JSON.stringify(f.props ?? {}),
-    shared: JSON.stringify([f.access ?? null, [...(drive.readers.get(f.id) ?? [])].sort(), [...(drive.writers.get(f.id) ?? [])].sort()]) }];
-}), // the site's own settings for a person, in a folder of their Drive no listing shows
-...google.settings.map((f) => [f.id, { name: f.name, at: `the site's own folder of ${f.owner}/${f.name}`, folder: false, bytes: Buffer.from(f.body), binned: false, marks: "{}", shared: "[]" }])]);
+  for (let g = store.get(f.parent); g; g = store.get(g.parent)) above.unshift(g.name);
+  return [f.id, { name: f.name, at: [...above, f.name].join("/"), folder: !!f.folder, bytes: f.bytes, binned: store.binned ? store.binned(f) : !!f.trashed, marks: JSON.stringify(f.props ?? {}),
+    shared: JSON.stringify([f.access ?? null, [...(store.readers.get(f.id) ?? [])].sort(), [...(store.writers.get(f.id) ?? [])].sort()]) }];
+})), // the site's own settings for a person, in a folder of their Drive no listing shows
+  ...google.settings.map((f) => [f.id, { name: f.name, at: `the site's own folder of ${f.owner}/${f.name}`, folder: false, bytes: Buffer.from(f.body), binned: false, marks: "{}", shared: "[]" }])]);
 
 // a line for each thing kept, by its name; null where the browser shows no page of the site's to ask
 const inBrowser = (page) => page.evaluate(async () => {
@@ -279,7 +279,7 @@ async function serve(flags) {
   fs.mkdirSync(seenDir, { recursive: true });
   const log = { persona: flags.persona || null, character: flags.character || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
-  let page, cdp, drive = null, google = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  let page, cdp, drive = null, google = null, cloud = null, atStart = null, tab = null, own = null, prepared = {}, sent = [], shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
   const numbers = new Map(), limit = flags.steps === undefined ? Infinity : Number(flags.steps);
   const slipping = flags.slips === undefined ? null : slips(Number(flags.slips));
   let taken = 0;
@@ -311,7 +311,8 @@ async function serve(flags) {
       own = o.w.own;
       drive = o.w.drive;
       google = o.w.google;
-      atStart = { drive: onDrive(drive, google), browser: await inBrowser(page) };
+      cloud = o.w.cloud;
+      atStart = { drive: inStorage(drive, google, cloud), browser: await inBrowser(page) };
       prepared = o.files;
       page.context().on("request", (q) => sent.push(`${q.method()} ${q.url()}${q.postData() ? `  body: ${q.postData().slice(0, 300)}` : ""}`));
       cdp = await screenCast(page);
@@ -600,7 +601,7 @@ async function serve(flags) {
       }
       ended = true;
       await ready;
-      log.left = leftBehind(out, atStart, { drive: onDrive(drive, google), browser: await inBrowser(page) });
+      log.left = leftBehind(out, atStart, { drive: inStorage(drive, google, cloud), browser: await inBrowser(page) });
       give(null);
       const run = await walking;
       const mismatches = log.steps.filter((s) => s.verdict && s.verdict.asExpected !== "yes");
@@ -619,7 +620,7 @@ async function serve(flags) {
         md.push("");
       }
       if (log.done) md.push("## What they say they got done", "", `**${log.done.said}**: ${log.done.words}`, "");
-      md.push("## What was really left behind", "", "On Drive, by whoever changed it:", "",
+      md.push("## What was really left behind", "", "In the storage, by whoever changed it:", "",
         ...(log.left.drive.length ? log.left.drive.map((f) => `- ${f.what}: ${f.at}${f.before ? `; [before](${f.before})` : ""}${f.after ? `; [after](${f.after})` : ""}`) : ["- nothing changed"]),
         "", "In this browser:", "", ...(log.left.browser.length ? log.left.browser.map((l) => `- ${l.length > 400 ? `${l.slice(0, 400)}... (whole in session.json)` : l}`) : ["- nothing changed"]), "");
       if (log.beyondTheScreen.length) md.push("## Words only the code has", "", "The persona used the page's own names for its parts, which nothing it was shown says: it read more than the screen.", "",

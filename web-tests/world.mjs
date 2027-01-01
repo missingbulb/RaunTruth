@@ -38,6 +38,7 @@
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInWithDropboxAs(ada)               signed in with Dropbox, in place of Google
+//   w.device().signedInWithMicrosoftAs(ada)             signed in with Microsoft, in place of Google
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
 //   w.device().keepsPython()                              Python's heavy files served whole by jsDelivr's fake, not empty
 //   w.device().keepsItsLog()                             the page's log in the browser's IndexedDB, as the live site keeps it,
@@ -59,6 +60,8 @@
 //     holds folders of
 //   w.dropbox.folder("Acme") / .file(...)   a folder or file on Dropbox, said as Drive's are; .study("acme") a study whose own
 //     folder is there; .calls(), .asked() what Dropbox and its window were asked; .tokenRunsOut(), .throttles(), .down()
+//   w.oneDrive.folder("Acme") / ...         the same on OneDrive, its token renewed for a day with no window: .dayRunsOut() ends that;
+//     .answers(answer) what Microsoft's window answers next: "grant", "deny", "approval" (an organization's administrator must approve)
 //   w.googleHolds((call) => promise) / w.googleHoldsReads((read) => promise)   Google's sign-in answers, or the app
 //     folder's reads, held back; w.googleAnswers("deny"): what its window answers next; w.googleScriptLoads(),
 //     w.googleAsked(), w.googleCalls(), w.nextGoogleCall(): its script's loads, what the page asked its sign-in and its APIs
@@ -157,6 +160,7 @@
 //   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
 import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { dropboxIn } from "./fakes/dropbox.mjs";
+import { microsoftIn } from "./fakes/microsoft.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
@@ -605,9 +609,25 @@ export async function testWorld({ answers, studies, runs, serves = {} } = {}) {
 
 export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
-  const box = dropboxIn(shared), boxed = foldersOn(box);
+  const box = dropboxIn(shared), boxed = foldersOn(box), microsoft = microsoftIn(shared), clouded = foldersOn(microsoft);
   // what a file or folder is said on: the storage system that holds it
-  const holding = (item) => (box.holds(item?.record ?? item) ? boxed : folders);
+  const holding = (item) => { const f = item?.record ?? item; return box.holds(f) ? boxed : microsoft.holds(f) ? clouded : folders; };
+  // a storage system whose studies are known by a link: its files, and what goes wrong with it
+  const linked = (fake, on) => ({
+    folder: on.folder, file: on.file,
+    // a study whose own folder is this one, by its link; a new one where none is given
+    study(id, folder = on.folder(id)) {
+      const root = fake.linkOf(folder.record);
+      w.studies.edit(id, (m) => ({ ...m, root, files: { ...m.files, from: ["store"] } }));
+      w.studies.editList((list) => (Array.isArray(list) ? list.map((m) => (m.id === id ? { ...m, root } : m)) : list));
+      return folder;
+    },
+    linkOf: (item) => fake.linkOf(item.record ?? item),
+    calls: () => [...fake.calls], asked: () => [...fake.asked],
+    tokenRunsOut() { fake.revokeAll(); return w; },
+    throttles(on = true) { fake.outage = on ? "throttled" : null; return w; },
+    down(on = true) { fake.outage = on ? "down" : null; return w; },
+  });
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
     github: (() => {
@@ -622,19 +642,11 @@ export function world(browser, origin) {
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
     ...Object.fromEntries(["removeFile", "trashFile", "restoreFile", "renameFile", "moveFile", "rewriteFile"].map((verb) => [verb, (item, ...more) => holding(item)[verb](item, ...more)])),
-    dropbox: {
-      folder: boxed.folder, file: boxed.file,
-      // a study whose own folder is this one, by its link; a new one where none is given
-      study(id, folder = boxed.folder(id)) {
-        const root = box.linkOf(folder.record);
-        w.studies.edit(id, (m) => ({ ...m, root, files: { ...m.files, from: ["store"] } }));
-        w.studies.editList((list) => (Array.isArray(list) ? list.map((m) => (m.id === id ? { ...m, root } : m)) : list));
-        return folder;
-      },
-      calls: () => [...box.calls], asked: () => [...box.asked],
-      tokenRunsOut() { box.revokeAll(); return w; },
-      throttles(on = true) { box.outage = on ? "throttled" : null; return w; },
-      down(on = true) { box.outage = on ? "down" : null; return w; },
+    dropbox: linked(box, boxed),
+    oneDrive: {
+      ...linked(microsoft, clouded),
+      dayRunsOut() { microsoft.endSignIns(); return w; },
+      answers(answer) { microsoft.answer = answer; return w; },
     },
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
@@ -754,7 +766,9 @@ export function world(browser, origin) {
         // asked for more; learned: what the page last learned from Google for them, kept with the sign-in ({ members })
         signedInAs(user, { tokenLeft = left, token, unsaved, scopes, learned } = {}) { who = user; left = tokenLeft; held = token; waiting = unsaved; granted = scopes; known = learned; boxUser = null; return device; },
         // signed in with Dropbox on the device in place of Google, as a user or an email, Dropbox's token lasting left ms
-        signedInWithDropboxAs(user, { tokenLeft: lasts = 4 * 3600e3 } = {}) { boxUser = { email: user.email ?? user, name: user.name ?? user, left: lasts }; who = null; return device; },
+        signedInWithDropboxAs(user, { tokenLeft: lasts = 4 * 3600e3 } = {}) { boxUser = { email: user.email ?? user, name: user.name ?? user, left: lasts, with: "dropbox" }; who = null; return device; },
+        // the same with Microsoft, its token lasting left ms, and what renews it with no window dayLeft
+        signedInWithMicrosoftAs(user, { tokenLeft: lasts = 3599e3, dayLeft = 20 * 3600e3 } = {}) { boxUser = { email: user.email ?? user, name: user.name ?? user, left: lasts, day: dayLeft, with: "microsoft" }; who = null; return device; },
         // the id of the signed-in user's settings file in their app folder kept from an earlier visit, as a device keeps
         // it once it has looked the file up: the page reads the file with no lookup first
         knowsSettingsFile() { knowsFile = true; return device; },
@@ -899,7 +913,12 @@ export function world(browser, origin) {
             const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
             seed["rauntruth-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }
-          if (boxUser) {
+          if (boxUser?.with === "microsoft") {
+            const { email, name } = boxUser, got = microsoft.issue({ email, name, until: Date.now() + boxUser.day }), { tid, oid } = JSON.parse(Buffer.from(got.id_token.split(".")[1], "base64url").toString());
+            microsoft.keepsSettings(email);
+            seed["rauntruth-microsoft-sign-in"] = JSON.stringify({ user: { id: `${tid}.${oid}`, name, email, picture: null }, token: got.access_token, until: Date.now() + boxUser.left, scopes: got.scope, asked: got.scope, renews: { by: got.refresh_token, until: Date.now() + boxUser.day } });
+          }
+          if (boxUser?.with === "dropbox") {
             const { access_token: token, account_id: id, scope: scopes } = box.issue({ email: boxUser.email });
             // someone signed in here before has their settings file there
             if (!box.files.some((f) => f.name === "rauntruth-settings.json" && box.top(f).owner === boxUser.email)) {
@@ -908,7 +927,7 @@ export function world(browser, origin) {
             }
             seed["rauntruth-dropbox-sign-in"] = JSON.stringify({ user: { id, name: boxUser.name, email: boxUser.email, picture: null }, token, until: Date.now() + boxUser.left, scopes, asked: scopes });
           }
-          const answer = welcome === undefined ? (who ? "google" : boxUser ? "dropbox" : "anonymous") : welcome;
+          const answer = welcome === undefined ? (who ? "google" : boxUser ? boxUser.with : "anonymous") : welcome;
           if (answer) seed["rauntruth-welcome"] = JSON.stringify({ choice: answer, remember });
           // written before any script of the page's runs, so a page that changes it keeps its change: what a tab
           // keeps, once a tab; what the device keeps, which its tabs share, once a device, marked by a cookie as the

@@ -50,7 +50,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /**
  * What writes into a study's root: the storage layer's writer; unasked: for a write the page makes by itself, which asks nothing of the
  * person and is refused where the store would ask
- * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void, unasked?: boolean }} RootWriter
+ * @typedef {{ create(parent: string, name: string, blob: Blob, options: { again: true }): Pending<ReadOutcome<StoreWritten> | Changed>, replace(id: string, blob: Blob, options: { onEdited: SavePolicy }): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<string | void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void, unasked?: boolean }} RootWriter
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given

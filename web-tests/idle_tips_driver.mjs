@@ -87,6 +87,11 @@ check(tips.includes(30) && tips.includes(31) && !tips.includes(32) && !tips.incl
 while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
 check(await look(page, () => document.querySelector("#idle-tip-text a")?.href) === "https://github.com/missingbulb/RaunTruth",
   "the tip about starring RaunTruth links to the project on GitHub");
+// the tip on where a study is kept asks for what is missing by email, each of its links its own (req/shell/support-requests)
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "37") await page.click("#idle-tip-next");
+const asks = await look(page, () => [...document.querySelectorAll("#idle-tip-text a")].map((a) => [a.textContent, a.protocol, /Box/.test(a.href)]));
+check(JSON.stringify(asks) === '[["ask for it now","mailto:",true],["talk to us","mailto:",false]]', "the tip on where a study is kept links an email asking for Box, and one to talk to us", asks);
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
 await page.click("#idle-tip-next");
 const after = await look(page, () => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-prev");

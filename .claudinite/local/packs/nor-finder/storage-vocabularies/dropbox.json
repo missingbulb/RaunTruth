@@ -3,7 +3,6 @@
     "web/storage/systems/dropbox.js",
     "web/shell/dropbox_settings.js",
     "web/shell/identity/dropbox.js",
-    "web/shell/sign_in_window.js",
     "web/www/connected.html"
   ],
   "idioms": [
@@ -17,8 +16,6 @@
     "\\bcontent_hash\\b",
     "\\berror_summary\\b",
     "\\bshared_link\\b",
-    "\\bcode_challenge\\b",
-    "rauntruth-connected",
     "dropbox_id"
   ]
 }

@@ -58,5 +58,5 @@ export function googleSettings({ send, tells }) {
 
 // its tip in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 24, title: "Settings that travel", text: "Sign in and your settings follow you to any computer, kept in your own Google Drive or Dropbox.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
+  { n: 24, title: "Settings that travel", text: "Sign in and your settings follow you to any computer, kept in your own Google Drive, Dropbox or OneDrive.", needs: ["signed-out"], show: "#user-menu > summary", demo: "travel" },
 ]);

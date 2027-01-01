@@ -24,7 +24,7 @@ import { CORE, NOT_HERE, NOT_ANSWERED, packagesOf, studyPythonFiles } from "./py
  * @typedef {{ type: "progress", text: string } | { type: "busy" } | { type: "held" } | { type: "stopped" }
  *   | { type: "ready", info: Json, code: string | null }
  *   | { type: "result", action: string, meta: Json, bytes: Uint8Array | null }
- *   | { type: "error", text: string, short?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string }} PythonSaid
+ *   | { type: "error", text: string, short?: string, ask?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string }} PythonSaid
  */
 
 // an image's file is handed over in pieces of this size, so that only one is ever held beside the file itself

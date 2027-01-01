@@ -15,7 +15,7 @@ import { identities } from "../shell/identity/list.js";
 import { settingsQuestion } from "../shell/settings_question.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
-import { STORE_CODES, storeCodes } from "../base/log_codes.js";
+import { storeCodes } from "../base/log_codes.js";
 import { statusLine, failure } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -31,7 +31,7 @@ import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
-import { focusReturn } from "../base/focus_return.js";
+import { focusReturn, keyboardAfterReload } from "../base/focus_return.js";
 import { dialogStart } from "../base/dialog_start.js";
 import { studyPlace } from "../storage/study_root.js";
 import { readKept, keepsFiles } from "../shell/remembered_files.js";
@@ -150,7 +150,7 @@ const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJS
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
-  tells: (kind, v) => log.add(STORE_CODES[kind], v),
+  tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),
@@ -161,7 +161,7 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
-    if (storeUser.turned() && manifest) return requests.closed(() => location.reload());
+    if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     data.signedIn(); await readAccess();
   }),
 });
@@ -431,7 +431,7 @@ const lent = { $, systems, sizeText, still, status, failed, remote, account: use
   settingsMoved: () => settingsMoved(),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
-  images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), pick: (ids) => dm.pick(ids) },
+  images: { tiffs: () => dm.tiffs(), stacks: () => dm.stacks(), onlyBy: (id) => dm.onlyBy(id), pick: (ids) => dm.pick(ids) },
   // the study page's address opening the study index's image of that SHA-256, with its common model where model is set
   // (req/setup/image); null for an image the index does not hold
   imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };

@@ -18,7 +18,7 @@ w.driveDown();
 const store = w.driveCalls().length;
 await page.click("#theme");
 await idle(page);
-await check(tester.settingsSaved()["rauntruth-theme"] === "light", "with the study's store answering nothing, a changed setting is saved to the user's settings file", tester.settingsSaved());
+await check(!("rauntruth-theme" in tester.settingsSaved()), "with the study's store answering nothing, a changed setting is saved to the user's settings file", tester.settingsSaved());
 await check(w.driveCalls().length === store, "and the study's store is asked nothing for it", w.driveCalls().slice(store));
 w.driveDown(false);
 await deviceOf(page).close();

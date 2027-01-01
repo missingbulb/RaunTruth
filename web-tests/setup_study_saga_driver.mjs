@@ -258,7 +258,18 @@ await chapter("where the study lives, and its folders", async () => {
   check(JSON.stringify(await railFolders()) === JSON.stringify(["Alpha", "Beta", "Gamma"]), "and Images & Models lists the folder added, in the rail", await railFolders());
   const cross = await look(page, (id) => getComputedStyle(document.querySelector(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"] path`)).stroke, beta.id);
   check(cross !== "none", "Remove from study shows its cross: the icon's lines are drawn", cross);
-  await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
+  // asked first: which folder, and how many images leave the study with it
+  const remove = (id) => page.click(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"]`);
+  const asks = () => look(page, () => document.querySelector("#folder-dlg[open]")?.innerText ?? "");
+  await remove(alpha.id);
+  const removal = await asks();
+  check(/Take Alpha out of the study\?/.test(removal) && /Its 3 images leave the study/.test(removal), "Remove from study asks first, naming the folder and how many images leave with it", removal);
+  await page.click("#folder-dlg-cancel");
+  await idle(page);
+  check(saved().length === 3 && (await folderRows()).length === 3, "Cancel leaves the folder in the study", saved());
+  await remove(beta.id);
+  check(/No image leaves the study/.test(await asks()), "and says so where none does", await asks());
+  await page.click("#folder-dlg-go");
   await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
   await idle(page);
   check(JSON.stringify(saved()) === JSON.stringify([alpha.id, gamma.id]) && JSON.stringify(await unlisted()) === JSON.stringify(["Beta"]),
@@ -272,6 +283,10 @@ await chapter("where the study lives, and its folders", async () => {
   await page.fill('[data-panel="sources"] input[type=url]', "not a link");
   await page.click('[data-panel="sources"] button:has-text("Add folder")');
   check(/Paste the link of a folder/.test(await page.textContent('[data-panel="sources"] [role=status]')), "a pasted text that is no folder link is refused in words");
+  await page.fill('[data-panel="sources"] input[type=url]', "https://acme.app.box.com/folder/12");
+  await page.click('[data-panel="sources"] button:has-text("Add folder")');
+  const unsupported = await look(page, () => { const s = document.querySelector('[data-panel="sources"] [role=status]'); return { text: s.textContent, href: s.querySelector("a")?.href }; });
+  check(/^Box is not supported yet/.test(unsupported.text) && /^mailto:.*Box/.test(unsupported.href), "a Box link is said to be not supported yet, with an email asking for it", unsupported);
   await page.fill('[data-panel="sources"] input[type=url]', `https://drive.google.com/drive/folders/${elsewhere.id}`);
   await page.click('[data-panel="sources"] button:has-text("Add folder")');
   check(/in the study already/.test(await page.textContent('[data-panel="sources"] [role=status]')) && saved().length === 3, "a folder already in the study is said to be, and not added again", saved());
