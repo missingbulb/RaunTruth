@@ -13,3 +13,8 @@
 - **Reason:** a person signs in with Google or Dropbox now, each company in a file of its own.
 - **Actor:** @missingbulb (owner) approved Dropbox as its own sign-in.
 - **Mechanism:** the same line check, over web/shell/identity/ too.
+
+## 2026-12-31 · scope-changed · "onedrive" is a store's kind, as "dropbox" is
+- **Reason:** the list of sign-ins says which store each company brings, by its kind alone.
+- **Actor:** @missingbulb (owner) asked for Microsoft's sign-in; the session narrowed the pattern.
+- **Mechanism:** the same line check.

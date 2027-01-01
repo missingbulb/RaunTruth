@@ -10,7 +10,7 @@ import { work } from "../base/pending.js";
 const BACK = "/connected", CHANNEL = "rauntruth-connected";
 
 /** @typedef {{ code?: string, state?: string, error?: string, error_description?: string }} WindowSaid */
-/** @typedef {{ access_token: string, expires_in: number, scope?: string }} TokenGiven */
+/** @typedef {{ access_token: string, expires_in: number, scope?: string, refresh_token?: string, refresh_token_expires_in?: number, id_token?: string }} TokenGiven */
 
 /** @param {ArrayBuffer} b */
 const base64url = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
@@ -20,10 +20,11 @@ export const askedAgain = () => Object.assign(new Error("Asked again."), { cance
 
 /**
  * name: the company's, as the person is told it; client: the site's id there. What it gives opens the window, and settles once it has answered;
- * asked again meanwhile, it starts afresh, as a window closed says nothing
- * @param {{ name: string, client: string, window: string, token: string }} company
+ * asked again meanwhile, it starts afresh, as a window closed says nothing. Its renew has another token by what one gave to renew it, with no
+ * window; refusal: the error a refusal of the company's own is told by, null for the usual words
+ * @param {{ name: string, client: string, window: string, token: string, refusal?: (said: WindowSaid) => Error | null }} company
  */
-export function signInWindow({ name, client, window: address, token }) {
+export function signInWindow({ name, client, window: address, token, refusal = () => null }) {
   /** @type {AbortController | null} */
   let asking = null;
   // what the window says to the page it comes back to, for this asking alone
@@ -34,7 +35,7 @@ export function signInWindow({ name, client, window: address, token }) {
     signal.addEventListener("abort", () => { channel.close(); fail(askedAgain()); });
   });
   /** @param {string} scope @param {Record<string, string>} [more] @returns {Promise<TokenGiven>} */
-  return async (scope, more = {}) => {
+  const ask = async (scope, more = {}) => {
     asking?.abort();
     const mine = asking = new AbortController(), state = randomId(), verifier = (randomId() + randomId()).replaceAll("-", ""), back = location.origin + BACK;
     // opened before anything is waited for, while the click still lets it open
@@ -45,15 +46,23 @@ export function signInWindow({ name, client, window: address, token }) {
     const sum = base64url(await work.during(crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)), "the sign-in window asked"));
     win.location.href = `${address}?${new URLSearchParams({ client_id: client, response_type: "code", code_challenge: sum, code_challenge_method: "S256", redirect_uri: back, state, scope, ...more })}`;
     const got = await said;
-    if (!got.code) throw new Error(got.error === "access_denied" ? `${name} did not sign you in: its window was answered no.` : `${name} did not sign you in (${got.error_description || got.error || "no code"}).`);
+    if (!got.code) throw refusal(got) ?? new Error(got.error === "access_denied" ? `${name} did not sign you in: its window was answered no.` : `${name} did not sign you in (${got.error_description || got.error || "no code"}).`);
     return work.during(given(got.code, verifier, back, mine.signal), "the sign-in's token");
   };
   // the code the window gave, changed for a token
   /** @param {string} code @param {string} verifier @param {string} back @param {AbortSignal} signal @returns {Promise<TokenGiven>} */
   async function given(code, verifier, back, signal) {
-    const r = await fetchOnline(token, { method: "POST", body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: client, code_verifier: verifier, redirect_uri: back }) });
-    if (!r.ok) throw new Error(`${name} gave no token (${r.status}).`);
+    const got = await traded({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: back });
     if (signal.aborted) throw askedAgain();
+    return got;
+  }
+  /** @param {Record<string, string>} what @returns {Promise<TokenGiven>} */
+  async function traded(what) {
+    const r = await fetchOnline(token, { method: "POST", body: new URLSearchParams({ client_id: client, ...what }) });
+    if (!r.ok) throw Object.assign(new Error(`${name} gave no token (${r.status}).`), { status: r.status });
     return r.json();
   }
+  /** @param {string} by @param {string} scope */
+  const renew = (by, scope) => traded({ grant_type: "refresh_token", refresh_token: by, scope });
+  return Object.assign(ask, { renew });
 }

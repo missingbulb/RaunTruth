@@ -40,7 +40,7 @@ import { SETTINGS_FILES } from "../shell/settings_files.js";
 import { systems } from "../storage/systems.js";
 import { studyStore } from "../storage/study_store.js";
 import { UNDER_WAY } from "../storage/chained_saves.js";
-import { STORE_CODES, storeCodes } from "../base/log_codes.js";
+import { storeCodes } from "../base/log_codes.js";
 import { statusLine, failure, ofFile } from "../shell/status_line.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -63,7 +63,7 @@ import { logView } from "../shell/log_view.js";
 import { logPill } from "../shell/log_pill.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
-import { focusReturn } from "../base/focus_return.js";
+import { focusReturn, keyboardAfterReload } from "../base/focus_return.js";
 import { dialogStart } from "../base/dialog_start.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
@@ -224,7 +224,7 @@ const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJS
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
-  tells: (kind, v) => log.add(STORE_CODES[kind], v),
+  tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),
@@ -237,7 +237,7 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
     lastWho = signIn.whose();
-    if (storeUser.turned() && manifest && place.root()) return requests.closed(() => location.reload());
+    if (storeUser.turned() && manifest && place.root()) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     if (manifest) placeLoad();
     await readAccess();
     // a tip for the signed-out, or for those signed in, follows who is
@@ -1641,7 +1641,7 @@ function foldable() {
 addTips([
   { n: 29, for: "owners", title: "Who is in a study", text: `Who sees a study, updates its images' common models or manages it is decided by sharing its {store} folder, shown in Study Setup under People & sharing; there is no other list.`, link: { words: "Study Setup", opens: "#open-setup" }, demo: "sharing" },
   { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` }, demo: "star" },
-  { n: 37, title: "Where a study is kept", text: "Study data can be on {stores} (Microsoft OneDrive and Box: soon). If you need a different hosting service, talk to us.", link: { words: "talk to us", href: "mailto:ariel@rauntruth.com" }, demo: "stores" },
+  { n: 37, title: "Where a study is kept", text: "Study data can be on {stores} (Box: soon). If you need a different hosting service, talk to us.", link: { words: "talk to us", href: "mailto:ariel@rauntruth.com" }, demo: "stores" },
   { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it.", copy: "https://rauntruth.com/" },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle),

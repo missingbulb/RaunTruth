@@ -41,6 +41,6 @@ check(await here(page, SEEN) === kept.seen && !!kept.recent && ids(await here(pa
 await page.click("#theme");
 await idle(page);
 const after = saved();
-check(after["rauntruth-theme"] === "light" && after[SEEN] === await here(page, SEEN) && after[RECENT] === await here(page, RECENT),
+check(!("rauntruth-theme" in after) && after[SEEN] === await here(page, SEEN) && after[RECENT] === await here(page, RECENT),
   "the user's next change saves them with it", after);
 await done(0);

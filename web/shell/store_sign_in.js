@@ -4,6 +4,7 @@
 "use strict";
 import { answersAnyone } from "../storage/store_facts.js";
 import { redrawHTML } from "../base/redrawn.js";
+import { sayFailure } from "./sign_in_failure.js";
 /** @import { Account } from "./account.js" */
 /** @import { Query } from "./page.js" */
 /** @import { StudyStore } from "../storage/study_store.js" */
@@ -13,7 +14,6 @@ export function storeSignIn({ $, remote, signIn }) {
   const dialog = /** @type {HTMLDialogElement} */ ($("#needs-dlg")), go = $("#needs-sign-in"), failed = $("#needs-failed");
   const user = signIn.of(() => remote.kind), company = () => signIn.opens(remote.kind);
   const lacking = () => !user.signedIn() && !answersAnyone(remote);
-  const say = (/** @type {string} */ text) => { failed.textContent = text; failed.hidden = !text; };
   /** @type {((signedIn: boolean) => void) | null} */
   let answer = null;
   /** @param {boolean} signedIn */
@@ -29,9 +29,9 @@ export function storeSignIn({ $, remote, signIn }) {
   let clicks = 0;
   go.onclick = async () => {
     const mine = ++clicks;
-    say("");
+    sayFailure(failed, "");
     const c = company();
-    try { await signIn.signIn(c?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) say(/** @type {Error} */ (e).message); }
+    try { await signIn.signIn(c?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) sayFailure(failed, /** @type {Error} */ (e)); }
   };
   const show = () => {
     const c = company();
@@ -39,7 +39,7 @@ export function storeSignIn({ $, remote, signIn }) {
     // the one sign-in that helps here, in place of the question on opening the page
     const welcome = /** @type {HTMLDialogElement} */ ($("#welcome-dlg"));
     if (welcome.open) welcome.close();
-    say("");
+    sayFailure(failed, "");
     $("#needs-title").textContent = `This is in ${remote.short}`;
     redrawHTML($("#needs-sign-in .provider-logo"), c.logo);
     const now = signIn.user();

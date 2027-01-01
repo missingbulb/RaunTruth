@@ -9,13 +9,13 @@ import { accepts } from "../../formats/accepts.js";
 import { isVsi, pairBytes } from "../../formats/vsi.js";
 import { work } from "../../base/pending.js";
 import { html } from "../../base/dom.js";
-import { Answer, Pending, ok } from "../outcomes.js";
+import { answeringFor, failure } from "../answering.js";
+import { MOMENT, TOGETHER, justAsked, keptMap } from "../kept_answers.js";
 import { storeWait } from "../store_wait.js";
 import { readWhole } from "../read_whole.js";
 import { blocksCheck } from "../contents_check.js";
 import { AT_ONCE, limiter } from "../in_flight.js";
 import { fetchOnline, OFFLINE } from "../fetch_online.js";
-/** @import { Refusal, Changed } from "../outcomes.js" */
 /** @import { IndexImage } from "../study_root.js" */
 /** @import { StoreKind } from "../../base/log_codes.js" */
 /** @import { StoreSystem, StoreFacts, StoreAccount, StoreWriter, ReadOutcome, CallEnd, StoreWatch, StoreError, StoreFile, StoreFolderLink, StoreLink, OnStart, OnChunk, ListedFile, StoreItem, NamedEntry, Written, Access, StoreSource, StoreStudy, StoreManifest, Sharing, NamedAsk, NamedIn } from "../store_contract.js" */
@@ -49,9 +49,6 @@ const WAITED_OUT = 10 * 1000, WAITS = 3;
 const UNTOLD_WAIT = 1000;
 // the most entries Dropbox gives in one answer
 const PAGE = 2000;
-// how long a listing answers the questions asked after it, in ms: those of one act of the person's, and those that must be asked of
-// Dropbox itself where they are asked together, no older than an answer still on its way
-const MOMENT = 5000, TOGETHER = 100;
 const DOCS = "https://www.dropbox.com/developers/documentation/http/documentation";
 /** @type {StoreFacts} */
 const FACTS = {
@@ -70,8 +67,6 @@ const FACTS = {
 };
 const wait = storeWait(KIND, 60 * 1000);
 
-/** @param {string} message @param {Partial<StoreError> & { movedOn?: boolean }} more */
-const failure = (message, more) => Object.assign(new Error(message), more);
 // Dropbox's refusals say why in tags, the outermost first
 // a link its owner closed to this account opens nothing, as an item deleted
 const GONE = /not_found|not_folder|not_file|shared_link_is_directory|shared_link_access_denied/, BARRED = /no_write_permission|no_permission|access_error|restricted_content|locked|not_authorized/;
@@ -83,27 +78,7 @@ function refused(status, said, what) {
   if (status === 401 && /missing_scope/.test(said)) return failure("This sign-in with Dropbox lacks something this site needs", { status: 403, unpermitted: true });
   return failure(`Dropbox refused the ${what} (${status}${said ? `: ${said.replace(/[/.]+$/, "")}` : ""})`, { status });
 }
-/** @param {unknown} e @returns {Exclude<Refusal, { kind: "changed" }>} */
-function classify(e) {
-  const x = /** @type {StoreError | null | undefined} */ (e), message = x?.message ?? String(e);
-  if (x?.name === "AbortError") return { kind: "unknown", why: "stopped", message, error: e };
-  if (x?.throttled) return { kind: "unknown", why: "throttled", message, error: e };
-  if (e instanceof TypeError || x?.offline || message === OFFLINE) return { kind: "unknown", why: "offline", message, error: e };
-  if (message === SIGNED_OUT || x?.status === 401) return { kind: "denied", why: "signed-out", message, error: e };
-  if (x?.status === 404) return { kind: "missing", message, error: e };
-  if (x?.unpermitted) return { kind: "denied", why: "unpermitted", message, error: e };
-  if (x?.status === 403) return { kind: "denied", why: "view", message, error: e };
-  return { kind: "unknown", why: "failed", message, error: e };
-}
-/** @param {unknown} e @returns {Refusal} */
-const met = (e) => (/** @type {{ movedOn?: boolean } | null} */ (e)?.movedOn ? { kind: "changed", edited: true, message: /** @type {Error} */ (e).message, error: e } : classify(e));
-// fn with every call's value or failure as an outcome, counted as the page's work while under way
-/** @template {unknown[]} A @template T @param {string} what @param {(...a: A) => Promise<T>} fn @returns {(...a: A) => Pending<ReadOutcome<T>>} */
-const answering = (what, fn) => (...a) => new Pending(work.during(Promise.resolve().then(() => fn(...a)).then((v) => new Answer(/** @type {ReadOutcome<T>} */ (ok(v))),
-  (e) => new Answer(/** @type {ReadOutcome<T>} */ (classify(e)))), "dropbox " + what));
-/** @template {unknown[]} A @template T @param {string} what @param {(...a: A) => Promise<T>} fn @returns {(...a: A) => Pending<ReadOutcome<T> | Changed>} */
-const saving = (what, fn) => (...a) => new Pending(work.during(Promise.resolve().then(() => fn(...a)).then((v) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (ok(v))),
-  (e) => new Answer(/** @type {ReadOutcome<T> | Changed} */ (met(e)))), "dropbox " + what));
+const { classify, met, answering, saving, orGone, closed } = answeringFor(KIND, SIGNED_OUT);
 
 // what Dropbox draws a small picture of, up to this many bytes; a TIFF is pictured from its folder's previews file, as on every store
 const PICTURED = /\.(jpe?g|png|gif|webp|ppm|bmp)$/i, PICTURED_MOST = 20 * 1024 * 1024;
@@ -125,24 +100,6 @@ function parse(text) {
   if (!/^(www\.)?dropbox\.com$/.test(u.hostname) || !/^\/(scl\/f[oi]|sh|s)\//.test(u.pathname)) return null;
   const key = u.searchParams.get("rlkey"), id = `https://www.dropbox.com${u.pathname}${key ? `?rlkey=${encodeURIComponent(key)}` : ""}`;
   return { kind: kindOfLink(id), id };
-}
-// a value kept on this device under one key: entries by name, the oldest let go past `most`
-/** @template T @param {string} key @param {number} most */
-function keptMap(key, most) {
-  /** @type {Map<string, T>} */
-  let all = new Map();
-  try { all = new Map(Object.entries(JSON.parse(localStorage.getItem(key) ?? "{}"))); } catch { /* nothing kept, or no storage */ }
-  return {
-    /** @param {string} name */
-    get: (name) => all.get(name),
-    /** @param {string} name @param {T} value */
-    set(name, value) {
-      if (JSON.stringify(all.get(name)) === JSON.stringify(value)) return;
-      all.delete(name); all.set(name, value);
-      if (all.size > most) all.delete(/** @type {string} */ (all.keys().next().value));
-      try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(all))); } catch { /* no room, or no storage: this page only */ }
-    },
-  };
 }
 /** @param {Entry} e */
 const isFolder = (e) => e[".tag"] === "folder";
@@ -188,11 +145,11 @@ function dropboxOn(appKey) {
     for (let waited = 0; ; ) {
       const used = await token();
       const headers = { authorization: "Bearer " + used, ...(content ? { "dropbox-api-arg": said, ...(body ? { "content-type": "application/octet-stream" } : {}) } : { "content-type": "application/json" }), ...(range ? { range } : {}) };
-      if (writes) just.clear();
+      if (writes) just.clear(/^members /);
       const end = watch(writes);
       let r;
       try { r = await fetchOnline((content ? CONTENT : API) + route, { method: "POST", headers, signal, ...(body ? { body: await body.arrayBuffer() } : content ? {} : { body: JSON.stringify(arg) }) }); end(); } catch (e) { end(missing ? undefined : e); throw e; }
-      if (writes) just.clear();
+      if (writes) just.clear(/^members /);
       if (r.ok) { say(kind, id, r.status); return r; }
       const text = await r.text();
       /** @type {{ error_summary?: string, error?: { retry_after?: number, ".tag"?: string } }} */
@@ -216,21 +173,8 @@ function dropboxOn(appKey) {
   }
   /** @param {string} route @param {unknown} arg @param {{ kind: StoreKind, id: string, what?: string }} of @param {Ask} [ask] */
   const asked = async (route, arg, of, ask) => (await call(route, arg, of, ask)).json();
-  /** @template T @param {Promise<T>} asking @returns {Promise<T | null>} null where it is not there */
-  const orGone = (asking) => asking.catch((e) => { if (classify(e).kind === "missing") return null; throw e; });
-
-  // what was just asked of Dropbox, answering what asks the same within so many ms of it. Any write asked for ends them all
-  /** @type {Map<string, { asked: number, answer: Promise<unknown> }>} */
-  const just = new Map();
-  /** @template T @param {string} key @param {number} within @param {() => Promise<T>} ask @returns {Promise<T>} */
-  function justAsked(key, within, ask) {
-    const had = just.get(key);
-    if (had && Date.now() - had.asked < within) return /** @type {Promise<T>} */ (had.answer);
-    const now = { asked: Date.now(), answer: ask() };
-    just.set(key, now);
-    now.answer.catch(() => { if (just.get(key) === now) just.delete(key); });
-    return now.answer;
-  }
+  // what was just asked of Dropbox. Any write asked for ends them all
+  const just = justAsked();
 
   // ---- where an item is ----
   // the links of studies, whose folders an id not found otherwise may be in
@@ -268,7 +212,7 @@ function dropboxOn(appKey) {
     return all.map((e) => learn(e, arg.shared_link ? { link: arg.shared_link.url, path: `${arg.path}/${e.name}` } : undefined));
   }
   /** @param {string} path @param {string} [id] @param {boolean} [fresh] @returns {Promise<Entry>} */
-  const details = (path, id = path, fresh = false) => justAsked("details " + path, fresh ? TOGETHER : MOMENT, async () => learn(await fewReads(() => asked("files/get_metadata", { path }, { kind: "details", id }))));
+  const details = (path, id = path, fresh = false) => just.ask("details " + path, fresh ? TOGETHER : MOMENT, async () => learn(await fewReads(() => asked("files/get_metadata", { path }, { kind: "details", id }))));
   /** @param {string} link @returns {Promise<Root>} */
   function rootOf(link) {
     const had = roots.get(link);
@@ -299,7 +243,7 @@ function dropboxOn(appKey) {
   /** @param {string} link @param {boolean} [fresh] @returns {Promise<Root>} */
   async function opening(link, fresh = false) {
     const root = await rootOf(link);
-    return fresh ? Object.assign(root, letsIn(await justAsked("opening " + link, TOGETHER, () => linkSaid(link)))) : root;
+    return fresh ? Object.assign(root, letsIn(await just.ask("opening " + link, TOGETHER, () => linkSaid(link)))) : root;
   }
   // the links of the studies met that the person's own Dropbox does not hold
   const outside = async () => {
@@ -357,7 +301,7 @@ function dropboxOn(appKey) {
   // a folder's listing answers each question about it that one act of the person's asks: Dropbox finds no file by its name, so each
   // would list the folder whole again
   /** @param {string} id @param {boolean} [fresh] @returns {Promise<Entry[]>} */
-  const entries = (id, fresh = false) => justAsked("entries " + id, fresh ? TOGETHER : MOMENT, () => reached(id, (own) => listing({ path: own }, id), (at) => entriesThrough(at, id)));
+  const entries = (id, fresh = false) => just.ask("entries " + id, fresh ? TOGETHER : MOMENT, () => reached(id, (own) => listing({ path: own }, id), (at) => entriesThrough(at, id)));
   // the ids the page may hold a folder by, of its path in the person's own Dropbox
   /** @param {string} path @returns {Promise<string[]>} */
   const idsAt = async (path) => {
@@ -460,7 +404,7 @@ function dropboxOn(appKey) {
   const named = async (folder, wanted, { fresh } = {}) => (await entries(folder, fresh)).filter((e) => wanted.includes(e.name))
     .map((e) => ({ id: e.id, name: e.name, folder: isFolder(e), modified: e.server_modified ?? null, by: null, ...seen(e) }));
   /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
-  const readable = (ids) => Promise.all(ids.map((id) => told(id).then(() => true, (e) => { const o = classify(e); if (o.kind === "missing" || (o.kind === "denied" && o.why === "view")) return false; throw e; })));
+  const readable = (ids) => Promise.all(ids.map((id) => told(id).then(() => true, (e) => { if (closed(e)) return false; throw e; })));
   /** @param {readonly NamedAsk[]} asks @param {readonly string[]} [ids] @returns {Promise<NamedIn>} */
   async function namedIn(asks, ids = []) {
     const [may, found] = await Promise.all([readable(ids), Promise.all(asks.map((a) => named(a.folder, a.names).catch((e) => {
@@ -494,7 +438,7 @@ function dropboxOn(appKey) {
   /** @param {string} id @param {{ fresh?: boolean }} [o] @returns {Promise<Sharing>} */
   async function permissions(id, { fresh } = {}) {
     const e = await told(id), link = linkOver(id), root = link ? await opening(link, fresh) : null, shared = e.sharing_info?.shared_folder_id ?? e.sharing_info?.parent_shared_folder_id;
-    const { users = [] } = shared ? await justAsked("members " + shared, MOMENT, () => asked("sharing/list_folder_members", { shared_folder_id: shared, limit: 1000 }, { kind: "sharing", id, what: "sharing" })) : {};
+    const { users = [] } = shared ? await just.ask("members " + shared, MOMENT, () => asked("sharing/list_folder_members", { shared_folder_id: shared, limit: 1000 }, { kind: "sharing", id, what: "sharing" })) : {};
     /** @type {Record<string, string>} */
     const roles = { owner: "Owner", editor: "Can edit", viewer: "Can view", viewer_no_comment: "Can view" };
     return { link: root?.open ? { edits: root.edits, grant: "" } : null,
@@ -505,7 +449,7 @@ function dropboxOn(appKey) {
   const publicly = async (id, { fresh } = {}) => { const link = linkOver(id); return link ? (await opening(link, fresh)).open : null; };
   /** @param {readonly string[]} ids @returns {Promise<(boolean | null)[]>} */
   const canWrite = async (ids) => (signIn?.signedIn() ? Promise.all(ids.map((id) => told(id).then((e) => !e.linked && !e.sharing_info?.read_only,
-    (e) => { const o = classify(e); if (o.kind === "missing" || (o.kind === "denied" && o.why === "view")) return false; throw e; }))) : ids.map(() => null));
+    (e) => { if (closed(e)) return false; throw e; }))) : ids.map(() => null));
 
   // ---- writing ----
   // whom a link lets in, changed only when the study's owner pressed Fix and confirmed (req/shell/dropbox/sharing)

@@ -2,6 +2,7 @@
 // avatar's menu opens, Sign In for nobody signed in and Switch Account for someone who is.
 "use strict";
 import { el, nodeOf } from "../base/dom.js";
+import { sayFailure } from "./sign_in_failure.js";
 /** @import { Account } from "./account.js" */
 
 /**
@@ -22,8 +23,7 @@ export function companyButtons({ account, into, failed, prefix, instead = "", an
       failed.hidden = true;
       account.signIn(c.kind, { another }).then(done, (e) => {
         if (mine !== clicks) return;
-        failed.textContent = `Sign-in with ${c.name} did not finish. Try again${instead}.`;
-        failed.hidden = !!e.cancelled;
+        sayFailure(failed, e.cancelled ? "" : e.said ? e : `Sign-in with ${c.name} did not finish. Try again${instead}.`);
       });
     };
     into.append(b);

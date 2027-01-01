@@ -317,7 +317,8 @@ export const drive = (() => {
   };
   /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
   const sent = async (url, init = {}, missing = false) => {
-    const end = watch(!!init.method && init.method !== "GET");
+    // a batch request is a POST that only reads
+    const end = watch(!!init.method && init.method !== "GET" && !String(url).startsWith(BATCH));
     try {
       const r = await fetchOnline(url, init);
       end();

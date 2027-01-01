@@ -14,3 +14,9 @@
 - **Reason:** the twenty places left were moved into Drive's files, so any new one now blocks.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the same data files, the crossings list empty.
+
+## 2026-12-31 · scope-changed · OneDrive's vocabulary, and what it shares with others
+- **Reason:** OneDrive too says "Anyone with the link", and the sign-in window is both companies'
+  now, so neither phrase nor window is one system's alone.
+- **Actor:** @missingbulb (owner) asked for OneDrive; the session wrote its vocabulary.
+- **Mechanism:** the same check, a vocabulary file more.

@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { driveUnderNode } from "./fakes/google_drive_under_node.mjs";
 import { dropboxUnderNode } from "./fakes/dropbox_under_node.mjs";
+import { microsoftUnderNode } from "./fakes/microsoft_under_node.mjs";
 import { foldersOn } from "./world.mjs";
 import { MATRIX, met } from "./instruments/store_cells.mjs";
 import { override } from "../web/formats/save_policy.js";
@@ -31,19 +32,26 @@ globalThis.addEventListener = (...a) => events.addEventListener(...a);
 globalThis.removeEventListener = (...a) => events.removeEventListener(...a);
 
 // each storage system's fake, which takes Node's fetch: the files (drive), what a test's sign-in of it is (signIn), the id the page holds a
-// folder by (idOf)
+// folder by (idOf), whether only its owner changes whom a link lets in (ownersLinks), and what
+// a folder's link is taken off by (grantOf)
 const FAKES = {
   drive: () => ({ ...driveUnderNode({ apiKey: "stand-in-key" }), idOf: (f) => f.id }),
   dropbox() {
     const drive = dropboxUnderNode();
     drive.account = { email: HOLDER, name: "Holder" }; drive.retryAfter = 300;
-    return { drive, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).replace("&dl=0", "")),
+    return { drive, ownersLinks: true, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).replace("&dl=0", "")),
+      signIn: { revokeAll: () => drive.revokeAll(), signedIn: ({ email }) => ({ token: drive.issue({ email }).access_token }) } };
+  },
+  onedrive() {
+    const drive = microsoftUnderNode();
+    drive.account = { email: HOLDER, name: "Holder" }; drive.retryAfter = 300;
+    return { drive, ownersLinks: true, grantOf: (f) => `link-1-${f.id.split(" ")[1]}`, idOf: (f) => (f.parent ? f.id : drive.linkOf(f).split("?")[0]),
       signIn: { revokeAll: () => drive.revokeAll(), signedIn: ({ email }) => ({ token: drive.issue({ email }).access_token }) } };
   },
 };
 const [kind] = process.argv.slice(2);
 if (!FAKES[kind]) throw new Error(`no fake to play the storage system "${kind}" on: ${Object.keys(FAKES)} have one`);
-const { drive, signIn, idOf } = FAKES[kind]();
+const { drive, signIn, idOf, ownersLinks, grantOf = () => "anyoneWithLink" } = FAKES[kind]();
 const { systems } = await import(pathToFileURL(path.join(REPO, "web", "storage", "systems.js")).href);
 const store = systems.store(systems.all.find((s) => s.kind === kind));
 const on = foldersOn(drive);
@@ -110,7 +118,7 @@ const OPERATIONS = {
   folder: { of: (w) => w.folder.record, ask: (w) => writer.folder(w.folder.id, "New") },
   replace: { of: (w) => w.doc, ask: (w) => writer.replace(w.doc.id, blob(), { onEdited: override("the contract asks what the store answers") }) },
   share: { of: (w) => w.folder.record, ask: (w) => writer.share(w.folder.id) },
-  unshare: { of: (w) => w.folder.record, ask: (w) => writer.unshare(w.folder.id, "anyoneWithLink") },
+  unshare: { of: (w) => w.folder.record, ask: (w) => writer.unshare(w.folder.id, grantOf(w.folder.record)) },
   trash: { of: (w) => w.doc, ask: (w) => writer.trash(w.doc.id) },
 };
 
@@ -146,8 +154,7 @@ async function played(op, change) {
   if (!how || !CHANGES[change]) return { ...row, got: `the driver does not know how to ${how ? "make this change" : "ask this operation"}`, as: "not met" };
   restored();
   const world = drawn();
-  // only its owner changes whom a Dropbox link lets in
-  if (kind === "dropbox" && ["share", "unshare"].includes(op)) world.folder.record.owner = OWNER;
+  if (ownersLinks && ["share", "unshare"].includes(op)) world.folder.record.owner = OWNER;
   const from = drive.calls.length;
   CHANGES[change](how.of(world), world, operation.door);
   let o;

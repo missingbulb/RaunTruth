@@ -28,7 +28,7 @@ const DASH = "—";
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel({ $, systems, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
+export function panel({ $, systems, remote, account, place, calls, stageAllows, status, failed, foldersChanged, images }) {
   const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
@@ -94,6 +94,21 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
 
   const nameOf = (/** @type {string | null} */ id) => (id && names.get(id)) || DASH;
 
+  // a folder taken out is asked about first: which it is, and what leaves the study with it
+  const ask = /** @type {HTMLDialogElement} */ ($("#folder-dlg"));
+  /** @type {string | null} */
+  let leaving = null;
+  /** @param {string} id */
+  function askToDrop(id) {
+    leaving = id;
+    const n = images.onlyBy(id), whose = n === 0 ? "No image leaves the study with it." : `${n === null ? "Its images leave" : n === 1 ? "Its 1 image leaves" : `Its ${n} images leave`} the study.`;
+    $("#folder-dlg-title").textContent = `Take ${names.get(id) ?? "this folder"} out of the study?`;
+    $("#folder-dlg-says").textContent = `${whose} The folder and its files stay in ${remote.label}.`;
+    ask.showModal();
+  }
+  $("#folder-dlg-cancel").onclick = () => ask.close();
+  $("#folder-dlg-go").onclick = () => { ask.close(); if (leaving) change({ drop: [leaving] }); };
+
   /** @param {StoreRows} d */
   function drawStore(d) {
     last = d;
@@ -105,7 +120,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
       const b = el_("button", { type: "button", className: "unlist icon", "data-log": "folder-remove" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       setHTML(b, html`<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`);
-      b.onclick = () => change({ drop: [/** @type {string} */ (li.dataset.id)] });
+      b.onclick = () => askToDrop(/** @type {string} */ (li.dataset.id));
       li.append(b);
     }
     const out = can ? (d.unlisted ?? []).map((f) => {

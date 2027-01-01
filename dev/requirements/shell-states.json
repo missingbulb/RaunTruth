@@ -826,6 +826,7 @@
                           ]
                         },
                         {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
+                        {"name": "The study's new link, to send", "select": "#sharing-moved", "req": "req/shell/onedrive/sharing"},
                         {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
                         {"name": "Who holds the shares", "select": "#people-list", "req": "req/setup/permissions"}
                       ]
