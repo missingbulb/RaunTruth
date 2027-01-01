@@ -4488,6 +4488,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_settings_page.py`.
   </details>
 
+- `req/shell/study/code-entry` A study's settings file names the code that runs it,
+  so one study's code runs on any number of root folders.
+  <details>
+
+  From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). The settings file's `code`
+  says `{"builtin": "<id>"}`, the id of a study the site ships, the only kind of code there is.
+
+  **Tentative**, the design's own: setting a study up writes the entry with the study's name. Two roots naming one code
+  share that code and the person's view preferences alone: drafts, kept images, recents, saved marks and roles are
+  each root's own. A root the site lists whose file has no `code` runs the code of its listed id. An entry of a kind
+  the page does not know is kept as it is.
+
+  **Tentative**, the owner not yet asked: an existing study's file gains its `code` with the next ordinary save by its
+  owner's page, no save being made for it. **Tentative**: a root the site does not list whose file is missing, has
+  no `code`, or names a study the site does not ship is refused in one way for all three, the Image Viewer opening in
+  its place and nothing entering the person's list. **Undecided**: the words of that refusal.
+
+  Not built yet: opening a study by this entry, and the refusal. Test:
+  `web-tests/test_study_root.py`, what the file holds.
+  </details>
+
 - `req/shell/study/defaults` A study's `study.json` says only where it differs from the shell's defaults.
   <details>
 
@@ -4590,6 +4611,29 @@ nobody has decided: what the page does there is not a requirement yet.
   the switcher can offer (`req/shell/study/visibility`), so the path opens it fresh too, and refuses an id the app already serves at its
   top. Adding a study changes nothing in `web/`, in the deploy's settings or in CI. Test:
   `web-tests/test_study_contract.py`, `web-tests/test_published_site.py`, `web-tests/test_study_runs.py`.
+  </details>
+
+- `req/shell/study/key-and-address` A study opens at an address naming its storage system and its root folder,
+  whether or not the site lists it.
+  <details>
+
+  From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). The studies the
+  site lists keep the addresses they have (`req/shell/study/folder-and-address`).
+
+  **Tentative**, the design's own: a study's key is the id the site lists it by, or, for any other root, its storage
+  system and its root's id there; a Dropbox or OneDrive root's id is its sharing link. What the page keeps for a study
+  is kept under its key, so the listed studies keep what they have. One root has one key: the key of a listed study's
+  root is that study, at the address it has. A key that names no folder of a storage system the page knows opens no
+  study.
+
+  **Tentative**, the owner not yet asked, and costly to change once links are sent: the address is
+  `rauntruth.com/app/?study=<system>:<root id>`, the system `drive`, `dropbox` or `onedrive`, and Study Setup's is
+  `rauntruth.com/app/setup?study=` with the same key. It reads the same with its `:` and `/` escaped or not. A folder's
+  link pasted in the key's place is taken too, and the address rewritten to the key. **Tentative**: an address
+  refused to someone signed out is kept for the tab and tried again once they sign in.
+
+  Not built yet: the pages opening a study by this address. Test:
+  `web-tests/test_study_key_js.py`, the key and the address alone.
   </details>
 
 - `req/shell/study/knows-none` The shell knows no study.
@@ -4742,6 +4786,37 @@ nobody has decided: what the page does there is not a requirement yet.
   that could not be read fails the upload rather than pass for none. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
+  </details>
+
+- `req/shell/study/own-list` A person's list of studies is their own: a study enters it when they set it up
+  or open its link, and is in their switcher afterwards.
+  <details>
+
+  From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). Nothing else adds a
+  study. Signed in, the list follows the person to their other devices; signed out, it is this device's alone and can
+  be cleared. Each load asks each storage system which of the list's roots the account can read, in one request.
+
+  **Tentative**, the design's own: a study refused is not added, and one open as someone signs in joins their list. A
+  root the account cannot read is not offered, stays in the list, and is offered again once it can be read; one of a
+  storage system the person is not signed in with is offered, and asked about only as it is opened. Two devices
+  changing the list at once lose nothing: both their additions stay, and of an addition and a removal of one study the
+  later holds, the removal where the two are of one moment.
+
+  **Tentative**, each a question the owner has not been asked yet:
+  - The list is kept in the account's settings file (`req/shell/account/sign-in`), which is then also written when a
+    study is first opened, set up or removed. Accounts joined as one person's (`req/shell/account/settings-carried`)
+    read one list.
+  - The studies the site lists are offered as today, to those `req/shell/study/members` says, and are not entries of
+    the list; a visitor with no link sees what they see today.
+  - A person removes a study from their list in the switcher, and opening its link puts it back. A removal is remembered
+    for 180 days, so that a device still holding the study does not bring it back.
+  - The page never searches a person's storage for studies.
+
+  **Undecided**: every word the list adds to the page; whether Settings shows the list among what is remembered, with
+  its Clear; and whether the page says whose study one the site does not list is.
+
+  Not built yet: the list on the page and in the account. Test: `web-tests/test_study_list_js.py`, the list's record
+  and how two are joined.
   </details>
 
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.
