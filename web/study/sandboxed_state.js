@@ -46,13 +46,16 @@ function imageOf(image) {
   if (!images.has(image)) { const { name, W, H, um, umY, Z, spacing } = image; images.set(image, Object.freeze({ name, W, H, um, umY, Z, spacing })); }
   return images.get(image);
 }
+// what one of these holds under a name a study gave, which may be one every object has of its own accord
+/** @template T @param {{ readonly [key: string]: T }} held @param {string} key @returns {T | undefined} */
+const ownOf = (held, key) => (Object.hasOwn(held, key) ? held[key] : undefined);
 /** @param {string} key @returns {(s: Snap) => unknown} */
 function reader(key) {
-  const own = MODELS[key] ?? READS[key];
+  const own = ownOf(MODELS, key) ?? ownOf(READS, key);
   if (own) return own;
   const [group, name, more] = key.split(".");
   if (more !== undefined || !name || (group !== "ui" && group !== "study")) throw refused(WHY.UNKNOWN);
-  return (s) => /** @type {Fields} */ (s[group])[name] ?? null;
+  return (s) => ownOf(/** @type {Fields} */ (s[group]), name) ?? null;
 }
 
 // the highest of these zooms the view is at or past, null below them all, and the zoom at which it came there; null
@@ -110,7 +113,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     "page.mask": ({ ui }) => { if (masked.revision !== ui.mask) masked = { revision: ui.mask, of: mask(ui.mask) }; return masked.of; } };
   const arrive = () => { told = true; there.resolve(); };
   /** @param {string} key @param {readonly number[]} zooms @param {readonly number[]} zooms3d */
-  const readerOf = (key, zooms, zooms3d) => SHELLS[key] ?? (key === "page.zoomed" ? crossings(zooms, (s) => s.ui.zoom)
+  const readerOf = (key, zooms, zooms3d) => ownOf(SHELLS, key) ?? (key === "page.zoomed" ? crossings(zooms, (s) => s.ui.zoom)
     : key === "page.zoomed3d" ? crossed3d = crossings(zooms3d, zoom3d) : reader(key));
   // the crossing of the 3D view's zooms, where a part watches it, and the last it was told of
   let crossed3d = /** @type {((s: Snap) => unknown) | null} */ (null), at3d = /** @type {unknown} */ (undefined);
@@ -126,7 +129,7 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
       // why the model changed is said each time it did, and its end, which the part sees for itself, not at all
       const had = Object.hasOwn(was, key), said = key === "why" || key === "action";
       if (had && (said ? v === null : Object.is(was[key], v))) continue;
-      if (key in MODELS) named[key] = models.give(/** @type {object | null} */ (v)); else if (key !== EVENT) set[key] = v;
+      if (Object.hasOwn(MODELS, key)) named[key] = models.give(/** @type {object | null} */ (v)); else if (key !== EVENT) set[key] = v;
     }
     return { set, ...(Object.keys(named).length ? { models: named } : {}) };
   }
