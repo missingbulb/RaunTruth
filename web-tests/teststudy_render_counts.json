@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "study-isolation-t15 cd47a68e",
+ "recorded": "study-isolation-t21 72bb1341",
  "scenarios": {
   "drag": {
    "10x": {
@@ -55,7 +55,7 @@
      "layouts": 11,
      "loops": 0,
      "mutations": {
-      "layer": 60,
+      "layer": 80,
       "menu": 0,
       "summary": 0,
       "tasks": 0
@@ -117,7 +117,7 @@
      "layouts": 11,
      "loops": 0,
      "mutations": {
-      "layer": 60,
+      "layer": 80,
       "menu": 0,
       "summary": 0,
       "tasks": 0
@@ -312,7 +312,7 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 6,
+     "layer": 7,
      "menu": 0,
      "summary": 0,
      "tasks": 0
@@ -342,7 +342,7 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 6,
+     "layer": 7,
      "menu": 0,
      "summary": 0,
      "tasks": 0
