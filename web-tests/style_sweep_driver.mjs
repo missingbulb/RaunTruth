@@ -22,7 +22,8 @@ import { styles, still, forced } from "./instruments/page_styles.mjs";
 import { snapshot } from "./instruments/page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
-import { idle } from "./page_until.mjs";
+import { idle, untilHeard } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 import { fallsTo } from "./shards.mjs";
 import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
@@ -259,7 +260,7 @@ const verdicts = async (page, study, where) => {
   // on the image, or on the card in the tasks' panel
   const missingIn = (at) => at.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
   const missing = async () => { const [here, there] = [await missingIn(page), await missingIn(tasks)]; return here.filter((s) => there.includes(s)); };
-  for (let k = 0; k < 100 && (await missing()).length; k++) await frames(page);
+  await untilHeard(async () => !(await missing()).length, () => frames(page), { timeout: STEP });
   if ((await missing()).length) throw new Error(`${where}: after the verdicts, nothing drawn at ${(await missing()).join(", ")}`);
 };
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws

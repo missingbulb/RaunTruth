@@ -160,6 +160,7 @@ web-tests/test_module_preloads.py: process
 web-tests/test_motion_pace.py: node-unit
 web-tests/test_offline_page.py: playwright-other, 2 devices, 7 page loads
 web-tests/test_offline_progress_page.py: playwright-other, 1 devices, 2 page loads
+web-tests/test_old_keys_js.py: repo-scan
 web-tests/test_old_worker_page.py: playwright-other, 1 devices, 4 page loads
 web-tests/test_opening_read.py: playwright-other, 0 devices, 0 page loads
 web-tests/test_other_engines.py: process

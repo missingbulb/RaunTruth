@@ -6,7 +6,8 @@
 // for (atStage). A study kit (tests-aaa-or-explained): its drivers arrange through vascularWorld, built on world.mjs's
 // testWorld, and read the page's model, tasks and summary through its inspectors.
 import { writeTiff } from "../../../web/formats/tiff_file.js";
-import { frames, idle, testWorld } from "../../../web-tests/world.mjs";
+import { frames, idle, testWorld, untilHeard } from "../../../web-tests/world.mjs";
+import { LOAD } from "../../../web-tests/deadlines.mjs";
 import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
@@ -80,13 +81,10 @@ export const vascularModel = modelNow;
 export const vascularTasks = tasksNow;
 export const vascularSummary = summaryNow;
 // until said, of the tasks as vascularTasks tells them, holds, what is under way on the page over at each reading
-export async function untilTasks(page, said, { timeout = 30_000 } = {}) {
+export async function untilTasks(page, said, { timeout = LOAD } = {}) {
   let now = null;
-  for (const until = Date.now() + timeout; Date.now() < until; await frames(page)) {
-    await idle(page);
-    now = await tasksNow(page);
-    if (now && said(now)) return now;
-  }
+  const told = await untilHeard(async () => { await idle(page); now = await tasksNow(page); return !!now && said(now); }, () => frames(page), { timeout });
+  if (told) return now;
   throw new Error(`the tasks never came to ${said}: ${JSON.stringify(now)}`);
 }
 

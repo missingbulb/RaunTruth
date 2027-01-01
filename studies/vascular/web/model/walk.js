@@ -48,7 +48,8 @@ const PROBES = 4;
 /** @type {readonly Step[]} */
 export const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 // the Doubts step's vessels, each to keep or reject
-export const { DOUBT_BELOW, doubtful } = Mo;
+export const DOUBT_BELOW = Mo.DOUBT_BELOW;
+export const doubtful = Mo.doubtful;
 const NONE = Object.freeze({});
 /**
  * @param {Walk} [was]
