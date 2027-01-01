@@ -22,9 +22,15 @@ const POINT_PX = 7, RIM_PX = 3;
 const AROUND = Array.from({ length: 8 }, (_, k) => [RIM_PX * Math.cos(k * Math.PI / 4), RIM_PX * Math.sin(k * Math.PI / 4)]);
 // how solid the mark is round the element selected and round the one under the pointer
 const SELECTED = 0.8, HOVERED = 0.45;
-// a surface's light: this share of it from all round, the rest from the eye, so one that faces the eye shows its own
-// colour; three.js counts a light of π as whole
-const ALL_ROUND = 0.45;
+// a surface is lit from the eye: where it faces the eye it shows its own colour, and it darkens as it turns away, to this
+// share of the light
+const TURNED = 0.22;
+/** @param {{ fragmentShader: string }} s */
+const fromTheEye = (s) => {
+  s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `float facing = dot(normal, directionalLights[0].direction);
+    outgoingLight = diffuseColor.rgb * max(${TURNED}, facing * facing);
+    #include <opaque_fragment>`);
+};
 // the elements drawn beside the rest before the whole is made one again: this many, or this share of its points
 const APART = 400, APART_SHARE = 0.25;
 // a text stands this far right of its element and above it
@@ -126,8 +132,8 @@ function painter(T) {
   /** @typedef {Record<Group3d, { order: number, material: Material }[]>} Looks */
   /** @type {Looks} */
   const looks = {
-    solid: [{ order: 0, material: seenBy(new T.MeshLambertMaterial(look), seen, "lit", undefined, true) }],
-    clear: [{ order: 1, material: new T.MeshBasicMaterial({ ...look, transparent: true, colorWrite: false }) }, { order: 2, material: seenBy(new T.MeshLambertMaterial({ ...look, transparent: true, depthWrite: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp }), seen, "lit") }],
+    solid: [{ order: 0, material: seenBy(new T.MeshLambertMaterial(look), seen, "lit", fromTheEye, true) }],
+    clear: [{ order: 1, material: new T.MeshBasicMaterial({ ...look, transparent: true, colorWrite: false }) }, { order: 2, material: seenBy(new T.MeshLambertMaterial({ ...look, transparent: true, depthWrite: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp }), seen, "lit", fromTheEye) }],
     lines: [{ order: 3, material: seenBy(new T.LineBasicMaterial({ vertexColors: true, transparent: true }), seen, "hair") }],
     strokes: strokes.clear, strong: strokes.solid,
     points: [{ order: 4, material: seenBy(new T.PointsMaterial(dots), seen, "soft", round(true)) }],
@@ -141,12 +147,12 @@ function painter(T) {
     strokes: strokes.mark, strong: strokes.mark,
     points: [{ order: 0, material: seenBy(new T.PointsMaterial({ ...dots, ...over }), seen, "sharp", round(false)) }],
   };
-  const again = { ...looks, clear: [{ order: 1, material: new T.MeshLambertMaterial({ ...look, ...over }) }] };
+  const again = { ...looks, clear: [{ order: 1, material: seenBy(new T.MeshLambertMaterial({ ...look, ...over }), seen, "again", fromTheEye) }] };
   // a scene in the stack's own coordinates, its light from the eye
   const scene = () => {
-    const top = new T.Scene(), stack = new T.Group(), eye = new T.DirectionalLight(0xffffff, (1 - ALL_ROUND) * Math.PI);
+    const top = new T.Scene(), stack = new T.Group(), eye = new T.DirectionalLight(0xffffff, 1);
     stack.matrixAutoUpdate = false;
-    top.add(stack, eye, new T.AmbientLight(0xffffff, ALL_ROUND * Math.PI));
+    top.add(stack, eye);
     return { top, stack, eye };
   };
   /** @param {Merged} m @param {typeof looks} how @returns {Mesh[]} */

@@ -226,6 +226,9 @@ await turned(0, 0);
   await draws([tube("low", "#0000ff", 10), tube("high", "#00ff00", 2)]);
   const [r, g, b, a] = await colourAt(mid);
   check(r < 8 && g > 240 && b < 8 && a === 255, "the nearer of two surfaces hides the other, and one that faces the eye shows its own colour", [r, g, b, a]);
+  // down from its middle to its edge
+  const down = (await Promise.all(Array.from({ length: 50 }, (_, k) => colourAt([mid[0], mid[1] + 2 * k])))).filter((c) => c[3] === 255).map((c) => c[1]);
+  check(down.every((v, k) => !k || v <= down[k - 1]) && down.at(-1) < 160 && down.at(-1) > 90, "and it darkens as it turns away, by half at the edge", down);
   await shot(page, shots, "surfaces");
   check(await clicks(mid) === "high", "and is the one picked");
   // what no click takes, over it; and one wholly clear, there to be picked
