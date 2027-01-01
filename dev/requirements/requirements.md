@@ -5094,31 +5094,6 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
   </details>
 
-- `req/shell/support-requests` Where a person meets something the site is known to lack, one click opens an email saying
-  they would use it but for that.
-  <details>
-
-  Set by the owner on 2027-01-01: "it's very important to allow users who stumble upon our app to be able to send us
-  notes saying that because of one missing feature, they won't use us. And to simplify and streamline this feedback
-  process." The email opens in the person's own mail program, addressed, its subject and one sentence written; the
-  page sends nothing itself. It is offered only where the lack is met, so it intrudes on nobody else. The words and
-  places were approved by the owner that day:
-  1. The landing page, "(no Box yet: request)" beside the companies a person may sign in with, and "request" beside
-     phones and tablets and beside other browsers, whose email leaves the browser for the person to name.
-  2. A Box link pasted where a link is asked for (Add my Study's root folder, signed in or not, the Image Viewer's
-     link box, Study Setup's Add folder): "Box is not supported yet. Tell us you need it", the second sentence the
-     link. A web link of any other service the page does not know keeps the refusal it had and adds "Ask for new
-     storage system support", whose email leaves the service for the person to name ("without us recognizing a
-     specific service"). No email holds the pasted link.
-  3. Tip 37, on where a study is kept: "Box is not supported yet: ask for it now".
-  4. An image that does not open because the page has no reader for its kind (BigTIFF, a compression, a tiled
-     cellSens image): "Tell us you need it" beside the status line's message, its email naming the kind and never
-     the file. A broken file offers nothing.
-  Supporting Box itself was weighed the same day and left out. Test: `web-tests/test_support_request_js.py`,
-  `web-tests/test_study_request_page.py`, `web-tests/test_setup_study_saga.py`, `web-tests/test_idle_tips_page.py`,
-  `studies/viewer/web-tests/test_image_browser.py`.
-  </details>
-
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
   <details>
 
@@ -5161,6 +5136,31 @@ nobody has decided: what the page does there is not a requirement yet.
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
   viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
   `web-tests/test_study_index_page.py`.
+  </details>
+
+- `req/shell/support-requests` Where a person meets something the site is known to lack, one click opens an email saying
+  they would use it but for that.
+  <details>
+
+  Set by the owner on 2027-01-01: "it's very important to allow users who stumble upon our app to be able to send us
+  notes saying that because of one missing feature, they won't use us. And to simplify and streamline this feedback
+  process." The email opens in the person's own mail program, addressed, its subject and one sentence written; the
+  page sends nothing itself. It is offered only where the lack is met, so it intrudes on nobody else. The words and
+  places were approved by the owner that day:
+  1. The landing page, "(no Box yet: request)" beside the companies a person may sign in with, and "request" beside
+     phones and tablets and beside other browsers, whose email leaves the browser for the person to name.
+  2. A Box link pasted where a link is asked for (Add my Study's root folder, signed in or not, the Image Viewer's
+     link box, Study Setup's Add folder): "Box is not supported yet. Tell us you need it", the second sentence the
+     link. A web link of any other service the page does not know keeps the refusal it had and adds "Ask for new
+     storage system support", whose email leaves the service for the person to name ("without us recognizing a
+     specific service"). No email holds the pasted link.
+  3. Tip 37, on where a study is kept: "Box is not supported yet: ask for it now".
+  4. An image that does not open because the page has no reader for its kind (BigTIFF, a compression, a tiled
+     cellSens image): "Tell us you need it" beside the status line's message, its email naming the kind and never
+     the file. A broken file offers nothing.
+  Supporting Box itself was weighed the same day and left out. Test: `web-tests/test_support_request_js.py`,
+  `web-tests/test_study_request_page.py`, `web-tests/test_setup_study_saga.py`, `web-tests/test_idle_tips_page.py`,
+  `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
