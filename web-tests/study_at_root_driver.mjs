@@ -10,7 +10,7 @@ const [answers, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
 w.github.serves("teststudy", { schema: { title: "TestStudy model", description: "Marks, version 1." } });
 const tagger = w.tagger("teststudy"), LINK = "https://drive.google.com/drive/folders/";
-w.studies.listed("teststudy", { root: LINK + w.studyFolder("teststudy").id });
+w.studies.listed("teststudy", { root: LINK + w.studyFolder("teststudy").id, icon: "web/icon.svg" });
 
 // the second lab's root, as its owner set it up; named: what its settings file says of its code
 function lab(name, named) {
@@ -53,7 +53,7 @@ const noticed = (page) => look(page, () => (document.querySelector("#notice").hi
 }
 // ---------- from the shipped study to the second root and back, in one page ----------
 {
-  const page = await device().d.visits(`/web/?study=${second.key}`), says = async () => ({ title: await page.textContent("#title"), at: at(page), same: await look(page, () => window.samePage) });
+  const page = await device().d.listsStudies("teststudy").visits(`/web/?study=${second.key}`), says = async () => ({ title: await page.textContent("#title"), at: at(page), same: await look(page, () => window.samePage) });
   await act(page, () => { window.samePage = true; });
   await page.click("#study-menu > summary");
   await page.click('#study-list a[data-id="teststudy"]');
@@ -99,6 +99,7 @@ const bare = lab("Bare lab", {});
   await titled(page, "Second lab");
   await idle(page);
   check(asked.some((u) => u.startsWith("/studies/teststudy/web/") && !u.endsWith("icon.svg")) && at(page) === `/web/?study=${second.key}`, "a root whose file names other code than this device's copy comes in on the file's", at(page));
+  check((await page.getAttribute(`#study-list a[data-id="${second.key}"] img`, "src"))?.includes("/studies/teststudy/"), "and its row has that code's icon", await page.getAttribute(`#study-list a[data-id="${second.key}"] img`, "src"));
 }
 
 // ---------- Study Setup ----------

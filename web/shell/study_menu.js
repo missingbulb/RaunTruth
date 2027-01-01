@@ -295,13 +295,15 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   }
   // each listed study's row, kept while the study stays listed and changed only where it differs (req/shell/rendering/no-rebuild):
   // its icon loads again only when the study's icon is another
-  /** @type {Map<string, { a: HTMLAnchorElement, icon: string | undefined }>} */
+  /** @type {Map<string, { a: HTMLAnchorElement, icon: string }>} */
   const rowsOf = new Map();
   // the study of the site's whose folder holds its icon
   const codeOf = (/** @type {ListedStudy} */ { id, code }) => (isListed(id) ? id : code ?? id);
   /** @param {ListedStudy} s */
   function rowOf(s) {
     let row = rowsOf.get(s.id);
+    // each study's icon goes by the same file name in its own folder
+    const icon = s.icon ? `${codeOf(s)}/${s.icon}` : "";
     if (!row) {
       const a = document.createElement("a");
       a.dataset.id = s.id;
@@ -313,13 +315,15 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
         e.preventDefault(); goTo(s.id);
       };
       a.onmouseenter = () => mark(a);
-      row = { a, icon: s.icon };
+      row = { a, icon };
       rowsOf.set(s.id, row);
-    } else if (row.icon !== s.icon) {
-      // the icon is what stands before the name: the generic glyph and the image
-      while (row.a.firstElementChild && !row.a.firstElementChild.matches(".name")) row.a.firstElementChild.remove();
-      row.a.prepend(...studyIcon(codeOf(s), s.icon));
-      row.icon = s.icon;
+    } else if (row.icon !== icon) {
+      // the generic glyph stays where it is, and shows until the new icon has loaded
+      const generic = /** @type {Element} */ (row.a.querySelector(":scope > svg")), [, img] = studyIcon(codeOf(s), s.icon);
+      row.a.querySelector(":scope > img")?.remove();
+      generic.removeAttribute("hidden");
+      if (img) generic.after(img);
+      row.icon = icon;
     }
     const { a } = row, href = addressOf(s.id), name = /** @type {Element} */ (a.querySelector(".name"));
     if (a.getAttribute("href") !== href) a.href = href;
