@@ -42,7 +42,7 @@ export function mount(shell) {
   async function go() {
     const text = link().value.trim(), ref = remote.linked(text);
     if (ib.offline()) return ib.kept();
-    if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.msg(remote.words.notLink, true); }
+    if (!ref) { trail = []; drawTrail(); ib.clear(); return ib.notLink(text); }
     if (text !== ib.lastLink()) ib.keepLink(text);
     if (!await ib.connected()) return ib.msg(remote.words.hint(false), true);
     trail = [];

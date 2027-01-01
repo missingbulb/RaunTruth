@@ -558,6 +558,8 @@ export interface TruthSubmission {
 export interface ImageBrowser {
   list(at: { readonly id: string; readonly name: string }, all: readonly (ListedFile & { readonly path?: readonly string[] })[]): Promise<void>;
   msg(text: string, err?: boolean): void;
+  /** says that a pasted text is no link the page opens, with an email asking for the storage system it is of, where it is of one */
+  notLink(text: string): void;
   clear(): void;
   open(id: string, opts?: { readonly name?: string; readonly path?: readonly string[]; readonly sha?: string | null }): Promise<void>;
   kept(): Promise<void>;

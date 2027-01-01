@@ -6,6 +6,7 @@
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
 import { holds, rootReader, startStudy, SETTINGS } from "../storage/study_root.js";
 import { answersAnyone } from "../storage/store_facts.js";
+import { linkRefused, storageAsk } from "./support_request.js";
 import { writeToUs } from "./write_to_us.js";
 import { wordsOf } from "./sign_in_failure.js";
 import { studyStore } from "../storage/study_store.js";
@@ -70,6 +71,7 @@ export function studyRequest({ $, systems, signIn }) {
   // dropped
   // hidden: whether the root was not found by someone signed in with another company than its store's, who may find it as someone else
   let hidden = false, /** @type {FoundRoot | null} */ found = null, /** @type {string | (string | Node)[] | null} */ rootFailed = null, checking = false, asked = 0;
+  const typedRoot = () => /** @type {HTMLInputElement} */ ($("#request-root")).value.trim();
   // the root checked once its typing has rested
   const rest = settle(REST_MS, () => check());
   /** @param {string} t */
@@ -162,13 +164,13 @@ export function studyRequest({ $, systems, signIn }) {
 
   const rested = () => rest.cancel();
   // the root's field changed: what was found of it is gone, and it is checked once typing rests (at once for a paste), where someone
-  // is signed in; signed out, Check asks them to sign in
+  // is signed in or the link is of no system the page has; else Check asks them to sign in
   /** @param {boolean} now */
   function rootTyped(now) {
     rested();
     found = null; rootFailed = null; checking = false; hidden = false; asked++;
     draw();
-    if (!/** @type {HTMLInputElement} */ ($("#request-root")).value.trim() || !ready()) return;
+    if (!typedRoot() || (!ready() && !storageAsk(typedRoot(), systems))) return;
     if (now) check(); else rest();
   }
 
@@ -186,7 +188,7 @@ export function studyRequest({ $, systems, signIn }) {
     rested();
     const mine = ++asked, link = remote.parse(/** @type {HTMLInputElement} */ ($("#request-root")).value);
     found = null; rootFailed = null; checking = false; hidden = false;
-    if (link?.kind !== "folder") { rootFailed = `That does not look like a ${remote.label} folder link.`; return draw(); }
+    if (link?.kind !== "folder") { rootFailed = linkRefused(typedRoot(), `That does not look like a ${remote.label} folder link.`, systems); return draw(); }
     if (!ready() && !await signedIn(mine)) return;
     if (mine !== asked) return;
     const unseen = () => { hidden = true; rootFailed = NOT_FOUND; checking = false; draw(); };

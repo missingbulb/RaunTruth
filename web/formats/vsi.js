@@ -2,6 +2,7 @@
 // _<name>_/stack1/frame_t_0.ets, whose tiles hold its pixels, one per channel and slice. The page keeps the two as one
 // stored zip, the .vsi first (pairBytes), so the image is one file to everything that holds one.
 import { BLOB } from "./file_fields.js";
+import { NotSupported } from "./not_supported.js";
 import { hostLoad, tryAgain } from "./package_host.js";
 import { textFields } from "./text_fields.js";
 import { DEVICES, DOCUMENT_NAMES, NAMES } from "./vsi_names.js";
@@ -280,15 +281,16 @@ async function pixels(ets) {
   if (String.fromCharCode(...ets.subarray(head, head + 3)) !== "ETS") throw new Error("The .ets file is not a cellSens pixel file.");
   const type = v.getUint32(head + 8, true), compression = v.getUint32(head + 20, true), tw = v.getUint32(head + 28, true), th = v.getUint32(head + 32, true);
   const bps = /** @type {Record<number, number>} */ ({ 2: 1, 4: 2 })[type];
-  if (!bps) throw new Error(`This cellSens image stores samples of a kind the page cannot read yet (type ${type}).`);
-  if (compression !== 0 && compression !== 3) throw new Error(`This cellSens image stores its pixels as ${COMPRESSIONS[compression] || `format ${compression}`}, which the page cannot read yet.`);
-  if (dims !== 6) throw new Error("This cellSens image is laid out in a way the page cannot read yet.");
+  if (!bps) throw new NotSupported(`This cellSens image stores samples of a kind the page cannot read yet (type ${type}).`, `cellSens images of sample type ${type}`);
+  const stored = COMPRESSIONS[compression] || `format ${compression}`;
+  if (compression !== 0 && compression !== 3) throw new NotSupported(`This cellSens image stores its pixels as ${stored}, which the page cannot read yet.`, `cellSens images stored as ${stored}`);
+  if (dims !== 6) throw new NotSupported("This cellSens image is laid out in a way the page cannot read yet.", `cellSens images of ${dims} dimensions`);
   const tiles = [];
   for (let i = 0; i < n; i++) {
     const r = table + i * (4 + 4 * dims + 16), c = Array.from({ length: dims }, (_, k) => v.getUint32(r + 4 + 4 * k, true));
     tiles.push({ x: c[0], y: c[1], z: c[3], ch: c[4], more: c[2] || c[5], at: Number(v.getBigUint64(r + 4 + 4 * dims, true)), size: v.getUint32(r + 12 + 4 * dims, true) });
   }
-  if (tiles.some((t) => t.more)) throw new Error("This cellSens image is a tiled pyramid, which the page cannot read yet.");
+  if (tiles.some((t) => t.more)) throw new NotSupported("This cellSens image is a tiled pyramid, which the page cannot read yet.", "cellSens tiled pyramids");
   const across = Math.max(...tiles.map((t) => t.x)) + 1, down = Math.max(...tiles.map((t) => t.y)) + 1;
   const W = across * tw, H = down * th, Z = Math.max(...tiles.map((t) => t.z)) + 1, C = Math.max(...tiles.map((t) => t.ch)) + 1;
   const planes = Array.from({ length: C }, () => Array.from({ length: Z }, () => new Uint8Array(W * H * bps)));

@@ -11,6 +11,7 @@ import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
 import { reapply } from "../../formats/save_policy.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
 import { redraw } from "../../base/redrawn.js";
+import { linkRefused } from "../../shell/support_request.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { ModelFormat } from "../../storage/github.js" */
 /** @import { StudySettings } from "../../storage/study_root.js" */
@@ -57,8 +58,8 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
   link.setAttribute("aria-label", "A folder's link, to add it to the study"); link.dataset.needsNetwork = "";
   const add = el_("button", { type: "button", "data-log": "folder-add", textContent: "Add folder" });
   add.dataset.needsNetwork = "";
-  /** @param {string} text @param {boolean} [err] */
-  const say = (text, err) => { message.textContent = text; message.classList.toggle("err", !!err); };
+  /** @param {string | (string | Node)[]} said @param {boolean} [err] */
+  const say = (said, err) => { redraw(message, ...[said].flat()); message.classList.toggle("err", !!err); };
 
   // the study's folders written into the study file, and the section drawn again from what the store then holds
   const change = work.counting("the study's folders changed", async (/** @type {{ add?: string[], drop?: string[] }} */ { add: joins, drop }, /** @type {string} */ said = "") => {
@@ -80,7 +81,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
     const ref = remote.parse(link.value || "");
     if (ref?.kind !== "folder") {
       const other = systems.ofLink(link.value)?.system;
-      return say(other && other.kind !== remote.kind ? `This study is in ${remote.label}: paste the link of a ${remote.label} folder.` : "Paste the link of a folder.", true);
+      return say(other && other.kind !== remote.kind ? `This study is in ${remote.label}: paste the link of a ${remote.label} folder.` : linkRefused(link.value, "Paste the link of a folder.", systems), true);
     }
     if (/** @type {StoreRows} */ (last).listed.includes(ref.id)) return say("That folder is in the study already.");
     /** @returns {boolean | null} */

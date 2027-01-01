@@ -2,6 +2,7 @@
 // PackBits, in strips or tiles), and a TIFF written as ImageJ reads it.
 "use strict";
 import { unescaped } from "./length_units.js";
+import { NotSupported } from "./not_supported.js";
 
 /**
  * @typedef {[numerator: number, denominator: number]} Rational
@@ -62,7 +63,7 @@ function ifds(buf) {
   const mark = v.getUint16(0), little = mark === 0x4949;
   if (!little && mark !== 0x4d4d) throw new Error("not a TIFF file");
   const magic = v.getUint16(2, little);
-  if (magic === 43) throw new Error("BigTIFF files cannot be opened here yet");
+  if (magic === 43) throw new NotSupported("BigTIFF files cannot be opened here yet", "BigTIFF images");
   if (magic !== 42) throw new Error("not a TIFF file");
   const out = [], seen = new Set();
   for (let at = v.getUint32(4, little); at && !seen.has(at) && at + 2 <= v.byteLength; at = v.getUint32(at + 2 + 12 * v.getUint16(at, little), little)) {
@@ -163,7 +164,7 @@ async function inflate(src) {
 async function chunk(page, raw, size, across, spc, bps, little) {
   const c = page.compression;
   let b = c === 1 ? raw : c === 5 ? lzw(raw, size) : c === 8 || c === 32946 ? await inflate(raw) : c === 32773 ? packbits(raw, size) : null;
-  if (!b) throw new Error(`this TIFF's compression (${c}) cannot be read here`);
+  if (!b) throw new NotSupported(`this TIFF's compression (${c}) cannot be read here`, `TIFF images of compression ${c}`);
   if (page.predictor === 2) {
     b = b === raw ? raw.slice() : b;
     const row = across * spc, rows = Math.floor(b.length / (row * bps)), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -173,7 +174,7 @@ async function chunk(page, raw, size, across, spc, bps, little) {
       else if (bps === 2) dv.setUint16(o, (dv.getUint16(o, little) + dv.getUint16(p, little)) & 0xffff, little);
       else dv.setUint32(o, (dv.getUint32(o, little) + dv.getUint32(p, little)) >>> 0, little);
     }
-  } else if (page.predictor && page.predictor !== 1) throw new Error(`this TIFF's predictor (${page.predictor}) cannot be read here`);
+  } else if (page.predictor && page.predictor !== 1) throw new NotSupported(`this TIFF's predictor (${page.predictor}) cannot be read here`, `TIFF images of predictor ${page.predictor}`);
   return b;
 }
 
@@ -290,7 +291,7 @@ export function readTiff(input) {
       offsets: t[324] || t[273] || [], counts: t[325] || t[279] || [], sampleFormat: t[339]?.[0] || 1, sub: t[254]?.[0] || 0 };
   };
   const t0 = raw[0], p0 = page(t0);
-  if (![1, 2, 4, 8].includes(p0.bps)) throw new Error(`${p0.bits}-bit images cannot be opened here`);
+  if (![1, 2, 4, 8].includes(p0.bps)) throw new NotSupported(`${p0.bits}-bit images cannot be opened here`, `${p0.bits}-bit TIFF images`);
   // the full-size planes: reduced-resolution copies and thumbnails are left out
   let pages = raw.map(page).filter((p) => !(p.sub & 1) && p.W === p0.W && p.H === p0.H);
   const desc = typeof t0[270] === "string" ? t0[270] : "", ij = desc.startsWith("ImageJ=") ? keyed(desc) : null;
