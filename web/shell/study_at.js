@@ -102,16 +102,17 @@ export function studyFinder({ systems, listed, signIn, calls }) {
     if (shipped) return ok({ ...complete(shipped, id), code: id });
     const all = await listed(), ships = (/** @type {string | undefined} */ code) => all.some((s) => s.id === code);
     if (!all.length) return unlisted();
-    let code = usable(kept(), known)[id]?.code;
+    // what the copy says of it stands until its settings file is read, as the code's study.json speaks of another root
+    let { code, signedIn: _, ...said } = usable(kept(), known)[id] ?? {};
     if (!code || !ships(code)) {
-      const said = await codeIn(id);
-      if (said.kind !== "ok") return said;
-      code = said.value;
+      const named = await codeIn(id);
+      if (named.kind !== "ok") return named;
+      code = named.value;
       if (!ships(code)) return unrunnable("not-shipped");
     }
     try {
       const json = await described(code);
-      return json ? ok({ ...complete(json, code), id, code, root }) : refusalOf(new Error(`the site did not give its study "${code}"`));
+      return json ? ok({ ...complete(json, code), ...said, id, code, root }) : refusalOf(new Error(`the site did not give its study "${code}"`));
     } catch (e) { return refusalOf(e); }
   }
 

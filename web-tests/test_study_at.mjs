@@ -178,10 +178,11 @@ const subject = underNode({ drive, signIn: google });
 // ---------- the device's copy ----------
 {
   const l = lab(nodes), none = lab(nodes);
-  copied(l.key, { title: "Lab", code: "nodes", signedIn: false });
+  copied(l.key, { title: "Lab", stage: "Develop", code: "nodes", signedIn: false });
   online(false);
   const r = await asking(() => opened(l.key));
   same([r.value.value?.id, r.value.value?.code, r.value.value?.root, r.drive], [l.key, "nodes", l.root, []], "offline, a root opens by the device's copy of its code");
+  same([r.value.value?.title, r.value.value?.stage], ["Lab", "Develop"], "by its own name and stage, not those of the study whose code it runs");
   await covering(subject, "study-at.root", "id", "offline", async () => {
     const bare = await opened(none.key);
     same([bare.kind, bare.why], ["unknown", "offline"], "offline with no copy, the store could not say");
