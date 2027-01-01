@@ -7,6 +7,7 @@ import { settle } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { popup } from "../base/placement.js";
 import { refused, WHY } from "../sandbox/plain_data.js";
+import { svgTree } from "../sandbox/svg_allowed.js";
 import { moving } from "../sandbox/protocol.js";
 /** @import { Role } from "../sandbox/protocol.js" */
 /** @import { Query } from "../shell/page.js" */
@@ -247,7 +248,11 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, page, pic
         kept.write(settings);
       }),
       cancels: panel(/** @param {{ on: boolean }} p */ ({ on }, role) => { if (on) cancels.add(role); else cancels.delete(role); keys.refreshSoon(); }),
-      icons: panel(/** @param {{ icons: (Icon | null)[] }} p */ ({ icons }) => cursor.drawn(icons)),
+      icons: panel(/** @param {{ icons: (Icon | null)[] }} p */ ({ icons }) => {
+        // held to what a drawing may be, as it is drawn by the browser as a picture, which may be made never to end
+        for (const icon of icons) if (icon) svgTree(icon.inner);
+        cursor.drawn(icons);
+      }),
       crop: panel(/** @param {{ box: Box, w: number, h: number, smooth: boolean }} p */ ({ box: [x0, y0, x1, y1], w, h, smooth }) => {
         const from = picture();
         if (!from || !w || !h) return {};

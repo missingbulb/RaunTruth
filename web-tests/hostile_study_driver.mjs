@@ -72,5 +72,27 @@ await expecting(/ignored a message: tasks.list/, async () => {
   check(await look(page, () => !document.querySelector("#key-steal")?.checkVisibility()), "nor is it in the keys legend");
 }
 
+// ---- its cursor's icon: shapes alone, as in a drawing. One that names itself again and again, ten in each of ten, is a
+// few hundred letters the browser would draw for ever, and the page with it
+await expecting(/ignored a message: icons/, async () => {
+  const cursor = () => look(page, () => document.querySelector("#scroller").style.getPropertyValue("--study-cursor"));
+  const PEN = '<path d="M1 1h2"></path>';
+  await says(tasks, "icons", { icons: [{ viewBox: "0 0 24 24", inner: PEN }] });
+  await says(tasks, "states", { states: { drawn: true } });
+  const was = await cursor();
+  check(was.includes(encodeURIComponent(PEN)), "a study's icon is the image's cursor", was);
+  for (const [what, icon] of Object.entries({
+    "what draws another again": { viewBox: "0 0 24 24", inner: '<g id="a"><path d="M0 0h1"/></g><use href="#a"/>' },
+    "a picture": { viewBox: "0 0 24 24", inner: '<image href="data:image/png;base64,AAAA"/>' },
+    "a motion": { viewBox: "0 0 24 24", inner: '<path d="M1 1h2"><animate attributeName="d" dur="1s"/></path>' },
+    "its group closed early": { viewBox: "0 0 24 24", inner: '</g></svg><path d="M1 1h2"/>' },
+    "a size that is markup": { viewBox: '0 0 24 24"><use href="#a"/><g id="', inner: PEN },
+    "a size that is no size": { viewBox: "0 0 24", inner: PEN },
+  })) {
+    await says(tasks, "icons", { icons: [icon] });
+    check(await cursor() === was, `an icon with ${what} is refused, the cursor as it was`, await cursor());
+  }
+});
+
 await page.context().close();
 await done();

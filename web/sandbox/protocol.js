@@ -105,6 +105,8 @@ const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unk
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
+// an SVG's, four numbers
+const VIEW_BOX = (/** @type {unknown} */ v) => ID(v) && /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/.test(/** @type {string} */ (v));
 // the tasks' rows, each found again by its key: none without one, two of one, or one of the page's own row
 const TASK_LIST = listOf(holding({ key: (v) => ID(v) && v !== "" && v !== "submit", name: WORDS, title: WORDS }, ["title"]), 1000);
 const TASKS = (/** @type {unknown} */ v) => TASK_LIST(v) && new Set(/** @type {{ key: string }[]} */ (v).map((t) => t.key)).size === /** @type {unknown[]} */ (v).length;
@@ -235,7 +237,7 @@ export const KINDS = Object.freeze({
   controls: { from: "study", p: holding({ shown: NAMES, on: NAMES }) },
   act: { from: "shell", p: any, answer: holding({}), within: "long" },
   states: { from: "study", p: holding({ states: FLAGS }) },
-  icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: VIEW_BOX, inner: text(20000) })), 50) }) },
   // its settings, which the page keeps in this browser as they are here (req/shell/study/sandbox/panels)
   keep: { from: "study", p: holding({ settings: data() }) },
   // whether a drag in it has moved something Esc puts back (req/shell/drag/hint)
