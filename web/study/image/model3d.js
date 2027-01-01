@@ -8,7 +8,7 @@ import { work } from "../../base/pending.js";
 import { rgb } from "../../formats/depth_palettes.js";
 import { KINDS, kindsShown } from "./image_layers.js";
 import { boxOf, pickedAt } from "./picking3d.js";
-import { RING_LOOK, isStroke, middleReach, ringsAlong, round, seeing, seenBy, strokeLooks, strokeSize, writeStroke } from "./strokes3d.js";
+import { OUTLINE_PX, RINGS_PX, RING_LOOK, isStroke, joinStroke, middleReach, ringsAlong, round, seeing, seenBy, strokeLooks, strokeSize, writeStroke } from "./strokes3d.js";
 import { threeLibrary } from "./three_library.js";
 /** @import { Node3d } from "../../sandbox/gltf_allowed.js" */
 /** @import { PageState } from "../study_contract.js" */
@@ -38,9 +38,10 @@ const BESIDE = [12, -22];
 // out of every view, where the points of an element taken out of the whole go
 const AWAY = 1e9;
 
-/** @typedef {"solid" | "clear" | "lines" | "strokes" | "strong" | "points"} Group3d what is drawn alike: opaque surfaces, clear ones, hairlines, lines as wide as they say, the opaque ones of them, and points */
+/** @typedef {"solid" | "clear" | "lines" | "strokes" | "strong" | "rings" | "points"} Group3d what is drawn alike: opaque surfaces, clear ones, hairlines, lines as wide as they say, the opaque ones of them, the rings along wide ones, and points */
+/** @typedef {{ geometry: BufferGeometry, least: number, ends: { middle: number, end: number }[] }} Reached a shape whose widest come first, where in it each ends, and from how wide on the screen they are drawn */
 /** @typedef {{ start: number, count: number }} Span */
-/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, ({ group: Group3d } & Span)[]>, points: number }} Merged elements drawn as one shape of each group, and where in it each is */
+/** @typedef {{ geometries: Map<Group3d, BufferGeometry>, spans: Map<string | symbol, ({ group: Group3d } & Span)[]>, points: number, wide: BufferGeometry | null, reached: Reached[] }} Merged elements drawn as one shape of each group, and where in it each is; wide: the lines that can be outlined */
 /**
  * A layer: every element it holds, by its name or a mark of its own; those changed since the whole was made; the whole,
  * those drawn beside it, and what of three.js holds both; and its elements' texts on the page
@@ -55,7 +56,7 @@ const light = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const groupOf = (n) => (n.opacity === 0 ? null : n.mode === "triangles" ? (n.opacity < 1 ? "clear" : "solid") : isStroke(n) ? (n.opacity < 1 || n.radii ? "strokes" : "strong") : n.mode);
 // the numbers each group has of a corner, beside its place and its colour, and whether triangles join its corners
 /** @type {Record<Group3d, { more: { readonly [name: string]: number }, joined: boolean }>} */
-const LAID = { solid: { more: { normal: 3 }, joined: true }, clear: { more: { normal: 3 }, joined: true }, lines: { more: {}, joined: false }, points: { more: { disc: 4 }, joined: false },
+const LAID = { solid: { more: { normal: 3 }, joined: true }, clear: { more: { normal: 3 }, joined: true }, lines: { more: {}, joined: false }, points: { more: { disc: 4 }, joined: false }, rings: { more: { disc: 4 }, joined: false },
   strokes: { more: { other: 3, turn: 2, wide: 3 }, joined: true }, strong: { more: { other: 3, turn: 2, wide: 3 }, joined: true } };
 
 /** @param {Library} T @param {Iterable<[string | symbol, Node3d]>} nodes @param {number} depth how many pixels lie between two slices @param {{ colour: readonly number[], opacity: number }} [as] every one of them drawn so @returns {Merged} */
@@ -77,28 +78,32 @@ function merged(T, nodes, depth, as) {
     if (!isStroke(n)) { put(group, { key, n, rings: null }, count, n.indices?.length ?? 0); continue; }
     put(group, { key, n, rings: null }, ...strokeSize(n));
     const rings = as ? [] : ringsAlong(n, depth);
-    if (rings.length) put("points", { key, n, rings }, rings.length, 0);
+    if (rings.length) put("rings", { key, n, rings }, rings.length, 0);
   }
   /** @type {Merged} */
-  const all = { geometries: new Map(), spans: new Map(), points };
+  const all = { geometries: new Map(), spans: new Map(), points, wide: null, reached: [] };
   for (const [group, g] of groups) {
     const { more, joined } = LAID[group], at = new Float32Array(3 * g.corners), colours = new Uint16Array(4 * g.corners), by = joined ? new Uint32Array(g.entries) : null;
     const own = Object.fromEntries(Object.entries(more).map(([name, each]) => [name, new Float32Array(each * g.corners)]));
+    const outlined = /** @type {{ n: Node3d, start: number, middle: number }[]} */ ([]), reached = /** @type {Reached["ends"]} */ ([]);
+    if (group === "rings") g.of.sort((a, b) => middleReach(b.n) - middleReach(a.n));
     let start = 0, corner = 0;
     for (const { key, n, rings } of g.of) {
       const { colour, opacity } = as ?? n, rgba = [...colour, opacity * (rings ? RING_LOOK.strength : 1)].map((v) => Math.round(v * 65535)), each = as ? null : n.colours;
       const inked = (/** @type {number} */ to, /** @type {number} */ point) => {
-        colours.set(rgba, 4 * to);
-        if (each) for (let k = 0; k < 3; k++) colours[4 * to + k] = Math.round(each[3 * point + k] * colour[k] * 65535);
+        for (let k = 0; k < 4; k++) colours[4 * to + k] = each && k < 3 ? Math.round(each[3 * point + k] * colour[k] * 65535) : rgba[k];
       };
       let count = n.positions.length / 3;
       if (rings) {
         count = rings.length;
         const middle = middleReach(n), radii = /** @type {Float32Array} */ (n.radii);
         rings.forEach((p, k) => { at.set(n.positions.subarray(3 * p, 3 * p + 3), 3 * (start + k)); own.disc.set([0, RING_LOOK.width, radii[p], middle], 4 * (start + k)); inked(start + k, p); });
+        reached.push({ middle, end: start + count });
       } else if (joined && isStroke(n)) {
         const [corners, entries] = strokeSize(n);
-        writeStroke(n, { position: at, other: own.other, turn: own.turn, wide: own.wide, index: /** @type {Uint32Array} */ (by) }, start, corner, inked);
+        writeStroke(n, { position: at, other: own.other, turn: own.turn, wide: own.wide }, start, inked);
+        joinStroke(n, /** @type {Uint32Array} */ (by), start, corner);
+        if (n.radii && !as) outlined.push({ n, start, middle: middleReach(n) });
         count = corners; corner += entries;
       } else {
         at.set(n.positions, 3 * start);
@@ -115,11 +120,24 @@ function merged(T, nodes, depth, as) {
     for (const [name, each] of Object.entries(more)) geometry.setAttribute(name, new T.BufferAttribute(own[name], each));
     if (by) geometry.setIndex(new T.BufferAttribute(by, 1));
     all.geometries.set(group, geometry);
+    if (reached.length) all.reached.push({ geometry, least: RINGS_PX, ends: reached });
+    if (outlined.length) {
+      outlined.sort((a, b) => b.middle - a.middle);
+      const index = new Uint32Array(outlined.reduce((t, { n }) => t + strokeSize(n, true)[1], 0)), ends = /** @type {Reached["ends"]} */ ([]);
+      let end = 0;
+      for (const { n, start: from, middle } of outlined) { joinStroke(n, index, from, end, true); ends.push({ middle, end: end += strokeSize(n, true)[1] }); }
+      all.wide = new T.BufferGeometry().setIndex(new T.BufferAttribute(index, 1));
+      for (const name of ["position", "color", ...Object.keys(more)]) all.wide.setAttribute(name, geometry.getAttribute(name));
+      all.reached.push({ geometry: all.wide, least: OUTLINE_PX, ends });
+    }
   }
   return all;
 }
 /** @param {Merged | null} m */
-const letGo = (m) => { if (m) for (const g of m.geometries.values()) g.dispose(); };
+const letGo = (m) => { for (const g of [...(m?.geometries.values() ?? []), m?.wide]) g?.dispose(); };
+// of what is drawn only where it is wide on the screen, as much as is, a pixel of the stack's covering so many of it there
+/** @param {Merged | null} m @param {number} each */
+const reach = (m, each) => { for (const { geometry, least, ends } of m?.reached ?? []) geometry.setDrawRange(0, ends.findLast((e) => e.middle * each >= least)?.end ?? 0); };
 
 /** @param {Library} T */
 function painter(T) {
@@ -127,16 +145,16 @@ function painter(T) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true, preserveDrawingBuffer: true });
   renderer.autoClear = false;
   const look = { vertexColors: true, side: T.DoubleSide }, seen = seeing(), strokes = strokeLooks(T, seen, 3);
-  const dots = { size: 1, vertexColors: true, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false };
+  const dots = { size: 1, vertexColors: true, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false }, soft = seenBy(new T.PointsMaterial(dots), seen, "soft", round(true));
   // how each group is drawn, one after another: of clear surfaces only the nearest, once where two meet, over what is solid
-  /** @typedef {Record<Group3d, { order: number, material: Material }[]>} Looks */
+  /** @typedef {Record<Group3d, { order: number, material: Material, wide?: boolean }[]>} Looks wide: over the lines that can be outlined alone */
   /** @type {Looks} */
   const looks = {
     solid: [{ order: 0, material: seenBy(new T.MeshLambertMaterial(look), seen, "lit", fromTheEye, true) }],
     clear: [{ order: 1, material: new T.MeshBasicMaterial({ ...look, transparent: true, colorWrite: false }) }, { order: 2, material: seenBy(new T.MeshLambertMaterial({ ...look, transparent: true, depthWrite: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp }), seen, "lit", fromTheEye) }],
     lines: [{ order: 3, material: seenBy(new T.LineBasicMaterial({ vertexColors: true, transparent: true }), seen, "hair") }],
     strokes: strokes.clear, strong: strokes.solid,
-    points: [{ order: 4, material: seenBy(new T.PointsMaterial(dots), seen, "soft", round(true)) }],
+    rings: [{ order: 3.5, material: soft }], points: [{ order: 4, material: soft }],
   };
   // the mark round an element takes the place of what was drawn there, and the element is drawn again on it as it was
   const over = { transparent: true, blending: T.NoBlending, premultipliedAlpha: true };
@@ -144,7 +162,7 @@ function painter(T) {
   const rims = {
     solid: [{ order: 0, material: new T.MeshBasicMaterial({ ...look, ...over, depthTest: false, depthWrite: false }) }], clear: [],
     lines: [{ order: 0, material: new T.LineBasicMaterial({ vertexColors: true, ...over, depthTest: false, depthWrite: false }) }],
-    strokes: strokes.mark, strong: strokes.mark,
+    strokes: strokes.mark, strong: strokes.mark, rings: [],
     points: [{ order: 0, material: seenBy(new T.PointsMaterial({ ...dots, ...over }), seen, "sharp", round(false)) }],
   };
   const again = { ...looks, clear: [{ order: 1, material: seenBy(new T.MeshLambertMaterial({ ...look, ...over }), seen, "again", fromTheEye) }] };
@@ -156,9 +174,11 @@ function painter(T) {
     return { top, stack, eye };
   };
   /** @param {Merged} m @param {typeof looks} how @returns {Mesh[]} */
-  const drawn = (m, how) => [...m.geometries].flatMap(([group, geometry]) => how[group].map(({ order, material }) => {
+  const drawn = (m, how) => [...m.geometries].flatMap(([group, geometry]) => how[group].flatMap(({ order, material, wide }) => {
+    const shape = wide ? m.wide : geometry;
+    if (!shape) return [];
     const Shape = group === "lines" ? T.LineSegments : group === "points" ? T.Points : T.Mesh;
-    return Object.assign(new Shape(geometry, material), { renderOrder: order, frustumCulled: false });
+    return Object.assign(new Shape(shape, material), { renderOrder: order, frustumCulled: false });
   }));
   return { T, canvas, renderer, seen, looks, rims, again, drawn, camera: new T.Camera(), kinds: /** @type {Record<LayerKind, ReturnType<typeof scene>>} */ (Object.fromEntries(KINDS.map((k) => [k, scene()]))), rim: scene(), own: scene() };
 }
@@ -282,9 +302,12 @@ export function model3d({ view, page, failed, signal }) {
     const { renderer, camera, rim, own, seen: { clear } } = on, { W, H } = now, { spot } = view.S, px = renderer.getPixelRatio();
     clear.value = kind === "model" && spot ? [spot.x * W * px, (1 - spot.y) * H * px, spot.r * H * px] : [0, 0, 0];
     for (const layer of layers.values()) if (layer.kind === kind && layer.changed) build(on, layer);
+    if (!marks) mark(on);
+    const each = on.seen.reachingMiddle.value;
+    for (const layer of layers.values()) if (layer.kind === kind) for (const m of [layer.whole, layer.apart]) reach(m, each);
+    for (const m of marks ?? []) reach(m.own, each);
     renderer.clear(false, true, true);
     renderer.render(on.kinds[kind].top, camera);
-    if (!marks) mark(on);
     clear.value = [0, 0, 0];
     for (const m of marks ?? []) if (m.kind === kind) {
       for (const one of on.drawn(m.rim, on.rims)) rim.stack.add(one);

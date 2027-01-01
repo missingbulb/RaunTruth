@@ -69,6 +69,8 @@ export function glb(elements) {
   };
   /** @param {readonly number[]} of */
   const reach = (of) => kept(new Float32Array(of), VERTICES, { componentType: FLOAT, count: of.length, type: "SCALAR" });
+  /** @param {readonly Point3[]} of */
+  const placed = (of) => { const to = new Float32Array(3 * of.length); for (let k = 0; k < of.length; k++) to.set(of[k], 3 * k); return to; };
   /** @param {readonly string[]} of */
   const tints = (of) => vectors(new Float32Array(of.flatMap((c) => linear(c, 1).slice(0, 3))));
   const meshes = elements.map((e) => {
@@ -79,7 +81,7 @@ export function glb(elements) {
       return { primitives: [{ mode: TRIANGLES, attributes: { POSITION, NORMAL, ...(e.colours && { COLOR_0: tints(e.colours) }) }, indices, material: look }] };
     }
     const [mode, places] = "lines" in e ? [LINES, e.lines] : [POINTS, e.points];
-    return { primitives: [{ mode, attributes: { POSITION: vectors(new Float32Array(places.flat()), true), ...(e.colours && { COLOR_0: tints(e.colours) }), ...(e.radii && { _RADIUS: reach(e.radii) }) }, material: look }] };
+    return { primitives: [{ mode, attributes: { POSITION: vectors(placed(places), true), ...(e.colours && { COLOR_0: tints(e.colours) }), ...(e.radii && { _RADIUS: reach(e.radii) }) }, material: look }] };
   });
   const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: elements.map((_, k) => k) }],
     nodes: elements.map((e, k) => ({ name: e.id, mesh: k, ...extrasOf(e) })), meshes, materials, accessors, bufferViews, buffers: [{ byteLength: length }] }));

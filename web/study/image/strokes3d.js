@@ -8,46 +8,52 @@
 /** @import { Three as Library } from "./three_library.js" */
 
 // how far a line reaches on the screen, in pixels, from which it is outlined and from which it has rings, by its middle one
-const OUTLINE_PX = 2, RINGS_PX = 6;
+export const OUTLINE_PX = 2, RINGS_PX = 6;
 // the outline's width; how strong the line and the rings are beside it; a line's width where none is said, and in an outline
 const WALL_PX = 1, INNER = 0.45, RINGS = 0.5, WIDTH_PX = 1;
 // the rings are this share of their radius apart, or more
 const APART = 0.6;
 // what is far from a drag under way is this strong
 const FADED = 0.15;
-// a ribbon's two ends, half a circle of corners each, and the triangles between them
+// a ribbon's two ends, half a circle of corners each, and the triangles between them; the two of them along its sides are
+// all there is to see of one no wider than this
 const TURNS = [-2, -1, 0, 1, 2].map((k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]), CORNERS = 2 * TURNS.length;
-const FACES = [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 6, 7, 5, 7, 8, 5, 8, 9, 4, 0, 5, 0, 5, 9];
+const FACES = [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 6, 7, 5, 7, 8, 5, 8, 9, 4, 0, 5, 0, 5, 9], SIDES = FACES.slice(-6), THIN_PX = 1.5;
 
 /** @param {Node3d} n whether it is drawn here, and not as a hairline of WebGL's */
 export const isStroke = (n) => n.mode === "lines" && (n.width !== null || n.radii !== null);
+const facesOf = (/** @type {Node3d} */ { width }) => ((width ?? WIDTH_PX) > THIN_PX ? FACES : SIDES);
 // how many corners the ribbons of a line have, and how many entries their triangles
-/** @param {Node3d} n @returns {[number, number]} */
-export const strokeSize = (n) => { const lines = n.positions.length / 6; return [lines * CORNERS, lines * FACES.length]; };
+/** @param {Node3d} n @param {boolean} [whole] with their ends, whatever their width @returns {[number, number]} */
+export const strokeSize = (n, whole) => { const lines = n.positions.length / 6; return [lines * CORNERS, lines * (whole ? FACES : facesOf(n)).length]; };
+/** Writes the triangles of a line's ribbons, its corners from `start` on, from entry `at` @param {Node3d} n @param {Uint32Array} index @param {number} start @param {number} at @param {boolean} [whole] */
+export function joinStroke(n, index, start, at, whole) {
+  const faces = whole ? FACES : facesOf(n);
+  for (let from = start; from < start + CORNERS * n.positions.length / 6; from += CORNERS) for (let k = 0; k < faces.length; k++) index[at++] = from + faces[k];
+}
 /** @param {Float32Array | null} radii */
-const middleOf = (radii) => (radii ? [...radii].sort((a, b) => a - b)[radii.length >> 1] : 0);
+const middleOf = (radii) => (radii ? radii.slice().sort()[radii.length >> 1] : 0);
 
 /**
  * Writes a line's ribbons from corner `start` on, and says of which of its points each corner is
  * @param {Node3d} n
- * @param {{ position: Float32Array, other: Float32Array, turn: Float32Array, wide: Float32Array, index: Uint32Array }} to
- * @param {number} start @param {number} corner
+ * @param {{ position: Float32Array, other: Float32Array, turn: Float32Array, wide: Float32Array }} to
+ * @param {number} start
  * @param {(at: number, point: number) => void} colour
  */
-export function writeStroke({ positions: at, radii, width }, to, start, corner, colour) {
-  const middle = middleOf(radii), wide = width ?? WIDTH_PX;
-  for (let line = 0; line < at.length / 6; line++) {
-    for (let end = 0; end < 2; end++) {
-      const p = 2 * line + end, q = 2 * line + 1 - end;
-      TURNS.forEach(([out, side], k) => {
-        const v = start + CORNERS * line + TURNS.length * end + k;
-        for (let a = 0; a < 3; a++) { to.position[3 * v + a] = at[3 * p + a]; to.other[3 * v + a] = at[3 * q + a]; }
-        to.turn[2 * v] = out; to.turn[2 * v + 1] = side;
-        to.wide[3 * v] = wide; to.wide[3 * v + 1] = radii ? radii[p] : 0; to.wide[3 * v + 2] = middle;
-        colour(v, p);
-      });
+export function writeStroke({ positions: at, radii, width }, to, start, colour) {
+  const middle = middleOf(radii), line = width ?? WIDTH_PX, { position, other, turn, wide } = to;
+  let v = start;
+  for (let p = 0; p < at.length / 3; p++) {
+    const a = 3 * p, b = p % 2 ? a - 3 : a + 3, reach = radii ? radii[p] : 0;
+    for (let k = 0; k < TURNS.length; k++, v++) {
+      const c = 3 * v, turned = TURNS[k];
+      position[c] = at[a]; position[c + 1] = at[a + 1]; position[c + 2] = at[a + 2];
+      other[c] = at[b]; other[c + 1] = at[b + 1]; other[c + 2] = at[b + 2];
+      turn[2 * v] = turned[0]; turn[2 * v + 1] = turned[1];
+      wide[c] = line; wide[c + 1] = reach; wide[c + 2] = middle;
+      colour(v, p);
     }
-    for (const f of FACES) to.index[corner++] = start + CORNERS * line + f;
   }
 }
 
@@ -112,7 +118,7 @@ const REACH = "wide.y * reaching / gl_Position.w", HALF = "0.5 * (outlined ? min
 
 /**
  * How strokes are drawn, one after another, from order `from`: where they reach, marked; the outline round all of it,
- * once; then each line, once where its own ribbons meet, and one that is opaque over the rest
+ * once, both of them over the lines wide enough to have one alone; then each line, once where its own ribbons meet, and one that is opaque over the rest
  * @param {Library} T @param {Seeing} seen @param {number} from
  */
 export function strokeLooks(T, seen, from) {
@@ -123,8 +129,8 @@ export function strokeLooks(T, seen, from) {
   const inner = `vColor.a *= outlined ? ${INNER} : 1.0;`;
   return {
     clear: [
-      { order: from, material: seenBy(new T.MeshBasicMaterial({ ...look, colorWrite: false, depthTest: false, stencilWrite: true, stencilFunc: T.AlwaysStencilFunc, stencilRef: INSIDE, stencilZPass: T.ReplaceStencilOp, stencilWriteMask: INSIDE }), seen, "inside", ribbon(REACH, "outlined")) },
-      { order: from + 0.1, material: seenBy(new T.MeshBasicMaterial({ ...look, ...once(INSIDE | WALL, WALL) }), seen, "wall", ribbon(`${REACH} + ${WALL_PX.toFixed(1)}`, "outlined")) },
+      { order: from, wide: true, material: seenBy(new T.MeshBasicMaterial({ ...look, colorWrite: false, depthTest: false, stencilWrite: true, stencilFunc: T.AlwaysStencilFunc, stencilRef: INSIDE, stencilZPass: T.ReplaceStencilOp, stencilWriteMask: INSIDE }), seen, "inside", ribbon(REACH, "outlined")) },
+      { order: from + 0.1, wide: true, material: seenBy(new T.MeshBasicMaterial({ ...look, ...once(INSIDE | WALL, WALL) }), seen, "wall", ribbon(`${REACH} + ${WALL_PX.toFixed(1)}`, "outlined")) },
       { order: from + 0.2, material: seenBy(new T.MeshBasicMaterial({ ...look, ...once(LINE, LINE) }), seen, "line", ribbon(HALF, "true", inner)) },
     ],
     solid: [{ order: from + 0.3, material: seenBy(new T.MeshBasicMaterial(look), seen, "line", ribbon(HALF, "true", inner)) }],

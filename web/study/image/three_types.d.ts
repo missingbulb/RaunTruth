@@ -45,6 +45,7 @@ export class BufferGeometry {
   setAttribute(name: string, attribute: BufferAttribute): this;
   getAttribute(name: string): BufferAttribute;
   setIndex(index: BufferAttribute): this;
+  setDrawRange(start: number, count: number): void;
   dispose(): void;
 }
 export interface Look {
