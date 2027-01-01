@@ -138,7 +138,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Several accounts of one company are joined the same way.
 
   Each account keeps what it changed itself, and joined accounts read the newest change of each setting among them;
-  the recent images and the last link stay each account's own. The settings file in each account's own storage names
+  the recent images and the last link stay each account's own. **Tentative**: their lists
+  of studies are read as one (`req/shell/study/own-list`). **Undecided**: whether clearing an account takes back the
+  studies that joining it brought. The settings file in each account's own storage names
   the accounts joined to it and holds what each changed, so another computer that meets the file carries on with no
   question. A wrong answer is therefore undone at any time, on any computer: Settings lists the accounts joined, and
   clearing one gives each account back what it changed itself, there and wherever the mistake had spread. Settings
@@ -169,6 +171,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Signed in, the avatar is the user's picture, the menu names them and offers Switch Account and Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
   popup turned off, the last Drive link (in each study too),
+  the person's own list of studies (`req/shell/study/own-list`), saved also when a study is first opened, set up or
+  removed (decided by the owner on 2027-01-01) and merged with the file's in place of being replaced by it,
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
   Auto-save images, and everything kept for images. Google's token lasts about an hour and is kept on
   this device for that hour. A new one can be asked for only in the user's own click or key press, so
@@ -1643,7 +1647,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   A study lives in one system. Everything a page asks for its study goes to that study's system
   (`web/storage/study_store.js`), and a study of another system chosen in the switcher comes in on a page
-  loaded anew, so one page never serves two. The site lists studies of every system: the switcher asks each
+  loaded anew, so one page never serves two. A person's list holds studies of every system: the switcher asks each
   study's own system about it, and only that one.
 
   The owner asked that each system "answer a few questions about those limitations and throttlings": the
@@ -2508,7 +2512,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   GitHub's repository switcher, for studies: the study's icon (as in its list, below), its title and a solid caret form one 32 px
   control; it opens, under the caret, a 320 px panel headed "Switch study", a search box (focused,
-  filtering by title as the user types) and every study it shows to the user (`req/shell/study/visibility`),
+  filtering by title as the user types) and the studies of the person's own list (`req/shell/study/own-list`),
   by title, each with its own icon (the tab's icon its `study.json` names; the generic study icon
   when it names none, or the icon does not load), a rule under its name, then its offline mark (`req/shell/offline/mark`) and
   its stage (`req/shell/study/stage`), 8 px from the row's right edge. No tick marks the one on show: the
@@ -3547,7 +3551,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_storage_page.py`, `web-tests/test_image_line_page.py`.
   </details>
 
-- `req/shell/offline/per-study` Each study can be made available offline from the Storage tab, after a popup with what it takes and how long.
+- `req/shell/offline/per-study` Each study the Storage tab lists can be made available offline there, after a popup
+  with what it takes and how long.
   <details>
 
   Changed by the owner on 2026-12-30. The popup lists each image with its size and names no folder. Test:
@@ -4104,7 +4109,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`.
   </details>
 
-- `req/shell/site/landing` The site's root is a short page saying what the site is and opening the app, which lists the studies.
+- `req/shell/site/landing` The site's root is a short page saying what the site is and opening the app.
   <details>
 
   Set by the owner on 2026-11-02, so a visitor who gets a link learns what this is before landing in
@@ -4113,7 +4118,8 @@ nobody has decided: what the page does there is not a requirement yet.
   lists the supported browsers (`req/shell/browsers/supported`), saying that phones and tablets are not supported (set by
   the owner on 2026-12-16), and links the privacy policy, the terms and the
   license. Changed by the owner on 2026-11-21: it lists no study, since who may see a study is read at run time from
-  Drive's sharing (`req/shell/study/members`); the app's switcher (`req/shell/header`) lists them, and the page says so.
+  Drive's sharing (`req/shell/study/members`). **Undecided**, the app's
+  switcher listing a person's own studies alone (`req/shell/study/own-list`): what the page says of finding one.
   Added by the owner on 2026-11-23: it shows the site's intro video, hosted on YouTube. Until a visitor presses play
   the page shows a still picture it serves itself and reaches YouTube for nothing; pressing play loads YouTube's
   player in place, from youtube-nocookie.com, and without scripting the picture is a link to the video on YouTube.
@@ -4426,7 +4432,8 @@ nobody has decided: what the page does there is not a requirement yet.
   segment's hover saying its name and size; beside the bar the total, its hover saying what the browser allows; a
   (?) beside it whose hover says what the total does not count (Python's files in the browser's cache, as below);
   and Install as an app, its hover saying what the app is. Under the bar a legend names each segment, its Settings
-  opening Settings in the dialog's place. The sections follow in one list with no headings: the studies keeping
+  opening Settings in the dialog's place. The sections follow in one list with no headings (which
+  studies have one is `req/shell/study/own-list`'s): the studies keeping
   anything, by title, then Shared, then the studies keeping nothing, dimmed, with nothing to unfold. A section's
   line has its colour, its title (with its offline mark, its hover saying what being offline takes) and a thin bar
   of its size against the largest section, the bar's hover saying how many entries and how much; Make Available
@@ -4493,16 +4500,18 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). The settings file's `code`
-  says `{"builtin": "<id>"}`, the id of a study the site ships, the only kind of code there is.
+  says `{"builtin": "<id>"}`, the id of a study the site ships, the only kind of code there is. Decided by the owner on
+  2027-01-01: a study is set up on a root by the Study type line of Add my Study (`req/shell/study/request-form`).
 
   **Tentative**, the design's own: setting a study up writes the entry with the study's name. Two roots naming one code
   share that code and the person's view preferences alone: drafts, kept images, recents, saved marks and roles are
-  each root's own. A root the site lists whose file has no `code` runs the code of its listed id. An entry of a kind
-  the page does not know is kept as it is.
+  each root's own. A root the site ships a study for, whose file has no `code`, runs that study's code. An entry of a
+  kind the page does not know is kept as it is.
 
   **Tentative**, the owner not yet asked: an existing study's file gains its `code` with the next ordinary save by its
-  owner's page, no save being made for it. **Tentative**: a root the site does not list whose file is missing, has
-  no `code`, or names a study the site does not ship is refused in one way for all three, the Image Viewer opening in
+  owner's page, no save being made for it. **Tentative**: a root the site ships no study for whose file is missing,
+  has no `code`, or names a study the site does not ship is refused in one way for all three, the Image Viewer opening
+  in
   its place and nothing entering the person's list. **Undecided**: the words of that refusal.
 
   Not built yet: opening a study by this entry, and the refusal. Test:
@@ -4525,7 +4534,9 @@ nobody has decided: what the page does there is not a requirement yet.
   shell would print anyway. A `study.json` restates none of these. Test: `web-tests/test_study_contract.py`.
   </details>
 
-- `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.
+- `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the
+  switcher shows each study of the person's list as the settings file its owner keeps names it, as this device last
+  read it; the page reads those files rarely, and the release reads none.
   <details>
 
   Confirmed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the freshness described below is the one
@@ -4541,19 +4552,21 @@ nobody has decided: what the page does there is not a requirement yet.
   reads none: `studies.json`, written by the build at each release and never committed, lists every study under
   `studies/` from its `study.json` alone, its id, its icon, its root and its name, stage and description where the
   `study.json` has them, the id for a name and Setup for a stage where it has none. A study's link preview, which cannot
-  run the page's code, carries the `study.json`'s name and description. The switcher shows `studies.json` overlaid with a
-  copy this device keeps, in one browser key the Storage tab lists and the user may delete, kept whoever is signed in or
+  run the page's code, carries the `study.json`'s name and description. Since 2027-01-01 `studies.json` is no list of
+  what the switcher offers, which is the person's own (`req/shell/study/own-list`): each study there shows as
+  `studies.json` has it, where the site ships it, overlaid with a copy this device keeps, in one browser key the
+  Storage tab lists and the user may delete, kept whoever is signed in or
   none: for each study, the name, stage and description its settings file held when the device last read it, a value the
-  file did not state absent from the copy and never kept as an empty one. The page reads the settings files, for every
-  study with a root, in these cases and no other: the device has no copy of a study yet (a first visit, or a study
-  `studies.json` now lists), a visitor signed in has only what was read signed out, or the study on show's own settings
+  file did not state absent from the copy and never kept as an empty one. The page reads the settings files, for the
+  studies of the list, in these cases and no other: the device has no copy of a study yet (one that joined the list on
+  another device), a visitor signed in has only what was read signed out, or the study on show's own settings
   file, which the page reads anyway, gives a name, stage or description other than the copy's. A file the signed-in
   read could not read keeps what the copy said, as read signed in, so the read is not made again on the next visit. A read lists each root for its settings file, in the one batch request that, signed
   in, also asks which roots the account can read (`req/shell/study/members`), then reads each file, as the signed-in
   account, or signed out by the site's key; it is counted as the page's work, redraws the switcher when it lands, and
   replaces the copy entry by entry. A study whose file cannot be read keeps what the copy or `studies.json` said. A copy
   read signed in names studies its reader alone may see, so a visitor signed out neither shows nor keeps it. Which studies
-  the visitor is offered is unchanged (`req/shell/study/members`), by the stage the list now shows. Nothing is
+  the visitor is offered is `req/shell/study/members`'s. Nothing is
   asked of Drive for a name once the device has the copy and it matches.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in place of
@@ -4608,29 +4621,30 @@ nobody has decided: what the page does there is not a requirement yet.
   file it names exists. The app runs the study its path names (`rauntruth.com/app/nor`), the Image
   Viewer (`req/shell/image-viewer`) at its bare address (`rauntruth.com/app/`); `?study=<id>` there opens the same
   study and is rewritten to its path. The build publishes the page once more under the id of each study
-  the switcher can offer (`req/shell/study/visibility`), so the path opens it fresh too, and refuses an id the app already serves at its
+  the site ships, so the path opens it fresh too, and refuses an id the app already serves at its
   top. Adding a study changes nothing in `web/`, in the deploy's settings or in CI. Test:
   `web-tests/test_study_contract.py`, `web-tests/test_published_site.py`, `web-tests/test_study_runs.py`.
   </details>
 
 - `req/shell/study/key-and-address` A study opens at an address naming its storage system and its root folder,
-  whether or not the site lists it.
+  whether or not the site ships it.
   <details>
 
   From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). The studies the
-  site lists keep the addresses they have (`req/shell/study/folder-and-address`).
+  site ships keep the addresses they have (`req/shell/study/folder-and-address`). Decided by the owner on 2027-01-01:
+  the
+  address of any other is `rauntruth.com/app/?study=<system>:<root id>`, the system `drive`, `dropbox` or `onedrive`.
+  A Dropbox or OneDrive root's id is its sharing link, which can hold that link's own key.
 
-  **Tentative**, the design's own: a study's key is the id the site lists it by, or, for any other root, its storage
-  system and its root's id there; a Dropbox or OneDrive root's id is its sharing link. What the page keeps for a study
-  is kept under its key, so the listed studies keep what they have. One root has one key: the key of a listed study's
-  root is that study, at the address it has. A key that names no folder of a storage system the page knows opens no
-  study.
+  **Tentative**, the design's own: a study's key is the id the site ships it by, or, for any other root,
+  `<system>:<root id>`. What the page keeps for a study is kept under its key, so the studies the site ships keep what
+  they have. One root has one key: the key of a shipped study's root is that study, at the address it has. A key that
+  names no folder of a storage system the page knows opens no study. Study Setup's address is
+  `rauntruth.com/app/setup?study=` with the same key. An address reads the same with its `:` and `/` escaped or not; a
+  folder's link pasted in the key's place is taken too, and the address rewritten to the key.
 
-  **Tentative**, the owner not yet asked, and costly to change once links are sent: the address is
-  `rauntruth.com/app/?study=<system>:<root id>`, the system `drive`, `dropbox` or `onedrive`, and Study Setup's is
-  `rauntruth.com/app/setup?study=` with the same key. It reads the same with its `:` and `/` escaped or not. A folder's
-  link pasted in the key's place is taken too, and the address rewritten to the key. **Tentative**: an address
-  refused to someone signed out is kept for the tab and tried again once they sign in.
+  **Tentative**, the owner not yet asked: an address refused to someone signed out is kept for the tab and tried again
+  once they sign in.
 
   Not built yet: the pages opening a study by this address. Test:
   `web-tests/test_study_key_js.py`, the key and the address alone.
@@ -4678,22 +4692,29 @@ nobody has decided: what the page does there is not a requirement yet.
   `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>
 
-- `req/shell/study/members` Signed in, the switcher lists the studies whose root the user can read; signed out, the released ones.
+- `req/shell/study/members` Whoever can read a study's root is its member; signed in, the switcher offers the studies
+  of the person's list whose root they can read.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The switcher reads each study's
   name, description and stage from the Study Directory the site deploys, overlaid with the copy the device keeps of what
   each study's settings file said (`req/shell/study/directory`): no Drive call is made for a name once the device has
   the copy and it matches. Signed in, which studies the account may open is still one batched Drive request per load,
-  over the studies' roots, which also carries the roots' listings on the loads that read the settings files; signed out,
-  the page lists the released ones and asks Drive for nothing but those reads, as before.
+  over the roots of the person's list, which also carries the roots' listings on the loads that read the settings
+  files; signed out,
+  the page asks Drive for nothing but those reads and whether the study being opened is open to anyone.
+
+  Since 2027-01-01 a study of any stage, Public too, is offered only to those who have it on their own list
+  (`req/shell/study/own-list`). **Tentative**, the owner not yet asked: the request asks of the study the address names
+  too, is not sent where there is no root to ask of, and is sent once more only where a study on no list is opened with
+  no load.
 
   Set by the owner on 2026-11-21. A study's root is members-only on Drive (a Drive file or folder can carry sharing its
   parent does not, so the folders visitors and the lab need are each shared by link on top); whoever can read the root is
-  a member, and membership, not the stage, decides who sees a study. Signed in, the page asks Drive which of the listed
-  studies' roots the account can read, all of them in one batch request per load, and the switcher lists those and the
-  released ones (stage `Public`, in `study.json`); a study with no root is listed to all.
-  Signed out, it lists the released ones and asks Drive nothing. While the token has run out or Drive does not answer, the
+  a member, and membership, not the stage, decides who sees a study. Signed in, the page asks Drive which of the
+  list's roots the account can read, all of them in one batch request per load, and the switcher offers those.
+  Signed out, it offers the whole list and asks Drive nothing for it. While the token has run out or Drive does not
+  answer, the
   list Drive last gave this user stays, with the line "as Drive last said" under it, until they sign out. The root's
   readers are Drive's: the repo lists no one. Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
@@ -4794,28 +4815,38 @@ nobody has decided: what the page does there is not a requirement yet.
 
   From the design walk-through with the owner on 2026-12-30 (missingbulb/RaunTruth#1925). Nothing else adds a
   study. Signed in, the list follows the person to their other devices; signed out, it is this device's alone and can
-  be cleared. Each load asks each storage system which of the list's roots the account can read, in one request.
+  be cleared. Each load asks each storage system which of the list's roots the account can read, in one request
+  (`req/shell/study/members`).
 
-  **Tentative**, the design's own: a study refused is not added, and one open as someone signs in joins their list. A
+  Decided by the owner on 2027-01-01:
+  - The list is kept in the account's settings file (`req/shell/account/sign-in`), which is then also saved when a
+    study is first opened, set up or removed.
+  - The studies the site ships are listed only once opened, like any other study, whatever their stage: a new visitor
+    sees none of them, and a person who used one before finds it again by opening its address, which works as it did.
+
+  **Tentative**, the design's own: a study refused is not added, and one open as someone signs in joins their list.
+  Accounts joined as one person's (`req/shell/account/settings-carried`) read one list. A
   root the account cannot read is not offered, stays in the list, and is offered again once it can be read; one of a
   storage system the person is not signed in with is offered, and asked about only as it is opened. Two devices
   changing the list at once lose nothing: both their additions stay, and of an addition and a removal of one study the
-  later holds, the removal where the two are of one moment.
+  later holds, the removal where the two are of one moment. Opening a study counts as such an addition: a removal made
+  elsewhere before it is undone, and one made after it takes the study's row away, the study staying on show until the
+  person leaves it. The Storage tab has a section for each study of the list and for each other one this device keeps
+  anything of beyond the site's own copy.
 
   **Tentative**, each a question the owner has not been asked yet:
-  - The list is kept in the account's settings file (`req/shell/account/sign-in`), which is then also written when a
-    study is first opened, set up or removed. Accounts joined as one person's (`req/shell/account/settings-carried`)
-    read one list.
-  - The studies the site lists are offered as today, to those `req/shell/study/members` says, and are not entries of
-    the list; a visitor with no link sees what they see today.
-  - A person removes a study from their list in the switcher, and opening its link puts it back. A removal is remembered
-    for 180 days, so that a device still holding the study does not bring it back.
+  - The Image Viewer, which has no root and is on no list, is always the switcher's first row.
+  - A person removes a study from their list in the switcher, and opening its address puts it back. A removal is
+    remembered for 180 days, and longer while another copy at hand still lists the study, so that a device still
+    holding it does not bring it back; a device away for longer does.
   - The page never searches a person's storage for studies.
 
   **Undecided**: every word the list adds to the page; whether Settings shows the list among what is remembered, with
-  its Clear; and whether the page says whose study one the site does not list is.
+  its Clear; whether the page says whose study one the site does not ship is; and where the Storage tab counts the
+  site's own copy of a study it has no section for.
 
-  Not built yet: the list on the page and in the account. Test: `web-tests/test_study_list_js.py`, the list's record
+  Not built yet: the list on the page and in the account, and so what the other
+  requirements say of it. Test: `web-tests/test_study_list_js.py`, the list's record
   and how two are joined.
   </details>
 
@@ -4910,8 +4941,21 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 - `req/shell/study/request-form` The switcher ends with Add my Study, which opens the Add my Study dialog: one form
-  asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
+  asking, line by line, for a name, a root folder and what the study is, then setting it up or emailing the request.
   <details>
+
+  Decided by the owner on 2027-01-01 (missingbulb/RaunTruth#1925): one more line, **Study type**, lists each existing
+  study, then **A new one**, which is the form as described below, with its email. With an existing study chosen the
+  button
+  is **Set Up Study**, its hover help "Writes the study file into the root folder and opens Study Setup", and no email
+  is
+  sent; the root is the link pasted, checked as below. **Tentative**, the design's own: the summary document is then not
+  asked for, the file names the study chosen as the root's code (`req/shell/study/code-entry`), the study joins the
+  person's list (`req/shell/study/own-list`), and a write refused says why and opens nothing. **Tentative**, the owner
+  not yet asked: where the root holds a study file already, one naming a study the site ships is left as it is and opens
+  as that study, one naming none gains the type chosen and keeps all else, and the root of a study the site ships opens
+  as that study at its own address. **Undecided**: the words these say, and what Set Up Study does for someone not
+  signed in with the root's storage system. Not built yet.
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
   studies, apart from the search, Add my Study opens the Add my Study dialog in place, on the study page and on
@@ -4970,12 +5014,13 @@ nobody has decided: what the page does there is not a requirement yet.
   (the dialog is one on both pages).
   </details>
 
-- `req/shell/study/review-link` A study in Review opens at its address for anyone, signed out, but is not listed.
+- `req/shell/study/review-link` A study in Review opens at its address for anyone, signed out.
   <details>
 
   Set by the owner on 2026-11-21. The owner shares the root by link when the study enters Review, so reviewers need no
-  Google account: the study opens at its address, whose root the site's key can then read, and the switcher does not
-  list it to anyone signed out: its stage in the study file is Review (`req/shell/study/stage`). Test:
+  Google account: the study opens at its address, whose root the site's key can then read: its stage in
+  the study file is Review (`req/shell/study/stage`). Since 2027-01-01 it is then in the switcher of whoever opened it,
+  as a study of any stage is (`req/shell/study/own-list`). Test:
   `web-tests/test_study_members_page.py`.
   </details>
 
@@ -5010,7 +5055,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Study Directory and a shared link's preview (`req/shell/site/icons`); the page still shows the settings file's once
   it has read it, and a name changed in Study Setup reaches a link's preview only once `study.json` says it too. The
   settings file
-  (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
+  (`req/shell/study/one-file`) holds the `code` that runs the study
+  (`req/shell/study/code-entry`), its name (`title`), its `description`, its `article`, its `channels`
   (each one's name, colour, whether it shows at first, depth colouring and description), the ground truth's `areas`
   and `ring` colour, and the label of each result measure (`measures`, by the measure's `key`, which `study.json`
   keeps for each measure, one of its own); the repo holds no copy and no fallback for any of them.
@@ -5065,7 +5111,10 @@ nobody has decided: what the page does there is not a requirement yet.
   model". Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): locking stays closed in Setup, as marking was; and the batch run closes in Review and Public.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-map.md`, `dev/requirements/study-stages-spec.md`, WP6), in place of PreGT, GT,
-  PostGT and Published. The stage is a key of the study file (`req/shell/study/one-file`), read, signed in or not (a visitor who never signs in reads the link-shared study file by the site's key, once on load, the one read the page makes of Google signed out; the switcher lists the study on show by the stage so read, Public listed and Review not, and `study.json`'s stage stands in until the read answers or if it fails), when the study comes in, when the user signs in
+  PostGT and Published. The stage is a key of the study file (`req/shell/study/one-file`), read, signed in or not (a
+  visitor who never signs in reads the link-shared study file by the site's key, once on load, the one read the page
+  makes of Google signed out; `study.json`'s stage stands in until the read answers or if it fails), when the study
+  comes in, when the user signs in
   or out and when the user saves; `study.json`'s `stage` is the one the study has until its file names one of the five (every study but the Image
   Viewer starts in Develop), and `null` for a study outside the model, the Image Viewer, which has no stage and so no annotating, marking, batch run
   or data to close. The one table of what each stage opens is `web/shell/stages.js`, read through `stageAllows(action)` by the shell, Study Setup and
@@ -5075,8 +5124,10 @@ nobody has decided: what the page does there is not a requirement yet.
   it counts once marked) and the numbers shown (none in Setup). `web-tests/stage_table.json` transcribes those rows of the map's table, and a
   test holds it to the map and to `stages.js`. The header's switcher (`req/shell/header`) shows each study's stage at the end of its row as a small
   label, in 10 px type, the stage's name bordered in its colour: red for Setup, yellow for Develop, green for Analyze, blue for Review, green and
-  filled for Public. A study listed to everyone while signed out is one whose study file says Public for the study on show, which the page reads by the site's key (set by the owner on 2026-11-22), and for every other study one whose `study.json` says Public; the page reads no other study's file for that. The test
-  for the signed-out read: `web-tests/test_study_members_page.py` (a file at Review shows as Review, annotating closed and not listed; at Public, listed), `web-tests/test_account_page.py` (the one read). Where Study Setup promotes or moves the study back the page takes the new stage at once. Public drops the steps that serve making ground truth
+  filled for Public. No stage puts a study in anyone's switcher (`req/shell/study/own-list`). The test
+  for the signed-out read: `web-tests/test_study_members_page.py` (a file at Review shows as Review, annotating
+  closed), `web-tests/test_account_page.py` (the one read). Where Study Setup promotes or moves the study back the
+  page takes the new stage at once. Public drops the steps that serve making ground truth
   (the study's postprocessing is not shown). The popup is `shell/study/stage-popup`. Test: `web-tests/test_study_contract.py`,
   `web-tests/test_status_bar_page.py`, `web-tests/test_stage_table.py`, `web-tests/test_stage_table_page.py`.
   </details>
@@ -5141,8 +5192,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/visibility` A study's address opened by someone who may not see it says so, naming the account signed in.
   <details>
 
-  Set by the owner on 2026-11-04; rewritten on 2026-11-21. Every study under `studies/` is listed: the header's switcher
-  may offer it, to those `req/shell/study/members` says, and a `study.json` names no `visibility`. The shell's tests
+  Set by the owner on 2026-11-04; rewritten on 2026-11-21. Every study under `studies/` opens at its
+  address for those `req/shell/study/members` says, and is in the switcher of those who opened it
+  (`req/shell/study/own-list`); a `study.json` names no `visibility`. The shell's tests
   run on a study of their own, `web-tests/studies/teststudy/`, which the tests' server serves beside the real ones and
   the site never publishes (set by the owner on 2026-12-02). A study's address opened by someone who may not see it, signed in with an account
   Drive does not let read its root, says that account cannot open it, naming the account, and offers Sign out; signed
@@ -5937,8 +5989,10 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
   switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
   asked nothing of a study's folder; a study chosen there comes in at its own address. Changed by the owner on 2026-12-15: the title button then reads "Select Study", and the list
-  holds only studies with a settings file to manage, as it holds only those the account may see: a study with no root (the
+  holds only the studies of the person's own list (`req/shell/study/own-list`) with a settings file to manage,
+  as it holds only those the account may see: a study with no root (the
   Image Viewer among them) is left out, while the study's own page still lists it; signed out it holds none and says "Sign in to see your studies"; a search that finds nothing says "No study matches."
+  **Undecided**: what it says to someone signed in with no study to manage.
 
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
@@ -6010,7 +6064,9 @@ nobody has decided: what the page does there is not a requirement yet.
   everyone can do or see after the move and could not before, or could before and no longer can. A list with nothing in it shows no
   heading. The texts are the owner's, one per move between neighbouring stages, in `web/shell/stages.js`; every action the stage
   table opens or closes by a move stands in its lists. Promoting to Review's own freeze dialog and its Freeze button are gone, the
-  freeze told by its Lost list. This replaces the dialog's two sentences of 2026-11-25 below.
+  freeze told by its Lost list. This replaces the dialog's two sentences of 2026-11-25 below. **Undecided**: new words
+  where these texts say that a study is listed for everyone, which none is since 2027-01-01
+  (`req/shell/study/own-list`).
 
   Changed by the owner on 2026-12-09: the strip carries less. Each stage is a block in its own colour holding its name alone,
   centred; the current one is taller, in larger type and outlined in white, the others dimmed. Hovering a stage, anywhere on its
