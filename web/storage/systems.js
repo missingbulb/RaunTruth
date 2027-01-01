@@ -23,7 +23,7 @@ export function registry(all) {
     return /** @type {Store} */ (layers.get(system.kind));
   }
   return {
-    all, ofLink,
+    all, ofKind, ofLink,
     // the listed studies whose root a system holds, system by system, each with its root's id in the link's place
     /** @template {{ root?: string | null }} S @param {readonly S[]} listed @returns {{ store: Store, studies: (S & { root: string })[] }[]} */
     byStore(listed) {
