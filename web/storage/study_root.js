@@ -17,8 +17,9 @@ import { checkOf } from "./contents_check.js";
 import { TRIES, beginSave, leaveFile, copyFrom, copyOf, countingCopy, dropCopy, finishSaves, keepCopy, putOver, reread, setCopy } from "./chained_saves.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { Override, Reapply, Rebuild, Refuse, SavePolicy } from "../formats/save_policy.js" */
-/** @import { NamedEntry, Seen, StoreFile, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./store_contract.js" */
+/** @import { NamedEntry, Seen, StoreFile, StoreFacts, StoreManifest, StoreStudy, ReadOutcome, Written as StoreWritten } from "./store_contract.js" */
 import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
+import { refusesStale } from "./store_facts.js";
 /** @import { Ok, Unknown, Missing, Denied, Changed, Refusal } from "./outcomes.js" */
 /**
  * What a save of the study's files can meet (req/shell/drive/outcomes): changed where the settings file the page read is in
@@ -41,7 +42,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * What reads a study's root
  * exists(id): whether a file the page read by its id is still there, not in the store's bin; revisions(id), revision(id, revision): a
  * file's past versions, and what it held then; held: the reads are of the copies the visit holds
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, kind?: string, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void>, exists?(id: string): Promise<boolean>, kind?: string, refusesStale?(): boolean, revisions?(id: string): Promise<string[]>, revision?(id: string, revision: string): Promise<string>, held?: boolean }} RootReads
  */
 /**
  * fresh: the same reads past what the storage layer keeps
@@ -156,7 +157,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The store's reads a root is read through (the storage layer)
- * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, kind?: string, name?(id: string): Pending<ReadOutcome<string>>, revisions?(id: string): Pending<ReadOutcome<string[]>>, revision?(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>> }} ReadingStore
+ * @typedef {{ all(id: string): Pending<ReadOutcome<ListedItem[]>>, named(folder: string, names: readonly string[]): Pending<ReadOutcome<NamedEntry[]>>, file(id: string, name: string): Pending<ReadOutcome<StoreFile>>, guess?(id: string, name: string): Pending<ReadOutcome<StoreFile>>, publicly(id: string): Pending<ReadOutcome<boolean | null>>, kind?: string, facts?: Pick<StoreFacts, "refusesStaleWrites">, name?(id: string): Pending<ReadOutcome<string>>, revisions?(id: string): Pending<ReadOutcome<string[]>>, revision?(id: string, revision: string): Pending<ReadOutcome<ArrayBuffer>> }} ReadingStore
  */
 /**
  * The store a study's place is in (the storage layer)
@@ -582,7 +583,9 @@ async function saveNow(batch) {
   // the files left holding a save that does not count, each to be written again whatever the changes come to
   const owed = /** @type {Set<string>} */ (new Set()), went = /** @type {Set<Waiting>} */ (new Set()), left = /** @type {Set<string>} */ (new Set());
   try {
-    let held = batch.every(({ onEdited: o }) => o?.policy === "reapply" || o?.policy === "rebuild" || (o?.policy === "refuse" && o.writeFirst)) ? await readHeld(root) : null, base = held ?? await readForSave(reader, root);
+    // a store that refuses a write made from an older revision judges the copies itself, whatever the policy
+    const judged = !!reader.refusesStale?.();
+    let held = batch.every(({ onEdited: o }) => o?.policy === "reapply" || o?.policy === "rebuild" || (o?.policy === "refuse" && (o.writeFirst || judged)) || (o?.policy === "override" && judged)) ? await readHeld(root) : null, base = held ?? await readForSave(reader, root);
     const asking = past(reader, true);
     // sure: made of the files as read by this save
     let sure = !held;
@@ -976,15 +979,16 @@ export const writeIndex = (set) => answered(indexWrite(set).then((w) => { if (w 
 
 // What reads a study's root in the remote store, as the signed-in user where anyone is (req/shell/drive/credentials)
 // (req/shell/drive/storage): fresh, the same reads past what the storage layer keeps, for a write that merges into what is there now
-/** @param {ReadingStore} r @returns {RootReads} */
-const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, names) => r.named(folder, names).orThrow(), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS).orThrow()).bytes),
+/** @param {ReadingStore} r @param {ReadingStore} [store] the store itself, where r is its reads past what is kept @returns {RootReads} */
+const readsOf = (r, store = r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, names) => r.named(folder, names).orThrow(), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS).orThrow()).bytes),
   bytes: async (id) => (await r.file(id, PREVIEWS).orThrow()).bytes, publicly: (id) => r.publicly(id).orThrow(),
   guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS).orThrow(); },
+  refusesStale: () => !!store.facts && refusesStale({ facts: store.facts }),
   ...(r.revisions && r.revision ? { kind: r.kind, revisions: (id) => /** @type {NonNullable<ReadingStore["revisions"]>} */ (r.revisions)(id).orThrow(),
     revision: async (id, rev) => new TextDecoder().decode(await /** @type {NonNullable<ReadingStore["revision"]>} */ (r.revision)(id, rev).orThrow()) } : {}),
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
-export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
+export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh, remote) } : {}) });
 
 // An index's entries with no hidden tags key, which the page never writes there and a file edited by hand may hold
 /** @template {{ images: IndexImage[] }} I @param {I} ix @returns {I} */
