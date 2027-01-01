@@ -1,9 +1,11 @@
 // A members-only address refused to someone signed out (req/shell/study/key-and-address), in headless Chromium against the fakes of
 // Google, Dropbox and Drive: kept for the tab and opened, its image with it, once they sign in, in place or through the reload another
 // storage system takes; tried once, refused as ever to an account that cannot read it; dropped by going to another study.
+// How it works: each case makes a page refused to nobody signed in, then signs in from the avatar's menu; a mark left on the window
+// tells a study opened in place from one the page was loaded again for, and the tab is reloaded to see what it kept.
 //   node web-tests/refused_address_driver.mjs ANSWERS STUDIES
 import { createHash } from "node:crypto";
-import { testWorld, check, expecting, idle, until, look, image, keptOn } from "./world.mjs";
+import { testWorld, check, expecting, idle, unsettled, until, look, image, keptOn } from "./world.mjs";
 
 const [answers, studies] = process.argv.slice(2);
 const w = await testWorld({ answers, studies, serves: { "/web/vendor/wheels.json": "[]" } });
@@ -23,7 +25,11 @@ async function signsIn(page, company = "google") {
   await page.click("#user-menu > summary");
   await page.click("#sign-in");
   await page.click(`#sign-in-${company}`);
-  if (company === "google") await page.click("#guide-go");
+  if (company !== "google") return;
+  // the page is at rest only once they have said that none of this computer's settings is theirs
+  await unsettled(page).click("#guide-go");
+  await until(page, () => document.querySelector("#whose-dlg").open);
+  await page.click("#whose-go");
 }
 // a page on an address refused to nobody signed in, the Image Viewer in its place
 async function refused(address, device = w.device()) {
@@ -52,7 +58,7 @@ async function refused(address, device = w.device()) {
 // ---------- kept over a reload of the tab ----------
 {
   const page = await refused(ADDRESS);
-  await page.reload();
+  await page.reload(); // visits again on purpose (a reload is the subject): the address is kept with the tab
   await idle(page);
   check(at(page) === "/web/" && !await noticed(page), "a reload of the tab, still signed out, shows the Image Viewer and tries nothing", at(page));
   await signsIn(page);
@@ -89,14 +95,13 @@ async function refused(address, device = w.device()) {
   w.user("cy@acme.example").named("Cy");
   const n = w.driveCalls().length;
   await signsIn(page);
-  await until(page, () => !document.querySelector("#notice").hidden && document.querySelector("#whose-dlg").open);
-  await page.click("#whose-go");
+  await until(page, () => !document.querySelector("#notice").hidden);
   await idle(page);
   const text = await noticed(page), asked = w.driveCalls().slice(n).filter((c) => c.id === lab.id || c.parent === lab.id);
   check(text.includes("cy@acme.example cannot open this study") && at(page) === "/web/", "an account that cannot read it is refused as ever, by its name", [text, at(page)]);
   check(asked.length === 1, "the root asked about once", asked.map((c) => [c.kind, c.fields]));
   await page.click("#notice-ok");
-  await page.reload();
+  await page.reload(); // visits again on purpose (a reload is the subject): the address is kept with the tab
   await idle(page);
   check(!await noticed(page) && at(page) === "/web/", "and it is not tried again", [await noticed(page), at(page)]);
 }

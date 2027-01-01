@@ -1,8 +1,9 @@
 // A study taken off the person's list in the switcher (req/shell/study/own-list), in headless Chromium against the fakes of Google
 // and Drive: the × of its row asks first and opens nothing, a refusal changes nothing, and the study removed leaves the list here, in
 // the account's settings file and on a device that still listed it; one on show stays on show, without its row, until opened again.
+// How it works: a mark left on each row before the removal tells the rows left as they were from rows drawn anew.
 //   node web-tests/study_removal_driver.mjs [SHOTS]
-import { testWorld, check, mustHold, idle, look, until, keptOn, seemsOnline, act, shot } from "./world.mjs";
+import { testWorld, check, mustHold, idle, unsettled, look, until, keptOn, seemsOnline, act, shot } from "./world.mjs";
 
 const [shots] = process.argv.slice(2);
 const w = await testWorld();
@@ -97,7 +98,7 @@ const second = listing("teststudy", OTHER, THIRD);
   await page.tap("#user-menu > summary");
   await page.tap("#sign-in");
   await page.tap("#sign-in-google");
-  await page.tap("#guide-go");
+  await unsettled(page).tap("#guide-go");
   // none of this computer's settings is theirs
   await until(page, () => document.querySelector("#whose-dlg").open);
   await page.tap("#whose-go");
