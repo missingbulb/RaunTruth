@@ -129,11 +129,11 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop, #sign-in-dlg::backdrop, #whose-dlg::backdrop, #log-dlg::backdrop { background: var(--scrim); }
 .dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
-#gt-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg, #folder-dlg, #sharing-dlg,
+#gt-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg, #folder-dlg, #unlist-dlg, #sharing-dlg,
 #tip-dlg { width: var(--dlg-small); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
 #gt-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop,
-#tag-dlg::backdrop, #folder-dlg::backdrop, #sharing-dlg::backdrop, #tip-dlg::backdrop { background: var(--scrim); }
+#tag-dlg::backdrop, #folder-dlg::backdrop, #unlist-dlg::backdrop, #sharing-dlg::backdrop, #tip-dlg::backdrop { background: var(--scrim); }
 #gt-dlg .grow, #stage-change-dlg .grow, #sharing-dlg .grow, #report-dlg .grow { flex: 1; }
 kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; }
 .rows { max-height: min(62vh, 560px); overflow-y: auto; padding-right: 6px; }
@@ -166,7 +166,7 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 [data-glyph=up] { --glyph: var(--up-mark); } [data-glyph=down] { --glyph: var(--down-mark); }
 [data-glyph=close] { --glyph: var(--x-mark); }
 /* every × that closes or takes off: drawn centred on its button, its character kept for what reads the button */
-:is(.tag-chip .untag, #recent .forget, #storage-list .del, .tip-bubble .x, #whats-new .x, .search .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
+:is(.tag-chip .untag, #recent .forget, #storage-list .del, #study-list button, .tip-bubble .x, #whats-new .x, .search .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
   background: currentColor; -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; }
 .tag-chip .untag:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
 /* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */

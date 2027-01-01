@@ -2515,7 +2515,8 @@ nobody has decided: what the page does there is not a requirement yet.
   filtering by title as the user types) and the studies of the person's own list (`req/shell/study/own-list`),
   by title, each with its own icon (the tab's icon its `study.json` names; the generic study icon
   when it names none, or the icon does not load), a rule under its name, then its offline mark (`req/shell/offline/mark`) and
-  its stage (`req/shell/study/stage`), 8 px from the row's right edge. No tick marks the one on show: the
+  its stage (`req/shell/study/stage`), and last, in a column of its own 8 px from the row's right edge, the × that takes
+  it off the list (decided by the owner on 2027-01-01); the Image Viewer, on no list, has none. No tick marks the one on show: the
   header already names it, and only assistive tech is told which it is. Arrow
   keys move through the list, Enter opens the one marked, Escape closes it. Each entry is a link to
   the study's address (`req/shell/study/folder-and-address`), so a middle click opens it in a new tab. The header's spacing follows
@@ -4825,6 +4826,8 @@ nobody has decided: what the page does there is not a requirement yet.
     study is first opened, set up or removed.
   - The studies the site ships are listed only once opened, like any other study, whatever their stage: a new visitor
     sees none of them, and a person who used one before finds it again by opening its address, which works as it did.
+  - The × beside a study's name in the switcher, "Remove from my list", removes it, asking first: "Remove {name} from
+    your list? Nothing in its folder changes, and opening its address puts it back."
 
   **Tentative**, the design's own: a study refused is not added, and one open as someone signs in joins their list.
   Accounts joined as one person's (`req/shell/account/settings-carried`) read one list. A
@@ -4832,24 +4835,23 @@ nobody has decided: what the page does there is not a requirement yet.
   storage system the person is not signed in with is offered, and asked about only as it is opened. Two devices
   changing the list at once lose nothing: both their additions stay, and of an addition and a removal of one study the
   later holds, the removal where the two are of one moment. Opening a study counts as such an addition: a removal made
-  elsewhere before it is undone, and one made after it takes the study's row away, the study staying on show until the
-  person leaves it. The Storage tab has a section for each study of the list and for each other one this device keeps
+  elsewhere before it is undone, and one made after it, there or on this page, takes the study's row away, the study
+  staying on show until the person leaves it. The Storage tab has a section for each study of the list and for each other one this device keeps
   anything of beyond the site's own copy.
 
   **Tentative**, each a question the owner has not been asked yet:
   - The Image Viewer, which has no root and is on no list, is always the switcher's first row.
-  - A person removes a study from their list in the switcher, and opening its address puts it back. A removal is
+  - A removal is
     remembered for 180 days, and longer while another copy at hand still lists the study, so that a device still
     holding it does not bring it back; a device away for longer does.
   - The page never searches a person's storage for studies.
 
-  **Undecided**: every word the list adds to the page; whether Settings shows the list among what is remembered, with
+  **Undecided**: every other word the list adds to the page; whether Settings shows the list among what is remembered, with
   its Clear; whether the page says whose study one the site does not ship is; and where the Storage tab counts the
   site's own copy of a study it has no section for.
 
-  Not built yet: the list on the page and in the account, and so what the other
-  requirements say of it. Test: `web-tests/test_study_list_js.py`, the list's record
-  and how two are joined.
+  Not built yet: what the Storage tab shows of it. Test: `web-tests/test_study_list_js.py`, the list's record
+  and how two are joined; `web-tests/test_study_removal_page.py`, a study removed.
   </details>
 
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.

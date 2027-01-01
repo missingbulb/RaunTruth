@@ -119,8 +119,8 @@ const CHOSEN = {
   "/web/index.html": { "settings-dlg": "#settings-save", "history-dlg": "button[value=close]", "flicker-dlg": "button[value=close]",
     "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-google", "sign-in-dlg": "#sign-in-google",
     "sign-in-again-dlg": "#sign-in-again", "gt-dlg": "#gt-send", "log-dlg": "#log-close", "remote-dlg": "button[value=close]",
-    "batch-run-dlg": "#batch-run-close", "request-dlg": "#request-name", "usage-dlg": "[role=tab][data-tab=storage]" },
-  "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "guide-dlg": "#guide-go",
+    "batch-run-dlg": "#batch-run-close", "request-dlg": "#request-name", "usage-dlg": "[role=tab][data-tab=storage]", "unlist-dlg": "#unlist-dlg-go" },
+  "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "unlist-dlg": "#unlist-dlg-go", "guide-dlg": "#guide-go",
     "welcome-dlg": "#welcome-google", "sign-in-dlg": "#sign-in-google" },
 };
 const shown = (p, id) => look(p, (id) => { const d = document.getElementById(id), a = document.activeElement;
