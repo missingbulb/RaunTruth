@@ -345,10 +345,31 @@ export const drive = (() => {
     }
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
+  // The questions a signed-in visit asks of Drive before the page next draws breath, gathered into one batch request: a browser asks
+  // leave for each new address it sends a token to, and the batch has but one. Signed out, the site's key asks each alone, with no leave to ask
+  /** @type {{ call: string, ok: (a: BatchAnswer | null) => void, fail: (e: unknown) => void }[]} */
+  let gathered = [];
+  async function send() {
+    const all = gathered;
+    gathered = [];
+    try { (await batched(all.map((a) => a.call))).forEach((a, k) => all[k].ok(a)); } catch (e) { for (const a of all) a.fail(e); }
+  }
+  // Drive's answer to a read of what a file or a folder is, never of its contents: url under the API's files
+  /** @param {string} url @returns {Promise<Response>} */
+  async function question(url) {
+    if (!signedIn()) return get(url);
+    const call = url.slice(API.length - "files".length) + (url.includes("q=") ? "&includeItemsFromAllDrives=true" : "");
+    const a = await /** @type {Promise<BatchAnswer | null>} */ (new Promise((ok, fail) => {
+      gathered.push({ call, ok, fail });
+      if (gathered.length === 1) setTimeout(send); // timed here: the end of what the page is doing now, whose questions go together
+    }));
+    if (!a) throw new Error("Drive left a question unanswered");
+    return new Response(JSON.stringify(a.body ?? {}), { status: a.status });
+  }
   // every page of the listing at url, as everyPage reads it, each page read as the user or by the site's key; what: what
   // a refusal names
   /** @param {string} url @param {string} what @param {string} [token] @returns {Promise<DriveFile[]>} */
-  const listed = async (url, what, token) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await get(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
+  const listed = async (url, what, token) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await question(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
 
   // {kind: "file" | "folder", id} from any Drive link, a Docs editor's included; a bare id is looked up
   /**
@@ -408,7 +429,7 @@ export const drive = (() => {
     /** @type {string[] | null} */
     let parents = null;
     if (!name) {
-      const r = await get(`${at}?fields=name,mimeType,parents,trashed`);
+      const r = await question(`${at}?fields=name,mimeType,parents,trashed`);
       if (!r.ok) throw refused(r, "file");
       /** @type {{ name: string, mimeType: string, parents?: string[], trashed?: boolean }} */
       const f = await r.json();
@@ -419,7 +440,7 @@ export const drive = (() => {
     // a .vsi neither listed nor in the study index: its _<name>_ folder is found beside it
     if (isVsi(name)) {
       if (!parents) {
-        const r = await get(`${at}?fields=parents`);
+        const r = await question(`${at}?fields=parents`);
         if (!r.ok) throw refused(r, "file");
         parents = (await r.json()).parents || null;
       }
@@ -452,7 +473,7 @@ export const drive = (() => {
   /** @param {string} id @returns {Promise<string | null>} */
   async function checksum(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=sha256Checksum,trashed`);
+    const r = await question(`${API}/${encodeURIComponent(id)}?fields=sha256Checksum,trashed`);
     if (!r.ok) throw refused(r, "file");
     const f = await r.json();
     if (f.trashed) throw binned("file");
@@ -555,7 +576,7 @@ export const drive = (() => {
   /** @param {string} id @returns {Promise<string[]>} */
   async function revisions(id) {
     if (!signedIn()) throw new Error(SIGNED_OUT);
-    const all = /** @type {{ id: string }[]} */ (await everyPage(async (u) => { const r = await get(u); if (!r.ok) throw refused(r, "file"); return r.json(); },
+    const all = /** @type {{ id: string }[]} */ (await everyPage(async (u) => { const r = await question(u); if (!r.ok) throw refused(r, "file"); return r.json(); },
       `${API}/${encodeURIComponent(id)}/revisions?fields=${encodeURIComponent("nextPageToken,revisions(id)")}&pageSize=1000`, { key: "revisions" }));
     return all.map((r) => r.id);
   }
@@ -636,7 +657,7 @@ export const drive = (() => {
   async function permissions(id) {
     need();
     const all = /** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }[]} */ (await everyPage(async (u) => {
-      const r = await get(u);
+      const r = await question(u);
       if (!r.ok) throw Object.assign(refused(r, "sharing"), { status: r.status });
       return r.json();
     }, `${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100`, { key: "permissions" }));
@@ -656,7 +677,7 @@ export const drive = (() => {
   /** @param {string} id @returns {Promise<string | null>} */
   async function parent(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=parents,trashed`);
+    const r = await question(`${API}/${encodeURIComponent(id)}?fields=parents,trashed`);
     if (!r.ok) throw refused(r, "folder");
     const f = await r.json();
     if (f.trashed) throw binned("folder");
@@ -667,7 +688,7 @@ export const drive = (() => {
   /** @param {string} id @returns {Promise<string>} */
   async function name(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=name,trashed`);
+    const r = await question(`${API}/${encodeURIComponent(id)}?fields=name,trashed`);
     if (!r.ok) throw refused(r, "folder");
     const f = await r.json();
     if (f.trashed) throw binned("folder");
