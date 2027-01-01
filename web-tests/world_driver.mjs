@@ -73,15 +73,16 @@ try {
     const madeOf = (text, of) => of.reduce((list, key) => added(list, key, JSON.parse(text ?? "{}")[key]?.at ?? 0), undefined);
     const since = Date.now();
     const lister = w.device().listsStudies(...given.slice(0, 2)).listsStudies(...given.slice(2));
-    const list = (await keptOn(await lister.opens("teststudy", { until: "title" }))).local[STUDIES];
+    // read on the Image Viewer, which joins no list
+    const list = (await keptOn(await lister.opens("viewer", { until: "title" }))).local[STUDIES];
     await lister.close();
     const ats = Object.values(JSON.parse(list ?? "{}")).map((e) => e.at);
     check(list === madeOf(list, keys) && ats.length === 6 && ats.every((at) => at >= since && at <= Date.now()), "a device lists the studies it was given, as the page's own list adds them, now", [list, keys]);
     const plain = w.device().keeps({ [STUDIES]: madeOf(list, keys) });
-    const same = (await keptOn(await plain.opens("teststudy", { until: "title" }))).local[STUDIES];
+    const same = (await keptOn(await plain.opens("viewer", { until: "title" }))).local[STUDIES];
     await plain.close();
     check(same === list, "and holds what one given the same list as a plain key holds", [same, list]);
-    const none = w.device().listsStudies(), bareKeys = (await keptOn(await none.opens("teststudy", { until: "title" }))).local;
+    const none = w.device().listsStudies(), bareKeys = (await keptOn(await none.opens("viewer", { until: "title" }))).local;
     await none.close();
     check(!(STUDIES in bareKeys), "a device that lists none keeps no list", bareKeys);
 
@@ -89,7 +90,7 @@ try {
     const hers = eve.settingsSaved(), says = { "rauntruth-motion": "false", [STUDIES]: madeOf(hers[STUDIES], ["nor", `drive:${lab.id}`]) };
     const bo = w.user("bo@acme.example").savedSettings(says);
     check(JSON.stringify(eve.settingsSaved()) === JSON.stringify(bo.settingsSaved()), "a user's settings file lists the studies given beside what it said, as one saved with the same list does", [hers, says]);
-    const first = w.device().signedInAs(eve), on = await first.opens("teststudy", { until: "title" });
+    const first = w.device().signedInAs(eve), on = await first.opens("viewer", { until: "title" });
     await on.waitForFunction((k) => localStorage.getItem(k), STUDIES);
     const taken = (await keptOn(on)).local[STUDIES];
     check(taken === hers[STUDIES], "and a device she signs in on takes that list", [taken, hers]);
@@ -99,11 +100,33 @@ try {
     await first.close();
     check(!!eve.settingsSaved()["rauntruth-settings"], "the page saved her settings file itself", eve.settingsSaved());
     eve.listsStudies("vascular");
-    const next = w.device().signedInAs(eve), onNext = await next.opens("teststudy", { until: "title" });
+    const next = w.device().signedInAs(eve), onNext = await next.opens("viewer", { until: "title" });
     await onNext.waitForFunction((k) => localStorage.getItem(k), STUDIES);
     const both = (await keptOn(onNext)).local[STUDIES];
     check(both === madeOf(both, ["nor", `drive:${lab.id}`, "vascular"]), "a study another device lists in a file the page saved reaches her next device with those there", both);
     await next.close();
+    // what the intents leave is what a person's own opening of those studies leaves, but for when: signed out on the computer, and signed
+    // in in the account's settings file too
+    const timed = (text, at = 0) => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(text ?? "{}")).map(([key, e]) => [key, { ...e, at }])));
+    const openedBoth = async (device) => {
+      await idle(await device.opens("teststudy", { until: "title" }));
+      // second-visit-in-test: a second study opened on the same device is the case
+      const page = await device.opens("nor", { until: "title" });
+      await idle(page);
+      return (await keptOn(page)).local[STUDIES];
+    };
+    const listedOn = async (device) => (await keptOn(await device.opens("viewer", { until: "title" }))).local[STUDIES];
+    const person = w.device(), given2 = w.device().listsStudies("teststudy", "nor");
+    const byHand = await openedBoth(person), byWorld = await listedOn(given2);
+    await person.close(); await given2.close();
+    check(byHand && timed(byHand) === timed(byWorld), "signed out, a device that lists two studies keeps what one that opened them keeps", [byHand, byWorld]);
+    for (const study of ["teststudy", "nor"]) w.studyFolder(study).public();
+    const cy = w.user("cy@acme.example").named("Cy"), di = w.user("di@acme.example").named("Di").listsStudies("teststudy", "nor");
+    const hers2 = w.device().signedInAs(cy), kept2 = await openedBoth(hers2);
+    await hers2.close();
+    check(kept2 && timed(cy.settingsSaved()?.[STUDIES]) === timed(di.settingsSaved()[STUDIES]) && timed(kept2) === timed(cy.settingsSaved()?.[STUDIES]),
+      "signed in, a user's settings file that lists two studies lists what opening them saves there", [kept2, cy.settingsSaved(), di.settingsSaved()]);
+
     let refused = null;
     try { w.device().listsStudies("viewer"); } catch (e) { refused = e.message; }
     check(!!refused, "a study with no root, which no list ever holds, is refused", refused);
