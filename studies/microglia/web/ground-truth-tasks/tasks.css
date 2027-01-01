@@ -1,10 +1,7 @@
 @layer studies {
-/* The Microglia Finder's ground-truth tasks: the open area's tools, the walk's cell under them, its crop
+/* The Microglia Finder's ground-truth tasks: the walk's cell, its crop
    the box's whole width and the verdicts big and side by side under it, and the area's check. */
-#mg-tasks { display: flex; flex-direction: column; gap: 8px; }
-#mg-task-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-#mg-task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
-#mg-task-tools .link:disabled { opacity: .4; }
+#mg-tasks { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
 #mg-area-ok { width: 100%; margin-top: 6px; }
 #mg-task-card .mg-card { display: flex; flex-direction: column; gap: 8px; }
 #mg-task-card canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: var(--r-chip); background: #000; }
@@ -19,7 +16,6 @@
 #mg-task-card .verdict .up.on { color: #fff; background: var(--yes); }
 #mg-task-card .verdict .down.on { color: #fff; background: var(--no); }
 /* each task button's key, the shell's, a small chip beside it */
-#mg-task-tools kbd.key-on { font: 9px/1 ui-monospace, monospace; margin-left: 3px; padding: 1px 3px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; opacity: .6; }
 #mg-area-check kbd.key-on, #mg-task-card kbd.key-on { font: 10px/1 ui-monospace, monospace; margin-left: 6px; padding: 2px 4px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; opacity: .6; }
 /* the outline tools under the walk's cell: two icon toggles side by side */
 #mg-outline-tools { display: flex; align-items: center; gap: 4px; margin-top: 8px; }

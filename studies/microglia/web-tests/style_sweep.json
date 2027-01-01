@@ -9,7 +9,7 @@
   "verdicts": {
     "yes": "#mg-task-card .verdict .up",
     "no": "#mg-task-card .verdict .down",
-    "back": "#mg-task-back",
+    "back": "#task-back",
     "drawn": [
       "#overlay .mg-cells .found.yes",
       "#overlay .mg-cells .found.no"

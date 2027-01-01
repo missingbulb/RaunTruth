@@ -120,7 +120,7 @@ vessels a person added and the stack's numbers; what a person approved and the a
   **Tentative**: the walk of a study tagging items area by area (`req/shell/ground-truth/areas`), for a fragment. The image is cut into the
   shell's areas, 4 × 4 at first; in each, its fragments the run gave a hint on, then the rest, each top to bottom, the vessels added
   there, then its check. The open area's row alone is listed, its steps Fragments 1/3 and Missed at its head, Back and
-  Skip over it; the fragment shows under them as a crop of the flattened image, ringed, with A vessel and Not a
+  Skip on its row; the fragment shows under them as a crop of the flattened image, ringed, with A vessel and Not a
   vessel side by side under it, and above them the hint's reason, the word "small" alone. A verdict moves on to the walk's next step not done, and once none is left to Save.
   The hover texts of the verdict buttons, the area row and Save's items were approved by the owner on 2026-12-14; the
   walk itself stays tentative. Test: `web-tests/test_bbb_truth_tasks_page.py`.

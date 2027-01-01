@@ -2,6 +2,17 @@
   "about": "The BBB Leakage study in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
   "settings": {"groundTruth": {"areas": 4}},
   "grafts": [
+    {"under": "Tasks", "tree": [
+      {"name": "Task tools", "select": "#task-tools", "made": "by the page, as the study says its step offers them", "req": "req/shell/ground-truth/task-tools",
+        "rule": [
+          {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
+        ],
+        "children": [
+          {"name": "Back", "select": "#task-back", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/bbb/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
+          {"name": "Skip", "select": "#task-skip", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/bbb/truth/tasks"}
+        ]
+      }
+    ]},
     {"under": "Summary", "tree": [
       {"name": "The BBB summary", "select": "#bbb-summary", "req": "req/bbb/truth/summary"}
     ]},
@@ -14,15 +25,6 @@
         ],
         "children": [
           {"name": "No missed vessel here", "select": "#bbb-area-ok", "control": true, "req": "req/bbb/truth/tasks"}
-        ]
-      },
-      {"name": "BBB task tools", "select": "#bbb-task-tools", "req": "req/bbb/truth/tasks",
-        "rule": [
-          {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
-        ],
-        "children": [
-          {"name": "BBB Back", "select": "#bbb-task-back", "control": true, "req": "req/bbb/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
-          {"name": "BBB Skip", "select": "#bbb-task-skip", "control": true, "req": "req/bbb/truth/tasks"}
         ]
       },
       {"name": "The BBB task now", "select": "#bbb-task-now", "req": "req/bbb/truth/tasks",

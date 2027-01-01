@@ -51,6 +51,10 @@ try {
   await page.waitForFunction(() => { const first = window.shellForTests.steps[1]; return (!first || first.done) && document.querySelector("#busy").hidden; }, null, { timeout: RUN });
   await idle(page);
 
+  // req/shell/ground-truth/task-tools: Back and Skip on the open tile's row, drawn by the page as the study says
+  const tools = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li.now .task-head button[id^=task-]")].filter((b) => b.checkVisibility())
+    .map((b) => [b.id, b.firstChild.textContent.trim(), b.dataset.help, b.disabled, b.querySelector("kbd")?.textContent ?? ""]));
+  const offered = (back) => JSON.stringify([["task-back", "‹ Back", "The one you were on before, to change your mind", !back, "⌫"], ["task-skip", "Skip ›", "The next one, leaving this one for later", false, "S"]]);
   const verdicts = async () => Object.fromEntries((await studyModel(page, "bbb")).fragments.map((f) => [f.id, f.verdict ?? null]));
   const steps = () => look(page, (s) => ((b) => b.map((x) => x.textContent.trim()))([...document.querySelectorAll(s)]), "#gt-tasks .gt-steps button");
   const toScreen = (x, y) => look(page, ([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
@@ -65,6 +69,8 @@ try {
   const dashed = async () => (await items()).filter((i) => i["stroke-dasharray"]).map((i) => i["data-id"]).join();
   const added = async () => (await studyModel(page, "bbb")).added;
   const card = () => look(tasks, () => { const c = document.querySelector("#bbb-task-card .bbb-card"); return c && { item: c.dataset.item, canvas: !!c.querySelector("canvas[data-drawn]"), verdicts: c.querySelectorAll(".verdict button").length, reason: c.querySelector(".bbb-reason")?.textContent ?? null }; });
+
+  check(JSON.stringify(await tools()) === offered(false), "the open tile's row has Back, waiting for a step before this one, and Skip, each with its key", await tools());
 
   // what the pointer meets over a fragment's ring: the cursor there and the shell's mark
   const radii = Object.fromEntries((await drawn("items", ["data-id", "r"])).map((i) => [i["data-id"], +i.r]));

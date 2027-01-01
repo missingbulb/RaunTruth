@@ -2,21 +2,23 @@
   "about": "The Microglia Finder in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
   "settings": {"groundTruth": {"areas": 4}},
   "grafts": [
+    {"under": "Tasks", "tree": [
+      {"name": "Task tools", "select": "#task-tools", "made": "by the page, as the study says its step offers them", "req": "req/shell/ground-truth/task-tools",
+        "rule": [
+          {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
+        ],
+        "children": [
+          {"name": "Back", "select": "#task-back", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/microglia/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
+          {"name": "Skip", "select": "#task-skip", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/microglia/truth/tasks"}
+        ]
+      }
+    ]},
     {"under": "Study's summary", "tree": [
       {"name": "The microglia summary", "select": "#mg-summary", "req": "req/microglia/truth/summary"}
     ]},
     {"under": "Study's tasks", "tree": [
       {"name": "The microglia tasks", "select": "#mg-tasks", "req": "req/microglia/truth/tasks",
         "children": [
-          {"name": "Microglia task tools", "select": "#mg-task-tools", "req": "req/microglia/truth/tasks",
-            "rule": [
-              {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
-            ],
-            "children": [
-              {"name": "Microglia Back", "select": "#mg-task-back", "control": true, "req": "req/microglia/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
-              {"name": "Microglia Skip", "select": "#mg-task-skip", "control": true, "req": "req/microglia/truth/tasks"}
-            ]
-          },
           {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks",
             "rule": [
               {"when": {"walked": [false]}, "is": "shown", "approval": "tentative", "about": "the first area's item, where the walk opens"},

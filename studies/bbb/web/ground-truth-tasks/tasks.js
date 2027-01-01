@@ -59,8 +59,6 @@ export function mount(shell) {
     if (!await shell.gt.act(verdict(c.id, say))) return undefined;
     return say ? put(moveOn) : undefined;
   });
-  button("#bbb-task-skip").onclick = () => go(skip);
-  button("#bbb-task-back").onclick = () => go(back);
   button("#bbb-area-ok").onclick = () => inTurn(async () => {
     const s = w.get(), f = field(s), a = s.ui.area;
     if (a == null || !f || !await shell.gt.act(checked(f, a))) return undefined;
@@ -98,7 +96,7 @@ export function mount(shell) {
     shell.tasks.count(key, by[a].did, by[a].of, by[a].done, "");
   }), { same: w.shallow });
 
-  // the open task: the walk's area while annotating, else Save once there is a model; its steps at its head, Back and Skip
+  // the open task: the walk's area while annotating, else Save once there is a model; its steps at its head
   w.watch("open", (s) => {
     const open = inArea(s), x = open ? areasOf(s)[/** @type {number} */ (s.ui.area)] : null;
     return { n: s.ui.areas, inArea: open, ready: ready(s), area: s.ui.area, t: stepOf(s)?.t ?? null, cur: s.ui.task, cands: x?.cands ?? 0, did: x?.candsDone ?? 0, checked: !!x?.checked };
@@ -110,14 +108,15 @@ export function mount(shell) {
       { key: "missed", name: "Missed", said: o.checked ? "done" : "to do", done: o.checked },
     ], o.t, (t) => go((m, f, ui, study) => goAreaStep(m, f, /** @type {StepKind} */ (t), ui, study)));
     else shell.tasks.steps(null);
-    $("#bbb-task-tools").hidden = !o.inArea;
   }, { same: w.shallow });
+  // Back and Skip, drawn by the page on the open tile's row (req/shell/ground-truth/task-tools), none outside a tile
+  const toolHooks = { back: () => go(back), skip: () => go(skip) };
+  w.watch("task-tools", (s) => ({ on: inArea(s), back: !!s.study.back?.length, skip: walking(s) && !!nextOpen(steps(s), s.ui.task) }),
+    (t) => shell.tasks.tools(t.on ? { back: t.back, skip: t.skip } : null, toolHooks), { same: w.shallow });
   w.watch("buttons", (s) => ({
-    skip: !walking(s) || !nextOpen(steps(s), s.ui.task), back: !s.study.back?.length, ok: s.ui.area == null,
+    ok: s.ui.area == null,
     check: !inArea(s) || !s.ui.task?.startsWith("a:"),
   }), (b) => {
-    button("#bbb-task-skip").disabled = b.skip;
-    button("#bbb-task-back").disabled = b.back;
     button("#bbb-area-ok").disabled = b.ok;
     $("#bbb-area-check").hidden = b.check;
   }, { same: w.shallow });

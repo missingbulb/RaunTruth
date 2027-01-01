@@ -40,6 +40,10 @@ try {
   await page.waitForFunction(() => { const first = window.shellForTests.steps[1]; return (!first || first.done) && document.querySelector("#busy").hidden; }, null, { timeout: RUN });
   await idle(page);
 
+  // req/shell/ground-truth/task-tools: Back and Skip on the open tile's row, drawn by the page as the study says
+  const tools = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li.now .task-head button[id^=task-]")].filter((b) => b.checkVisibility())
+    .map((b) => [b.id, b.firstChild.textContent.trim(), b.dataset.help, b.disabled, b.querySelector("kbd")?.textContent ?? ""]));
+  const offered = (back) => JSON.stringify([["task-back", "‹ Back", "The one you were on before, to change your mind", !back, "⌫"], ["task-skip", "Skip ›", "The next one, leaving this one for later", false, "S"]]);
   const cells = async () => (await studyModel(page, "microglia")).cells;
   const verdicts = async () => Object.fromEntries((await cells()).map((c) => [c.id, c.verdict ?? null]));
   const steps = () => look(page, (s) => ((b) => b.map((x) => x.textContent.trim()))([...document.querySelectorAll(s)]), "#gt-tasks .gt-steps button");
@@ -78,7 +82,7 @@ try {
     "the cell shows under the area, its crop and two verdict buttons");
   const of1 = await ring();
   check(of1?.of === "c1" && of1.at.join() === "40,30" && of1.colour === "rgb(255, 0, 255)" && await own() === 0 && JSON.stringify(await frame()) === "[0,0,120,80]", "its cell has the page's ring alone on the image, in the study's Ring colour, its area framed", [of1, await own(), await frame()]);
-  check(await tasks.evaluate(() => document.querySelector("#mg-task-back").disabled), "Back waits for a step before this one");
+  check(JSON.stringify(await tools()) === offered(false), "the open tile's row has Back, waiting for a step before this one, and Skip, each with its key", await tools());
   check(Object.values(await drawn()).filter((c) => c.ring).length === 4, "every cell waiting is drawn on the image", await drawn());
   // req/microglia/truth/marks: each cell's centre point, at its soma's centre where it has no nucleus, in every state but rejected
   const centres = async () => Object.fromEntries(Object.entries(await drawn()).map(([id, c]) => [id, c.centre]));

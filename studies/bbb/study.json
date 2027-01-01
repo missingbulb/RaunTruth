@@ -28,8 +28,8 @@
     {"id": "yes", "keys": ["KeyF"], "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},
     {"id": "no", "keys": ["KeyJ"], "control": "#bbb-task-card .verdict .down", "when": ["tagging", "step"]},
     {"id": "none-missed", "keys": ["Space"], "control": "#bbb-area-ok", "when": ["tagging", "step"]},
-    {"id": "back", "keys": ["Backspace"], "control": "#bbb-task-back", "when": ["tagging", "step"]},
-    {"id": "skip", "keys": ["KeyS"], "control": "#bbb-task-skip", "when": ["tagging", "step"]}
+    {"id": "back", "keys": ["Backspace"], "control": "#task-back", "when": ["tagging", "step"]},
+    {"id": "skip", "keys": ["KeyS"], "control": "#task-skip", "when": ["tagging", "step"]}
   ],
   "modelMenu": [
     {"kind": "toggle", "key": "bbb-show-vessels", "label": "Vessels", "shows": "viewing", "title": "The vascular compartment's edge: CD31 with its lumens filled, in any plane"},
