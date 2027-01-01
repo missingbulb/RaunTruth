@@ -105,6 +105,10 @@ const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unk
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
+// the tasks' rows, each found again by its key: none without one, two of one, or one of the page's own row
+const TASK_LIST = listOf(holding({ key: (v) => ID(v) && v !== "" && v !== "submit", name: WORDS, title: WORDS }, ["title"]), 1000);
+const TASKS = (/** @type {unknown} */ v) => TASK_LIST(v) && new Set(/** @type {{ key: string }[]} */ (v).map((t) => t.key)).size === /** @type {unknown[]} */ (v).length;
+
 // a colour as "#rrggbb"
 const COLOUR = (/** @type {unknown} */ v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
 
@@ -240,7 +244,7 @@ export const KINDS = Object.freeze({
   crop: { from: "study", p: holding({ box: BOX, w: count(4096), h: count(4096), smooth: flag }), answer: any },
   // its tasks (req/shell/ground-truth/tasks): the list, how far one has got, the one open, its steps, whether the model
   // may be uploaded and what is left to do, the open one's item; and what the user did to them
-  "tasks.list": { from: "study", p: holding({ tasks: MAYBE(listOf(holding({ key: ID, name: WORDS, title: WORDS }, ["title"]), 1000)), unticks: flag, items: flag }) },
+  "tasks.list": { from: "study", p: holding({ tasks: MAYBE(TASKS), unticks: flag, items: flag }) },
   "tasks.count": { from: "study", p: holding({ key: ID, did: HOW_MANY, of: HOW_MANY, done: flag, shown: WORDS }, ["done", "shown"]) },
   "tasks.open": { from: "study", p: holding({ key: MAYBE(ID) }) },
   "tasks.steps": { from: "study", p: holding({ key: MAYBE(ID), steps: listOf(holding({ key: ID, name: WORDS, said: WORDS, done: flag }, ["said", "done"]), 100), now: MAYBE(ID) }) },

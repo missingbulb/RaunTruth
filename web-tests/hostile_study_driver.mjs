@@ -49,5 +49,16 @@ await expecting(/ignored a message/, async () => {
   }
 });
 
+// ---- its tasks: none may pass for the page's own Upload row, nor be one the next list could not take away
+await expecting(/ignored a message: tasks.list/, async () => {
+  const rows = () => look(page, () => [...document.querySelectorAll("#gt-tasks > li[data-task]")].map((li) => li.dataset.task).join());
+  await says(tasks, "tasks.list", { tasks: [{ key: "a", name: "A" }], unticks: false, items: false });
+  const was = await rows();
+  for (const [what, keys] of [["the page's own", ["submit"]], ["no key", [""]], ["one twice", ["b", "b"]]]) {
+    await says(tasks, "tasks.list", { tasks: keys.map((key) => ({ key, name: "Update Common Model" })), unticks: false, items: false });
+    check(was === "a,submit" && await rows() === was, `a list of tasks with ${what} is refused whole`, await rows());
+  }
+});
+
 await page.context().close();
 await done();
