@@ -16,7 +16,8 @@
 //   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES[,TIMES...] count|record [ARGS...]
 // How it works: drawing calls are counted by wrapping the canvas and WebGL methods before the page loads, regions
 // watched by mutation observers, and layouts and style recalcs read from Chromium's own counters
-// (instruments/page_counts.mjs). Each scenario is played from rest with the counts zeroed, at each size given in a
+// (instruments/page_counts.mjs). In count mode a frame is drawn only once the browser is at rest
+// (instruments/held_frames.mjs), so that no count depends on how soon a study's sandbox answers. Each scenario is played from rest with the counts zeroed, at each size given in a
 // browser of its own; render_cost.py compares the counts with render_counts.json, exact, so no timing is involved.
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +25,7 @@ import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { HELD_FRAMES, holdFrames } from "./instruments/held_frames.mjs";
 import { counting, fromRest, resetCounts, counts, cdpOf, metrics, REST } from "./instruments/page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
@@ -126,7 +128,9 @@ const yardstick = () => page.evaluate(() => {
 });
 
 for (times of sizes) {
-  browser = await launch(pw);
+  // timed plays draw as a person's browser does: held frames would time the holding
+  browser = await launch(pw, record ? {} : { args: HELD_FRAMES });
+  if (!record) holdFrames(browser);
   const opened = await study.open(browser, times, args);
   page = opened.page;
   await counting(page, study.regions);

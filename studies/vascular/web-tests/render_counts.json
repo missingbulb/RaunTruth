@@ -3,7 +3,7 @@
   "10x": 2150,
   "1x": 215
  },
- "recorded": "claude/nifty-pascal-8sndjt 7decf4ce",
+ "recorded": "study-isolation-t15 cd47a68e",
  "scenarios": {
   "drag": {
    "10x": {
@@ -38,7 +38,7 @@
       "menu": 0,
       "minimap": 0,
       "summary": 35,
-      "tasks": 64
+      "tasks": 44
      },
      "recalcs": 12,
      "webgl": {
@@ -120,7 +120,7 @@
       "menu": 0,
       "minimap": 0,
       "summary": 38,
-      "tasks": 64
+      "tasks": 44
      },
      "recalcs": 12,
      "webgl": {
@@ -370,7 +370,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 5,
-     "tasks": 65
+     "tasks": 45
     },
     "recalcs": 10,
     "webgl": {
@@ -410,7 +410,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 5,
-     "tasks": 65
+     "tasks": 45
     },
     "recalcs": 10,
     "webgl": {
@@ -703,7 +703,7 @@
      "menu": 0,
      "minimap": 12,
      "summary": 12,
-     "tasks": 260
+     "tasks": 180
     },
     "nodes": 0,
     "recalcs": 59,
@@ -871,7 +871,7 @@
       "menu": 0,
       "minimap": 0,
       "summary": 0,
-      "tasks": 62
+      "tasks": 46
      },
      "recalcs": 11,
      "webgl": {
@@ -953,7 +953,7 @@
       "menu": 0,
       "minimap": 0,
       "summary": 0,
-      "tasks": 62
+      "tasks": 46
      },
      "recalcs": 11,
      "webgl": {
@@ -997,7 +997,7 @@
      "menu": 0,
      "minimap": 11,
      "summary": 21,
-     "tasks": 325
+     "tasks": 225
     },
     "recalcs": 60,
     "webgl": {
@@ -1037,7 +1037,7 @@
      "menu": 0,
      "minimap": 11,
      "summary": 21,
-     "tasks": 325
+     "tasks": 225
     },
     "recalcs": 60,
     "webgl": {
@@ -1163,7 +1163,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 40,
-     "tasks": 58
+     "tasks": 38
     },
     "recalcs": 11,
     "webgl": {
@@ -1203,7 +1203,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 47,
-     "tasks": 58
+     "tasks": 38
     },
     "recalcs": 11,
     "webgl": {
@@ -1246,7 +1246,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 38,
-     "tasks": 58
+     "tasks": 38
     },
     "recalcs": 12,
     "webgl": {
@@ -1286,7 +1286,7 @@
      "menu": 0,
      "minimap": 3,
      "summary": 45,
-     "tasks": 58
+     "tasks": 38
     },
     "recalcs": 12,
     "webgl": {

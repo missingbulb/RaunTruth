@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "study-isolation-t15 fc806c1e",
+ "recorded": "study-isolation-t15 cd47a68e",
  "scenarios": {
   "area": {
    "10x": {
@@ -21,7 +21,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 14,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -29,7 +29,7 @@
      "summary": 0,
      "tasks": 30
     },
-    "recalcs": 21,
+    "recalcs": 20,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -308,7 +308,7 @@
      "stack/selected": 5
     },
     "items": {},
-    "layouts": 31,
+    "layouts": 27,
     "loops": 0,
     "mutations": {
      "layer": 25,
@@ -316,7 +316,7 @@
      "summary": 0,
      "tasks": 115
     },
-    "recalcs": 58,
+    "recalcs": 51,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -371,7 +371,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -379,7 +379,7 @@
      "summary": 0,
      "tasks": 6
     },
-    "recalcs": 4,
+    "recalcs": 3,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -401,7 +401,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -409,7 +409,7 @@
      "summary": 0,
      "tasks": 6
     },
-    "recalcs": 4,
+    "recalcs": 3,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -434,7 +434,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 9,
+    "layouts": 8,
     "loops": 0,
     "mutations": {
      "layer": 5,
@@ -442,7 +442,7 @@
      "summary": 0,
      "tasks": 26
     },
-    "recalcs": 15,
+    "recalcs": 13,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -482,9 +482,5 @@
    "scales": true
   }
  },
- "study": "bbb",
- "unsteady": [
-  "layouts",
-  "recalcs"
- ]
+ "study": "bbb"
 }

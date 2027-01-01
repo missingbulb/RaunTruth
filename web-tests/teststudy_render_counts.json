@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "study-isolation-base 865391a0",
+ "recorded": "study-isolation-t15 cd47a68e",
  "scenarios": {
   "drag": {
    "10x": {
@@ -609,8 +609,5 @@
    "scales": true
   }
  },
- "study": "teststudy",
- "unsteady": [
-  "recalcs"
- ]
+ "study": "teststudy"
 }

@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "study-isolation-t13 f81763d7",
+ "recorded": "study-isolation-t15 cd47a68e",
  "scenarios": {
   "add": {
    "10x": {
@@ -84,7 +84,7 @@
      "stack/selected": 1
     },
     "items": {},
-    "layouts": 14,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
      "layer": 6,
@@ -92,7 +92,7 @@
      "summary": 0,
      "tasks": 223
     },
-    "recalcs": 20,
+    "recalcs": 19,
     "webgl": {
      "draws": 0,
      "frames": 0,

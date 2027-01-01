@@ -18,6 +18,7 @@ import { panels } from "../page_panel.mjs";
 import { idle } from "../page_until.mjs";
 import { frames } from "../page_frames.mjs";
 import { unsettled } from "../page_acts.mjs";
+import { settled } from "./held_frames.mjs";
 import { realWorldClock } from "../fakes/real_world_clock.mjs";
 import { studyDir } from "../repo_file.mjs";
 
@@ -158,14 +159,20 @@ export async function tap(page, at) {
 export async function drag(page, from, by, phase) {
   await page.mouse.move(...from);
   await page.mouse.down();
-  for (let k = 1; k <= 10; k++) await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10);
+  for (let k = 1; k <= 10; k++) {
+    await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10);
+    await settled(page);
+  }
   if (phase) await phase("moving");
   await page.mouse.up();
   await page.mouse.move(...REST);
 }
-// n presses of a key, each let finish before the next
+// n presses of a key, each let finish before the next, where the driver holds the frames (held_frames.mjs)
 export async function presses(page, key, n = 1) {
-  for (let k = 0; k < n; k++) await page.keyboard.press(key);
+  for (let k = 0; k < n; k++) {
+    await page.keyboard.press(key);
+    await settled(page);
+  }
 }
 // the two scenarios every study plays alike (req/checks/render-cost), home putting the page on one item, key the verdict
 // given there and undo taking it back: standing idle, and what an edit and its undo, twice, leave behind
