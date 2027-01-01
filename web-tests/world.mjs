@@ -51,6 +51,9 @@
 //     Google key and no client, the Drive dialog's link to the folder kept from before
 //   await realWorldClock(page).tick(300)                the page's quiet spells' clock moved on, for a case that checks a
 //     delay itself; a test's waits run it (fakes/real_world_clock.mjs)
+//   w.device().listsStudies("nor", w.folder("Lab"))       the studies on this computer's own list, as if each was opened here before: the id
+//     of one the site ships, or its root folder on any system; user.listsStudies(...) those on the list another device left in
+//     their settings file on Drive
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
 // worker gone, 1400x900, and a page that waits until the study says Ready. opens() alone is the site's own address.
 // The page's actions each end once the page has ended the work they set off (page_acts.mjs).
@@ -208,7 +211,11 @@ import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TEST_STUDIES } from "./repo_file.mjs";
+import { studyDirs, studyManifest, TEST_STUDIES } from "./repo_file.mjs";
+import { STUDIES } from "../web/base/follows.js";
+import { WHOSE } from "../web/shell/settings_files.js";
+import { keyOf } from "../web/shell/study_key.js";
+import { added } from "../web/shell/study_list.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -629,6 +636,21 @@ export function world(browser, origin) {
     throttles(on = true) { fake.outage = on ? "throttled" : null; return w; },
     down(on = true) { fake.outage = on ? "down" : null; return w; },
   });
+  // the key of a study given by its id or its root folder (web/shell/study_key.js): a shipped study's is its id, whichever was given
+  function keyFor(study) {
+    const roots = new Map(studyDirs(REPO).map(({ id, dir }) => [id, w.studies.editsOf(id).reduce((m, edit) => edit(m) ?? m, studyManifest(dir)).root]));
+    if (typeof study === "string") {
+      if (roots.has(study) && !roots.get(study)) throw new Error(`"${study}" has no root folder, so no list of studies holds it`);
+      return study;
+    }
+    const f = study.record ?? study;
+    const [kind, link, id] = box.holds(f) ? ["dropbox", box.linkOf(f), box.linkOf(f).replace(/&dl=0$/, "")]
+      : microsoft.holds(f) ? ["onedrive", microsoft.linkOf(f), microsoft.linkOf(f).replace(/\?e=.*$/, "")]
+        : ["drive", `https://drive.google.com/drive/folders/${f.id}`, f.id];
+    return [...roots].find(([, root]) => root === link)?.[0] ?? keyOf({ kind }, id);
+  }
+  // a list of studies as kept, with these on it, added now
+  const listing = (kept, studies, now = Date.now()) => studies.map(keyFor).reduce((list, key) => added(list, key, now), kept);
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
     github: (() => {
@@ -722,6 +744,14 @@ export function world(browser, origin) {
         without(...scopes) { withheld = scopes; google.withhold = scopes; return user; },
         // the settings file another device of theirs left on Drive
         savedSettings(record) { google.savedSettings(email, record); return user; },
+        // the list of studies there with these on it, as another device of theirs that opened them left it: in a file the page saved,
+        // among what this account changed, where the page then reads it
+        listsStudies(...studies) {
+          const said = user.settingsSaved() ?? {}, own = said[WHOSE]?.layers?.[said[WHOSE].of], now = Date.now();
+          if (!studies.length) return user;
+          if (own) own.values[STUDIES] = listing(own.values[STUDIES], studies, now);
+          return user.savedSettings({ ...said, [STUDIES]: listing(said[STUDIES], studies, now) });
+        },
         // the settings file on their Drive now, as the page last saved it, or null for none
         settingsSaved() { const f = google.settings.find((x) => x.owner === email); return f ? JSON.parse(f.body) : null; },
         // every settings file on their Drive, each {id, said}: what the page saved in it
@@ -777,6 +807,8 @@ export function world(browser, origin) {
         // Remember this choice was ticked
         welcomed(answer, { remembered = true } = {}) { welcome = answer; remember = remembered; return device; },
         keeps(keys) { Object.assign(kept, keys); return device; },
+        // these studies on this computer's own list, beside those it holds, as if each was opened here before
+        listsStudies(...studies) { return studies.length ? device.keeps({ [STUDIES]: listing(kept[STUDIES], studies) }) : device; },
         // the study list's settings files read on this device before (req/shell/study/directory), each rooted study as the list names it,
         // with what its file said where entries gives it: {id: {title, stage, description}}
         keepsStudyDirectory(entries = {}) { directory = entries; return device; },

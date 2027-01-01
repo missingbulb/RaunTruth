@@ -6,13 +6,21 @@
 // a user signed in on it is who the page names, its token may do only the scopes it was signed in with, what the page learned for them is kept with it, and the
 // settings another device of theirs left on Drive are the ones it takes; a device with no one signed in is the
 // device's own; a kept device holds the cache entries it was given, and a device the database records it was given; a public folder holds the image it was given, a file given at Drive's top is in no folder, and a folder the site made is the site's, one named by its id holding what a test puts in it; a folder's sharing said afresh is the one Drive lists; a device visits an address as given; a deploy
-// with no Google client offers no sign-in.
+// with no Google client offers no sign-in; the studies a device or a user's settings file lists are, to the letter, what the page's
+// own list and the plain keys say of them (req/shell/study/own-list).
 //   node web-tests/world_driver.mjs
 import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { world } from "./world.mjs";
+import { idle, keptOn, world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { pressDrive } from "./drive_open.mjs";
+import { STUDIES } from "../web/base/follows.js";
+import { added } from "../web/shell/study_list.js";
+import { keyOf, rootOf } from "../web/shell/study_key.js";
+
+// the stores' modules look for the site's settings there as they load
+globalThis.window = globalThis;
+const { systems } = await import("../web/storage/systems.js");
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -51,6 +59,55 @@ try {
   const learned = await (await knowing.opens("teststudy", { until: "title" })).evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.learned);
   check(learned?.members?.join() === "teststudy", "a device signed in with what the page learned for her keeps it with the sign-in", learned);
   await knowing.close();
+
+  // the studies on someone's list, by their ids, or by their root folders on any system: another lab's, or a shipped study's own, which
+  // is the study by its id
+  {
+    const lab = w.folder("Lab"), box = w.dropbox.folder("Lab"), one = w.oneDrive.folder("Lab");
+    // a shipped study moved to Dropbox, whose folder is then its root
+    const moved = w.dropbox.study("vascular");
+    const linkKey = (link) => { const at = rootOf(link, systems); return keyOf(at.system, at.id); };
+    const keys = ["teststudy", `drive:${lab.id}`, linkKey(w.dropbox.linkOf(box)), linkKey(w.oneDrive.linkOf(one)), "nor", "vascular"];
+    const given = ["teststudy", lab, box, one, w.studyFolder("nor"), moved];
+    // the list as the page makes it of the same studies, each added at the moment a list says it was
+    const madeOf = (text, of) => of.reduce((list, key) => added(list, key, JSON.parse(text ?? "{}")[key]?.at ?? 0), undefined);
+    const since = Date.now();
+    const lister = w.device().listsStudies(...given.slice(0, 2)).listsStudies(...given.slice(2));
+    const list = (await keptOn(await lister.opens("teststudy", { until: "title" }))).local[STUDIES];
+    await lister.close();
+    const ats = Object.values(JSON.parse(list ?? "{}")).map((e) => e.at);
+    check(list === madeOf(list, keys) && ats.length === 6 && ats.every((at) => at >= since && at <= Date.now()), "a device lists the studies it was given, as the page's own list adds them, now", [list, keys]);
+    const plain = w.device().keeps({ [STUDIES]: madeOf(list, keys) });
+    const same = (await keptOn(await plain.opens("teststudy", { until: "title" }))).local[STUDIES];
+    await plain.close();
+    check(same === list, "and holds what one given the same list as a plain key holds", [same, list]);
+    const none = w.device().listsStudies(), bareKeys = (await keptOn(await none.opens("teststudy", { until: "title" }))).local;
+    await none.close();
+    check(!(STUDIES in bareKeys), "a device that lists none keeps no list", bareKeys);
+
+    const eve = w.user("eve@acme.example").named("Eve").savedSettings({ "rauntruth-motion": "false" }).listsStudies("nor", lab);
+    const hers = eve.settingsSaved(), says = { "rauntruth-motion": "false", [STUDIES]: madeOf(hers[STUDIES], ["nor", `drive:${lab.id}`]) };
+    const bo = w.user("bo@acme.example").savedSettings(says);
+    check(JSON.stringify(eve.settingsSaved()) === JSON.stringify(bo.settingsSaved()), "a user's settings file lists the studies given beside what it said, as one saved with the same list does", [hers, says]);
+    const first = w.device().signedInAs(eve), on = await first.opens("teststudy", { until: "title" });
+    await on.waitForFunction((k) => localStorage.getItem(k), STUDIES);
+    const taken = (await keptOn(on)).local[STUDIES];
+    check(taken === hers[STUDIES], "and a device she signs in on takes that list", [taken, hers]);
+    // the page's own save says whose settings the file holds, and a page then reads the list from there
+    await on.click("#theme");
+    await idle(on);
+    await first.close();
+    check(!!eve.settingsSaved()["rauntruth-settings"], "the page saved her settings file itself", eve.settingsSaved());
+    eve.listsStudies("vascular");
+    const next = w.device().signedInAs(eve), onNext = await next.opens("teststudy", { until: "title" });
+    await onNext.waitForFunction((k) => localStorage.getItem(k), STUDIES);
+    const both = (await keptOn(onNext)).local[STUDIES];
+    check(both === madeOf(both, ["nor", `drive:${lab.id}`, "vascular"]), "a study another device lists in a file the page saved reaches her next device with those there", both);
+    await next.close();
+    let refused = null;
+    try { w.device().listsStudies("viewer"); } catch (e) { refused = e.message; }
+    check(!!refused, "a study with no root, which no list ever holds, is refused", refused);
+  }
 
   const nobody = w.device();
   const own = await nobody.opens("teststudy", { until: "title" });
